@@ -28,9 +28,10 @@ export function rankCandidates(
   candidates: MoveCandidate[],
   picture: TacticalPicture
 ): MoveCandidate[] {
-  return [...candidates].sort(
-    (a, b) => scoreCandidate(b, picture) - scoreCandidate(a, picture)
-  );
+  return candidates
+    .map(candidate => ({ candidate, score: scoreCandidate(candidate, picture) }))
+    .sort((a, b) => b.score - a.score)
+    .map(({ candidate }) => candidate);
 }
 
 export class HeuristicDetectivePolicy implements DetectivePolicy {

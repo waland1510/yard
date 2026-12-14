@@ -523,5 +523,52 @@
       "timestamp": "2026-11-20T22:25:38.520879+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.95,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/backend/src/app/helpers/heuristic-detective-policy.ts",
+        "action": "modified",
+        "summary": "rankCandidates scores each candidate once, then sorts by the stored score."
+      }
+    ],
+    "issues": [
+      "12 tests in ai-player.spec.ts and ai-player-enhanced.spec.ts fail on origin/main 2025ea7 without this change; left untouched."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Seeded games unchanged",
+        "method": "bun nx eval backend --games 200 --arms heuristic, before and after",
+        "passed": true,
+        "evidence": "Game records identical (same SHA-256); 166/200 detective wins both runs. Move sequence and full ranked order identical over 11904 decisions."
+      },
+      {
+        "check": "Ranking cost per decision",
+        "method": "rankCandidates timed per decision over 200 seeded games, 3 runs each",
+        "passed": true,
+        "evidence": "Mean ~330 us before, ~86 us after (avg 5.9 candidates)."
+      },
+      {
+        "check": "Typecheck, lint, build",
+        "method": "bun nx run backend:typecheck|lint|build",
+        "passed": true,
+        "evidence": "All succeeded."
+      },
+      {
+        "check": "Backend tests",
+        "method": "bun nx run backend:test",
+        "passed": true,
+        "evidence": "71 passed, 12 failed; the same 12 fail on origin/main."
+      }
+    ],
+    "audit": {
+      "intent_ref": "chore/score-once-before-sort",
+      "timestamp": "2026-12-14T16:49:41.266Z",
+      "agent_version": "1.0"
+    }
   }
 ]
