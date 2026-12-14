@@ -78,7 +78,7 @@ function parseArgs(argv: string[]): CliOptions {
     } else if (arg === '--help') {
       process.stdout.write(
         'bun run apps/backend/src/eval/run-ai-eval.ts [--games N] [--seed-start N] ' +
-          '[--arms legacy,heuristic,jev] [--prior 0.25,0.6,1] [--concurrency N] [--out file.json] [--verbose]\n'
+          '[--arms legacy,heuristic,jev,rust,wasm,rust-wasm] [--prior 0.25,0.6,1] [--concurrency N] [--out file.json] [--verbose]\n'
       );
       process.exit(0);
     }
@@ -107,7 +107,7 @@ async function playGame(arm: Arm, seed: number): Promise<GameRecord> {
   const possibleSizes: number[] = [];
   const onMove = (state: GameState, move: Move) => {
     if (move.role === 'culprit') return;
-    possibleSizes.push(deductionFor(state).possible.size);
+    possibleSizes.push(deductionFor(state, {}, arm.deduction).possible.size);
   };
   const result = await simulateGame({
     seed,
@@ -213,7 +213,9 @@ async function main() {
   const arms = requested.filter(armAvailable).map(name => buildArm(name, deduction));
   const skipped = requested.filter(name => !armAvailable(name));
   if (skipped.length) {
-    process.stderr.write(`skipping ${skipped.join(', ')}: TYPESAFE_API_KEY not set or AI_DETECTIVE_POLICY=heuristic\n`);
+    process.stderr.write(
+      `skipping ${skipped.join(', ')}: jev needs TYPESAFE_API_KEY and AI_DETECTIVE_POLICY other than heuristic; rust needs a built apps/backend/rust/heuristic-rs; wasm needs a built experiments/rust-deduction\n`
+    );
   }
 
   const perArm = new Map<ArmName, GameRecord[]>();

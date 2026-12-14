@@ -523,5 +523,199 @@
       "timestamp": "2026-11-20T22:25:38.520879+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "needs_human",
+    "confidence": 0.9,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": "apps/backend/rust/heuristic-rs/",
+        "action": "created",
+        "summary": "Pilot Rust port of detective candidate building and ranking, with recorded cases, graph table generator and comparison script."
+      },
+      {
+        "file": "apps/backend/src/app/helpers/heuristic-core.ts",
+        "action": "created",
+        "summary": "Single validated entry point shared by the TypeScript original and the Rust port."
+      },
+      {
+        "file": "apps/backend/src/app/helpers/heuristic-core.spec.ts",
+        "action": "created",
+        "summary": "Input contract, equivalence with the existing policy, and TypeScript/Rust parity on seeded games."
+      },
+      {
+        "file": "apps/backend/src/eval/rust-heuristic.ts",
+        "action": "created",
+        "summary": "Optional loader for the native module; null when it is not built."
+      },
+      {
+        "file": "apps/backend/src/eval/arms.ts",
+        "action": "modified",
+        "summary": "Opt-in rust arm; default arms unchanged."
+      },
+      {
+        "file": "apps/backend/src/eval/run-ai-eval.ts",
+        "action": "modified",
+        "summary": "Help text and skip message mention the rust arm."
+      },
+      {
+        "file": "apps/backend/src/eval/bench-heuristic.ts",
+        "action": "created",
+        "summary": "Per-phase timing of the heuristic detective path."
+      },
+      {
+        "file": "apps/backend/eslint.config.cjs",
+        "action": "modified",
+        "summary": "Ignores generated bridge and build output inside the crate."
+      },
+      {
+        "file": "docs/instructions/backend.md",
+        "action": "modified",
+        "summary": "Documents the rust arm."
+      }
+    ],
+    "issues": [
+      "Adoption is a human decision: the port is eval-only, uncommitted, and adds a Rust toolchain to anything that builds it.",
+      "The generated binary bridge fails under Bun 1.2.1; the loader uses the JSON path instead.",
+      "rust-anything profile and bench do not run in this repository; timing came from Node --cpu-prof and compare.mjs.",
+      "ai-player.spec.ts and ai-player-enhanced.spec.ts fail (12 tests) on methods AIPlayerService no longer has; this change does not touch them.",
+      "No server, shared-utils, deduction engine or WebSocket protocol change."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Rust output equals TypeScript output",
+        "method": "rust-anything gate; compare.mjs on 200 seeded games plus 20000 synthetic states",
+        "passed": true,
+        "evidence": "Gate passed with 581/581 recorded cases; 31910/31910 inputs identical; a deliberately wrong scoring constant made the replay fail."
+      },
+      {
+        "check": "Full games are unchanged",
+        "method": "Offline eval, arms heuristic and rust, seeds 1-200",
+        "passed": true,
+        "evidence": "200/200 game records identical; 166 detective wins on both arms."
+      },
+      {
+        "check": "Speed",
+        "method": "Per-call timing under Bun on 31910 inputs; eval wall clock for 200 games",
+        "passed": true,
+        "evidence": "Per call: TypeScript 221 us, TypeScript with scores computed once 109 us, Rust over JSON 64 us. Eval: 20.8 s to 17.3 s."
+      },
+      {
+        "check": "Backend checks",
+        "method": "Nx typecheck, lint and Jest",
+        "passed": true,
+        "evidence": "Typecheck and lint pass; heuristic-core.spec.ts 8/8; 12 failures in two untouched suites."
+      }
+    ],
+    "audit": {
+      "intent_ref": "rust-pilot-heuristic-detective",
+      "timestamp": "2026-11-21T04:52:48+00:00",
+      "agent_version": "1.0"
+    }
+  },
+  {
+    "agent": "developer",
+    "status": "needs_human",
+    "confidence": 0.9,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": "apps/backend/src/app/helpers/ai-decision-arbiter.ts",
+        "action": "modified",
+        "summary": "deductionFor takes an optional engine; the default is the TypeScript engine, so server behaviour is unchanged."
+      },
+      {
+        "file": "apps/backend/src/app/helpers/deduction-resilience.spec.ts",
+        "action": "modified",
+        "summary": "Three tests for the injected engine: result passed through, fallback on throw, not called on an empty log."
+      },
+      {
+        "file": "apps/backend/src/eval/wasm-deduction.ts",
+        "action": "created",
+        "summary": "Optional loader for the Rust/Wasm deduction engine; null when its pkg is not built."
+      },
+      {
+        "file": "apps/backend/src/eval/wasm-deduction.spec.ts",
+        "action": "created",
+        "summary": "Exact parity with the TypeScript engine on seeded games, default and custom flee prior."
+      },
+      {
+        "file": "apps/backend/src/eval/compare-deduction.ts",
+        "action": "created",
+        "summary": "Compares both engines on every deduction call of N seeded games; exits non-zero on a mismatch."
+      },
+      {
+        "file": "apps/backend/src/eval/arms.ts",
+        "action": "modified",
+        "summary": "Opt-in wasm and rust-wasm arms; an arm can carry its deduction engine."
+      },
+      {
+        "file": "apps/backend/src/eval/run-ai-eval.ts",
+        "action": "modified",
+        "summary": "Possible-set metric uses the arm's engine; help and skip text list the new arms."
+      },
+      {
+        "file": "apps/backend/src/eval/bench-heuristic.ts",
+        "action": "modified",
+        "summary": "Optional second argument selects the deduction engine."
+      },
+      {
+        "file": "apps/backend/jest.config.ts",
+        "action": "modified",
+        "summary": "Generated wasm-bindgen CommonJS is not passed through ts-jest."
+      },
+      {
+        "file": "docs/instructions/backend.md",
+        "action": "modified",
+        "summary": "Documents the rust, wasm and rust-wasm arms and the comparison script."
+      },
+      {
+        "file": "experiments/rust-deduction/",
+        "action": "created",
+        "summary": "Unmodified copy of the Rust/Wasm deduction experiment from the main checkout, with its prebuilt pkg (gitignored)."
+      }
+    ],
+    "issues": [
+      "Adoption is a human decision: replacing the TypeScript deduction engine is a shared-utils change (hard gate). Nothing in shared-utils changed here.",
+      "experiments/rust-deduction is now untracked in both the main checkout and this worktree; the copy goes stale if the original changes.",
+      "The wasm arms run the experiment's prebuilt pkg. It was not rebuilt from source here: no wasm32 target or wasm-bindgen CLI is installed in this toolchain.",
+      "Mr. X's own play (AIPlayerService) still calls the TypeScript engine in every arm.",
+      "In 200 seeded games 716 of 11904 deduction calls raise the engine's invariant error and fall back to the uniform prior, identically on both engines. Not investigated.",
+      "Timings are noisy: the heuristic arm ranged from 18.1 s to 25.3 s over three runs.",
+      "ai-player.spec.ts and ai-player-enhanced.spec.ts still fail (12 tests); untouched."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Wasm engine equals the TypeScript engine on real games",
+        "method": "compare-deduction.ts on seeds 1-200: every deduction call, same order, bit-identical weights, same error messages",
+        "passed": true,
+        "evidence": "11904 calls, 716 errors on both sides, 0 mismatches; a slightly different prior on one side made it fail."
+      },
+      {
+        "check": "Full games are unchanged",
+        "method": "Offline eval, arms heuristic, wasm, rust and rust-wasm, seeds 1-200",
+        "passed": true,
+        "evidence": "200/200 game records identical to heuristic on all three pilot arms; 166 detective wins each."
+      },
+      {
+        "check": "Speed",
+        "method": "Eval wall clock for 200 games, one process per arm, median of three; per-phase timing on the same games",
+        "passed": true,
+        "evidence": "heuristic 21.8 s, rust 16.4 s, wasm 9.1 s, rust-wasm 5.3 s. Deduction per decision: TypeScript 620 us, Wasm 159 us."
+      },
+      {
+        "check": "Backend checks",
+        "method": "Nx typecheck, lint, build and Jest",
+        "passed": true,
+        "evidence": "Typecheck, lint and build pass; 84 tests pass, including 3 new arbiter tests and 2 Wasm parity tests; the same 12 failures in two untouched suites."
+      }
+    ],
+    "audit": {
+      "intent_ref": "rust-pilot-wasm-deduction-arm",
+      "timestamp": "2026-11-21T17:24:57+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]

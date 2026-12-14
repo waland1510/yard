@@ -85,6 +85,17 @@ rate, mean capture round, mean possible-set size after detective moves, and for
 Jev the fallback rate, agreement with the heuristic, latency, and token cost.
 Treat 30 games as a smoke test; differences under ~15 points need more seeds.
 
+Three more arms are opt-in pilots of Rust ports of the heuristic arm. Each must play
+the same games as `heuristic`, and is skipped until its build output exists:
+
+- `rust`: candidate building and ranking by `apps/backend/rust/heuristic-rs` (see its README).
+- `wasm`: Mr. X's possible positions by the Rust/Wasm engine in `experiments/rust-deduction`
+  (see its README). The possible-set metric uses that engine too; Mr. X's own play does not.
+- `rust-wasm`: both.
+
+`bun run apps/backend/src/eval/compare-deduction.ts 200` compares the Wasm engine with the
+TypeScript one on every deduction call of the seeded games and exits non-zero on a mismatch.
+
 ## Commands
 
 ```bash

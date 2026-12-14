@@ -1,0 +1,30 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../../../..",
+  "unit": "apps/backend/src/app/helpers/heuristic-core.ts",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "heuristic-rs",
+  "exports": [
+    {
+      "name": "rankDetectiveMoves",
+      "file": "apps/backend/src/app/helpers/heuristic-core.ts",
+      "line": 19,
+      "params": [
+        {
+          "name": "arg0",
+          "ts_type": "HeuristicInput",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "HeuristicOutput",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}

@@ -5,6 +5,7 @@ import {
   GameState,
   Move,
   Player,
+  PossibleState,
   RoleType,
   buildDetectivesByTurn,
   computePossiblePositions,
@@ -33,10 +34,28 @@ function uniformOverStartingNodes() {
   return { possible, weights: new Map([...possible].map(n => [n, uniform])) };
 }
 
+export type DeductionCompute = (
+  culpritMoves: Move[],
+  detectivesByTurn: Map<number, Set<number>>,
+  detectiveStartPositions: Set<number>,
+  options: DeductionOptions
+) => PossibleState;
+
+export const computeWithTypeScript: DeductionCompute = (
+  culpritMoves,
+  detectivesByTurn,
+  detectiveStartPositions,
+  options
+) => computePossiblePositions(culpritMoves, GAME_GRAPH, detectivesByTurn, detectiveStartPositions, options);
+
 /** Possible Mr. X positions, or a uniform prior when the log cannot be replayed.
  *  The engine is a planning aid: a violated invariant degrades the AI's targeting,
  *  it must never abort the turn. */
-export function deductionFor(gameState: GameState, options: DeductionOptions = {}) {
+export function deductionFor(
+  gameState: GameState,
+  options: DeductionOptions = {},
+  compute: DeductionCompute = computeWithTypeScript
+) {
   const culpritMoves = gameState.moves.filter(m => m.role === 'culprit');
   if (culpritMoves.length === 0) return uniformOverStartingNodes();
 
@@ -46,13 +65,7 @@ export function deductionFor(gameState: GameState, options: DeductionOptions = {
   const detectivesByTurn = buildDetectivesByTurn(gameState.moves, gameState.players);
 
   try {
-    return computePossiblePositions(
-      culpritMoves,
-      GAME_GRAPH,
-      detectivesByTurn,
-      detectiveStartPositions,
-      options
-    );
+    return compute(culpritMoves, detectivesByTurn, detectiveStartPositions, options);
   } catch (error) {
     console.warn(`[Deduction] falling back to uniform prior: ${(error as Error).message}`);
     return uniformOverStartingNodes();

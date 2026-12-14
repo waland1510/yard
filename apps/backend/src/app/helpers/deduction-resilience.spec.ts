@@ -62,4 +62,33 @@ describe('deduction resilience', () => {
     expect(possible.size).toBe(VALID_STARTING_NODES.length);
     expect(weights.size).toBe(VALID_STARTING_NODES.length);
   });
+
+  it('deductionFor_withInjectedEngine_returnsThatEnginesState', () => {
+    const moves = walk(VALID_STARTING_NODES[0], 2);
+    const state = { possible: new Set([7]), weights: new Map([[7, 1]]) };
+    const engine = jest.fn(() => state);
+
+    expect(deductionFor(gameWith(moves), { fleePrior: [1] }, engine)).toBe(state);
+    expect(engine).toHaveBeenCalledWith(moves, expect.any(Map), new Set([100]), { fleePrior: [1] });
+  });
+
+  it('deductionFor_whenInjectedEngineThrows_fallsBackToUniformPrior', () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const engine = jest.fn(() => {
+      throw new Error('engine failed');
+    });
+
+    const { possible } = deductionFor(gameWith(walk(VALID_STARTING_NODES[0], 2)), {}, engine);
+
+    expect(possible.size).toBe(VALID_STARTING_NODES.length);
+    jest.restoreAllMocks();
+  });
+
+  it('deductionFor_emptyLogWithInjectedEngine_doesNotCallTheEngine', () => {
+    const engine = jest.fn();
+
+    deductionFor(gameWith([]), {}, engine);
+
+    expect(engine).not.toHaveBeenCalled();
+  });
 });
