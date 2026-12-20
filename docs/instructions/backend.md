@@ -26,15 +26,13 @@
 ## AI Helpers
 
 - AI player logic lives in `src/app/helpers/`.
-- OpenRouter API calls are wrapped with a fallback to local heuristic logic.
-- Never expose the `OPENROUTER_API_KEY` in logs or responses.
+- Jev is the only external AI call. It always has a local heuristic fallback (see Detective AI).
+- Never expose the `TYPESAFE_API_KEY` in logs or responses.
 
 ## Environment Variables
 
 ```
 DATABASE_URL         PostgreSQL connection string (Neon)
-OPENROUTER_API_KEY   AI API key
-GEMINI_API_KEY       AI API key (alternate provider)
 IPINFO_TOKEN         ipinfo.io token for /api/geo lookups (optional; unauthenticated is rate-limited)
 TYPESAFE_API_KEY     Jev decision model key. Absent → Jev disabled, heuristic only.
 AI_DETECTIVE_POLICY  choose | jev | heuristic (default: choose). `choose` offers disagreements to humans.

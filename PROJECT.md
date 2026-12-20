@@ -20,7 +20,7 @@ A multiplayer implementation of the Scotland Yard board game with AI player supp
 - **Framework**: Fastify
 - **Database**: PostgreSQL with Drizzle ORM
 - **WebSocket**: @fastify/websocket
-- **API Integration**: OpenRouter API for AI (using Deepseek model)
+- **API Integration**: Jev decision model for AI detectives, with a local heuristic fallback
 - **Testing**: Jest
 
 ### Shared
@@ -86,9 +86,9 @@ A multiplayer implementation of the Scotland Yard board game with AI player supp
 - Real-time updates via WebSocket
 
 ### AI Player Support
-1. **OpenRouter Integration**
-   - Uses Deepseek model for strategic decisions
-   - Fallback to local logic when API unavailable
+1. **Jev Integration**
+   - Optional remote policy for detective moves, enabled by `TYPESAFE_API_KEY`
+   - A local heuristic always runs and plays when Jev is unavailable
 
 2. **Move Calculation**
    - Distance-based evaluation
@@ -162,8 +162,8 @@ Supports multiple languages:
 ## AI Player Implementation
 
 ### Decision Making Process
-1. Attempt OpenRouter API call for strategic decision
-2. Fallback to local logic if API fails:
+1. Detectives: the heuristic policy decides, alongside Jev when it is enabled
+2. Local logic, used for Mr. X and as the fallback:
    - Position evaluation
    - Distance calculations
    - Available moves analysis
@@ -186,7 +186,7 @@ Supports multiple languages:
 
 Required environment variables:
 ```
-OPENROUTER_API_KEY=
+TYPESAFE_API_KEY=   (optional, enables Jev)
 DATABASE_URL=
 FRONTEND_URL=
 HOST=

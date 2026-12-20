@@ -3,8 +3,6 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 export const ENV = {
-  OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY || '',
-  GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
   TYPESAFE_API_KEY: process.env.TYPESAFE_API_KEY || '',
   AI_DETECTIVE_POLICY: (process.env.AI_DETECTIVE_POLICY || 'choose') as 'jev' | 'heuristic' | 'choose',
   AI_CHOICE_TIMEOUT_MS: parseInt(process.env.AI_CHOICE_TIMEOUT_MS || '30000', 10),
