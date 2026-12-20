@@ -784,5 +784,72 @@
       "timestamp": "2026-12-20T20:36:52+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "security",
+    "status": "success",
+    "confidence": 0.8,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": "package.json",
+        "action": "modified",
+        "summary": "Backend runtime packages raised within their majors (fastify 5.12.10, @fastify/websocket 11.3.8, @fastify/cors 10.1.0, @fastify/postgres 6.1.3, @fastify/sensible 6.0.8, fastify-plugin 5.1.0, pg 8.23.1, axios 1.22.0); drizzle-orm 0.38.4 -> 0.45.4 and drizzle-kit 0.30.2 -> 0.31.11; overrides pin axios, follow-redirects, form-data and ws to patched releases."
+      },
+      {
+        "file": "bun.lockb",
+        "action": "modified",
+        "summary": "Lockfile for the upgrades above."
+      },
+      {
+        "file": "yarn.lock",
+        "action": "modified",
+        "summary": "Regenerated from bun.lockb; it was last updated in May and no longer matched what Bun installs."
+      },
+      {
+        "file": "bunfig.toml",
+        "action": "created",
+        "summary": "Tells Bun to rewrite yarn.lock on every install so Dependabot keeps seeing the real dependency tree."
+      }
+    ],
+    "issues": [
+      "Not done as planned: switching to Bun's text lockfile and deleting yarn.lock. Nx (20.3.1 and 20.8.4 were both tried) reads a Bun lockfile by running `bun <lockfile>`, and Bun 1.2.1 prints nothing for bun.lock, so lint fails with \"externalDependency 'eslint' could not be found\". It needs a newer Bun as well as a newer Nx.",
+      "The ws override also moves unused React Native and module-federation tooling from ws 6/7/8.18 to ws 8.23.4.",
+      "Still open on the backend path: fast-uri 3.0.3 under ajv (12 advisories). Three majors of fast-uri are in use, so it cannot be pinned with an override.",
+      "192 of the 250 advisories still match the lockfile, mostly frontend runtime packages (react-router, @xmldom/xmldom, i18next) and development tooling.",
+      "New startup notices after the upgrade: pg warns that sslmode handling changes in its next major, and fastify warns that ignoreTrailingSlash moves under routerOptions in fastify 6.",
+      "12 backend tests in ai-player.spec.ts and ai-player-enhanced.spec.ts fail before and after this change."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "No regression in CI commands",
+        "method": "lint (3 projects), typecheck (2), build (2), tests for backend and frontend-pixi, before and after",
+        "passed": true,
+        "evidence": "Identical: lint, typecheck and build succeed; frontend 149 passed; backend 71 passed and the same 12 failing"
+      },
+      {
+        "check": "Backend runs on the upgraded packages",
+        "method": "Started the built server on port 3111 with the development environment; called /api/health and /api/presence, opened a WebSocket",
+        "passed": true,
+        "evidence": "health 200 with database ok, presence 200, WebSocket upgraded; no error-level log lines"
+      },
+      {
+        "check": "Lockfiles are consistent",
+        "method": "bun install --frozen-lockfile; compared yarn.lock with `bun bun.lockb`",
+        "passed": true,
+        "evidence": "No changes; byte-identical"
+      },
+      {
+        "check": "Advisories cleared",
+        "method": "Matched the 250 open Dependabot advisory ranges against the versions in the regenerated yarn.lock",
+        "passed": true,
+        "evidence": "58 no longer match, including the one critical runtime advisory (form-data); fastify, find-my-way, ws, drizzle-orm, axios, form-data and follow-redirects have none left"
+      }
+    ],
+    "audit": {
+      "intent_ref": "dependabot-backend-runtime-upgrades",
+      "timestamp": "2026-12-20T21:29:43+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]
