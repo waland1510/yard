@@ -97,6 +97,7 @@ export function commuters(group: THREE.Group) {
     new THREE.CylinderGeometry(0.16, 0.24, 0.78, 8),
     [0x27334b, 0x983623, 0x241a2d, 0xcb8840, 0x142e36]
   );
+  coats.name = 'commuters';
   const heads = part(new THREE.SphereGeometry(0.15, 8, 6), [0x49352c, 0x211b26, 0x96704f]);
   const arms = part(new THREE.CylinderGeometry(0.067, 0.055, 0.59, 6), [0x1e2031], people.length * 2);
   const legs = part(new THREE.CylinderGeometry(0.068, 0.055, 0.76, 6), [0x111926], people.length * 2);

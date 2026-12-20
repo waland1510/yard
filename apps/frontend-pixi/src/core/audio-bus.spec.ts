@@ -1,0 +1,122 @@
+/** @jest-environment jsdom */
+
+type AudioBus = typeof import('./audio-bus');
+type Starter = 'startStationAmbience' | 'startParkAmbience' | 'startBakerAmbience' | 'startOxfordAmbience';
+
+const NOW = 10;
+const FADE_END = 10.25;
+
+class FakeParam {
+  value = 0.4;
+  setValueAtTime = jest.fn();
+  linearRampToValueAtTime = jest.fn();
+  exponentialRampToValueAtTime = jest.fn();
+  cancelScheduledValues = jest.fn();
+}
+
+class FakeNode {
+  gain = new FakeParam();
+  frequency = new FakeParam();
+  Q = new FakeParam();
+  pan = new FakeParam();
+  buffer: unknown = null;
+  loop = false;
+  type = '';
+  onended: (() => void) | null = null;
+  connect = jest.fn((target: unknown) => target);
+  disconnect = jest.fn();
+  start = jest.fn();
+  stop = jest.fn();
+}
+
+class FakeContext {
+  static last: FakeContext;
+  currentTime = NOW;
+  sampleRate = 800;
+  state = 'running';
+  destination = new FakeNode();
+  nodes: FakeNode[] = [];
+  createBuffer = jest.fn((_channels: number, length: number) => {
+    const samples = new Float32Array(length);
+    return { getChannelData: () => samples };
+  });
+  constructor() {
+    FakeContext.last = this;
+  }
+  private node = () => {
+    const node = new FakeNode();
+    this.nodes.push(node);
+    return node;
+  };
+  createGain = this.node;
+  createBiquadFilter = this.node;
+  createOscillator = this.node;
+  createBufferSource = this.node;
+  createStereoPanner = this.node;
+
+  get mix() {
+    return this.nodes.filter((node) => node.connect.mock.calls.some(([target]) => target === this.destination));
+  }
+}
+
+async function loadBus(): Promise<AudioBus> {
+  jest.resetModules();
+  Object.defineProperty(window, 'AudioContext', { writable: true, value: FakeContext });
+  return import('./audio-bus');
+}
+
+afterEach(() => jest.useRealTimers());
+
+it.each<Starter>(['startStationAmbience', 'startParkAmbience', 'startBakerAmbience', 'startOxfordAmbience'])(
+  'audioBus_%s_stopped_fadesOutBeforeReleasingTheGraph',
+  async (starter) => {
+    jest.useFakeTimers();
+    const bus = await loadBus();
+    const stop = bus[starter]();
+    const audio = FakeContext.last;
+    const [mix] = audio.mix;
+    const started = audio.nodes.filter((node) => node.start.mock.calls.length > 0);
+
+    stop?.();
+
+    expect(audio.mix).toHaveLength(1);
+    expect(mix.disconnect).not.toHaveBeenCalled();
+    expect(mix.gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(0, FADE_END);
+    for (const source of started) expect(source.stop).toHaveBeenCalled();
+    const beds = started.filter((source) => source.onended);
+    expect(beds).toHaveLength(1);
+    expect(beds[0].loop).toBe(true);
+    expect(beds[0].stop).toHaveBeenLastCalledWith(FADE_END);
+    beds[0].onended?.();
+    expect(mix.disconnect).toHaveBeenCalledTimes(1);
+  }
+);
+
+it('audioBus_oxfordAmbienceRestarted_reusesItsRenderedBuffers', async () => {
+  const bus = await loadBus();
+  bus.startOxfordAmbience()?.();
+  const audio = FakeContext.last;
+  expect(audio.createBuffer).toHaveBeenCalledTimes(2);
+
+  bus.startOxfordAmbience()?.();
+
+  expect(audio.createBuffer).toHaveBeenCalledTimes(2);
+  const buffers = audio.nodes.filter((node) => node.buffer).map((node) => node.buffer);
+  expect(buffers).toHaveLength(4);
+  expect(buffers[2]).toBe(buffers[0]);
+  expect(buffers[3]).toBe(buffers[1]);
+});
+
+it('audioBus_stationAndBakerAmbience_shareOneNoiseBuffer', async () => {
+  const bus = await loadBus();
+  bus.startStationAmbience()?.();
+  bus.startBakerAmbience()?.();
+  expect(FakeContext.last.createBuffer).toHaveBeenCalledTimes(1);
+});
+
+it('audioBus_ambienceWhileMuted_startsNothing', async () => {
+  const bus = await loadBus();
+  bus.setMuted(true);
+  expect(bus.startOxfordAmbience()).toBeUndefined();
+  expect(bus.startStationAmbience()).toBeUndefined();
+});

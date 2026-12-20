@@ -197,14 +197,66 @@ export function play(name: SfxName) {
   }
 }
 
+const FADE_OUT_SECONDS = 0.25;
+const noiseBuffers = new Map<number, AudioBuffer>();
+let clubLoop: AudioBuffer | null = null;
+
 function loopingNoise(audio: AudioContext, seconds: number) {
-  const buffer = audio.createBuffer(1, audio.sampleRate * seconds, audio.sampleRate);
-  const samples = buffer.getChannelData(0);
-  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  let buffer = noiseBuffers.get(seconds);
+  if (!buffer) {
+    buffer = audio.createBuffer(1, audio.sampleRate * seconds, audio.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    noiseBuffers.set(seconds, buffer);
+  }
   const source = audio.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
   return source;
+}
+
+function fadeIn(audio: AudioContext, seconds: number) {
+  const mix = audio.createGain();
+  mix.gain.setValueAtTime(0, audio.currentTime);
+  mix.gain.linearRampToValueAtTime(1, audio.currentTime + seconds);
+  mix.connect(audio.destination);
+  return mix;
+}
+
+// `bed` must be a looping source: its `ended` event is what releases the graph.
+function fadeOut(
+  audio: AudioContext,
+  mix: GainNode,
+  bed: AudioScheduledSourceNode,
+  others: readonly AudioScheduledSourceNode[] = []
+) {
+  const now = audio.currentTime;
+  const end = now + FADE_OUT_SECONDS;
+  mix.gain.cancelScheduledValues(now);
+  mix.gain.setValueAtTime(mix.gain.value, now);
+  mix.gain.linearRampToValueAtTime(0, end);
+  bed.onended = () => mix.disconnect();
+  for (const source of [bed, ...others]) source.stop(end);
+}
+
+function clubLoopBuffer(audio: AudioContext) {
+  if (clubLoop) return clubLoop;
+  const rate = audio.sampleRate;
+  clubLoop = audio.createBuffer(1, rate * 8, rate);
+  const channel = clubLoop.getChannelData(0);
+  const roots = [55, 65.406, 49, 43.654];
+  const tau = Math.PI * 2;
+  for (let i = 0; i < channel.length; i++) {
+    const time = i / rate;
+    const beat = time % 0.5;
+    const note = (beat + 0.25) % 0.5;
+    const phase = tau * roots[Math.floor(time / 2)] * note;
+    const kick = Math.sin(tau * (53 * beat + 1.8 * (1 - Math.exp(-42 * beat))));
+    const bass = Math.sin(phase) + 0.52 * Math.sin(2 * phase) + 0.16 * Math.sin(3 * phase);
+    channel[i] = 0.068 * kick * Math.exp(-23 * beat) +
+      0.04 * bass * Math.exp(-9 * note) * Math.min(1, note * 55, (0.5 - note) * 55);
+  }
+  return clubLoop;
 }
 
 // Low rain hiss and the periodic rumble of a passing train, through the same
@@ -213,10 +265,7 @@ export function startStationAmbience() {
   const audio = muted ? null : getContext();
   if (!audio) return;
   const now = audio.currentTime;
-  const mix = audio.createGain();
-  mix.gain.setValueAtTime(0, now);
-  mix.gain.linearRampToValueAtTime(1, now + 1.2);
-  mix.connect(audio.destination);
+  const mix = fadeIn(audio, 1.2);
   const noise = loopingNoise(audio, 4);
   const rain = audio.createBiquadFilter();
   rain.type = 'bandpass';
@@ -253,12 +302,7 @@ export function startStationAmbience() {
     bell.stop(at + 1.65);
     return bell;
   });
-  return () => {
-    mix.disconnect();
-    noise.stop();
-    pass.stop();
-    for (const bell of chimes) bell.stop();
-  };
+  return () => fadeOut(audio, mix, noise, [pass, ...chimes]);
 }
 
 // A broad, soft wash of water and two distant birds calling across the garden.
@@ -266,10 +310,7 @@ export function startStationAmbience() {
 export function startParkAmbience() {
   const audio = muted ? null : getContext();
   if (!audio) return;
-  const output = audio.createGain();
-  output.gain.setValueAtTime(0, audio.currentTime);
-  output.gain.linearRampToValueAtTime(1, audio.currentTime + 1.5);
-  output.connect(audio.destination);
+  const output = fadeIn(audio, 1.5);
   const water = loopingNoise(audio, 3);
   const filter = audio.createBiquadFilter();
   filter.type = 'lowpass';
@@ -307,8 +348,7 @@ export function startParkAmbience() {
   call(audio);
   return () => {
     window.clearTimeout(timer);
-    output.disconnect();
-    water.stop();
+    fadeOut(audio, output, water);
   };
 }
 
@@ -318,10 +358,7 @@ export function startBakerAmbience() {
   const audio = muted ? null : getContext();
   if (!audio) return;
   const now = audio.currentTime;
-  const mix = audio.createGain();
-  mix.gain.setValueAtTime(0, now);
-  mix.gain.linearRampToValueAtTime(1, now + 1.2);
-  mix.connect(audio.destination);
+  const mix = fadeIn(audio, 1.2);
 
   const wind = loopingNoise(audio, 4);
   const filter = audio.createBiquadFilter();
@@ -353,12 +390,7 @@ export function startBakerAmbience() {
     bell.stop(now + 7.5);
     return bell;
   });
-  return () => {
-    mix.disconnect();
-    drift.stop();
-    wind.stop();
-    for (const bell of bells) bell.stop();
-  };
+  return () => fadeOut(audio, mix, wind, [drift, ...bells]);
 }
 
 // A muffled four-bar bass line behind the venue doors and tyres on wet asphalt.
@@ -366,28 +398,10 @@ export function startBakerAmbience() {
 export function startOxfordAmbience() {
   const audio = muted ? null : getContext();
   if (!audio) return;
-  const mix = audio.createGain();
-  mix.gain.setValueAtTime(0, audio.currentTime);
-  mix.gain.linearRampToValueAtTime(1, audio.currentTime + 1.2);
-  mix.connect(audio.destination);
+  const mix = fadeIn(audio, 1.2);
 
-  const rate = audio.sampleRate;
-  const loop = audio.createBuffer(1, rate * 8, rate);
-  const channel = loop.getChannelData(0);
-  const roots = [55, 65.406, 49, 43.654];
-  const tau = Math.PI * 2;
-  for (let i = 0; i < channel.length; i++) {
-    const time = i / rate;
-    const beat = time % 0.5;
-    const note = (beat + 0.25) % 0.5;
-    const phase = tau * roots[Math.floor(time / 2)] * note;
-    const kick = Math.sin(tau * (53 * beat + 1.8 * (1 - Math.exp(-42 * beat))));
-    const bass = Math.sin(phase) + 0.52 * Math.sin(2 * phase) + 0.16 * Math.sin(3 * phase);
-    channel[i] = 0.068 * kick * Math.exp(-23 * beat) +
-      0.04 * bass * Math.exp(-9 * note) * Math.min(1, note * 55, (0.5 - note) * 55);
-  }
   const club = audio.createBufferSource();
-  club.buffer = loop;
+  club.buffer = clubLoopBuffer(audio);
   club.loop = true;
   club.connect(mix);
   club.start();
@@ -406,10 +420,5 @@ export function startOxfordAmbience() {
   traffic.connect(filter).connect(volume).connect(mix);
   traffic.start();
   pass.start();
-  return () => {
-    mix.disconnect();
-    traffic.stop();
-    pass.stop();
-    club.stop();
-  };
+  return () => fadeOut(audio, mix, club, [traffic, pass]);
 }

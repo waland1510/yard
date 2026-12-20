@@ -823,7 +823,7 @@ export function Game() {
         if (role === 'culprit' && isRevealRound(culpritMoveCount(movesNow))) {
           playSfx('reveal');
           const report = describeMove(move, movesNow, getTheme(store.theme));
-          if (report.kind === 'station-sighting') notifications.push(report.kind, report.message);
+          notifications.push(report.kind, report.message);
         }
 
         if (

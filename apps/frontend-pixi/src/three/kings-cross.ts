@@ -20,6 +20,7 @@ export function buildKingsCross() {
   const group = new THREE.Group();
   group.name = 'kings-cross';
   group.rotation.y = KINGS_CROSS_YAW;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const front = stationFront();
   const clock = stationClock();
   const halo = lampHalo();
@@ -119,6 +120,7 @@ export function buildKingsCross() {
   square.position.set(0, 0.055, -21.3 * Math.SQRT2);
   group.add(square);
   const reflection = wetSquare(front, DISTANCE);
+  reflection.mesh.name = 'wet-square';
   group.add(reflection.mesh);
   for (const side of [-1, 1]) {
     for (const [offset, distance] of [
@@ -155,6 +157,7 @@ export function buildKingsCross() {
   return {
     group,
     tick(t: number) {
+      if (reduced) return;
       reflection.time.value = t;
       walk(t);
     },
