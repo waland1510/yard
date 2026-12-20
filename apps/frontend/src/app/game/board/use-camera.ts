@@ -21,6 +21,7 @@ export const useCamera = () => {
     config: { tension: 80, friction: 22 },
   }));
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per turn change
   useEffect(() => {
     if (currentTurn === 'culprit') {
       clearTimeout(timerRef.current);
@@ -47,7 +48,6 @@ export const useCamera = () => {
     timerRef.current = setTimeout(() => {
       api.start({ x: 0, y: 0, w: SVG_W, h: SVG_H });
     }, ZOOM_TTL);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentTurn]);
 
   return spring;

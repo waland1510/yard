@@ -123,7 +123,7 @@ export function boardDash(kind: TransportKind) {
 }
 
 function scaleForZoom(zoom: number): number {
-  return Math.min(1.5, Math.max(0.45, Math.pow(1.4, zoom - REFERENCE_ZOOM)));
+  return Math.min(1.5, Math.max(0.45, 1.4 ** (zoom - REFERENCE_ZOOM)));
 }
 
 interface BoardEdge {

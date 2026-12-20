@@ -1,5 +1,5 @@
 import * as path from 'path';
-import { FastifyInstance } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import AutoLoad from '@fastify/autoload';
 
 export async function app(fastify: FastifyInstance) {

@@ -1,4 +1,4 @@
-import { GameState, IpInfo, Move, Player } from '@yard/shared-utils';
+import type { GameState, IpInfo, Move, Player } from '@yard/shared-utils';
 import axios from 'axios';
 
 const api = axios.create({

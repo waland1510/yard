@@ -1,9 +1,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { DeductionOptions, GameState, Move } from '@yard/shared-utils';
+import type { DeductionOptions, GameState, Move } from '@yard/shared-utils';
 import { deductionFor } from '../app/helpers/ai-decision-arbiter';
-import { ALL_ARMS, Arm, ArmName, armAvailable, buildArm, decideCulprit } from './arms';
-import { SimulationResult, simulateGame } from './simulate-game';
+import { ALL_ARMS, type Arm, type ArmName, armAvailable, buildArm, decideCulprit } from './arms';
+import { type SimulationResult, simulateGame } from './simulate-game';
 
 interface CliOptions {
   games: number;

@@ -1,4 +1,4 @@
-import { Move, Player, GameState, MoveType } from '@yard/shared-utils';
+import type { Move, Player, GameState, MoveType } from '@yard/shared-utils';
 
 export interface MoveCandidate {
   key: string;

@@ -1,5 +1,5 @@
-import { GameState, Player } from '@yard/shared-utils';
-import {
+import type { GameState, Player } from '@yard/shared-utils';
+import type {
   DetectivePolicy,
   MoveCandidate,
   PolicyResult,

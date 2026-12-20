@@ -1,5 +1,5 @@
-import { mapData, RoleType } from '@yard/shared-utils';
-import { MapNode } from '../stores/use-nodes-store';
+import { mapData, type RoleType } from '@yard/shared-utils';
+import type { MapNode } from '../stores/use-nodes-store';
 
 const nodes: MapNode[] = mapData.nodes;
 export const isMoveAllowed = (

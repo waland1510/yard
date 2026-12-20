@@ -1,4 +1,4 @@
-import { GAME_GRAPH, GameState, Move, Player, Role, VALID_STARTING_NODES } from '@yard/shared-utils';
+import { GAME_GRAPH, type GameState, type Move, type Player, Role, VALID_STARTING_NODES } from '@yard/shared-utils';
 import { deductionFor } from './ai-decision-arbiter';
 
 function walk(start: number, steps: number): Move[] {

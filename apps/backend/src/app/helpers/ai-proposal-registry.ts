@@ -1,4 +1,4 @@
-import { AiDecisionSource, AiProposal } from '@yard/shared-utils';
+import type { AiDecisionSource, AiProposal } from '@yard/shared-utils';
 
 export interface ProposalOutcome {
   source: AiDecisionSource;

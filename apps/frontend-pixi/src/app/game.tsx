@@ -8,15 +8,15 @@ import {
   buildIntersection,
   BUILDING_LINE,
   DIRECTION_FORWARD,
-  Direction,
-  IntersectionBuild,
+  type Direction,
+  type IntersectionBuild,
   buildingPalette,
   quadrantAt,
   type Quadrant,
 } from '../three/intersection';
-import { addEveningDetails, STATION_FOOTPRINT, VehicleHandle, VehicleKind } from '../three/vehicles';
+import { addEveningDetails, STATION_FOOTPRINT, type VehicleHandle, type VehicleKind } from '../three/vehicles';
 import { createVehicle } from '../three/vehicle-factory';
-import { createPovControls, PovControls } from '../three/controls';
+import { createPovControls, type PovControls } from '../three/controls';
 import { createTouchControls } from '../three/touch-controls';
 import { playRide, type ArrivalAnchor } from '../three/ride';
 import { Hud } from '../hud/hud';

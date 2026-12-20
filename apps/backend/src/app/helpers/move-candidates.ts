@@ -1,13 +1,13 @@
 import {
   GAME_GRAPH,
-  GameState,
-  Move,
-  MoveType,
-  Node,
-  Player,
+  type GameState,
+  type Move,
+  type MoveType,
+  type Node,
+  type Player,
   showCulpritAtMoves,
 } from '@yard/shared-utils';
-import { MoveCandidate, TacticalPicture, candidateKey } from './detective-policy';
+import { type MoveCandidate, type TacticalPicture, candidateKey } from './detective-policy';
 
 const TRANSPORTS: MoveType[] = ['taxi', 'bus', 'underground'];
 

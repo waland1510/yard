@@ -1,4 +1,4 @@
-import { GAME_GRAPH, GameState, Player, Role } from '@yard/shared-utils';
+import { GAME_GRAPH, type GameState, type Player, Role } from '@yard/shared-utils';
 
 const systemOne = vi.fn();
 vi.mock('./jev-client', () => ({

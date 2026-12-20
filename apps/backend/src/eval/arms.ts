@@ -1,11 +1,11 @@
-import { DeductionOptions, GameState, Move, Player } from '@yard/shared-utils';
+import type { DeductionOptions, GameState, Move, Player } from '@yard/shared-utils';
 import { AIPlayerService, calculateDetectiveMove } from '../app/helpers/ai-player';
 import { deductionFor } from '../app/helpers/ai-decision-arbiter';
 import { HeuristicDetectivePolicy } from '../app/helpers/heuristic-detective-policy';
 import { JevDetectivePolicy } from '../app/helpers/jev-detective-policy';
 import { jevEnabled } from '../app/helpers/jev-client';
 import { buildTacticalPicture } from '../app/helpers/move-candidates';
-import { CulpritDecider, DetectiveDecider } from './simulate-game';
+import type { CulpritDecider, DetectiveDecider } from './simulate-game';
 
 export type ArmName = 'legacy' | 'heuristic' | 'jev';
 export const ALL_ARMS: ArmName[] = ['legacy', 'heuristic', 'jev'];

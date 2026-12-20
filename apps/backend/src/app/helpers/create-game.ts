@@ -1,4 +1,4 @@
-import { GameState, initialPlayers, themes } from '@yard/shared-utils';
+import { type GameState, initialPlayers, themes } from '@yard/shared-utils';
 
 export interface CreateGameOptions {
   aiRoles?: string[];

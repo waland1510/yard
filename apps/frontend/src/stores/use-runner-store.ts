@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Move, MoveType, RoleType } from '@yard/shared-utils';
+import type { Move, MoveType, RoleType } from '@yard/shared-utils';
 
 export interface RunnerState {
   currentPosition: number;

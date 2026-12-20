@@ -18,6 +18,7 @@ export const RevealSpotlight = () => {
   const processed = useRef(moves.length);
   const [spotlights, setSpotlights] = useState<Spotlight[]>([]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per new move
   useEffect(() => {
     if (moves.length <= processed.current) {
       processed.current = moves.length;
@@ -42,7 +43,6 @@ export const RevealSpotlight = () => {
         setSpotlights((prev) => prev.filter((s) => s.id !== id));
       }, 2000);
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moves.length]);
 
   return (

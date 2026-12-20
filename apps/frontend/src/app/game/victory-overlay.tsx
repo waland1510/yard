@@ -11,6 +11,7 @@ export const VictoryOverlay = () => {
   const { t } = useTranslation();
   const palette = theme === 'harry-potter' ? COLORS_HP : COLORS_CLASSIC;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed only when status changes
   const pieces = useMemo(
     () =>
       Array.from({ length: 80 }, (_, i) => ({
@@ -23,7 +24,6 @@ export const VictoryOverlay = () => {
         rotate: Math.random() * 720 - 360,
         drift: (Math.random() - 0.5) * 200,
       })),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [status]
   );
 

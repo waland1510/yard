@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import { installMatchMedia } from '../test/match-media';
 import { landmarkScene } from '../core/map-data';
 import { buildRegentsPark } from './regents-park';

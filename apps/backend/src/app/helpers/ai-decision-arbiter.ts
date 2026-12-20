@@ -1,18 +1,18 @@
 import {
-  AiDecisionComparison,
-  DeductionOptions,
+  type AiDecisionComparison,
+  type DeductionOptions,
   GAME_GRAPH,
-  GameState,
-  Move,
-  Player,
-  RoleType,
+  type GameState,
+  type Move,
+  type Player,
+  type RoleType,
   buildDetectivesByTurn,
   computePossiblePositions,
   VALID_STARTING_NODES,
 } from '@yard/shared-utils';
-import { PolicyResult, TacticalPicture } from './detective-policy';
+import type { PolicyResult, TacticalPicture } from './detective-policy';
 import { HeuristicDetectivePolicy } from './heuristic-detective-policy';
-import { JevDetectivePolicy, JevPolicyResult } from './jev-detective-policy';
+import { JevDetectivePolicy, type JevPolicyResult } from './jev-detective-policy';
 import { jevEnabled } from './jev-client';
 import { ENV } from './env';
 import { buildTacticalPicture } from './move-candidates';

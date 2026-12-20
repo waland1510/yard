@@ -1,12 +1,10 @@
-import { FastifyInstance } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import { pingDatabase } from '../helpers/db-operations';
 
 export default async function (fastify: FastifyInstance) {
-  fastify.get('/', async function () {
-    return { message: 'Hello API' };
-  });
+  fastify.get('/', async () => ({ message: 'Hello API' }));
 
-  fastify.get('/health', async function (request, reply) {
+  fastify.get('/health', async (request, reply) => {
     try {
       await pingDatabase();
       return { status: 'ok', database: 'ok', uptimeSeconds: Math.round(process.uptime()) };

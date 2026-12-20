@@ -45,6 +45,7 @@ export const Setup = ({ renderSteps = true }: SetupProps) => {
   const toast = useToast();
   const { isOpen, onOpen, onClose } = useDisclosure();
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on mount
   useEffect(() => {
     (async () => {
       if (joiningChannel) {
@@ -74,7 +75,6 @@ export const Setup = ({ renderSteps = true }: SetupProps) => {
       }
     };
     fetchLocation();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleContinueGame = async () => {

@@ -1,4 +1,4 @@
-import { VehicleKind } from '../three/vehicles';
+import type { VehicleKind } from '../three/vehicles';
 import type { HoveredInfo } from '../app/game';
 import { useGameStateStore } from '../stores/game-state-store';
 import { getTheme } from '../core/theme-registry';

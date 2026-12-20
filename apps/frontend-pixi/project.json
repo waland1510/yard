@@ -16,6 +16,18 @@
         "command": "node_modules/typescript-7/bin/tsc --noEmit -p apps/frontend-pixi/tsconfig.app.json && node_modules/typescript-7/bin/tsc --noEmit -p apps/frontend-pixi/tsconfig.spec.json",
         "cwd": "{workspaceRoot}"
       }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/biome.json"
+      ],
+      "options": {
+        "command": "node_modules/.bin/biome lint apps/frontend-pixi",
+        "cwd": "{workspaceRoot}"
+      }
     }
   }
 }

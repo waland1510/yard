@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import React from 'react';
+import type React from 'react';
 import type { EffectTransport, EffectProps } from './effect-types';
 
 const CLASSIC: Record<EffectTransport, string> = {

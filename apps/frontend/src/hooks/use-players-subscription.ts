@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ClientGameState, useGameStore } from '../stores/use-game-store';
+import { type ClientGameState, useGameStore } from '../stores/use-game-store';
 
 export const usePlayersSubscription = () => {
   const state = useGameStore((state) => state);

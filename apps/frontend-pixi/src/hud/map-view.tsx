@@ -614,7 +614,7 @@ export function MapView({
         if (slot.animDuration <= 0) continue;
         const t = Math.min(1, (now - slot.animStart) / slot.animDuration);
         // ease-out cubic
-        const e = 1 - Math.pow(1 - t, 3);
+        const e = 1 - (1 - t) ** 3;
         const lat = slot.fromLat + (slot.toLat - slot.fromLat) * e;
         const lng = slot.fromLng + (slot.toLng - slot.fromLng) * e;
         slot.marker.setPosition({ lat, lng });

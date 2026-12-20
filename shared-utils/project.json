@@ -31,6 +31,18 @@
         "command": "node_modules/typescript-7/bin/tsc --noEmit -p shared-utils/tsconfig.lib.json",
         "cwd": "{workspaceRoot}"
       }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/biome.json"
+      ],
+      "options": {
+        "command": "node_modules/.bin/biome lint shared-utils",
+        "cwd": "{workspaceRoot}"
+      }
     }
   }
 }

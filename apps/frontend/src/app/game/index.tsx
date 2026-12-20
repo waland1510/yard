@@ -9,7 +9,7 @@ import {
   useToast,
   Text,
 } from '@chakra-ui/react';
-import { RoleType } from '@yard/shared-utils';
+import type { RoleType } from '@yard/shared-utils';
 import { useEffect, useState } from 'react';
 import { FiArrowLeft, FiArrowRight } from 'react-icons/fi';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -39,6 +39,7 @@ export const Game = () => {
   const [loading, setLoading] = useState(true);
   const { t } = useTranslation();
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on mount
   useEffect(() => {
     const abortController = new AbortController();
     let isSubscribed = true;
@@ -106,7 +107,6 @@ export const Game = () => {
       isSubscribed = false;
       abortController.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const {

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { RunnerState, useRunnerStore } from '../stores/use-runner-store';
+import { type RunnerState, useRunnerStore } from '../stores/use-runner-store';
 
 export const usePlayerSubscription = () => {
   const state = useRunnerStore((state) => state);

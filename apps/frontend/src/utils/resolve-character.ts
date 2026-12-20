@@ -1,4 +1,4 @@
-import { RoleType } from '@yard/shared-utils';
+import type { RoleType } from '@yard/shared-utils';
 import { themes } from '../app/themes';
 
 export const resolveCharacter = (

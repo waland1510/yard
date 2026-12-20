@@ -1,7 +1,7 @@
 import {
   GAME_GRAPH,
-  Move,
-  Player,
+  type Move,
+  type Player,
   Role,
   buildDetectivesByTurn,
   computePossiblePositions,

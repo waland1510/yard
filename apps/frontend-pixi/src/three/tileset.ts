@@ -14,7 +14,7 @@
 // be off by tens of meters. After the tileset's first wave of tiles arrives we raycast
 // straight down from (0, 500, 0) to find the real surface and snap the camera Y.
 
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import { TilesRenderer } from '3d-tiles-renderer';
 import {
   GoogleCloudAuthPlugin,

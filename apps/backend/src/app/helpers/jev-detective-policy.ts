@@ -1,6 +1,6 @@
-import { ChoiceCriteria, choice } from '@typesafe-ai/sdk';
-import { GameState, Player } from '@yard/shared-utils';
-import {
+import { type ChoiceCriteria, choice } from '@typesafe-ai/sdk';
+import type { GameState, Player } from '@yard/shared-utils';
+import type {
   DetectivePolicy,
   MoveCandidate,
   PolicyResult,

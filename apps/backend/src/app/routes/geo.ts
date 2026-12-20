@@ -1,4 +1,4 @@
-import { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { saveIpInfo } from '../helpers/db-transactions';
 import { ENV } from '../helpers/env';
 

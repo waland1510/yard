@@ -6,7 +6,7 @@ import {
   Wrap,
   WrapItem
 } from '@chakra-ui/react';
-import { RoleType } from '@yard/shared-utils';
+import type { RoleType } from '@yard/shared-utils';
 import { useTranslation } from 'react-i18next';
 import { useGameStore } from '../../stores/use-game-store';
 import { useRunnerStore } from '../../stores/use-runner-store';

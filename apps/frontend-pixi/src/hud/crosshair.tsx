@@ -1,4 +1,4 @@
-import { VehicleKind } from '../three/vehicles';
+import type { VehicleKind } from '../three/vehicles';
 
 interface CrosshairProps {
   pointerLocked: boolean;

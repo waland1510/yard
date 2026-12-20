@@ -1,6 +1,7 @@
-import { Player, RoleType } from '@yard/shared-utils';
+import type { Player, RoleType } from '@yard/shared-utils';
 import { AnimatePresence, motion } from 'framer-motion';
-import React, { useEffect, useState } from 'react';
+import type React from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { updatePlayer } from '../../api';
@@ -164,6 +165,7 @@ const ChooseRole = ({ setCurrentStep }: ChooseRoleProps) => {
     location.pathname.includes('join')
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on mount
   useEffect(() => {
     if (username) {
       const existingPlayer = players.find((p) => p.username === username);
@@ -173,7 +175,6 @@ const ChooseRole = ({ setCurrentStep }: ChooseRoleProps) => {
         setCurrentStep('invitePlayers');
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const onRoleChange = async (role: RoleType, isAI = false) => {

@@ -1,12 +1,12 @@
 import cors from '@fastify/cors';
 import ws from '@fastify/websocket';
 import {
-  AiProposal,
-  GameState,
+  type AiProposal,
+  type GameState,
   getNextRole,
-  Message,
-  Player,
-  RoleType,
+  type Message,
+  type Player,
+  type RoleType,
   PairingRegistry,
   type CompanionDevice,
   type CompanionResumeCredential,
@@ -343,7 +343,7 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
   }
 }
 
-server.register(async function (fastify) {
+server.register(async (fastify) => {
   fastify.get(
     '/*',
     { websocket: true, exposeHeadRoute: false },

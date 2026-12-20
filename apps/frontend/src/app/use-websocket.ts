@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { getWebSocket } from './websocket-manager';
 import { useGameStore } from '../stores/use-game-store';
 import { useRunnerStore } from '../stores/use-runner-store';
-import { Message, MessageType, Move, RoleType } from '@yard/shared-utils';
+import type { Message, MessageType, Move, RoleType } from '@yard/shared-utils';
 import { useToast } from '@chakra-ui/react';
 import { usePlayersSubscription } from '../hooks/use-players-subscription';
 import { useTranslation } from 'react-i18next';

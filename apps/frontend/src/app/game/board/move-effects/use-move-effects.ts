@@ -1,10 +1,10 @@
-import { Move, showCulpritAtMoves } from '@yard/shared-utils';
+import { type Move, showCulpritAtMoves } from '@yard/shared-utils';
 import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../../../stores/use-game-store';
 import { useNodesStore } from '../../../../stores/use-nodes-store';
 import { useRunnerStore } from '../../../../stores/use-runner-store';
-import { EffectTransport } from './effect-types';
-import { playSfx, SfxKey } from './sfx';
+import type { EffectTransport } from './effect-types';
+import { playSfx, type SfxKey } from './sfx';
 
 export interface ActiveEffect {
   id: string;
@@ -35,6 +35,7 @@ export const useMoveEffects = (): ActiveEffect[] => {
     };
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per new move
   useEffect(() => {
     if (moves.length <= processedCount.current) {
       processedCount.current = moves.length;
@@ -104,7 +105,6 @@ export const useMoveEffects = (): ActiveEffect[] => {
       }, ttl);
       timeoutsRef.current.push(timeout);
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moves.length]);
 
   return effects;

@@ -1,4 +1,4 @@
-import { GAME_GRAPH, GameState, Player, Role } from '@yard/shared-utils';
+import { GAME_GRAPH, type GameState, type Player, Role } from '@yard/shared-utils';
 
 let mockEnabled = true;
 let mockMinConfidence = 0;
@@ -23,8 +23,8 @@ vi.mock('./env', () => ({
 
 import { DetectiveDecisionArbiter } from './ai-decision-arbiter';
 import { HeuristicDetectivePolicy } from './heuristic-detective-policy';
-import { JevDetectivePolicy, JevPolicyResult } from './jev-detective-policy';
-import { PolicyResult, TacticalPicture } from './detective-policy';
+import { JevDetectivePolicy, type JevPolicyResult } from './jev-detective-policy';
+import type { PolicyResult, TacticalPicture } from './detective-policy';
 import { defined } from '../../test-utils/defined';
 
 function nodeWithAllTransports(): number {

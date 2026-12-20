@@ -1,4 +1,4 @@
-import { GAME_GRAPH, Move, Player, Role } from '@yard/shared-utils';
+import { GAME_GRAPH, type Move, type Player, Role } from '@yard/shared-utils';
 import {
   TOTAL_ROUNDS,
   applyMove,

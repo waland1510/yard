@@ -1,4 +1,4 @@
-import { IpInfo, Move, Player } from '@yard/shared-utils';
+import type { IpInfo, Move, Player } from '@yard/shared-utils';
 import { asc, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { gamesTable, ipInfoTable, movesTable, playersTable } from '../helpers/pg-tables';
@@ -112,7 +112,6 @@ export async function saveIpInfo(
       return null;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { id, createdAt, loc, ...ipInfoValues } = ipInfo;
 
     // `loc` is a Postgres point column: accept either "lat,lng" or an already-parsed tuple.

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { World } from './world';
-import { VehicleHandle, VehicleKind } from './vehicles';
+import type { World } from './world';
+import type { VehicleHandle, VehicleKind } from './vehicles';
 import { createTunnelRig } from './tunnel';
 
 interface RideConfig {
@@ -271,7 +271,7 @@ function quatLookAlong(forward: THREE.Vector3, pitch: number): THREE.Quaternion 
 }
 
 function easeArrive(t: number): number {
-  return 1 - Math.pow(1 - t, 2.4);
+  return 1 - (1 - t) ** 2.4;
 }
 
 async function playRoadRide(
@@ -415,11 +415,11 @@ function wait(ms: number): Promise<void> {
 }
 
 function ease(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 }
 
 function easeOutCubic(t: number): number {
-  return 1 - Math.pow(1 - t, 3);
+  return 1 - (1 - t) ** 3;
 }
 
 function easeForward(t: number): number {
@@ -430,5 +430,5 @@ function easeForward(t: number): number {
     return 0.18 * u * u; // slow start
   }
   const u = (t - 0.25) / 0.75;
-  return 0.18 + 0.82 * (1 - Math.pow(1 - u, 2));
+  return 0.18 + 0.82 * (1 - (1 - u) ** 2);
 }

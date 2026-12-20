@@ -1,6 +1,6 @@
-import React from 'react';
+import type React from 'react';
 import { renderEffect } from './effect-render';
-import { ActiveEffect, useMoveEffects } from './use-move-effects';
+import { type ActiveEffect, useMoveEffects } from './use-move-effects';
 
 const EffectRenderer: React.FC<{ effect: ActiveEffect }> = ({ effect }) => {
   const destDelay = effect.cinematic ? 0.5 : 0.25;

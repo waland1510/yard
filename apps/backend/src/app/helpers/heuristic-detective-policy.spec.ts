@@ -1,4 +1,4 @@
-import { GAME_GRAPH, GameState, Player, Role } from '@yard/shared-utils';
+import { GAME_GRAPH, type GameState, type Player, Role } from '@yard/shared-utils';
 import { HeuristicDetectivePolicy } from './heuristic-detective-policy';
 import { buildTacticalPicture } from './move-candidates';
 import { defined } from '../../test-utils/defined';

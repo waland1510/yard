@@ -1,4 +1,4 @@
-import { GAME_GRAPH, GameState, Move, Player, Role } from '@yard/shared-utils';
+import { GAME_GRAPH, type GameState, type Move, type Player, Role } from '@yard/shared-utils';
 
 vi.mock('./jev-client', () => ({
   jevEnabled: () => false,

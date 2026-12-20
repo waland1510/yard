@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { useSpring, animated, to } from 'react-spring';
 
 const OFFSET = 14;

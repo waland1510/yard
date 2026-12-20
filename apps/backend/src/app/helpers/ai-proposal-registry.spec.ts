@@ -1,4 +1,4 @@
-import { AiProposal, Role } from '@yard/shared-utils';
+import { type AiProposal, Role } from '@yard/shared-utils';
 import { AiProposalRegistry } from './ai-proposal-registry';
 
 function proposal(id: string): AiProposal {

@@ -2,13 +2,13 @@ import { create } from 'zustand';
 // import { themes } from '../app/themes';
 import {
   initialPlayers,
-  Player,
+  type Player,
   Role,
-  RoleType,
-  Move,
-  GameState,
-  MoveType,
-  Status,
+  type RoleType,
+  type Move,
+  type GameState,
+  type MoveType,
+  type Status,
 } from '@yard/shared-utils';
 
 export interface ClientGameState extends GameState {

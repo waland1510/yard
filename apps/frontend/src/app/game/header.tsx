@@ -10,7 +10,7 @@ import {
   FaMagnifyingGlassLocation,
   FaEye,
 } from 'react-icons/fa6';
-import { getNextRole, MoveType, showCulpritAtMoves } from '@yard/shared-utils';
+import { getNextRole, type MoveType, showCulpritAtMoves } from '@yard/shared-utils';
 import { updateGame, updatePlayer } from '../../api';
 import { useTranslation } from 'react-i18next';
 import { characterImageFor } from '../../utils/resolve-character';

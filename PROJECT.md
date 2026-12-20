@@ -27,7 +27,7 @@ A multiplayer implementation of the Scotland Yard board game with AI player supp
 - **Package Management**: Bun
 - **Monorepo Management**: Nx
 - **Type Sharing**: shared-utils package
-- **Code Quality**: ESLint
+- **Code Quality**: Biome (lint and format)
 - **Testing**: Vitest
 
 ## Project Structure

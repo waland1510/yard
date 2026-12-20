@@ -20,7 +20,7 @@
 // crosshair, etc).
 
 import * as THREE from 'three';
-import { VehicleHandle } from './vehicles';
+import type { VehicleHandle } from './vehicles';
 
 export interface PovControlsOpts {
   canvas: HTMLCanvasElement;

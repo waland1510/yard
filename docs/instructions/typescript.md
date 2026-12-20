@@ -41,5 +41,5 @@ All packages use `strict: true`. Never use `any` — use `unknown` and narrow, o
 
 ```bash
 bun nx typecheck frontend-pixi   # type check without building
-bun nx lint frontend-pixi        # ESLint
+bun nx lint frontend-pixi        # Biome
 ```

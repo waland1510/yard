@@ -1,5 +1,5 @@
-import { GameState, IpInfo, Move, Player } from '@yard/shared-utils';
-import { FastifyInstance } from 'fastify';
+import type { GameState, IpInfo, Move, Player } from '@yard/shared-utils';
+import type { FastifyInstance } from 'fastify';
 import { createGameState } from '../helpers/create-game';
 import { hasActiveGame, updateGame } from '../helpers/db-operations';
 import { addMove, createGame, saveIpInfo, updatePlayer } from '../helpers/db-transactions';
