@@ -68,7 +68,7 @@ DATABASE_URL=postgresql://postgres:postgres@localhost:5432/yard
 4. Development Server
 ```bash
 # Start the frontend development server
-npx nx serve frontend
+npx nx serve frontend-pixi
 
 # Start the backend development server
 npx nx serve backend
