@@ -50,10 +50,14 @@ describe('deduction resilience', () => {
       { role: Role.culprit, type: 'taxi', position: 1, secret: false, double: false },
     ];
 
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
     const { possible, weights } = deductionFor(gameWith(moves));
 
     expect(possible.size).toBe(VALID_STARTING_NODES.length);
     expect([...weights.values()].every(w => w > 0)).toBe(true);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('falling back to uniform prior'));
+    warn.mockRestore();
   });
 
   it('deductionFor_emptyLog_returnsUniformPriorOverStartingNodes', () => {

@@ -27,7 +27,7 @@ const port = ENV.PORT;
 
 const server = fastify({
   logger: true,
-  ignoreTrailingSlash: true,
+  routerOptions: { ignoreTrailingSlash: true },
   // Behind a hosting proxy request.ip would otherwise be the proxy, not the player.
   trustProxy: true,
 });
