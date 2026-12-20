@@ -983,5 +983,95 @@
       "timestamp": "2026-12-20T22:42:09+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.9,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/backend/src/main.ts",
+        "action": "modified",
+        "summary": "WebSocket route on /* no longer exposes an automatic HEAD route."
+      }
+    ],
+    "issues": [
+      "HEAD requests to non-API paths ran the WebSocket handler with an HTTP request and returned 500 (connection.on is not a function). Seen in Render's start-up probe."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "HEAD on WebSocket paths no longer errors",
+        "method": "built server on a spare port; curl -I / and /game/x",
+        "passed": true,
+        "evidence": "404 for both, 0 error-level log lines"
+      },
+      {
+        "check": "WebSocket connections still work",
+        "method": "ws client connect and close against the built server",
+        "passed": true,
+        "evidence": "open, then clean close"
+      }
+    ],
+    "audit": {
+      "intent_ref": "websocket-head-route",
+      "timestamp": "2026-12-20T23:09:50+00:00",
+      "agent_version": "1.0"
+    }
+  },
+  {
+    "agent": "security",
+    "status": "success",
+    "confidence": 0.8,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": "package.json",
+        "action": "modified",
+        "summary": "Backend runtime packages upgraded within their majors (drizzle-orm 0.38 -> 0.45) and overrides for ws, axios, form-data, follow-redirects."
+      },
+      {
+        "file": "bun.lockb",
+        "action": "modified",
+        "summary": "Byte-identical to the lockfile of d34ff9e."
+      }
+    ],
+    "issues": [
+      "Reapplies dependabot-backend-runtime-upgrades after the install pipeline changed: frozen lockfile and no install scripts in CI, Vercel and Render; Render installs into an empty node_modules.",
+      "The original Render failure (missing nested ajv) was never reproduced; the clean install on Render is the mitigation, and the first deploy is the confirmation.",
+      "Dependabot no longer reports on this repo's lockfile, so remaining advisories (fast-uri 3.0.3 under ajv, frontend runtime, dev tooling) are not visible there.",
+      "Backend tests: 12 failures in ai-player.spec.ts and ai-player-enhanced.spec.ts, same as before the upgrade."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Lint, typecheck, tests and builds unchanged from baseline",
+        "method": "bun nx lint/typecheck/test/build",
+        "passed": true,
+        "evidence": "lint 3, typecheck 2, frontend 149 passed, backend 71 passed / 12 failed (baseline), build 2"
+      },
+      {
+        "check": "Render's build command works from a clean checkout",
+        "method": "rm -rf node_modules && bun install --frozen-lockfile --ignore-scripts && npx nx build backend, Bun 1.2.1",
+        "passed": true,
+        "evidence": "1802 packages installed, build succeeded"
+      },
+      {
+        "check": "Built server runs on the upgraded packages",
+        "method": "node dist/apps/backend/main.js on a spare port with the development database",
+        "passed": true,
+        "evidence": "health 200 with database ok, presence 200, WebSocket open and close, 0 error-level log lines"
+      },
+      {
+        "check": "Lockfile installs cleanly on Linux",
+        "method": "Docker, Bun 1.2.1 and 1.5.0, clean install without scripts, require fastify",
+        "passed": true,
+        "evidence": "nested ajv 8.17.1 present, fastify loads"
+      }
+    ],
+    "audit": {
+      "intent_ref": "dependabot-backend-runtime-upgrades-reapplied",
+      "timestamp": "2026-12-20T23:09:50+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]
