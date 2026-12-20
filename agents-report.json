@@ -851,5 +851,52 @@
       "timestamp": "2026-12-20T21:29:43+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "security",
+    "status": "blocked",
+    "confidence": 0.9,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": "package.json",
+        "action": "modified",
+        "summary": "Reverted to the state at 4bf4e8c."
+      },
+      {
+        "file": "bun.lockb",
+        "action": "modified",
+        "summary": "Reverted to the state at 4bf4e8c."
+      },
+      {
+        "file": "yarn.lock",
+        "action": "modified",
+        "summary": "Reverted to the state at 4bf4e8c; Render installs the backend from this file."
+      },
+      {
+        "file": "bunfig.toml",
+        "action": "deleted",
+        "summary": "Removed with the revert."
+      }
+    ],
+    "issues": [
+      "Reverts d34ff9e (dependabot-backend-runtime-upgrades): CI and the Render backend deploy both failed on it.",
+      "CI: `bun install` on Bun 1.5.0 failed in the nx postinstall script with \"mimicFn is not a function\". The same lockfile installs on Bun 1.2.1, which is all that was tested before the push.",
+      "Render: installs with yarn from yarn.lock, which the earlier entry wrongly described as a stale file nothing installed from. Its deploy log was not available here.",
+      "The security upgrades are therefore not on main. They should be redone together with a move to a single package manager."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Dependency files match the last commit that passed CI",
+        "method": "git diff against 4bf4e8c for package.json, bun.lockb, yarn.lock",
+        "passed": true,
+        "evidence": "No differences; bunfig.toml removed"
+      }
+    ],
+    "audit": {
+      "intent_ref": "revert-dependabot-backend-runtime-upgrades",
+      "timestamp": "2026-12-20T22:14:41+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]
