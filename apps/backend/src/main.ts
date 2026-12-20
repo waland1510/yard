@@ -346,7 +346,7 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
 server.register(async function (fastify) {
   fastify.get(
     '/*',
-    { websocket: true },
+    { websocket: true, exposeHeadRoute: false },
     (connection /* WebSocket */) => {
       let currentChannel: string | null = null;
       let currentClientId: string | null = null;
