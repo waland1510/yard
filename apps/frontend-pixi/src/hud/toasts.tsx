@@ -1,6 +1,7 @@
 // Renders the notification-service queue as a stack of toasts under the top HUD.
 // Click a toast to dismiss it early.
 
+import './station-sighting.css';
 import { useSyncExternalStore } from 'react';
 import { notifications, type NotificationKind } from '../core/notification-service';
 import { COLOR, FONT, RADIUS, SHADOW, centeredX } from './tokens';
@@ -13,6 +14,7 @@ const ACCENT: Record<NotificationKind, string> = {
   error: COLOR.red,
   capture: COLOR.redTint,
   reveal: COLOR.redTint,
+  'station-sighting': COLOR.gold,
 };
 
 const ICON: Record<NotificationKind, string> = {
@@ -22,6 +24,7 @@ const ICON: Record<NotificationKind, string> = {
   error: '✕',
   capture: '★',
   reveal: '◉',
+  'station-sighting': '◉',
 };
 
 export function Toasts() {
@@ -33,13 +36,17 @@ export function Toasts() {
       {queue.slice(-4).map((n) => (
         <button
           key={n.id}
+          className={n.kind === 'station-sighting' ? 'station-sighting' : undefined}
           type="button"
           style={{ ...toast, borderLeft: `3px solid ${ACCENT[n.kind]}` }}
           onClick={() => notifications.dismiss(n.id)}
           title="Dismiss"
         >
           <span style={{ ...icon, color: ACCENT[n.kind] }}>{ICON[n.kind]}</span>
-          <span>{n.message}</span>
+          <span>
+            {n.kind === 'station-sighting' && <strong>Dispatch · Sighting confirmed</strong>}
+            {n.message}
+          </span>
         </button>
       ))}
     </div>

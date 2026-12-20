@@ -4,7 +4,7 @@
 import type { Move, RoleType } from '@yard/shared-utils';
 import type { NotificationKind } from './notification-service';
 import { characterFor, transportLabel, type Theme } from './theme-registry';
-import { isRevealRound, nodeDisplayName } from './map-data';
+import { landmarkScene, isRevealRound, nodeDisplayName } from './map-data';
 import { culpritMoveCount } from './move-validator';
 
 export interface FeedLine {
@@ -24,6 +24,9 @@ export function describeMove(
   }
   const round = culpritMoveCount(movesIncludingThis);
   if (isRevealRound(round)) {
+    if (landmarkScene(move.position, theme.id) === 'kings-cross') {
+      return { kind: 'station-sighting', message: `${who} spotted at King’s Cross · Round ${round}` };
+    }
     return { kind: 'reveal', message: `${who} surfaced at ${nodeDisplayName(move.position)} (round ${round})` };
   }
   const double = move.double ? ` and plays a ${transportLabel(theme, 'double')}` : '';

@@ -34,6 +34,12 @@ function finalize(canvas: HTMLCanvasElement, anisotropy = 4) {
   return tex;
 }
 
+export function paintTexture(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void) {
+  const canvas = makeCanvas(width, height);
+  draw(context2d(canvas));
+  return finalize(canvas);
+}
+
 export function makeTextTexture(
   text: string,
   opts: {

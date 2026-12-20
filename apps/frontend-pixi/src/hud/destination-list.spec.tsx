@@ -118,6 +118,14 @@ describe('DestinationList', () => {
     expect(onHighlight).toHaveBeenLastCalledWith(null);
   });
 
+  it('destinationList_stationView_keepsMovesAccessibleByKeyboard', () => {
+    renderList({ surface: 'fpv', startCollapsed: true });
+    expect(moveButtons()).toHaveLength(0);
+    fireEvent.keyDown(window, { key: 'm' });
+    expect(moveButtons()).toHaveLength(CONNECTIONS.length);
+    expect(document.activeElement).toBe(moveButtons()[0]);
+  });
+
   it('destinationList_onNarrowViewport_startsCollapsed', () => {
     installMatchMedia(true);
     renderList();

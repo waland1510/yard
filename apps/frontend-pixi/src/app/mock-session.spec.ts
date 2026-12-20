@@ -1,0 +1,62 @@
+import { initializeMockSession } from './mock-session';
+import { useGameStateStore } from '../stores/game-state-store';
+import { getConnections } from '../game/connections';
+
+afterEach(() => useGameStateStore.getState().reset());
+
+it('mockSession_stationPreview_startsAtThePlayableHub', () => {
+  const { startNode } = initializeMockSession('detective1', 'Player', 'mock-kings-cross');
+  expect(startNode).toBe(46);
+  const { players } = useGameStateStore.getState();
+  expect(players.filter((player) => player.position === startNode).map((player) => player.role)).toEqual([
+    'detective1',
+  ]);
+  expect(getConnections(startNode)).toHaveLength(12);
+});
+
+it('mockSession_regularDemo_keepsItsUsualStart', () => {
+  expect(initializeMockSession().startNode).toBe(1);
+});
+
+it('mockSession_parkPreview_keepsWestClearAndAllFiveRidesAvailable', () => {
+  const { startNode } = initializeMockSession('detective1', 'Player', 'mock-regents-park');
+  expect(startNode).toBe(1);
+  const connections = getConnections(startNode);
+  expect(connections).toHaveLength(5);
+  expect(connections.some((ride) => ride.direction === 'west')).toBe(false);
+  expect(
+    connections
+      .filter((ride) => ride.targetNodeId === 46)
+      .map((ride) => ride.kind)
+      .sort()
+  ).toEqual(['bus', 'underground']);
+});
+
+it.each(['detective1', 'detective2', 'culprit'] as const)(
+  'mockSession_bakerStreet_%s_hasTenRoutesAndNoOverlappingPlayer',
+  (role) => {
+    const { startNode } = initializeMockSession(role, 'Player', 'mock-baker-street');
+    expect(startNode).toBe(13);
+    const { players } = useGameStateStore.getState();
+    const others = players.filter((player) => player.role !== role).map((player) => player.position);
+    expect(others).not.toContain(startNode);
+    const rides = getConnections(startNode);
+    expect(rides).toHaveLength(10);
+    expect(rides.some((ride) => others.includes(ride.targetNodeId))).toBe(false);
+    expect(rides).toContainEqual(expect.objectContaining({ kind: 'underground', targetNodeId: 46 }));
+  }
+);
+
+it.each(['detective1', 'detective2', 'culprit'] as const)(
+  'mockSession_oxfordCircus_%s_canUseAllThirteenRoutes',
+  (role) => {
+    const { startNode } = initializeMockSession(role, 'Player', 'mock-oxford-circus');
+    expect(startNode).toBe(67);
+    const { players } = useGameStateStore.getState();
+    const others = players.filter((player) => player.role !== role).map((player) => player.position);
+    const rides = getConnections(startNode);
+    expect(rides).toHaveLength(13);
+    expect(rides.some((ride) => others.includes(ride.targetNodeId))).toBe(false);
+    expect(rides).toContainEqual(expect.objectContaining({ kind: 'underground', targetNodeId: 13 }));
+  }
+);

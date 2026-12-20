@@ -1,6 +1,7 @@
 // Top-level HUD container. Mounts every React-side game UI element so game.tsx doesn't
 // have to track them individually. Drawer chrome, banners, overlays — all here.
 
+import { useGameStateStore } from '../stores/game-state-store';
 import { Dock } from './dock';
 import { TopPills } from './top-pills';
 import { TurnBanner } from './turn-banner';
@@ -21,6 +22,7 @@ export function HudShell() {
   // The squad roster + Mr. X trail belong on the strategic map (where you study the whole
   // picture), not over the immersive FPV. The dock renders only when the map surface is
   // active; while unmounted it resets `--hud-shift` so overlays centre on the window.
+  const mock = useGameStateStore((s) => s.channel.startsWith('mock'));
   const onMap = useRunnerStore(selectActiveSurface) === 'map';
   return (
     <>
@@ -34,7 +36,7 @@ export function HudShell() {
       <DebugOverlay />
       <InviteButton />
       <ImpersonationBanner />
-      <PairControl />
+      {!mock && <PairControl />}
       <GraphicsToggle />
       <CallStrip />
       <Toasts />

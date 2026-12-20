@@ -5,8 +5,11 @@
 
 import * as THREE from 'three';
 
+export type RainStyle = 'none' | 'drops' | 'streaks';
+
 export interface Weather {
   tick: (dt: number, t: number) => void;
+  setStyle: (style: RainStyle) => void;
   setEnabled: (enabled: boolean) => void;
   dispose: () => void;
 }
@@ -40,11 +43,29 @@ export function createWeather(scene: THREE.Scene): Weather {
   rain.visible = false;
   scene.add(rain);
 
+  // A tighter curtain of backlit rain for the station. Reuse the falling
+  // particles, mapping them into the square in one batched line draw.
+  const lines = new THREE.BufferGeometry();
+  const streaks = new THREE.BufferAttribute(new Float32Array(DROP_COUNT * 6),3);
+  lines.setAttribute('position',streaks);
+  const streakMat = new THREE.LineBasicMaterial({
+    color: 0xbfdcff, transparent: true, opacity: .23, depthWrite: false,
+  });
+  const shower = new THREE.LineSegments(lines, streakMat);
+  shower.visible = false;
+  shower.frustumCulled = false;
+  scene.add(shower);
   let enabled = false;
+  let style: RainStyle = 'drops';
+
+  function syncVisibility() {
+    rain.visible = enabled && style === 'drops';
+    shower.visible = enabled && style === 'streaks';
+  }
 
   return {
     tick: (dt) => {
-      if (!enabled) return;
+      if (!enabled || style === 'none') return;
       const attr = geometry.getAttribute('position') as THREE.BufferAttribute;
       const arr = attr.array as Float32Array;
       for (let i = 0; i < DROP_COUNT; i++) {
@@ -55,15 +76,29 @@ export function createWeather(scene: THREE.Scene): Weather {
           arr[i * 3] = (Math.random() * 2 - 1) * SPREAD;
           arr[i * 3 + 2] = (Math.random() * 2 - 1) * SPREAD;
         }
+        if (shower.visible) {
+          const x = arr[yi-1]*.32 - 7;
+          const y = arr[yi]*.42;
+          const z = arr[yi+1]*.32 - 7;
+          streaks.setXYZ(i*2,x,y,z);
+          streaks.setXYZ(i*2+1,x+.018,y+.14,z);
+        }
       }
+      if (shower.visible) streaks.needsUpdate = true;
       attr.needsUpdate = true;
+    },
+    setStyle: (v) => {
+      style = v;
+      syncVisibility();
     },
     setEnabled: (v) => {
       enabled = v;
-      rain.visible = v;
+      syncVisibility();
     },
     dispose: () => {
-      scene.remove(rain);
+      scene.remove(rain, shower);
+      lines.dispose();
+      streakMat.dispose();
       geometry.dispose();
       material.dispose();
     },

@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import * as THREE from 'three';
 import type { Move, MoveType } from '@yard/shared-utils';
+import { OXFORD_YAW } from '../three/oxford-circus';
+import { BAKER_YAW } from '../three/baker-street';
+import { KINGS_CROSS_YAW } from '../three/kings-cross';
 import { createWorld, type World } from '../three/world';
 import {
   buildIntersection,
@@ -13,7 +16,7 @@ import {
   quadrantAt,
   type Quadrant,
 } from '../three/intersection';
-import { STATION_FOOTPRINT, VehicleHandle, VehicleKind } from '../three/vehicles';
+import { addEveningDetails, STATION_FOOTPRINT, VehicleHandle, VehicleKind } from '../three/vehicles';
 import { createVehicle } from '../three/vehicle-factory';
 import { createPovControls, PovControls } from '../three/controls';
 import { createTouchControls } from '../three/touch-controls';
@@ -28,7 +31,7 @@ import { HudShell } from '../hud/hud-shell';
 import { JoinOverlay } from '../hud/join-overlay';
 import { MapSurface } from '../hud/map-surface';
 import { getConnections, getActiveDirections, getRiverDirections, getNode, type Connection } from '../game/connections';
-import { compassFromDelta, nodeDisplayName, isRevealRound } from '../core/map-data';
+import { type LandmarkScene, landmarkScene, compassFromDelta, nodeDisplayName, isRevealRound } from '../core/map-data';
 import { describeJoin, describeMove } from '../core/move-feed';
 import { getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
@@ -55,10 +58,23 @@ import {
 } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
 import { replay, useReplay } from '../core/replay-singleton';
-import { play as playSfx, setMuted as setAudioMuted } from '../core/audio-bus';
+import {
+  play as playSfx,
+  setMuted as setAudioMuted,
+  startStationAmbience,
+  startParkAmbience,
+  startBakerAmbience,
+  startOxfordAmbience,
+} from '../core/audio-bus';
 import { deriveCurrentTurn } from '../core/turn-order';
 import { parseUrlSession } from './url-params';
 import { initializeMockSession } from './mock-session';
+
+const EVENING_PLATES: Partial<Record<LandmarkScene, string>> = {
+  'oxford-circus': 'OC • 67',
+  'baker-street': 'BS • 13',
+  'kings-cross': 'KX • 46',
+};
 
 export interface HoveredInfo {
   kind: VehicleKind;
@@ -93,6 +109,7 @@ export function Game() {
     !urlSession.isMock &&
     !urlSession.roleExplicit &&
     !urlSession.pairCode;
+  const theme = useGameStateStore((s) => s.theme);
   const gameStatus = useGameStateStore((s) => s.status);
   // Claim the seat: record the human's name and take it off AI control (an invite joiner
   // may pick a seat the AI was filling).
@@ -387,7 +404,7 @@ export function Game() {
           const after = useGameStateStore.getState();
           const line = describeMove(m, after.moves, getTheme(after.theme));
           notifications.push(line.kind, line.message, line.kind === 'info' ? 2800 : undefined);
-          if (line.kind === 'reveal') playSfx('reveal');
+          if (line.kind === 'reveal' || line.kind === 'station-sighting') playSfx('reveal');
           if (m.currentTurn) store.setCurrentTurn(m.currentTurn);
           if (m.role === 'culprit' && culpritEscaped(useGameStateStore.getState().moves)) {
             useGameStateStore.getState().setFinished('culprit');
@@ -562,6 +579,7 @@ export function Game() {
       )
     );
     let currentIntersection: IntersectionBuild | null = null;
+    const stopTick = world.addTick((_, t) => currentIntersection?.tick?.(t));
     let vehicles: VehicleHandle[] = [];
     let lastBuiltForNode: number | null = null;
     let lastBuiltTheme: string | null = null;
@@ -608,6 +626,11 @@ export function Game() {
       const stationQuadrants = new Set<Quadrant>(
         [...stations.values()].map(({ position }) => quadrantAt(position.x, position.z))
       );
+      const landmark = landmarkScene(nodeId, themeId);
+      const atStation = landmark === 'kings-cross';
+      const atBaker = landmark === 'baker-street';
+      const atOxford = landmark === 'oxford-circus';
+      const plate = landmark && EVENING_PLATES[landmark];
       const built = buildIntersection(
         world.scene,
         nodeId,
@@ -615,11 +638,14 @@ export function Game() {
         riverDirs,
         stopsByDirection,
         stationQuadrants,
-        buildingPalette(themeId)
+        buildingPalette(themeId),
+        landmark
       );
       currentIntersection = built;
 
-      if (themeId !== lastBuiltTheme) world.setAtmosphere(themeId);
+      if (themeId !== lastBuiltTheme || landmark !== landmarkScene(lastBuiltForNode, themeId)) {
+        world.setAtmosphere(landmark ?? themeId);
+      }
       lastBuiltTheme = themeId;
       for (const conn of connections) {
         const v = createVehicle(conn.kind, conn.targetNodeId, themeId);
@@ -628,16 +654,25 @@ export function Game() {
           v.group.position.copy(station.position);
           v.group.rotation.y = station.yaw;
         } else {
-          placeVehicle(v, built.exitAnchors[conn.direction], conn.direction, conn.slotIndex);
+          // Frame the landmark with a cab and a double-decker in the near lanes.
+          const swapLanes = (atStation && conn.direction === 'west') || (atOxford && conn.direction === 'south');
+          const slot = swapLanes ? conn.slotIndex ^ 1 : conn.slotIndex;
+          placeVehicle(v, built.exitAnchors[conn.direction], conn.direction, slot);
+          if (plate) {
+            if (v.kind === 'bus') v.group.position.addScaledVector(DIRECTION_FORWARD[conn.direction], 3);
+            addEveningDetails(v, plate);
+          }
         }
         world.scene.add(v.group);
         vehicles.push(v);
       }
 
-      // Face the busiest road arm at eye height for the new node — never a wall-building
-      // sealing a dead arm. PointerLockControls own the camera in FPV mode; this resets
-      // yaw/pitch so framing is consistent across nodes.
-      controls?.resetView(spawnYaw(connections));
+      // Frame the local landmark on arrival, otherwise face the busiest road.
+      if (atStation) controls?.resetView(KINGS_CROSS_YAW, 0.225);
+      else if (atOxford) controls?.resetView(OXFORD_YAW, 0.225);
+      else if (atBaker) controls?.resetView(BAKER_YAW, 0.18);
+      else if (landmark === 'regents-park') controls?.resetView(Math.PI / 2, 0.11);
+      else controls?.resetView(spawnYaw(connections));
 
       lastBuiltForNode = nodeId;
       vehiclesRef.current = vehicles;
@@ -746,16 +781,20 @@ export function Game() {
       try {
         await playRide(world, v, overlay, () => {
           rebuildScene(target);
-          return arrivalAnchor(fromNode, target, v.kind);
+          const anchor = arrivalAnchor(fromNode, target, v.kind);
+          if (anchor && landmarkScene(target, useGameStateStore.getState().theme)) {
+            anchor.establishingShot = true;
+          }
+          return anchor;
         });
 
-        const move: Move = {
+        const move = {
           role,
           type: kind,
           position: target,
           secret: useSecret || undefined,
           double: tagDouble || undefined,
-        };
+        } satisfies Move;
         const store = useGameStateStore.getState();
         if (wsClient && (store.channel !== startingChannel || store.moves.length !== startingMoves.length || !canCommitFromDevice() ||
           !wsClient.send('makeMove', { role, type: kind, position: target, secret: useSecret, double: tagDouble }))) {
@@ -783,6 +822,8 @@ export function Game() {
         const movesNow = useGameStateStore.getState().moves;
         if (role === 'culprit' && isRevealRound(culpritMoveCount(movesNow))) {
           playSfx('reveal');
+          const report = describeMove(move, movesNow, getTheme(store.theme));
+          if (report.kind === 'station-sighting') notifications.push(report.kind, report.message);
         }
 
         if (
@@ -930,6 +971,7 @@ export function Game() {
       unsubReplay();
       window.removeEventListener('keydown', keyHandler);
       document.removeEventListener('pointerlockchange', pointerLockHandler);
+      stopTick();
       controls?.detach();
       if (currentIntersection) currentIntersection.dispose();
       world.destroy();
@@ -962,6 +1004,15 @@ export function Game() {
   // viewport. During a ride the cinematic always plays on the FPV canvas, so the map
   // surface hides itself rather than unmounting (keeps Google Maps warm).
   const isFpv = activeSurface === 'fpv';
+  const muted = useRunnerStore((s) => s.muted);
+  const landmark = isFpv ? landmarkScene(myPosition, theme) : null;
+  useEffect(() => {
+    if (showIntro || muted || riding || gameStatus !== 'active') return;
+    if (landmark === 'oxford-circus') return startOxfordAmbience();
+    if (landmark === 'baker-street') return startBakerAmbience();
+    if (landmark === 'regents-park') return startParkAmbience();
+    if (landmark === 'kings-cross') return startStationAmbience();
+  }, [landmark, showIntro, muted, riding, gameStatus]);
   // FPV is "engaged" (show crosshair-less HUD, tappable labels) when the player is
   // actually playing it: pointer-locked on desktop, or past the intro on touch.
   const fpvEngaged = touchMode ? !showIntro : pointerLocked;
@@ -999,6 +1050,7 @@ export function Game() {
             round={round}
             tickets={tickets}
             hoveredInfo={hoveredInfo}
+            pointerLocked={pointerLocked}
             touch={touchMode}
           />
           <Crosshair
@@ -1048,15 +1100,17 @@ export function Game() {
         />
       )}
       {isMockChannel && (
-        <div style={narrow ? mockBadgeNarrow : mockBadge}>
+        <div style={narrow ? mockBadgeNarrow : landmark ? landmarkBadge : mockBadge}
+          title="Mock mode · AI disabled · backend offline">
           <span style={mockDot} />
           <span>MOCK MODE</span>
-          {!narrow && <span style={mockSub}>· AI disabled · backend offline</span>}
+          {!narrow && !landmark && <span style={mockSub}>· AI disabled · backend offline</span>}
         </div>
       )}
       {gameStatus === 'active' && !replayView.isActive && !riding && !needsJoin && !(isFpv && showIntro && !fpvEngaged) && (
         <DestinationList
           key={activeSurface}
+          startCollapsed={landmark !== null}
           connections={mapConnections}
           tickets={tickets}
           secretArmed={secretArmed}
@@ -1126,6 +1180,12 @@ const mockBadge: React.CSSProperties = {
   border: '1px solid rgba(255,255,255,0.4)',
   boxShadow: '0 4px 14px rgba(0,0,0,0.45)',
   pointerEvents: 'none',
+};
+
+const landmarkBadge: React.CSSProperties = {
+  ...mockBadge,
+  right: 16,
+  background: 'rgba(18, 25, 41, 0.9)',
 };
 
 // Phone: the top row belongs to the turn/surface pills, so the badge drops to the bottom

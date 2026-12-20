@@ -25,6 +25,19 @@ describe('moveFeed', () => {
     expect(line.message).toContain(nodeDisplayName(123));
   });
 
+  it('moveFeed_stationDispatch_requiresPublicClassicSighting', () => {
+    const move = { role: 'culprit' as const, type: 'bus' as const, position: 46, secret: true };
+    const hidden = describeMove(move, [...culpritMoves(1), move], classic);
+    expect(hidden.kind).toBe('info');
+    expect(hidden.message).not.toContain('King');
+    const visible = [...culpritMoves(2), move];
+    expect(describeMove(move, visible, classic)).toEqual({
+      kind: 'station-sighting', message: 'Mr. X spotted at King’s Cross · Round 3',
+    });
+    expect(describeMove(move, visible, getTheme('barbie')).kind).toBe('reveal');
+    expect(describeMove({ ...move, role: 'detective1' }, visible, classic).kind).toBe('info');
+  });
+
   it('moveFeed_culpritSecretTicket_hidesTransport', () => {
     const move = { role: 'culprit' as const, type: 'underground' as const, position: 50, secret: true };
     const line = describeMove(move, culpritMoves(1), classic);

@@ -17,6 +17,11 @@
 // returned exitAnchors (one per direction), placed ±(ROAD_HALF + 2) along the arm.
 
 import * as THREE from 'three';
+import type { LandmarkScene } from '../core/map-data';
+import { buildOxfordCircus } from './oxford-circus';
+import { buildBakerStreet } from './baker-street';
+import { buildRegentsPark } from './regents-park';
+import { buildKingsCross } from './kings-cross';
 import { buildStop, type StopKind } from './london-stops';
 import {
   buildBelishaBeacon,
@@ -38,6 +43,7 @@ import { makeAsphaltTexture, makeFacadeTexture, makeGrassTexture, makePavingText
 export interface IntersectionBuild {
   group: THREE.Group;
   exitAnchors: Record<Direction, THREE.Vector3>;
+  tick?: (t: number) => void;
   dispose: () => void;
 }
 
@@ -119,6 +125,19 @@ function quadrantDirs(q: Quadrant): [Direction, Direction] {
   }
 }
 
+const LANDMARK_CORNERS: Partial<Record<LandmarkScene, Quadrant>> = {
+  'oxford-circus': 'SE',
+  'baker-street': 'NE',
+  'kings-cross': 'NW',
+};
+
+const LANDMARK_BUILDERS = {
+  'oxford-circus': buildOxfordCircus,
+  'baker-street': buildBakerStreet,
+  'regents-park': buildRegentsPark,
+  'kings-cross': buildKingsCross,
+};
+
 export function buildIntersection(
   scene: THREE.Scene,
   nodeId: number,
@@ -127,10 +146,19 @@ export function buildIntersection(
   stopsByDirection?: Partial<Record<Direction, StopKind>>,
   /** Quadrants holding a station house; their generic corner buildings are left out. */
   stationQuadrants?: ReadonlySet<Quadrant>,
-  buildingColors: readonly number[] = LONDON_BUILDINGS
+  buildingColors: readonly number[] = LONDON_BUILDINGS,
+  landmark: LandmarkScene | null = null
 ): IntersectionBuild {
   const group = new THREE.Group();
   group.name = `intersection-${nodeId}`;
+
+  const station = landmark === 'kings-cross';
+  const park = landmark === 'regents-park';
+  const baker = landmark === 'baker-street';
+  const oxford = landmark === 'oxford-circus';
+  const frontage = landmark && LANDMARK_CORNERS[landmark];
+  const scenery = landmark ? LANDMARK_BUILDERS[landmark]() : null;
+  if (scenery) group.add(scenery.group);
 
   const disposables: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
@@ -181,6 +209,11 @@ export function buildIntersection(
   // Shared materials for repeated props ---------------------------------------
   const tarmacMat = addMat(new THREE.MeshStandardMaterial({ map: makeAsphaltTexture(), roughness: 0.95 }));
   const sidewalkMat = addMat(new THREE.MeshStandardMaterial({ map: makePavingTexture(), roughness: 0.9 }));
+  if (station || baker || oxford) {
+    tarmacMat.roughness = .38;
+    groundMat.roughness = .38;
+    sidewalkMat.roughness = .5;
+  }
   const grassMat = addMat(new THREE.MeshStandardMaterial({ map: makeGrassTexture(), roughness: 1 }));
   const curbMat = addMat(
     new THREE.MeshStandardMaterial({ color: STONE_KERB, roughness: 0.85 })
@@ -426,7 +459,10 @@ export function buildIntersection(
     // Terraces line the street beyond the corner blocks, with lamps between them, so
     // the road runs off into the haze instead of stopping against the sky.
     for (const sx of [-1, 1] as const) {
-      let z = ROAD_HALF + SIDEWALK + 17;
+      // Keep both sides of the park open all the way along its perimeter fence.
+      if (park && ((dir === 'north' && sx === 1) || (dir === 'south' && sx === -1))) continue;
+      const besideHall = station && ((dir === 'north' && sx === 1) || (dir === 'west' && sx === -1));
+      let z = besideHall ? 38 : ROAD_HALF + SIDEWALK + 17;
       while (z < ARM_LENGTH - 4) {
         const w = pickFloat(rng, 6, 10);
         const d = pickFloat(rng, 6, 9);
@@ -621,6 +657,7 @@ export function buildIntersection(
     group.add(armGroup);
   }
   for (const dir of ALL_DIRS) {
+    if (park && dir === 'west') continue;
     if (!active.has(dir)) placeDeadEnd(dir);
   }
 
@@ -712,6 +749,8 @@ export function buildIntersection(
       continue;
     }
     placeCornerSidewalk(q);
+    if (park && (q === 'NW' || q === 'SW')) continue;
+    if (q === frontage) continue;
     if (!stationQuadrants?.has(q)) placeBuildingsInQuadrant(q);
     placeTreesInQuadrant(q);
   }
@@ -734,6 +773,8 @@ export function buildIntersection(
         0,
         fwd.z * along + right.z * side * across
       );
+      if (park && lamp.position.x < 0) continue;
+      if (quadrantAt(lamp.position.x, lamp.position.z) === frontage) continue;
       // Orient the arm of the lamp inward toward the road
       lamp.rotation.y = rotYForDirection(dir) + (side === 1 ? -Math.PI / 2 : Math.PI / 2);
       group.add(lamp);
@@ -762,6 +803,7 @@ export function buildIntersection(
           0,
           fwd.z * along + right.z * side * across
         );
+        if ((baker || oxford) && quadrantAt(beacon.position.x, beacon.position.z) === frontage) continue;
         group.add(beacon);
       }
     }
@@ -778,7 +820,7 @@ export function buildIntersection(
         const [d1, d2] = quadrantDirs(q);
         return active.has(d1) && active.has(d2) && !rivers.has(d1) && !rivers.has(d2);
       });
-      return roadCorners.find((q) => !stationQuadrants?.has(q)) ?? roadCorners[0] ?? 'NE';
+      return roadCorners.find((q) => q !== frontage && !stationQuadrants?.has(q)) ?? roadCorners[0] ?? 'NE';
     })();
     const { sx, sz } = quadrantSign(cornerQ);
     const pole = buildTrafficLightPole(addGeo, addMat);
@@ -797,7 +839,7 @@ export function buildIntersection(
   // OCCASIONAL PHONE BOX — one per node max, ~25% chance, placed at a random
   // built quadrant's sidewalk.
   // ---------------------------------------------------------------------------
-  if (rng() < 0.4) {
+  if (!scenery && rng() < 0.4) {
     const landQuads = QUADRANTS.filter((q) => {
       const [d1, d2] = quadrantDirs(q);
       return !(rivers.has(d1) || rivers.has(d2));
@@ -827,6 +869,9 @@ export function buildIntersection(
       // The station house placed by game.tsx is the underground stop.
       if (!kind || kind === 'underground') continue;
       const stop = buildStop(kind, nodeId, dir, addGeo, addMat, textures);
+      // Keep the stop between the bay window and gaslamp in the arrival view.
+      if (baker && dir === 'east') stop.position.addScaledVector(DIRECTION_FORWARD[dir], 2.1);
+      if (oxford && dir === 'south') stop.position.addScaledVector(DIRECTION_FORWARD[dir], 6);
       group.add(stop);
     }
   }
@@ -853,8 +898,10 @@ export function buildIntersection(
   return {
     group,
     exitAnchors,
+    tick: scenery?.tick,
     dispose: () => {
       scene.remove(group);
+      scenery?.dispose();
       for (const g of disposables) g.dispose();
       for (const m of materials) m.dispose();
       for (const t of textures) t.dispose();

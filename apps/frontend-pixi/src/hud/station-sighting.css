@@ -1,0 +1,34 @@
+.station-sighting {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.station-sighting strong {
+  display: block;
+  color: #ffcf7e;
+  margin: 4px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-size: 11px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .station-sighting::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 15%, #4c85e866, #ff594755, transparent 85%);
+    animation: station-beacon 1.25s ease-out 2 both;
+  }
+}
+
+@keyframes station-beacon {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}

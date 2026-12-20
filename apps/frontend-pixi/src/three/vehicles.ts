@@ -540,3 +540,83 @@ export function createFerry(targetNodeId: number): VehicleHandle {
     rideForwardLocal: new THREE.Vector3(0, 0, 1),
   });
 }
+
+// Backlit route and rear details face the player as they look across the square.
+// They share the vehicle's lifetime, including its visibility during a ride.
+export function addEveningDetails({ group, kind, targetNodeId }: VehicleHandle, plateText: string) {
+  if (kind !== 'bus' && kind !== 'taxi') return;
+  const bus = kind === 'bus';
+  const rear = bus ? -3.91 : -2.37;
+  const width = bus ? 2.4 : 1.9;
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(width * 1.4, bus ? 8.8 : 5.6),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+        }`,
+      fragmentShader: `
+        varying vec2 vUv;
+        void main() {
+          vec2 edge = smoothstep(vec2(.23,.29),vec2(.5),abs(vUv-.5));
+          gl_FragColor = vec4(.003,.003,.007,.89*(1.-edge.x)*(1.-edge.y));
+        }`,
+    })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.082;
+  shadow.renderOrder = 1;
+  group.add(shadow);
+  const red = lampMat(LAMP_RED, 4);
+  const trim = mat(GUNMETAL, 0.45);
+  for (const side of [-1, 1]) {
+    const lamp = new THREE.Mesh(rbox(0.2, 0.1, 0.055, 0.02), red);
+    lamp.position.set(side * width * 0.37, 0.73, rear);
+    group.add(lamp);
+  }
+  const plate = cachedTexture(`plate-${plateText}`, () =>
+    makeTextTexture(plateText, {
+      width: 256,
+      height: 64,
+      bg: '#ffbf3e',
+      fg: '#221d28',
+      fontPx: 50,
+    })
+  );
+  const registration = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.56, 0.14),
+    new THREE.MeshBasicMaterial({ map: plate })
+  );
+  registration.position.set(bus ? -0.48 : 0, 0.56, rear - 0.01);
+  registration.rotation.y = Math.PI;
+  group.add(registration);
+  if (!bus) return;
+  const route = cachedTexture(`bus-evening-${targetNodeId}`, () =>
+    makeTextTexture(String(targetNodeId), {
+      width: 256,
+      height: 128,
+      bg: '#121219',
+      fg: '#ffe6af',
+      fontPx: 105,
+    })
+  );
+  const blind = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.82, 0.42),
+    new THREE.MeshBasicMaterial({ map: route })
+  );
+  blind.position.set(-0.51, 1.38, rear);
+  blind.rotation.y = Math.PI;
+  group.add(blind);
+  for (let i = 0; i < 4; i++) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.035, 0.04), trim);
+    bar.position.set(-0.5, 0.88 + i * 0.065, rear);
+    group.add(bar);
+  }
+  const divider = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.8, 0.04), trim);
+  divider.position.set(0, 2.72, -3.84);
+  group.add(divider);
+}

@@ -196,3 +196,220 @@ export function play(name: SfxName) {
     make(cfg.harmonic.freq, cfg.freqEnd && (cfg.freqEnd * (cfg.harmonic.freq / cfg.freq)), cfg.harmonic.amp);
   }
 }
+
+function loopingNoise(audio: AudioContext, seconds: number) {
+  const buffer = audio.createBuffer(1, audio.sampleRate * seconds, audio.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  const source = audio.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+  return source;
+}
+
+// Low rain hiss and the periodic rumble of a passing train, through the same
+// context as the ticket and reveal cues. The street view owns the lifetime.
+export function startStationAmbience() {
+  const audio = muted ? null : getContext();
+  if (!audio) return;
+  const now = audio.currentTime;
+  const mix = audio.createGain();
+  mix.gain.setValueAtTime(0, now);
+  mix.gain.linearRampToValueAtTime(1, now + 1.2);
+  mix.connect(audio.destination);
+  const noise = loopingNoise(audio, 4);
+  const rain = audio.createBiquadFilter();
+  rain.type = 'bandpass';
+  rain.frequency.value = 2900;
+  rain.Q.value = 0.57;
+  const hiss = audio.createGain();
+  hiss.gain.value = 0.036;
+  noise.connect(rain).connect(hiss).connect(mix);
+  const rail = audio.createBiquadFilter();
+  rail.type = 'lowpass';
+  rail.frequency.value = 220;
+  const rumble = audio.createGain();
+  rumble.gain.value = 0.22;
+  const pass = audio.createOscillator();
+  pass.frequency.value = 0.054;
+  const depth = audio.createGain();
+  depth.gain.value = 0.19;
+  pass.connect(depth).connect(rumble.gain);
+  noise.connect(rail).connect(rumble).connect(mix);
+  noise.start();
+  pass.start();
+
+  // Two notes of a platform announcement on entry.
+  const chimes = [659, 494].map((frequency, i) => {
+    const bell = audio.createOscillator();
+    bell.frequency.value = frequency;
+    const gain = audio.createGain();
+    const at = now + 0.4 + i * 0.38;
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(0.06, at + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.6);
+    bell.connect(gain).connect(mix);
+    bell.start(at);
+    bell.stop(at + 1.65);
+    return bell;
+  });
+  return () => {
+    mix.disconnect();
+    noise.stop();
+    pass.stop();
+    for (const bell of chimes) bell.stop();
+  };
+}
+
+// A broad, soft wash of water and two distant birds calling across the garden.
+// Only schedule a single phrase at a time so leaving the park stops it immediately.
+export function startParkAmbience() {
+  const audio = muted ? null : getContext();
+  if (!audio) return;
+  const output = audio.createGain();
+  output.gain.setValueAtTime(0, audio.currentTime);
+  output.gain.linearRampToValueAtTime(1, audio.currentTime + 1.5);
+  output.connect(audio.destination);
+  const water = loopingNoise(audio, 3);
+  const filter = audio.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 1350;
+  const volume = audio.createGain();
+  volume.gain.value = 0.085;
+  water.connect(filter).connect(volume).connect(output);
+  water.start();
+
+  let timer: number;
+  let left = true;
+  function call(context: AudioContext) {
+    const voice = context.createOscillator();
+    const envelope = context.createGain();
+    const pan = context.createStereoPanner();
+    pan.pan.value = left ? -0.6 : 0.55;
+    const pitches = left ? [2400, 3150, 2800, 1900] : [1740, 2150, 1660];
+    const start = context.currentTime + 0.35;
+    envelope.gain.value = 0;
+    pitches.forEach((pitch, i) => {
+      const at = start + i * (left ? 0.125 : 0.18);
+      voice.frequency.setValueAtTime(pitch * 0.92, at);
+      voice.frequency.exponentialRampToValueAtTime(pitch * 1.18, at + 0.028);
+      voice.frequency.exponentialRampToValueAtTime(pitch * 0.83, at + 0.102);
+      envelope.gain.setValueAtTime(0, at);
+      envelope.gain.linearRampToValueAtTime(left ? 0.012 : 0.009, at + 0.021);
+      envelope.gain.exponentialRampToValueAtTime(0.00001, at + 0.1);
+    });
+    voice.connect(envelope).connect(pan).connect(output);
+    voice.start(start);
+    voice.stop(start + 0.6);
+    left = !left;
+    timer = window.setTimeout(() => call(context), (left ? 6600 : 2200) + Math.random() * 3000);
+  }
+  call(audio);
+  return () => {
+    window.clearTimeout(timer);
+    output.disconnect();
+    water.stop();
+  };
+}
+
+// A low draught between the houses and two distant strikes of a clock.
+// The partials decay independently, leaving a faint metallic tail.
+export function startBakerAmbience() {
+  const audio = muted ? null : getContext();
+  if (!audio) return;
+  const now = audio.currentTime;
+  const mix = audio.createGain();
+  mix.gain.setValueAtTime(0, now);
+  mix.gain.linearRampToValueAtTime(1, now + 1.2);
+  mix.connect(audio.destination);
+
+  const wind = loopingNoise(audio, 4);
+  const filter = audio.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = 295;
+  const drift = audio.createOscillator();
+  drift.frequency.value = 0.066;
+  const depth = audio.createGain();
+  depth.gain.value = 94;
+  drift.connect(depth).connect(filter.frequency);
+  const gain = audio.createGain();
+  gain.gain.value = 0.095;
+  wind.connect(filter).connect(gain).connect(mix);
+  wind.start();
+  drift.start();
+
+  const bells = [147, 294, 351, 617, 801].map((frequency, i) => {
+    const bell = audio.createOscillator();
+    bell.frequency.value = frequency;
+    const envelope = audio.createGain();
+    envelope.gain.value = 0;
+    for (const at of [now + 1.25, now + 4.45]) {
+      envelope.gain.setValueAtTime(0, at);
+      envelope.gain.linearRampToValueAtTime(0.045 / (i + 1), at + 0.035);
+      envelope.gain.exponentialRampToValueAtTime(0.00001, at + 3 - i * 0.36);
+    }
+    bell.connect(envelope).connect(mix);
+    bell.start(now + 1.25);
+    bell.stop(now + 7.5);
+    return bell;
+  });
+  return () => {
+    mix.disconnect();
+    drift.stop();
+    wind.stop();
+    for (const bell of bells) bell.stop();
+  };
+}
+
+// A muffled four-bar bass line behind the venue doors and tyres on wet asphalt.
+// Render one seamless loop so the beat never depends on main-thread timers.
+export function startOxfordAmbience() {
+  const audio = muted ? null : getContext();
+  if (!audio) return;
+  const mix = audio.createGain();
+  mix.gain.setValueAtTime(0, audio.currentTime);
+  mix.gain.linearRampToValueAtTime(1, audio.currentTime + 1.2);
+  mix.connect(audio.destination);
+
+  const rate = audio.sampleRate;
+  const loop = audio.createBuffer(1, rate * 8, rate);
+  const channel = loop.getChannelData(0);
+  const roots = [55, 65.406, 49, 43.654];
+  const tau = Math.PI * 2;
+  for (let i = 0; i < channel.length; i++) {
+    const time = i / rate;
+    const beat = time % 0.5;
+    const note = (beat + 0.25) % 0.5;
+    const phase = tau * roots[Math.floor(time / 2)] * note;
+    const kick = Math.sin(tau * (53 * beat + 1.8 * (1 - Math.exp(-42 * beat))));
+    const bass = Math.sin(phase) + 0.52 * Math.sin(2 * phase) + 0.16 * Math.sin(3 * phase);
+    channel[i] = 0.068 * kick * Math.exp(-23 * beat) +
+      0.04 * bass * Math.exp(-9 * note) * Math.min(1, note * 55, (0.5 - note) * 55);
+  }
+  const club = audio.createBufferSource();
+  club.buffer = loop;
+  club.loop = true;
+  club.connect(mix);
+  club.start();
+
+  const traffic = loopingNoise(audio, 5);
+  const filter = audio.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = 670;
+  const volume = audio.createGain();
+  volume.gain.value = 0.061;
+  const pass = audio.createOscillator();
+  pass.frequency.value = 0.135;
+  const depth = audio.createGain();
+  depth.gain.value = 0.032;
+  pass.connect(depth).connect(volume.gain);
+  traffic.connect(filter).connect(volume).connect(mix);
+  traffic.start();
+  pass.start();
+  return () => {
+    mix.disconnect();
+    traffic.stop();
+    pass.stop();
+    club.stop();
+  };
+}

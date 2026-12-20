@@ -1,0 +1,110 @@
+import * as THREE from 'three';
+import { makeRng, pickFrom } from './rng';
+
+// Opposing streams follow the pavement around the corner, then continue down
+// the two shopping streets. Each body part is batched across the whole crowd.
+export function oxfordCrowd(group: THREE.Group) {
+  const rng = makeRng(670);
+  const coats = [0x3a305b, 0x15172f, 0x177687, 0x881849, 0xe36e28, 0x192443, 0xc8c1c6, 0x492961];
+  const people = Array.from({ length: 60 }, (_, i) => {
+    const lane = i % 3;
+    const speed = [1.46, -1.22, 0.95][lane];
+    return {
+      lane,
+      speed,
+      offset: (Math.floor(i / 3) + rng() * 0.53) * 2.6,
+      scale: 0.87 + rng() * 0.23,
+      stride: rng() * Math.PI * 2,
+      drift: rng() * 0.26,
+      jacket: pickFrom(rng, coats),
+      skin: pickFrom(rng, [0x8f5041, 0xf1b28e, 0x693d34, 0xc08058]),
+      hair: pickFrom(rng, [0x180e24, 0x2b1d2b, 0x9d6443, 0x412837]),
+    };
+  });
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.75 });
+  const parts: THREE.InstancedMesh[] = [];
+  function part(geo: THREE.BufferGeometry, n = 1) {
+    const mesh = new THREE.InstancedMesh(geo, material, people.length * n);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    parts.push(mesh);
+    group.add(mesh);
+    return mesh;
+  }
+  const jackets = part(new THREE.CylinderGeometry(0.196, 0.216, 0.71, 8));
+  jackets.name = 'night-crowd';
+  const faces = part(new THREE.SphereGeometry(0.146, 9, 7));
+  const hair = part(new THREE.SphereGeometry(0.156, 9, 5, 0, 2 * Math.PI, 0, 1.46));
+  const arms = part(new THREE.CylinderGeometry(0.074, 0.056, 0.61, 6), 2);
+  const legs = part(new THREE.CylinderGeometry(0.084, 0.058, 0.78, 6), 2);
+  const shoes = part(new THREE.BoxGeometry(0.25, 0.09, 0.13), 2);
+  const bags = part(new THREE.BoxGeometry(0.3, 0.38, 0.16), 0.5);
+  const shade = part(new THREE.CircleGeometry(0.4, 12));
+  people.forEach(({ jacket, skin, hair: colour }, i) => {
+    jackets.setColorAt(i, new THREE.Color(jacket));
+    faces.setColorAt(i, new THREE.Color(skin));
+    hair.setColorAt(i, new THREE.Color(colour));
+    shade.setColorAt(i, new THREE.Color(0x09081b));
+    if (i % 2 === 0) bags.setColorAt(i / 2, new THREE.Color(i % 4 ? 0xff4087 : 0x2bdcf5));
+    for (const j of [0, 1]) {
+      arms.setColorAt(2 * i + j, new THREE.Color(jacket));
+      legs.setColorAt(2 * i + j, new THREE.Color(i % 4 ? 0x15142a : 0x272e4c));
+      shoes.setColorAt(2 * i + j, new THREE.Color(i % 3 ? 0x100d20 : 0xf7d6be));
+    }
+  });
+  const root = new THREE.Object3D();
+  const local = new THREE.Object3D();
+  const world = new THREE.Matrix4();
+  function pose(
+    mesh: THREE.InstancedMesh,
+    index: number,
+    x: number,
+    y: number,
+    z: number,
+    angle = 0,
+    sx = 1,
+    sy = 1,
+    sz = 1
+  ) {
+    local.position.set(x, y, z);
+    local.rotation.set(mesh === shade ? -Math.PI / 2 : 0, 0, angle);
+    local.scale.set(sx, sy, sz);
+    local.updateMatrix();
+    mesh.setMatrixAt(index, world.multiplyMatrices(root.matrix, local.matrix));
+  }
+
+  function tick(t: number) {
+    people.forEach(({ offset, scale, lane, stride, speed, drift }, i) => {
+      const distance = t * speed;
+      const s = THREE.MathUtils.euclideanModulo(offset + distance, 52) - 26;
+      // Approximate arc length with a slightly faster pace on the flat centre.
+      const x = s * 0.71 + 1.55 * Math.tanh(s * 0.19);
+      const bend = Math.hypot(x, 3.9 + lane * 0.55);
+      const depth = 8.18 + lane * 0.61 + drift + bend;
+      root.position.set(x, 0.082, -depth);
+      root.rotation.y = Math.atan(x / bend) + (speed < 0 ? Math.PI : 0);
+      root.scale.setScalar(scale * THREE.MathUtils.smoothstep(26 - Math.abs(s), 0, 2));
+      root.updateMatrix();
+      const phase = distance * 4.4 + stride;
+      const swing = Math.sin(phase);
+      const bob = 0.031 * swing * swing;
+      pose(shade, i, 0, 0, 0, 0, 1.25, 0.68);
+      pose(jackets, i, 0, 1.09 + bob, 0, -0.052, 0.83, 1, 1.06);
+      pose(faces, i, 0.023, 1.59 + bob, 0, 0, 1, 1.18, 0.94);
+      pose(hair, i, -0.004, 1.63 + bob, 0, 0, 1, i % 3 === 1 ? 1.14 : 0.88);
+      for (let j = 0; j < 2; j++) {
+        const side = j === 0 ? -1 : 1;
+        const a = side * swing * 0.47;
+        const dx = Math.sin(a);
+        const lift = 0.076 * Math.max(0, side * Math.cos(phase));
+        pose(legs, 2 * i + j, 0.39 * dx, 0.43 + lift * 0.49, side * 0.095, a);
+        pose(shoes, 2 * i + j, 0.76 * dx + 0.043, 0.054 + lift, side * 0.095);
+        pose(arms, 2 * i + j, -0.3 * dx, 1.12 + bob, side * 0.22, -a);
+      }
+      if (i % 2 === 0) pose(bags, i / 2, -0.53 * Math.sin(swing * 0.47), 0.66 + bob, 0.25);
+    });
+    for (const mesh of parts) mesh.instanceMatrix.needsUpdate = true;
+  }
+  tick(0);
+  return tick;
+}

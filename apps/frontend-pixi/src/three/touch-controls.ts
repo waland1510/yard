@@ -41,9 +41,9 @@ export function createTouchControls({
     camera.quaternion.setFromEuler(euler);
   }
 
-  function resetView(startYaw = 0) {
+  function resetView(startYaw = 0, startPitch = 0) {
     yaw = startYaw;
-    pitch = 0;
+    pitch = startPitch;
     camera.position.set(0, EYE_HEIGHT, 0);
     applyOrientation();
   }

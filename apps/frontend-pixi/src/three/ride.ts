@@ -83,6 +83,8 @@ export interface ArrivalAnchor {
   forward: THREE.Vector3;
   /** The vehicle the player is riding in — hidden until they step out of it. */
   hide?: THREE.Object3D;
+  /** Ease into a landmark view before the map returns. */
+  establishingShot?: boolean;
 }
 
 export interface RideOverlay {
@@ -248,10 +250,12 @@ async function playArrival(
 
   const alightFrom = camera.position.clone();
   const alightQuat = camera.quaternion.clone();
-  await tween(700, (t) => {
+  const establish = anchor.establishingShot && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  await tween(establish ? 1450 : 700, (t) => {
     const e = ease(t);
     camera.position.lerpVectors(alightFrom, restPos, e);
-    camera.quaternion.copy(alightQuat).slerp(restQuat, e);
+    const pan = establish ? THREE.MathUtils.smoothstep(t, 0, 0.78) : e;
+    camera.quaternion.copy(alightQuat).slerp(restQuat, pan);
     if (anchor.hide && t > 0.35) anchor.hide.visible = true;
   });
   if (anchor.hide) anchor.hide.visible = true;

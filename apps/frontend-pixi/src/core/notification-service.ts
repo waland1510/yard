@@ -1,7 +1,7 @@
 // Transient toast queue. Single subscribe API. HUD renders the queue; producers don't
 // know who is listening. Pure-ish (no React; just a tiny pub/sub).
 
-export type NotificationKind = 'info' | 'success' | 'warning' | 'error' | 'capture' | 'reveal';
+export type NotificationKind = 'info' | 'success' | 'warning' | 'error' | 'capture' | 'reveal' | 'station-sighting';
 
 export interface Notification {
   id: number;
@@ -27,6 +27,7 @@ const DEFAULT_TTL: Record<NotificationKind, number> = {
   error: 6000,
   capture: 8000,
   reveal: 4500,
+  'station-sighting': 4500,
 };
 
 export function createNotificationService(): NotificationService {

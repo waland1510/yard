@@ -523,5 +523,171 @@
       "timestamp": "2026-11-20T22:25:38.520879+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.94,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend-pixi/src/three/kings-cross.ts",
+        "action": "created",
+        "summary": "Classic station exterior, wet forecourt and commuters at node 46."
+      },
+      {
+        "file": "apps/frontend-pixi/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Arrival camera, station ambience, dispatch feedback and playable mock preview."
+      }
+    ],
+    "issues": [
+      "Browser checks used mock sessions. Live multiplayer and physical touch hardware were not tested."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Frontend quality gates",
+        "method": "Bun and Nx",
+        "passed": true,
+        "evidence": "Typecheck, lint, production build and all 122 tests passed. React Doctor reported no issues in the diff."
+      },
+      {
+        "check": "Arrival and departure",
+        "method": "Browser mock game",
+        "passed": true,
+        "evidence": "Arrived by bus, checked 12 choices, inspected portrait and desktop layouts and left by Underground. Daylight returned at Regent’s Park."
+      },
+      {
+        "check": "Hidden information",
+        "method": "Move feed unit test",
+        "passed": true,
+        "evidence": "Station dispatch requires a public Classic reveal."
+      }
+    ],
+    "audit": {
+      "intent_ref": "cinematic-kings-cross",
+      "timestamp": "2026-12-20T18:52:19.142Z",
+      "agent_version": "1.0"
+    }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.95,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend-pixi/src/three/regents-park.ts",
+        "action": "created",
+        "summary": "Classic autumn garden, sunrise, iron gates, animated fountain and drifting leaves at Regent’s Park."
+      },
+      {
+        "file": "apps/frontend-pixi/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Landmark selection, arrival view, ambience and compact HUD for both locations."
+      }
+    ],
+    "issues": [
+      "Mock sessions used the Moves list. Pointer lock was unavailable in the embedded preview and the game sound was muted."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Frontend verification",
+        "method": "Bun and Nx",
+        "passed": true,
+        "evidence": "127 tests passed in 17 suites, including park reduced motion, cleanup, connections and weather. Typecheck, lint and build succeeded. React Doctor reported no findings in the diff."
+      },
+      {
+        "check": "Travel and framing",
+        "method": "Desktop and portrait browser previews",
+        "passed": true,
+        "evidence": "Bus to King’s Cross and Underground to Regent’s Park in separate mock games. Verified the change in rain and lighting, and inspected the park at 390 by 844 on low quality."
+      }
+    ],
+    "audit": {
+      "intent_ref": "cinematic-regents-park",
+      "timestamp": "2026-12-20T19:01:34.867Z",
+      "agent_version": "1.0"
+    }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.95,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend-pixi/src/three/baker-street.ts",
+        "action": "created",
+        "summary": "Classic Baker Street with a Victorian terrace, bookshop, lamplit 221B, moving silhouette and fog."
+      },
+      {
+        "file": "apps/frontend-pixi/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Arrival framing, night vehicles and local sound for the Baker Street stop."
+      }
+    ],
+    "issues": [
+      "Travel checks used the Moves list in mock sessions. Pointer lock and audible playback were not verified."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Frontend verification",
+        "method": "Bun and Nx",
+        "passed": true,
+        "evidence": "133 tests passed in 18 suites, including route availability, reduced motion and scene cleanup. Typecheck, lint and production build passed. React Doctor reported no issues in the diff."
+      },
+      {
+        "check": "Street view and Underground rides",
+        "method": "Browser mock sessions",
+        "passed": true,
+        "evidence": "Verified both directions between Baker Street and King’s Cross, ten moves at Baker Street, desktop framing and 390 by 844 portrait view at low quality."
+      }
+    ],
+    "audit": {
+      "intent_ref": "cinematic-baker-street",
+      "timestamp": "2026-12-20T19:12:41.410Z",
+      "agent_version": "1.0"
+    }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.95,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend-pixi/src/three/oxford-circus.ts",
+        "action": "created",
+        "summary": "Classic Oxford Circus with a curved illuminated music venue, animated shopfront lighting and reflections, pedestrians, street decorations and distant traffic."
+      },
+      {
+        "file": "apps/frontend-pixi/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Arrival view, vehicle positions and street ambience for Oxford Circus."
+      }
+    ],
+    "issues": [
+      "Used mock games and the Moves list. The embedded preview did not allow pointer lock and sound was muted."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Frontend verification",
+        "method": "Bun and Nx",
+        "passed": true,
+        "evidence": "139 tests passed in 19 suites including mock routes, reduced motion and scene cleanup. Typecheck, lint and production build passed."
+      },
+      {
+        "check": "Travel and framing",
+        "method": "Browser mock games",
+        "passed": true,
+        "evidence": "Confirmed Underground journeys in both directions between Baker Street and Oxford Circus and inspected 13 available rides. Reviewed 390 by 844 portrait on low and 1280 by 720 landscape on high graphics."
+      }
+    ],
+    "audit": {
+      "intent_ref": "cinematic-oxford-circus",
+      "timestamp": "2026-12-20T19:26:29.951Z",
+      "agent_version": "1.0"
+    }
   }
 ]

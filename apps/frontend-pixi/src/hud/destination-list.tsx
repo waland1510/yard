@@ -18,6 +18,7 @@ interface DestinationListProps {
   secretArmed?: boolean;
   /** False while it is someone else's turn; moves stay listed but cannot be played. */
   canMove: boolean;
+  startCollapsed?: boolean;
   surface: 'fpv' | 'map';
   touch: boolean;
   onPick: (connection: Connection) => void;
@@ -44,6 +45,7 @@ export function DestinationList({
   tickets,
   secretArmed = false,
   canMove,
+  startCollapsed = false,
   surface,
   touch,
   onPick,
@@ -53,7 +55,7 @@ export function DestinationList({
   const themeId = useGameStateStore((s) => s.theme);
   const theme = getTheme(themeId);
   const [manualOpen, setManualOpen] = useState<boolean | null>(null);
-  const open = manualOpen ?? !narrow;
+  const open = manualOpen ?? (!narrow && !startCollapsed);
   const listId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);

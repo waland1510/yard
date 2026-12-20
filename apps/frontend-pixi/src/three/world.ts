@@ -29,6 +29,9 @@ interface Atmosphere {
   hemiSky: number;
   hemiGround: number;
   hemiIntensity: number;
+  weather?: 'none' | 'streaks';
+  fogRange?: [number, number];
+  environment?: number;
 }
 
 const LONDON_DAY: Atmosphere = {
@@ -69,8 +72,71 @@ const DREAM_DAY: Atmosphere = {
   hemiIntensity: 0.85,
 };
 
+const OXFORD_NIGHT: Atmosphere = {
+  zenith: 0x070417,
+  horizon: 0x794478,
+  ground: 0x180d31,
+  sunColor: 0x8986ff,
+  sunIntensity: 0.67,
+  sunPosition: [18, 28, -32],
+  hemiSky: 0x9b9cef,
+  hemiGround: 0xbf5487,
+  hemiIntensity: 0.55,
+  weather: 'none',
+  fogRange: [25, 87],
+  environment: 0.12,
+};
+
+const BAKER_NIGHT: Atmosphere = {
+  zenith: 0x050e1d,
+  horizon: 0x537e87,
+  ground: 0x111d29,
+  sunColor: 0xaae3ff,
+  sunIntensity: 0.56,
+  sunPosition: [-23, 26, 6],
+  hemiSky: 0x87bbdb,
+  hemiGround: 0x907b74,
+  hemiIntensity: 0.38,
+  weather: 'none',
+  fogRange: [15, 54],
+  environment: 0.08,
+};
+
+const STATION_EVENING: Atmosphere = {
+  weather: 'streaks',
+  fogRange: [26, 93],
+  environment: 0.1,
+  zenith: 0x101939,
+  horizon: 0x546c9a,
+  ground: 0x242433,
+  sunColor: 0x9bc6ff,
+  sunIntensity: .82,
+  sunPosition: [-18, 32, 8],
+  hemiSky: 0x87afff,
+  hemiGround: 0xb06c54,
+  hemiIntensity: .54,
+};
+
+const PARK_MORNING: Atmosphere = {
+  weather: 'none',
+  fogRange: [14, 62],
+  zenith: 0x6294ab,
+  horizon: 0xc7c5a1,
+  ground: 0xba9775,
+  sunColor: 0xffc270,
+  sunIntensity: 3.8,
+  sunPosition: [-48, 12, -10],
+  hemiSky: 0xc2e2f5,
+  hemiGround: 0xefba8b,
+  hemiIntensity: 1.02,
+};
+
 const ATMOSPHERES: Record<string, Atmosphere> = {
   classic: LONDON_DAY,
+  'oxford-circus': OXFORD_NIGHT,
+  'baker-street': BAKER_NIGHT,
+  'kings-cross': STATION_EVENING,
+  'regents-park': PARK_MORNING,
   'harry-potter': WIZARDING_DUSK,
   barbie: DREAM_DAY,
 };
@@ -96,7 +162,22 @@ function makeSkyGradient(atmosphere: Atmosphere): THREE.CanvasTexture {
   }
   const grad = ctx.createLinearGradient(0, 0, 0, h);
   grad.addColorStop(0.0, `#${zenith.getHexString()}`);
-  grad.addColorStop(0.45, `#${horizon.clone().lerp(zenith, 0.35).getHexString()}`);
+  if (atmosphere === OXFORD_NIGHT) {
+    grad.addColorStop(.32, '#160f3f');
+    grad.addColorStop(.43, '#472568');
+    grad.addColorStop(.49, '#a33f79');
+  } else if (atmosphere === BAKER_NIGHT) {
+    grad.addColorStop(.31, '#10253d');
+    grad.addColorStop(.49, '#537e87');
+  } else if (atmosphere === PARK_MORNING) {
+    grad.addColorStop(.33, '#8ac6cd');
+    grad.addColorStop(.45, '#ffe1a5');
+    grad.addColorStop(.5, '#ffcb98');
+  } else if (atmosphere === STATION_EVENING) {
+    grad.addColorStop(.34, '#172854');
+    grad.addColorStop(.49, '#556a97');
+    grad.addColorStop(.52, '#aa6a69');
+  } else grad.addColorStop(0.45, `#${horizon.clone().lerp(zenith, 0.35).getHexString()}`);
   // 0.62 horizon band — exactly the fog colour so fog dissolves seamlessly
   grad.addColorStop(0.62, `#${horizon.getHexString()}`);
   grad.addColorStop(0.78, `#${ground.clone().lerp(horizon, 0.4).getHexString()}`);
@@ -178,6 +259,7 @@ export function createWorld(canvas: HTMLCanvasElement): World {
   // HDRI is loaded ONLY into scene.environment for plausible PBR reflections
   // on vehicles + streetscape. It is NOT assigned to scene.background — the
   // procedural sky above owns the visible sky.
+  scene.environmentIntensity = 0.3;
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
   new RGBELoader().load('/skybox/canary_wharf_2k.hdr', (hdr) => {
@@ -186,7 +268,6 @@ export function createWorld(canvas: HTMLCanvasElement): World {
     scene.environment = envRT.texture;
     // The HDRI is a bright open-sky capture; at full intensity its irradiance alone pushes
     // sunlit diffuse past 1.0 and washes the street out. Keep it for reflections only.
-    scene.environmentIntensity = 0.3;
     setVehicleEnvironment(envRT.texture, scene);
     hdr.dispose();
   });
@@ -263,6 +344,9 @@ export function createWorld(canvas: HTMLCanvasElement): World {
     },
     setAtmosphere(themeId) {
       const a = ATMOSPHERES[themeId] ?? LONDON_DAY;
+      weather.setStyle(a.weather ?? 'drops');
+      [fog.near, fog.far] = a.fogRange ?? [45, 170];
+      scene.environmentIntensity = a.environment ?? .3;
       skyTexture.dispose();
       skyTexture = makeSkyGradient(a);
       scene.background = skyTexture;

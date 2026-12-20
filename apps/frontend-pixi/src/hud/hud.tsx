@@ -12,6 +12,7 @@ interface HudProps {
   tickets: { taxi: number; bus: number; underground: number };
   hoveredInfo: HoveredInfo | null;
   touch: boolean;
+  pointerLocked: boolean;
 }
 
 const KIND_ICON: Record<VehicleKind, string> = {
@@ -30,7 +31,7 @@ const KIND_VERB: Record<VehicleKind, string> = {
 
 const TICKET_KINDS = ['taxi', 'bus', 'underground'] as const;
 
-export function Hud({ nodeId, nodeName, round, tickets, hoveredInfo, touch }: HudProps) {
+export function Hud({ nodeId, nodeName, round, tickets, hoveredInfo, touch, pointerLocked }: HudProps) {
   const themeId = useGameStateStore((s) => s.theme);
   const narrow = useNarrowViewport();
   const theme = getTheme(themeId);
@@ -78,9 +79,9 @@ export function Hud({ nodeId, nodeName, round, tickets, hoveredInfo, touch }: Hu
         </div>
       )}
 
-      {!touch && !narrow && (
+      {pointerLocked && !touch && !narrow && (
         <div style={mapHintStyle}>
-          <kbd style={kbdStyle}>TAB</kbd> strategic map while pointer is locked
+          <kbd style={kbdStyle}>TAB</kbd> Strategic map
         </div>
       )}
     </>

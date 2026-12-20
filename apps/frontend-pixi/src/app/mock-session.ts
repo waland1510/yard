@@ -4,7 +4,14 @@
 
 import type { Player, RoleType } from '@yard/shared-utils';
 import { useGameStateStore } from '../stores/game-state-store';
-import { pickDemoStartingNode } from '../core/map-data';
+import { BAKER_STREET, KINGS_CROSS, OXFORD_CIRCUS, REGENTS_PARK, pickDemoStartingNode } from '../core/map-data';
+
+const PREVIEW_NODES = new Map([
+  ['mock-baker-street', BAKER_STREET],
+  ['mock-oxford-circus', OXFORD_CIRCUS],
+  ['mock-kings-cross', KINGS_CROSS],
+  ['mock-regents-park', REGENTS_PARK],
+]);
 
 const MOCK_TICKETS = {
   detective: { taxi: 11, bus: 8, underground: 4 },
@@ -16,11 +23,14 @@ export function initializeMockSession(
   localName = 'Player',
   channel = 'mock'
 ) {
-  const startNode = pickDemoStartingNode();
+  const preview = PREVIEW_NODES.get(channel);
+  const startNode = preview ?? pickDemoStartingNode();
 
   // Build a 6-player roster. The local player starts at startNode; others scattered
   // deterministically so they don't overlap.
-  const detectiveStarts = [13, 26, 29, 34, 50, 53];
+  // Leave Baker Street open for the Oxford Circus return journey as well.
+  const reserveBaker = preview === BAKER_STREET || preview === OXFORD_CIRCUS;
+  const detectiveStarts = [reserveBaker ? 8 : BAKER_STREET, 26, 29, 34, 50, 53];
   const players: Player[] = [];
 
   const culprit: Player = {
@@ -50,7 +60,7 @@ export function initializeMockSession(
   // If local is culprit, place them at a river-connected node so the ferry vehicle is
   // immediately reachable in the demo. The 4 river nodes are 115, 118, 157, 194.
   if (localRole === 'culprit') {
-    culprit.position = 115;
+    culprit.position = preview ?? 115;
   }
 
   useGameStateStore.getState().applyServerState({
