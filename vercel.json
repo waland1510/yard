@@ -1,4 +1,5 @@
 {
+  "installCommand": "bunx bun@1.2.1 install --frozen-lockfile --ignore-scripts",
   "rewrites": [
     {
       "source": "/game/:path*",

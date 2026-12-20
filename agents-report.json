@@ -941,5 +941,47 @@
       "timestamp": "2026-12-20T22:40:44+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "release",
+    "status": "needs_human",
+    "confidence": 0.7,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": "yarn.lock",
+        "action": "deleted",
+        "summary": "Bun is the only package manager; bun.lockb is the only lockfile."
+      },
+      {
+        "file": "vercel.json",
+        "action": "modified",
+        "summary": "installCommand pins Bun 1.2.1 with a frozen, script-free install, replacing Vercel's yarn install."
+      }
+    ],
+    "issues": [
+      "Vercel installed the frontend with yarn from yarn.lock, which had not been updated since May, so the deployed frontend used different dependency versions from local and CI.",
+      "The Vercel install command could not be tested outside Vercel; the first deployment after this commit is the check. Vercel's build command lives in its dashboard and is unchanged.",
+      "Dependabot cannot read bun.lockb, so the alerts it raised from yarn.lock will close without the underlying versions changing."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Toolchain works without yarn.lock",
+        "method": "bun install --frozen-lockfile --ignore-scripts; nx lint, typecheck and build for backend",
+        "passed": true,
+        "evidence": "no lockfile changes; all three targets pass"
+      },
+      {
+        "check": "Frontend builds after a script-free install",
+        "method": "clean worktree, bun install --frozen-lockfile --ignore-scripts, nx build frontend-pixi",
+        "passed": true,
+        "evidence": "build passes on Bun 1.2.1 (macOS)"
+      }
+    ],
+    "audit": {
+      "intent_ref": "bun-as-only-package-manager",
+      "timestamp": "2026-12-20T22:42:09+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]
