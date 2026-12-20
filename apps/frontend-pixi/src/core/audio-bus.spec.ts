@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
+import type { LandmarkScene } from './map-data';
 
 type AudioBus = typeof import('./audio-bus');
-type Starter = 'startStationAmbience' | 'startParkAmbience' | 'startBakerAmbience' | 'startOxfordAmbience';
 
 const NOW = 10;
 const FADE_END = 10.25;
@@ -67,12 +67,12 @@ async function loadBus(): Promise<AudioBus> {
 
 afterEach(() => jest.useRealTimers());
 
-it.each<Starter>(['startStationAmbience', 'startParkAmbience', 'startBakerAmbience', 'startOxfordAmbience'])(
-  'audioBus_%s_stopped_fadesOutBeforeReleasingTheGraph',
-  async (starter) => {
+it.each<LandmarkScene>(['kings-cross', 'regents-park', 'baker-street', 'oxford-circus'])(
+  'audioBus_%sAmbienceStopped_fadesOutBeforeReleasingTheGraph',
+  async (landmark) => {
     jest.useFakeTimers();
     const bus = await loadBus();
-    const stop = bus[starter]();
+    const stop = bus.startLandmarkAmbience(landmark);
     const audio = FakeContext.last;
     const [mix] = audio.mix;
     const started = audio.nodes.filter((node) => node.start.mock.calls.length > 0);
@@ -94,11 +94,11 @@ it.each<Starter>(['startStationAmbience', 'startParkAmbience', 'startBakerAmbien
 
 it('audioBus_oxfordAmbienceRestarted_reusesItsRenderedBuffers', async () => {
   const bus = await loadBus();
-  bus.startOxfordAmbience()?.();
+  bus.startLandmarkAmbience('oxford-circus')?.();
   const audio = FakeContext.last;
   expect(audio.createBuffer).toHaveBeenCalledTimes(2);
 
-  bus.startOxfordAmbience()?.();
+  bus.startLandmarkAmbience('oxford-circus')?.();
 
   expect(audio.createBuffer).toHaveBeenCalledTimes(2);
   const buffers = audio.nodes.filter((node) => node.buffer).map((node) => node.buffer);
@@ -109,14 +109,14 @@ it('audioBus_oxfordAmbienceRestarted_reusesItsRenderedBuffers', async () => {
 
 it('audioBus_stationAndBakerAmbience_shareOneNoiseBuffer', async () => {
   const bus = await loadBus();
-  bus.startStationAmbience()?.();
-  bus.startBakerAmbience()?.();
+  bus.startLandmarkAmbience('kings-cross')?.();
+  bus.startLandmarkAmbience('baker-street')?.();
   expect(FakeContext.last.createBuffer).toHaveBeenCalledTimes(1);
 });
 
 it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   const bus = await loadBus();
   bus.setMuted(true);
-  expect(bus.startOxfordAmbience()).toBeUndefined();
-  expect(bus.startStationAmbience()).toBeUndefined();
+  expect(bus.startLandmarkAmbience('oxford-circus')).toBeUndefined();
+  expect(bus.startLandmarkAmbience('kings-cross')).toBeUndefined();
 });

@@ -2,9 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import * as THREE from 'three';
 import type { Move, MoveType } from '@yard/shared-utils';
-import { OXFORD_YAW } from '../three/oxford-circus';
-import { BAKER_YAW } from '../three/baker-street';
-import { KINGS_CROSS_YAW } from '../three/kings-cross';
+import { LANDMARKS } from '../three/landmarks';
 import { createWorld, type World } from '../three/world';
 import {
   buildIntersection,
@@ -31,7 +29,7 @@ import { HudShell } from '../hud/hud-shell';
 import { JoinOverlay } from '../hud/join-overlay';
 import { MapSurface } from '../hud/map-surface';
 import { getConnections, getActiveDirections, getRiverDirections, getNode, type Connection } from '../game/connections';
-import { type LandmarkScene, landmarkScene, compassFromDelta, nodeDisplayName, isRevealRound } from '../core/map-data';
+import { landmarkScene, compassFromDelta, nodeDisplayName, isRevealRound } from '../core/map-data';
 import { describeJoin, describeMove } from '../core/move-feed';
 import { getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
@@ -61,20 +59,11 @@ import { replay, useReplay } from '../core/replay-singleton';
 import {
   play as playSfx,
   setMuted as setAudioMuted,
-  startStationAmbience,
-  startParkAmbience,
-  startBakerAmbience,
-  startOxfordAmbience,
+  startLandmarkAmbience,
 } from '../core/audio-bus';
 import { deriveCurrentTurn } from '../core/turn-order';
 import { parseUrlSession } from './url-params';
 import { initializeMockSession } from './mock-session';
-
-const EVENING_PLATES: Partial<Record<LandmarkScene, string>> = {
-  'oxford-circus': 'OC • 67',
-  'baker-street': 'BS • 13',
-  'kings-cross': 'KX • 46',
-};
 
 export interface HoveredInfo {
   kind: VehicleKind;
@@ -627,10 +616,7 @@ export function Game() {
         [...stations.values()].map(({ position }) => quadrantAt(position.x, position.z))
       );
       const landmark = landmarkScene(nodeId, themeId);
-      const atStation = landmark === 'kings-cross';
-      const atBaker = landmark === 'baker-street';
-      const atOxford = landmark === 'oxford-circus';
-      const plate = landmark && EVENING_PLATES[landmark];
+      const staging = landmark ? LANDMARKS[landmark] : null;
       const built = buildIntersection(
         world.scene,
         nodeId,
@@ -654,13 +640,11 @@ export function Game() {
           v.group.position.copy(station.position);
           v.group.rotation.y = station.yaw;
         } else {
-          // Frame the landmark with a cab and a double-decker in the near lanes.
-          const swapLanes = (atStation && conn.direction === 'west') || (atOxford && conn.direction === 'south');
-          const slot = swapLanes ? conn.slotIndex ^ 1 : conn.slotIndex;
+          const slot = staging?.swapLanes === conn.direction ? conn.slotIndex ^ 1 : conn.slotIndex;
           placeVehicle(v, built.exitAnchors[conn.direction], conn.direction, slot);
-          if (plate) {
+          if (staging?.plate) {
             if (v.kind === 'bus') v.group.position.addScaledVector(DIRECTION_FORWARD[conn.direction], 3);
-            addEveningDetails(v, plate);
+            addEveningDetails(v, staging.plate);
           }
         }
         world.scene.add(v.group);
@@ -668,10 +652,7 @@ export function Game() {
       }
 
       // Frame the local landmark on arrival, otherwise face the busiest road.
-      if (atStation) controls?.resetView(KINGS_CROSS_YAW, 0.225);
-      else if (atOxford) controls?.resetView(OXFORD_YAW, 0.225);
-      else if (atBaker) controls?.resetView(BAKER_YAW, 0.18);
-      else if (landmark === 'regents-park') controls?.resetView(Math.PI / 2, 0.11);
+      if (staging) controls?.resetView(staging.view.yaw, staging.view.pitch);
       else controls?.resetView(spawnYaw(connections));
 
       lastBuiltForNode = nodeId;
@@ -1007,11 +988,8 @@ export function Game() {
   const muted = useRunnerStore((s) => s.muted);
   const landmark = isFpv ? landmarkScene(myPosition, theme) : null;
   useEffect(() => {
-    if (showIntro || muted || riding || gameStatus !== 'active') return;
-    if (landmark === 'oxford-circus') return startOxfordAmbience();
-    if (landmark === 'baker-street') return startBakerAmbience();
-    if (landmark === 'regents-park') return startParkAmbience();
-    if (landmark === 'kings-cross') return startStationAmbience();
+    if (!landmark || showIntro || muted || riding || gameStatus !== 'active') return;
+    return startLandmarkAmbience(landmark);
   }, [landmark, showIntro, muted, riding, gameStatus]);
   // FPV is "engaged" (show crosshair-less HUD, tappable labels) when the player is
   // actually playing it: pointer-locked on desktop, or past the intro on touch.

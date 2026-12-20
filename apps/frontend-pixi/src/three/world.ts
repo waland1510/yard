@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
+import type { LandmarkScene } from '../core/map-data';
 import { FOG_TINT } from './palette';
 import { createPostProcessing, type QualityTier } from './post-processing';
 import { createWeather } from './weather';
@@ -32,6 +33,8 @@ interface Atmosphere {
   weather?: 'none' | 'streaks';
   fogRange?: [number, number];
   environment?: number;
+  /** Gradient stops between the zenith and the horizon band, as [offset, colour]. */
+  sky?: readonly (readonly [number, string])[];
 }
 
 const LONDON_DAY: Atmosphere = {
@@ -85,6 +88,11 @@ const OXFORD_NIGHT: Atmosphere = {
   weather: 'none',
   fogRange: [25, 87],
   environment: 0.12,
+  sky: [
+    [0.32, '#160f3f'],
+    [0.43, '#472568'],
+    [0.49, '#a33f79'],
+  ],
 };
 
 const BAKER_NIGHT: Atmosphere = {
@@ -100,6 +108,10 @@ const BAKER_NIGHT: Atmosphere = {
   weather: 'none',
   fogRange: [15, 54],
   environment: 0.08,
+  sky: [
+    [0.31, '#10253d'],
+    [0.49, '#537e87'],
+  ],
 };
 
 const STATION_EVENING: Atmosphere = {
@@ -115,6 +127,11 @@ const STATION_EVENING: Atmosphere = {
   hemiSky: 0x87afff,
   hemiGround: 0xb06c54,
   hemiIntensity: .54,
+  sky: [
+    [0.34, '#172854'],
+    [0.49, '#556a97'],
+    [0.52, '#aa6a69'],
+  ],
 };
 
 const PARK_MORNING: Atmosphere = {
@@ -129,14 +146,23 @@ const PARK_MORNING: Atmosphere = {
   hemiSky: 0xc2e2f5,
   hemiGround: 0xefba8b,
   hemiIntensity: 1.02,
+  sky: [
+    [0.33, '#8ac6cd'],
+    [0.45, '#ffe1a5'],
+    [0.5, '#ffcb98'],
+  ],
 };
 
-const ATMOSPHERES: Record<string, Atmosphere> = {
-  classic: LONDON_DAY,
+const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
   'oxford-circus': OXFORD_NIGHT,
   'baker-street': BAKER_NIGHT,
   'kings-cross': STATION_EVENING,
   'regents-park': PARK_MORNING,
+};
+
+const ATMOSPHERES: Record<string, Atmosphere> = {
+  classic: LONDON_DAY,
+  ...LANDMARK_ATMOSPHERES,
   'harry-potter': WIZARDING_DUSK,
   barbie: DREAM_DAY,
 };
@@ -162,22 +188,8 @@ function makeSkyGradient(atmosphere: Atmosphere): THREE.CanvasTexture {
   }
   const grad = ctx.createLinearGradient(0, 0, 0, h);
   grad.addColorStop(0.0, `#${zenith.getHexString()}`);
-  if (atmosphere === OXFORD_NIGHT) {
-    grad.addColorStop(.32, '#160f3f');
-    grad.addColorStop(.43, '#472568');
-    grad.addColorStop(.49, '#a33f79');
-  } else if (atmosphere === BAKER_NIGHT) {
-    grad.addColorStop(.31, '#10253d');
-    grad.addColorStop(.49, '#537e87');
-  } else if (atmosphere === PARK_MORNING) {
-    grad.addColorStop(.33, '#8ac6cd');
-    grad.addColorStop(.45, '#ffe1a5');
-    grad.addColorStop(.5, '#ffcb98');
-  } else if (atmosphere === STATION_EVENING) {
-    grad.addColorStop(.34, '#172854');
-    grad.addColorStop(.49, '#556a97');
-    grad.addColorStop(.52, '#aa6a69');
-  } else grad.addColorStop(0.45, `#${horizon.clone().lerp(zenith, 0.35).getHexString()}`);
+  const sky = atmosphere.sky ?? [[0.45, `#${horizon.clone().lerp(zenith, 0.35).getHexString()}`] as const];
+  for (const [offset, colour] of sky) grad.addColorStop(offset, colour);
   // 0.62 horizon band — exactly the fog colour so fog dissolves seamlessly
   grad.addColorStop(0.62, `#${horizon.getHexString()}`);
   grad.addColorStop(0.78, `#${ground.clone().lerp(horizon, 0.4).getHexString()}`);

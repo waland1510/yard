@@ -689,5 +689,100 @@
       "timestamp": "2026-12-20T19:26:29.951Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.85,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend-pixi/src/core/audio-bus.ts",
+        "action": "modified",
+        "summary": "Landmark ambience fades out over 250 ms instead of cutting; the Oxford Circus loop and noise beds are rendered once and reused; one startLandmarkAmbience entry point."
+      },
+      {
+        "file": "apps/frontend-pixi/src/core/audio-bus.spec.ts",
+        "action": "created",
+        "summary": "Covers fade-out before release, buffer reuse and the mute gate."
+      },
+      {
+        "file": "apps/frontend-pixi/src/three/kings-cross.ts",
+        "action": "modified",
+        "summary": "Commuters and wet-square reflections hold still under prefers-reduced-motion."
+      },
+      {
+        "file": "apps/frontend-pixi/src/three/station-square.ts",
+        "action": "modified",
+        "summary": "Names the commuter mesh so tests can find it."
+      },
+      {
+        "file": "apps/frontend-pixi/src/three/kings-cross.spec.ts",
+        "action": "created",
+        "summary": "Reduced-motion and teardown coverage for King's Cross."
+      },
+      {
+        "file": "apps/frontend-pixi/src/three/landmarks.ts",
+        "action": "created",
+        "summary": "One staging descriptor per landmark: builder, arrival view, occupied corners, terraces, wet roads, beacons, stop shifts, plate and lane swap."
+      },
+      {
+        "file": "apps/frontend-pixi/src/three/intersection.ts",
+        "action": "modified",
+        "summary": "Reads the landmark descriptor instead of per-landmark flags."
+      },
+      {
+        "file": "apps/frontend-pixi/src/three/world.ts",
+        "action": "modified",
+        "summary": "Sky gradient stops are data on each atmosphere; landmark atmospheres are keyed by LandmarkScene."
+      },
+      {
+        "file": "apps/frontend-pixi/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Uses the landmark descriptor for view, plates and lane swap; the Mr. X player gets a notice on every reveal round."
+      }
+    ],
+    "issues": [
+      "Not adopted: caching the painted facade textures. Measured in headless Chrome, a repaint after the first costs about 12-15 ms per visit, which does not justify holding the large textures in memory.",
+      "Behaviour change: a player running Mr. X now sees the reveal notice on every reveal round, not only at King's Cross.",
+      "The ambience fade-out and buffer reuse are covered with a fake AudioContext; they were not listened to in a browser."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Refactor leaves landmark geometry unchanged",
+        "method": "Structural fingerprint of buildIntersection output for 96 node/theme/arm/stop configurations, before and after",
+        "passed": true,
+        "evidence": "92 of 96 identical. The 4 that differ force the west arm active at node 1, where it is never active; the park now keeps terraces out of it."
+      },
+      {
+        "check": "Unit tests",
+        "method": "bun nx test frontend-pixi",
+        "passed": true,
+        "evidence": "21 suites, 149 tests passed"
+      },
+      {
+        "check": "Type-check and lint",
+        "method": "bun nx typecheck frontend-pixi; bun nx lint frontend-pixi",
+        "passed": true,
+        "evidence": "both succeeded"
+      },
+      {
+        "check": "React health",
+        "method": "react-doctor --scope changed with telemetry off",
+        "passed": true,
+        "evidence": "No issues found (score not computed because the score API was disabled)"
+      },
+      {
+        "check": "Scenes render",
+        "method": "Opened the four mock preview channels in street view in headless Chrome",
+        "passed": true,
+        "evidence": "All four rendered with their own sky and framing; no page errors"
+      }
+    ],
+    "audit": {
+      "intent_ref": "landmark-scenes-follow-up",
+      "timestamp": "2026-12-20T20:36:52+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]

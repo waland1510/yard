@@ -2,6 +2,8 @@
 // files needed. Respects the mute flag from runner-store. Calls are no-ops if audio isn't
 // available (server-side render, locked-down browser, etc).
 
+import type { LandmarkScene } from './map-data';
+
 export type SfxName =
   | 'ticket-spent'
   | 'low-ticket-warning'
@@ -261,7 +263,7 @@ function clubLoopBuffer(audio: AudioContext) {
 
 // Low rain hiss and the periodic rumble of a passing train, through the same
 // context as the ticket and reveal cues. The street view owns the lifetime.
-export function startStationAmbience() {
+function startStationAmbience() {
   const audio = muted ? null : getContext();
   if (!audio) return;
   const now = audio.currentTime;
@@ -307,7 +309,7 @@ export function startStationAmbience() {
 
 // A broad, soft wash of water and two distant birds calling across the garden.
 // Only schedule a single phrase at a time so leaving the park stops it immediately.
-export function startParkAmbience() {
+function startParkAmbience() {
   const audio = muted ? null : getContext();
   if (!audio) return;
   const output = fadeIn(audio, 1.5);
@@ -354,7 +356,7 @@ export function startParkAmbience() {
 
 // A low draught between the houses and two distant strikes of a clock.
 // The partials decay independently, leaving a faint metallic tail.
-export function startBakerAmbience() {
+function startBakerAmbience() {
   const audio = muted ? null : getContext();
   if (!audio) return;
   const now = audio.currentTime;
@@ -395,7 +397,7 @@ export function startBakerAmbience() {
 
 // A muffled four-bar bass line behind the venue doors and tyres on wet asphalt.
 // Render one seamless loop so the beat never depends on main-thread timers.
-export function startOxfordAmbience() {
+function startOxfordAmbience() {
   const audio = muted ? null : getContext();
   if (!audio) return;
   const mix = fadeIn(audio, 1.2);
@@ -421,4 +423,15 @@ export function startOxfordAmbience() {
   traffic.start();
   pass.start();
   return () => fadeOut(audio, mix, club, [traffic, pass]);
+}
+
+const AMBIENCE: Record<LandmarkScene, () => (() => void) | undefined> = {
+  'oxford-circus': startOxfordAmbience,
+  'baker-street': startBakerAmbience,
+  'regents-park': startParkAmbience,
+  'kings-cross': startStationAmbience,
+};
+
+export function startLandmarkAmbience(landmark: LandmarkScene) {
+  return AMBIENCE[landmark]();
 }

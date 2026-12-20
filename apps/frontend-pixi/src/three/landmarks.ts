@@ -1,0 +1,66 @@
+import type * as THREE from 'three';
+import type { Direction, LandmarkScene } from '../core/map-data';
+import { BAKER_YAW, buildBakerStreet } from './baker-street';
+import type { Quadrant } from './intersection';
+import { KINGS_CROSS_YAW, buildKingsCross } from './kings-cross';
+import { OXFORD_YAW, buildOxfordCircus } from './oxford-circus';
+import { buildRegentsPark } from './regents-park';
+
+export interface LandmarkScenery {
+  group: THREE.Group;
+  tick: (t: number) => void;
+  dispose: () => void;
+}
+
+export interface LandmarkStaging {
+  build: () => LandmarkScenery;
+  view: { yaw: number; pitch: number };
+  /** Corners the scene occupies; the generic buildings, trees and lamps stay out of them. */
+  corners: readonly Quadrant[];
+  /** Where terraces resume along an arm beside the scene. `null` leaves that side open. */
+  terracesFrom?: number | null;
+  wetRoads?: boolean;
+  hidesBeacons?: boolean;
+  stopShift?: Partial<Record<Direction, number>>;
+  /** Number plate for the evening traffic; daytime scenes leave the vehicles as they are. */
+  plate?: string;
+  /** The arm whose two vehicles trade lanes so the cab and the bus frame the scene. */
+  swapLanes?: Direction;
+}
+
+export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
+  'oxford-circus': {
+    build: buildOxfordCircus,
+    view: { yaw: OXFORD_YAW, pitch: 0.225 },
+    corners: ['SE'],
+    wetRoads: true,
+    hidesBeacons: true,
+    stopShift: { south: 6 },
+    plate: 'OC • 67',
+    swapLanes: 'south',
+  },
+  'baker-street': {
+    build: buildBakerStreet,
+    view: { yaw: BAKER_YAW, pitch: 0.18 },
+    corners: ['NE'],
+    wetRoads: true,
+    hidesBeacons: true,
+    stopShift: { east: 2.1 },
+    plate: 'BS • 13',
+  },
+  'regents-park': {
+    build: buildRegentsPark,
+    view: { yaw: Math.PI / 2, pitch: 0.11 },
+    corners: ['NW', 'SW'],
+    terracesFrom: null,
+  },
+  'kings-cross': {
+    build: buildKingsCross,
+    view: { yaw: KINGS_CROSS_YAW, pitch: 0.225 },
+    corners: ['NW'],
+    terracesFrom: 38,
+    wetRoads: true,
+    plate: 'KX • 46',
+    swapLanes: 'west',
+  },
+};
