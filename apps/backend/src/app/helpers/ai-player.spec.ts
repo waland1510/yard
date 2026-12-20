@@ -1,217 +1,192 @@
+import { GAME_GRAPH, GameState, Move, Player, Role } from '@yard/shared-utils';
+
+jest.mock('./jev-client', () => ({
+  jevEnabled: () => false,
+  getJevClient: () => null,
+  resetJevClient: () => undefined,
+}));
+
 import { AIPlayerService } from './ai-player';
-import { GameState, MoveType, Player, Role } from '@yard/shared-utils';
-import axios from 'axios';
+import { DetectiveDecisionArbiter } from './ai-decision-arbiter';
 import { defined } from '../../test-utils/defined';
 
-jest.mock('axios');
-const mockedAxios = axios as jest.Mocked<typeof axios>;
+const TICKETED_TRANSPORTS = ['taxi', 'bus', 'underground'] as const;
+const DETECTIVE_NODE = 67;
+const CULPRIT_NODE = 89;
+const UNKNOWN_NODE = 0;
+
+function makeDetective(overrides: Partial<Player> = {}): Player {
+  return {
+    id: 1,
+    role: Role.detective1,
+    position: DETECTIVE_NODE,
+    taxiTickets: 10,
+    busTickets: 8,
+    undergroundTickets: 4,
+    isAI: true,
+    ...overrides,
+  };
+}
+
+function makeCulprit(overrides: Partial<Player> = {}): Player {
+  return {
+    id: 2,
+    role: Role.culprit,
+    position: CULPRIT_NODE,
+    taxiTickets: 4,
+    busTickets: 3,
+    undergroundTickets: 3,
+    secretTickets: 2,
+    doubleTickets: 2,
+    isAI: true,
+    ...overrides,
+  };
+}
+
+function makeGameState(players: Player[], moves: Move[] = []): GameState {
+  return {
+    channel: 'test-channel',
+    players,
+    currentTurn: Role.detective1,
+    moves,
+    isDoubleMove: false,
+    status: 'active',
+  };
+}
+
+function expectLegalMove(move: Move, mover: Player) {
+  const node = defined(
+    GAME_GRAPH.get(mover.position),
+    `node ${mover.position}`
+  );
+  const transport = defined(
+    TICKETED_TRANSPORTS.find((candidate) => candidate === move.type),
+    'a ticketed transport'
+  );
+  expect(node[transport] ?? []).toContain(move.position);
+  expect(move.role).toBe(mover.role);
+}
 
 describe('AIPlayerService', () => {
-  let aiService: AIPlayerService;
-  let mockGameState: GameState;
-  let mockPlayer: Player;
+  let service: AIPlayerService;
 
   beforeEach(() => {
-    jest.resetModules(); // Reset module registry to ensure a clean slate
+    jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    service = new AIPlayerService();
+  });
 
-    // Setup mock player at position 67 (a central node with multiple connections)
-    mockPlayer = {
-      id: 1,
-      role: Role.detective1,
-      position: 67,
-      previousPosition: 52,
-      taxiTickets: 10,
-      busTickets: 8,
-      undergroundTickets: 4,
-      isAI: true
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('aiPlayerService_detectiveTurn_returnsLegalMove', async () => {
+    const detective = makeDetective();
+
+    const move = await service.calculateMove(
+      makeGameState([detective, makeCulprit()]),
+      detective
+    );
+
+    expectLegalMove(move, detective);
+    expect(move.secret).toBe(false);
+    expect(move.double).toBe(false);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('aiPlayerService_detectiveWithOnlyBusTickets_movesByBus', async () => {
+    const detective = makeDetective({
+      taxiTickets: 0,
+      busTickets: 1,
+      undergroundTickets: 0,
+    });
+
+    const move = await service.calculateMove(
+      makeGameState([detective, makeCulprit()]),
+      detective
+    );
+
+    expect(move.type).toBe('bus');
+    expectLegalMove(move, detective);
+  });
+
+  it('aiPlayerService_detectiveAfterCulpritMoved_returnsLegalMove', async () => {
+    const detective = makeDetective();
+    const culpritMove: Move = {
+      role: Role.culprit,
+      type: 'taxi',
+      position: CULPRIT_NODE,
+      secret: false,
+      double: false,
     };
 
-    // Setup mock game state with culprit at position 89 (a node with underground station)
-    mockGameState = {
-      channel: 'test-channel',
-      players: [
-        mockPlayer,
-        {
-          id: 2,
-          role: Role.culprit,
-          position: 89,
-          previousPosition: 105,
-          taxiTickets: 4,
-          busTickets: 3,
-          undergroundTickets: 3,
-          secretTickets: 2,
-          doubleTickets: 2,
-          isAI: false
-        }
-      ],
-      currentTurn: Role.detective1,
-      moves: [],
-      isDoubleMove: false,
-      status: 'active'
-    };
+    const move = await service.calculateMove(
+      makeGameState([detective, makeCulprit()], [culpritMove]),
+      detective
+    );
 
-    // Mock OpenRouter API response with a valid move to position 79
-    mockedAxios.post.mockResolvedValue({
-      data: {
-        choices: [{
-          message: {
-            content: JSON.stringify({
-              type: 'underground',
-              position: 79,
-              secret: false,
-              double: false
-            })
-          }
-        }]
-      }
-    });
+    expectLegalMove(move, detective);
+    expect(console.error).not.toHaveBeenCalled();
   });
 
-  describe('OpenRouter Integration', () => {
-    beforeEach(() => {
-      delete process.env.OPENROUTER_API_KEY; // Ensure API key is cleared before each test
-      jest.clearAllMocks(); // Clear all mocks to avoid interference between tests
-    });
+  it('aiPlayerService_culpritTurn_returnsLegalMove', async () => {
+    const culprit = makeCulprit();
 
-    it('should attempt to use OpenRouter API when API key is available', async () => {
-      process.env.OPENROUTER_API_KEY = 'test-key'; // Set API key for this test
-      aiService = new AIPlayerService();
+    const move = await service.calculateMove(
+      makeGameState([makeDetective(), culprit]),
+      culprit
+    );
 
-      console.log(`[TEST DEBUG] API Key in test: ${process.env.OPENROUTER_API_KEY}`);
-
-      const move = await aiService.calculateMove(mockGameState, mockPlayer);
-
-      expect(mockedAxios.post).toHaveBeenCalled();
-      expect(move).toBeDefined();
-      expect(move.type).toBe('underground');
-      expect(move.position).toBe(79);
-    });
-
-    it('should fall back to local logic when API key is not available', async () => {
-      delete process.env.OPENROUTER_API_KEY; // Clear the API key before creating the service
-      aiService = new AIPlayerService(); // Create the service after clearing the key
-
-      console.log(`[TEST DEBUG] API Key in test: ${process.env.OPENROUTER_API_KEY}`);
-
-      const move = await aiService.calculateMove(mockGameState, mockPlayer);
-
-      expect(mockedAxios.post).not.toHaveBeenCalled();
-      expect(move).toBeDefined();
-      expect(['taxi', 'bus', 'underground']).toContain(move.type);
-
-      // Adjust expected positions based on the move type
-      const expectedPositions: Partial<Record<MoveType, number[]>> = {
-        taxi: [51, 66, 68, 84],
-        bus: [23, 52, 82, 102],
-        underground: [13, 79, 89, 111],
-      };
-
-      expect(expectedPositions[move.type]).toContain(move.position);
-    });
-
-    it('should fall back to local logic when API call fails', async () => {
-      mockedAxios.post.mockRejectedValue(new Error('API Error'));
-
-      const move = await aiService.calculateMove(mockGameState, mockPlayer);
-
-      expect(move).toBeDefined();
-      expect(['taxi', 'bus', 'underground']).toContain(move.type);
-      // Adjust expected positions based on the move type
-      const expectedPositions: Partial<Record<MoveType, number[]>> = {
-        taxi: [51, 66, 68, 84],
-        bus: [23, 52, 82, 102],
-        underground: [13, 79, 89, 111],
-      };
-
-      expect(expectedPositions[move.type]).toContain(move.position);
-    });
+    expectLegalMove(move, culprit);
   });
 
-  describe('Local AI Logic', () => {
-    beforeEach(() => {
-      process.env.OPENROUTER_API_KEY = '';
-    });
+  it('aiPlayerService_arbiterThrows_fallsBackToLegacyMoveAndRecordsError', async () => {
+    const arbiter = new DetectiveDecisionArbiter();
+    jest
+      .spyOn(arbiter, 'decide')
+      .mockRejectedValue(new Error('jev unreachable'));
+    const detective = makeDetective();
 
-    it('should return a valid move for a detective', async () => {
-      const move = await aiService.calculateMove(mockGameState, mockPlayer);
+    const decision = defined(
+      await new AIPlayerService(arbiter).calculateDetectiveDecision(
+        makeGameState([detective, makeCulprit()]),
+        detective
+      ),
+      'decision'
+    );
 
-      expect(move).toBeDefined();
-      expect(move.role).toBe(mockPlayer.role);
-      // Position should be one of the valid connections from node 67
-      const expectedPositions: Partial<Record<MoveType, number[]>> = {
-        taxi: [51, 66, 68, 84],
-        bus: [23, 52, 82, 102],
-        underground: [13, 79, 89, 111],
-      };
-
-      expect(expectedPositions[move.type]).toContain(move.position);
-      expect(['taxi', 'bus', 'underground']).toContain(move.type);
-      expect(typeof move.double).toBe('boolean');
-      expect(typeof move.secret).toBe('boolean');
-    });
-
-    it('should handle the culprit role differently', async () => {
-      const culpritPlayer = defined(mockGameState.players.find(p => p.role === Role.culprit), 'culprit');
-      const move = await aiService.calculateMove(mockGameState, culpritPlayer);
-
-      expect(move).toBeDefined();
-      expect(move.role).toBe(Role.culprit);
-      // Position should be one of the valid connections from node 89
-      expect([71, 88, 105]).toContain(move.position);
-      expect(['taxi', 'bus', 'underground']).toContain(move.type);
-    });
-
-    it('should consider available tickets when making moves', async () => {
-      const limitedTicketsPlayer = {
-        ...mockPlayer,
-        taxiTickets: 0,
-        busTickets: 1,
-        undergroundTickets: 0
-      };
-
-      const move = await aiService.calculateMove(mockGameState, limitedTicketsPlayer);
-
-      expect(move.type).toBe('bus');
-      // Position should be one of the valid bus connections from node 67
-      expect([23, 52, 82, 102]).toContain(move.position);
-    });
+    expect(decision.source).toBe('heuristic');
+    expect(decision.comparison.jevError).toBe('jev unreachable');
+    expectLegalMove(decision.move, detective);
   });
 
-  describe('Error Handling', () => {
-    it('should handle missing player data gracefully', async () => {
-      const invalidPlayer = {
-        ...mockPlayer,
-        position: undefined
-      } as unknown as Player;
+  it('aiPlayerService_gameStateWithoutPlayers_returnsLegalMove', async () => {
+    const detective = makeDetective();
 
-      const move = await aiService.calculateMove(mockGameState, invalidPlayer);
-      expect(move).toBeDefined();
-      expect(move.type).toBe('taxi');
-      // Should return a valid position since we don't have a starting position
-      expect(move.position).toBeGreaterThan(0);
-    });
+    const move = await service.calculateMove(makeGameState([]), detective);
 
-    it('should handle invalid game state gracefully', async () => {
-      const invalidGameState = {
-        ...mockGameState,
-        players: []
-      };
+    expectLegalMove(move, detective);
+  });
 
-      const move = await aiService.calculateMove(invalidGameState, mockPlayer);
-      expect(move).toBeDefined();
-      expect(move.type).toBe('taxi');
-      // Should try to use current position's connections
-      expect(move.position).toBe(mockPlayer.position);
-    });
+  it('aiPlayerService_detectiveOnUnknownNode_decisionIsNull', async () => {
+    const detective = makeDetective({ position: UNKNOWN_NODE });
 
-    it('should handle network errors gracefully', async () => {
-      mockedAxios.post.mockRejectedValue(new Error('Network Error'));
+    const decision = await service.calculateDetectiveDecision(
+      makeGameState([detective, makeCulprit()]),
+      detective
+    );
 
-      const move = await aiService.calculateMove(mockGameState, mockPlayer);
-      expect(move).toBeDefined();
-      expect(['taxi', 'bus', 'underground']).toContain(move.type);
-      // Should maintain current position when network error occurs
-      expect(move.position).toBe(mockPlayer.position);
-    });
+    expect(decision).toBeNull();
+  });
+
+  it('aiPlayerService_playerOnUnknownNode_calculateMoveRejects', async () => {
+    const detective = makeDetective({ position: UNKNOWN_NODE });
+
+    await expect(
+      service.calculateMove(
+        makeGameState([detective, makeCulprit()]),
+        detective
+      )
+    ).rejects.toThrow('Current node not found in map data');
   });
 });

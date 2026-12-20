@@ -1073,5 +1073,48 @@
       "timestamp": "2026-12-20T23:09:50+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "qa",
+    "status": "success",
+    "confidence": 0.85,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/backend/src/app/helpers/ai-player.spec.ts",
+        "action": "modified",
+        "summary": "Rewritten against the current AIPlayerService: legal detective and culprit moves, arbiter failure fallback, unknown-node handling. Jev is mocked off so no test can make a network call."
+      },
+      {
+        "file": "apps/backend/src/app/helpers/ai-player-enhanced.spec.ts",
+        "action": "deleted",
+        "summary": "Tested skill assessment, adaptive difficulty, dynamic roles, movement patterns and game phases, all removed from ai-player.ts in c2599b3 (2026-04-26)."
+      }
+    ],
+    "issues": [
+      "The 12 failures were tests of code that no longer exists, not regressions: 7 called methods deleted in April, 1 expected an OpenRouter call the service never makes, 4 asserted the old fallback of staying in place or inventing a move.",
+      "No production code changed. calculateMove still rejects for a player on a node outside the map; the test now states that instead of expecting a made-up move.",
+      "apps/backend/src/app/helpers/ai-decision-openrouter.ts is imported nowhere.",
+      "CI does not run backend tests, which is how these stayed red."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Backend test suite passes",
+        "method": "bun nx test backend",
+        "passed": true,
+        "evidence": "12 suites, 73 tests passed (was 71 passed, 12 failed of 83)"
+      },
+      {
+        "check": "Lint and typecheck",
+        "method": "bun nx run-many -t lint typecheck -p backend",
+        "passed": true,
+        "evidence": "both pass"
+      }
+    ],
+    "audit": {
+      "intent_ref": "ai-player-specs-match-current-service",
+      "timestamp": "2026-12-20T23:19:02+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]
