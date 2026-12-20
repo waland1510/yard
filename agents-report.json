@@ -1239,5 +1239,101 @@
       "timestamp": "2026-12-20T23:31:04+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.8,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": "package.json",
+        "action": "modified",
+        "summary": "vitest ^3.2.7, vite ^6.4.6, nx and @nx/* 20.8.4. Removed jest, ts-jest, babel-jest, @types/jest, both jest environments, @nx/jest, @vitest/ui, @nrwl/vite, @nx/playwright, @playwright/test, eslint-plugin-playwright."
+      },
+      {
+        "file": "bun.lockb",
+        "action": "modified",
+        "summary": "Regenerated for the above."
+      },
+      {
+        "file": "apps/backend/vitest.config.ts",
+        "action": "created",
+        "summary": "Node environment, globals, tsconfig path aliases."
+      },
+      {
+        "file": "apps/frontend-pixi/vite.config.ts",
+        "action": "modified",
+        "summary": "test block: jsdom, globals."
+      },
+      {
+        "file": "apps/frontend/vite.config.ts",
+        "action": "modified",
+        "summary": "test block: jsdom, globals."
+      },
+      {
+        "file": "nx.json",
+        "action": "modified",
+        "summary": "@nx/jest and @nx/playwright plugins removed; the Vite plugin now infers the test targets."
+      },
+      {
+        "file": "apps/*/src/**/*.spec.ts(x)",
+        "action": "modified",
+        "summary": "17 spec files: jest.* -> vi.*, requireActual -> importActual, environment docblocks."
+      },
+      {
+        "file": "apps/backend/project.json, apps/frontend-pixi/project.json",
+        "action": "modified",
+        "summary": "typecheck also compiles tsconfig.spec.json, since Vitest does not type-check."
+      },
+      {
+        "file": "apps/backend-e2e, apps/frontend-e2e",
+        "action": "deleted",
+        "summary": "Unused e2e scaffolds."
+      },
+      {
+        "file": "jest.config.ts, jest.preset.js, apps/*/jest.config.ts",
+        "action": "deleted",
+        "summary": "Jest configuration."
+      },
+      {
+        "file": "docs/instructions/*.md, PROJECT.md, AGENTS.md",
+        "action": "modified",
+        "summary": "Testing docs describe Vitest and no e2e."
+      }
+    ],
+    "issues": [
+      "Nx 20.8.4 is required for Vitest 3; nx migrate also proposed @fastify/autoload 6, @swc/cli 0.6, eslint-config-prettier 10 and typescript-eslint 8.76, which were not taken.",
+      "Vite 5 -> 6 changes the production frontend bundler; verified by local build and dev server only.",
+      "apps/frontend-pixi/src/hud/destination-list.spec.tsx used 'N'/'E'/'S' where Direction is 'north'/'east'/'south'; found once specs were type-checked.",
+      "apps/frontend/src/app/app.spec.tsx: removed the scaffold assertion for 'Welcome frontend', text the app never renders.",
+      "@nx/jest and babel-jest remain installed transitively through @nx/node.",
+      "Coverage needs @vitest/coverage-v8, which is not installed."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Same tests pass under Vitest",
+        "method": "bun nx run-many -t test -p frontend-pixi backend frontend",
+        "passed": true,
+        "evidence": "frontend-pixi 21 files / 149 tests, backend 12 / 73, frontend 1 / 1"
+      },
+      {
+        "check": "Lint, typecheck including specs, builds",
+        "method": "bun nx run-many",
+        "passed": true,
+        "evidence": "lint 4 projects, typecheck 2, build 3 on Vite 6.4.6"
+      },
+      {
+        "check": "Dev server on Vite 6",
+        "method": "vite on a spare port; fetch index and two modules",
+        "passed": true,
+        "evidence": "200 for all three"
+      }
+    ],
+    "audit": {
+      "intent_ref": "jest-to-vitest",
+      "timestamp": "2026-12-20T23:48:05+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]

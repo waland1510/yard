@@ -3,27 +3,27 @@ import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import type {} from '@fastify/websocket';
 
 let mockServer: FastifyInstance;
-const mockHasActiveGame = jest.fn<Promise<GameState | null>, [string, boolean?]>();
-const mockAddMove = jest.fn();
+const mockHasActiveGame = vi.fn<(channel: string, withMoves?: boolean) => Promise<GameState | null>>();
+const mockAddMove = vi.fn();
 
-jest.mock('fastify', () => {
-  const actual = jest.requireActual<typeof import('fastify')>('fastify');
+vi.mock('fastify', async () => {
+  const actual = await vi.importActual<typeof import('fastify')>('fastify');
   return {
     fastify: (options: FastifyServerOptions) => {
       mockServer = actual.fastify({ ...options, logger: false });
-      mockServer.listen = jest.fn();
+      mockServer.listen = vi.fn();
       return mockServer;
     },
   };
 });
 
-jest.mock('./app/app', () => ({ app: async () => undefined }));
-jest.mock('./app/helpers/env', () => ({ ENV: { ALLOWED_ORIGINS: [] } }));
-jest.mock('./app/helpers/ai-player', () => ({ AIPlayerService: jest.fn() }));
-jest.mock('./app/helpers/db-operations', () => ({
+vi.mock('./app/app', () => ({ app: async () => undefined }));
+vi.mock('./app/helpers/env', () => ({ ENV: { ALLOWED_ORIGINS: [] } }));
+vi.mock('./app/helpers/ai-player', () => ({ AIPlayerService: vi.fn() }));
+vi.mock('./app/helpers/db-operations', () => ({
   hasActiveGame: (...args: [string, boolean?]) => mockHasActiveGame(...args),
   addMove: (...args: unknown[]) => mockAddMove(...args),
-  updateGame: jest.fn(),
+  updateGame: vi.fn(),
 }));
 
 const CHANNEL = 'phone-resume-test';
@@ -74,7 +74,7 @@ async function connect() {
 beforeAll(async () => {
   const signals = ['SIGINT', 'SIGTERM'] as const;
   const listeners = signals.map((signal) => new Set(process.listeners(signal)));
-  jest.requireActual('./main');
+  await import('./main');
   signals.forEach((signal, index) => {
     for (const listener of process.listeners(signal)) {
       if (!listeners[index].has(listener)) process.removeListener(signal, listener);

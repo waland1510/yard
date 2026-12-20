@@ -1,17 +1,17 @@
-/** @jest-environment jsdom */
+// @vitest-environment jsdom
 import * as THREE from 'three';
 import { landmarkScene } from '../core/map-data';
 import { installMatchMedia } from '../test/match-media';
 import { buildBakerStreet } from './baker-street';
 
-jest.mock('./canvas-textures', () => ({
-  ...jest.requireActual('./canvas-textures'),
+vi.mock('./canvas-textures', async () => ({
+  ...(await vi.importActual<typeof import('./canvas-textures')>('./canvas-textures')),
   makePavingTexture: () => null,
 }));
 
 beforeEach(() => {
   const draw = () => undefined;
-  jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
     fillRect: draw,
     strokeRect: draw,
     fillText: draw,
@@ -31,7 +31,7 @@ beforeEach(() => {
     restore: draw,
   } as unknown as CanvasRenderingContext2D);
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => vi.restoreAllMocks());
 
 it('landmarkScene_bakerStreet_onlyAppearsInClassic', () => {
   expect(landmarkScene(13, 'classic')).toBe('baker-street');
@@ -52,8 +52,8 @@ it.each([true, false])('bakerStreet_reducedMotion_%s_controlsMistAndStudy', (red
   scene.tick(2);
   expect(shadow?.position.x === x).toBe(reduced);
   expect(fog.material.uniforms['time'].value).toBe(reduced ? 0 : 2);
-  const release = jest.spyOn(fog.geometry, 'dispose');
-  const texture = jest.spyOn(THREE.CanvasTexture.prototype, 'dispose');
+  const release = vi.spyOn(fog.geometry, 'dispose');
+  const texture = vi.spyOn(THREE.CanvasTexture.prototype, 'dispose');
   scene.dispose();
   expect(release).toHaveBeenCalledTimes(1);
   expect(texture).toHaveBeenCalledTimes(7);

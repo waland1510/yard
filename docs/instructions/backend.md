@@ -88,5 +88,5 @@ Treat 30 games as a smoke test; differences under ~15 points need more seeds.
 ```bash
 bun nx serve backend     # dev with watch
 bun nx build backend     # esbuild production bundle
-bun nx test backend      # Jest unit tests
+bun nx test backend      # Vitest unit tests
 ```

@@ -2,8 +2,9 @@
 
 ## Framework
 
-- **Unit tests**: Jest + React Testing Library (all apps)
-- **E2E**: Playwright (configured but deprioritized — prefer comprehensive unit tests)
+- **Unit tests**: Vitest + React Testing Library (all apps)
+- **Mocking**: `vi.fn()`, `vi.spyOn()`, `vi.mock()` — `vi`, `describe`, `it`, `expect` are globals, no import needed
+- **E2E**: none — the e2e projects were removed; cover flows with unit and integration tests
 
 ## Test Naming
 
@@ -18,9 +19,9 @@ Examples:
 
 | Type | Target | Tools |
 |------|--------|-------|
-| Unit | Deduction engine, move validator, store actions | Jest |
+| Unit | Deduction engine, move validator, store actions | Vitest |
 | Component | HUD panels, overlays | React Testing Library |
-| Integration | Store + deduction engine together | Jest |
+| Integration | Store + deduction engine together | Vitest |
 
 ## Deduction Engine Tests (Critical)
 

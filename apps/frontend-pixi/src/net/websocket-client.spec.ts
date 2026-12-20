@@ -1,4 +1,4 @@
-/** @jest-environment jsdom */
+// @vitest-environment jsdom
 import type { GameState, Message } from '@yard/shared-utils';
 import { readCompanionResume } from './companion-resume-storage';
 import { createWebSocketClient, type JoinParams } from './websocket-client';
@@ -63,15 +63,15 @@ describe('companion WebSocket resume', () => {
   const originalWebSocket = globalThis.WebSocket;
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     SocketStub.instances = [];
     sessionStorage.clear();
     globalThis.WebSocket = SocketStub as unknown as typeof WebSocket;
   });
 
   afterEach(() => {
-    jest.clearAllTimers();
-    jest.useRealTimers();
+    vi.clearAllTimers();
+    vi.useRealTimers();
     globalThis.WebSocket = originalWebSocket;
   });
 
@@ -90,7 +90,7 @@ describe('companion WebSocket resume', () => {
     expect(client.isCompanionReady()).toBe(true);
 
     client.suspend();
-    jest.advanceTimersByTime(20_000);
+    vi.advanceTimersByTime(20_000);
     expect(initial.readyState).toBe(SocketStub.CLOSED);
     expect(SocketStub.instances).toHaveLength(1);
     expect(client.isCompanionReady()).toBe(false);
@@ -108,7 +108,7 @@ describe('companion WebSocket resume', () => {
       channel: phone.channel,
       data: { resumeToken: resume.token, clientId: phone.clientId, deviceType: 'phone' },
     };
-    const applySnapshot = jest.fn((snapshot: GameState) => {
+    const applySnapshot = vi.fn((snapshot: GameState) => {
       expect(snapshot).toEqual(gameState);
       expect(replacement.sent).toEqual([resumeMessage]);
       expect(client.send('makeMove', { position: 10 })).toBe(false);
@@ -134,7 +134,7 @@ describe('companion WebSocket resume', () => {
     initial.open();
     initial.receive('paired', { ...paired, resume });
     client.disconnect();
-    jest.runOnlyPendingTimers();
+    vi.runOnlyPendingTimers();
 
     const saved = readCompanionResume(phone.channel, phone.pairCode);
     expect(saved?.clientId).toBe(phone.clientId);
@@ -151,7 +151,7 @@ describe('companion WebSocket resume', () => {
     replacement.receive('pairError', { reason: 'host-unavailable' });
     expect(reloaded.isCompanionReady()).toBe(false);
     expect(readCompanionResume(phone.channel, phone.pairCode)?.token).toBe(resume.token);
-    jest.runOnlyPendingTimers();
+    vi.runOnlyPendingTimers();
     const [, , retry] = SocketStub.instances;
     retry.open();
     expect(retry.sent).toEqual(replacement.sent);
@@ -159,7 +159,7 @@ describe('companion WebSocket resume', () => {
 
   it('webSocketClient_whenUnpaired_clearsTheSavedCredentialAndStopsRetrying', () => {
     const client = createWebSocketClient('ws://yard.test/ws');
-    const onPairing = jest.fn();
+    const onPairing = vi.fn();
     client.setHandlers({ onPairing });
     client.connect({ ...phone });
     const [socket] = SocketStub.instances;
@@ -168,7 +168,7 @@ describe('companion WebSocket resume', () => {
 
     socket.receive('paired', { reason: 'unpaired' });
     client.resume();
-    jest.advanceTimersByTime(20_000);
+    vi.advanceTimersByTime(20_000);
     expect(client.isCompanionReady()).toBe(false);
     expect(readCompanionResume(phone.channel, phone.pairCode)).toBeUndefined();
     expect(SocketStub.instances).toHaveLength(1);

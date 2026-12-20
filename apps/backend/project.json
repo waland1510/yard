@@ -75,7 +75,7 @@
         "^default"
       ],
       "options": {
-        "command": "node_modules/typescript-7/bin/tsc --noEmit -p apps/backend/tsconfig.app.json",
+        "command": "node_modules/typescript-7/bin/tsc --noEmit -p apps/backend/tsconfig.app.json && node_modules/typescript-7/bin/tsc --noEmit -p apps/backend/tsconfig.spec.json",
         "cwd": "{workspaceRoot}"
       }
     },

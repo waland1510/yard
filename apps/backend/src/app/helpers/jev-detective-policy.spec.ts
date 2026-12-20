@@ -1,7 +1,7 @@
 import { GAME_GRAPH, GameState, Player, Role } from '@yard/shared-utils';
 
-const systemOne = jest.fn();
-jest.mock('./jev-client', () => ({
+const systemOne = vi.fn();
+vi.mock('./jev-client', () => ({
   jevEnabled: () => mockEnabled,
   getJevClient: () => (mockEnabled ? { systemOne } : null),
   resetJevClient: () => undefined,

@@ -48,6 +48,6 @@ Scotland Yard multiplayer board game. TypeScript monorepo (Bun + Nx).
 
 ## Testing
 
-- Jest + React Testing Library
+- Vitest + React Testing Library
 - Name: `<unit>_<scenario>_<expected>`
 - Query by role first, then label, then `data-testid`

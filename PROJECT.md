@@ -13,7 +13,7 @@ A multiplayer implementation of the Scotland Yard board game with AI player supp
 - **Websocket**: Custom WebSocket implementation
 - **Internationalization**: i18next (supporting en, fr, ja, pl, ua)
 - **UI Components**: Chakra UI
-- **Testing**: Jest + React Testing Library
+- **Testing**: Vitest + React Testing Library
 
 ### Backend
 - **Runtime**: Node.js with TypeScript
@@ -21,14 +21,14 @@ A multiplayer implementation of the Scotland Yard board game with AI player supp
 - **Database**: PostgreSQL with Drizzle ORM
 - **WebSocket**: @fastify/websocket
 - **API Integration**: Jev decision model for AI detectives, with a local heuristic fallback
-- **Testing**: Jest
+- **Testing**: Vitest
 
 ### Shared
 - **Package Management**: Bun
 - **Monorepo Management**: Nx
 - **Type Sharing**: shared-utils package
 - **Code Quality**: ESLint
-- **Testing**: Jest + Playwright for E2E
+- **Testing**: Vitest
 
 ## Project Structure
 
@@ -36,9 +36,7 @@ A multiplayer implementation of the Scotland Yard board game with AI player supp
 ```
 /apps
   /backend         # Fastify server
-  /backend-e2e     # Backend E2E tests
   /frontend        # React application
-  /frontend-e2e    # Frontend E2E tests
 /shared-utils      # Shared types and utilities
 ```
 
@@ -201,12 +199,11 @@ PORT=
    - Backend: `bun nx serve backend`
 3. Run tests:
    - Unit tests: `bun nx test`
-   - E2E tests: `bun nx e2e`
 
 ## Testing Strategy
 
 1. **Unit Tests Only**
-   - Frontend component testing with Jest and React Testing Library
+   - Frontend component testing with Vitest and React Testing Library
    - Backend service and helper function tests
    - AI player logic and move validation
    - Game state management
@@ -231,4 +228,4 @@ PORT=
    bun nx test frontend # Run frontend tests only
    ```
 
-Note: We have moved away from Playwright E2E tests in favor of comprehensive unit testing to improve reliability and development speed. Critical user paths are covered through integration tests within the unit testing framework.
+Note: There are no E2E tests; the e2e projects were removed in favor of comprehensive unit testing to improve reliability and development speed. Critical user paths are covered through integration tests within the unit testing framework.

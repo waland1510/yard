@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import type { CallSignal, PresenceMember } from '@yard/shared-utils';
 import { CallMesh, type CallState } from './call-mesh';
 
@@ -5,7 +6,7 @@ type Kind = 'audio' | 'video';
 
 class FakeTrack {
   enabled = true;
-  stop = jest.fn();
+  stop = vi.fn();
   constructor(readonly kind: Kind) {}
 }
 
@@ -34,12 +35,12 @@ class FakeStream {
 class FakeTransceiver {
   direction: RTCRtpTransceiverDirection = 'recvonly';
   readonly receiver: { track: FakeTrack };
-  readonly sender: { track: FakeTrack | null; replaceTrack: jest.Mock };
+  readonly sender: { track: FakeTrack | null; replaceTrack: Mock };
   constructor(kind: Kind, track: FakeTrack | null) {
     this.receiver = { track: new FakeTrack(kind) };
     this.sender = {
       track,
-      replaceTrack: jest.fn(async (t: FakeTrack | null) => {
+      replaceTrack: vi.fn(async (t: FakeTrack | null) => {
         this.sender.track = t;
       }),
     };
@@ -51,9 +52,9 @@ class FakePeer {
   localDescription: RTCSessionDescriptionInit | null = null;
   remoteDescription: RTCSessionDescriptionInit | null = null;
   transceivers: FakeTransceiver[] = [];
-  addIceCandidate = jest.fn(async () => undefined);
-  restartIce = jest.fn();
-  close = jest.fn();
+  addIceCandidate = vi.fn(async () => undefined);
+  restartIce = vi.fn();
+  close = vi.fn();
   onicecandidate: ((ev: { candidate: { toJSON(): RTCIceCandidateInit } | null }) => void) | null = null;
   ontrack: ((ev: { track: FakeTrack }) => void) | null = null;
   onconnectionstatechange: (() => void) | null = null;
@@ -97,7 +98,7 @@ interface Harness {
   states: CallState[];
   signals: Array<{ to: string; signal: CallSignal }>;
   media: FakeStream[];
-  getUserMedia: jest.Mock;
+  getUserMedia: Mock;
 }
 
 function harness(selfId: string, gum?: (c: MediaStreamConstraints) => Promise<FakeStream>): Harness {
@@ -105,7 +106,7 @@ function harness(selfId: string, gum?: (c: MediaStreamConstraints) => Promise<Fa
   const states: CallState[] = [];
   const signals: Array<{ to: string; signal: CallSignal }> = [];
   const media: FakeStream[] = [];
-  const getUserMedia = jest.fn(
+  const getUserMedia = vi.fn(
     gum ??
       (async (c: MediaStreamConstraints) => {
         const tracks: FakeTrack[] = [];

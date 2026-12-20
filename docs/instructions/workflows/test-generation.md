@@ -8,13 +8,13 @@
 
 | Failure Mode | Test Type | Tool |
 |-------------|-----------|------|
-| Deduction logic wrong | Unit test | Jest |
-| Move validation incorrect | Unit test | Jest |
-| Store state corrupt | Unit test | Jest |
+| Deduction logic wrong | Unit test | Vitest |
+| Move validation incorrect | Unit test | Vitest |
+| Store state corrupt | Unit test | Vitest |
 | HUD component doesn't render | Component test | React Testing Library |
 | User interaction broken | Component test | React Testing Library |
-| WebSocket event mishandled | Integration test | Jest + mock WS |
-| Full game flow broken | E2E | Playwright (when needed) |
+| WebSocket event mishandled | Integration test | Vitest + mock WS |
+| Full game flow broken | Integration test | Vitest |
 
 ## Coverage Targets
 

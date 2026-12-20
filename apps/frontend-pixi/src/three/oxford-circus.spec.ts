@@ -1,18 +1,18 @@
-/** @jest-environment jsdom */
+// @vitest-environment jsdom
 import * as THREE from 'three';
 import { landmarkScene } from '../core/map-data';
 import { installMatchMedia } from '../test/match-media';
 import { buildOxfordCircus } from './oxford-circus';
 
-jest.mock('./canvas-textures', () => ({
-  ...jest.requireActual('./canvas-textures'),
+vi.mock('./canvas-textures', async () => ({
+  ...(await vi.importActual<typeof import('./canvas-textures')>('./canvas-textures')),
   makePavingTexture: () => null,
 }));
 
 beforeEach(() => {
   const draw = () => undefined;
   const gradient = () => ({ addColorStop: draw });
-  jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
     fillRect: draw,
     fillText: draw,
     createLinearGradient: gradient,
@@ -31,7 +31,7 @@ beforeEach(() => {
     bezierCurveTo: draw,
   } as unknown as CanvasRenderingContext2D);
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => vi.restoreAllMocks());
 
 it('landmarkScene_oxfordCircus_onlyAppearsInClassic', () => {
   expect(landmarkScene(67, 'classic')).toBe('oxford-circus');
@@ -54,8 +54,8 @@ it.each([true, false])('oxfordCircus_reducedMotion_%s_controlsCrowdTrafficAndNeo
   expect(crowd.instanceMatrix.version === first).toBe(reduced);
   expect(traffic.instanceMatrix.version === cars).toBe(reduced);
   expect(street.material.uniforms['time'].value).toBe(reduced ? 0 : 2);
-  const release = jest.spyOn(crowd, 'dispose');
-  const textures = jest.spyOn(THREE.CanvasTexture.prototype, 'dispose');
+  const release = vi.spyOn(crowd, 'dispose');
+  const textures = vi.spyOn(THREE.CanvasTexture.prototype, 'dispose');
   scene.dispose();
   expect(release).toHaveBeenCalledTimes(1);
   expect(textures).toHaveBeenCalledTimes(2);

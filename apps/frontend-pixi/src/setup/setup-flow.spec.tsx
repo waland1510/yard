@@ -1,20 +1,20 @@
-/** @jest-environment jsdom */
+// @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SetupFlow } from './setup-flow';
 
-jest.mock('react-router-dom', () => ({ useNavigate: () => jest.fn() }));
+vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }));
 
-jest.mock('../net/rest-client', () => ({
-  createGame: jest.fn().mockResolvedValue({ channel: 'abc123', players: [] }),
-  getGame: jest.fn().mockResolvedValue(null),
-  getGeo: jest.fn().mockResolvedValue(null),
+vi.mock('../net/rest-client', () => ({
+  createGame: vi.fn().mockResolvedValue({ channel: 'abc123', players: [] }),
+  getGame: vi.fn().mockResolvedValue(null),
+  getGeo: vi.fn().mockResolvedValue(null),
   makeMockChannel: () => 'mock-test',
-  recordVisit: jest.fn(),
-  updatePlayer: jest.fn().mockResolvedValue(null),
+  recordVisit: vi.fn(),
+  updatePlayer: vi.fn().mockResolvedValue(null),
 }));
 
 async function renderFlow() {
-  const onStart = jest.fn();
+  const onStart = vi.fn();
   await act(async () => {
     render(<SetupFlow onStart={onStart} />);
   });

@@ -27,7 +27,7 @@ Follow the standards in `docs/instructions/`:
 - `typescript.md` — strict TypeScript rules
 - `react-pixi.md` — layer contracts, Pixi/Three patterns
 - `backend.md` — Fastify, Drizzle, WebSocket
-- `testing.md` — Jest, naming, coverage targets
+- `testing.md` — Vitest, naming, coverage targets
 
 ## Agent Orchestration
 

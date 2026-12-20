@@ -26,8 +26,8 @@ function proposal(id: string): AiProposal {
 }
 
 describe('AiProposalRegistry', () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
 
   it('proposalRegistry_humanChoosesJev_resolvesWithJev', async () => {
     const registry = new AiProposalRegistry();
@@ -42,7 +42,7 @@ describe('AiProposalRegistry', () => {
     const registry = new AiProposalRegistry();
     const outcome = registry.open('ch', proposal('p1'), 5000);
 
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
     await expect(outcome).resolves.toEqual({ source: 'heuristic', chosenBy: 'timeout' });
   });
 

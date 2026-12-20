@@ -1,10 +1,10 @@
-/** @jest-environment jsdom */
+// @vitest-environment jsdom
 import * as THREE from 'three';
 import { installMatchMedia } from '../test/match-media';
 import { buildKingsCross } from './kings-cross';
 
-jest.mock('./canvas-textures', () => ({
-  ...jest.requireActual('./canvas-textures'),
+vi.mock('./canvas-textures', async () => ({
+  ...(await vi.importActual<typeof import('./canvas-textures')>('./canvas-textures')),
   makePavingTexture: () => null,
 }));
 
@@ -22,11 +22,11 @@ beforeEach(() => {
       set: () => true,
     }
   );
-  jest
+  vi
     .spyOn(HTMLCanvasElement.prototype, 'getContext')
     .mockReturnValue(context as CanvasRenderingContext2D);
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => vi.restoreAllMocks());
 
 it.each([true, false])('kingsCross_reducedMotion_%s_controlsCommutersAndReflections', (reduced) => {
   installMatchMedia(reduced);
@@ -47,9 +47,9 @@ it('kingsCross_teardown_releasesCrowdBuffersAndPaintedTextures', () => {
   installMatchMedia(false);
   const station = buildKingsCross();
   const commuters = station.group.getObjectByName('commuters') as THREE.InstancedMesh;
-  const releaseCrowd = jest.spyOn(commuters, 'dispose');
-  const releaseGeometry = jest.spyOn(commuters.geometry, 'dispose');
-  const releaseTexture = jest.spyOn(THREE.CanvasTexture.prototype, 'dispose');
+  const releaseCrowd = vi.spyOn(commuters, 'dispose');
+  const releaseGeometry = vi.spyOn(commuters.geometry, 'dispose');
+  const releaseTexture = vi.spyOn(THREE.CanvasTexture.prototype, 'dispose');
   station.dispose();
   expect(releaseCrowd).toHaveBeenCalledTimes(1);
   expect(releaseGeometry).toHaveBeenCalledTimes(1);

@@ -1,4 +1,4 @@
-/** @jest-environment jsdom */
+// @vitest-environment jsdom
 import type { LandmarkScene } from './map-data';
 
 type AudioBus = typeof import('./audio-bus');
@@ -8,10 +8,10 @@ const FADE_END = 10.25;
 
 class FakeParam {
   value = 0.4;
-  setValueAtTime = jest.fn();
-  linearRampToValueAtTime = jest.fn();
-  exponentialRampToValueAtTime = jest.fn();
-  cancelScheduledValues = jest.fn();
+  setValueAtTime = vi.fn();
+  linearRampToValueAtTime = vi.fn();
+  exponentialRampToValueAtTime = vi.fn();
+  cancelScheduledValues = vi.fn();
 }
 
 class FakeNode {
@@ -23,10 +23,10 @@ class FakeNode {
   loop = false;
   type = '';
   onended: (() => void) | null = null;
-  connect = jest.fn((target: unknown) => target);
-  disconnect = jest.fn();
-  start = jest.fn();
-  stop = jest.fn();
+  connect = vi.fn((target: unknown) => target);
+  disconnect = vi.fn();
+  start = vi.fn();
+  stop = vi.fn();
 }
 
 class FakeContext {
@@ -36,7 +36,7 @@ class FakeContext {
   state = 'running';
   destination = new FakeNode();
   nodes: FakeNode[] = [];
-  createBuffer = jest.fn((_channels: number, length: number) => {
+  createBuffer = vi.fn((_channels: number, length: number) => {
     const samples = new Float32Array(length);
     return { getChannelData: () => samples };
   });
@@ -60,17 +60,17 @@ class FakeContext {
 }
 
 async function loadBus(): Promise<AudioBus> {
-  jest.resetModules();
+  vi.resetModules();
   Object.defineProperty(window, 'AudioContext', { writable: true, value: FakeContext });
   return import('./audio-bus');
 }
 
-afterEach(() => jest.useRealTimers());
+afterEach(() => vi.useRealTimers());
 
 it.each<LandmarkScene>(['kings-cross', 'regents-park', 'baker-street', 'oxford-circus'])(
   'audioBus_%sAmbienceStopped_fadesOutBeforeReleasingTheGraph',
   async (landmark) => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const bus = await loadBus();
     const stop = bus.startLandmarkAmbience(landmark);
     const audio = FakeContext.last;

@@ -50,7 +50,7 @@ describe('deduction resilience', () => {
       { role: Role.culprit, type: 'taxi', position: 1, secret: false, double: false },
     ];
 
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     const { possible, weights } = deductionFor(gameWith(moves));
 

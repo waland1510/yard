@@ -7,7 +7,7 @@ Navigation hub for all coding standards in the Yard project.
 | [typescript.md](typescript.md) | TypeScript standards, strict mode, naming, async patterns |
 | [react-pixi.md](react-pixi.md) | React + Pixi.js + Three.js patterns for `frontend-pixi` |
 | [backend.md](backend.md) | Fastify routes, Drizzle ORM, WebSocket, AI helpers |
-| [testing.md](testing.md) | Jest unit tests, React Testing Library, test naming |
+| [testing.md](testing.md) | Vitest unit tests, React Testing Library, test naming |
 
 ## Personas
 

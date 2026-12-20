@@ -1,20 +1,20 @@
-/** @jest-environment jsdom */
+// @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { Connection } from '../game/connections';
 import { installMatchMedia } from '../test/match-media';
 import { DestinationList } from './destination-list';
 
 const CONNECTIONS: Connection[] = [
-  { kind: 'bus', targetNodeId: 23, direction: 'N', slotIndex: 0 },
-  { kind: 'taxi', targetNodeId: 9, direction: 'E', slotIndex: 0 },
-  { kind: 'underground', targetNodeId: 46, direction: 'S', slotIndex: 0 },
+  { kind: 'bus', targetNodeId: 23, direction: 'north', slotIndex: 0 },
+  { kind: 'taxi', targetNodeId: 9, direction: 'east', slotIndex: 0 },
+  { kind: 'underground', targetNodeId: 46, direction: 'south', slotIndex: 0 },
 ];
 
 const TICKETS = { taxi: 4, bus: 2, underground: 0, secret: 0 };
 
 function renderList(overrides: Partial<Parameters<typeof DestinationList>[0]> = {}) {
-  const onPick = jest.fn();
-  const onHighlight = jest.fn();
+  const onPick = vi.fn();
+  const onHighlight = vi.fn();
   render(
     <DestinationList
       connections={CONNECTIONS}
@@ -141,7 +141,7 @@ describe('DestinationList', () => {
         canMove
         surface="fpv"
         touch
-        onPick={jest.fn()}
+        onPick={vi.fn()}
       />
     );
     expect(container.firstChild).toBeNull();

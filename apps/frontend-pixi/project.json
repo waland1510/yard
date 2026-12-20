@@ -13,7 +13,7 @@
         "^default"
       ],
       "options": {
-        "command": "node_modules/typescript-7/bin/tsc --noEmit -p apps/frontend-pixi/tsconfig.app.json",
+        "command": "node_modules/typescript-7/bin/tsc --noEmit -p apps/frontend-pixi/tsconfig.app.json && node_modules/typescript-7/bin/tsc --noEmit -p apps/frontend-pixi/tsconfig.spec.json",
         "cwd": "{workspaceRoot}"
       }
     }

@@ -3,13 +3,13 @@ import { GAME_GRAPH, GameState, Player, Role } from '@yard/shared-utils';
 let mockEnabled = true;
 let mockMinConfidence = 0;
 
-jest.mock('./jev-client', () => ({
+vi.mock('./jev-client', () => ({
   jevEnabled: () => mockEnabled,
   getJevClient: () => null,
   resetJevClient: () => undefined,
 }));
 
-jest.mock('./env', () => ({
+vi.mock('./env', () => ({
   get ENV() {
     return {
       JEV_MIN_CONFIDENCE: mockMinConfidence,
@@ -62,7 +62,7 @@ function makeGameState(players: Player[]): GameState {
 
 function stubJev(fn: (picture: TacticalPicture) => JevPolicyResult | null | Promise<never>) {
   const jev = new JevDetectivePolicy();
-  jest
+  vi
     .spyOn(jev, 'decide')
     .mockImplementation(async (_g, _d, picture) => fn(picture) as JevPolicyResult | null);
   return jev;
@@ -131,7 +131,7 @@ describe('DetectiveDecisionArbiter', () => {
     const detective = makeDetective();
     const gameState = makeGameState([detective]);
     const jev = new JevDetectivePolicy();
-    jest.spyOn(jev, 'decide').mockRejectedValue(new Error('timed out'));
+    vi.spyOn(jev, 'decide').mockRejectedValue(new Error('timed out'));
     const arbiter = new DetectiveDecisionArbiter(new HeuristicDetectivePolicy(), jev);
 
     const decision = defined(await arbiter.decide(gameState, detective), 'decision');
@@ -163,7 +163,7 @@ describe('DetectiveDecisionArbiter', () => {
 
     const picturePeek: { value: TacticalPicture | null } = { value: null };
     const originalDecide = heuristic.decide.bind(heuristic);
-    jest
+    vi
       .spyOn(heuristic, 'decide')
       .mockImplementation(async (g, d, picture): Promise<PolicyResult | null> => {
         picturePeek.value = picture;
@@ -171,7 +171,7 @@ describe('DetectiveDecisionArbiter', () => {
       });
 
     const jev = new JevDetectivePolicy();
-    jest.spyOn(jev, 'decide').mockImplementation(async (_g, _d, picture) => {
+    vi.spyOn(jev, 'decide').mockImplementation(async (_g, _d, picture) => {
       const heuristicPick = defined(await originalDecide(gameState, detective, picture), 'heuristic pick').move;
       const index = picture.candidates.findIndex(
         c => c.move.position === heuristicPick.position && c.move.type === heuristicPick.type

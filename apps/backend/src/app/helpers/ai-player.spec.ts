@@ -1,6 +1,6 @@
 import { GAME_GRAPH, GameState, Move, Player, Role } from '@yard/shared-utils';
 
-jest.mock('./jev-client', () => ({
+vi.mock('./jev-client', () => ({
   jevEnabled: () => false,
   getJevClient: () => null,
   resetJevClient: () => undefined,
@@ -71,13 +71,13 @@ describe('AIPlayerService', () => {
   let service: AIPlayerService;
 
   beforeEach(() => {
-    jest.spyOn(console, 'log').mockImplementation(() => undefined);
-    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
     service = new AIPlayerService();
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('aiPlayerService_detectiveTurn_returnsLegalMove', async () => {
@@ -142,7 +142,7 @@ describe('AIPlayerService', () => {
 
   it('aiPlayerService_arbiterThrows_fallsBackToLegacyMoveAndRecordsError', async () => {
     const arbiter = new DetectiveDecisionArbiter();
-    jest
+    vi
       .spyOn(arbiter, 'decide')
       .mockRejectedValue(new Error('jev unreachable'));
     const detective = makeDetective();
