@@ -32,8 +32,8 @@ jobs:
       - name: Type check
         run: bun nx run-many -t typecheck -p frontend-pixi backend
 
-      - name: Test frontend
-        run: bun nx test frontend-pixi
+      - name: Test
+        run: bun nx run-many -t test -p frontend-pixi backend
 
       - name: Build
         run: bun nx run-many -t build -p frontend-pixi backend

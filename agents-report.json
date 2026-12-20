@@ -1116,5 +1116,65 @@
       "timestamp": "2026-12-20T23:19:02+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.9,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/backend/src/app/helpers/ai-decision-openrouter.ts",
+        "action": "deleted",
+        "summary": "Imported nowhere."
+      },
+      {
+        "file": "apps/backend/src/app/helpers/ai-decision-gemini.ts",
+        "action": "deleted",
+        "summary": "Imported nowhere."
+      },
+      {
+        "file": "apps/backend/src/app/helpers/ai-decision-utils.ts",
+        "action": "deleted",
+        "summary": "Only used by the two files above."
+      },
+      {
+        "file": "apps/backend/src/app/helpers/env.ts",
+        "action": "modified",
+        "summary": "OPENROUTER_API_KEY and GEMINI_API_KEY removed."
+      },
+      {
+        "file": "docs/instructions/backend.md",
+        "action": "modified",
+        "summary": "AI helpers and env list describe Jev only."
+      },
+      {
+        "file": "PROJECT.md",
+        "action": "modified",
+        "summary": "OpenRouter references replaced with the Jev plus heuristic design."
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "action": "modified",
+        "summary": "Test step runs frontend-pixi and backend."
+      }
+    ],
+    "issues": [
+      "OPENROUTER_API_KEY and GEMINI_API_KEY may still be set in Render's environment; the server no longer reads them.",
+      "axios stays in package.json: the legacy frontend and backend-e2e still import it."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Every CI step passes in a clean checkout with no env files",
+        "method": "git worktree at HEAD; frozen script-free install; lint, typecheck, test (frontend-pixi and backend), build",
+        "passed": true,
+        "evidence": "lint 3, typecheck 2, 149 frontend and 73 backend tests, build 2"
+      }
+    ],
+    "audit": {
+      "intent_ref": "remove-dead-ai-helpers-and-test-backend-in-ci",
+      "timestamp": "2026-12-20T23:22:36+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]
