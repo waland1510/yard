@@ -898,5 +898,48 @@
       "timestamp": "2026-12-20T22:14:41+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "release",
+    "status": "success",
+    "confidence": 0.8,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": ".github/workflows/ci.yml",
+        "action": "modified",
+        "summary": "CI reads the Bun version from .bun-version (the file Render uses) and installs with --frozen-lockfile --ignore-scripts."
+      },
+      {
+        "file": "bun.lockb",
+        "action": "modified",
+        "summary": "Brought in sync with package.json: adds @typesafe-ai/sdk 0.6.0, which was declared but never locked."
+      }
+    ],
+    "issues": [
+      "Correction to revert-dependabot-backend-runtime-upgrades: Render installs with Bun 1.2.1 (`bun install --ignore-scripts && npx nx build backend`), not with yarn. yarn.lock was not the cause of the failed deploy.",
+      "CI failure on d34ff9e reproduced in a Linux container with Bun 1.5.0: with install scripts on, the nx postinstall step crashes; with --ignore-scripts the same lockfile installs and loads correctly.",
+      "Render failure on d34ff9e (Cannot find module 'ajv/dist/jtd' at start) was not reproduced. Clean and incremental installs of that lockfile with Bun 1.2.1 on Linux arm64 both produce a working tree; Render installs over a cached node_modules on x64.",
+      "Render's build command is set in its dashboard and is unchanged by this commit."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Clean checkout installs and passes every CI step with the new install command",
+        "method": "git worktree at HEAD, Bun 1.2.1, bun install --frozen-lockfile --ignore-scripts, then lint, typecheck, frontend tests, build",
+        "passed": true,
+        "evidence": "lint 3 projects, typecheck 2 projects, 149 frontend tests, build 2 projects all pass"
+      },
+      {
+        "check": "Lockfile is in sync with package.json",
+        "method": "bun install --frozen-lockfile",
+        "passed": true,
+        "evidence": "no changes"
+      }
+    ],
+    "audit": {
+      "intent_ref": "ci-install-matches-render",
+      "timestamp": "2026-12-20T22:40:44+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]
