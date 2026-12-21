@@ -2380,5 +2380,60 @@
       "timestamp": "2026-12-21T21:06:33.205Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/mile-end.ts",
+        "action": "created",
+        "summary": "Regent’s Canal at sunset with a railway arch, moving train, warehouse lights, bicycles and a gas holder."
+      },
+      {
+        "file": "apps/frontend/src/three/mile-end-art.ts",
+        "action": "created",
+        "summary": "Original kingfisher and Mile End murals on the industrial brickwork."
+      },
+      {
+        "file": "apps/frontend/src/three/mile-end-canal.ts",
+        "action": "created",
+        "summary": "Procedural water reflections and two rocking, hand-painted narrowboats."
+      },
+      {
+        "file": "apps/frontend/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Support a fixed side of the road for station placement so the canal sightline stays open."
+      },
+      {
+        "file": "apps/frontend/src/core/audio-bus.ts",
+        "action": "modified",
+        "summary": "Gentler lapping water for the canal with the original Thames mix retained."
+      }
+    ],
+    "issues": [
+      "Google Maps rejected the localhost referrer for the strategic map. The 3D street view worked. Audio lifecycle was checked programmatically."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Repository checks",
+        "method": "Biome and Nx",
+        "passed": true,
+        "evidence": "Biome check and CI, both type checks and builds, 231 frontend tests and 73 backend tests passed."
+      },
+      {
+        "check": "Scene, routes and accessibility",
+        "method": "Chrome mock sessions and Vitest",
+        "passed": true,
+        "evidence": "Inspected desktop and mobile low graphics. Verified reduced motion, all nine moves and the Underground journey to Piccadilly Circus from both the menu and the 3D entrance. Each trip used one ticket."
+      }
+    ],
+    "audit": {
+      "intent_ref": "cinematic-mile-end",
+      "timestamp": "2026-12-21T21:20:50.520Z",
+      "agent_version": "1.0"
+    }
   }
 ]

@@ -674,23 +674,24 @@ function startRushHour() {
   return () => fadeOut(audio, mix, arrivals, crowd);
 }
 
-function startThamesAmbience() {
+function startWaterAmbience(location: 'thames' | 'canal') {
+  const canal = location === 'canal';
   const audio = muted ? null : getContext();
   if (!audio) return;
   const mix = fadeIn(audio, 1.2);
   const water = loopingNoise(audio, 5);
   const lap = audio.createBiquadFilter();
   lap.type = 'bandpass';
-  lap.frequency.value = 670;
+  lap.frequency.value = canal ? 940 : 670;
   const volume = audio.createGain();
-  volume.gain.value = 0.052;
+  volume.gain.value = canal ? 0.036 : 0.052;
   water.connect(lap);
   lap.connect(volume);
   volume.connect(mix);
   const swell = audio.createOscillator();
-  swell.frequency.value = 0.24;
+  swell.frequency.value = canal ? 0.16 : 0.24;
   const depth = audio.createGain();
-  depth.gain.value = 0.029;
+  depth.gain.value = canal ? 0.018 : 0.029;
   swell.connect(depth);
   depth.connect(volume.gain);
   water.start();
@@ -775,7 +776,8 @@ function cafeWaltz(audio: AudioContext) {
 const AMBIENCE: Record<LandmarkScene, () => (() => void) | undefined> = {
   marylebone: () => startMusicAmbience(cafeWaltz),
   'bond-street': () => startMusicAmbience(salonMusic),
-  waterloo: startThamesAmbience,
+  waterloo: () => startWaterAmbience('thames'),
+  'mile-end': () => startWaterAmbience('canal'),
   'liverpool-street': startRushHour,
   bank: startBankAmbience,
   'st-pauls': startCathedralAmbience,

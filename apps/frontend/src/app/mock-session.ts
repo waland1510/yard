@@ -12,6 +12,7 @@ import {
   LEICESTER_SQUARE,
   LIVERPOOL_STREET,
   MARYLEBONE,
+  MILE_END,
   OXFORD_CIRCUS,
   PICCADILLY_CIRCUS,
   pickDemoStartingNode,
@@ -23,6 +24,7 @@ import {
 import { useGameStateStore } from '../stores/game-state-store';
 
 const PREVIEW_NODES = new Map([
+  ['mock-mile-end', MILE_END],
   ['mock-marylebone', MARYLEBONE],
   ['mock-holborn', HOLBORN],
   ['mock-bond-street', BOND_STREET],

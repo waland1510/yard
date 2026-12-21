@@ -224,3 +224,19 @@ it.each(['detective1', 'detective2', 'culprit'] as const)(
     expect(rides.every((ride) => players.every((player) => player.position !== ride.targetNodeId))).toBe(true);
   }
 );
+
+it.each(['detective1', 'detective2', 'culprit'] as const)(
+  'mockSession_mileEnd_%s_keepsNineStreetRoutesOpen',
+  (role) => {
+    const { startNode } = initializeMockSession(role, 'Player', 'mock-mile-end');
+    expect(startNode).toBe(111);
+    const rides = getConnections(startNode, true);
+    expect(rides).toHaveLength(9);
+    expect(rides.some((ride) => ride.kind === 'river')).toBe(false);
+    expect(rides).toContainEqual(
+      expect.objectContaining({ kind: 'underground', direction: 'north', targetNodeId: 79 })
+    );
+    const { players } = useGameStateStore.getState();
+    expect(rides.every((ride) => players.every((player) => player.position !== ride.targetNodeId))).toBe(true);
+  }
+);

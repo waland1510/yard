@@ -52,7 +52,7 @@ import {
   type Quadrant,
   quadrantAt,
 } from '../three/intersection';
-import { LANDMARKS } from '../three/landmarks';
+import { LANDMARKS, type LandmarkStaging } from '../three/landmarks';
 import { type ArrivalAnchor, playRide } from '../three/ride';
 import { createTouchControls } from '../three/touch-controls';
 import { createVehicle } from '../three/vehicle-factory';
@@ -598,12 +598,12 @@ export function Game() {
         }
       }
       const themeId = useGameStateStore.getState().theme;
-      const stations = planStations(connections);
+      const landmark = landmarkScene(nodeId, themeId);
+      const staging = landmark ? LANDMARKS[landmark] : null;
+      const stations = planStations(connections, staging?.stationSides);
       const stationQuadrants = new Set<Quadrant>(
         [...stations.values()].map(({ position }) => quadrantAt(position.x, position.z))
       );
-      const landmark = landmarkScene(nodeId, themeId);
-      const staging = landmark ? LANDMARKS[landmark] : null;
       const built = buildIntersection(
         world.scene,
         nodeId,
@@ -1255,7 +1255,10 @@ interface StationPlacement {
  *  with the portal opening onto the pavement. Each takes a free corner, preferring the
  *  side its slot alternates to; once both corners of an arm are taken it moves further
  *  down the street so no two houses overlap. */
-function planStations(connections: readonly Connection[]): Map<Connection, StationPlacement> {
+function planStations(
+  connections: readonly Connection[],
+  stationSides?: LandmarkStaging['stationSides']
+): Map<Connection, StationPlacement> {
   const FRONT_SETBACK = 0.3;
   const CORNER_GAP = 0.5;
   const HOUSE_GAP = 1;
@@ -1266,9 +1269,11 @@ function planStations(connections: readonly Connection[]): Map<Connection, Stati
     const forward = directionVector(conn.direction);
     const right = lateralVector(conn.direction);
     const preferred = conn.slotIndex % 2 === 0 ? 1 : -1;
+    const fixed = stationSides?.[conn.direction];
+    const sides = fixed ? [fixed] : [preferred, -preferred];
     let chosen: { side: number; row: number } | null = null;
     for (let row = 0; !chosen; row++) {
-      for (const side of [preferred, -preferred]) {
+      for (const side of sides) {
         const quadrant = quadrantAt(forward.x + right.x * side, forward.z + right.z * side);
         const key = row === 0 ? quadrant : `${conn.direction}:${side}:${row}`;
         if (taken.has(key)) continue;

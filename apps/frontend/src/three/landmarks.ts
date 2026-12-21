@@ -9,6 +9,7 @@ import { buildKingsCross, KINGS_CROSS_YAW } from './kings-cross';
 import { buildLeicesterSquare, LEICESTER_YAW } from './leicester-square';
 import { buildLiverpoolStreet, LIVERPOOL_YAW } from './liverpool-street';
 import { buildMarylebone } from './marylebone';
+import { buildMileEnd, CANAL_YAW } from './mile-end';
 import { buildOxfordCircus, OXFORD_YAW } from './oxford-circus';
 import { buildPiccadillyCircus, PICCADILLY_YAW } from './piccadilly-circus';
 import { buildRegentsPark } from './regents-park';
@@ -31,6 +32,8 @@ export interface LandmarkStaging {
   terracesFrom?: number | null;
   wetRoads?: boolean;
   hidesBeacons?: boolean;
+  /** Keep station houses on one side of an arm to leave the opposite bank clear. */
+  stationSides?: Partial<Record<Direction, 1 | -1>>;
   stopShift?: Partial<Record<Direction, number>>;
   /** Number plate for the evening traffic; daytime scenes leave the vehicles as they are. */
   plate?: string;
@@ -39,6 +42,16 @@ export interface LandmarkStaging {
 }
 
 export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
+  'mile-end': {
+    build: buildMileEnd,
+    view: { yaw: CANAL_YAW, pitch: 0.045, height: 5.4 },
+    corners: ['NW'],
+    terracesFrom: null,
+    stationSides: { north: 1 },
+    wetRoads: true,
+    hidesBeacons: true,
+    plate: 'E3 • 111',
+  },
   marylebone: {
     build: buildMarylebone,
     view: { yaw: Math.PI / 2, pitch: 0.211, height: 1.88 },

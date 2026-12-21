@@ -336,6 +336,27 @@ const HOLBORN_NIGHT: Atmosphere = {
   ],
 };
 
+const CANAL_DUSK: Atmosphere = {
+  weather: 'none',
+  fogRange: [24, 78],
+  zenith: 0x161646,
+  horizon: 0xf88b7c,
+  ground: 0x30233e,
+  sunColor: 0xffb577,
+  sunIntensity: 1.72,
+  sunPosition: [26, 19, 3],
+  hemiSky: 0xa2bcff,
+  hemiGround: 0xee876f,
+  hemiIntensity: 0.89,
+  sky: [
+    [0.29, '#282f75'],
+    [0.364, '#94498d'],
+    [0.415, '#fc6681'],
+    [0.466, '#ffa566'],
+    [0.49, '#ffda97'],
+  ],
+};
+
 const MARYLEBONE_DUSK: Atmosphere = {
   weather: 'none',
   fogRange: [18, 56],
@@ -357,6 +378,7 @@ const MARYLEBONE_DUSK: Atmosphere = {
 };
 
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
+  'mile-end': CANAL_DUSK,
   marylebone: MARYLEBONE_DUSK,
   holborn: HOLBORN_NIGHT,
   'bond-street': MAYFAIR_EVENING,
