@@ -1,10 +1,10 @@
 import {
+  buildDetectivesByTurn,
+  computePossiblePositions,
   GAME_GRAPH,
   type Move,
   type Player,
   Role,
-  buildDetectivesByTurn,
-  computePossiblePositions,
 } from '@yard/shared-utils';
 
 const detectives: Player[] = [

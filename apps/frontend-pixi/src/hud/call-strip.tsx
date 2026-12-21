@@ -19,8 +19,8 @@ import {
   useCallStore,
 } from '../stores/call-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { COLOR, FONT, iconSquare, PLAYER_COLOR, pillCompact, RADIUS, SCREEN_MARGIN, SHADOW } from './tokens';
 import { useNarrowViewport } from './use-viewport';
-import { COLOR, FONT, PLAYER_COLOR, RADIUS, SCREEN_MARGIN, SHADOW, iconSquare, pillCompact } from './tokens';
 
 interface Tile {
   id: string;

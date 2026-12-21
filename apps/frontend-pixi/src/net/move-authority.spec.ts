@@ -1,4 +1,4 @@
-import { MoveAuthority, type AuthorityInput } from './move-authority';
+import { type AuthorityInput, MoveAuthority } from './move-authority';
 
 // A paired player: phone (fpv-companion) + desktop (map-primary), both on 'detective1',
 // and it is detective1's turn.

@@ -7,8 +7,7 @@
 // `delegateTo` (e.g. the phone died). A solo / unpaired device, or a survivor after its peer
 // drops, is always its own committer.
 
-import type { CompanionSurface } from '@yard/shared-utils';
-import type { RoleType } from '@yard/shared-utils';
+import type { CompanionSurface, RoleType } from '@yard/shared-utils';
 
 export interface AuthorityInput {
   /** This device's stable client id. */

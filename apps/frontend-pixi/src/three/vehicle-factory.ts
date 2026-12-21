@@ -1,3 +1,4 @@
+import { createConvertible, createDreamCamper, createDreamSlide, createPinkYacht } from './barbie-vehicles';
 import {
   createBus,
   createFerry,
@@ -7,7 +8,6 @@ import {
   type VehicleKind,
 } from './vehicles';
 import { createApparitionPoint, createFlooFireplace, createKnightBus, createPortkey } from './wizarding-vehicles';
-import { createConvertible, createDreamCamper, createDreamSlide, createPinkYacht } from './barbie-vehicles';
 
 type VehicleSet = Record<VehicleKind, (targetNodeId: number) => VehicleHandle>;
 

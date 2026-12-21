@@ -2,10 +2,10 @@
 // appears on reveal rounds, and a secret ticket hides which transport was used.
 
 import type { Move, RoleType } from '@yard/shared-utils';
-import type { NotificationKind } from './notification-service';
-import { characterFor, transportLabel, type Theme } from './theme-registry';
-import { landmarkScene, isRevealRound, nodeDisplayName } from './map-data';
+import { isRevealRound, landmarkScene, nodeDisplayName } from './map-data';
 import { culpritMoveCount } from './move-validator';
+import type { NotificationKind } from './notification-service';
+import { characterFor, type Theme, transportLabel } from './theme-registry';
 
 export interface FeedLine {
   kind: NotificationKind;

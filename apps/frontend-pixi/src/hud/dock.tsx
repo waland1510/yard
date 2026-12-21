@@ -3,25 +3,25 @@
 // avatars. Publishes `--hud-shift` / `--dock-w` on <html> so every centered overlay
 // re-centers over the free map area (see tokens.ts).
 
-import { useEffect, useMemo, useState } from 'react';
 import type { Move, Player, RoleType } from '@yard/shared-utils';
+import { useEffect, useMemo, useState } from 'react';
+import { isRevealRound, movesUntilReveal, nodeDisplayName, SHOW_CULPRIT_AT_MOVES } from '../core/map-data';
+import { culpritMoveCount, TOTAL_ROUNDS } from '../core/move-validator';
+import { characterFor, getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
-import { getTheme, characterFor } from '../core/theme-registry';
-import { SHOW_CULPRIT_AT_MOVES, isRevealRound, movesUntilReveal, nodeDisplayName } from '../core/map-data';
-import { TOTAL_ROUNDS, culpritMoveCount } from '../core/move-validator';
 import {
-  COLOR,
-  FONT,
-  RADIUS,
-  SHADOW,
-  MOTION,
-  SCREEN_MARGIN,
-  DOCK_WIDTH,
-  DOCK_RAIL_WIDTH,
-  PLAYER_COLOR,
-  TRANSPORT_CHIP,
   type ChipTone,
+  COLOR,
+  DOCK_RAIL_WIDTH,
+  DOCK_WIDTH,
+  FONT,
+  MOTION,
+  PLAYER_COLOR,
+  RADIUS,
+  SCREEN_MARGIN,
+  SHADOW,
+  TRANSPORT_CHIP,
 } from './tokens';
 
 type DockTab = 'squad' | 'trail';

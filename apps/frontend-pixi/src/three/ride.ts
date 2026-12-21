@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import type { World } from './world';
-import type { VehicleHandle, VehicleKind } from './vehicles';
 import { createTunnelRig } from './tunnel';
+import type { VehicleHandle, VehicleKind } from './vehicles';
+import type { World } from './world';
 
 interface RideConfig {
   approachMs: number;

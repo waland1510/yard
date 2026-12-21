@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
-import { oxfordRoads } from './oxford-roads';
 import { oxfordCrowd } from './oxford-crowd';
 import { addOxfordLights, CENTRE, RADIUS } from './oxford-lights';
+import { oxfordRoads } from './oxford-roads';
 import { marquee, oxfordFront } from './oxford-textures';
 
 export const OXFORD_YAW = (-3 * Math.PI) / 4;

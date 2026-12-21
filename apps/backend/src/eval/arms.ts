@@ -1,9 +1,9 @@
 import type { DeductionOptions, GameState, Move, Player } from '@yard/shared-utils';
-import { AIPlayerService, calculateDetectiveMove } from '../app/helpers/ai-player';
 import { deductionFor } from '../app/helpers/ai-decision-arbiter';
+import { AIPlayerService, calculateDetectiveMove } from '../app/helpers/ai-player';
 import { HeuristicDetectivePolicy } from '../app/helpers/heuristic-detective-policy';
-import { JevDetectivePolicy } from '../app/helpers/jev-detective-policy';
 import { jevEnabled } from '../app/helpers/jev-client';
+import { JevDetectivePolicy } from '../app/helpers/jev-detective-policy';
 import { buildTacticalPicture } from '../app/helpers/move-candidates';
 import type { CulpritDecider, DetectiveDecider } from './simulate-game';
 

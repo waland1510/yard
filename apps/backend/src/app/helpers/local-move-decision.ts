@@ -1,4 +1,4 @@
-import { type GameState, mapData, type Move, type Player, showCulpritAtMoves } from '@yard/shared-utils';
+import { type GameState, type Move, mapData, type Player, showCulpritAtMoves } from '@yard/shared-utils';
 
 /**
  * Smarter fallback move: move toward the last known culprit position

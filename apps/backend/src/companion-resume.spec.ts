@@ -1,6 +1,6 @@
+import type {} from '@fastify/websocket';
 import type { GameState, Message, MessageType } from '@yard/shared-utils';
 import type { FastifyInstance, FastifyServerOptions } from 'fastify';
-import type {} from '@fastify/websocket';
 
 let mockServer: FastifyInstance;
 const mockHasActiveGame = vi.fn<(channel: string, withMoves?: boolean) => Promise<GameState | null>>();

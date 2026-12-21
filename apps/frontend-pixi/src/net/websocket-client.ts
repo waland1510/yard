@@ -6,14 +6,14 @@ import type {
   AiDecisionComparison,
   AiProposal,
   CallSignal,
+  CompanionDevice,
+  CompanionResumeCredential,
+  GameState,
   Message,
   MessageType,
   Move,
-  RoleType,
-  GameState,
-  CompanionDevice,
-  CompanionResumeCredential,
   PresenceMember,
+  RoleType,
 } from '@yard/shared-utils';
 import { clearCompanionResume, saveCompanionResume } from './companion-resume-storage';
 

@@ -1,13 +1,13 @@
 import { GAME_GRAPH, type Move, type Player, Role } from '@yard/shared-utils';
+import { defined } from '../test-utils/defined';
 import {
-  TOTAL_ROUNDS,
   applyMove,
   findCaptor,
   initialGameState,
   seededStartingPositions,
   simulateGame,
+  TOTAL_ROUNDS,
 } from './simulate-game';
-import { defined } from '../test-utils/defined';
 
 function firstTaxi(player: Player): Move | null {
   const node = GAME_GRAPH.get(player.position);

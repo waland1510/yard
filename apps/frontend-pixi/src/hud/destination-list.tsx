@@ -3,11 +3,11 @@
 // the first playable move; arrows walk the list, Enter plays, Escape leaves.
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { Connection, TransportKind } from '../game/connections';
 import { nodeDisplayName } from '../core/map-data';
-import { useGameStateStore } from '../stores/game-state-store';
+import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
 import { getTheme } from '../core/theme-registry';
-import { moveTicketKind, type MoveTicketInventory } from '../core/move-validator';
+import type { Connection, TransportKind } from '../game/connections';
+import { useGameStateStore } from '../stores/game-state-store';
 import { COLOR, FONT, RADIUS, SHADOW, TAP, TRANSPORT_CHIP } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 import './destination-list.css';

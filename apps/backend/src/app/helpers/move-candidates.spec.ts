@@ -1,6 +1,6 @@
 import { GAME_GRAPH, type GameState, type Player, Role } from '@yard/shared-utils';
-import { buildCandidates, buildTacticalPicture, hasLegalMove, hopDistance } from './move-candidates';
 import { defined } from '../../test-utils/defined';
+import { buildCandidates, buildTacticalPicture, hasLegalMove, hopDistance } from './move-candidates';
 
 function nodeWithAllTransports(): number {
   for (const [id, node] of GAME_GRAPH) {

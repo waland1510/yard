@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { brickwork, bookWindow, sashGlass, streetPlate } from './baker-textures';
+import { addNightAir } from './baker-night';
+import { bookWindow, brickwork, sashGlass, streetPlate } from './baker-textures';
 import { makePavingTexture, makeTextTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
-import { addNightAir } from './baker-night';
 
 export const BAKER_YAW = -Math.PI / 4;
 const FRONT = 18.6;

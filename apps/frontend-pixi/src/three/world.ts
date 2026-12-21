@@ -3,8 +3,8 @@ import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import type { LandmarkScene } from '../core/map-data';
 import { FOG_TINT } from './palette';
 import { createPostProcessing, type QualityTier } from './post-processing';
-import { createWeather } from './weather';
 import { setVehicleEnvironment } from './vehicles';
+import { createWeather } from './weather';
 
 export interface World {
   scene: THREE.Scene;

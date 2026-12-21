@@ -1,5 +1,5 @@
-import type { Mock } from 'vitest';
 import type { CallSignal, PresenceMember } from '@yard/shared-utils';
+import type { Mock } from 'vitest';
 import { CallMesh, type CallState } from './call-mesh';
 
 type Kind = 'audio' | 'video';

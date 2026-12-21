@@ -1,12 +1,12 @@
 import {
+  buildDetectivesByTurn,
+  computePossiblePositions,
+  expand,
   GAME_GRAPH,
   type Move,
   type Player,
   Role,
   VALID_STARTING_NODES,
-  buildDetectivesByTurn,
-  computePossiblePositions,
-  expand,
 } from '@yard/shared-utils';
 
 function culpritMove(type: Move['type'], position: number): Move {

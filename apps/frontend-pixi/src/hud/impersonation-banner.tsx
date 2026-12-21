@@ -1,10 +1,10 @@
 // Top-center banner shown while the local user is impersonating another detective.
 // Visible perspective-switch indicator with a single-click "return to your view" button.
 
+import { characterFor, getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
-import { getTheme, characterFor } from '../core/theme-registry';
-import { COLOR, FONT, RADIUS, SHADOW, centeredX } from './tokens';
+import { COLOR, centeredX, FONT, RADIUS, SHADOW } from './tokens';
 
 export function ImpersonationBanner() {
   const myRole = useRunnerStore((s) => s.myRole);

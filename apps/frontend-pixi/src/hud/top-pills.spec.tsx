@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useGameStateStore } from '../stores/game-state-store';
-import { useRunnerStore, selectActiveSurface } from '../stores/runner-store';
+import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { TopPills } from './top-pills';
 
 function seed(currentTurn: 'detective1' | 'detective2') {

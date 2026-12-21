@@ -1,9 +1,9 @@
 // Small bottom-right system controls: rules, mute toggle, debug toggle.
 
-import { useRunnerStore } from '../stores/runner-store';
 import { useGameStateStore } from '../stores/game-state-store';
+import { useRunnerStore } from '../stores/runner-store';
 import { RulesButton } from './rules-panel';
-import { COLOR, SCREEN_MARGIN, TAP, iconSquare } from './tokens';
+import { COLOR, iconSquare, SCREEN_MARGIN, TAP } from './tokens';
 
 const BUTTON_COUNT = 3;
 const GAP = 6;

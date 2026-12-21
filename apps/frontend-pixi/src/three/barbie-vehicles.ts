@@ -6,26 +6,26 @@
 import * as THREE from 'three';
 import { makeTextTexture } from './canvas-textures';
 import type { TunnelStyle } from './tunnel';
-import { STATION_FOOTPRINT } from './vehicles';
 import {
-  LAMP_RED,
-  LAMP_WARM,
-  RUBBER,
   addPane,
   addWheel,
   archNotch,
   cachedTexture,
   chromeMat,
   glassMat,
+  LAMP_RED,
+  LAMP_WARM,
   lampMat,
   makeHandle,
   mat,
   paintMat,
   profileBody,
+  RUBBER,
   rbox,
   shadowed,
   type VehicleHandle,
 } from './vehicle-kit';
+import { STATION_FOOTPRINT } from './vehicles';
 
 const HOT_PINK = 0xff4fa3;
 const SOFT_PINK = 0xffb3d9;

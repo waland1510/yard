@@ -1,15 +1,15 @@
-import { Badge, Text, Flex, VStack, Button, Image } from '@chakra-ui/react';
+import { Badge, Button, Flex, Image, Text, VStack } from '@chakra-ui/react';
+import { getNextRole, type MoveType, showCulpritAtMoves } from '@yard/shared-utils';
+import { useTranslation } from 'react-i18next';
+import { FaEye, FaMagnifyingGlass, FaMagnifyingGlassLocation } from 'react-icons/fa6';
+import { updateGame, updatePlayer } from '../../api';
 import { usePlayersSubscription } from '../../hooks/use-players-subscription';
 import { useGameStore } from '../../stores/use-game-store';
 import { useRunnerStore } from '../../stores/use-runner-store';
 import { isMoveAllowed } from '../../utils/move-allowed';
+import { characterImageFor } from '../../utils/resolve-character';
 import useWebSocket from '../use-websocket';
 import { PlayerPosition } from './player-position';
-import { FaMagnifyingGlass, FaMagnifyingGlassLocation, FaEye } from 'react-icons/fa6';
-import { getNextRole, type MoveType, showCulpritAtMoves } from '@yard/shared-utils';
-import { updateGame, updatePlayer } from '../../api';
-import { useTranslation } from 'react-i18next';
-import { characterImageFor } from '../../utils/resolve-character';
 
 export const Header = () => {
   const { channel, currentTurn, moves, isDoubleMove, id: gameId, setStatus, theme } = useGameStore();

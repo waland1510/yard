@@ -3,10 +3,10 @@
 // (spoiler — visible only with debug enabled).
 
 import { useEffect, useMemo } from 'react';
-import { useGameStateStore } from '../stores/game-state-store';
-import { useRunnerStore } from '../stores/runner-store';
 import { runDeduction } from '../core/deduction-engine';
 import { nodeDisplayName } from '../core/map-data';
+import { useGameStateStore } from '../stores/game-state-store';
+import { useRunnerStore } from '../stores/runner-store';
 
 export function DebugOverlay() {
   const debugEnabled = useRunnerStore((s) => s.debugEnabled);

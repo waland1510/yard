@@ -1,22 +1,22 @@
-import { Box, Button, Flex, VStack, Heading, Divider, useDisclosure, useToast, Text } from '@chakra-ui/react';
+import { Box, Button, Divider, Flex, Heading, Text, useDisclosure, useToast, VStack } from '@chakra-ui/react';
 import type { RoleType } from '@yard/shared-utils';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FiArrowLeft, FiArrowRight } from 'react-icons/fi';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getGameByChannel, updatePlayer } from '../../api';
 import { useGameStore } from '../../stores/use-game-store';
 import { useRunnerStore } from '../../stores/use-runner-store';
+import { characterImageFor } from '../../utils/resolve-character';
+import { Setup } from '../setup';
 import useWebSocket from '../use-websocket';
 import { Board } from './board';
 import { Header } from './header';
 import { LeftDrawer } from './left-drawer';
 import { Panel } from './panel';
 import { RightDrawer } from './right-drawer';
-import { Setup } from '../setup';
-import { useTranslation } from 'react-i18next';
 import { TurnBanner } from './turn-banner';
 import { VictoryOverlay } from './victory-overlay';
-import { characterImageFor } from '../../utils/resolve-character';
 
 export const Game = () => {
   const navigate = useNavigate();

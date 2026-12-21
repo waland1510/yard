@@ -1,9 +1,9 @@
-import { VStack, Text, Badge } from '@chakra-ui/react';
+import { Badge, Text, VStack } from '@chakra-ui/react';
 import { type Player, type RoleType, showCulpritAtMoves } from '@yard/shared-utils';
-import { PlayerPosition } from './player-position';
 import { useGameStore } from '../../stores/use-game-store';
 import { characterImageFor } from '../../utils/resolve-character';
 import { themes } from '../themes';
+import { PlayerPosition } from './player-position';
 
 interface PlayerInfoProps {
   player: Player;

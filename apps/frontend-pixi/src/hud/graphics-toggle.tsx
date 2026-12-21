@@ -1,9 +1,9 @@
 // Graphics-quality control (#3). Cycles the FPV rendering tier: auto → low → high.
 // `auto` picks low on phones / high on desktops. Only shown while the FPV surface is active.
 
-import { useRunnerStore, selectActiveSurface } from '../stores/runner-store';
 import type { GraphicsQuality } from '../core/device-surface';
-import { SCREEN_MARGIN, pillCompact } from './tokens';
+import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
+import { pillCompact, SCREEN_MARGIN } from './tokens';
 
 const ORDER: GraphicsQuality[] = ['auto', 'low', 'high'];
 const LABEL: Record<GraphicsQuality, string> = {

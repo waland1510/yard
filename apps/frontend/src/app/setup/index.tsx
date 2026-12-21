@@ -16,8 +16,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { createIpInfo, getGameByChannel } from '../../api';
 import { useGameStore } from '../../stores/use-game-store';
 import { AddUsername } from './add-username';
-import { CinematicBackground } from './cinematic-background';
 import ChooseRole from './choose-role';
+import { CinematicBackground } from './cinematic-background';
 import { Start } from './start';
 import { ThemeSelector } from './theme-selector';
 

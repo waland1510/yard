@@ -2,8 +2,8 @@
 // whole viewport. The surface button in TopPills switches back to street view.
 
 import type { Player, RoleType } from '@yard/shared-utils';
-import type { Connection } from '../game/connections';
 import type { MoveTicketInventory } from '../core/move-validator';
+import type { Connection } from '../game/connections';
 import { MapView } from './map-view';
 
 interface MapSurfaceProps {

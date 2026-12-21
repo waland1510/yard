@@ -2,20 +2,20 @@
 // Single source of truth for what the server says is happening. Pure reducer-style mutations;
 // no I/O, no Three.js, no React (the store is hookable from React but not React-specific).
 
-import { create } from 'zustand';
 import type {
   AiDecisionComparison,
   AiProposal,
-  Player,
-  RoleType,
+  GameState,
   Move,
   MoveType,
+  Player,
+  RoleType,
   Status,
-  GameState,
 } from '@yard/shared-utils';
-import type { ConnectionStatus } from '../net/websocket-client';
-import type { ThemeName } from '../core/theme-registry';
+import { create } from 'zustand';
 import { deriveWinner } from '../core/move-validator';
+import type { ThemeName } from '../core/theme-registry';
+import type { ConnectionStatus } from '../net/websocket-client';
 
 const MAX_AI_DECISIONS = 20;
 

@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useSpring, animated, to } from 'react-spring';
+import { animated, to, useSpring } from 'react-spring';
 
 const OFFSET = 14;
 const ANIMATION_CONFIG = {

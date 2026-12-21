@@ -3,8 +3,8 @@
 // places it.
 
 import * as THREE from 'three';
-import { BELISHA_AMBER, PHONEBOX_RED, TAXI_BLACK, CREAM } from './palette';
 import { makeBeaconStripeTexture, makeTextTexture } from './canvas-textures';
+import { BELISHA_AMBER, CREAM, PHONEBOX_RED, TAXI_BLACK } from './palette';
 
 type AddGeo = <T extends THREE.BufferGeometry>(g: T) => T;
 type AddMat = <T extends THREE.Material>(m: T) => T;

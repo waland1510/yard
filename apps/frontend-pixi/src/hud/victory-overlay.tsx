@@ -1,13 +1,13 @@
 // Full-screen game-end overlay. Themed confetti, winner announcement and a new-game
 // button. Mounts only when game-state-store.status === 'finished'.
 
+import type { RoleType } from '@yard/shared-utils';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { deriveWinner } from '../core/move-validator';
+import { characterFor, getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
-import { getTheme, characterFor } from '../core/theme-registry';
-import type { RoleType } from '@yard/shared-utils';
-import { deriveWinner } from '../core/move-validator';
 import { PLAYER_COLOR } from './tokens';
 
 export function VictoryOverlay() {

@@ -6,9 +6,9 @@ import {
   buildDetectivesByTurn,
   computePossiblePositions,
   GAME_GRAPH,
-  type PossibleState,
   type Move,
   type Player,
+  type PossibleState,
 } from '@yard/shared-utils';
 
 export interface DeductionResult {

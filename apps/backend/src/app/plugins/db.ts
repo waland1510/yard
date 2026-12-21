@@ -1,7 +1,7 @@
-import type { FastifyInstance } from 'fastify';
-import fp from 'fastify-plugin';
 import pg from '@fastify/postgres';
 import { drizzle } from 'drizzle-orm/node-postgres';
+import type { FastifyInstance } from 'fastify';
+import fp from 'fastify-plugin';
 import { ENV } from '../helpers/env';
 
 export default fp(async (fastify: FastifyInstance) => {

@@ -14,20 +14,20 @@
 // Uses classic google.maps.Marker (not AdvancedMarkerElement) because inline
 // `styles` array doesn't work with a mapId, and we need the desaturated base map.
 
+import { importLibrary, setOptions } from '@googlemaps/js-api-loader';
+import type { Player, RoleType } from '@yard/shared-utils';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { setOptions, importLibrary } from '@googlemaps/js-api-loader';
-import type { Player, RoleType } from '@yard/shared-utils';
-import type { Connection, TransportKind } from '../game/connections';
-import { coordsForNode, ALL_NODE_IDS } from '../game/london-coords';
 import { nodeDisplayName } from '../core/map-data';
+import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
+import { characterFor, getTheme } from '../core/theme-registry';
+import type { Connection, TransportKind } from '../game/connections';
+import { ALL_NODE_IDS, coordsForNode } from '../game/london-coords';
 import { useGameStateStore } from '../stores/game-state-store';
-import { getTheme, characterFor } from '../core/theme-registry';
-import { spawnSpotlight, spawnTrailDot, spawnPulse, type EffectHandle } from './map-effects';
-import { KIND_COLOR, drawEdge, boardDash, mountBoardEdges, stopServices } from './map-edges';
+import { boardDash, drawEdge, KIND_COLOR, mountBoardEdges, stopServices } from './map-edges';
+import { type EffectHandle, spawnPulse, spawnSpotlight, spawnTrailDot } from './map-effects';
 import { SCREEN_MARGIN } from './tokens';
 import { useNarrowViewport, useTouchPrimary } from './use-viewport';
-import { moveTicketKind, type MoveTicketInventory } from '../core/move-validator';
 
 export interface MapViewProps {
   currentNodeId: number;

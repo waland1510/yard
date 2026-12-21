@@ -6,9 +6,9 @@ vi.mock('./jev-client', () => ({
   resetJevClient: () => undefined,
 }));
 
-import { AIPlayerService } from './ai-player';
-import { DetectiveDecisionArbiter } from './ai-decision-arbiter';
 import { defined } from '../../test-utils/defined';
+import { DetectiveDecisionArbiter } from './ai-decision-arbiter';
+import { AIPlayerService } from './ai-player';
 
 const TICKETED_TRANSPORTS = ['taxi', 'bus', 'underground'] as const;
 const DETECTIVE_NODE = 67;

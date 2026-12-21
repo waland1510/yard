@@ -1,6 +1,6 @@
+import { mapData } from '@yard/shared-utils';
 import { useEffect, useRef } from 'react';
 import { useSpring } from 'react-spring';
-import { mapData } from '@yard/shared-utils';
 import { useGameStore } from '../../../stores/use-game-store';
 
 const SVG_W = 1200;

@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { disposeLandmark } from './dispose-landmark';
 import { makeGrassTexture, makePavingTexture } from './canvas-textures';
-import { buildParkGates } from './park-gates';
+import { disposeLandmark } from './dispose-landmark';
 import { buildFountain } from './park-fountain';
-import { addSunrise } from './park-sunrise';
 import { plantGarden } from './park-garden';
+import { buildParkGates } from './park-gates';
+import { addSunrise } from './park-sunrise';
 
 export function buildRegentsPark() {
   const group = new THREE.Group();

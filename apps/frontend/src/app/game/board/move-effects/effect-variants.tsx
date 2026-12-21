@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import type React from 'react';
-import type { EffectTransport, EffectProps } from './effect-types';
+import type { EffectProps, EffectTransport } from './effect-types';
 
 const CLASSIC: Record<EffectTransport, string> = {
   taxi: '#f5d000',
@@ -326,4 +326,4 @@ const ShadowEffect: React.FC<EffectProps> = ({ x, y, theme, delay = 0 }) => {
   );
 };
 
-export { TaxiEffect, BusEffect, UndergroundEffect, RiverEffect, SecretEffect, DoubleEffect, ShadowEffect };
+export { BusEffect, DoubleEffect, RiverEffect, SecretEffect, ShadowEffect, TaxiEffect, UndergroundEffect };

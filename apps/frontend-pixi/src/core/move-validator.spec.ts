@@ -1,11 +1,11 @@
 import type { Move, Player } from '@yard/shared-utils';
 import {
-  validateMove,
-  legalDestinations,
-  spendsSecretTicket,
   culpritEscaped,
   deriveWinner,
+  legalDestinations,
+  spendsSecretTicket,
   TOTAL_ROUNDS,
+  validateMove,
 } from './move-validator';
 
 // Node 115 has river edges (to 108 and 157) plus taxi edges; 108 is also taxi-reachable

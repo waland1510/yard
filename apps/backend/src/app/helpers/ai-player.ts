@@ -1,16 +1,16 @@
 import {
+  buildDetectivesByTurn,
+  computePossiblePositions,
+  GAME_GRAPH,
   type GameState,
   type Move,
-  type Player,
   type MoveType,
   mapData,
-  computePossiblePositions,
-  buildDetectivesByTurn,
-  GAME_GRAPH,
+  type Player,
   VALID_STARTING_NODES,
 } from '@yard/shared-utils';
-import { decideLocalMove } from './local-move-decision';
 import { type DetectiveDecision, DetectiveDecisionArbiter } from './ai-decision-arbiter';
+import { decideLocalMove } from './local-move-decision';
 
 type NodeConnections = {
   taxi?: number[];

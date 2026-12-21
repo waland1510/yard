@@ -2,8 +2,8 @@ import type * as THREE from 'three';
 import type { Direction, LandmarkScene } from '../core/map-data';
 import { BAKER_YAW, buildBakerStreet } from './baker-street';
 import type { Quadrant } from './intersection';
-import { KINGS_CROSS_YAW, buildKingsCross } from './kings-cross';
-import { OXFORD_YAW, buildOxfordCircus } from './oxford-circus';
+import { buildKingsCross, KINGS_CROSS_YAW } from './kings-cross';
+import { buildOxfordCircus, OXFORD_YAW } from './oxford-circus';
 import { buildRegentsPark } from './regents-park';
 
 export interface LandmarkScenery {

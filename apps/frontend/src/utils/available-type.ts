@@ -1,4 +1,4 @@
-import { mapData, type MoveType, type RoleType } from '@yard/shared-utils';
+import { type MoveType, mapData, type RoleType } from '@yard/shared-utils';
 import type { MapNode } from '../stores/use-nodes-store';
 
 const nodes: MapNode[] = mapData.nodes;

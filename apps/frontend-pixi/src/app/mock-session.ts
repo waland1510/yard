@@ -3,8 +3,8 @@
 // downstream UI doesn't branch on mode.
 
 import type { Player, RoleType } from '@yard/shared-utils';
+import { BAKER_STREET, KINGS_CROSS, OXFORD_CIRCUS, pickDemoStartingNode, REGENTS_PARK } from '../core/map-data';
 import { useGameStateStore } from '../stores/game-state-store';
-import { BAKER_STREET, KINGS_CROSS, OXFORD_CIRCUS, REGENTS_PARK, pickDemoStartingNode } from '../core/map-data';
 
 const PREVIEW_NODES = new Map([
   ['mock-baker-street', BAKER_STREET],

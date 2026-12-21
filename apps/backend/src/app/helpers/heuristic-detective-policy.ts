@@ -1,7 +1,7 @@
 import type { GameState, Player } from '@yard/shared-utils';
 import type { DetectivePolicy, MoveCandidate, PolicyResult, TacticalPicture } from './detective-policy';
-import { HOPS_UNREACHABLE, hopDistance } from './move-candidates';
 import { decideLocalMove } from './local-move-decision';
+import { HOPS_UNREACHABLE, hopDistance } from './move-candidates';
 
 function scoreCandidate(candidate: MoveCandidate, picture: TacticalPicture): number {
   const spread = picture.otherDetectives.reduce((worst, other) => {

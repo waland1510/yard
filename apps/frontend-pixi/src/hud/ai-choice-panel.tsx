@@ -2,13 +2,13 @@
 // game picks one; the server commits it. Disappears when the move lands or the server
 // times out to the heuristic.
 
-import { useEffect, useRef, useState } from 'react';
 import type { AiDecisionSource, AiProposalOption, RoleType } from '@yard/shared-utils';
-import { useGameStateStore } from '../stores/game-state-store';
-import { useRunnerStore, selectActiveSurface } from '../stores/runner-store';
-import { getWebSocketClient } from '../net/websocket-singleton';
+import { useEffect, useRef, useState } from 'react';
 import { nodeDisplayName } from '../core/map-data';
-import { COLOR, FONT, MOTION, RADIUS, SHADOW, centeredX } from './tokens';
+import { getWebSocketClient } from '../net/websocket-singleton';
+import { useGameStateStore } from '../stores/game-state-store';
+import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
+import { COLOR, centeredX, FONT, MOTION, RADIUS, SHADOW } from './tokens';
 
 const LABEL: Record<AiDecisionSource, string> = { heuristic: 'Heuristic', jev: 'Jev' };
 const PROPOSAL_COLOR: Record<AiDecisionSource, string> = { heuristic: COLOR.gold, jev: COLOR.purple };

@@ -18,12 +18,12 @@
 
 import * as THREE from 'three';
 import type { LandmarkScene } from '../core/map-data';
+import { makeAsphaltTexture, makeFacadeTexture, makeGrassTexture, makePavingTexture } from './canvas-textures';
 import { LANDMARKS } from './landmarks';
 import { buildStop, type StopKind } from './london-stops';
+import { BRICK_WARM, CREAM, FOG_TINT, IRON_GREEN, STONE_KERB, TAXI_BLACK, TFL_RED } from './palette';
+import { makeRng, pickFloat, pickFrom, pickInt } from './rng';
 import { buildBelishaBeacon, buildPhoneBox, buildTrafficLightPole } from './streetscape';
-import { STONE_KERB, CREAM, FOG_TINT, TAXI_BLACK, BRICK_WARM, IRON_GREEN, TFL_RED } from './palette';
-import { makeRng, pickFloat, pickInt, pickFrom } from './rng';
-import { makeAsphaltTexture, makeFacadeTexture, makeGrassTexture, makePavingTexture } from './canvas-textures';
 
 export interface IntersectionBuild {
   group: THREE.Group;

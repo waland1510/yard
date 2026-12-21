@@ -3,8 +3,8 @@
 
 import { mapData, type Node } from '@yard/shared-utils';
 
-export { mapData };
 export type { Node };
+export { mapData };
 
 export type Direction = 'north' | 'south' | 'east' | 'west';
 

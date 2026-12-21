@@ -12,26 +12,26 @@
 //   rebuilds within a turn.
 
 import * as THREE from 'three';
+import {
+  makeChequerTexture,
+  makePierSignTexture,
+  makeRoundelTexture,
+  makeRouteFlagTexture,
+  makeStationLintelTexture,
+  makeTextTexture,
+} from './canvas-textures';
 import type { Direction } from './intersection';
 import { DIRECTION_FORWARD } from './intersection';
 import {
-  TFL_RED,
-  TFL_BLUE,
+  BRICK_WARM,
+  IRON_GREEN,
+  PIER_NAMES,
+  STATION_NAMES,
   TAXI_BLACK,
   TAXI_YELLOW,
-  IRON_GREEN,
-  BRICK_WARM,
-  STATION_NAMES,
-  PIER_NAMES,
+  TFL_BLUE,
+  TFL_RED,
 } from './palette';
-import {
-  makeTextTexture,
-  makeRoundelTexture,
-  makeChequerTexture,
-  makePierSignTexture,
-  makeRouteFlagTexture,
-  makeStationLintelTexture,
-} from './canvas-textures';
 import { makeRng, pickFrom, pickInt } from './rng';
 
 type AddGeo = <T extends THREE.BufferGeometry>(g: T) => T;

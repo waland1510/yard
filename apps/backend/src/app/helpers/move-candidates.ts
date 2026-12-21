@@ -7,7 +7,7 @@ import {
   type Player,
   showCulpritAtMoves,
 } from '@yard/shared-utils';
-import { type MoveCandidate, type TacticalPicture, candidateKey } from './detective-policy';
+import { candidateKey, type MoveCandidate, type TacticalPicture } from './detective-policy';
 
 const TRANSPORTS: MoveType[] = ['taxi', 'bus', 'underground'];
 

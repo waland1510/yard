@@ -292,5 +292,5 @@ export interface PredictedCulpritMove {
   probability: number;
 }
 
-export * from './grid-map';
 export * from './companion';
+export * from './grid-map';

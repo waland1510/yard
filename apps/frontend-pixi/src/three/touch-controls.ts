@@ -10,8 +10,8 @@
 // the touch HUD on its own "engaged" state instead.
 
 import * as THREE from 'three';
-import type { VehicleHandle } from './vehicles';
 import type { PovControls, PovControlsOpts } from './controls';
+import type { VehicleHandle } from './vehicles';
 
 // Radians of rotation per pixel dragged. Coarser than the mouse value (a touch swipe is
 // a deliberate, larger gesture) — ~200px sweeps roughly a right angle.

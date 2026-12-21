@@ -1,4 +1,4 @@
-import { CompanionRelay, type RelayTransport, type RelayKind } from './companion-relay';
+import { CompanionRelay, type RelayKind, type RelayTransport } from './companion-relay';
 
 function mockTransport(): RelayTransport & {
   sent: Array<{ kind: RelayKind; payload: unknown }>;

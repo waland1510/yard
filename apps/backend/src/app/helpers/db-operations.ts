@@ -1,7 +1,7 @@
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { asc, eq, sql } from 'drizzle-orm';
-import { gamesTable, playersTable, movesTable } from '../helpers/pg-tables';
 import type { GameState } from '@yard/shared-utils';
+import { asc, eq, sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { gamesTable, movesTable, playersTable } from '../helpers/pg-tables';
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {

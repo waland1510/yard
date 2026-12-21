@@ -1,6 +1,6 @@
+import { mapData } from '@yard/shared-utils';
 import { Fragment } from 'react';
 import { connectionsData } from '../board-data/connections-data';
-import { mapData } from '@yard/shared-utils';
 
 export const Connections = () => {
   return (

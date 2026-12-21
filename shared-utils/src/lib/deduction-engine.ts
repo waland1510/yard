@@ -1,5 +1,5 @@
-import { mapData, Node } from './grid-map';
-import { Move, MoveType, Player } from './shared-utils';
+import { mapData, type Node } from './grid-map';
+import type { Move, MoveType, Player } from './shared-utils';
 
 export const VALID_STARTING_NODES: ReadonlyArray<number> = [
   13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174, 197, 198,

@@ -3,13 +3,13 @@
 // own banner. Re-centres with the dock via `--hud-shift`.
 
 import { useMemo } from 'react';
-import { useGameStateStore } from '../stores/game-state-store';
-import { useRunnerStore, selectActiveSurface } from '../stores/runner-store';
-import { getTheme, characterFor } from '../core/theme-registry';
 import { isRevealRound, movesUntilReveal } from '../core/map-data';
 import { culpritMoveCount } from '../core/move-validator';
 import { useReplay } from '../core/replay-singleton';
-import { COLOR, FONT, PLAYER_COLOR, RADIUS, SHADOW, SCREEN_MARGIN, TAP, centeredX } from './tokens';
+import { characterFor, getTheme } from '../core/theme-registry';
+import { useGameStateStore } from '../stores/game-state-store';
+import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
+import { COLOR, centeredX, FONT, PLAYER_COLOR, RADIUS, SCREEN_MARGIN, SHADOW, TAP } from './tokens';
 
 export function TopPills() {
   const currentTurn = useGameStateStore((s) => s.currentTurn);

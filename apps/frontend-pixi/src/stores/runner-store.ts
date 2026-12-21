@@ -5,12 +5,12 @@
 // Persisted slice (settings) is stored in localStorage; transient slice (pending move)
 // is in-memory only.
 
-import { create } from 'zustand';
 import type { MoveType, RoleType } from '@yard/shared-utils';
+import { create } from 'zustand';
 import {
-  resolveSurface,
   type DeviceType,
   type GraphicsQuality,
+  resolveSurface,
   type Surface,
   type SurfaceRole,
   type ViewMode,

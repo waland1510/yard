@@ -1,4 +1,4 @@
-import { deviceTypeFromProfile, resolveSurface, type DeviceProfile } from './device-surface';
+import { type DeviceProfile, deviceTypeFromProfile, resolveSurface } from './device-surface';
 
 const phoneProfile: DeviceProfile = {
   isCoarsePointer: true,

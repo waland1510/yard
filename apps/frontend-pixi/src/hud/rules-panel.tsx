@@ -3,10 +3,10 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { ThemeName } from '../core/theme-registry';
-import { getTheme } from '../core/theme-registry';
 import { SHOW_CULPRIT_AT_MOVES } from '../core/map-data';
 import { TOTAL_ROUNDS } from '../core/move-validator';
+import type { ThemeName } from '../core/theme-registry';
+import { getTheme } from '../core/theme-registry';
 import { COLOR, FONT, RADIUS } from './tokens';
 
 interface RulesButtonProps {

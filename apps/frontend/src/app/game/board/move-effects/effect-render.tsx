@@ -1,13 +1,13 @@
 import type React from 'react';
-import type { EffectTransport, EffectProps } from './effect-types';
+import type { EffectProps, EffectTransport } from './effect-types';
 import {
-  TaxiEffect,
   BusEffect,
-  UndergroundEffect,
+  DoubleEffect,
   RiverEffect,
   SecretEffect,
-  DoubleEffect,
   ShadowEffect,
+  TaxiEffect,
+  UndergroundEffect,
 } from './effect-variants';
 
 export function renderEffect(transport: EffectTransport, props: EffectProps): React.ReactNode {

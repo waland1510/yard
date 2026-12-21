@@ -2,21 +2,21 @@
 // have to track them individually. Drawer chrome, banners, overlays — all here.
 
 import { useGameStateStore } from '../stores/game-state-store';
+import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
+import { AiChoicePanel } from './ai-choice-panel';
+import { CallStrip } from './call-strip';
+import { DebugOverlay } from './debug-overlay';
 import { Dock } from './dock';
+import { GraphicsToggle } from './graphics-toggle';
+import { ImpersonationBanner } from './impersonation-banner';
+import { InviteButton } from './invite-button';
+import { PairControl } from './pair-control';
+import { SpecialMoves } from './special-moves';
+import { SystemBar } from './system-bar';
+import { Toasts } from './toasts';
 import { TopPills } from './top-pills';
 import { TurnBanner } from './turn-banner';
 import { VictoryOverlay } from './victory-overlay';
-import { SpecialMoves } from './special-moves';
-import { SystemBar } from './system-bar';
-import { DebugOverlay } from './debug-overlay';
-import { AiChoicePanel } from './ai-choice-panel';
-import { InviteButton } from './invite-button';
-import { ImpersonationBanner } from './impersonation-banner';
-import { PairControl } from './pair-control';
-import { GraphicsToggle } from './graphics-toggle';
-import { CallStrip } from './call-strip';
-import { Toasts } from './toasts';
-import { useRunnerStore, selectActiveSurface } from '../stores/runner-store';
 
 export function HudShell() {
   // The squad roster + Mr. X trail belong on the strategic map (where you study the whole

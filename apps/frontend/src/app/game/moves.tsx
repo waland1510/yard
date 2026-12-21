@@ -1,8 +1,8 @@
 import { Box, Flex, Text } from '@chakra-ui/react';
 import { showCulpritAtMoves } from '@yard/shared-utils';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FaEye } from 'react-icons/fa6';
 import { useTranslation } from 'react-i18next';
+import { FaEye } from 'react-icons/fa6';
 import { useGameStore } from '../../stores/use-game-store';
 import { themes } from '../themes';
 

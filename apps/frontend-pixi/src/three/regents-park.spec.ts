@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type * as THREE from 'three';
-import { installMatchMedia } from '../test/match-media';
 import { landmarkScene } from '../core/map-data';
+import { installMatchMedia } from '../test/match-media';
 import { buildRegentsPark } from './regents-park';
 
 vi.mock('./canvas-textures', () => ({

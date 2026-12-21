@@ -1,65 +1,65 @@
+import type { Move, MoveType } from '@yard/shared-utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import * as THREE from 'three';
-import type { Move, MoveType } from '@yard/shared-utils';
-import { LANDMARKS } from '../three/landmarks';
-import { createWorld, type World } from '../three/world';
-import {
-  buildIntersection,
-  BUILDING_LINE,
-  DIRECTION_FORWARD,
-  type Direction,
-  type IntersectionBuild,
-  buildingPalette,
-  quadrantAt,
-  type Quadrant,
-} from '../three/intersection';
-import { addEveningDetails, STATION_FOOTPRINT, type VehicleHandle, type VehicleKind } from '../three/vehicles';
-import { createVehicle } from '../three/vehicle-factory';
-import { createPovControls, type PovControls } from '../three/controls';
-import { createTouchControls } from '../three/touch-controls';
-import { playRide, type ArrivalAnchor } from '../three/ride';
-import { Hud } from '../hud/hud';
-import { DestinationList } from '../hud/destination-list';
-import { useNarrowViewport } from '../hud/use-viewport';
-import { Crosshair } from '../hud/crosshair';
-import { Intro } from '../hud/intro';
-import { VehicleLabels } from '../hud/vehicle-labels';
-import { HudShell } from '../hud/hud-shell';
-import { JoinOverlay } from '../hud/join-overlay';
-import { MapSurface } from '../hud/map-surface';
-import { getConnections, getActiveDirections, getRiverDirections, getNode, type Connection } from '../game/connections';
-import { landmarkScene, compassFromDelta, nodeDisplayName, isRevealRound } from '../core/map-data';
-import { describeJoin, describeMove } from '../core/move-feed';
-import { getTheme } from '../core/theme-registry';
-import { useGameStateStore } from '../stores/game-state-store';
-import { useRunnerStore, selectActiveSurface } from '../stores/runner-store';
-import { detectDeviceProfile, deviceTypeFromProfile, isTouchPrimary, resolveQualityTier } from '../core/device-surface';
-import { getWebSocketClient } from '../net/websocket-singleton';
-import { readCompanionResume } from '../net/companion-resume-storage';
-import { CompanionSession, setCompanionSession, getCompanionSession } from '../net/companion-session';
-import { CompanionRelay, setCompanionRelay } from '../net/companion-relay';
-import { LivenessMonitor } from '../net/liveness-monitor';
-import { CallMesh } from '../net/call-mesh';
-import { readIceServers } from '../net/ice-servers';
-import { connectCallMesh } from '../stores/call-store';
-import { MoveAuthority } from '../net/move-authority';
-import { getGame, updatePlayer } from '../net/rest-client';
+import { play as playSfx, setMuted as setAudioMuted, startLandmarkAmbience } from '../core/audio-bus';
 import type { SurfaceRole } from '../core/device-surface';
+import { detectDeviceProfile, deviceTypeFromProfile, isTouchPrimary, resolveQualityTier } from '../core/device-surface';
+import { compassFromDelta, isRevealRound, landmarkScene, nodeDisplayName } from '../core/map-data';
+import { describeJoin, describeMove } from '../core/move-feed';
 import {
-  validateMove,
-  isCapture,
   culpritEscaped,
   culpritMoveCount,
   deriveWinner,
+  isCapture,
   moveTicketKind,
+  validateMove,
 } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
 import { replay, useReplay } from '../core/replay-singleton';
-import { play as playSfx, setMuted as setAudioMuted, startLandmarkAmbience } from '../core/audio-bus';
+import { getTheme } from '../core/theme-registry';
 import { deriveCurrentTurn } from '../core/turn-order';
-import { parseUrlSession } from './url-params';
+import { type Connection, getActiveDirections, getConnections, getNode, getRiverDirections } from '../game/connections';
+import { Crosshair } from '../hud/crosshair';
+import { DestinationList } from '../hud/destination-list';
+import { Hud } from '../hud/hud';
+import { HudShell } from '../hud/hud-shell';
+import { Intro } from '../hud/intro';
+import { JoinOverlay } from '../hud/join-overlay';
+import { MapSurface } from '../hud/map-surface';
+import { useNarrowViewport } from '../hud/use-viewport';
+import { VehicleLabels } from '../hud/vehicle-labels';
+import { CallMesh } from '../net/call-mesh';
+import { CompanionRelay, setCompanionRelay } from '../net/companion-relay';
+import { readCompanionResume } from '../net/companion-resume-storage';
+import { CompanionSession, getCompanionSession, setCompanionSession } from '../net/companion-session';
+import { readIceServers } from '../net/ice-servers';
+import { LivenessMonitor } from '../net/liveness-monitor';
+import { MoveAuthority } from '../net/move-authority';
+import { getGame, updatePlayer } from '../net/rest-client';
+import { getWebSocketClient } from '../net/websocket-singleton';
+import { connectCallMesh } from '../stores/call-store';
+import { useGameStateStore } from '../stores/game-state-store';
+import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
+import { createPovControls, type PovControls } from '../three/controls';
+import {
+  BUILDING_LINE,
+  buildIntersection,
+  buildingPalette,
+  DIRECTION_FORWARD,
+  type Direction,
+  type IntersectionBuild,
+  type Quadrant,
+  quadrantAt,
+} from '../three/intersection';
+import { LANDMARKS } from '../three/landmarks';
+import { type ArrivalAnchor, playRide } from '../three/ride';
+import { createTouchControls } from '../three/touch-controls';
+import { createVehicle } from '../three/vehicle-factory';
+import { addEveningDetails, STATION_FOOTPRINT, type VehicleHandle, type VehicleKind } from '../three/vehicles';
+import { createWorld, type World } from '../three/world';
 import { initializeMockSession } from './mock-session';
+import { parseUrlSession } from './url-params';
 
 export interface HoveredInfo {
   kind: VehicleKind;

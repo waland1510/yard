@@ -2,10 +2,10 @@
 // (no role/name) to the clipboard so anyone with the link can join.
 
 import { useState } from 'react';
-import { useGameStateStore } from '../stores/game-state-store';
 import { notifications } from '../core/notification-service';
-import { COLOR, FONT, SCREEN_MARGIN, TAP, pillCompact } from './tokens';
+import { useGameStateStore } from '../stores/game-state-store';
 import { SYSTEM_BAR_WIDTH } from './system-bar';
+import { COLOR, FONT, pillCompact, SCREEN_MARGIN, TAP } from './tokens';
 
 export function InviteButton() {
   const channel = useGameStateStore((s) => s.channel);

@@ -1,6 +1,9 @@
-import { useState } from 'react';
-import { animated, to } from 'react-spring';
+import { Box, Center, Text } from '@chakra-ui/react';
 import { motion } from 'framer-motion';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { animated, to } from 'react-spring';
+import { useGameStore } from '../../../stores/use-game-store';
 import { useRunnerStore } from '../../../stores/use-runner-store';
 import { Connections } from './connections';
 import { MoveEffects } from './move-effects';
@@ -10,9 +13,6 @@ import { Nodes } from './nodes';
 import { RiverPath } from './river-path';
 import { useCamera } from './use-camera';
 import { useScreenShake } from './use-screen-shake';
-import { Box, Center, Text } from '@chakra-ui/react';
-import { useGameStore } from '../../../stores/use-game-store';
-import { useTranslation } from 'react-i18next';
 
 export const Board = () => {
   const { isMagnifyEnabled, currentRole } = useRunnerStore();

@@ -3,12 +3,12 @@
 // or if the local player is impersonating someone else.
 
 import { useEffect, useRef, useState } from 'react';
+import { play as playSfx } from '../core/audio-bus';
+import { getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
-import { getTheme } from '../core/theme-registry';
-import { play as playSfx } from '../core/audio-bus';
+import { COLOR, centeredX, FONT, MOTION, RADIUS, SHADOW } from './tokens';
 import { useNarrowViewport } from './use-viewport';
-import { COLOR, FONT, MOTION, RADIUS, SHADOW, centeredX } from './tokens';
 
 const HOLD_MS = 1600;
 

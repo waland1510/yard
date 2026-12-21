@@ -6,7 +6,7 @@
 // snapshot is recorded so scrubbing is instant.
 
 import type { Move, Player } from '@yard/shared-utils';
-import { runDeduction, type DeductionResult } from './deduction-engine';
+import { type DeductionResult, runDeduction } from './deduction-engine';
 
 export interface ReplaySnapshot {
   /** Snapshot index — typically equals the number of culprit moves up to and including this turn. */

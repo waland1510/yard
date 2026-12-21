@@ -4,9 +4,9 @@
 
 import { choice } from '@typesafe-ai/sdk';
 import { type Player, Role } from '@yard/shared-utils';
-import { type MoveCandidate, type TacticalPicture, candidateKey } from '../app/helpers/detective-policy';
-import { DECISION_FOCUS, buildState, describeCandidate, describeContext } from '../app/helpers/jev-detective-policy';
+import { candidateKey, type MoveCandidate, type TacticalPicture } from '../app/helpers/detective-policy';
 import { getJevClient } from '../app/helpers/jev-client';
+import { buildState, DECISION_FOCUS, describeCandidate, describeContext } from '../app/helpers/jev-detective-policy';
 
 const REPEATS = Number(process.argv[2] ?? 6);
 

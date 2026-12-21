@@ -1,14 +1,14 @@
 // Pre-game lobby: welcome → theme → name → role → AI toggle → start.
 // Drives the rest-client + url-params-router. Hands off to the game route once started.
 
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { useNavigate } from 'react-router-dom';
 import type { RoleType } from '@yard/shared-utils';
-import { THEMES, THEME_NAMES, type ThemeName } from '../core/theme-registry';
-import { PLAYER_COLOR } from '../hud/tokens';
-import { useRunnerStore } from '../stores/runner-store';
-import { createGame, getGame, getGeo, makeMockChannel, recordVisit, updatePlayer } from '../net/rest-client';
+import { type CSSProperties, type RefObject, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { THEME_NAMES, THEMES, type ThemeName } from '../core/theme-registry';
 import { RulesButton } from '../hud/rules-panel';
+import { PLAYER_COLOR } from '../hud/tokens';
+import { createGame, getGame, getGeo, makeMockChannel, recordVisit, updatePlayer } from '../net/rest-client';
+import { useRunnerStore } from '../stores/runner-store';
 import './setup-flow.css';
 
 type Step = 'welcome' | 'theme' | 'name' | 'role' | 'options' | 'launching';

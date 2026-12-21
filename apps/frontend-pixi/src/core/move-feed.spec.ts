@@ -1,7 +1,7 @@
 import type { Move } from '@yard/shared-utils';
+import { nodeDisplayName } from './map-data';
 import { describeJoin, describeMove } from './move-feed';
 import { getTheme } from './theme-registry';
-import { nodeDisplayName } from './map-data';
 
 const classic = getTheme('classic');
 

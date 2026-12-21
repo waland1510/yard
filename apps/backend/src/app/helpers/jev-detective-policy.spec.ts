@@ -9,15 +9,15 @@ vi.mock('./jev-client', () => ({
 
 let mockEnabled = true;
 
+import { defined } from '../../test-utils/defined';
 import {
-  JevDetectivePolicy,
   buildState,
   describeCandidate,
   describeContext,
+  JevDetectivePolicy,
   shuffleForDecision,
 } from './jev-detective-policy';
 import { buildTacticalPicture } from './move-candidates';
-import { defined } from '../../test-utils/defined';
 
 function nodeWithAllTransports(): number {
   for (const [id, node] of GAME_GRAPH) {

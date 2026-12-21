@@ -6,27 +6,27 @@
 import * as THREE from 'three';
 import { makeTextTexture } from './canvas-textures';
 import type { TunnelStyle } from './tunnel';
-import { STATION_FOOTPRINT } from './vehicles';
 import {
-  GUNMETAL,
-  LAMP_RED,
-  LAMP_WARM,
-  RUBBER,
   addPane,
   addWheel,
   archNotch,
   cachedTexture,
   chromeMat,
+  GUNMETAL,
   glassMat,
+  LAMP_RED,
+  LAMP_WARM,
   lampMat,
   makeHandle,
   mat,
   paintMat,
   profileBody,
+  RUBBER,
   rbox,
   shadowed,
   type VehicleHandle,
 } from './vehicle-kit';
+import { STATION_FOOTPRINT } from './vehicles';
 
 const KNIGHT_PURPLE = 0x4b2a86;
 const KNIGHT_GOLD = 0xd9a93a;

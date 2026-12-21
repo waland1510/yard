@@ -1,4 +1,4 @@
-import { pgTable, serial, varchar, jsonb, integer, boolean, timestamp, char, point } from 'drizzle-orm/pg-core';
+import { boolean, char, integer, jsonb, pgTable, point, serial, timestamp, varchar } from 'drizzle-orm/pg-core';
 
 export const gamesTable = pgTable('games', {
   id: serial('id').primaryKey(),

@@ -1,6 +1,6 @@
-import { initializeMockSession } from './mock-session';
-import { useGameStateStore } from '../stores/game-state-store';
 import { getConnections } from '../game/connections';
+import { useGameStateStore } from '../stores/game-state-store';
+import { initializeMockSession } from './mock-session';
 
 afterEach(() => useGameStateStore.getState().reset());
 

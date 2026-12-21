@@ -1,8 +1,8 @@
-import type { VehicleKind } from '../three/vehicles';
 import type { HoveredInfo } from '../app/game';
-import { useGameStateStore } from '../stores/game-state-store';
 import { getTheme } from '../core/theme-registry';
-import { COLOR, FONT, RADIUS, SHADOW, SCREEN_MARGIN, TRANSPORT_CHIP, type ChipTone } from './tokens';
+import { useGameStateStore } from '../stores/game-state-store';
+import type { VehicleKind } from '../three/vehicles';
+import { type ChipTone, COLOR, FONT, RADIUS, SCREEN_MARGIN, SHADOW, TRANSPORT_CHIP } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 
 interface HudProps {

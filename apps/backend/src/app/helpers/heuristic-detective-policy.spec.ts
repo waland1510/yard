@@ -1,7 +1,7 @@
 import { GAME_GRAPH, type GameState, type Player, Role } from '@yard/shared-utils';
+import { defined } from '../../test-utils/defined';
 import { HeuristicDetectivePolicy } from './heuristic-detective-policy';
 import { buildTacticalPicture } from './move-candidates';
-import { defined } from '../../test-utils/defined';
 
 function nodeWithAllTransports(): number {
   for (const [id, node] of GAME_GRAPH) {

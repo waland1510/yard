@@ -1,5 +1,5 @@
-import { runQuery } from '../helpers/run-query';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { runQuery } from '../helpers/run-query';
 
 const addUser = `INSERT INTO users (username, email) VALUES ($1, $2) RETURNING *;`;
 const getUserById = 'SELECT * from users   WHERE id = $1';

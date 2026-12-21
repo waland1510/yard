@@ -3,8 +3,8 @@
 
 import './station-sighting.css';
 import { useSyncExternalStore } from 'react';
-import { notifications, type NotificationKind } from '../core/notification-service';
-import { COLOR, FONT, RADIUS, SHADOW, centeredX } from './tokens';
+import { type NotificationKind, notifications } from '../core/notification-service';
+import { COLOR, centeredX, FONT, RADIUS, SHADOW } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 
 const ACCENT: Record<NotificationKind, string> = {

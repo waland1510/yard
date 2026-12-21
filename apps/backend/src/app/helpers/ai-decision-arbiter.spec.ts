@@ -21,11 +21,11 @@ vi.mock('./env', () => ({
   },
 }));
 
+import { defined } from '../../test-utils/defined';
 import { DetectiveDecisionArbiter } from './ai-decision-arbiter';
+import type { PolicyResult, TacticalPicture } from './detective-policy';
 import { HeuristicDetectivePolicy } from './heuristic-detective-policy';
 import { JevDetectivePolicy, type JevPolicyResult } from './jev-detective-policy';
-import type { PolicyResult, TacticalPicture } from './detective-policy';
-import { defined } from '../../test-utils/defined';
 
 function nodeWithAllTransports(): number {
   for (const [id, node] of GAME_GRAPH) {

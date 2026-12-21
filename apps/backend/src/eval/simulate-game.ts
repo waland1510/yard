@@ -1,12 +1,12 @@
 import {
   type GameState,
+  getNextRole,
+  initialPlayers,
   type Move,
   type MoveType,
   type Player,
   type RoleType,
   VALID_STARTING_NODES,
-  getNextRole,
-  initialPlayers,
 } from '@yard/shared-utils';
 
 /** Mr. X escapes after this many of his own moves (mirrors the client's TOTAL_ROUNDS). */

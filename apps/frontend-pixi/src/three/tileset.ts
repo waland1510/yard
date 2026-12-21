@@ -14,16 +14,16 @@
 // be off by tens of meters. After the tileset's first wave of tiles arrives we raycast
 // straight down from (0, 500, 0) to find the real surface and snap the camera Y.
 
-import type * as THREE from 'three';
 import { TilesRenderer } from '3d-tiles-renderer';
 import {
-  GoogleCloudAuthPlugin,
-  TileCompressionPlugin,
-  UpdateOnChangePlugin,
-  UnloadTilesPlugin,
   GLTFExtensionsPlugin,
+  GoogleCloudAuthPlugin,
   ReorientationPlugin,
+  TileCompressionPlugin,
+  UnloadTilesPlugin,
+  UpdateOnChangePlugin,
 } from '3d-tiles-renderer/plugins';
+import type * as THREE from 'three';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { World } from './world';
 

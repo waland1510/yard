@@ -2,15 +2,15 @@ import cors from '@fastify/cors';
 import ws from '@fastify/websocket';
 import {
   type AiProposal,
-  type GameState,
-  getNextRole,
-  type Message,
-  type Player,
-  type RoleType,
-  PairingRegistry,
   type CompanionDevice,
   type CompanionResumeCredential,
   type CompanionSurface,
+  type GameState,
+  getNextRole,
+  type Message,
+  PairingRegistry,
+  type Player,
+  type RoleType,
 } from '@yard/shared-utils';
 import { fastify } from 'fastify';
 import { setTimeout } from 'timers/promises';
@@ -18,8 +18,8 @@ import { app } from './app/app';
 import { AIPlayerService } from './app/helpers/ai-player';
 import { AiProposalRegistry } from './app/helpers/ai-proposal-registry';
 import { CompanionResumeRegistry } from './app/helpers/companion-resume-registry';
-import { ENV } from './app/helpers/env';
 import { addMove, hasActiveGame, updateGame } from './app/helpers/db-operations';
+import { ENV } from './app/helpers/env';
 import { hasLegalMove } from './app/helpers/move-candidates';
 
 const host = ENV.HOST;

@@ -5,13 +5,13 @@
 // On confirm, navigates to /game/:channel?role=...&name=...&theme=... so the URL is
 // shareable from that point on.
 
+import type { RoleType } from '@yard/shared-utils';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { RoleType } from '@yard/shared-utils';
-import { useGameStateStore } from '../stores/game-state-store';
-import { useRunnerStore } from '../stores/runner-store';
 import { getTheme } from '../core/theme-registry';
 import { getPresence, recordVisit } from '../net/rest-client';
+import { useGameStateStore } from '../stores/game-state-store';
+import { useRunnerStore } from '../stores/runner-store';
 import { COLOR, PLAYER_COLOR } from './tokens';
 
 const ROLES: readonly RoleType[] = ['culprit', 'detective1', 'detective2', 'detective3', 'detective4', 'detective5'];

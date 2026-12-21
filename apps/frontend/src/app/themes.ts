@@ -1,1 +1,1 @@
-export { themes, type Theme } from '@yard/shared-utils';
+export { type Theme, themes } from '@yard/shared-utils';

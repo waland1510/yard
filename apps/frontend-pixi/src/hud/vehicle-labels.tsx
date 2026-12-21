@@ -3,12 +3,12 @@
 
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { nodeDisplayName } from '../core/map-data';
+import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
+import { getTheme } from '../core/theme-registry';
+import { useGameStateStore } from '../stores/game-state-store';
 import type { VehicleHandle, VehicleKind } from '../three/vehicles';
 import type { World } from '../three/world';
-import { nodeDisplayName } from '../core/map-data';
-import { useGameStateStore } from '../stores/game-state-store';
-import { moveTicketKind, type MoveTicketInventory } from '../core/move-validator';
-import { getTheme } from '../core/theme-registry';
 import { COLOR, FONT, RADIUS, TAP, TRANSPORT_CHIP } from './tokens';
 
 interface VehicleLabelsProps {

@@ -3,12 +3,12 @@
 // link + short code. Once paired it shows a live status chip (connected / disconnected via
 // the #12 heartbeat) with an Unpair action.
 
-import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { useRunnerStore } from '../stores/runner-store';
-import { getCompanionSession } from '../net/companion-session';
+import { useEffect, useState } from 'react';
 import { notifications } from '../core/notification-service';
-import { COLOR, FONT, RADIUS, SCREEN_MARGIN, SHADOW, pillCompact } from './tokens';
+import { getCompanionSession } from '../net/companion-session';
+import { useRunnerStore } from '../stores/runner-store';
+import { COLOR, FONT, pillCompact, RADIUS, SCREEN_MARGIN, SHADOW } from './tokens';
 
 function pairingLink(code: string): string {
   const url = new URL(window.location.href);
