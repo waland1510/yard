@@ -6,6 +6,7 @@ interface CrowdOptions {
   count: number;
   umbrellas?: boolean;
   luggage?: boolean;
+  shopping?: boolean;
   /** Pavement depth and its derivative, used to turn walkers along the path. */
   path: (x: number, lane: number) => { depth: number; slope: number };
 }
@@ -13,21 +14,24 @@ interface CrowdOptions {
 // Three lanes of opposing foot traffic. Each body part is batched across the whole crowd.
 export function streetCrowd(
   group: THREE.Group,
-  { seed, count, path, umbrellas = false, luggage = false }: CrowdOptions
+  { seed, count, path, umbrellas = false, luggage = false, shopping = false }: CrowdOptions
 ) {
   const rng = makeRng(seed);
-  const coats =
-    umbrellas || luggage
+  const coats = shopping
+    ? [0x1a2338, 0xb13646, 0xf1c190, 0x175349, 0xe6d7c9, 0x36203d, 0x201822]
+    : umbrellas || luggage
       ? [0x161c23, 0x182938, 0x3d454b, 0x985d3b, 0x1a1c33]
       : [0x3a305b, 0x15172f, 0x177687, 0x881849, 0xe36e28, 0x192443, 0xc8c1c6, 0x492961];
-  const bagColours = luggage
-    ? [0xbd3820, 0x523225, 0x2a6287, 0x121829, 0xd39729]
-    : umbrellas
-      ? [0x412c21]
-      : [0x2bdcf5, 0xff4087];
+  const bagColours = shopping
+    ? [0xffdea2, 0x213b40, 0xee9f94, 0xcc7429]
+    : luggage
+      ? [0xbd3820, 0x523225, 0x2a6287, 0x121829, 0xd39729]
+      : umbrellas
+        ? [0x412c21]
+        : [0x2bdcf5, 0xff4087];
   const people = Array.from({ length: count }, (_, i) => {
     const lane = i % 3;
-    const speed = [1.46, -1.22, 0.95][lane];
+    const speed = (shopping ? [0.92, -1.01, 0.74] : [1.46, -1.22, 0.95])[lane];
     return {
       lane,
       speed,
@@ -58,6 +62,14 @@ export function streetCrowd(
   const legs = part(new THREE.CylinderGeometry(0.084, 0.058, 0.78, 6), 2);
   const shoes = part(new THREE.BoxGeometry(0.25, 0.09, 0.13), 2);
   const bags = part(new THREE.BoxGeometry(0.3, 0.38, 0.16), 0.5);
+  const hems = shopping ? part(new THREE.CylinderGeometry(0.195, 0.288, 0.44, 12)) : null;
+  const scarves = shopping ? part(new THREE.CylinderGeometry(0.158, 0.203, 0.134, 12)) : null;
+  const hats = shopping ? part(new THREE.CylinderGeometry(0.14, 0.155, 0.14, 12), 1 / 3) : null;
+  const brims = shopping ? part(new THREE.CylinderGeometry(0.255, 0.255, 0.021, 18), 1 / 3) : null;
+  const buns = shopping ? part(new THREE.SphereGeometry(0.094, 8, 6), 0.5) : null;
+  const ribbons = shopping ? part(new THREE.BoxGeometry(0.046, 0.38, 0.202), 0.5) : null;
+  const loops = shopping ? part(new THREE.TorusGeometry(0.082, 0.014, 5, 12, Math.PI), 0.5) : null;
+  if (loops) loops.name = 'shopping-bag-handles';
   const handles = luggage ? part(new THREE.BoxGeometry(0.032, 0.51, 0.039), 0.25) : null;
   const wheels = luggage ? part(new THREE.CylinderGeometry(0.056, 0.056, 0.18, 8).rotateX(Math.PI / 2), 0.25) : null;
   if (handles) handles.name = 'suitcase-handles';
@@ -72,12 +84,26 @@ export function streetCrowd(
     );
     shafts?.setColorAt(i, new THREE.Color(0x252429));
     jackets.setColorAt(i, new THREE.Color(jacket));
+    if (shopping) {
+      if (i % 2 === 0) {
+        buns?.setColorAt(i / 2, new THREE.Color(colour));
+        ribbons?.setColorAt(i / 2, new THREE.Color(0xfabe65));
+      }
+      hems?.setColorAt(i, new THREE.Color(jacket));
+      scarves?.setColorAt(i, new THREE.Color(i % 2 ? 0xe89059 : 0xf5e5c3));
+      if (i % 3 === 0) {
+        const felt = new THREE.Color(i % 2 ? 0x27172e : 0xc29665);
+        hats?.setColorAt(i / 3, felt);
+        brims?.setColorAt(i / 3, felt);
+      }
+    }
     faces.setColorAt(i, new THREE.Color(skin));
     hair.setColorAt(i, new THREE.Color(colour));
     shade.setColorAt(i, new THREE.Color(0x09081b));
     if (i % 2 === 0) {
       const colour = bagColours[(i / 2) % bagColours.length];
       bags.setColorAt(i / 2, new THREE.Color(colour));
+      loops?.setColorAt(i / 2, new THREE.Color(0xe5b567));
     }
     if (i % 4 === 0) {
       handles?.setColorAt(i / 4, new THREE.Color(0x737179));
@@ -128,6 +154,15 @@ export function streetCrowd(
       pose(jackets, i, 0, 1.09 + bob, 0, -0.052, 0.83, 1, 1.06);
       pose(faces, i, 0.023, 1.59 + bob, 0, 0, 1, 1.18, 0.94);
       pose(hair, i, -0.004, 1.63 + bob, 0, 0, 1, i % 3 === 1 ? 1.14 : 0.88);
+      if (hems && scarves && hats && brims) {
+        if (buns && i % 2 === 0) pose(buns, i / 2, -0.149, 1.66 + bob, 0);
+        pose(hems, i, 0, 0.74 + bob, 0, 0, 0.81, i % 2 ? 0.74 : 1, 1);
+        pose(scarves, i, 0.012, 1.405 + bob, 0, -0.05);
+        if (i % 3 === 0) {
+          pose(hats, i, 0, 1.77 + bob, 0, -0.08);
+          pose(brims, i, 0, 1.71 + bob, 0, -0.08);
+        }
+      }
       for (let j = 0; j < 2; j++) {
         const side = j === 0 ? -1 : 1;
         const a = side * swing * 0.47;
@@ -147,6 +182,11 @@ export function streetCrowd(
         pose(bags, i / 2, -0.531, 0.32, 0.263, -0.413, 1, 1.36, 1.52);
         pose(handles, i / 4, -0.378, 0.649, 0.263, -0.413);
         pose(wheels, i / 4, -0.648, 0.059, 0.263);
+      } else if (loops && i % 2 === 0) {
+        const hand = -0.58 * Math.sin(swing * 0.47);
+        if (ribbons) pose(ribbons, i / 2, hand, 0.53 + bob, 0.31);
+        pose(loops, i / 2, hand, 0.73 + bob, 0.31);
+        pose(bags, i / 2, hand, 0.53 + bob, 0.31, 0, 1.21, 1, 1.21);
       } else if (i % 2 === 0) pose(bags, i / 2, -0.53 * Math.sin(swing * 0.47), 0.66 + bob, 0.25);
     });
     for (const mesh of parts) mesh.instanceMatrix.needsUpdate = true;

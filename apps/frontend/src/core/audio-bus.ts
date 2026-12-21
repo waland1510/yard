@@ -697,7 +697,50 @@ function startThamesAmbience() {
   return () => fadeOut(audio, mix, water, [swell]);
 }
 
+// A quiet electric piano behind the footsteps and conversation on the pavement.
+let salonLoop: AudioBuffer | null = null;
+function salonMusic(audio: AudioContext) {
+  if (salonLoop) return salonLoop;
+  const chords = [
+    [50, 57, 61, 66, 69, 73],
+    [47, 54, 57, 62, 66, 69],
+    [43, 50, 54, 59, 62, 66],
+    [45, 52, 55, 59, 61, 64],
+  ];
+  const loop = audio.createBuffer(1, audio.sampleRate * 12, audio.sampleRate);
+  const out = loop.getChannelData(0);
+  chords.forEach((notes, bar) => {
+    notes.forEach((note, i) => {
+      const start = Math.round(audio.sampleRate * (bar * 3 + [0, 1, 1.02, 1.04, 2, 2.5][i]));
+      const pitch = 440 * 2 ** ((note - 69) / 12);
+      for (let j = 0; j < 3 * audio.sampleRate; j++) {
+        const t = j / audio.sampleRate;
+        const phase = t * 2 * Math.PI * pitch;
+        const envelope = 0.031 * Math.min(1, t * 75) * Math.exp(-t * 2.37);
+        out[(start + j) % out.length] +=
+          envelope * (Math.sin(phase) + 0.26 * Math.sin(2.002 * phase) + 0.09 * Math.sin(3 * phase));
+      }
+    });
+  });
+  salonLoop = loop;
+  return loop;
+}
+
+function startBondAmbience() {
+  const audio = muted ? null : getContext();
+  if (!audio) return;
+  const mix = fadeIn(audio, 1.4);
+  const music = audio.createBufferSource();
+  music.buffer = salonMusic(audio);
+  music.loop = true;
+  music.connect(mix);
+  music.start();
+  const crowd = crowdNoise(audio, mix);
+  return () => fadeOut(audio, mix, music, crowd);
+}
+
 const AMBIENCE: Record<LandmarkScene, () => (() => void) | undefined> = {
+  'bond-street': startBondAmbience,
   waterloo: startThamesAmbience,
   'liverpool-street': startRushHour,
   bank: startBankAmbience,

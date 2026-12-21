@@ -174,3 +174,18 @@ it.each(['detective1', 'detective2', 'culprit'] as const)('mockSession_waterloo_
   const { players } = useGameStateStore.getState();
   expect(rides.every((ride) => players.every((player) => player.position !== ride.targetNodeId))).toBe(true);
 });
+
+it.each(['detective1', 'detective2', 'culprit'] as const)('mockSession_bondStreet_%s_keepsAllExitsClear', (role) => {
+  const { startNode } = initializeMockSession(role, 'Player', 'mock-bond-street');
+  expect(startNode).toBe(185);
+  const rides = getConnections(startNode, true);
+  expect(rides).toHaveLength(9);
+  expect(
+    rides
+      .filter((ride) => ride.kind === 'underground')
+      .map((ride) => ride.targetNodeId)
+      .sort((a, b) => a - b)
+  ).toEqual([153, 159]);
+  const { players } = useGameStateStore.getState();
+  expect(rides.every((ride) => players.every((player) => player.position !== ride.targetNodeId))).toBe(true);
+});

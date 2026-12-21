@@ -297,7 +297,28 @@ const THAMES_DUSK: Atmosphere = {
   ],
 };
 
+const MAYFAIR_EVENING: Atmosphere = {
+  weather: 'none',
+  fogRange: [29, 77],
+  zenith: 0x060b28,
+  horizon: 0x3f375e,
+  ground: 0x19172c,
+  sunColor: 0xffd5b9,
+  sunIntensity: 0.78,
+  sunPosition: [-18, 24, 11],
+  hemiSky: 0x99adff,
+  hemiGround: 0xd67659,
+  hemiIntensity: 0.82,
+  sky: [
+    [0.31, '#101b4b'],
+    [0.397, '#353367'],
+    [0.476, '#af597a'],
+    [0.51, '#ec9977'],
+  ],
+};
+
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
+  'bond-street': MAYFAIR_EVENING,
   waterloo: THAMES_DUSK,
   'liverpool-street': RUSH_HOUR,
   bank: CITY_BLUE_HOUR,

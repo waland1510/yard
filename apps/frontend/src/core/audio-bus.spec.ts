@@ -73,6 +73,7 @@ it.each<LandmarkScene>([
   'baker-street',
   'oxford-circus',
   'piccadilly-circus',
+  'bond-street',
   'waterloo',
   'liverpool-street',
   'bank',
@@ -126,6 +127,7 @@ it('audioBus_stationAndBakerAmbience_shareOneNoiseBuffer', async () => {
 it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   const bus = await loadBus();
   bus.setMuted(true);
+  expect(bus.startLandmarkAmbience('bond-street')).toBeUndefined();
   expect(bus.startLandmarkAmbience('waterloo')).toBeUndefined();
   expect(bus.startLandmarkAmbience('liverpool-street')).toBeUndefined();
   expect(bus.startLandmarkAmbience('bank')).toBeUndefined();
