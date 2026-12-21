@@ -29,17 +29,12 @@ export default async function (fastify: FastifyInstance) {
     async (request, reply) => {
       try {
         const game = await hasActiveGame(request.params.channel);
-        if (!game)
-          return reply
-            .code(404)
-            .send({ success: false, error: 'Game not found' });
+        if (!game) return reply.code(404).send({ success: false, error: 'Game not found' });
 
         reply.send(game);
       } catch (error) {
         console.error(error);
-        reply
-          .code(500)
-          .send({ success: false, error: 'Failed to fetch game data' });
+        reply.code(500).send({ success: false, error: 'Failed to fetch game data' });
       }
     }
   );
@@ -59,19 +54,19 @@ export default async function (fastify: FastifyInstance) {
       },
     },
     async (request, reply) => {
-    const { theme } = request.body ?? {};
-    const { channel, players, currentTurn } = createGameState(theme);
-    try {
-      const createdGame = await createGame(channel, players, currentTurn, theme);
-      reply.code(201).send({
-        success: true,
-        createdGame,
-      });
-    } catch (error) {
-      console.error(error);
-      reply.code(500).send({ success: false, error: 'Failed to save game' });
+      const { theme } = request.body ?? {};
+      const { channel, players, currentTurn } = createGameState(theme);
+      try {
+        const createdGame = await createGame(channel, players, currentTurn, theme);
+        reply.code(201).send({
+          success: true,
+          createdGame,
+        });
+      } catch (error) {
+        console.error(error);
+        reply.code(500).send({ success: false, error: 'Failed to save game' });
+      }
     }
-  }
   );
 
   // Update a game
@@ -96,9 +91,7 @@ export default async function (fastify: FastifyInstance) {
       const body = request.body;
 
       if (Object.keys(body).length === 0) {
-        return reply
-          .code(400)
-          .send({ success: false, error: 'No fields to update' });
+        return reply.code(400).send({ success: false, error: 'No fields to update' });
       }
 
       try {
@@ -106,9 +99,7 @@ export default async function (fastify: FastifyInstance) {
         reply.code(200).send({ success: true, updatedGame });
       } catch (error) {
         console.error(error);
-        reply
-          .code(500)
-          .send({ success: false, error: 'Failed to update game' });
+        reply.code(500).send({ success: false, error: 'Failed to update game' });
       }
     }
   );
@@ -140,9 +131,7 @@ export default async function (fastify: FastifyInstance) {
       const body = request.body;
 
       if (Object.keys(body).length === 0) {
-        return reply
-          .code(400)
-          .send({ success: false, error: 'No fields to update' });
+        return reply.code(400).send({ success: false, error: 'No fields to update' });
       }
 
       try {
@@ -150,9 +139,7 @@ export default async function (fastify: FastifyInstance) {
         reply.code(200).send({ success: true });
       } catch (error) {
         console.error(error);
-        reply
-          .code(500)
-          .send({ success: false, error: 'Failed to update player' });
+        reply.code(500).send({ success: false, error: 'Failed to update player' });
       }
     }
   );
@@ -177,14 +164,14 @@ export default async function (fastify: FastifyInstance) {
       },
     },
     async (request, reply) => {
-    try {
-      const updatedGame = await addMove(request.body);
-      reply.code(201).send({ success: true, updatedGame });
-    } catch (error) {
-      console.error('Failed to add move:', error);
-      reply.code(500).send({ success: false, error: 'Failed to add move' });
+      try {
+        const updatedGame = await addMove(request.body);
+        reply.code(201).send({ success: true, updatedGame });
+      } catch (error) {
+        console.error('Failed to add move:', error);
+        reply.code(500).send({ success: false, error: 'Failed to add move' });
+      }
     }
-  }
   );
 
   fastify.post<{ Body: IpInfo }>('/ip-info', async (request, reply) => {

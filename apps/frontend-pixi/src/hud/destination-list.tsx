@@ -64,8 +64,7 @@ export function DestinationList({
   const sorted = useMemo(
     () =>
       [...connections].sort(
-        (a, b) =>
-          KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.targetNodeId - b.targetNodeId
+        (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.targetNodeId - b.targetNodeId
       ),
     [connections]
   );

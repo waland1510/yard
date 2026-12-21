@@ -40,8 +40,7 @@ export const VictoryOverlay = () => {
           <motion.div
             className="absolute inset-0"
             style={{
-              background:
-                'radial-gradient(ellipse at center, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.75) 100%)',
+              background: 'radial-gradient(ellipse at center, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.75) 100%)',
             }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -94,9 +93,7 @@ export const VictoryOverlay = () => {
             >
               {t(currentTurn).toUpperCase()}
             </motion.p>
-            <p className="text-xs tracking-[0.3em] uppercase text-white/60 mt-3">
-              {t('winner')}
-            </p>
+            <p className="text-xs tracking-[0.3em] uppercase text-white/60 mt-3">{t('winner')}</p>
           </motion.div>
         </motion.div>
       )}

@@ -123,10 +123,7 @@ export function createTouchControls({
     const duration = e.timeStamp - startTime;
     const totalMove = Math.hypot(t.clientX - startX, t.clientY - startY);
     const wasTap =
-      enabled &&
-      movedDistance < TAP_MOVE_THRESHOLD &&
-      totalMove < TAP_MOVE_THRESHOLD &&
-      duration < TAP_TIME_LIMIT;
+      enabled && movedDistance < TAP_MOVE_THRESHOLD && totalMove < TAP_MOVE_THRESHOLD && duration < TAP_TIME_LIMIT;
     activeId = null;
     if (wasTap) {
       const v = pickAt(t.clientX, t.clientY);

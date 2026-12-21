@@ -144,14 +144,21 @@ export function createConvertible(targetNodeId: number): VehicleHandle {
   hit.userData.vehicleRoot = group;
   group.add(hit);
 
-  return makeHandle(group, hit, 'taxi', targetNodeId, {
-    tint: [bodyMat],
-    tintColor: 0xff8cc8,
-    glow: [headMat],
-  }, {
-    rideOffsetY: 1.3,
-    rideForwardLocal: new THREE.Vector3(0, 0, 1),
-  });
+  return makeHandle(
+    group,
+    hit,
+    'taxi',
+    targetNodeId,
+    {
+      tint: [bodyMat],
+      tintColor: 0xff8cc8,
+      glow: [headMat],
+    },
+    {
+      rideOffsetY: 1.3,
+      rideForwardLocal: new THREE.Vector3(0, 0, 1),
+    }
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -248,14 +255,21 @@ export function createDreamCamper(targetNodeId: number): VehicleHandle {
   hit.userData.vehicleRoot = group;
   group.add(hit);
 
-  return makeHandle(group, hit, 'bus', targetNodeId, {
-    tint: [bodyMat, pinkMat],
-    tintColor: 0xff8cc8,
-    glow: [headMat, signMat],
-  }, {
-    rideOffsetY: 1.9,
-    rideForwardLocal: new THREE.Vector3(0, 0, 1),
-  });
+  return makeHandle(
+    group,
+    hit,
+    'bus',
+    targetNodeId,
+    {
+      tint: [bodyMat, pinkMat],
+      tintColor: 0xff8cc8,
+      glow: [headMat, signMat],
+    },
+    {
+      rideOffsetY: 1.9,
+      rideForwardLocal: new THREE.Vector3(0, 0, 1),
+    }
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -366,7 +380,12 @@ export function createDreamSlide(targetNodeId: number): VehicleHandle {
 
   const heartMat = new THREE.MeshStandardMaterial({ color: 0xff2d8f, emissive: 0xff2d8f, emissiveIntensity: 1.2 });
   const heart = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(heartShape(0.42), { depth: 0.12, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04 }),
+    new THREE.ExtrudeGeometry(heartShape(0.42), {
+      depth: 0.12,
+      bevelEnabled: true,
+      bevelSize: 0.04,
+      bevelThickness: 0.04,
+    }),
     heartMat
   );
   heart.position.set(0, ARCH_SPRING + ARCH_HALF + 0.55, 0.05);
@@ -377,20 +396,30 @@ export function createDreamSlide(targetNodeId: number): VehicleHandle {
   sign.position.set(0, ARCH_SPRING + ARCH_HALF + 1.2, 0.02);
   group.add(sign);
 
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(W + 0.4, H + 0.6, D + 1.6), new THREE.MeshBasicMaterial({ visible: false }));
+  const hit = new THREE.Mesh(
+    new THREE.BoxGeometry(W + 0.4, H + 0.6, D + 1.6),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
   hit.position.set(0, H / 2, -D / 2 + 0.6);
   hit.userData.vehicleRoot = group;
   group.add(hit);
 
-  return makeHandle(group, hit, 'underground', targetNodeId, {
-    tint: [wallMat],
-    tintColor: 0xff8cc8,
-    glow: [glowMat, heartMat, signMat],
-  }, {
-    rideOffsetY: 0.4,
-    rideForwardLocal: new THREE.Vector3(0, 0, -1),
-    tunnelStyle: DREAM_SLIDE_TUNNEL,
-  });
+  return makeHandle(
+    group,
+    hit,
+    'underground',
+    targetNodeId,
+    {
+      tint: [wallMat],
+      tintColor: 0xff8cc8,
+      glow: [glowMat, heartMat, signMat],
+    },
+    {
+      rideOffsetY: 0.4,
+      rideForwardLocal: new THREE.Vector3(0, 0, -1),
+      tunnelStyle: DREAM_SLIDE_TUNNEL,
+    }
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -462,12 +491,19 @@ export function createPinkYacht(targetNodeId: number): VehicleHandle {
   hit.userData.vehicleRoot = group;
   group.add(hit);
 
-  return makeHandle(group, hit, 'river', targetNodeId, {
-    tint: [pinkMat, hullMat],
-    tintColor: 0xff8cc8,
-    glow: [lampMatl],
-  }, {
-    rideOffsetY: 1.8,
-    rideForwardLocal: new THREE.Vector3(0, 0, 1),
-  });
+  return makeHandle(
+    group,
+    hit,
+    'river',
+    targetNodeId,
+    {
+      tint: [pinkMat, hullMat],
+      tintColor: 0xff8cc8,
+      glow: [lampMatl],
+    },
+    {
+      rideOffsetY: 1.8,
+      rideForwardLocal: new THREE.Vector3(0, 0, 1),
+    }
+  );
 }

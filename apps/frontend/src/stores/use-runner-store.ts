@@ -42,14 +42,7 @@ export const useRunnerStore = create<RunnerState>((set) => ({
   setCurrentRole: (role) => set({ currentRole: role }),
   setIsSecret: (isSecret) => set({ isSecret }),
   setIsDouble: (isDouble) => set({ isDouble }),
-  batchUpdate: ({
-    currentPosition,
-    currentType,
-    currentRole,
-    isSecret,
-    isDouble,
-    move,
-  }: Partial<RunnerState>) =>
+  batchUpdate: ({ currentPosition, currentType, currentRole, isSecret, isDouble, move }: Partial<RunnerState>) =>
     set((state) => ({
       ...state,
       ...(move !== undefined && { move }),

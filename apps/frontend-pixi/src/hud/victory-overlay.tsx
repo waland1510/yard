@@ -30,7 +30,7 @@ export function VictoryOverlay() {
       duration: 2 + ((i * 19) % 200) / 100,
       size: 6 + ((i * 7) % 9),
       color: theme.palette.confetti[i % theme.palette.confetti.length],
-      drift: ((i * 41) % 400 - 200) / 10,
+      drift: (((i * 41) % 400) - 200) / 10,
       rotation: ((i * 73) % 720) - 360,
     }));
   }, [theme]);
@@ -39,7 +39,8 @@ export function VictoryOverlay() {
 
   const winner: RoleType = storedWinner ?? deriveWinner(undefined, players, moves) ?? currentTurn;
   const winnerIsCulprit = winner === 'culprit';
-  const youWon = winner === myRole || (!winnerIsCulprit && myRole !== 'culprit') || (winnerIsCulprit && myRole === 'culprit');
+  const youWon =
+    winner === myRole || (!winnerIsCulprit && myRole !== 'culprit') || (winnerIsCulprit && myRole === 'culprit');
   const character = characterFor(theme, winner);
 
   return (
@@ -82,9 +83,7 @@ export function VictoryOverlay() {
 
         <div style={winnerLine}>{character.name} wins</div>
         <div style={subtitle}>
-          {winnerIsCulprit
-            ? `${character.name} escaped the city`
-            : 'The detectives caught Mr. X'}
+          {winnerIsCulprit ? `${character.name} escaped the city` : 'The detectives caught Mr. X'}
         </div>
 
         <div style={buttonRow}>
@@ -184,4 +183,3 @@ function primaryButton(accent: string): React.CSSProperties {
     fontFamily: 'inherit',
   };
 }
-

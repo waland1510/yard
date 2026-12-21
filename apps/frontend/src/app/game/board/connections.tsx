@@ -19,31 +19,9 @@ export const Connections = () => {
                   y1={fromNode.y}
                   x2={toNode.x}
                   y2={toNode.y}
-                  stroke={
-                    type === 'taxi'
-                      ? '#dd0'
-                      : type === 'bus'
-                      ? '#080'
-                      : type === 'river'
-                      ? '#060606'
-                      : '#d00'
-                  }
-                  strokeWidth={
-                    type === 'underground'
-                      ? 15
-                      : type === 'bus'
-                      ? 10
-                      : type === 'river'
-                      ? 10
-                      : 5
-                  }
-                  strokeDasharray={
-                    type === 'underground'
-                      ? '7 7'
-                      : type === 'river'
-                      ? '25 15'
-                      : 'none'
-                  }
+                  stroke={type === 'taxi' ? '#dd0' : type === 'bus' ? '#080' : type === 'river' ? '#060606' : '#d00'}
+                  strokeWidth={type === 'underground' ? 15 : type === 'bus' ? 10 : type === 'river' ? 10 : 5}
+                  strokeDasharray={type === 'underground' ? '7 7' : type === 'river' ? '25 15' : 'none'}
                 />
               ))}
           </Fragment>

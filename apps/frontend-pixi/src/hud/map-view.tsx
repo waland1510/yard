@@ -136,10 +136,10 @@ let mapsApiPromise: Promise<{
 function loadMapsApi(apiKey: string) {
   if (!mapsApiPromise) {
     setOptions({ key: apiKey, v: 'weekly' });
-    mapsApiPromise = Promise.all([
-      importLibrary('maps'),
-      importLibrary('streetView'),
-    ]).then(([maps, streetView]) => ({ maps, streetView }));
+    mapsApiPromise = Promise.all([importLibrary('maps'), importLibrary('streetView')]).then(([maps, streetView]) => ({
+      maps,
+      streetView,
+    }));
   }
   return mapsApiPromise;
 }
@@ -317,9 +317,9 @@ export function MapView({
   const status = useGameStateStore((s) => s.status);
 
   const [mapReady, setMapReady] = useState(false);
-  const [streetViewLocation, setStreetViewLocation] = useState<
-    { lat: number; lng: number; label: string } | null
-  >(null);
+  const [streetViewLocation, setStreetViewLocation] = useState<{ lat: number; lng: number; label: string } | null>(
+    null
+  );
   const [tourIndex, setTourIndex] = useState<number | null>(null);
   const [pubs, setPubs] = useState<{ name: string; address: string; lat: number; lng: number }[]>([]);
   const [pubIndex, setPubIndex] = useState<number | null>(null);
@@ -329,7 +329,11 @@ export function MapView({
     const coords = coordsForNode(id);
     setTourIndex(idx);
     setPubIndex(null);
-    setStreetViewLocation({ lat: coords.lat, lng: coords.lng, label: `Node ${id} (${idx + 1}/${ALL_NODE_IDS.length})` });
+    setStreetViewLocation({
+      lat: coords.lat,
+      lng: coords.lng,
+      label: `Node ${id} (${idx + 1}/${ALL_NODE_IDS.length})`,
+    });
   };
 
   const goToPub = (idx: number) => {
@@ -341,9 +345,12 @@ export function MapView({
   };
 
   const startPubTour = () => {
-    if (pubs.length > 0) { goToPub(0); return; }
+    if (pubs.length > 0) {
+      goToPub(0);
+      return;
+    }
     fetch('/data/london-pubs.json')
-      .then(r => r.json())
+      .then((r) => r.json())
       .then((data: { name: string; address: string; lat: number; lng: number }[]) => {
         setPubs(data);
         if (data.length > 0) {
@@ -359,8 +366,7 @@ export function MapView({
 
   // One-time: load API + create map
   useEffect(() => {
-    const apiKey = (import.meta as { env?: { VITE_GOOGLE_MAPS_API_KEY?: string } }).env
-      ?.VITE_GOOGLE_MAPS_API_KEY;
+    const apiKey = (import.meta as { env?: { VITE_GOOGLE_MAPS_API_KEY?: string } }).env?.VITE_GOOGLE_MAPS_API_KEY;
     if (!apiKey || !containerRef.current) return;
     let cancelled = false;
     loadMapsApi(apiKey)
@@ -507,21 +513,10 @@ export function MapView({
       // ticket count (1–2) warms the colour as a soft scarcity warning.
       if (!empty && interactive) {
         const lowTicket = remaining <= 2;
-        pulseHandlesRef.current.push(
-          spawnPulse(map, target, lowTicket ? '#ff9f43' : KIND_COLOR[conn.kind])
-        );
+        pulseHandlesRef.current.push(spawnPulse(map, target, lowTicket ? '#ff9f43' : KIND_COLOR[conn.kind]));
       }
     }
-  }, [
-    mapReady,
-    currentNodeId,
-    connections,
-    interactive,
-    tickets,
-    secretArmed,
-    onConnectionClick,
-    transportLabels,
-  ]);
+  }, [mapReady, currentNodeId, connections, interactive, tickets, secretArmed, onConnectionClick, transportLabels]);
 
   // Player avatars (detectives always; Mr. X only on reveal rounds OR to himself).
   // Markers persist across re-renders so we can animate them smoothly when a
@@ -587,9 +582,7 @@ export function MapView({
         existing.animDuration = 1400;
         // Bump zIndex while moving so the avatar slides above other props
         existing.marker.setZIndex(280);
-        existing.marker.setTitle(
-          `${ROLE_LABEL[p.role] ?? p.role} — ${nodeDisplayName(p.position)}`
-        );
+        existing.marker.setTitle(`${ROLE_LABEL[p.role] ?? p.role} — ${nodeDisplayName(p.position)}`);
       }
     }
 
@@ -810,8 +803,7 @@ export function MapView({
     // library — the v=weekly dynamic loader doesn't reliably mirror imported
     // libraries to the `google.maps.*` global namespace, so accessing
     // `google.maps.StreetViewService` was throwing "not a constructor".
-    const apiKey = (import.meta as { env?: { VITE_GOOGLE_MAPS_API_KEY?: string } }).env
-      ?.VITE_GOOGLE_MAPS_API_KEY;
+    const apiKey = (import.meta as { env?: { VITE_GOOGLE_MAPS_API_KEY?: string } }).env?.VITE_GOOGLE_MAPS_API_KEY;
     if (!apiKey) return;
     loadMapsApi(apiKey)
       .then(({ streetView }) => {
@@ -920,9 +912,7 @@ export function MapView({
               }}
             />
             <span style={{ fontSize: 12 }}>{KIND_ICON[k]}</span>
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.85)' }}>
-              {transportLabels[k]}
-            </span>
+            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.85)' }}>{transportLabels[k]}</span>
           </div>
         ))}
         {!touch && <div style={legendHint}>Right-click any node for Street View</div>}
@@ -930,46 +920,58 @@ export function MapView({
       {streetViewLocation &&
         createPortal(
           <div style={streetViewOverlay}>
-          <div ref={streetViewContainerRef} style={streetViewPanel} />
-          <div style={streetViewHeader}>
-            <div>
-              <div style={streetViewKicker}>Street view</div>
-              <div style={streetViewTitle}>{streetViewLocation.label}</div>
-            </div>
+            <div ref={streetViewContainerRef} style={streetViewPanel} />
+            <div style={streetViewHeader}>
+              <div>
+                <div style={streetViewKicker}>Street view</div>
+                <div style={streetViewTitle}>{streetViewLocation.label}</div>
+              </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              {tourIndex !== null && (
-                <>
-                  <button type="button" style={streetViewClose}
-                    onClick={() => goToTourNode((tourIndex - 1 + ALL_NODE_IDS.length) % ALL_NODE_IDS.length)}>
-                    ← Prev
-                  </button>
-                  <button type="button" style={streetViewClose}
-                    onClick={() => goToTourNode((tourIndex + 1) % ALL_NODE_IDS.length)}>
-                    Next →
-                  </button>
-                </>
-              )}
-              {pubIndex !== null && pubs.length > 0 && (
-                <>
-                  <button type="button" style={streetViewClose}
-                    onClick={() => goToPub((pubIndex - 1 + pubs.length) % pubs.length)}>
-                    ← Prev
-                  </button>
-                  <button type="button" style={streetViewClose}
-                    onClick={() => goToPub((pubIndex + 1) % pubs.length)}>
-                    Next →
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                onClick={() => { setStreetViewLocation(null); setTourIndex(null); setPubIndex(null); }}
-                style={streetViewClose}
-              >
-                ✕ Close
-              </button>
+                {tourIndex !== null && (
+                  <>
+                    <button
+                      type="button"
+                      style={streetViewClose}
+                      onClick={() => goToTourNode((tourIndex - 1 + ALL_NODE_IDS.length) % ALL_NODE_IDS.length)}
+                    >
+                      ← Prev
+                    </button>
+                    <button
+                      type="button"
+                      style={streetViewClose}
+                      onClick={() => goToTourNode((tourIndex + 1) % ALL_NODE_IDS.length)}
+                    >
+                      Next →
+                    </button>
+                  </>
+                )}
+                {pubIndex !== null && pubs.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      style={streetViewClose}
+                      onClick={() => goToPub((pubIndex - 1 + pubs.length) % pubs.length)}
+                    >
+                      ← Prev
+                    </button>
+                    <button type="button" style={streetViewClose} onClick={() => goToPub((pubIndex + 1) % pubs.length)}>
+                      Next →
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStreetViewLocation(null);
+                    setTourIndex(null);
+                    setPubIndex(null);
+                  }}
+                  style={streetViewClose}
+                >
+                  ✕ Close
+                </button>
+              </div>
             </div>
-          </div>
           </div>,
           document.body
         )}

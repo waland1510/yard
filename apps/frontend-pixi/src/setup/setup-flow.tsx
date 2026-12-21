@@ -7,43 +7,18 @@ import type { RoleType } from '@yard/shared-utils';
 import { THEMES, THEME_NAMES, type ThemeName } from '../core/theme-registry';
 import { PLAYER_COLOR } from '../hud/tokens';
 import { useRunnerStore } from '../stores/runner-store';
-import {
-  createGame,
-  getGame,
-  getGeo,
-  makeMockChannel,
-  recordVisit,
-  updatePlayer,
-} from '../net/rest-client';
+import { createGame, getGame, getGeo, makeMockChannel, recordVisit, updatePlayer } from '../net/rest-client';
 import { RulesButton } from '../hud/rules-panel';
 import './setup-flow.css';
 
 type Step = 'welcome' | 'theme' | 'name' | 'role' | 'options' | 'launching';
 
-const STEP_ORDER: readonly Step[] = [
-  'welcome',
-  'theme',
-  'name',
-  'role',
-  'options',
-];
-const ROLES: readonly RoleType[] = [
-  'culprit',
-  'detective1',
-  'detective2',
-  'detective3',
-  'detective4',
-  'detective5',
-];
+const STEP_ORDER: readonly Step[] = ['welcome', 'theme', 'name', 'role', 'options'];
+const ROLES: readonly RoleType[] = ['culprit', 'detective1', 'detective2', 'detective3', 'detective4', 'detective5'];
 
 interface SetupFlowProps {
   /** Called with the final session info once the user clicks "Start". */
-  onStart: (session: {
-    channel: string;
-    role: RoleType;
-    name: string;
-    theme: ThemeName;
-  }) => void;
+  onStart: (session: { channel: string; role: RoleType; name: string; theme: ThemeName }) => void;
 }
 
 export function SetupFlow({ onStart }: SetupFlowProps) {
@@ -105,9 +80,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
       await Promise.all(
         created.players
           .filter((p) => p.role !== role)
-          .map((p) =>
-            updatePlayer(p.id, { isAI: true, username: `AI_${p.role}` })
-          )
+          .map((p) => updatePlayer(p.id, { isAI: true, username: `AI_${p.role}` }))
       );
     }
     onStart({ channel, role, name: name.trim(), theme });
@@ -123,10 +96,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   }, [step]);
 
   return (
-    <div
-      className={`setup setup--${theme}`}
-      style={{ '--setup-accent': accent } as CSSProperties}
-    >
+    <div className={`setup setup--${theme}`} style={{ '--setup-accent': accent } as CSSProperties}>
       <div className="setup-grid" aria-hidden="true" />
 
       <header className="setup-topBar">
@@ -147,16 +117,9 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
         </div>
       </header>
 
-      <main
-        className="setup-main"
-        ref={mainRef}
-        tabIndex={-1}
-        aria-label="Game setup"
-      >
+      <main className="setup-main" ref={mainRef} tabIndex={-1} aria-label="Game setup">
         <div className="setup-eyebrow">
-          {step === 'welcome'
-            ? 'One fugitive. Five detectives. All of London.'
-            : 'Prepare for the pursuit'}
+          {step === 'welcome' ? 'One fugitive. Five detectives. All of London.' : 'Prepare for the pursuit'}
         </div>
         {step === 'welcome' && (
           <Welcome
@@ -166,30 +129,10 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
             onResume={resumePath ? () => navigate(resumePath) : undefined}
           />
         )}
-        {step === 'theme' && (
-          <ThemePicker
-            selected={theme}
-            onSelect={setTheme}
-            onNext={goNext}
-            onBack={goBack}
-          />
-        )}
-        {step === 'name' && (
-          <NameEntry
-            name={name}
-            onChange={setName}
-            onNext={goNext}
-            onBack={goBack}
-          />
-        )}
+        {step === 'theme' && <ThemePicker selected={theme} onSelect={setTheme} onNext={goNext} onBack={goBack} />}
+        {step === 'name' && <NameEntry name={name} onChange={setName} onNext={goNext} onBack={goBack} />}
         {step === 'role' && (
-          <RolePicker
-            theme={themeDef}
-            selected={role}
-            onSelect={setRole}
-            onNext={goNext}
-            onBack={goBack}
-          />
+          <RolePicker theme={themeDef} selected={role} onSelect={setRole} onNext={goNext} onBack={goBack} />
         )}
         {step === 'options' && (
           <OptionsScreen
@@ -234,8 +177,8 @@ function Welcome({
       </h1>
       {greeting && <div className="setup-subtitle">{greeting}</div>}
       <p className="setup-blurb">
-        A turn-based detective game in first-person London. You'll deduce,
-        pursue, or evade across the streets of London.
+        A turn-based detective game in first-person London. You'll deduce, pursue, or evade across the streets of
+        London.
       </p>
       <div className="setup-welcomeActions">
         {onResume && (
@@ -243,12 +186,8 @@ function Welcome({
             Continue game
           </button>
         )}
-        <button
-          className={onResume ? 'setup-ghostBtn' : 'setup-primaryBtn'}
-          onClick={onContinue}
-        >
-          {onResume ? 'New game' : 'Start a new game'}{' '}
-          <span aria-hidden="true">→</span>
+        <button className={onResume ? 'setup-ghostBtn' : 'setup-primaryBtn'} onClick={onContinue}>
+          {onResume ? 'New game' : 'Start a new game'} <span aria-hidden="true">→</span>
         </button>
       </div>
     </>
@@ -270,15 +209,8 @@ function ThemePicker({
   return (
     <>
       <h2 className="setup-stepTitle">Choose your world</h2>
-      <p className="setup-stepBlurb">
-        The theme dresses the city, the characters, and the language of
-        transport.
-      </p>
-      <div
-        className="setup-cardRow"
-        role="group"
-        aria-label="Choose your world"
-      >
+      <p className="setup-stepBlurb">The theme dresses the city, the characters, and the language of transport.</p>
+      <div className="setup-cardRow" role="group" aria-label="Choose your world">
         {THEME_NAMES.map((name) => {
           const t = THEMES[name];
           const isSel = selected === name;
@@ -295,8 +227,7 @@ function ThemePicker({
             >
               <div className="setup-themeCardTitle">{t.name}</div>
               <div className="setup-themeCardSub">
-                {t.transportation.taxi} · {t.transportation.bus} ·{' '}
-                {t.transportation.underground}
+                {t.transportation.taxi} · {t.transportation.bus} · {t.transportation.underground}
               </div>
               <div className="setup-themeCardChars">
                 {t.characters.culprit.name} vs{' '}
@@ -325,9 +256,7 @@ function NameEntry({
   return (
     <>
       <h2 className="setup-stepTitle">What's your name?</h2>
-      <p className="setup-stepBlurb">
-        How other players (and Mr. X) will see you.
-      </p>
+      <p className="setup-stepBlurb">How other players (and Mr. X) will see you.</p>
       <label className="setup-fieldLabel" htmlFor="setup-player-name">
         Player name
       </label>
@@ -345,12 +274,7 @@ function NameEntry({
           if (e.key === 'Enter' && name.trim().length > 0) onNext();
         }}
       />
-      <NavRow
-        onBack={onBack}
-        onNext={onNext}
-        canNext={name.trim().length > 0}
-        hint="Enter a name to continue"
-      />
+      <NavRow onBack={onBack} onNext={onNext} canNext={name.trim().length > 0} hint="Enter a name to continue" />
     </>
   );
 }
@@ -379,19 +303,11 @@ function RolePicker({
       <p className="setup-stepBlurb">
         {culpritName === 'Mr. X' ? culpritName : culpritName + ' (Mr. X)'} hides while the five detectives pursue.
       </p>
-      <div
-        className="setup-roleGrid"
-        role="group"
-        aria-label="Choose your role"
-      >
+      <div className="setup-roleGrid" role="group" aria-label="Choose your role">
         {ROLES.map((r) => {
           const isCulprit = r === 'culprit';
-          const idx = isCulprit
-            ? -1
-            : parseInt(r.replace('detective', ''), 10) - 1;
-          const char = isCulprit
-            ? theme.characters.culprit
-            : theme.characters.detectives[idx];
+          const idx = isCulprit ? -1 : parseInt(r.replace('detective', ''), 10) - 1;
+          const char = isCulprit ? theme.characters.culprit : theme.characters.detectives[idx];
           const color = PLAYER_COLOR[r];
           const roleLabel = isCulprit ? 'Mr. X' : 'Detective ' + (idx + 1);
           const isSel = selected === r;
@@ -444,39 +360,23 @@ function OptionsScreen({
     <>
       <h2 className="setup-stepTitle">Assemble your squad</h2>
       <p className="setup-stepBlurb">How do you want the other seats filled?</p>
-      <div
-        className="setup-optionGroup"
-        role="group"
-        aria-label="Choose your squad"
-      >
-        <button
-          className="setup-optionRow"
-          aria-pressed={withAI}
-          onClick={() => onToggleAI(true)}
-        >
+      <div className="setup-optionGroup" role="group" aria-label="Choose your squad">
+        <button className="setup-optionRow" aria-pressed={withAI} onClick={() => onToggleAI(true)}>
           <span className="setup-optionMark" aria-hidden="true">
             {withAI ? '●' : '○'}
           </span>
           <span>
             <strong>Fill empty seats with AI</strong>
-            <div className="setup-optionDesc">
-              Play right now — AI takes the rest of the table.
-            </div>
+            <div className="setup-optionDesc">Play right now — AI takes the rest of the table.</div>
           </span>
         </button>
-        <button
-          className="setup-optionRow"
-          aria-pressed={!withAI}
-          onClick={() => onToggleAI(false)}
-        >
+        <button className="setup-optionRow" aria-pressed={!withAI} onClick={() => onToggleAI(false)}>
           <span className="setup-optionMark" aria-hidden="true">
             {!withAI ? '●' : '○'}
           </span>
           <span>
             <strong>Invite your friends</strong>
-            <div className="setup-optionDesc">
-              Share a game link and gather your squad.
-            </div>
+            <div className="setup-optionDesc">Share a game link and gather your squad.</div>
           </span>
         </button>
       </div>
@@ -484,12 +384,7 @@ function OptionsScreen({
         <button className="setup-ghostBtn" onClick={onBack}>
           Back
         </button>
-        <button
-          className="setup-primaryBtn"
-          data-setup-focus
-          onClick={onStart}
-          disabled={!canStart}
-        >
+        <button className="setup-primaryBtn" data-setup-focus onClick={onStart} disabled={!canStart}>
           Start Game
         </button>
       </div>
@@ -510,8 +405,7 @@ function LaunchingScreen() {
 
 function ProgressDots({ step }: { step: Step }) {
   const labels = ['Briefing', 'World', 'Identity', 'Role', 'Squad'];
-  const currentIdx =
-    step === 'launching' ? STEP_ORDER.length : STEP_ORDER.indexOf(step);
+  const currentIdx = step === 'launching' ? STEP_ORDER.length : STEP_ORDER.indexOf(step);
   return (
     <ol className="setup-progress" aria-label="Game setup progress">
       {STEP_ORDER.map((item, index) => (
@@ -559,7 +453,11 @@ function NavRow({
           Next
         </button>
       </div>
-      {!canNext && hint && <p className="setup-navHint" id="setup-nav-hint">{hint}</p>}
+      {!canNext && hint && (
+        <p className="setup-navHint" id="setup-nav-hint">
+          {hint}
+        </p>
+      )}
     </>
   );
 }

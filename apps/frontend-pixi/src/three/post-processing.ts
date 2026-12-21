@@ -129,12 +129,7 @@ export function createPostProcessing(
     }
 
     if (tier === 'high') {
-      const bloom = new UnrealBloomPass(
-        new THREE.Vector2(w, h),
-        BLOOM_STRENGTH,
-        BLOOM_RADIUS,
-        BLOOM_THRESHOLD
-      );
+      const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), BLOOM_STRENGTH, BLOOM_RADIUS, BLOOM_THRESHOLD);
       composer.addPass(bloom);
       owned.push(bloom);
     }

@@ -148,14 +148,21 @@ export function createTaxi(targetNodeId: number): VehicleHandle {
   hit.userData.vehicleRoot = group;
   group.add(hit);
 
-  return makeHandle(group, hit, 'taxi', targetNodeId, {
-    tint: [bodyMat],
-    tintColor: 0xffb020,
-    glow: [roofSignGlow, headMat],
-  }, {
-    rideOffsetY: 1.15,
-    rideForwardLocal: new THREE.Vector3(0, 0, 1),
-  });
+  return makeHandle(
+    group,
+    hit,
+    'taxi',
+    targetNodeId,
+    {
+      tint: [bodyMat],
+      tintColor: 0xffb020,
+      glow: [roofSignGlow, headMat],
+    },
+    {
+      rideOffsetY: 1.15,
+      rideForwardLocal: new THREE.Vector3(0, 0, 1),
+    }
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -290,14 +297,21 @@ export function createBus(targetNodeId: number): VehicleHandle {
   hit.userData.vehicleRoot = group;
   group.add(hit);
 
-  return makeHandle(group, hit, 'bus', targetNodeId, {
-    tint: [bodyMat],
-    tintColor: 0xff5a4a,
-    glow: [blindMat, headMat],
-  }, {
-    rideOffsetY: 1.7,
-    rideForwardLocal: new THREE.Vector3(0, 0, 1),
-  });
+  return makeHandle(
+    group,
+    hit,
+    'bus',
+    targetNodeId,
+    {
+      tint: [bodyMat],
+      tintColor: 0xff5a4a,
+      glow: [blindMat, headMat],
+    },
+    {
+      rideOffsetY: 1.7,
+      rideForwardLocal: new THREE.Vector3(0, 0, 1),
+    }
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -429,20 +443,30 @@ export function createUnderground(targetNodeId: number): VehicleHandle {
   }
   group.add(totem);
 
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(W + 0.4, H + 0.6, D + 1.6), new THREE.MeshBasicMaterial({ visible: false }));
+  const hit = new THREE.Mesh(
+    new THREE.BoxGeometry(W + 0.4, H + 0.6, D + 1.6),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
   hit.position.set(0, H / 2, -D / 2 + 0.6);
   hit.userData.vehicleRoot = group;
   group.add(hit);
 
-  return makeHandle(group, hit, 'underground', targetNodeId, {
-    tint: [facadeMat, blueMat],
-    tintColor: 0x6fa8ff,
-    glow: [signMat, innerGlow.material as Mat],
-  }, {
-    rideOffsetY: 0.4,
-    // Stairs descend toward local -Z, so the ride forward direction in local space is -Z.
-    rideForwardLocal: new THREE.Vector3(0, 0, -1),
-  });
+  return makeHandle(
+    group,
+    hit,
+    'underground',
+    targetNodeId,
+    {
+      tint: [facadeMat, blueMat],
+      tintColor: 0x6fa8ff,
+      glow: [signMat, innerGlow.material as Mat],
+    },
+    {
+      rideOffsetY: 0.4,
+      // Stairs descend toward local -Z, so the ride forward direction in local space is -Z.
+      rideForwardLocal: new THREE.Vector3(0, 0, -1),
+    }
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -531,14 +555,21 @@ export function createFerry(targetNodeId: number): VehicleHandle {
   hit.userData.vehicleRoot = group;
   group.add(hit);
 
-  return makeHandle(group, hit, 'river', targetNodeId, {
-    tint: [cabinMat, hullMat],
-    tintColor: 0x7fd0ff,
-    glow: [windowMat, headlamp.material as Mat],
-  }, {
-    rideOffsetY: 1.8,
-    rideForwardLocal: new THREE.Vector3(0, 0, 1),
-  });
+  return makeHandle(
+    group,
+    hit,
+    'river',
+    targetNodeId,
+    {
+      tint: [cabinMat, hullMat],
+      tintColor: 0x7fd0ff,
+      glow: [windowMat, headlamp.material as Mat],
+    },
+    {
+      rideOffsetY: 1.8,
+      rideForwardLocal: new THREE.Vector3(0, 0, 1),
+    }
+  );
 }
 
 // Backlit route and rear details face the player as they look across the square.
@@ -587,10 +618,7 @@ export function addEveningDetails({ group, kind, targetNodeId }: VehicleHandle, 
       fontPx: 50,
     })
   );
-  const registration = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.56, 0.14),
-    new THREE.MeshBasicMaterial({ map: plate })
-  );
+  const registration = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.14), new THREE.MeshBasicMaterial({ map: plate }));
   registration.position.set(bus ? -0.48 : 0, 0.56, rear - 0.01);
   registration.rotation.y = Math.PI;
   group.add(registration);
@@ -604,10 +632,7 @@ export function addEveningDetails({ group, kind, targetNodeId }: VehicleHandle, 
       fontPx: 105,
     })
   );
-  const blind = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.82, 0.42),
-    new THREE.MeshBasicMaterial({ map: route })
-  );
+  const blind = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.42), new THREE.MeshBasicMaterial({ map: route }));
   blind.position.set(-0.51, 1.38, rear);
   blind.rotation.y = Math.PI;
   group.add(blind);

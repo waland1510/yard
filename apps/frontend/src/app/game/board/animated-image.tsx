@@ -5,7 +5,7 @@ const OFFSET = 14;
 const ANIMATION_CONFIG = {
   movement: { tension: 60, friction: 14 },
   scale: { duration: 200 },
-  reset: { duration: 200 }
+  reset: { duration: 200 },
 } as const;
 
 interface AnimatedImageProps {
@@ -25,7 +25,7 @@ export const AnimatedImage: React.FC<AnimatedImageProps> = ({
   targetX,
   targetY,
   isCurrentPlayer,
-  nodeId
+  nodeId,
 }) => {
   const hasJustMoved = previousX !== targetX || previousY !== targetY;
 
@@ -33,7 +33,7 @@ export const AnimatedImage: React.FC<AnimatedImageProps> = ({
     from: { x: previousX - OFFSET, y: previousY - OFFSET },
     to: { x: targetX - OFFSET, y: targetY - OFFSET },
     config: ANIMATION_CONFIG.movement,
-    immediate: !hasJustMoved
+    immediate: !hasJustMoved,
   });
 
   const springScale = useSpring({
@@ -45,7 +45,7 @@ export const AnimatedImage: React.FC<AnimatedImageProps> = ({
       }
     },
     config: ANIMATION_CONFIG.scale,
-    immediate: !hasJustMoved || !isCurrentPlayer
+    immediate: !hasJustMoved || !isCurrentPlayer,
   });
 
   const { x, y } = springXY;

@@ -21,14 +21,7 @@ interface NodeItemProps {
   onSend: (nodeId: number) => void;
 }
 
-const NodeItem = ({
-  node,
-  moveColor,
-  isYourTurn,
-  shouldHideText,
-  isCurrentPosition,
-  onSend,
-}: NodeItemProps) => {
+const NodeItem = ({ node, moveColor, isYourTurn, shouldHideText, isCurrentPosition, onSend }: NodeItemProps) => {
   const [hovered, setHovered] = useState(false);
   const [invalidFlash, setInvalidFlash] = useState(false);
   const isValid = Boolean(moveColor);
@@ -48,10 +41,7 @@ const NodeItem = ({
   const r = hovered && isValid ? 16 : 14;
 
   return (
-    <motion.g
-      animate={invalidFlash ? { x: [0, -4, 4, -3, 3, 0] } : { x: 0 }}
-      transition={{ duration: 0.4 }}
-    >
+    <motion.g animate={invalidFlash ? { x: [0, -4, 4, -3, 3, 0] } : { x: 0 }} transition={{ duration: 0.4 }}>
       {showAura && (
         <motion.circle
           cx={node.x}
@@ -76,26 +66,8 @@ const NodeItem = ({
           pointerEvents="none"
         />
       )}
-      {hasBus && (
-        <circle
-          cx={node.x}
-          cy={node.y}
-          r="18"
-          fill="none"
-          stroke="#080"
-          strokeWidth="4"
-        />
-      )}
-      {hasUnderground && (
-        <circle
-          cx={node.x}
-          cy={node.y}
-          r="22"
-          fill="none"
-          stroke="#d00"
-          strokeWidth="4"
-        />
-      )}
+      {hasBus && <circle cx={node.x} cy={node.y} r="18" fill="none" stroke="#080" strokeWidth="4" />}
+      {hasUnderground && <circle cx={node.x} cy={node.y} r="22" fill="none" stroke="#d00" strokeWidth="4" />}
       <circle
         cx={node.x}
         cy={node.y}
@@ -119,15 +91,7 @@ const NodeItem = ({
         textAnchor="middle"
         fontWeight="normal"
         fontSize={isCurrentPosition ? '16' : '14'}
-        fill={
-          shouldHideText
-            ? 'transparent'
-            : isCurrentPosition
-            ? 'purple'
-            : isValid
-            ? 'white'
-            : 'black'
-        }
+        fill={shouldHideText ? 'transparent' : isCurrentPosition ? 'purple' : isValid ? 'white' : 'black'}
         onClick={handleClick}
         style={{ cursor: isValid ? 'pointer' : 'default', pointerEvents: 'all' }}
       >
@@ -140,26 +104,18 @@ const NodeItem = ({
 export const Nodes = () => {
   const players = usePlayersSubscription();
   const currentPosition = usePlayerSubscription().currentPosition;
-  const {
-    batchUpdate,
-    currentRole: role,
-    isSecret,
-    isDouble,
-  } = useRunnerStore();
+  const { batchUpdate, currentRole: role, isSecret, isDouble } = useRunnerStore();
   const toast = useToast();
   const runnerData = {
     position: players.find((p) => p.role === role)?.position,
     currentRole: players.find((p) => p.position === currentPosition)?.role,
   };
   const { moves, players: storePlayers, currentTurn, theme } = useGameStore();
-  const playerStorePosition = storePlayers.find(
-    (p) => p.role === role
-  )?.position;
+  const playerStorePosition = storePlayers.find((p) => p.role === role)?.position;
   const isYourTurn = role === currentTurn;
 
   const handleSend = (position: number) => {
-    const currentType =
-      getAvailableType(position, runnerData.position, role) || 'taxi';
+    const currentType = getAvailableType(position, runnerData.position, role) || 'taxi';
 
     if (currentType === 'river') {
       toast({
@@ -192,13 +148,8 @@ export const Nodes = () => {
 
         const player = players.find((p) => p.position === node.id);
         const shouldHideText =
-          player?.role === 'culprit' &&
-          (role === 'culprit' || showCulpritAtMoves.includes(moves.length));
-        const moveColor = isMoveAllowed(
-          node.id,
-          playerStorePosition ?? runnerData.position,
-          role
-        );
+          player?.role === 'culprit' && (role === 'culprit' || showCulpritAtMoves.includes(moves.length));
+        const moveColor = isMoveAllowed(node.id, playerStorePosition ?? runnerData.position, role);
         const isCurrentPosition = currentPosition === node.id;
 
         return (
@@ -218,15 +169,12 @@ export const Nodes = () => {
         if (node.id < 1) return null;
         const player = players.find((p) => p.position === node.id);
         const playerRole = player?.role;
-        const playersNode = mapData.nodes.find(
-          (n) => n.id === player?.previousPosition
-        );
+        const playersNode = mapData.nodes.find((n) => n.id === player?.previousPosition);
         const showImage =
           playerRole &&
           (playerRole !== 'culprit' ||
             role === 'culprit' ||
-            (playerRole === 'culprit' &&
-              showCulpritAtMoves.includes(moves.length)));
+            (playerRole === 'culprit' && showCulpritAtMoves.includes(moves.length)));
 
         if (!showImage) return null;
 

@@ -111,11 +111,14 @@ export function Dock() {
     channel === 'mock' || channel.startsWith('mock-')
       ? 'Mock game'
       : channel
-      ? `Case ${channel.toUpperCase()}`
-      : theme.name;
+        ? `Case ${channel.toUpperCase()}`
+        : theme.name;
 
   return (
-    <aside style={{ ...dock, width: open ? `min(${DOCK_WIDTH}px, calc(100vw - ${SCREEN_MARGIN * 2}px))` : DOCK_RAIL_WIDTH }} aria-label="Game dock">
+    <aside
+      style={{ ...dock, width: open ? `min(${DOCK_WIDTH}px, calc(100vw - ${SCREEN_MARGIN * 2}px))` : DOCK_RAIL_WIDTH }}
+      aria-label="Game dock"
+    >
       <div style={head}>
         <button
           type="button"
@@ -212,9 +215,7 @@ function Briefing({
     <dl style={briefing} aria-label="Turn briefing">
       <dt style={briefLabel}>Next reveal</dt>
       <dd style={{ ...briefValue, color: roundsToReveal != null && roundsToReveal <= 1 ? COLOR.redTint : COLOR.fg }}>
-        {roundsToReveal == null
-          ? 'none left'
-          : `in ${roundsToReveal} ${roundsToReveal === 1 ? 'round' : 'rounds'}`}
+        {roundsToReveal == null ? 'none left' : `in ${roundsToReveal} ${roundsToReveal === 1 ? 'round' : 'rounds'}`}
       </dd>
 
       <dt style={briefLabel}>Last seen</dt>
@@ -254,8 +255,18 @@ function Briefing({
         <>
           <dt style={briefLabel}>Your tickets</dt>
           <dd style={briefChips}>
-            <Chip label={theme.transportation.taxi} short={theme.transportationShort.taxi} count={viewer.taxiTickets} tone={TRANSPORT_CHIP.taxi} />
-            <Chip label={theme.transportation.bus} short={theme.transportationShort.bus} count={viewer.busTickets} tone={TRANSPORT_CHIP.bus} />
+            <Chip
+              label={theme.transportation.taxi}
+              short={theme.transportationShort.taxi}
+              count={viewer.taxiTickets}
+              tone={TRANSPORT_CHIP.taxi}
+            />
+            <Chip
+              label={theme.transportation.bus}
+              short={theme.transportationShort.bus}
+              count={viewer.busTickets}
+              tone={TRANSPORT_CHIP.bus}
+            />
             <Chip
               label={theme.transportation.underground}
               short={theme.transportationShort.underground}
@@ -298,19 +309,14 @@ function Squad({
         const isMe = myRole === p.role;
         const isCurrent = currentTurn === p.role;
         const isViewedAs = viewingAs === p.role && viewingAs !== myRole;
-        const canImpersonate =
-          myRole != null && myRole !== 'culprit' && p.role !== 'culprit' && p.role !== myRole;
+        const canImpersonate = myRole != null && myRole !== 'culprit' && p.role !== 'culprit' && p.role !== myRole;
         const isReturnTarget = isMe && viewingAs !== myRole;
         const canClick = canImpersonate || isReturnTarget;
         const character = characterFor(theme, p.role);
         const isCulprit = p.role === 'culprit';
         const accent = PLAYER_COLOR[p.role] ?? COLOR.fg2;
         const roleLabel =
-          p.username && !p.isAI
-            ? p.username
-            : isCulprit
-            ? 'Mr. X'
-            : `Detective ${p.role.replace('detective', '')}`;
+          p.username && !p.isAI ? p.username : isCulprit ? 'Mr. X' : `Detective ${p.role.replace('detective', '')}`;
 
         let position: string;
         if (!isCulprit || isMe) position = nodeDisplayName(p.position);
@@ -332,8 +338,8 @@ function Squad({
               isReturnTarget
                 ? 'Return to your seat'
                 : canImpersonate
-                ? `View the board as ${character.name}`
-                : undefined
+                  ? `View the board as ${character.name}`
+                  : undefined
             }
           >
             <Avatar src={character.image} alt={character.name} size={42} ring={accent} />
@@ -348,8 +354,18 @@ function Squad({
               {roleLabel !== character.name && <span style={roleSub}>{roleLabel}</span>}
             </div>
             <div style={chips}>
-              <Chip label={theme.transportation.taxi} short={theme.transportationShort.taxi} count={p.taxiTickets} tone={TRANSPORT_CHIP.taxi} />
-              <Chip label={theme.transportation.bus} short={theme.transportationShort.bus} count={p.busTickets} tone={TRANSPORT_CHIP.bus} />
+              <Chip
+                label={theme.transportation.taxi}
+                short={theme.transportationShort.taxi}
+                count={p.taxiTickets}
+                tone={TRANSPORT_CHIP.taxi}
+              />
+              <Chip
+                label={theme.transportation.bus}
+                short={theme.transportationShort.bus}
+                count={p.busTickets}
+                tone={TRANSPORT_CHIP.bus}
+              />
               <Chip
                 label={theme.transportation.underground}
                 short={theme.transportationShort.underground}
@@ -464,15 +480,7 @@ function DebugEndGame() {
 
 // ─── Trail ───────────────────────────────────────────────────────────────────
 
-function Trail({
-  culpritMoves,
-  round,
-  gameOver,
-}: {
-  culpritMoves: Move[];
-  round: number;
-  gameOver: boolean;
-}) {
+function Trail({ culpritMoves, round, gameOver }: { culpritMoves: Move[]; round: number; gameOver: boolean }) {
   const themeId = useGameStateStore((s) => s.theme);
   const theme = getTheme(themeId);
   return (
@@ -495,9 +503,7 @@ function Trail({
               title={showPosition ? nodeDisplayName(move.position as number) : undefined}
             >
               <span style={cellNumber(reveal, current)}>{r}</span>
-              <span style={cellLabel(move)}>
-                {move ? transportAbbrev(move, theme) : reveal ? '👁' : '—'}
-              </span>
+              <span style={cellLabel(move)}>{move ? transportAbbrev(move, theme) : reveal ? '👁' : '—'}</span>
               {showPosition && <span style={cellPosition}>#{move.position}</span>}
             </div>
           );
@@ -731,7 +737,13 @@ function card(isMe: boolean, isCurrent: boolean, isViewedAs: boolean, clickable:
     padding: '11px 12px',
     borderRadius: RADIUS.card,
     border: `1px solid ${
-      isMe ? 'rgba(224,85,69,.5)' : isViewedAs ? 'rgba(79,143,216,.55)' : isCurrent ? 'rgba(232,182,76,.35)' : 'transparent'
+      isMe
+        ? 'rgba(224,85,69,.5)'
+        : isViewedAs
+          ? 'rgba(79,143,216,.55)'
+          : isCurrent
+            ? 'rgba(232,182,76,.35)'
+            : 'transparent'
     }`,
     background: isMe ? 'rgba(224,85,69,.07)' : isViewedAs ? 'rgba(79,143,216,.08)' : 'transparent',
     marginBottom: 6,

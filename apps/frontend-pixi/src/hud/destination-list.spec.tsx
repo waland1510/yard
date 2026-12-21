@@ -135,14 +135,7 @@ describe('DestinationList', () => {
 
   it('destinationList_withNoConnections_rendersNothing', () => {
     const { container } = render(
-      <DestinationList
-        connections={[]}
-        tickets={TICKETS}
-        canMove
-        surface="fpv"
-        touch
-        onPick={vi.fn()}
-      />
+      <DestinationList connections={[]} tickets={TICKETS} canMove surface="fpv" touch onPick={vi.fn()} />
     );
     expect(container.firstChild).toBeNull();
   });

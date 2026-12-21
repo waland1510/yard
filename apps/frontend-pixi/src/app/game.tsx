@@ -56,11 +56,7 @@ import {
 } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
 import { replay, useReplay } from '../core/replay-singleton';
-import {
-  play as playSfx,
-  setMuted as setAudioMuted,
-  startLandmarkAmbience,
-} from '../core/audio-bus';
+import { play as playSfx, setMuted as setAudioMuted, startLandmarkAmbience } from '../core/audio-bus';
 import { deriveCurrentTurn } from '../core/turn-order';
 import { parseUrlSession } from './url-params';
 import { initializeMockSession } from './mock-session';
@@ -93,11 +89,7 @@ export function Game() {
   // Invite link: user landed on /game/X with no explicit role. Show role picker before
   // initializing the session — unless this is a companion pairing link (?pair=), in which
   // case the device inherits the host's role and skips the picker.
-  const needsJoin =
-    urlSession != null &&
-    !urlSession.isMock &&
-    !urlSession.roleExplicit &&
-    !urlSession.pairCode;
+  const needsJoin = urlSession != null && !urlSession.isMock && !urlSession.roleExplicit && !urlSession.pairCode;
   const theme = useGameStateStore((s) => s.theme);
   const gameStatus = useGameStateStore((s) => s.status);
   // Claim the seat: record the human's name and take it off AI control (an invite joiner
@@ -164,10 +156,7 @@ export function Game() {
   // "Is it my turn" follows the impersonated role — when you click another detective's
   // card to play as them, the turn check evaluates against THAT seat.
   const isMyTurn = !!viewerRole && currentTurn === viewerRole;
-  const round = useMemo(
-    () => moves.filter((m) => m.role === 'culprit').length + 1,
-    [moves]
-  );
+  const round = useMemo(() => moves.filter((m) => m.role === 'culprit').length + 1, [moves]);
 
   const tickets = useMemo(() => {
     // Show the IMPERSONATED player's tickets when impersonating
@@ -209,8 +198,7 @@ export function Game() {
   // Classify the device (phone vs desktop) so the default surface resolves correctly.
   // Re-run on resize: a narrowed desktop window can cross into the phone threshold.
   useEffect(() => {
-    const update = () =>
-      useRunnerStore.getState().setDeviceType(deviceTypeFromProfile(detectDeviceProfile()));
+    const update = () => useRunnerStore.getState().setDeviceType(deviceTypeFromProfile(detectDeviceProfile()));
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
@@ -268,7 +256,11 @@ export function Game() {
       // Companion relay (#6): mirror transient view/intent to the paired peer. NEVER touches
       // GameStateStore — only RunnerStore view state.
       const relay = new CompanionRelay({
-        transport: { send: (t, d) => { client.send(t, d); } },
+        transport: {
+          send: (t, d) => {
+            client.send(t, d);
+          },
+        },
         isPaired: () => companion.isPaired(),
       });
       setCompanionRelay(relay);
@@ -277,8 +269,12 @@ export function Game() {
         selfId: companion.clientId,
         iceServers: readIceServers(),
         transport: {
-          sendState: (state) => { client.send('callState', { ...state }); },
-          sendSignal: (to, signal) => { client.send('callSignal', { to, signal }); },
+          sendState: (state) => {
+            client.send('callState', { ...state });
+          },
+          sendSignal: (to, signal) => {
+            client.send('callSignal', { to, signal });
+          },
         },
       });
       const disconnectCall = connectCallMesh(callMesh);
@@ -438,11 +434,7 @@ export function Game() {
           // surface resolves to FPV (controller) or map (viewer).
           const surface = companion.surface();
           const role: SurfaceRole | null =
-            surface === 'fpv-companion'
-              ? 'controller'
-              : surface === 'map-primary'
-              ? 'viewer'
-              : null;
+            surface === 'fpv-companion' ? 'controller' : surface === 'map-primary' ? 'viewer' : null;
           useRunnerStore.getState().setPairingRole(role);
           // A companion inherits the host's role from the `paired` message.
           if (type === 'paired' && data.role) {
@@ -469,9 +461,7 @@ export function Game() {
         onCompanionRelay: (data) => {
           liveness.markSeen(Date.now());
           useRunnerStore.getState().setPeerConnected(true);
-          relay.handleMessage(
-            data as { kind: 'pendingMove' | 'viewingAs' | 'cameraHint'; payload: unknown }
-          );
+          relay.handleMessage(data as { kind: 'pendingMove' | 'viewingAs' | 'cameraHint'; payload: unknown });
         },
         onCompanionPing: () => {
           liveness.markSeen(Date.now());
@@ -562,10 +552,7 @@ export function Game() {
     worldRef.current = world;
     // Apply the device-appropriate fidelity tier immediately (world defaults to high).
     world.setQuality(
-      resolveQualityTier(
-        useRunnerStore.getState().graphicsQuality,
-        useRunnerStore.getState().deviceType
-      )
+      resolveQualityTier(useRunnerStore.getState().graphicsQuality, useRunnerStore.getState().deviceType)
     );
     let currentIntersection: IntersectionBuild | null = null;
     const stopTick = world.addTick((_, t) => currentIntersection?.tick?.(t));
@@ -706,13 +693,15 @@ export function Game() {
       // the ride in case the phone reattached during the animation.
       const companionSession = getCompanionSession();
       const wsClient = companionSession ? getWebSocketClient() : null;
-      const canCommitFromDevice = () => !companionSession || new MoveAuthority().canCommit({
-        myClientId: companionSession.clientId,
-        mySurface: companionSession.surface(),
-        peerPresent: useRunnerStore.getState().peerConnected,
-        myRole: role,
-        currentTurn: useGameStateStore.getState().currentTurn,
-      });
+      const canCommitFromDevice = () =>
+        !companionSession ||
+        new MoveAuthority().canCommit({
+          myClientId: companionSession.clientId,
+          mySurface: companionSession.surface(),
+          peerPresent: useRunnerStore.getState().peerConnected,
+          myRole: role,
+          currentTurn: useGameStateStore.getState().currentTurn,
+        });
 
       if (wsClient && !wsClient.isCompanionReady()) return;
       if (!canCommitFromDevice()) {
@@ -777,8 +766,13 @@ export function Game() {
           double: tagDouble || undefined,
         } satisfies Move;
         const store = useGameStateStore.getState();
-        if (wsClient && (store.channel !== startingChannel || store.moves.length !== startingMoves.length || !canCommitFromDevice() ||
-          !wsClient.send('makeMove', { role, type: kind, position: target, secret: useSecret, double: tagDouble }))) {
+        if (
+          wsClient &&
+          (store.channel !== startingChannel ||
+            store.moves.length !== startingMoves.length ||
+            !canCommitFromDevice() ||
+            !wsClient.send('makeMove', { role, type: kind, position: target, secret: useSecret, double: tagDouble }))
+        ) {
           const currentPosition = store.players.find((player) => player.role === role)?.position;
           if (currentPosition != null) rebuildScene(currentPosition);
           return;
@@ -790,12 +784,7 @@ export function Game() {
         if (!useSecret) {
           const me = useGameStateStore.getState().players.find((p) => p.role === role);
           if (me) {
-            const newCount =
-              kind === 'taxi'
-                ? me.taxiTickets
-                : kind === 'bus'
-                ? me.busTickets
-                : me.undergroundTickets;
+            const newCount = kind === 'taxi' ? me.taxiTickets : kind === 'bus' ? me.busTickets : me.undergroundTickets;
             if (newCount > 0 && newCount <= 2) playSfx('low-ticket-warning');
           }
         }
@@ -909,7 +898,11 @@ export function Game() {
       const runner = useRunnerStore.getState();
       if (selectActiveSurface(runner) !== 'fpv') return;
       const target = e.target;
-      if (target instanceof HTMLElement && target.closest('button, a, input, textarea, select, [contenteditable="true"]')) return;
+      if (
+        target instanceof HTMLElement &&
+        target.closest('button, a, input, textarea, select, [contenteditable="true"]')
+      )
+        return;
       e.preventDefault();
       runner.toggleSurface();
       playSfx('map-open');
@@ -963,9 +956,7 @@ export function Game() {
   // the connection's (kind, targetNodeId) to the live VehicleHandle. All move logic
   // — validation, optimistic apply, WS send, ticket decrement — is reused untouched.
   const handleMapClick = (conn: Connection) => {
-    const v = vehiclesRef.current.find(
-      (h) => h.kind === conn.kind && h.targetNodeId === conn.targetNodeId
-    );
+    const v = vehiclesRef.current.find((h) => h.kind === conn.kind && h.targetNodeId === conn.targetNodeId);
     if (!v) return;
     vehicleClickRef.current?.(v);
   };
@@ -976,7 +967,7 @@ export function Game() {
   const handleMoveHighlight = useCallback((conn: Connection | null) => {
     highlightedRef.current?.setHover(false);
     highlightedRef.current = conn
-      ? vehiclesRef.current.find((h) => h.kind === conn.kind && h.targetNodeId === conn.targetNodeId) ?? null
+      ? (vehiclesRef.current.find((h) => h.kind === conn.kind && h.targetNodeId === conn.targetNodeId) ?? null)
       : null;
     highlightedRef.current?.setHover(true);
   }, []);
@@ -1002,12 +993,8 @@ export function Game() {
   const replaySnap = replayView.isActive ? replay.current() : null;
   const mapPlayers = replaySnap ? replaySnap.players : players;
   const awaitingPhonePair = !!urlSession?.pairCode && !peerConnected;
-  const mapCurrentNodeId = replaySnap
-    ? replaySnap.culpritActualPosition ?? myPosition ?? 1
-    : myPosition;
-  const mapCulpritMoveCount = replaySnap
-    ? replaySnap.turnIndex + 1
-    : moves.filter((m) => m.role === 'culprit').length;
+  const mapCurrentNodeId = replaySnap ? (replaySnap.culpritActualPosition ?? myPosition ?? 1) : myPosition;
+  const mapCulpritMoveCount = replaySnap ? replaySnap.turnIndex + 1 : moves.filter((m) => m.role === 'culprit').length;
 
   return (
     <>
@@ -1017,7 +1004,12 @@ export function Game() {
         style={{ position: 'fixed', inset: 0, zIndex: 0, cursor: 'crosshair', touchAction: 'none' }}
       />
       {needsJoin && urlSession && (
-        <JoinOverlay channel={urlSession.channel} onJoin={() => { /* navigate happens inside */ }} />
+        <JoinOverlay
+          channel={urlSession.channel}
+          onJoin={() => {
+            /* navigate happens inside */
+          }}
+        />
       )}
       {/* FPV-surface HUD — only while street view owns the viewport. */}
       {isFpv && (
@@ -1043,9 +1035,11 @@ export function Game() {
             hidden={riding || !fpvEngaged}
             tickets={tickets}
             secretArmed={secretArmed}
-            onVehicleClick={gameStatus === 'active' && isMyTurn && !awaitingPhonePair && !replayView.isActive
-              ? pickVehicle
-              : undefined}
+            onVehicleClick={
+              gameStatus === 'active' && isMyTurn && !awaitingPhonePair && !replayView.isActive
+                ? pickVehicle
+                : undefined
+            }
           />
           {showIntro && !fpvEngaged && !riding && (
             <Intro
@@ -1078,27 +1072,33 @@ export function Game() {
         />
       )}
       {isMockChannel && (
-        <div style={narrow ? mockBadgeNarrow : landmark ? landmarkBadge : mockBadge}
-          title="Mock mode · AI disabled · backend offline">
+        <div
+          style={narrow ? mockBadgeNarrow : landmark ? landmarkBadge : mockBadge}
+          title="Mock mode · AI disabled · backend offline"
+        >
           <span style={mockDot} />
           <span>MOCK MODE</span>
           {!narrow && !landmark && <span style={mockSub}>· AI disabled · backend offline</span>}
         </div>
       )}
-      {gameStatus === 'active' && !replayView.isActive && !riding && !needsJoin && !(isFpv && showIntro && !fpvEngaged) && (
-        <DestinationList
-          key={activeSurface}
-          startCollapsed={landmark !== null}
-          connections={mapConnections}
-          tickets={tickets}
-          secretArmed={secretArmed}
-          canMove={isMyTurn && !awaitingPhonePair}
-          surface={isFpv ? 'fpv' : 'map'}
-          touch={touchMode}
-          onPick={handleMapClick}
-          onHighlight={handleMoveHighlight}
-        />
-      )}
+      {gameStatus === 'active' &&
+        !replayView.isActive &&
+        !riding &&
+        !needsJoin &&
+        !(isFpv && showIntro && !fpvEngaged) && (
+          <DestinationList
+            key={activeSurface}
+            startCollapsed={landmark !== null}
+            connections={mapConnections}
+            tickets={tickets}
+            secretArmed={secretArmed}
+            canMove={isMyTurn && !awaitingPhonePair}
+            surface={isFpv ? 'fpv' : 'map'}
+            touch={touchMode}
+            onPick={handleMapClick}
+            onHighlight={handleMoveHighlight}
+          />
+        )}
       {awaitingPhonePair && (
         <div style={phonePairStatus} role="status">
           {failedPairCode === urlSession?.pairCode
@@ -1195,12 +1195,7 @@ const mockSub: React.CSSProperties = {
   textTransform: 'none',
 };
 
-function placeVehicle(
-  handle: VehicleHandle,
-  anchor: THREE.Vector3,
-  dir: Direction,
-  slotIndex: number
-) {
+function placeVehicle(handle: VehicleHandle, anchor: THREE.Vector3, dir: Direction, slotIndex: number) {
   // Ferry placement: ride on the water, centered along the river, ~13m forward from
   // intersection (just past the jetty). Y at 0 = water surface (the ferry's hull sits
   // half-submerged, which reads as floating).

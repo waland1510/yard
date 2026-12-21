@@ -19,12 +19,7 @@ export interface ClientGameState extends GameState {
   setPlayer: (player: Player) => void;
   updatePlayer: (role?: RoleType, username?: string) => void;
   setChannel: (channel?: string) => void;
-  updateTicketsCount: (
-    playerRole?: RoleType,
-    type?: MoveType,
-    isSecret?: boolean,
-    isDouble?: boolean
-  ) => void;
+  updateTicketsCount: (playerRole?: RoleType, type?: MoveType, isSecret?: boolean, isDouble?: boolean) => void;
   setPosition: (playerRole: RoleType, position: number) => void;
   setIsDoubleMove: (isDoubleMove?: boolean) => void;
   theme: string;
@@ -41,12 +36,7 @@ export const useGameStore = create<ClientGameState>((set, get) => ({
     set((state) => {
       if (!move) return { moves: state.moves };
       const last = state.moves[state.moves.length - 1];
-      if (
-        last &&
-        last.role === move.role &&
-        last.type === move.type &&
-        last.position === move.position
-      ) {
+      if (last && last.role === move.role && last.type === move.type && last.position === move.position) {
         return { moves: state.moves };
       }
       return { moves: [...state.moves, move] };
@@ -56,16 +46,12 @@ export const useGameStore = create<ClientGameState>((set, get) => ({
   players: initialPlayers,
   setPlayer: (player) =>
     set((state) => {
-      const updatedPlayers = state.players.map((p) =>
-        p.id === player.id ? { ...p, ...player } : p
-      );
+      const updatedPlayers = state.players.map((p) => (p.id === player.id ? { ...p, ...player } : p));
       return { players: updatedPlayers };
     }),
   updatePlayer: (role, username) =>
     set((state) => {
-      const updatedPlayers = state.players.map((p) =>
-        p.role === role ? { ...p, username } : p
-      );
+      const updatedPlayers = state.players.map((p) => (p.role === role ? { ...p, username } : p));
       return { players: updatedPlayers };
     }),
   channel: '',
@@ -97,9 +83,7 @@ export const useGameStore = create<ClientGameState>((set, get) => ({
   setPosition: (playerRole, position) =>
     set((state) => {
       const updatedPlayers = state.players.map((p) =>
-        p.role === playerRole
-          ? { ...p, previousPosition: p.position, position: Number(position) }
-          : p
+        p.role === playerRole ? { ...p, previousPosition: p.position, position: Number(position) } : p
       );
       return { players: updatedPlayers };
     }),

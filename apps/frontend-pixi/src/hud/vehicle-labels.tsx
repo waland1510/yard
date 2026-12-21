@@ -35,7 +35,15 @@ const KIND_ICON: Record<VehicleKind, string> = {
 
 const LABEL_VERTICAL_OFFSET = 3.2; // world units above the vehicle origin
 
-export function VehicleLabels({ world, sceneVersion, getVehicles, hidden, tickets, secretArmed, onVehicleClick }: VehicleLabelsProps) {
+export function VehicleLabels({
+  world,
+  sceneVersion,
+  getVehicles,
+  hidden,
+  tickets,
+  secretArmed,
+  onVehicleClick,
+}: VehicleLabelsProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const themeId = useGameStateStore((s) => s.theme);
 

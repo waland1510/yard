@@ -18,8 +18,7 @@ export function buildRegentsPark() {
   function strip(width: number, start: number, end: number, y: number, material: THREE.Material) {
     const geo = new THREE.PlaneGeometry(width, end - start);
     const uv = geo.getAttribute('uv');
-    for (let i = 0; i < uv.count; i++)
-      uv.setXY(i, (uv.getX(i) * width) / 4, (uv.getY(i) * (end - start)) / 4);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * width) / 4, (uv.getY(i) * (end - start)) / 4);
     const path = new THREE.Mesh(geo, material);
     path.rotation.x = -Math.PI / 2;
     path.position.set(0, y, -(start + end) / 2);

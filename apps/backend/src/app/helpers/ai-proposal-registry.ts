@@ -26,7 +26,7 @@ export class AiProposalRegistry {
 
   open(channel: string, proposal: AiProposal, timeoutMs: number): Promise<ProposalOutcome> {
     this.cancel(channel);
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       const timer = setTimeout(() => {
         this.pending.delete(channel);
         resolve({ source: this.fallback, chosenBy: 'timeout' });
@@ -38,7 +38,7 @@ export class AiProposalRegistry {
   choose(channel: string, proposalId: string, source: AiDecisionSource): boolean {
     const entry = this.pending.get(channel);
     if (!entry || entry.proposal.id !== proposalId) return false;
-    if (!entry.proposal.options.some(o => o.source === source)) return false;
+    if (!entry.proposal.options.some((o) => o.source === source)) return false;
     clearTimeout(entry.timer);
     this.pending.delete(channel);
     entry.resolve({ source, chosenBy: 'human' });

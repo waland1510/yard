@@ -41,11 +41,11 @@ function neighborsVia(nodeId: number, types: readonly MoveType[]): number[] {
  *  other detective occupies. A detective without one is stranded and skipped. */
 export function hasLegalMove(detective: Player, players: readonly Player[]): boolean {
   const occupied = new Set(
-    players.filter(p => p.role !== 'culprit' && p.role !== detective.role).map(p => p.position)
+    players.filter((p) => p.role !== 'culprit' && p.role !== detective.role).map((p) => p.position)
   );
   const node = GAME_GRAPH.get(detective.position);
   return TRANSPORTS.some(
-    type => ticketsFor(detective, type) > 0 && neighbors(node, type).some(n => !occupied.has(n))
+    (type) => ticketsFor(detective, type) > 0 && neighbors(node, type).some((n) => !occupied.has(n))
   );
 }
 
@@ -56,12 +56,7 @@ function degree(nodeId: number, types: readonly MoveType[]): number {
 /** Hop distance over the given transports. Returns HOPS_UNREACHABLE when no path exists. */
 export const HOPS_UNREACHABLE = 999;
 
-export function hopDistance(
-  from: number,
-  to: number,
-  cap = 12,
-  types: readonly MoveType[] = TRANSPORTS
-): number {
+export function hopDistance(from: number, to: number, cap = 12, types: readonly MoveType[] = TRANSPORTS): number {
   if (from === to) return 0;
   const visited = new Set<number>([from]);
   let frontier = [from];
@@ -82,12 +77,7 @@ export function hopDistance(
   return HOPS_UNREACHABLE;
 }
 
-function massWithin(
-  origin: number,
-  radius: number,
-  weights: Map<number, number>,
-  types: readonly MoveType[]
-): number {
+function massWithin(origin: number, radius: number, weights: Map<number, number>, types: readonly MoveType[]): number {
   const visited = new Set<number>([origin]);
   let frontier = [origin];
   let mass = weights.get(origin) ?? 0;
@@ -111,7 +101,7 @@ function massWithin(
 
 /** Transports the detective can still use after spending one `spent` ticket. */
 function usableAfter(detective: Player, spent: MoveType): MoveType[] {
-  return TRANSPORTS.filter(t => ticketsFor(detective, t) - (t === spent ? 1 : 0) > 0);
+  return TRANSPORTS.filter((t) => ticketsFor(detective, t) - (t === spent ? 1 : 0) > 0);
 }
 
 export interface CandidateInput {
@@ -121,19 +111,12 @@ export interface CandidateInput {
   weights: Map<number, number>;
 }
 
-export function buildCandidates({
-  gameState,
-  detective,
-  possible,
-  weights,
-}: CandidateInput): MoveCandidate[] {
+export function buildCandidates({ gameState, detective, possible, weights }: CandidateInput): MoveCandidate[] {
   const origin = GAME_GRAPH.get(detective.position);
   if (!origin) return [];
 
   const occupied = new Set(
-    gameState.players
-      .filter(p => p.role !== 'culprit' && p.role !== detective.role)
-      .map(p => p.position)
+    gameState.players.filter((p) => p.role !== 'culprit' && p.role !== detective.role).map((p) => p.position)
   );
 
   const sortedSuspects = [...weights.entries()].sort((a, b) => b[1] - a[1]);
@@ -183,9 +166,7 @@ export function buildCandidates({
         move,
         destinationName: `#${destination}`,
         hopsToTopSuspect:
-          topSuspect === undefined
-            ? HOPS_UNREACHABLE
-            : hopDistance(destination, topSuspect, 12, usable),
+          topSuspect === undefined ? HOPS_UNREACHABLE : hopDistance(destination, topSuspect, 12, usable),
         suspectMassWithin1: massWithin(destination, 1, weights, usable),
         suspectMassWithin2: massWithin(destination, 2, weights, usable),
         landsOnSuspect: possible.has(destination),
@@ -198,19 +179,12 @@ export function buildCandidates({
   return candidates;
 }
 
-export function buildTacticalPicture({
-  gameState,
-  detective,
-  possible,
-  weights,
-}: CandidateInput): TacticalPicture {
-  const culpritMoves = gameState.moves.filter(m => m.role === 'culprit');
+export function buildTacticalPicture({ gameState, detective, possible, weights }: CandidateInput): TacticalPicture {
+  const culpritMoves = gameState.moves.filter((m) => m.role === 'culprit');
   const round = culpritMoves.length;
 
-  const upcomingReveal = showCulpritAtMoves.find(r => r > round);
-  const lastRevealIndex = [...culpritMoves.keys()]
-    .reverse()
-    .find(i => showCulpritAtMoves.includes(i + 1));
+  const upcomingReveal = showCulpritAtMoves.find((r) => r > round);
+  const lastRevealIndex = [...culpritMoves.keys()].reverse().find((i) => showCulpritAtMoves.includes(i + 1));
 
   return {
     round,
@@ -228,8 +202,8 @@ export function buildTacticalPicture({
             roundsAgo: round - (lastRevealIndex + 1),
           },
     otherDetectives: gameState.players
-      .filter(p => p.role !== 'culprit' && p.role !== detective.role)
-      .map(p => ({ role: p.role, position: p.position })),
+      .filter((p) => p.role !== 'culprit' && p.role !== detective.role)
+      .map((p) => ({ role: p.role, position: p.position })),
     candidates: buildCandidates({ gameState, detective, possible, weights }),
   };
 }

@@ -41,12 +41,7 @@ function loadCachedTexture(path: string): THREE.Texture {
 type AddGeo = <T extends THREE.BufferGeometry>(g: T) => T;
 type AddMat = <T extends THREE.Material>(m: T) => T;
 
-export function buildArmBackdrop(
-  transport: VehicleKind,
-  dir: Direction,
-  addGeo: AddGeo,
-  addMat: AddMat
-): THREE.Group {
+export function buildArmBackdrop(transport: VehicleKind, dir: Direction, addGeo: AddGeo, addMat: AddMat): THREE.Group {
   const group = new THREE.Group();
   group.name = `arm-backdrop-${dir}-${transport}`;
 
@@ -55,10 +50,7 @@ export function buildArmBackdrop(
   // like a photo, not an oddly-lit 3D billboard.
   const mat = addMat(new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide }));
 
-  const plane = new THREE.Mesh(
-    addGeo(new THREE.PlaneGeometry(PHOTO_WIDTH, PHOTO_HEIGHT)),
-    mat
-  );
+  const plane = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(PHOTO_WIDTH, PHOTO_HEIGHT)), mat);
 
   const fwd = DIRECTION_FORWARD[dir];
   plane.position.copy(fwd.clone().multiplyScalar(PHOTO_DISTANCE));

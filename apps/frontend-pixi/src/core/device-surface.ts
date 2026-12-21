@@ -48,10 +48,7 @@ export type GraphicsQuality = 'auto' | 'low' | 'high';
  * Resolve the concrete post-processing tier. `auto` → `low` on phones (preserve
  * framerate / battery) and `high` on desktops; an explicit choice is honoured as-is.
  */
-export function resolveQualityTier(
-  quality: GraphicsQuality,
-  deviceType: DeviceType
-): 'low' | 'high' {
+export function resolveQualityTier(quality: GraphicsQuality, deviceType: DeviceType): 'low' | 'high' {
   if (quality === 'low' || quality === 'high') return quality;
   return deviceType === 'phone' ? 'low' : 'high';
 }
@@ -113,12 +110,8 @@ export function detectDeviceProfile(): DeviceProfile {
     return { isCoarsePointer: false, isTouch: false, viewportWidth: 1920 };
   }
   const isCoarsePointer =
-    typeof window.matchMedia === 'function'
-      ? window.matchMedia('(pointer: coarse)').matches
-      : false;
-  const isTouch =
-    'ontouchstart' in window ||
-    (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
+    typeof window.matchMedia === 'function' ? window.matchMedia('(pointer: coarse)').matches : false;
+  const isTouch = 'ontouchstart' in window || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
   return {
     isCoarsePointer,
     isTouch,

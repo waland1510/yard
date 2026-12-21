@@ -11,22 +11,13 @@ interface PlayerInfoProps {
   onRoleChange: (role: RoleType) => void;
 }
 
-export const PlayerInfo = ({
-  player,
-}: PlayerInfoProps) => {
+export const PlayerInfo = ({ player }: PlayerInfoProps) => {
   const { moves, theme } = useGameStore();
   const showCulpritPosition = showCulpritAtMoves.includes(moves.length);
   const selectedTheme = themes[theme];
 
   return (
-    <VStack
-      key={player.id}
-      w="128px"
-      marginBottom="auto"
-      bg="#ACD8AF"
-      p={3}
-      rounded="lg"
-    >
+    <VStack key={player.id} w="128px" marginBottom="auto" bg="#ACD8AF" p={3} rounded="lg">
       <Text fontSize="lg" fontWeight="bold" color="teal.900">
         {player.username?.slice(0, 10) ?? player.characterName}
       </Text>
@@ -35,10 +26,7 @@ export const PlayerInfo = ({
         src={characterImageFor(player.role, theme, player.characterImage)}
         alt="player"
       />
-      <PlayerPosition
-        position={player.position}
-        showPosition={player.role !== 'culprit' || showCulpritPosition}
-      />
+      <PlayerPosition position={player.position} showPosition={player.role !== 'culprit' || showCulpritPosition} />
       {player.role === 'culprit' ? (
         <>
           <Badge colorScheme="gray">
@@ -57,8 +45,7 @@ export const PlayerInfo = ({
             {selectedTheme.transportation.bus}: {player.busTickets}
           </Badge>
           <Badge colorScheme="red">
-            {selectedTheme.transportation.underground}:{' '}
-            {[player.undergroundTickets]}
+            {selectedTheme.transportation.underground}: {[player.undergroundTickets]}
           </Badge>
         </>
       )}

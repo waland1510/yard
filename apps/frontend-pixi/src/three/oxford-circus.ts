@@ -21,10 +21,7 @@ export function buildOxfordCircus() {
   const paving = new THREE.PlaneGeometry(24, 24);
   const uv = paving.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * 6);
-  const square = new THREE.Mesh(
-    paving,
-    new THREE.MeshStandardMaterial({ map: makePavingTexture(), roughness: 0.38 })
-  );
+  const square = new THREE.Mesh(paving, new THREE.MeshStandardMaterial({ map: makePavingTexture(), roughness: 0.38 }));
   square.rotation.set(-Math.PI / 2, 0, Math.PI / 4, 'YXZ');
   square.position.set(0, 0.055, -19.5 * Math.SQRT2);
   square.receiveShadow = true;
@@ -38,10 +35,7 @@ export function buildOxfordCircus() {
   const blue = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.017, 2.65, 4.7) });
   const gold = new THREE.MeshBasicMaterial({ color: new THREE.Color(4.5, 1.96, 0.52) });
   function band(y: number, r: number, h: number, mat: THREE.Material, span = Math.PI / 2, angle = 0) {
-    const strip = new THREE.Mesh(
-      new THREE.CylinderGeometry(r, r, h, 64, 1, false, angle - span / 2, span),
-      mat
-    );
+    const strip = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 64, 1, false, angle - span / 2, span), mat);
     strip.position.set(0, y, -CENTRE);
     group.add(strip);
   }

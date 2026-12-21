@@ -54,9 +54,7 @@ export const useMoveEffects = (): ActiveEffect[] => {
       if (!destNode || !origNode) return;
 
       const isCulprit = move.role === 'culprit';
-      const culpritMoveNumber = moves
-        .slice(0, startIdx + i + 1)
-        .filter((m) => m.role === 'culprit').length;
+      const culpritMoveNumber = moves.slice(0, startIdx + i + 1).filter((m) => m.role === 'culprit').length;
       const isReveal = isCulprit && showCulpritAtMoves.includes(culpritMoveNumber);
       const viewerIsCulprit = currentRole === 'culprit';
       const hideFromViewer = isCulprit && !isReveal && !viewerIsCulprit;
@@ -72,10 +70,7 @@ export const useMoveEffects = (): ActiveEffect[] => {
         transport = move.type as EffectTransport;
       }
 
-      const cinematic =
-        isReveal ||
-        (isCulprit && (!!move.secret || !!move.double)) ||
-        status === 'finished';
+      const cinematic = isReveal || (isCulprit && (!!move.secret || !!move.double)) || status === 'finished';
       const ttl = cinematic ? 1900 : 900;
 
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;

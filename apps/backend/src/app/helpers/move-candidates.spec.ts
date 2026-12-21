@@ -48,13 +48,13 @@ describe('moveCandidates', () => {
     const node = defined(GAME_GRAPH.get(HUB), 'hub node');
     const destinations = new Set([...(node.taxi ?? []), ...(node.bus ?? []), ...(node.underground ?? [])]);
 
-    expect(new Set(candidates.map(c => c.move.position))).toEqual(destinations);
+    expect(new Set(candidates.map((c) => c.move.position))).toEqual(destinations);
     expect(candidates).toHaveLength(destinations.size);
-    expect(candidates.every(c => c.move.role === Role.detective1)).toBe(true);
+    expect(candidates.every((c) => c.move.role === Role.detective1)).toBe(true);
 
     const remaining = { taxi: 10, bus: 8, underground: 4 } as const;
     for (const c of candidates) {
-      const reaching = (['taxi', 'bus', 'underground'] as const).filter(t => node[t]?.includes(c.move.position));
+      const reaching = (['taxi', 'bus', 'underground'] as const).filter((t) => node[t]?.includes(c.move.position));
       const plentiful = reaching.reduce((best, t) => (remaining[t] > remaining[best] ? t : best), reaching[0]);
       expect(c.move.type).toBe(plentiful);
     }
@@ -76,7 +76,7 @@ describe('moveCandidates', () => {
       weights: new Map<number, number>(),
     });
 
-    expect(candidates.some(c => c.move.position === blockedNode)).toBe(false);
+    expect(candidates.some((c) => c.move.position === blockedNode)).toBe(false);
   });
 
   it('moveCandidates_landsOnSuspect_setsFlagAndMass', () => {
@@ -90,13 +90,16 @@ describe('moveCandidates', () => {
       weights: new Map<number, number>([[target, 1]]),
     });
 
-    const landing = defined(candidates.find(c => c.move.position === target), 'landing candidate');
+    const landing = defined(
+      candidates.find((c) => c.move.position === target),
+      'landing candidate'
+    );
     expect(landing.landsOnSuspect).toBe(true);
     expect(landing.suspectMassWithin1).toBeCloseTo(1);
     expect(landing.hopsToTopSuspect).toBe(0);
 
-    const others = candidates.filter(c => c.move.position !== target);
-    expect(others.every(c => c.landsOnSuspect === false)).toBe(true);
+    const others = candidates.filter((c) => c.move.position !== target);
+    expect(others.every((c) => c.landsOnSuspect === false)).toBe(true);
   });
 
   it('moveCandidates_noTickets_returnsEmpty', () => {
@@ -116,8 +119,12 @@ describe('moveCandidates', () => {
     let origin: number | null = null;
     let shared: number | null = null;
     for (const [id, node] of GAME_GRAPH) {
-      const both = (node.taxi ?? []).find(n => (node.bus ?? []).includes(n));
-      if (both != null) { origin = id; shared = both; break; }
+      const both = (node.taxi ?? []).find((n) => (node.bus ?? []).includes(n));
+      if (both != null) {
+        origin = id;
+        shared = both;
+        break;
+      }
     }
     expect(origin).not.toBeNull();
     const start = defined(origin, 'origin');
@@ -130,7 +137,7 @@ describe('moveCandidates', () => {
       weights: new Map<number, number>(),
     });
 
-    const toShared = candidates.filter(c => c.move.position === shared);
+    const toShared = candidates.filter((c) => c.move.position === shared);
     expect(toShared).toHaveLength(1);
     expect(toShared[0].move.type).toBe('taxi');
 
@@ -140,7 +147,7 @@ describe('moveCandidates', () => {
       detective: busOnly,
       possible: new Set<number>(),
       weights: new Map<number, number>(),
-    }).filter(c => c.move.position === shared);
+    }).filter((c) => c.move.position === shared);
     expect(flipped).toHaveLength(1);
     expect(flipped[0].move.type).toBe('bus');
   });
@@ -157,9 +164,15 @@ describe('moveCandidates', () => {
         if (!d?.underground?.length) continue;
         const surface1 = new Set([...(d.taxi ?? []), ...(d.bus ?? [])]);
         const surface2 = new Set(surface1);
-        for (const n of surface1) for (const m of [...(GAME_GRAPH.get(n)?.taxi ?? []), ...(GAME_GRAPH.get(n)?.bus ?? [])]) surface2.add(m);
-        const far = d.underground.find(u => !surface2.has(u) && u !== dest);
-        if (far != null) { origin = id; station = dest; tubeOnly = far; break outer; }
+        for (const n of surface1)
+          for (const m of [...(GAME_GRAPH.get(n)?.taxi ?? []), ...(GAME_GRAPH.get(n)?.bus ?? [])]) surface2.add(m);
+        const far = d.underground.find((u) => !surface2.has(u) && u !== dest);
+        if (far != null) {
+          origin = id;
+          station = dest;
+          tubeOnly = far;
+          break outer;
+        }
       }
     }
     expect(origin).not.toBeNull();
@@ -174,7 +187,7 @@ describe('moveCandidates', () => {
     const pick = (d: Player) =>
       defined(
         buildCandidates({ gameState: makeGameState([d]), detective: d, possible, weights }).find(
-          c => c.move.position === station && c.move.type === 'taxi'
+          (c) => c.move.position === station && c.move.type === 'taxi'
         ),
         'taxi candidate to station'
       );
@@ -199,7 +212,10 @@ describe('moveCandidates', () => {
       weights: new Map<number, number>(),
     });
 
-    const taxiCandidate = defined(candidates.find(c => c.move.type === 'taxi'), 'taxi candidate');
+    const taxiCandidate = defined(
+      candidates.find((c) => c.move.type === 'taxi'),
+      'taxi candidate'
+    );
     expect(taxiCandidate.ticketAfter).toBe(2);
   });
 

@@ -46,10 +46,13 @@ export function createWeather(scene: THREE.Scene): Weather {
   // A tighter curtain of backlit rain for the station. Reuse the falling
   // particles, mapping them into the square in one batched line draw.
   const lines = new THREE.BufferGeometry();
-  const streaks = new THREE.BufferAttribute(new Float32Array(DROP_COUNT * 6),3);
-  lines.setAttribute('position',streaks);
+  const streaks = new THREE.BufferAttribute(new Float32Array(DROP_COUNT * 6), 3);
+  lines.setAttribute('position', streaks);
   const streakMat = new THREE.LineBasicMaterial({
-    color: 0xbfdcff, transparent: true, opacity: .23, depthWrite: false,
+    color: 0xbfdcff,
+    transparent: true,
+    opacity: 0.23,
+    depthWrite: false,
   });
   const shower = new THREE.LineSegments(lines, streakMat);
   shower.visible = false;
@@ -77,11 +80,11 @@ export function createWeather(scene: THREE.Scene): Weather {
           arr[i * 3 + 2] = (Math.random() * 2 - 1) * SPREAD;
         }
         if (shower.visible) {
-          const x = arr[yi-1]*.32 - 7;
-          const y = arr[yi]*.42;
-          const z = arr[yi+1]*.32 - 7;
-          streaks.setXYZ(i*2,x,y,z);
-          streaks.setXYZ(i*2+1,x+.018,y+.14,z);
+          const x = arr[yi - 1] * 0.32 - 7;
+          const y = arr[yi] * 0.42;
+          const z = arr[yi + 1] * 0.32 - 7;
+          streaks.setXYZ(i * 2, x, y, z);
+          streaks.setXYZ(i * 2 + 1, x + 0.018, y + 0.14, z);
         }
       }
       if (shower.visible) streaks.needsUpdate = true;

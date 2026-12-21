@@ -122,11 +122,11 @@ const STATION_EVENING: Atmosphere = {
   horizon: 0x546c9a,
   ground: 0x242433,
   sunColor: 0x9bc6ff,
-  sunIntensity: .82,
+  sunIntensity: 0.82,
   sunPosition: [-18, 32, 8],
   hemiSky: 0x87afff,
   hemiGround: 0xb06c54,
-  hemiIntensity: .54,
+  hemiIntensity: 0.54,
   sky: [
     [0.34, '#172854'],
     [0.49, '#556a97'],
@@ -284,12 +284,7 @@ export function createWorld(canvas: HTMLCanvasElement): World {
     hdr.dispose();
   });
 
-  const camera = new THREE.PerspectiveCamera(
-    66,
-    window.innerWidth / window.innerHeight,
-    0.05,
-    400
-  );
+  const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.05, 400);
   camera.position.set(0, 1.7, 0);
 
   // Late-morning sun: high enough that the street between the terraces stays lit and
@@ -358,7 +353,7 @@ export function createWorld(canvas: HTMLCanvasElement): World {
       const a = ATMOSPHERES[themeId] ?? LONDON_DAY;
       weather.setStyle(a.weather ?? 'drops');
       [fog.near, fog.far] = a.fogRange ?? [45, 170];
-      scene.environmentIntensity = a.environment ?? .3;
+      scene.environmentIntensity = a.environment ?? 0.3;
       skyTexture.dispose();
       skyTexture = makeSkyGradient(a);
       scene.background = skyTexture;

@@ -20,20 +20,8 @@ import * as THREE from 'three';
 import type { LandmarkScene } from '../core/map-data';
 import { LANDMARKS } from './landmarks';
 import { buildStop, type StopKind } from './london-stops';
-import {
-  buildBelishaBeacon,
-  buildPhoneBox,
-  buildTrafficLightPole,
-} from './streetscape';
-import {
-  STONE_KERB,
-  CREAM,
-  FOG_TINT,
-  TAXI_BLACK,
-  BRICK_WARM,
-  IRON_GREEN,
-  TFL_RED,
-} from './palette';
+import { buildBelishaBeacon, buildPhoneBox, buildTrafficLightPole } from './streetscape';
+import { STONE_KERB, CREAM, FOG_TINT, TAXI_BLACK, BRICK_WARM, IRON_GREEN, TFL_RED } from './palette';
 import { makeRng, pickFloat, pickInt, pickFrom } from './rng';
 import { makeAsphaltTexture, makeFacadeTexture, makeGrassTexture, makePavingTexture } from './canvas-textures';
 
@@ -184,7 +172,11 @@ export function buildIntersection(
     new THREE.MeshStandardMaterial({ map: makeAsphaltTexture(), color: 0x9c9c98, roughness: 0.98 })
   );
   const ground = new THREE.Mesh(
-    scaleUv(addGeo(new THREE.PlaneGeometry(GROUND_HALF * 2, GROUND_HALF * 2)), (GROUND_HALF * 2) / 8, (GROUND_HALF * 2) / 8),
+    scaleUv(
+      addGeo(new THREE.PlaneGeometry(GROUND_HALF * 2, GROUND_HALF * 2)),
+      (GROUND_HALF * 2) / 8,
+      (GROUND_HALF * 2) / 8
+    ),
     groundMat
   );
   ground.rotation.x = -Math.PI / 2;
@@ -196,14 +188,12 @@ export function buildIntersection(
   const tarmacMat = addMat(new THREE.MeshStandardMaterial({ map: makeAsphaltTexture(), roughness: 0.95 }));
   const sidewalkMat = addMat(new THREE.MeshStandardMaterial({ map: makePavingTexture(), roughness: 0.9 }));
   if (staging?.wetRoads) {
-    tarmacMat.roughness = .38;
-    groundMat.roughness = .38;
-    sidewalkMat.roughness = .5;
+    tarmacMat.roughness = 0.38;
+    groundMat.roughness = 0.38;
+    sidewalkMat.roughness = 0.5;
   }
   const grassMat = addMat(new THREE.MeshStandardMaterial({ map: makeGrassTexture(), roughness: 1 }));
-  const curbMat = addMat(
-    new THREE.MeshStandardMaterial({ color: STONE_KERB, roughness: 0.85 })
-  );
+  const curbMat = addMat(new THREE.MeshStandardMaterial({ color: STONE_KERB, roughness: 0.85 }));
   const stripeMat = addMat(
     new THREE.MeshStandardMaterial({
       color: 0xf2d65a,
@@ -212,9 +202,7 @@ export function buildIntersection(
       roughness: 0.7,
     })
   );
-  const crosswalkMat = addMat(
-    new THREE.MeshStandardMaterial({ color: CREAM, roughness: 0.85 })
-  );
+  const crosswalkMat = addMat(new THREE.MeshStandardMaterial({ color: CREAM, roughness: 0.85 }));
   const waterMat = addMat(
     new THREE.MeshStandardMaterial({
       color: 0x3d6b9c,
@@ -234,9 +222,7 @@ export function buildIntersection(
       roughness: 0.4,
     })
   );
-  const lampPostMat = addMat(
-    new THREE.MeshStandardMaterial({ color: TAXI_BLACK, roughness: 0.5, metalness: 0.6 })
-  );
+  const lampPostMat = addMat(new THREE.MeshStandardMaterial({ color: TAXI_BLACK, roughness: 0.5, metalness: 0.6 }));
   const lampHeadMat = addMat(
     new THREE.MeshStandardMaterial({
       color: 0xfff1c2,
@@ -246,12 +232,8 @@ export function buildIntersection(
     })
   );
   const trunkMat = addMat(new THREE.MeshStandardMaterial({ color: 0x5a3a26, roughness: 0.95 }));
-  const foliageMat = addMat(
-    new THREE.MeshStandardMaterial({ color: 0x3f6a3a, roughness: 0.9 })
-  );
-  const railingMat = addMat(
-    new THREE.MeshStandardMaterial({ color: IRON_GREEN, roughness: 0.55, metalness: 0.35 })
-  );
+  const foliageMat = addMat(new THREE.MeshStandardMaterial({ color: 0x3f6a3a, roughness: 0.9 }));
+  const railingMat = addMat(new THREE.MeshStandardMaterial({ color: IRON_GREEN, roughness: 0.55, metalness: 0.35 }));
 
   // ---------------------------------------------------------------------------
   // HELPERS — small, scoped builders that close over the local material set.
@@ -314,17 +296,11 @@ export function buildIntersection(
 
   function makeTree(scale = 1): THREE.Group {
     const g = new THREE.Group();
-    const trunk = new THREE.Mesh(
-      addGeo(new THREE.CylinderGeometry(0.12, 0.16, 1.6 * scale, 8)),
-      trunkMat
-    );
+    const trunk = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.12, 0.16, 1.6 * scale, 8)), trunkMat);
     trunk.position.y = 0.8 * scale;
     trunk.castShadow = true;
     g.add(trunk);
-    const canopy = new THREE.Mesh(
-      addGeo(new THREE.SphereGeometry(0.95 * scale, 12, 10)),
-      foliageMat
-    );
+    const canopy = new THREE.Mesh(addGeo(new THREE.SphereGeometry(0.95 * scale, 12, 10)), foliageMat);
     canopy.position.y = 1.9 * scale;
     canopy.castShadow = true;
     g.add(canopy);
@@ -335,10 +311,7 @@ export function buildIntersection(
 
   function makeStreetLamp(withLight = true): THREE.Group {
     const g = new THREE.Group();
-    const pole = new THREE.Mesh(
-      addGeo(new THREE.CylinderGeometry(0.07, 0.09, 4.2, 10)),
-      lampPostMat
-    );
+    const pole = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.07, 0.09, 4.2, 10)), lampPostMat);
     pole.position.y = 2.1;
     pole.castShadow = true;
     g.add(pole);
@@ -369,7 +342,11 @@ export function buildIntersection(
     // (forward direction = +z after rotation, because rotYForDirection places
     // DIRECTION_FORWARD vectors along the arm's +z axis).
     const tarmac = new THREE.Mesh(
-      scaleUv(addGeo(new THREE.PlaneGeometry(ROAD_HALF * 2, ARM_LENGTH - ROAD_HALF)), (ROAD_HALF * 2) / 8, (ARM_LENGTH - ROAD_HALF) / 8),
+      scaleUv(
+        addGeo(new THREE.PlaneGeometry(ROAD_HALF * 2, ARM_LENGTH - ROAD_HALF)),
+        (ROAD_HALF * 2) / 8,
+        (ARM_LENGTH - ROAD_HALF) / 8
+      ),
       tarmacMat
     );
     tarmac.rotation.x = -Math.PI / 2;
@@ -379,10 +356,7 @@ export function buildIntersection(
 
     // Curbs — two thin elevated strips along the tarmac's long edges
     for (const sx of [-1, 1] as const) {
-      const curb = new THREE.Mesh(
-        addGeo(new THREE.BoxGeometry(0.3, CURB_HEIGHT, ARM_LENGTH - ROAD_HALF)),
-        curbMat
-      );
+      const curb = new THREE.Mesh(addGeo(new THREE.BoxGeometry(0.3, CURB_HEIGHT, ARM_LENGTH - ROAD_HALF)), curbMat);
       curb.position.set(sx * (ROAD_HALF + 0.15), CURB_HEIGHT / 2, (ARM_LENGTH + ROAD_HALF) / 2);
       armGroup.add(curb);
     }
@@ -390,15 +364,15 @@ export function buildIntersection(
     // Sidewalks — light gray strips outside the curbs
     for (const sx of [-1, 1] as const) {
       const sw = new THREE.Mesh(
-        scaleUv(addGeo(new THREE.PlaneGeometry(SIDEWALK, ARM_LENGTH - ROAD_HALF)), SIDEWALK / 4, (ARM_LENGTH - ROAD_HALF) / 4),
+        scaleUv(
+          addGeo(new THREE.PlaneGeometry(SIDEWALK, ARM_LENGTH - ROAD_HALF)),
+          SIDEWALK / 4,
+          (ARM_LENGTH - ROAD_HALF) / 4
+        ),
         sidewalkMat
       );
       sw.rotation.x = -Math.PI / 2;
-      sw.position.set(
-        sx * (ROAD_HALF + 0.3 + SIDEWALK / 2),
-        SIDEWALK_Y,
-        (ARM_LENGTH + ROAD_HALF) / 2
-      );
+      sw.position.set(sx * (ROAD_HALF + 0.3 + SIDEWALK / 2), SIDEWALK_Y, (ARM_LENGTH + ROAD_HALF) / 2);
       sw.receiveShadow = true;
       armGroup.add(sw);
     }
@@ -408,23 +382,14 @@ export function buildIntersection(
     const dashStride = LANE_DASH_LENGTH + LANE_GAP;
     const dashCount = Math.max(1, Math.floor(span / dashStride));
     for (let i = 0; i < dashCount; i++) {
-      const dash = new THREE.Mesh(
-        addGeo(new THREE.PlaneGeometry(0.18, LANE_DASH_LENGTH)),
-        stripeMat
-      );
+      const dash = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(0.18, LANE_DASH_LENGTH)), stripeMat);
       dash.rotation.x = -Math.PI / 2;
-      dash.position.set(
-        0,
-        0.015,
-        ROAD_HALF + 1 + i * dashStride + LANE_DASH_LENGTH / 2
-      );
+      dash.position.set(0, 0.015, ROAD_HALF + 1 + i * dashStride + LANE_DASH_LENGTH / 2);
       armGroup.add(dash);
     }
 
     // Crosswalk at the mouth — N stripes perpendicular to the arm
-    const cwTotal =
-      CROSSWALK_STRIPES * CROSSWALK_STRIPE_WIDTH +
-      (CROSSWALK_STRIPES - 1) * CROSSWALK_STRIPE_GAP;
+    const cwTotal = CROSSWALK_STRIPES * CROSSWALK_STRIPE_WIDTH + (CROSSWALK_STRIPES - 1) * CROSSWALK_STRIPE_GAP;
     const cwStartZ = ROAD_HALF + 0.15;
     for (let i = 0; i < CROSSWALK_STRIPES; i++) {
       const stripe = new THREE.Mesh(
@@ -464,7 +429,12 @@ export function buildIntersection(
         armGroup.add(lamp);
       }
     }
-    const endTerrace = makeBuilding((ROAD_HALF + SIDEWALK) * 2 + 14, 9, pickFloat(rng, 12, 17), pickFrom(rng, buildingColors));
+    const endTerrace = makeBuilding(
+      (ROAD_HALF + SIDEWALK) * 2 + 14,
+      9,
+      pickFloat(rng, 12, 17),
+      pickFrom(rng, buildingColors)
+    );
     endTerrace.position.set(0, 0, ARM_LENGTH + 5);
     armGroup.add(endTerrace);
 
@@ -479,10 +449,7 @@ export function buildIntersection(
     // Water plane spans wider than a road — covers the full arm width including the
     // would-be sidewalks, giving the impression of an embankment edge.
     const waterWidth = (ROAD_HALF + SIDEWALK + 0.3) * 2;
-    const water = new THREE.Mesh(
-      addGeo(new THREE.PlaneGeometry(waterWidth, ARM_LENGTH - ROAD_HALF)),
-      waterMat
-    );
+    const water = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(waterWidth, ARM_LENGTH - ROAD_HALF)), waterMat);
     water.rotation.x = -Math.PI / 2;
     water.position.set(0, 0.005, (ARM_LENGTH + ROAD_HALF) / 2);
     water.receiveShadow = true;
@@ -491,10 +458,7 @@ export function buildIntersection(
     // Shimmer streaks — a few thin emissive bands parallel to the flow
     const streakCount = 4;
     for (let i = 0; i < streakCount; i++) {
-      const streak = new THREE.Mesh(
-        addGeo(new THREE.PlaneGeometry(0.08, pickFloat(rng, 3, 8))),
-        shimmerMat
-      );
+      const streak = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(0.08, pickFloat(rng, 3, 8))), shimmerMat);
       streak.rotation.x = -Math.PI / 2;
       streak.position.set(
         pickFloat(rng, -waterWidth / 2 + 0.5, waterWidth / 2 - 0.5),
@@ -506,25 +470,15 @@ export function buildIntersection(
 
     // Stone embankment lip + iron railing on both sides of the channel
     for (const sx of [-1, 1] as const) {
-      const lip = new THREE.Mesh(
-        addGeo(new THREE.BoxGeometry(0.5, 0.35, ARM_LENGTH - ROAD_HALF)),
-        curbMat
-      );
-      lip.position.set(
-        sx * (waterWidth / 2 + 0.25),
-        0.18,
-        (ARM_LENGTH + ROAD_HALF) / 2
-      );
+      const lip = new THREE.Mesh(addGeo(new THREE.BoxGeometry(0.5, 0.35, ARM_LENGTH - ROAD_HALF)), curbMat);
+      lip.position.set(sx * (waterWidth / 2 + 0.25), 0.18, (ARM_LENGTH + ROAD_HALF) / 2);
       armGroup.add(lip);
 
       // Iron balusters every 1.5 units
       const balusterCount = Math.floor((ARM_LENGTH - ROAD_HALF) / 1.5);
       for (let i = 0; i < balusterCount; i++) {
         const z = ROAD_HALF + 0.75 + i * 1.5;
-        const b = new THREE.Mesh(
-          addGeo(new THREE.CylinderGeometry(0.04, 0.04, 0.85, 8)),
-          railingMat
-        );
+        const b = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.04, 0.04, 0.85, 8)), railingMat);
         b.position.set(sx * (waterWidth / 2 + 0.25), 0.78, z);
         armGroup.add(b);
       }
@@ -665,16 +619,10 @@ export function buildIntersection(
     filler.receiveShadow = true;
     group.add(filler);
     // Curb edge frame — two thin strips along the inner edges
-    const curbA = new THREE.Mesh(
-      addGeo(new THREE.BoxGeometry(SIDEWALK + 0.3, CURB_HEIGHT, 0.3)),
-      curbMat
-    );
+    const curbA = new THREE.Mesh(addGeo(new THREE.BoxGeometry(SIDEWALK + 0.3, CURB_HEIGHT, 0.3)), curbMat);
     curbA.position.set(cx, CURB_HEIGHT / 2, cz - sz * (SIDEWALK / 2 + 0.15));
     group.add(curbA);
-    const curbB = new THREE.Mesh(
-      addGeo(new THREE.BoxGeometry(0.3, CURB_HEIGHT, SIDEWALK + 0.3)),
-      curbMat
-    );
+    const curbB = new THREE.Mesh(addGeo(new THREE.BoxGeometry(0.3, CURB_HEIGHT, SIDEWALK + 0.3)), curbMat);
     curbB.position.set(cx - sx * (SIDEWALK / 2 + 0.15), CURB_HEIGHT / 2, cz);
     group.add(curbB);
   }
@@ -753,11 +701,7 @@ export function buildIntersection(
       const lamp = makeStreetLamp();
       const along = ROAD_HALF + 2.5;
       const across = ROAD_HALF + SIDEWALK - 0.4;
-      lamp.position.set(
-        fwd.x * along + right.x * side * across,
-        0,
-        fwd.z * along + right.z * side * across
-      );
+      lamp.position.set(fwd.x * along + right.x * side * across, 0, fwd.z * along + right.z * side * across);
       if (sceneCorners.has(quadrantAt(lamp.position.x, lamp.position.z))) continue;
       // Orient the arm of the lamp inward toward the road
       lamp.rotation.y = rotYForDirection(dir) + (side === 1 ? -Math.PI / 2 : Math.PI / 2);
@@ -782,11 +726,7 @@ export function buildIntersection(
         const beacon = buildBelishaBeacon(addGeo, addMat, textures);
         const along = ROAD_HALF + 0.4;
         const across = ROAD_HALF + 0.55;
-        beacon.position.set(
-          fwd.x * along + right.x * side * across,
-          0,
-          fwd.z * along + right.z * side * across
-        );
+        beacon.position.set(fwd.x * along + right.x * side * across, 0, fwd.z * along + right.z * side * across);
         if (staging?.hidesBeacons && sceneCorners.has(quadrantAt(beacon.position.x, beacon.position.z))) {
           continue;
         }
@@ -806,17 +746,11 @@ export function buildIntersection(
         const [d1, d2] = quadrantDirs(q);
         return active.has(d1) && active.has(d2) && !rivers.has(d1) && !rivers.has(d2);
       });
-      return (
-        roadCorners.find((q) => !sceneCorners.has(q) && !stationQuadrants?.has(q)) ?? roadCorners[0] ?? 'NE'
-      );
+      return roadCorners.find((q) => !sceneCorners.has(q) && !stationQuadrants?.has(q)) ?? roadCorners[0] ?? 'NE';
     })();
     const { sx, sz } = quadrantSign(cornerQ);
     const pole = buildTrafficLightPole(addGeo, addMat);
-    pole.position.set(
-      sx * (ROAD_HALF + SIDEWALK - 0.6),
-      0,
-      sz * (ROAD_HALF + SIDEWALK - 0.6)
-    );
+    pole.position.set(sx * (ROAD_HALF + SIDEWALK - 0.6), 0, sz * (ROAD_HALF + SIDEWALK - 0.6));
     // Rotate the arm to overhang the road — point the +x of the pole toward the
     // intersection center.
     pole.rotation.y = Math.atan2(-sx, -sz);
@@ -838,11 +772,7 @@ export function buildIntersection(
       const q = pickFrom(rng, builtQuads);
       const { sx, sz } = quadrantSign(q);
       const box = buildPhoneBox(addGeo, addMat, textures);
-      box.position.set(
-        sx * (ROAD_HALF + 0.3 + SIDEWALK * 0.45),
-        0,
-        sz * (ROAD_HALF + 0.3 + SIDEWALK * 0.45)
-      );
+      box.position.set(sx * (ROAD_HALF + 0.3 + SIDEWALK * 0.45), 0, sz * (ROAD_HALF + 0.3 + SIDEWALK * 0.45));
       box.rotation.y = pickFloat(rng, 0, Math.PI * 2);
       group.add(box);
     }

@@ -47,7 +47,8 @@ const allowedOrigins = [
 // private-LAN address (10.x / 192.168.x / 172.16–31.x) on any port. The latter is what
 // lets a phone on the same Wi-Fi reach the backend for companion pairing (#1) when the
 // Vite dev server lands on an unexpected port (e.g. 4202).
-const LAN_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/;
+const LAN_ORIGIN =
+  /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/;
 server.register(cors, {
   origin: (origin, cb) => {
     // No Origin header → non-browser client / same-origin; allow.
@@ -147,16 +148,13 @@ function broadcastPresence(channel: string) {
 }
 
 // REST endpoint for clients that haven't WS-connected yet (e.g., the JoinOverlay)
-server.get<{ Params: { channel: string } }>(
-  '/api/presence/:channel',
-  async (request) => {
-    const { channel } = request.params;
-    const members = channelMembers[channel];
-    return {
-      members: members ? Array.from(members.values()) : [],
-    };
-  }
-);
+server.get<{ Params: { channel: string } }>('/api/presence/:channel', async (request) => {
+  const { channel } = request.params;
+  const members = channelMembers[channel];
+  return {
+    members: members ? Array.from(members.values()) : [],
+  };
+});
 
 server.register(app);
 server.register(ws);
@@ -166,11 +164,11 @@ const aiMoveInProgress = new Set<string>();
 /** The role that actually plays next: stranded detectives lose their turn. Returns null
  *  when every detective is stranded, which ends the game in Mr. X's favour. */
 function resolveTurn(players: readonly Player[], next: RoleType): RoleType | null {
-  const detectives = players.filter(p => p.role !== 'culprit');
-  if (detectives.length > 0 && detectives.every(d => !hasLegalMove(d, players))) return null;
+  const detectives = players.filter((p) => p.role !== 'culprit');
+  if (detectives.length > 0 && detectives.every((d) => !hasLegalMove(d, players))) return null;
   let turn = next;
   for (let i = 0; i < players.length; i++) {
-    const player = players.find(p => p.role === turn);
+    const player = players.find((p) => p.role === turn);
     if (!player || player.role === 'culprit' || hasLegalMove(player, players)) return turn;
     server.log.info({ role: turn }, 'turn-skipped: detective stranded');
     turn = getNextRole(turn, false);
@@ -200,9 +198,12 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
   aiMoveInProgress.add(lockKey);
 
   let game = await hasActiveGame(currentChannel);
-  if (!game) { aiMoveInProgress.delete(lockKey); return; }
+  if (!game) {
+    aiMoveInProgress.delete(lockKey);
+    return;
+  }
   try {
-    const nextPlayer = game.players.find(p => p.role === currentTurn);
+    const nextPlayer = game.players.find((p) => p.role === currentTurn);
     if (nextPlayer?.isAI) {
       const moveCountBefore = game.moves.length;
       const isCulprit = nextPlayer.role === 'culprit';
@@ -211,7 +212,7 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
       // remote Jev call costs no extra wall-clock in the common case.
       const [decision] = await Promise.all([
         isCulprit
-          ? aiService.calculateMove(game, nextPlayer as Player).then(move => ({
+          ? aiService.calculateMove(game, nextPlayer as Player).then((move) => ({
               move,
               comparison: null,
             }))
@@ -220,10 +221,7 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
       ]);
 
       if (!decision) {
-        server.log.warn(
-          { role: currentTurn, channel: currentChannel },
-          'ai-move-skipped: no legal move'
-        );
+        server.log.warn({ role: currentTurn, channel: currentChannel }, 'ai-move-skipped: no legal move');
         aiMoveInProgress.delete(lockKey);
         if (!game.id) return;
         const passedTo = resolveTurn(game.players as Player[], getNextRole(currentTurn, false));
@@ -234,7 +232,7 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
         await updateGame(game.id, { currentTurn: passedTo });
         const passed = await hasActiveGame(currentChannel);
         if (passed) broadcast(currentChannel, { type: 'updateGameState', data: { gameState: passed } });
-        if (game.players.find(p => p.role === passedTo)?.isAI) {
+        if (game.players.find((p) => p.role === passedTo)?.isAI) {
           await handleAIMove(passedTo, currentChannel);
         }
         return;
@@ -245,12 +243,7 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
 
       // In `choose` mode a disagreement is offered to the humans instead of resolved by
       // the arbiter. Agreement, or Jev absent, needs no one's input.
-      if (
-        comparison &&
-        ENV.AI_DETECTIVE_POLICY === 'choose' &&
-        comparison.jev &&
-        !comparison.agree
-      ) {
+      if (comparison && ENV.AI_DETECTIVE_POLICY === 'choose' && comparison.jev && !comparison.agree) {
         const proposalId = proposals.nextId(currentChannel);
         const proposal: AiProposal = {
           id: proposalId,
@@ -270,10 +263,7 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
 
         aiMove = outcome.source === 'jev' ? comparison.jev.move : comparison.heuristic.move;
         comparison.chosen = outcome.source;
-        server.log.info(
-          { role: comparison.role, chosen: outcome.source, by: outcome.chosenBy },
-          'ai-choice'
-        );
+        server.log.info({ role: comparison.role, chosen: outcome.source, by: outcome.chosenBy }, 'ai-choice');
       }
 
       if (comparison) {
@@ -282,10 +272,19 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
 
       // Re-check: if a move was already added during the delay, abort
       game = await hasActiveGame(currentChannel);
-      if (!game?.id) { aiMoveInProgress.delete(lockKey); return; }
-      if (game.moves.length !== moveCountBefore) { aiMoveInProgress.delete(lockKey); return; }
+      if (!game?.id) {
+        aiMoveInProgress.delete(lockKey);
+        return;
+      }
+      if (game.moves.length !== moveCountBefore) {
+        aiMoveInProgress.delete(lockKey);
+        return;
+      }
 
-      if (!aiMove.role || aiMove.position === undefined) { aiMoveInProgress.delete(lockKey); return; }
+      if (!aiMove.role || aiMove.position === undefined) {
+        aiMoveInProgress.delete(lockKey);
+        return;
+      }
 
       await addMove(game.id, aiMove.role, aiMove.type, aiMove.position, aiMove.secret, aiMove.double);
       aiMoveInProgress.delete(lockKey);
@@ -293,9 +292,9 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
       game = await hasActiveGame(currentChannel);
       if (!game?.id) return;
 
-      const culprit = game.players.find(p => p.role === 'culprit');
-      const detectives = game.players.filter(p => p.role !== 'culprit');
-      const caughtDetective = detectives.find(d => d.position === culprit?.position);
+      const culprit = game.players.find((p) => p.role === 'culprit');
+      const detectives = game.players.filter((p) => p.role !== 'culprit');
+      const caughtDetective = detectives.find((d) => d.position === culprit?.position);
 
       if (caughtDetective && culprit) {
         broadcast(currentChannel, {
@@ -332,7 +331,7 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
         currentTurn: nextTurn,
       });
 
-      const nextAIPlayer = game.players.find(p => p.role === nextTurn);
+      const nextAIPlayer = game.players.find((p) => p.role === nextTurn);
       if (nextAIPlayer?.isAI) {
         await handleAIMove(nextTurn, currentChannel);
       }
@@ -344,40 +343,38 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
 }
 
 server.register(async (fastify) => {
-  fastify.get(
-    '/*',
-    { websocket: true, exposeHeadRoute: false },
-    (connection /* WebSocket */) => {
-      let currentChannel: string | null = null;
-      let currentClientId: string | null = null;
-      let resumeInProgress = false;
-      let pendingResume: { token: string; phoneClientId: string } | undefined;
-      const socket = connection as unknown as WebSocket;
+  fastify.get('/*', { websocket: true, exposeHeadRoute: false }, (connection /* WebSocket */) => {
+    let currentChannel: string | null = null;
+    let currentClientId: string | null = null;
+    let resumeInProgress = false;
+    let pendingResume: { token: string; phoneClientId: string } | undefined;
+    const socket = connection as unknown as WebSocket;
 
-      function hostFor(channel: string, role: string, clientId: string): WebSocket | null {
-        const hostSocket = findByClientId(channel, clientId);
-        if (!hostSocket || hostSocket === socket || hostSocket.readyState !== hostSocket.OPEN) return null;
-        const member = channelMembers[channel]?.get(hostSocket);
-        return member?.role === role && member.surface !== 'fpv-companion' ? hostSocket : null;
-      }
+    function hostFor(channel: string, role: string, clientId: string): WebSocket | null {
+      const hostSocket = findByClientId(channel, clientId);
+      if (!hostSocket || hostSocket === socket || hostSocket.readyState !== hostSocket.OPEN) return null;
+      const member = channelMembers[channel]?.get(hostSocket);
+      return member?.role === role && member.surface !== 'fpv-companion' ? hostSocket : null;
+    }
 
-      function joinPhone(channel: string, role: RoleType, clientId: string, deviceType?: CompanionDevice): void {
-        currentChannel = channel;
-        currentClientId = clientId;
-        (channels[channel] ??= new Set()).add(socket);
-        (channelMembers[channel] ??= new Map()).set(socket, { clientId, role, username: '', deviceType });
-      }
+    function joinPhone(channel: string, role: RoleType, clientId: string, deviceType?: CompanionDevice): void {
+      currentChannel = channel;
+      currentClientId = clientId;
+      (channels[channel] ??= new Set()).add(socket);
+      (channelMembers[channel] ??= new Map()).set(socket, { clientId, role, username: '', deviceType });
+    }
 
-      function pairPhone(channel: string, hostSocket: WebSocket, resume?: CompanionResumeCredential): void {
-        const hostMember = channelMembers[channel]?.get(hostSocket);
-        const phoneMember = channelMembers[channel]?.get(socket);
-        if (!hostMember?.clientId || !phoneMember?.clientId) return;
+    function pairPhone(channel: string, hostSocket: WebSocket, resume?: CompanionResumeCredential): void {
+      const hostMember = channelMembers[channel]?.get(hostSocket);
+      const phoneMember = channelMembers[channel]?.get(socket);
+      if (!hostMember?.clientId || !phoneMember?.clientId) return;
 
-        hostMember.surface = 'map-primary';
-        hostMember.peerClientId = phoneMember.clientId;
-        phoneMember.surface = 'fpv-companion';
-        phoneMember.peerClientId = hostMember.clientId;
-        connection.send(JSON.stringify({
+      hostMember.surface = 'map-primary';
+      hostMember.peerClientId = phoneMember.clientId;
+      phoneMember.surface = 'fpv-companion';
+      phoneMember.peerClientId = hostMember.clientId;
+      connection.send(
+        JSON.stringify({
           type: 'paired',
           data: {
             surface: phoneMember.surface,
@@ -386,229 +383,226 @@ server.register(async (fastify) => {
             role: phoneMember.role,
             resume,
           },
-        }));
-        hostSocket.send(JSON.stringify({
+        })
+      );
+      hostSocket.send(
+        JSON.stringify({
           type: 'paired',
           data: {
             surface: hostMember.surface,
             peerClientId: phoneMember.clientId,
             peerSurface: phoneMember.surface,
           },
-        }));
-        const proposal = proposals.current(channel);
-        if (proposal) connection.send(JSON.stringify({ type: 'aiProposal', data: { proposal } }));
-        broadcastPresence(channel);
-      }
+        })
+      );
+      const proposal = proposals.current(channel);
+      if (proposal) connection.send(JSON.stringify({ type: 'aiProposal', data: { proposal } }));
+      broadcastPresence(channel);
+    }
 
-      function pairError(reason: string): void {
-        connection.send(JSON.stringify({ type: 'pairError', data: { reason } }));
-      }
+    function pairError(reason: string): void {
+      connection.send(JSON.stringify({ type: 'pairError', data: { reason } }));
+    }
 
-      const handleMessage = async (message: Buffer) => {
-        let parsedMessage: Message;
-        try {
-          parsedMessage = JSON.parse(message.toString());
-        } catch {
-          server.log.warn({ channel: currentChannel }, 'ws: ignoring malformed message');
-          return;
+    const handleMessage = async (message: Buffer) => {
+      let parsedMessage: Message;
+      try {
+        parsedMessage = JSON.parse(message.toString());
+      } catch {
+        server.log.warn({ channel: currentChannel }, 'ws: ignoring malformed message');
+        return;
+      }
+      if (resumeInProgress || (pendingResume && parsedMessage.type !== 'pairReady')) return;
+      switch (parsedMessage.type) {
+        case 'startGame': {
+          const ch = parsedMessage.data.ch;
+          if (!ch) break;
+          currentChannel = ch;
+          channels[currentChannel] = new Set();
+          channels[currentChannel].add(connection as unknown as WebSocket);
+          console.log(`Client joined channel: ${currentChannel}`);
+          break;
         }
-        if (resumeInProgress || (pendingResume && parsedMessage.type !== 'pairReady')) return;
-        switch (parsedMessage.type) {
-          case 'startGame': {
-            const ch = parsedMessage.data.ch;
-            if (!ch) break;
-            currentChannel = ch;
-            channels[currentChannel] = new Set();
-            channels[currentChannel].add(connection as unknown as WebSocket);
-            console.log(`Client joined channel: ${currentChannel}`);
-            break;
+
+        case 'joinGame': {
+          currentChannel = parsedMessage.channel ?? null;
+          if (!currentChannel) break;
+
+          const game = await hasActiveGame(currentChannel);
+          if (!channels[currentChannel]) {
+            if (game?.status === 'active') {
+              channels[currentChannel] = new Set();
+            } else {
+              connection.send(
+                JSON.stringify({
+                  type: 'error',
+                  data: 'Game not found',
+                })
+              );
+              return;
+            }
+          }
+          channels[currentChannel].add(connection as unknown as WebSocket);
+
+          // Track presence: which role this connection has claimed
+          if (!channelMembers[currentChannel]) {
+            channelMembers[currentChannel] = new Map();
+          }
+          if (parsedMessage.data.role) {
+            currentClientId = parsedMessage.data.clientId ?? currentClientId;
+            channelMembers[currentChannel].set(connection as unknown as WebSocket, {
+              role: parsedMessage.data.role,
+              username: parsedMessage.data.username ?? '',
+              clientId: parsedMessage.data.clientId,
+              deviceType: parsedMessage.data.deviceType,
+            });
           }
 
-          case 'joinGame': {
-            currentChannel = parsedMessage.channel ?? null;
-            if (!currentChannel) break;
+          const openProposal = proposals.current(currentChannel);
+          if (openProposal) {
+            connection.send(JSON.stringify({ type: 'aiProposal', data: { proposal: openProposal } }));
+          }
 
-            const game = await hasActiveGame(currentChannel);
-            if (!channels[currentChannel]) {
-              if (game?.status === 'active') {
-                channels[currentChannel] = new Set();
-              } else {
-                connection.send(
-                  JSON.stringify({
-                    type: 'error',
-                    data: 'Game not found',
-                  })
-                );
-                return;
+          broadcast(currentChannel, {
+            type: 'joinGame',
+            data: {
+              username: parsedMessage.data.username,
+              role: parsedMessage.data.role,
+            },
+          });
+          broadcastPresence(currentChannel);
+
+          if (game?.id) {
+            try {
+              // Also resumes a turn that stalled mid-game (e.g. a server restart).
+              const turn = turnFromMoves(game as GameState);
+              if (!turn) {
+                await endGameAllStranded(currentChannel, game.id);
+                break;
               }
-            }
-            channels[currentChannel].add(connection as unknown as WebSocket);
-
-            // Track presence: which role this connection has claimed
-            if (!channelMembers[currentChannel]) {
-              channelMembers[currentChannel] = new Map();
-            }
-            if (parsedMessage.data.role) {
-              currentClientId = parsedMessage.data.clientId ?? currentClientId;
-              channelMembers[currentChannel].set(
-                connection as unknown as WebSocket,
-                {
-                  role: parsedMessage.data.role,
-                  username: parsedMessage.data.username ?? '',
-                  clientId: parsedMessage.data.clientId,
-                  deviceType: parsedMessage.data.deviceType,
-                }
+              if (turn !== game.currentTurn) {
+                await updateGame(game.id, { currentTurn: turn });
+                const synced = await hasActiveGame(currentChannel);
+                if (synced) broadcast(currentChannel, { type: 'updateGameState', data: { gameState: synced } });
+              }
+              const nextPlayer = game.players.find((p) => p.role === turn);
+              if (nextPlayer?.isAI) {
+                await handleAIMove(turn, currentChannel);
+              }
+            } catch (error) {
+              console.error('AI move calculation failed:', error);
+              connection.send(
+                JSON.stringify({
+                  type: 'error',
+                  data: 'AI move calculation failed',
+                })
               );
             }
+          }
+          break;
+        }
 
-            const openProposal = proposals.current(currentChannel);
-            if (openProposal) {
-              connection.send(JSON.stringify({ type: 'aiProposal', data: { proposal: openProposal } }));
-            }
+        case 'updateGameState':
+          break;
 
+        case 'impersonate':
+          if (currentChannel) {
             broadcast(currentChannel, {
-              type: 'joinGame',
-              data: {
-                username: parsedMessage.data.username,
-                role: parsedMessage.data.role,
-              },
+              type: 'impersonate',
+              data: parsedMessage.data,
             });
-            broadcastPresence(currentChannel);
+          }
+          break;
 
-            if (game?.id) {
-              try {
-                // Also resumes a turn that stalled mid-game (e.g. a server restart).
-                const turn = turnFromMoves(game as GameState);
-                if (!turn) {
-                  await endGameAllStranded(currentChannel, game.id);
-                  break;
-                }
-                if (turn !== game.currentTurn) {
-                  await updateGame(game.id, { currentTurn: turn });
-                  const synced = await hasActiveGame(currentChannel);
-                  if (synced) broadcast(currentChannel, { type: 'updateGameState', data: { gameState: synced } });
-                }
-                const nextPlayer = game.players.find(p => p.role === turn);
-                if (nextPlayer?.isAI) {
-                  await handleAIMove(turn, currentChannel);
-                }
-              } catch (error) {
-                console.error('AI move calculation failed:', error);
-                connection.send(
-                  JSON.stringify({
-                    type: 'error',
-                    data: 'AI move calculation failed',
-                  })
-                );
-              }
-            }
+        // Companion pairing (#1): the host (map-primary) requests a code for its role.
+        case 'pairRequest': {
+          if (!currentChannel) break;
+          const me = channelMembers[currentChannel]?.get(connection as unknown as WebSocket);
+          const hostClientId = parsedMessage.data.clientId;
+          if (!me?.role || me.surface === 'fpv-companion' || !hostClientId) break;
+          me.clientId = hostClientId;
+          currentClientId = hostClientId;
+          const { code, expiresAt } = pairing.issue({
+            channel: currentChannel,
+            role: me.role,
+            hostClientId,
+            now: Date.now(),
+          });
+          connection.send(JSON.stringify({ type: 'pairCode', data: { code, expiresAt } }));
+          break;
+        }
+
+        // The companion (phone) redeems the code and joins the host's role as fpv-companion.
+        case 'pairRedeem': {
+          const { code, clientId: phoneClientId, deviceType } = parsedMessage.data;
+          if (currentChannel || typeof code !== 'string' || typeof phoneClientId !== 'string' || !phoneClientId) break;
+          const result = pairing.redeem({ code, now: Date.now() });
+          if (!result.ok) {
+            pairError(result.reason);
+            break;
+          }
+          const { channel, hostClientId } = result;
+          const role = result.role as RoleType;
+          const hostSocket = hostFor(channel, role, hostClientId);
+          if (!hostSocket || phoneClientId === hostClientId || findByClientId(channel, phoneClientId)) {
+            pairError('host-unavailable');
+            break;
+          }
+          unlinkPhone(channel, hostSocket);
+          const resume = companionResumes.issue({ channel, role, hostClientId, phoneClientId }, Date.now());
+          joinPhone(channel, role, phoneClientId, deviceType);
+          pairPhone(channel, hostSocket, resume);
+          break;
+        }
+
+        case 'pairResume': {
+          const { channel } = parsedMessage;
+          const { resumeToken: token, clientId: phoneClientId, deviceType } = parsedMessage.data;
+          if (currentChannel || !channel || typeof token !== 'string' || typeof phoneClientId !== 'string') break;
+          const link = companionResumes.find(token, channel, phoneClientId, Date.now());
+          if (!link) {
+            pairError('resume-rejected');
             break;
           }
 
-          case 'updateGameState':
-            break;
-
-          case 'impersonate':
-            if (currentChannel) {
-              broadcast(currentChannel, {
-                type: 'impersonate',
-                data: parsedMessage.data,
-              });
-            }
-            break;
-
-          // Companion pairing (#1): the host (map-primary) requests a code for its role.
-          case 'pairRequest': {
-            if (!currentChannel) break;
-            const me = channelMembers[currentChannel]?.get(
-              connection as unknown as WebSocket
-            );
-            const hostClientId = parsedMessage.data.clientId;
-            if (!me?.role || me.surface === 'fpv-companion' || !hostClientId) break;
-            me.clientId = hostClientId;
-            currentClientId = hostClientId;
-            const { code, expiresAt } = pairing.issue({
-              channel: currentChannel,
-              role: me.role,
-              hostClientId,
-              now: Date.now(),
-            });
-            connection.send(
-              JSON.stringify({ type: 'pairCode', data: { code, expiresAt } })
-            );
+          if (!hostFor(channel, link.role, link.hostClientId)) {
+            pairError('host-unavailable');
             break;
           }
 
-          // The companion (phone) redeems the code and joins the host's role as fpv-companion.
-          case 'pairRedeem': {
-            const { code, clientId: phoneClientId, deviceType } = parsedMessage.data;
-            if (currentChannel || typeof code !== 'string' || typeof phoneClientId !== 'string' || !phoneClientId) break;
-            const result = pairing.redeem({ code, now: Date.now() });
-            if (!result.ok) {
-              pairError(result.reason);
-              break;
-            }
-            const { channel, hostClientId } = result;
-            const role = result.role as RoleType;
-            const hostSocket = hostFor(channel, role, hostClientId);
-            if (!hostSocket || phoneClientId === hostClientId || findByClientId(channel, phoneClientId)) {
-              pairError('host-unavailable');
-              break;
-            }
-            unlinkPhone(channel, hostSocket);
-            const resume = companionResumes.issue({ channel, role, hostClientId, phoneClientId }, Date.now());
-            joinPhone(channel, role, phoneClientId, deviceType);
-            pairPhone(channel, hostSocket, resume);
+          const revision = gameRevisions.get(channel);
+          resumeInProgress = true;
+          const game = await hasActiveGame(channel, true);
+          resumeInProgress = false;
+          if (connection.readyState !== connection.OPEN) break;
+          if (companionResumes.find(token, channel, phoneClientId, Date.now()) !== link) {
+            pairError('resume-rejected');
+            break;
+          }
+          if (!game || !hostFor(channel, link.role, link.hostClientId)) {
+            pairError('host-unavailable');
+            break;
+          }
+          if (revision !== gameRevisions.get(channel)) {
+            pairError('resume-retry');
             break;
           }
 
-          case 'pairResume': {
-            const { channel } = parsedMessage;
-            const { resumeToken: token, clientId: phoneClientId, deviceType } = parsedMessage.data;
-            if (currentChannel || !channel || typeof token !== 'string' || typeof phoneClientId !== 'string') break;
-            const link = companionResumes.find(token, channel, phoneClientId, Date.now());
-            if (!link) {
-              pairError('resume-rejected');
-              break;
+          // A phone can wake before the previous socket's close reaches the server.
+          const previous = findByClientId(channel, phoneClientId);
+          if (previous) {
+            notifyPairLoss(channel, previous);
+            if (previous.readyState === previous.OPEN) {
+              previous.send(JSON.stringify({ type: 'pairError', data: { reason: 'superseded' } }));
             }
+            removeSocket(channel, previous);
+          }
 
-            if (!hostFor(channel, link.role, link.hostClientId)) {
-              pairError('host-unavailable');
-              break;
-            }
-
-            const revision = gameRevisions.get(channel);
-            resumeInProgress = true;
-            const game = await hasActiveGame(channel, true);
-            resumeInProgress = false;
-            if (connection.readyState !== connection.OPEN) break;
-            if (companionResumes.find(token, channel, phoneClientId, Date.now()) !== link) {
-              pairError('resume-rejected');
-              break;
-            }
-            if (!game || !hostFor(channel, link.role, link.hostClientId)) {
-              pairError('host-unavailable');
-              break;
-            }
-            if (revision !== gameRevisions.get(channel)) {
-              pairError('resume-retry');
-              break;
-            }
-
-            // A phone can wake before the previous socket's close reaches the server.
-            const previous = findByClientId(channel, phoneClientId);
-            if (previous) {
-              notifyPairLoss(channel, previous);
-              if (previous.readyState === previous.OPEN) {
-                previous.send(JSON.stringify({ type: 'pairError', data: { reason: 'superseded' } }));
-              }
-              removeSocket(channel, previous);
-            }
-
-            joinPhone(channel, link.role, phoneClientId, deviceType);
-            pendingResume = { token, phoneClientId };
-            // The desktop remains the sole mover until the phone applies this snapshot.
-            connection.send(JSON.stringify({
+          joinPhone(channel, link.role, phoneClientId, deviceType);
+          pendingResume = { token, phoneClientId };
+          // The desktop remains the sole mover until the phone applies this snapshot.
+          connection.send(
+            JSON.stringify({
               type: 'paired',
               data: {
                 role: link.role,
@@ -618,172 +612,168 @@ server.register(async (fastify) => {
                   isDoubleMove: !!game.moves[game.moves.length - 1]?.double,
                 },
               },
-            }));
+            })
+          );
+          break;
+        }
+
+        case 'pairReady': {
+          if (!currentChannel || !pendingResume) break;
+          const { token, phoneClientId } = pendingResume;
+          const link = companionResumes.find(token, currentChannel, phoneClientId, Date.now());
+          const hostSocket = link && hostFor(currentChannel, link.role, link.hostClientId);
+          if (!hostSocket) {
+            pairError(link ? 'host-unavailable' : 'resume-rejected');
             break;
           }
+          pendingResume = undefined;
+          pairPhone(currentChannel, hostSocket);
+          break;
+        }
 
-          case 'pairReady': {
-            if (!currentChannel || !pendingResume) break;
-            const { token, phoneClientId } = pendingResume;
-            const link = companionResumes.find(token, currentChannel, phoneClientId, Date.now());
-            const hostSocket = link && hostFor(currentChannel, link.role, link.hostClientId);
-            if (!hostSocket) {
-              pairError(link ? 'host-unavailable' : 'resume-rejected');
-              break;
-            }
-            pendingResume = undefined;
-            pairPhone(currentChannel, hostSocket);
-            break;
+        // Companion live coordination (#6/#12): forward transient relay + heartbeat to
+        // the paired peer socket. These never touch GameState.
+        case 'companionRelay':
+        case 'companionPing':
+        case 'companionPong': {
+          if (!currentChannel || !currentClientId) break;
+          const peer = findPeerOf(currentChannel, socket);
+          if (peer && peer.readyState === peer.OPEN) {
+            peer.send(JSON.stringify({ type: parsedMessage.type, data: parsedMessage.data }));
           }
+          break;
+        }
 
-          // Companion live coordination (#6/#12): forward transient relay + heartbeat to
-          // the paired peer socket. These never touch GameState.
-          case 'companionRelay':
-          case 'companionPing':
-          case 'companionPong': {
-            if (!currentChannel || !currentClientId) break;
-            const peer = findPeerOf(currentChannel, socket);
-            if (peer && peer.readyState === peer.OPEN) {
-              peer.send(
-                JSON.stringify({ type: parsedMessage.type, data: parsedMessage.data })
-              );
-            }
-            break;
+        // Explicit unpair (#12): clear both surfaces and tell the peer it's solo again.
+        case 'pairUnlink': {
+          if (!currentChannel || !currentClientId) break;
+          companionResumes.revoke(currentChannel, currentClientId);
+          unlinkPhone(currentChannel, socket);
+          broadcastPresence(currentChannel);
+          break;
+        }
+
+        case 'callState': {
+          if (!currentChannel) break;
+          const me = channelMembers[currentChannel]?.get(connection as unknown as WebSocket);
+          if (!me) break;
+          const { inCall, mic, cam } = parsedMessage.data;
+          me.inCall = !!inCall;
+          me.mic = !!inCall && !!mic;
+          me.cam = !!inCall && !!cam;
+          broadcastPresence(currentChannel);
+          break;
+        }
+
+        case 'callSignal': {
+          if (!currentChannel || !currentClientId) break;
+          const { to, signal } = parsedMessage.data;
+          if (!to || !signal) break;
+          const target = findByClientId(currentChannel, to);
+          if (target && target.readyState === target.OPEN) {
+            target.send(JSON.stringify({ type: 'callSignal', data: { from: currentClientId, signal } }));
           }
+          break;
+        }
 
-          // Explicit unpair (#12): clear both surfaces and tell the peer it's solo again.
-          case 'pairUnlink': {
-            if (!currentChannel || !currentClientId) break;
-            companionResumes.revoke(currentChannel, currentClientId);
-            unlinkPhone(currentChannel, socket);
-            broadcastPresence(currentChannel);
-            break;
-          }
+        case 'makeMove':
+          if (currentChannel && channels[currentChannel]?.has(socket)) {
+            const { role, double, position } = parsedMessage.data;
+            const moveType = parsedMessage.data.type;
+            if (!role || !moveType || position === undefined) break;
 
-          case 'callState': {
-            if (!currentChannel) break;
-            const me = channelMembers[currentChannel]?.get(connection as unknown as WebSocket);
-            if (!me) break;
-            const { inCall, mic, cam } = parsedMessage.data;
-            me.inCall = !!inCall;
-            me.mic = !!inCall && !!mic;
-            me.cam = !!inCall && !!cam;
-            broadcastPresence(currentChannel);
-            break;
-          }
+            const game = await hasActiveGame(currentChannel);
+            if (!game?.id || !channels[currentChannel]?.has(socket)) break;
+            await addMove(game.id, role, moveType, position, parsedMessage.data.secret, double);
 
-          case 'callSignal': {
-            if (!currentChannel || !currentClientId) break;
-            const { to, signal } = parsedMessage.data;
-            if (!to || !signal) break;
-            const target = findByClientId(currentChannel, to);
-            if (target && target.readyState === target.OPEN) {
-              target.send(
-                JSON.stringify({ type: 'callSignal', data: { from: currentClientId, signal } })
-              );
-            }
-            break;
-          }
+            const updatedGame = await hasActiveGame(currentChannel);
+            if (!updatedGame?.id) break;
 
-          case 'makeMove':
-            if (currentChannel && channels[currentChannel]?.has(socket)) {
-              const { role, double, position } = parsedMessage.data;
-              const moveType = parsedMessage.data.type;
-              if (!role || !moveType || position === undefined) break;
+            const culprit = updatedGame.players.find((p) => p.role === 'culprit');
+            const detectives = updatedGame.players.filter((p) => p.role !== 'culprit');
+            const caughtDetective = detectives.find((d) => d.position === culprit?.position);
 
-              const game = await hasActiveGame(currentChannel);
-              if (!game?.id || !channels[currentChannel]?.has(socket)) break;
-              await addMove(game.id, role, moveType, position, parsedMessage.data.secret, double);
-
-              const updatedGame = await hasActiveGame(currentChannel);
-              if (!updatedGame?.id) break;
-
-              const culprit = updatedGame.players.find(p => p.role === 'culprit');
-              const detectives = updatedGame.players.filter(p => p.role !== 'culprit');
-              const caughtDetective = detectives.find(d => d.position === culprit?.position);
-
-              if (caughtDetective && culprit) {
-                broadcast(currentChannel, {
-                  type: 'endGame',
-                  data: {
-                    winner: 'detectives',
-                    reason: 'Culprit caught!',
-                  },
-                });
-                await updateGame(updatedGame.id, { status: 'finished' });
-                break;
-              }
-
-              const currentTurn = resolveTurn(
-                updatedGame.players as Player[],
-                getNextRole(role as RoleType, double || false)
-              );
-
-              broadcast(currentChannel, {
-                type: 'makeMove',
-                data: {
-                  ...parsedMessage.data,
-                  currentTurn: currentTurn ?? 'culprit',
-                },
-              });
-
-              if (!currentTurn) {
-                await endGameAllStranded(currentChannel, updatedGame.id);
-                break;
-              }
-              await updateGame(updatedGame.id, { currentTurn });
-              await handleAIMove(currentTurn, currentChannel);
-            }
-            break;
-
-          case 'aiChoice':
-            if (currentChannel) {
-              const { proposalId, source } = parsedMessage.data;
-              if (proposalId && source) proposals.choose(currentChannel, proposalId, source);
-            }
-            break;
-
-          case 'endGame':
-            if (currentChannel) {
-              // Persist first: clients re-fetch state over REST and must not see it as active.
-              const ended = await hasActiveGame(currentChannel);
-              if (ended?.id) await updateGame(ended.id, { status: 'finished' });
+            if (caughtDetective && culprit) {
               broadcast(currentChannel, {
                 type: 'endGame',
-                data: parsedMessage.data,
+                data: {
+                  winner: 'detectives',
+                  reason: 'Culprit caught!',
+                },
               });
-              delete channels[currentChannel];
+              await updateGame(updatedGame.id, { status: 'finished' });
+              break;
             }
-            break;
 
-          default:
-            console.warn('Unknown message type:', parsedMessage.type);
-        }
-      };
+            const currentTurn = resolveTurn(
+              updatedGame.players as Player[],
+              getNextRole(role as RoleType, double || false)
+            );
 
-      // An async listener's rejection is unhandled, and Node exits on unhandled rejections.
-      connection.on('message', (message: Buffer) => {
-        handleMessage(message).catch((error) => {
-          server.log.error({ err: error, channel: currentChannel }, 'ws: message handler failed');
-        });
-      });
+            broadcast(currentChannel, {
+              type: 'makeMove',
+              data: {
+                ...parsedMessage.data,
+                currentTurn: currentTurn ?? 'culprit',
+              },
+            });
 
-      connection.on('close', () => {
-        if (currentChannel && channels[currentChannel]) {
-          notifyPairLoss(currentChannel, socket);
-          channels[currentChannel].delete(socket);
-          channelMembers[currentChannel]?.delete(socket);
-          if (channels[currentChannel].size === 0) {
-            delete channels[currentChannel];
-            delete channelMembers[currentChannel];
-            gameRevisions.delete(currentChannel);
-          } else {
-            broadcastPresence(currentChannel);
+            if (!currentTurn) {
+              await endGameAllStranded(currentChannel, updatedGame.id);
+              break;
+            }
+            await updateGame(updatedGame.id, { currentTurn });
+            await handleAIMove(currentTurn, currentChannel);
           }
-        }
+          break;
+
+        case 'aiChoice':
+          if (currentChannel) {
+            const { proposalId, source } = parsedMessage.data;
+            if (proposalId && source) proposals.choose(currentChannel, proposalId, source);
+          }
+          break;
+
+        case 'endGame':
+          if (currentChannel) {
+            // Persist first: clients re-fetch state over REST and must not see it as active.
+            const ended = await hasActiveGame(currentChannel);
+            if (ended?.id) await updateGame(ended.id, { status: 'finished' });
+            broadcast(currentChannel, {
+              type: 'endGame',
+              data: parsedMessage.data,
+            });
+            delete channels[currentChannel];
+          }
+          break;
+
+        default:
+          console.warn('Unknown message type:', parsedMessage.type);
+      }
+    };
+
+    // An async listener's rejection is unhandled, and Node exits on unhandled rejections.
+    connection.on('message', (message: Buffer) => {
+      handleMessage(message).catch((error) => {
+        server.log.error({ err: error, channel: currentChannel }, 'ws: message handler failed');
       });
-    }
-  );
+    });
+
+    connection.on('close', () => {
+      if (currentChannel && channels[currentChannel]) {
+        notifyPairLoss(currentChannel, socket);
+        channels[currentChannel].delete(socket);
+        channelMembers[currentChannel]?.delete(socket);
+        if (channels[currentChannel].size === 0) {
+          delete channels[currentChannel];
+          delete channelMembers[currentChannel];
+          gameRevisions.delete(currentChannel);
+        } else {
+          broadcastPresence(currentChannel);
+        }
+      }
+    });
+  });
 });
 
 const broadcast = (channel: string, message: Message) => {

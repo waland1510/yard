@@ -74,7 +74,8 @@ export function Hud({ nodeId, nodeName, round, tickets, hoveredInfo, touch, poin
             <span style={destNumber}>· #{hoveredInfo.destinationNodeId}</span>
           </div>
           <div style={actionMeta}>
-            uses 1 {hoveredInfo.kind === 'river' ? 'secret' : labelFor(hoveredInfo.kind).toLowerCase()} ticket · {hoveredInfo.ticketsRemaining - 1} left after
+            uses 1 {hoveredInfo.kind === 'river' ? 'secret' : labelFor(hoveredInfo.kind).toLowerCase()} ticket ·{' '}
+            {hoveredInfo.ticketsRemaining - 1} left after
           </div>
         </div>
       )}

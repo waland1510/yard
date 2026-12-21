@@ -56,7 +56,9 @@ async function connect() {
       return new Promise((resolve, reject) => {
         const timeout = setTimeout(() => {
           socket.off('message', read);
-          reject(new Error(`Timed out waiting for ${type}. Queued: ${messages.map((message) => message.type).join(', ')}`));
+          reject(
+            new Error(`Timed out waiting for ${type}. Queued: ${messages.map((message) => message.type).join(', ')}`)
+          );
         }, 1500);
         const read = () => {
           const index = messages.findIndex((message) => message.type === type && matches(message));
@@ -110,10 +112,13 @@ it('companionResume_afterSocketDrops_syncsBeforeHandoffAndRejectsAnUnpairedCrede
   mockHasActiveGame.mockResolvedValue(latest);
   let finishSnapshot: (game: GameState) => void = () => undefined;
   const snapshotStarted = new Promise<void>((started) => {
-    mockHasActiveGame.mockImplementationOnce(() => new Promise((resolve) => {
-      finishSnapshot = resolve;
-      started();
-    }));
+    mockHasActiveGame.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishSnapshot = resolve;
+          started();
+        })
+    );
   });
   const stale = await connect();
   stale.send('pairResume', { resumeToken: resume?.token, clientId: 'phone', deviceType: 'phone' });
@@ -132,8 +137,9 @@ it('companionResume_afterSocketDrops_syncsBeforeHandoffAndRejectsAnUnpairedCrede
   expect(mockHasActiveGame).toHaveBeenCalledWith(CHANNEL, true);
 
   const presence = await mockServer.inject({ url: '/api/presence/' + CHANNEL });
-  expect(presence.json().members.find(({ clientId }: { clientId: string }) => clientId === 'desktop').surface)
-    .toBeUndefined();
+  expect(
+    presence.json().members.find(({ clientId }: { clientId: string }) => clientId === 'desktop').surface
+  ).toBeUndefined();
 
   resumed.send('makeMove', { role: 'culprit', type: 'taxi', position: 10 });
   resumed.send('pairReady');

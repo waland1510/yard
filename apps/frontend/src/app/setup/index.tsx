@@ -21,13 +21,7 @@ import ChooseRole from './choose-role';
 import { Start } from './start';
 import { ThemeSelector } from './theme-selector';
 
-const setupWorkflow = [
-  'startGame',
-  'createGame',
-  'addUsername',
-  'chooseRole',
-  'invitePlayers',
-];
+const setupWorkflow = ['startGame', 'createGame', 'addUsername', 'chooseRole', 'invitePlayers'];
 
 interface SetupProps {
   renderSteps?: boolean;
@@ -60,9 +54,7 @@ export const Setup = ({ renderSteps = true }: SetupProps) => {
     })();
     const fetchLocation = async () => {
       try {
-        const response = await fetch(
-          `https://ipinfo.io/json?token=${import.meta.env.VITE_IPINFO_TOKEN}`
-        );
+        const response = await fetch(`https://ipinfo.io/json?token=${import.meta.env.VITE_IPINFO_TOKEN}`);
         const { loc, ...rest } = await response.json();
         setCity(rest.city);
         await createIpInfo({
@@ -232,9 +224,7 @@ export const Setup = ({ renderSteps = true }: SetupProps) => {
         <DrawerOverlay />
         <DrawerContent bg="#14141e" color="white">
           <DrawerCloseButton color="white" />
-          <DrawerHeader borderBottom="1px solid rgba(255,255,255,0.1)">
-            {t('gameRules')}
-          </DrawerHeader>
+          <DrawerHeader borderBottom="1px solid rgba(255,255,255,0.1)">{t('gameRules')}</DrawerHeader>
           <DrawerBody>
             {Array.isArray(rules) ? (
               <ul className="list-disc pl-4 space-y-2 text-white/80">

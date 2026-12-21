@@ -88,12 +88,7 @@ function spawnRing(map: google.maps.Map, center: LatLng, opts: RingOpts): Effect
 }
 
 /** Expanding ring that fades out — reveal flourish or move-landing emphasis. */
-export function spawnSpotlight(
-  map: google.maps.Map,
-  center: LatLng,
-  color: string,
-  maxRadius = 320
-): EffectHandle {
+export function spawnSpotlight(map: google.maps.Map, center: LatLng, color: string, maxRadius = 320): EffectHandle {
   return spawnRing(map, center, {
     color,
     fromRadius: 20,

@@ -33,12 +33,7 @@ export const BusIcon: React.FC<BusIconProps> = ({ available }) => {
             strokeLinejoin="round"
             strokeWidth="16"
           />
-          <path
-            d="m40 320.54h120"
-            fill="none"
-            stroke="#fff"
-            strokeWidth="16"
-          />
+          <path d="m40 320.54h120" fill="none" stroke="#fff" strokeWidth="16" />
         </g>
         <text
           x="100"

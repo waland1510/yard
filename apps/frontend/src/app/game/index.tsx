@@ -1,14 +1,4 @@
-import {
-  Box,
-  Button,
-  Flex,
-  VStack,
-  Heading,
-  Divider,
-  useDisclosure,
-  useToast,
-  Text,
-} from '@chakra-ui/react';
+import { Box, Button, Flex, VStack, Heading, Divider, useDisclosure, useToast, Text } from '@chakra-ui/react';
 import type { RoleType } from '@yard/shared-utils';
 import { useEffect, useState } from 'react';
 import { FiArrowLeft, FiArrowRight } from 'react-icons/fi';
@@ -69,9 +59,7 @@ export const Game = () => {
           localStorage.setItem('channel', channel);
           setChannel(channel);
           useGameStore.setState(game);
-          const currentPlayer = game.players.find(
-            (p) => p.username === username
-          );
+          const currentPlayer = game.players.find((p) => p.username === username);
           if (currentPlayer) {
             setCurrentRole(currentPlayer.role);
             sendMessage('joinGame', {
@@ -109,16 +97,8 @@ export const Game = () => {
     };
   }, []);
 
-  const {
-    isOpen: isLeftOpen,
-    onOpen: onLeftOpen,
-    onClose: onLeftClose,
-  } = useDisclosure();
-  const {
-    isOpen: isRightOpen,
-    onOpen: onRightOpen,
-    onClose: onRightClose,
-  } = useDisclosure();
+  const { isOpen: isLeftOpen, onOpen: onLeftOpen, onClose: onLeftClose } = useDisclosure();
+  const { isOpen: isRightOpen, onOpen: onRightOpen, onClose: onRightClose } = useDisclosure();
 
   const onRoleChange = (role: RoleType) => {
     if (role === 'culprit' || currentRole === 'culprit') return;
@@ -138,22 +118,13 @@ export const Game = () => {
 
   return (
     <Flex height="100vh" bg="#1a202c" color="white">
-      <LeftDrawer
-        isLeftOpen={isLeftOpen}
-        onLeftClose={onLeftClose}
-        onRoleChange={onRoleChange}
-      />
+      <LeftDrawer isLeftOpen={isLeftOpen} onLeftClose={onLeftClose} onRoleChange={onRoleChange} />
 
       <VStack maxW={150} bg="#8CC690" p={4} spacing={4} align="center">
         <Button onClick={onLeftOpen} leftIcon={<FiArrowLeft />}>
           {t('players')}
         </Button>
-        <img
-          className="w-20"
-          src="/images/catch.png"
-          alt="player"
-          onClick={() => navigate('/')}
-        />
+        <img className="w-20" src="/images/catch.png" alt="player" onClick={() => navigate('/')} />
         <Divider />
         <Panel />
       </VStack>
@@ -167,11 +138,7 @@ export const Game = () => {
           {t('moves')}
         </Button>
         <Heading size="md" color="gray.900">
-          {status === 'finished'
-            ? t('winner')
-            : currentRole === currentTurn
-            ? t('yourTurn')
-            : t('nextTurn')}
+          {status === 'finished' ? t('winner') : currentRole === currentTurn ? t('yourTurn') : t('nextTurn')}
         </Heading>
         <Box
           display="flex"
@@ -179,9 +146,7 @@ export const Game = () => {
           justifyContent="center"
           alignItems="center"
           cursor={
-            currentRole !== 'culprit' &&
-            currentTurn !== 'culprit' &&
-            currentRole !== currentTurn
+            currentRole !== 'culprit' && currentTurn !== 'culprit' && currentRole !== currentTurn
               ? 'pointer'
               : 'not-allowed'
           }
@@ -189,20 +154,14 @@ export const Game = () => {
         >
           <img
             className="w-10 h-12 object-contain"
-            src={characterImageFor(
-              currentTurn,
-              theme,
-              players.find((p) => p.role === currentTurn)?.characterImage
-            )}
+            src={characterImageFor(currentTurn, theme, players.find((p) => p.role === currentTurn)?.characterImage)}
             alt="player"
           />
-          {currentRole !== 'culprit' &&
-            currentTurn !== 'culprit' &&
-            currentRole !== currentTurn && (
-              <Text fontSize="sm" color="teal.600" textAlign="center">
-                {t('impersonate')}
-              </Text>
-            )}
+          {currentRole !== 'culprit' && currentTurn !== 'culprit' && currentRole !== currentTurn && (
+            <Text fontSize="sm" color="teal.600" textAlign="center">
+              {t('impersonate')}
+            </Text>
+          )}
           <Box fontSize="2xl" mt={2}>
             <span role="img" aria-label="dice">
               🎲

@@ -3,9 +3,7 @@
     "jsx": "react-jsx",
     "allowJs": false,
     "strict": true,
-    "types": [
-      "vite/client"
-    ]
+    "types": ["vite/client"]
   },
   "files": [],
   "include": [],

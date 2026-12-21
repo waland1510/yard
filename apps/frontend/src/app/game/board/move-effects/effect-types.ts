@@ -1,11 +1,4 @@
-export type EffectTransport =
-  | 'taxi'
-  | 'bus'
-  | 'underground'
-  | 'river'
-  | 'secret'
-  | 'double'
-  | 'shadow';
+export type EffectTransport = 'taxi' | 'bus' | 'underground' | 'river' | 'secret' | 'double' | 'shadow';
 
 export interface EffectProps {
   x: number;

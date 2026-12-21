@@ -86,11 +86,7 @@ function parseArgs(argv: string[]): CliOptions {
   return options;
 }
 
-async function mapWithConcurrency<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T) => Promise<R>
-): Promise<R[]> {
+async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = new Array(items.length);
   let next = 0;
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
@@ -121,7 +117,7 @@ async function playGame(arm: Arm, seed: number): Promise<GameRecord> {
 }
 
 function summarize(arm: Arm, records: GameRecord[]): ArmSummary {
-  const wins = records.filter(r => r.winner === 'detectives');
+  const wins = records.filter((r) => r.winner === 'detectives');
   const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
   const summary: ArmSummary = {
@@ -129,9 +125,9 @@ function summarize(arm: Arm, records: GameRecord[]): ArmSummary {
     games: records.length,
     detectiveWins: wins.length,
     winRate: records.length ? wins.length / records.length : 0,
-    meanCaptureRound: wins.length ? mean(wins.map(r => r.rounds)) : null,
-    meanRounds: mean(records.map(r => r.rounds)),
-    meanPossibleSize: mean(records.map(r => r.meanPossibleSize)),
+    meanCaptureRound: wins.length ? mean(wins.map((r) => r.rounds)) : null,
+    meanRounds: mean(records.map((r) => r.rounds)),
+    meanPossibleSize: mean(records.map((r) => r.meanPossibleSize)),
   };
 
   if (arm.jevStats) {
@@ -155,19 +151,21 @@ function pct(x: number): string {
 }
 
 function printTable(summaries: ArmSummary[]) {
-  const rows = summaries.map(s => [
+  const rows = summaries.map((s) => [
     s.arm,
     String(s.games),
     `${s.detectiveWins} (${pct(s.winRate)})`,
     s.meanCaptureRound === null ? '—' : s.meanCaptureRound.toFixed(1),
     s.meanRounds.toFixed(1),
     s.meanPossibleSize.toFixed(1),
-    s.jev ? `${pct(s.jev.fallbackRate)} fb · ${pct(s.jev.agreementRate)} agree · ${s.jev.meanLatencyMs.toFixed(0)}ms · $${s.jev.estimatedCostUsd.toFixed(4)}` : '',
+    s.jev
+      ? `${pct(s.jev.fallbackRate)} fb · ${pct(s.jev.agreementRate)} agree · ${s.jev.meanLatencyMs.toFixed(0)}ms · $${s.jev.estimatedCostUsd.toFixed(4)}`
+      : '',
   ]);
   const header = ['arm', 'games', 'detective wins', 'capture round', 'rounds', 'possible set', 'jev'];
-  const widths = header.map((h, i) => Math.max(h.length, ...rows.map(r => r[i].length)));
+  const widths = header.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
   const line = (cells: string[]) => cells.map((c, i) => c.padEnd(widths[i])).join('  ');
-  process.stdout.write(`\n${line(header)}\n${line(widths.map(w => '-'.repeat(w)))}\n`);
+  process.stdout.write(`\n${line(header)}\n${line(widths.map((w) => '-'.repeat(w)))}\n`);
   for (const row of rows) process.stdout.write(`${line(row)}\n`);
   process.stdout.write('\n');
 }
@@ -210,8 +208,8 @@ async function main() {
 
   const requested = options.arms;
   const deduction: DeductionOptions = options.prior ? { fleePrior: options.prior } : {};
-  const arms = requested.filter(armAvailable).map(name => buildArm(name, deduction));
-  const skipped = requested.filter(name => !armAvailable(name));
+  const arms = requested.filter(armAvailable).map((name) => buildArm(name, deduction));
+  const skipped = requested.filter((name) => !armAvailable(name));
   if (skipped.length) {
     process.stderr.write(`skipping ${skipped.join(', ')}: TYPESAFE_API_KEY not set or AI_DETECTIVE_POLICY=heuristic\n`);
   }
@@ -220,7 +218,7 @@ async function main() {
   const summaries: ArmSummary[] = [];
   for (const arm of arms) {
     const started = Date.now();
-    const records = await mapWithConcurrency(seeds, options.concurrency, seed => playGame(arm, seed));
+    const records = await mapWithConcurrency(seeds, options.concurrency, (seed) => playGame(arm, seed));
     perArm.set(arm.name, records);
     summaries.push(summarize(arm, records));
     process.stderr.write(`${arm.name}: ${records.length} games in ${((Date.now() - started) / 1000).toFixed(1)}s\n`);
@@ -249,7 +247,7 @@ async function main() {
   }
 }
 
-main().catch(error => {
+main().catch((error) => {
   process.stderr.write(`${(error as Error).stack ?? error}\n`);
   process.exit(1);
 });

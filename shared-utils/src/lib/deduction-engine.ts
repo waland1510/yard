@@ -8,15 +8,9 @@ export const VALID_STARTING_NODES: ReadonlyArray<number> = [
 const TRANSPORT_TYPES: ReadonlyArray<MoveType> = ['taxi', 'bus', 'underground', 'river'];
 
 // Built once — all callers share this reference
-export const GAME_GRAPH: Map<number, Node> = new Map(
-  mapData.nodes.filter(n => n.id > 0).map(n => [n.id, n])
-);
+export const GAME_GRAPH: Map<number, Node> = new Map(mapData.nodes.filter((n) => n.id > 0).map((n) => [n.id, n]));
 
-export function expand(
-  possible: Set<number>,
-  ticket: MoveType | 'secret',
-  graph: Map<number, Node>
-): Set<number> {
+export function expand(possible: Set<number>, ticket: MoveType | 'secret', graph: Map<number, Node>): Set<number> {
   const next = new Set<number>();
   const types = ticket === 'secret' ? TRANSPORT_TYPES : [ticket];
 
@@ -34,27 +28,19 @@ export function expand(
   return next;
 }
 
-export function prune(
-  possible: Set<number>,
-  detectivePositions: Set<number>
-): Set<number> {
+export function prune(possible: Set<number>, detectivePositions: Set<number>): Set<number> {
   if (detectivePositions.size === 0) return possible;
-  return new Set([...possible].filter(n => !detectivePositions.has(n)));
+  return new Set([...possible].filter((n) => !detectivePositions.has(n)));
 }
 
 /**
  * Reconstructs detective positions at the end of each culprit turn from the full move log.
  * Key: culprit turn index (0-based). Value: detective positions after all detectives moved that round.
  */
-export function buildDetectivesByTurn(
-  allMoves: Move[],
-  initialPlayers: Player[]
-): Map<number, Set<number>> {
+export function buildDetectivesByTurn(allMoves: Move[], initialPlayers: Player[]): Map<number, Set<number>> {
   const result = new Map<number, Set<number>>();
   const positions = new Map<string, number>(
-    initialPlayers
-      .filter(p => p.role !== 'culprit')
-      .map(p => [p.role, p.position])
+    initialPlayers.filter((p) => p.role !== 'culprit').map((p) => [p.role, p.position])
   );
 
   let culpritTurn = -1;
@@ -95,10 +81,7 @@ export interface DeductionOptions {
 }
 
 /** Hop distance from every node to the nearest detective, one multi-source BFS. */
-export function distanceToNearest(
-  sources: Set<number>,
-  graph: Map<number, Node>
-): Map<number, number> {
+export function distanceToNearest(sources: Set<number>, graph: Map<number, Node>): Map<number, number> {
   const dist = new Map<number, number>();
   if (sources.size === 0) return dist;
   let frontier = [...sources];
@@ -147,12 +130,8 @@ export function computePossiblePositions(
   options: DeductionOptions = {}
 ): PossibleState {
   const fleePrior = options.fleePrior ?? DEFAULT_FLEE_PRIOR;
-  let possible = new Set(
-    VALID_STARTING_NODES.filter(n => !detectiveStartPositions.has(n))
-  );
-  let weights = new Map<number, number>(
-    [...possible].map(n => [n, 1 / possible.size])
-  );
+  let possible = new Set(VALID_STARTING_NODES.filter((n) => !detectiveStartPositions.has(n)));
+  let weights = new Map<number, number>([...possible].map((n) => [n, 1 / possible.size]));
 
   // Detectives do not move between the two legs of a double, so the second leg is pruned
   // against the same detective positions as the first.
@@ -162,9 +141,8 @@ export function computePossiblePositions(
     const move = culpritMoves[turn];
     const previous = turn > 0 ? culpritMoves[turn - 1] : undefined;
     const isSecondLeg = previous?.double === true;
-    const detectives: Set<number> = isSecondLeg && pruneAgainst
-      ? pruneAgainst
-      : detectivesByTurn.get(turn) ?? new Set<number>();
+    const detectives: Set<number> =
+      isSecondLeg && pruneAgainst ? pruneAgainst : (detectivesByTurn.get(turn) ?? new Set<number>());
     pruneAgainst = move.double ? detectives : null;
 
     const ticket = move.secret ? 'secret' : move.type;
@@ -223,7 +201,7 @@ function expandWeights(
     // Each exit's share is proportional to how safe it looks to a fleeing Mr. X. A node
     // that will be pruned (a detective stands on it) still gets a share here; pruneWeights
     // removes it and renormalizes, so the remaining exits absorb its mass.
-    const factors = neighbors.map(n => fleeFactor(threat.get(n), fleePrior));
+    const factors = neighbors.map((n) => fleeFactor(threat.get(n), fleePrior));
     const totalFactor = factors.reduce((a, b) => a + b, 0);
     if (totalFactor === 0) continue;
 
@@ -235,14 +213,9 @@ function expandWeights(
   return normalize(next);
 }
 
-function pruneWeights(
-  weights: Map<number, number>,
-  detectivePositions: Set<number>
-): Map<number, number> {
+function pruneWeights(weights: Map<number, number>, detectivePositions: Set<number>): Map<number, number> {
   if (detectivePositions.size === 0) return weights;
-  const pruned = new Map<number, number>(
-    [...weights].filter(([n]) => !detectivePositions.has(n))
-  );
+  const pruned = new Map<number, number>([...weights].filter(([n]) => !detectivePositions.has(n)));
   return normalize(pruned);
 }
 

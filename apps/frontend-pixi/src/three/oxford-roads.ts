@@ -57,11 +57,7 @@ export function oxfordRoads(group: THREE.Group) {
     paint: [0x191830, 0x831336, 0x25496f, 0x211631][i % 4],
   }));
   const parts = 10;
-  const fleet = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(),
-    new THREE.MeshBasicMaterial(),
-    cars.length * parts
-  );
+  const fleet = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), cars.length * parts);
   fleet.name = 'cross-traffic';
   fleet.frustumCulled = false;
   fleet.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -96,8 +92,7 @@ export function oxfordRoads(group: THREE.Group) {
       box(-0.18, 1.59, 0, 2.48, 0.11, 1.74);
       box(0, 1.07, 0, 4.16, 0.06, 1.89);
       for (const end of [-1, 1]) box(end * 1.36, 0.3, 0, 0.64, 0.58, 1.9);
-      for (const end of [1, -1])
-        for (const lane of [-1, 1]) box(end * 1.89, 0.81, lane * 0.91, 0.46, 0.21, 0.09);
+      for (const end of [1, -1]) for (const lane of [-1, 1]) box(end * 1.89, 0.81, lane * 0.91, 0.46, 0.21, 0.09);
     }
     fleet.instanceMatrix.needsUpdate = true;
   }

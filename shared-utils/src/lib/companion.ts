@@ -40,8 +40,7 @@ export interface CompanionResumeCredential {
 export type RedeemFailure = 'unknown-code' | 'expired' | 'already-redeemed';
 
 export type RedeemResult =
-  | { ok: true; channel: string; role: string; hostClientId: string }
-  | { ok: false; reason: RedeemFailure };
+  { ok: true; channel: string; role: string; hostClientId: string } | { ok: false; reason: RedeemFailure };
 
 export interface PairingRegistryOptions {
   /** Code lifetime in ms (default 5 minutes). */

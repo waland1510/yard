@@ -78,11 +78,7 @@ export function SpecialMoves() {
         <span style={countStyle}>×{doubleTickets}</span>
         {(pendingDouble || isDoubleMove) && <span style={armedDot(DOUBLE_COLOR)}>●</span>}
       </button>
-      {isDoubleMove && (
-        <div style={midDoubleHint}>
-          Make your second move
-        </div>
-      )}
+      {isDoubleMove && <div style={midDoubleHint}>Make your second move</div>}
     </div>
   );
 }

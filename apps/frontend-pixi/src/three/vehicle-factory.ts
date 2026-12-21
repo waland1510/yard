@@ -1,4 +1,11 @@
-import { createBus, createFerry, createTaxi, createUnderground, type VehicleHandle, type VehicleKind } from './vehicles';
+import {
+  createBus,
+  createFerry,
+  createTaxi,
+  createUnderground,
+  type VehicleHandle,
+  type VehicleKind,
+} from './vehicles';
 import { createApparitionPoint, createFlooFireplace, createKnightBus, createPortkey } from './wizarding-vehicles';
 import { createConvertible, createDreamCamper, createDreamSlide, createPinkYacht } from './barbie-vehicles';
 

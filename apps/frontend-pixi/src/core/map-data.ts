@@ -24,9 +24,7 @@ export function movesUntilReveal(culpritMoveCount: number): number | null {
   return next == null ? null : next - culpritMoveCount;
 }
 
-const NODE_BY_ID = new Map<number, Node>(
-  mapData.nodes.filter((n) => n.id > 0).map((n) => [n.id, n])
-);
+const NODE_BY_ID = new Map<number, Node>(mapData.nodes.filter((n) => n.id > 0).map((n) => [n.id, n]));
 
 export function getNode(nodeId: number): Node | undefined {
   return NODE_BY_ID.get(nodeId);

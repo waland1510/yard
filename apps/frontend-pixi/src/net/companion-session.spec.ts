@@ -72,9 +72,7 @@ describe('CompanionSession', () => {
     const session = new CompanionSession({ transport, deviceType: 'desktop', clientId: 'host1' });
 
     const promise = session.issuePairingCode();
-    expect(transport.sent).toEqual([
-      { type: 'pairRequest', data: { clientId: 'host1', deviceType: 'desktop' } },
-    ]);
+    expect(transport.sent).toEqual([{ type: 'pairRequest', data: { clientId: 'host1', deviceType: 'desktop' } }]);
 
     session.handleMessage('pairCode', { code: 'ABC234', expiresAt: 9999 });
     await expect(promise).resolves.toEqual({ code: 'ABC234', expiresAt: 9999 });

@@ -1,13 +1,4 @@
-export type SfxKey =
-  | 'taxi'
-  | 'bus'
-  | 'underground'
-  | 'river'
-  | 'secret'
-  | 'double'
-  | 'shadow'
-  | 'reveal'
-  | 'capture';
+export type SfxKey = 'taxi' | 'bus' | 'underground' | 'river' | 'secret' | 'double' | 'shadow' | 'reveal' | 'capture';
 
 const SFX_FILES: Record<SfxKey, string> = {
   taxi: '/sounds/taxi.mp3',

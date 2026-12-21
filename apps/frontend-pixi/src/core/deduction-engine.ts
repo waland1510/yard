@@ -27,9 +27,7 @@ export interface DeductionResult {
  */
 export function runDeduction(moves: Move[], players: Player[]): DeductionResult | null {
   const culpritMoves = moves.filter((m) => m.role === 'culprit');
-  const detectiveStarts = new Set(
-    players.filter((p) => p.role !== 'culprit').map((p) => p.position)
-  );
+  const detectiveStarts = new Set(players.filter((p) => p.role !== 'culprit').map((p) => p.position));
   const detectivesByTurn = buildDetectivesByTurn(moves, players);
 
   let state: PossibleState;
@@ -54,10 +52,7 @@ export function runDeduction(moves: Move[], players: Player[]): DeductionResult 
  * This is a simplified before-move snapshot; it does not simulate the culprit's response.
  * Wire to M3 paper-map hover.
  */
-export function previewAfterDetectiveMove(
-  currentPossible: Set<number>,
-  targetNodeId: number
-): Set<number> {
+export function previewAfterDetectiveMove(currentPossible: Set<number>, targetNodeId: number): Set<number> {
   if (!currentPossible.has(targetNodeId)) return currentPossible;
   const next = new Set(currentPossible);
   next.delete(targetNodeId);

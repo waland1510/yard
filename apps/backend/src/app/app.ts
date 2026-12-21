@@ -5,7 +5,6 @@ import AutoLoad from '@fastify/autoload';
 export async function app(fastify: FastifyInstance) {
   // Place here your custom code!
 
-
   // Do not touch the following lines
 
   // This loads all plugins defined in plugins
@@ -13,7 +12,7 @@ export async function app(fastify: FastifyInstance) {
   // through your application
   fastify.register(AutoLoad, {
     dir: path.join(__dirname, 'plugins'),
-    options: {  },
+    options: {},
   });
 
   // This loads all plugins defined in routes

@@ -4,9 +4,7 @@ import App from './app/app';
 import { ChakraProvider } from '@chakra-ui/react';
 import './i18n';
 
-const root = ReactDOM.createRoot(
-  document.getElementById('root') as HTMLElement
-);
+const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
 
 root.render(
   <StrictMode>

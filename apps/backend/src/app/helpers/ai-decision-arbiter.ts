@@ -30,29 +30,21 @@ function sameMove(a: Move, b: Move): boolean {
 function uniformOverStartingNodes() {
   const possible = new Set(VALID_STARTING_NODES);
   const uniform = 1 / (possible.size || 1);
-  return { possible, weights: new Map([...possible].map(n => [n, uniform])) };
+  return { possible, weights: new Map([...possible].map((n) => [n, uniform])) };
 }
 
 /** Possible Mr. X positions, or a uniform prior when the log cannot be replayed.
  *  The engine is a planning aid: a violated invariant degrades the AI's targeting,
  *  it must never abort the turn. */
 export function deductionFor(gameState: GameState, options: DeductionOptions = {}) {
-  const culpritMoves = gameState.moves.filter(m => m.role === 'culprit');
+  const culpritMoves = gameState.moves.filter((m) => m.role === 'culprit');
   if (culpritMoves.length === 0) return uniformOverStartingNodes();
 
-  const detectiveStartPositions = new Set(
-    gameState.players.filter(p => p.role !== 'culprit').map(p => p.position)
-  );
+  const detectiveStartPositions = new Set(gameState.players.filter((p) => p.role !== 'culprit').map((p) => p.position));
   const detectivesByTurn = buildDetectivesByTurn(gameState.moves, gameState.players);
 
   try {
-    return computePossiblePositions(
-      culpritMoves,
-      GAME_GRAPH,
-      detectivesByTurn,
-      detectiveStartPositions,
-      options
-    );
+    return computePossiblePositions(culpritMoves, GAME_GRAPH, detectivesByTurn, detectiveStartPositions, options);
   } catch (error) {
     console.warn(`[Deduction] falling back to uniform prior: ${(error as Error).message}`);
     return uniformOverStartingNodes();
@@ -81,8 +73,8 @@ export class DetectiveDecisionArbiter {
       enabled
         ? this.jev
             .decide(gameState, detective, picture)
-            .then(result => ({ result, error: undefined as string | undefined }))
-            .catch(error => ({
+            .then((result) => ({ result, error: undefined as string | undefined }))
+            .catch((error) => ({
               result: null as JevPolicyResult | null,
               error: (error as Error).message,
             }))
@@ -90,8 +82,7 @@ export class DetectiveDecisionArbiter {
     ]);
 
     const jevResult = jevOutcome.result;
-    const jevUsable =
-      jevResult !== null && jevResult.details.confidence >= ENV.JEV_MIN_CONFIDENCE;
+    const jevUsable = jevResult !== null && jevResult.details.confidence >= ENV.JEV_MIN_CONFIDENCE;
 
     const usableJev = jevUsable ? jevResult : null;
     if (!heuristicResult && !usableJev) return null;
@@ -102,8 +93,8 @@ export class DetectiveDecisionArbiter {
     const heuristicMove = heuristicResult?.move ?? move;
     const rankInJev = jevResult
       ? (() => {
-          const index = jevResult.ranked.findIndex(key => {
-            const candidate = picture.candidates.find(c => c.key === key);
+          const index = jevResult.ranked.findIndex((key) => {
+            const candidate = picture.candidates.find((c) => c.key === key);
             return candidate ? sameMove(candidate.move, heuristicMove) : false;
           });
           return index === -1 ? null : index;
@@ -123,19 +114,17 @@ export class DetectiveDecisionArbiter {
             confidence: jevResult.details.confidence,
             model: jevResult.details.model,
             latencyMs: jevResult.details.latencyMs,
-            top: jevResult.ranked
-              .slice(0, 5)
-              .flatMap(key => {
-                const candidate = picture.candidates.find(c => c.key === key);
-                if (!candidate) return [];
-                return [
-                  {
-                    key,
-                    move: candidate.move,
-                    probability: jevResult.details.probabilities[key] ?? 0,
-                  },
-                ];
-              }),
+            top: jevResult.ranked.slice(0, 5).flatMap((key) => {
+              const candidate = picture.candidates.find((c) => c.key === key);
+              if (!candidate) return [];
+              return [
+                {
+                  key,
+                  move: candidate.move,
+                  probability: jevResult.details.probabilities[key] ?? 0,
+                },
+              ];
+            }),
           }
         : null,
       ...(jevOutcome.error ? { jevError: jevOutcome.error } : {}),

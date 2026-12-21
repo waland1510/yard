@@ -29,8 +29,7 @@ export interface Arm {
 const culpritService = new AIPlayerService();
 
 /** Mr. X is always the existing culprit heuristic, so arms differ only in detective play. */
-export const decideCulprit: CulpritDecider = (gameState, culprit) =>
-  culpritService.calculateMove(gameState, culprit);
+export const decideCulprit: CulpritDecider = (gameState, culprit) => culpritService.calculateMove(gameState, culprit);
 
 function pictureFor(gameState: GameState, detective: Player, options: DeductionOptions) {
   const { possible, weights } = deductionFor(gameState, options);

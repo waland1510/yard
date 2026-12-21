@@ -1,9 +1,9 @@
-import { mapData } from "./grid-map";
+import { mapData } from './grid-map';
 
 export function areMovesBidirectional(): boolean {
-  console.log("Starting bidirectional move check...");
+  console.log('Starting bidirectional move check...');
 
-  const nodeMap = new Map(mapData.nodes.map(node => [node.id, node]));
+  const nodeMap = new Map(mapData.nodes.map((node) => [node.id, node]));
 
   const transports = ['taxi', 'bus', 'underground', 'river'] as const;
 
@@ -22,7 +22,7 @@ export function areMovesBidirectional(): boolean {
     }
   }
 
-  console.log("All moves are bidirectional.");
+  console.log('All moves are bidirectional.');
   return true;
 }
 areMovesBidirectional();

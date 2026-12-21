@@ -13,9 +13,7 @@ export function createGameState(themeName = 'classic'): GameState {
     channel,
     players: initialPlayers.map((player, index) => {
       const isCulprit = player.role === 'culprit';
-      const character = isCulprit
-        ? theme.characters.culprit
-        : theme.characters.detectives[index];
+      const character = isCulprit ? theme.characters.culprit : theme.characters.detectives[index];
 
       return {
         ...player,
@@ -43,10 +41,7 @@ interface StartingPositions {
 }
 
 const getStartingPositions = (): StartingPositions => {
-  const possiblePositions = [
-    13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174,
-    197, 198,
-  ];
+  const possiblePositions = [13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174, 197, 198];
   const shuffled = [...possiblePositions].sort(() => Math.random() - 0.5);
 
   return {

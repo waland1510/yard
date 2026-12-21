@@ -4,8 +4,7 @@ import { type ActiveEffect, useMoveEffects } from './use-move-effects';
 
 const EffectRenderer: React.FC<{ effect: ActiveEffect }> = ({ effect }) => {
   const destDelay = effect.cinematic ? 0.5 : 0.25;
-  const samePosition =
-    effect.originX === effect.targetX && effect.originY === effect.targetY;
+  const samePosition = effect.originX === effect.targetX && effect.originY === effect.targetY;
 
   return (
     <>

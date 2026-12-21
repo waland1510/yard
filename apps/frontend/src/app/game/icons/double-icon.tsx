@@ -6,13 +6,7 @@ interface DoubleIconProps {
 
 export const DoubleIcon: React.FC<DoubleIconProps> = ({ available }) => {
   return (
-    <svg
-      width="100"
-      height="50"
-      version="1.1"
-      viewBox="0 0 200 100"
-      xmlns="http://www.w3.org/2000/svg"
-    >
+    <svg width="100" height="50" version="1.1" viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg">
       <g transform="translate(0 -270.54)">
         <g>
           <rect

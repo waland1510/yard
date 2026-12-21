@@ -1,14 +1,7 @@
 import * as THREE from 'three';
 import { disposeLandmark } from './dispose-landmark';
 import { makePavingTexture, makeTextTexture } from './canvas-textures';
-import {
-  ARCH_OFFSET,
-  HALL_HEIGHT,
-  HALL_WIDTH,
-  lampHalo,
-  stationClock,
-  stationFront,
-} from './station-textures';
+import { ARCH_OFFSET, HALL_HEIGHT, HALL_WIDTH, lampHalo, stationClock, stationFront } from './station-textures';
 import { commuters, wetSquare } from './station-square';
 
 export const KINGS_CROSS_YAW = Math.PI / 4;

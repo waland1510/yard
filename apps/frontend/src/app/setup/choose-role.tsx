@@ -11,10 +11,7 @@ import { useRunnerStore } from '../../stores/use-runner-store';
 import { themes } from '../themes';
 import useWebSocket from '../use-websocket';
 
-const resolveCharacter = (
-  role: string,
-  themeName: string
-): { name: string; image: string } => {
+const resolveCharacter = (role: string, themeName: string): { name: string; image: string } => {
   const theme = themes[themeName] ?? themes.classic;
   if (role === 'culprit') return theme.characters.culprit;
   const idx = parseInt(role.replace('detective', ''), 10) - 1;
@@ -82,8 +79,8 @@ const FanCard = ({ player, index, total, themeName, onSelect }: FanCardProps) =>
               ? '2px solid rgba(240,100,100,0.8)'
               : '2px solid rgba(255,255,255,0.55)'
             : isCulprit
-            ? '2px solid rgba(200,60,60,0.4)'
-            : '2px solid rgba(255,255,255,0.15)',
+              ? '2px solid rgba(200,60,60,0.4)'
+              : '2px solid rgba(255,255,255,0.15)',
           backdropFilter: 'blur(8px)',
           boxShadow: hovered
             ? isCulprit
@@ -100,12 +97,7 @@ const FanCard = ({ player, index, total, themeName, onSelect }: FanCardProps) =>
               : 'radial-gradient(ellipse at center, rgba(30,40,60,0.5), rgba(10,12,20,0.6))',
           }}
         >
-          <img
-            src={image}
-            alt={name}
-            className="max-w-full max-h-full object-contain"
-            style={{ display: 'block' }}
-          />
+          <img src={image} alt={name} className="max-w-full max-h-full object-contain" style={{ display: 'block' }} />
         </div>
         <p
           className="text-white text-[11px] font-bold mt-1.5 tracking-wide text-center px-1"
@@ -161,9 +153,7 @@ const ChooseRole = ({ setCurrentStep }: ChooseRoleProps) => {
   const setPlayer = useGameStore((state) => state.setPlayer);
   const { t } = useTranslation();
   const [showAIOptions, setShowAIOptions] = useState(false);
-  const [showOptions, setShowOptions] = useState(
-    location.pathname.includes('join')
-  );
+  const [showOptions, setShowOptions] = useState(location.pathname.includes('join'));
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on mount
   useEffect(() => {
@@ -212,9 +202,7 @@ const ChooseRole = ({ setCurrentStep }: ChooseRoleProps) => {
         onRoleChange(player.role, player.role === 'culprit');
       });
     } else {
-      players
-        .filter((p) => p.role.startsWith('detective'))
-        .forEach((d) => onRoleChange(d.role, true));
+      players.filter((p) => p.role.startsWith('detective')).forEach((d) => onRoleChange(d.role, true));
       onRoleChange('culprit', false);
     }
     setCurrentStep('invitePlayers');
@@ -227,8 +215,8 @@ const ChooseRole = ({ setCurrentStep }: ChooseRoleProps) => {
     !showAIOptions && !showOptions && !players.some((p) => p.username)
       ? 'ai-prompt'
       : showAIOptions
-      ? 'ai-options'
-      : 'role-select';
+        ? 'ai-options'
+        : 'role-select';
 
   return (
     <div className="flex flex-col items-center gap-6 w-full">
@@ -242,16 +230,12 @@ const ChooseRole = ({ setCurrentStep }: ChooseRoleProps) => {
             transition={{ duration: 0.25 }}
             className="flex flex-col items-center gap-5"
           >
-            <p className="text-white/60 text-xs tracking-[0.25em] uppercase">
-              {t('doYouWantToPlayWithAI')}
-            </p>
+            <p className="text-white/60 text-xs tracking-[0.25em] uppercase">{t('doYouWantToPlayWithAI')}</p>
             <div className="flex gap-4">
               <GhostButton primary onClick={() => setShowAIOptions(true)}>
                 {t('yes')}
               </GhostButton>
-              <GhostButton onClick={() => setShowOptions(true)}>
-                {t('no')}
-              </GhostButton>
+              <GhostButton onClick={() => setShowOptions(true)}>{t('no')}</GhostButton>
             </div>
           </motion.div>
         )}
@@ -265,9 +249,7 @@ const ChooseRole = ({ setCurrentStep }: ChooseRoleProps) => {
             transition={{ duration: 0.25 }}
             className="flex flex-col items-center gap-5"
           >
-            <p className="text-white/60 text-xs tracking-[0.25em] uppercase">
-              {t('chooseAIOption')}
-            </p>
+            <p className="text-white/60 text-xs tracking-[0.25em] uppercase">{t('chooseAIOption')}</p>
             <div className="flex gap-4 flex-wrap justify-center">
               <GhostButton disabled>{t('AIplaysCulprit')}</GhostButton>
               <GhostButton primary onClick={() => handlePlayWithAI('detectives')}>
@@ -288,13 +270,8 @@ const ChooseRole = ({ setCurrentStep }: ChooseRoleProps) => {
           >
             {availablePlayers.length > 0 && (
               <div className="flex flex-col items-center gap-4 w-full">
-                <p className="text-white/60 text-xs tracking-[0.25em] uppercase">
-                  {t('chooseRole')}
-                </p>
-                <div
-                  className="flex items-end justify-center pt-8 pb-2 w-full"
-                  style={{ perspective: '1000px' }}
-                >
+                <p className="text-white/60 text-xs tracking-[0.25em] uppercase">{t('chooseRole')}</p>
+                <div className="flex items-end justify-center pt-8 pb-2 w-full" style={{ perspective: '1000px' }}>
                   {availablePlayers.map((p, i) => (
                     <FanCard
                       key={p.id}
@@ -311,17 +288,12 @@ const ChooseRole = ({ setCurrentStep }: ChooseRoleProps) => {
 
             {existingPlayers.length > 0 && (
               <div className="flex flex-col items-center gap-2 mt-2">
-                <p className="text-white/40 text-[10px] tracking-[0.2em] uppercase">
-                  {t('joined')}
-                </p>
+                <p className="text-white/40 text-[10px] tracking-[0.2em] uppercase">{t('joined')}</p>
                 <div className="flex gap-3 flex-wrap justify-center">
                   {existingPlayers.map((p) => {
                     const fb = resolveCharacter(p.role, theme);
                     return (
-                      <div
-                        key={p.id}
-                        className="flex flex-col items-center gap-1 opacity-70"
-                      >
+                      <div key={p.id} className="flex flex-col items-center gap-1 opacity-70">
                         <div className="w-12 h-16 rounded-lg border border-white/10 overflow-hidden flex items-center justify-center bg-black/30">
                           <img
                             src={p.characterImage || fb.image}

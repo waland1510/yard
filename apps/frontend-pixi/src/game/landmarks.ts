@@ -3,7 +3,7 @@
 // These are the famous Scotland Yard board landmark assignments (approximate).
 export const LANDMARK_NAMES: Record<number, string> = {
   1: "Regent's Park",
-  3: "Marylebone",
+  3: 'Marylebone',
   13: 'Baker Street',
   46: "King's Cross",
   67: 'Oxford Circus',

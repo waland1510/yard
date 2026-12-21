@@ -15,7 +15,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .station-sighting::before {
-    content: '';
+    content: "";
     position: absolute;
     z-index: -1;
     inset: 0;

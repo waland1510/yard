@@ -9,11 +9,7 @@ import { makeBeaconStripeTexture, makeTextTexture } from './canvas-textures';
 type AddGeo = <T extends THREE.BufferGeometry>(g: T) => T;
 type AddMat = <T extends THREE.Material>(m: T) => T;
 
-export function buildBelishaBeacon(
-  addGeo: AddGeo,
-  addMat: AddMat,
-  textures: THREE.Texture[]
-): THREE.Group {
+export function buildBelishaBeacon(addGeo: AddGeo, addMat: AddMat, textures: THREE.Texture[]): THREE.Group {
   const group = new THREE.Group();
   group.name = 'belisha-beacon';
 
@@ -30,12 +26,14 @@ export function buildBelishaBeacon(
 
   const globe = new THREE.Mesh(
     addGeo(new THREE.SphereGeometry(0.22, 16, 12)),
-    addMat(new THREE.MeshStandardMaterial({
-      color: BELISHA_AMBER,
-      emissive: BELISHA_AMBER,
-      emissiveIntensity: 3.4,
-      roughness: 0.4,
-    }))
+    addMat(
+      new THREE.MeshStandardMaterial({
+        color: BELISHA_AMBER,
+        emissive: BELISHA_AMBER,
+        emissiveIntensity: 3.4,
+        roughness: 0.4,
+      })
+    )
   );
   globe.position.y = 1.95;
   group.add(globe);
@@ -47,22 +45,20 @@ export function buildBelishaBeacon(
   return group;
 }
 
-export function buildPhoneBox(
-  addGeo: AddGeo,
-  addMat: AddMat,
-  textures: THREE.Texture[]
-): THREE.Group {
+export function buildPhoneBox(addGeo: AddGeo, addMat: AddMat, textures: THREE.Texture[]): THREE.Group {
   const group = new THREE.Group();
   group.name = 'phone-box';
 
   const redMat = addMat(new THREE.MeshStandardMaterial({ color: PHONEBOX_RED, roughness: 0.75 }));
   const blackMat = addMat(new THREE.MeshStandardMaterial({ color: TAXI_BLACK, roughness: 0.5, metalness: 0.4 }));
-  const glassMat = addMat(new THREE.MeshStandardMaterial({
-    color: 0x1c2230,
-    emissive: 0xfff3b8,
-    emissiveIntensity: 0.18,
-    roughness: 0.3,
-  }));
+  const glassMat = addMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x1c2230,
+      emissive: 0xfff3b8,
+      emissiveIntensity: 0.18,
+      roughness: 0.3,
+    })
+  );
 
   // Body
   const body = new THREE.Mesh(addGeo(new THREE.BoxGeometry(0.9, 2.4, 0.9)), redMat);
@@ -101,12 +97,14 @@ export function buildPhoneBox(
     fontPx: 64,
   });
   textures.push(signTex);
-  const signMat = addMat(new THREE.MeshStandardMaterial({
-    map: signTex,
-    emissive: 0xfff3b8,
-    emissiveMap: signTex,
-    emissiveIntensity: 0.3,
-  }));
+  const signMat = addMat(
+    new THREE.MeshStandardMaterial({
+      map: signTex,
+      emissive: 0xfff3b8,
+      emissiveMap: signTex,
+      emissiveIntensity: 0.3,
+    })
+  );
   for (const [rotY, dx, dz] of [
     [0, 0, 0.46],
     [Math.PI, 0, -0.46],
@@ -129,10 +127,7 @@ export function buildPhoneBox(
   return group;
 }
 
-export function buildTrafficLightPole(
-  addGeo: AddGeo,
-  addMat: AddMat
-): THREE.Group {
+export function buildTrafficLightPole(addGeo: AddGeo, addMat: AddMat): THREE.Group {
   const group = new THREE.Group();
   group.name = 'traffic-light';
 
@@ -158,12 +153,14 @@ export function buildTrafficLightPole(
   for (const l of lights) {
     const disc = new THREE.Mesh(
       addGeo(new THREE.CircleGeometry(0.13, 24)),
-      addMat(new THREE.MeshStandardMaterial({
-        color: l.color,
-        emissive: l.emissive,
-        emissiveIntensity: l.intensity,
-        roughness: 0.4,
-      }))
+      addMat(
+        new THREE.MeshStandardMaterial({
+          color: l.color,
+          emissive: l.emissive,
+          emissiveIntensity: l.intensity,
+          roughness: 0.4,
+        })
+      )
     );
     disc.position.set(2.0, l.y, 0.17);
     group.add(disc);

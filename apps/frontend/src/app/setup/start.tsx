@@ -12,11 +12,7 @@ interface StartProps {
   setCurrentStep: (step: string) => void;
 }
 
-export const Start = ({
-  existingChannel,
-  handleContinueGame,
-  setCurrentStep,
-}: StartProps) => {
+export const Start = ({ existingChannel, handleContinueGame, setCurrentStep }: StartProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const { sendMessage } = useWebSocket('');
   const { t } = useTranslation();
@@ -49,9 +45,7 @@ export const Start = ({
 
   return (
     <div className="flex flex-col items-center gap-4">
-      {existingChannel && (
-        <p className="text-white/60 text-sm tracking-wide">{t('welcome')}</p>
-      )}
+      {existingChannel && <p className="text-white/60 text-sm tracking-wide">{t('welcome')}</p>}
       <div className="flex gap-4 flex-wrap justify-center">
         {existingChannel && (
           <motion.button

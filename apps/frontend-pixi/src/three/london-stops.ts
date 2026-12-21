@@ -107,13 +107,16 @@ export function buildTaxiStop(ctx: StopBuildCtx): THREE.Group {
   group.add(pole);
 
   // Sign plate — both faces emissive so the "TAXI" letters glow in fog
-  const signTex = trackTexture(ctx, makeTextTexture('TAXI', {
-    width: 512,
-    height: 256,
-    bg: '#1a1a1c',
-    fg: '#ffffff',
-    fontPx: 180,
-  }));
+  const signTex = trackTexture(
+    ctx,
+    makeTextTexture('TAXI', {
+      width: 512,
+      height: 256,
+      bg: '#1a1a1c',
+      fg: '#ffffff',
+      fontPx: 180,
+    })
+  );
   const signMat = addMat(
     new THREE.MeshStandardMaterial({
       map: signTex,
@@ -126,7 +129,10 @@ export function buildTaxiStop(ctx: StopBuildCtx): THREE.Group {
   addTwoSidedSign(group, addGeo(new THREE.PlaneGeometry(0.9, 0.45)), signMat, new THREE.Vector3(0, 2.5, 0.03));
 
   // Chequered band beneath the sign
-  const chequerTex = trackTexture(ctx, makeChequerTexture(24, 2, '#1a1a1c', `#${TAXI_YELLOW.toString(16).padStart(6, '0')}`));
+  const chequerTex = trackTexture(
+    ctx,
+    makeChequerTexture(24, 2, '#1a1a1c', `#${TAXI_YELLOW.toString(16).padStart(6, '0')}`)
+  );
   const chequerMat = addMat(new THREE.MeshStandardMaterial({ map: chequerTex, side: THREE.DoubleSide }));
   addTwoSidedSign(group, addGeo(new THREE.PlaneGeometry(0.9, 0.1)), chequerMat, new THREE.Vector3(0, 2.22, 0.03));
 
@@ -159,11 +165,14 @@ export function buildBusStop(ctx: StopBuildCtx): THREE.Group {
   group.add(pole);
 
   // TfL roundel head (double-sided)
-  const roundelTex = trackTexture(ctx, makeRoundelTexture({
-    ringColor: `#${TFL_RED.toString(16).padStart(6, '0')}`,
-    barColor: `#${TFL_RED.toString(16).padStart(6, '0')}`,
-    barText: 'BUS',
-  }));
+  const roundelTex = trackTexture(
+    ctx,
+    makeRoundelTexture({
+      ringColor: `#${TFL_RED.toString(16).padStart(6, '0')}`,
+      barColor: `#${TFL_RED.toString(16).padStart(6, '0')}`,
+      barText: 'BUS',
+    })
+  );
   const roundelMat = addMat(
     new THREE.MeshStandardMaterial({ map: roundelTex, transparent: true, side: THREE.DoubleSide })
   );
@@ -174,7 +183,13 @@ export function buildBusStop(ctx: StopBuildCtx): THREE.Group {
   const routes = [pickInt(rng, 10, 99), pickInt(rng, 100, 299), pickInt(rng, 10, 99)];
   const flagTex = trackTexture(ctx, makeRouteFlagTexture(routes));
   const flagMat = addMat(new THREE.MeshStandardMaterial({ map: flagTex, side: THREE.DoubleSide }));
-  addTwoSidedSign(group, addGeo(new THREE.PlaneGeometry(0.55, 0.7)), flagMat, new THREE.Vector3(0.32, 2.3, 0), Math.PI / 2);
+  addTwoSidedSign(
+    group,
+    addGeo(new THREE.PlaneGeometry(0.55, 0.7)),
+    flagMat,
+    new THREE.Vector3(0.32, 2.3, 0),
+    Math.PI / 2
+  );
 
   // ~50% chance of a small shelter
   if (rng() < 0.5) {
@@ -191,10 +206,7 @@ export function buildBusStop(ctx: StopBuildCtx): THREE.Group {
     back.position.set(-1.4, 1.7, -0.58);
     group.add(back);
     for (const z of [-0.55, 0.55]) {
-      const post = new THREE.Mesh(
-        addGeo(new THREE.CylinderGeometry(0.04, 0.04, 2.5, 8)),
-        redMat
-      );
+      const post = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.04, 0.04, 2.5, 8)), redMat);
       post.position.set(-2.7, 1.25, z);
       group.add(post);
     }
@@ -208,13 +220,16 @@ export function buildBusStop(ctx: StopBuildCtx): THREE.Group {
   }
 
   // "BUS STOP" painted on the road below the pole
-  const paintTex = trackTexture(ctx, makeTextTexture('BUS STOP', {
-    width: 512,
-    height: 128,
-    bg: '#2a2a2e',
-    fg: '#f4efe2',
-    fontPx: 80,
-  }));
+  const paintTex = trackTexture(
+    ctx,
+    makeTextTexture('BUS STOP', {
+      width: 512,
+      height: 128,
+      bg: '#2a2a2e',
+      fg: '#f4efe2',
+      fontPx: 80,
+    })
+  );
   const paintMat = addMat(new THREE.MeshStandardMaterial({ map: paintTex, roughness: 0.9 }));
   const paint = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(2.4, 0.7)), paintMat);
   paint.rotation.x = -Math.PI / 2;
@@ -245,11 +260,14 @@ export function buildUndergroundStop(ctx: StopBuildCtx): THREE.Group {
   group.add(pole);
 
   // The famous TfL Underground roundel — red ring + blue bar with "UNDERGROUND"
-  const roundelTex = trackTexture(ctx, makeRoundelTexture({
-    ringColor: `#${TFL_RED.toString(16).padStart(6, '0')}`,
-    barColor: `#${TFL_BLUE.toString(16).padStart(6, '0')}`,
-    barText: 'UNDERGROUND',
-  }));
+  const roundelTex = trackTexture(
+    ctx,
+    makeRoundelTexture({
+      ringColor: `#${TFL_RED.toString(16).padStart(6, '0')}`,
+      barColor: `#${TFL_BLUE.toString(16).padStart(6, '0')}`,
+      barText: 'UNDERGROUND',
+    })
+  );
   const roundelMat = addMat(
     new THREE.MeshStandardMaterial({
       map: roundelTex,
@@ -267,15 +285,8 @@ export function buildUndergroundStop(ctx: StopBuildCtx): THREE.Group {
   const wedgeCount = 5;
   for (let i = 0; i < wedgeCount; i++) {
     const a = (Math.PI * (i + 0.5)) / wedgeCount; // 0..PI mapped to wedges
-    const wedge = new THREE.Mesh(
-      addGeo(new THREE.BoxGeometry(0.6, 0.4, 0.5)),
-      brickMat
-    );
-    wedge.position.set(
-      Math.cos(Math.PI - a) * archR,
-      0.8 + Math.sin(a) * archR,
-      0
-    );
+    const wedge = new THREE.Mesh(addGeo(new THREE.BoxGeometry(0.6, 0.4, 0.5)), brickMat);
+    wedge.position.set(Math.cos(Math.PI - a) * archR, 0.8 + Math.sin(a) * archR, 0);
     wedge.rotation.z = Math.PI / 2 - a;
     group.add(wedge);
   }
@@ -293,17 +304,11 @@ export function buildUndergroundStop(ctx: StopBuildCtx): THREE.Group {
 
   // Balustrade base
   for (const sx of [-1, 1]) {
-    const post = new THREE.Mesh(
-      addGeo(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 8)),
-      steelMat
-    );
+    const post = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 8)), steelMat);
     post.position.set(sx * 1.0, 0.5, 0.25);
     group.add(post);
   }
-  const rail = new THREE.Mesh(
-    addGeo(new THREE.BoxGeometry(2.0, 0.04, 0.04)),
-    steelMat
-  );
+  const rail = new THREE.Mesh(addGeo(new THREE.BoxGeometry(2.0, 0.04, 0.04)), steelMat);
   rail.position.set(0, 1.0, 0.25);
   group.add(rail);
 
@@ -332,10 +337,7 @@ export function buildRiverPier(ctx: StopBuildCtx): THREE.Group {
   const PIER_WIDTH = 2.6;
 
   // Substructure skirt (visible at the edges)
-  const skirt = new THREE.Mesh(
-    addGeo(new THREE.BoxGeometry(PIER_WIDTH, 0.25, PIER_LEN + 0.1)),
-    skirtMat
-  );
+  const skirt = new THREE.Mesh(addGeo(new THREE.BoxGeometry(PIER_WIDTH, 0.25, PIER_LEN + 0.1)), skirtMat);
   skirt.position.set(0, 0.07, PIER_LEN / 2 + 0.3);
   group.add(skirt);
 
@@ -347,11 +349,7 @@ export function buildRiverPier(ctx: StopBuildCtx): THREE.Group {
       addGeo(new THREE.BoxGeometry(plankW * 0.95, 0.08, PIER_LEN)),
       i % 2 === 0 ? plankMatA : plankMatB
     );
-    plank.position.set(
-      -PIER_WIDTH / 2 + plankW / 2 + i * plankW,
-      0.22 + (i % 3) * 0.003,
-      PIER_LEN / 2 + 0.3
-    );
+    plank.position.set(-PIER_WIDTH / 2 + plankW / 2 + i * plankW, 0.22 + (i % 3) * 0.003, PIER_LEN / 2 + 0.3);
     plank.receiveShadow = true;
     plank.castShadow = true;
     group.add(plank);
@@ -363,24 +361,15 @@ export function buildRiverPier(ctx: StopBuildCtx): THREE.Group {
     for (let i = 0; i < balusterCount; i++) {
       const t = (i + 0.5) / balusterCount;
       const z = 0.3 + t * (PIER_LEN - 0.2);
-      const baluster = new THREE.Mesh(
-        addGeo(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 8)),
-        ironMat
-      );
+      const baluster = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 8)), ironMat);
       baluster.position.set(side * (PIER_WIDTH / 2 - 0.08), 0.7, z);
       group.add(baluster);
       // Finial cap
-      const finial = new THREE.Mesh(
-        addGeo(new THREE.SphereGeometry(0.07, 12, 10)),
-        ironMat
-      );
+      const finial = new THREE.Mesh(addGeo(new THREE.SphereGeometry(0.07, 12, 10)), ironMat);
       finial.position.set(side * (PIER_WIDTH / 2 - 0.08), 1.18, z);
       group.add(finial);
     }
-    const topRail = new THREE.Mesh(
-      addGeo(new THREE.CylinderGeometry(0.045, 0.045, PIER_LEN - 0.2, 10)),
-      ironMat
-    );
+    const topRail = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.045, 0.045, PIER_LEN - 0.2, 10)), ironMat);
     topRail.rotation.x = Math.PI / 2;
     topRail.position.set(side * (PIER_WIDTH / 2 - 0.08), 1.15, PIER_LEN / 2 + 0.3);
     group.add(topRail);
@@ -392,26 +381,17 @@ export function buildRiverPier(ctx: StopBuildCtx): THREE.Group {
   const signMat = addMat(new THREE.MeshStandardMaterial({ map: signTex, side: THREE.DoubleSide }));
   addTwoSidedSign(group, addGeo(new THREE.PlaneGeometry(1.6, 0.55)), signMat, new THREE.Vector3(0, 1.7, 0.55));
   for (const sx of [-0.7, 0.7]) {
-    const post = new THREE.Mesh(
-      addGeo(new THREE.CylinderGeometry(0.04, 0.04, 1.5, 8)),
-      ironMat
-    );
+    const post = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.04, 0.04, 1.5, 8)), ironMat);
     post.position.set(sx, 0.95, 0.55);
     group.add(post);
   }
 
   // Mooring cleat at the deck edge
-  const cleatBar = new THREE.Mesh(
-    addGeo(new THREE.BoxGeometry(0.4, 0.18, 0.12)),
-    cleatMat
-  );
+  const cleatBar = new THREE.Mesh(addGeo(new THREE.BoxGeometry(0.4, 0.18, 0.12)), cleatMat);
   cleatBar.position.set(PIER_WIDTH / 2 - 0.25, 0.35, PIER_LEN - 0.3);
   group.add(cleatBar);
   for (const dz of [-0.12, 0.12]) {
-    const stub = new THREE.Mesh(
-      addGeo(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 10)),
-      cleatMat
-    );
+    const stub = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 10)), cleatMat);
     stub.position.set(PIER_WIDTH / 2 - 0.25, 0.32, PIER_LEN - 0.3 + dz);
     group.add(stub);
   }

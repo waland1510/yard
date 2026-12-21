@@ -103,15 +103,14 @@ export const useGameStateStore = create<GameStateStore>((set) => ({
       const moves = snapshot.moves ?? s.moves;
       // A game never un-finishes; a stale REST response must not reopen it.
       const reopening = s.status === 'finished' && snapshot.status === 'active' && snapshot.channel === s.channel;
-      const status = reopening ? s.status : snapshot.status ?? s.status;
+      const status = reopening ? s.status : (snapshot.status ?? s.status);
       return {
         players,
         moves,
         status,
-        winner:
-          s.winner ?? (status === 'finished' ? deriveWinner(undefined, players, moves) : null),
+        winner: s.winner ?? (status === 'finished' ? deriveWinner(undefined, players, moves) : null),
         currentTurn: snapshot.currentTurn ?? s.currentTurn,
-      isDoubleMove: snapshot.isDoubleMove ?? s.isDoubleMove,
+        isDoubleMove: snapshot.isDoubleMove ?? s.isDoubleMove,
         theme: (snapshot.theme as ThemeName | undefined) ?? s.theme,
         channel: snapshot.channel ?? s.channel,
       };
@@ -130,9 +129,7 @@ export const useGameStateStore = create<GameStateStore>((set) => ({
 
   setPosition(role, position) {
     set((s) => ({
-      players: s.players.map((p) =>
-        p.role === role ? { ...p, previousPosition: p.position, position } : p
-      ),
+      players: s.players.map((p) => (p.role === role ? { ...p, previousPosition: p.position, position } : p)),
     }));
   },
 

@@ -22,8 +22,7 @@ const HP: Record<EffectTransport, string> = {
   shadow: '#3a3a5a',
 };
 
-const palette = (theme: string, t: EffectTransport): string =>
-  (theme === 'harry-potter' ? HP : CLASSIC)[t];
+const palette = (theme: string, t: EffectTransport): string => (theme === 'harry-potter' ? HP : CLASSIC)[t];
 
 // ── Taxi / Apparition ─────────────────────────────────────────────
 const TaxiEffect: React.FC<EffectProps> = ({ x, y, theme, cinematic, delay = 0 }) => {

@@ -48,9 +48,7 @@ export interface Tileset {
 export function createTileset(world: World, apiKey: string): Tileset {
   const tiles = new TilesRenderer();
 
-  tiles.registerPlugin(
-    new GoogleCloudAuthPlugin({ apiToken: apiKey, autoRefreshToken: true })
-  );
+  tiles.registerPlugin(new GoogleCloudAuthPlugin({ apiToken: apiKey, autoRefreshToken: true }));
   const draco = new DRACOLoader().setDecoderPath(DRACO_DECODER_PATH);
   tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }));
   tiles.registerPlugin(new TileCompressionPlugin());
@@ -130,9 +128,7 @@ export function createTileset(world: World, apiKey: string): Tileset {
         0
       );
 
-      const pluginAny = tiles.getPluginByName('UPDATE_ON_CHANGE_PLUGIN') as
-        | { needsUpdate?: boolean }
-        | null;
+      const pluginAny = tiles.getPluginByName('UPDATE_ON_CHANGE_PLUGIN') as { needsUpdate?: boolean } | null;
       if (pluginAny) pluginAny.needsUpdate = true;
 
       await new Promise<void>((resolve) => {
@@ -150,7 +146,10 @@ export function createTileset(world: World, apiKey: string): Tileset {
     getAttribution() {
       const attrs = tiles.getAttributions();
       if (!attrs || !attrs.length) return '';
-      return attrs.map((a) => a.value).filter(Boolean).join(' · ');
+      return attrs
+        .map((a) => a.value)
+        .filter(Boolean)
+        .join(' · ');
     },
     group: tiles.group,
     dispose() {

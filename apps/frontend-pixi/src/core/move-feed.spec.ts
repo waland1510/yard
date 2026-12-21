@@ -32,7 +32,8 @@ describe('moveFeed', () => {
     expect(hidden.message).not.toContain('King');
     const visible = [...culpritMoves(2), move];
     expect(describeMove(move, visible, classic)).toEqual({
-      kind: 'station-sighting', message: 'Mr. X spotted at King’s Cross · Round 3',
+      kind: 'station-sighting',
+      message: 'Mr. X spotted at King’s Cross · Round 3',
     });
     expect(describeMove(move, visible, getTheme('barbie')).kind).toBe('reveal');
     expect(describeMove({ ...move, role: 'detective1' }, visible, classic).kind).toBe('info');

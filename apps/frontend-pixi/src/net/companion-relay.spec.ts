@@ -77,8 +77,6 @@ describe('CompanionRelay', () => {
     // Simulate the server forwarding the phone's envelope to the desktop.
     desktop.handleMessage(phoneTx.sent[0]);
 
-    expect(received).toEqual([
-      { targetNodeId: 13, transport: 'bus', secret: false, double: false },
-    ]);
+    expect(received).toEqual([{ targetNodeId: 13, transport: 'bus', secret: false, double: false }]);
   });
 });

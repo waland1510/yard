@@ -241,14 +241,21 @@ export function createApparitionPoint(targetNodeId: number): VehicleHandle {
   hit.userData.vehicleRoot = group;
   group.add(hit);
 
-  return makeHandle(group, hit, 'taxi', targetNodeId, {
-    tint: [woodMat],
-    tintColor: 0x9fdcff,
-    glow: [ringMat, plaqueMat],
-  }, {
-    rideOffsetY: 1.7,
-    rideForwardLocal: new THREE.Vector3(0, 0, 1),
-  });
+  return makeHandle(
+    group,
+    hit,
+    'taxi',
+    targetNodeId,
+    {
+      tint: [woodMat],
+      tintColor: 0x9fdcff,
+      glow: [ringMat, plaqueMat],
+    },
+    {
+      rideOffsetY: 1.7,
+      rideForwardLocal: new THREE.Vector3(0, 0, 1),
+    }
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -304,7 +311,10 @@ export function createKnightBus(targetNodeId: number): VehicleHandle {
   }
 
   addPane(group, 2.0, 0.78, new THREE.Vector3(0, 1.28, 3.83), 0, glass);
-  for (const [y, z] of [[2.62, 3.655], [3.87, 3.645]]) {
+  for (const [y, z] of [
+    [2.62, 3.655],
+    [3.87, 3.645],
+  ]) {
     addPane(group, 0.98, 0.72, new THREE.Vector3(-0.56, y, z), 0, glass, -0.024);
     addPane(group, 0.98, 0.72, new THREE.Vector3(0.56, y, z), 0, glass, -0.024);
   }
@@ -368,14 +378,21 @@ export function createKnightBus(targetNodeId: number): VehicleHandle {
   hit.userData.vehicleRoot = group;
   group.add(hit);
 
-  return makeHandle(group, hit, 'bus', targetNodeId, {
-    tint: [bodyMat],
-    tintColor: 0xb07cff,
-    glow: [boardMat, headMat, glass],
-  }, {
-    rideOffsetY: 2.95,
-    rideForwardLocal: new THREE.Vector3(0, 0, 1),
-  });
+  return makeHandle(
+    group,
+    hit,
+    'bus',
+    targetNodeId,
+    {
+      tint: [bodyMat],
+      tintColor: 0xb07cff,
+      glow: [boardMat, headMat, glass],
+    },
+    {
+      rideOffsetY: 2.95,
+      rideForwardLocal: new THREE.Vector3(0, 0, 1),
+    }
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -466,7 +483,13 @@ export function createFlooFireplace(targetNodeId: number): VehicleHandle {
     blending: THREE.AdditiveBlending,
   });
   const flames: THREE.Mesh[] = [];
-  for (const [x, h] of [[-0.8, 1.1], [-0.4, 1.6], [0, 2.0], [0.4, 1.5], [0.8, 1.2]]) {
+  for (const [x, h] of [
+    [-0.8, 1.1],
+    [-0.4, 1.6],
+    [0, 2.0],
+    [0.4, 1.5],
+    [0.8, 1.2],
+  ]) {
     const flame = new THREE.Mesh(new THREE.ConeGeometry(0.34, h, 10, 1, true), flameMat);
     flame.position.set(x, HEARTH_Y + h / 2, -1.6);
     flame.userData.baseHeight = h;
@@ -516,20 +539,30 @@ export function createFlooFireplace(targetNodeId: number): VehicleHandle {
     group.add(lantern);
   }
 
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(W + 0.4, H + 0.6, D + 1.6), new THREE.MeshBasicMaterial({ visible: false }));
+  const hit = new THREE.Mesh(
+    new THREE.BoxGeometry(W + 0.4, H + 0.6, D + 1.6),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
   hit.position.set(0, H / 2, -D / 2 + 0.6);
   hit.userData.vehicleRoot = group;
   group.add(hit);
 
-  return makeHandle(group, hit, 'underground', targetNodeId, {
-    tint: [brickMat],
-    tintColor: 0x7dff9e,
-    glow: [flameMat, signMat, lanternMat],
-  }, {
-    rideOffsetY: 0.4,
-    rideForwardLocal: new THREE.Vector3(0, 0, -1),
-    tunnelStyle: FLOO_TUNNEL,
-  });
+  return makeHandle(
+    group,
+    hit,
+    'underground',
+    targetNodeId,
+    {
+      tint: [brickMat],
+      tintColor: 0x7dff9e,
+      glow: [flameMat, signMat, lanternMat],
+    },
+    {
+      rideOffsetY: 0.4,
+      rideForwardLocal: new THREE.Vector3(0, 0, -1),
+      tunnelStyle: FLOO_TUNNEL,
+    }
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -609,12 +642,19 @@ export function createPortkey(targetNodeId: number): VehicleHandle {
   hit.userData.vehicleRoot = group;
   group.add(hit);
 
-  return makeHandle(group, hit, 'river', targetNodeId, {
-    tint: [leatherMat, stoneMat],
-    tintColor: 0x7fd0ff,
-    glow: [ringMat],
-  }, {
-    rideOffsetY: 1.8,
-    rideForwardLocal: new THREE.Vector3(0, 0, 1),
-  });
+  return makeHandle(
+    group,
+    hit,
+    'river',
+    targetNodeId,
+    {
+      tint: [leatherMat, stoneMat],
+      tintColor: 0x7fd0ff,
+      glow: [ringMat],
+    },
+    {
+      rideOffsetY: 1.8,
+      rideForwardLocal: new THREE.Vector3(0, 0, 1),
+    }
+  );
 }

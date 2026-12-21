@@ -34,9 +34,7 @@ export const ThemeSelector = () => {
             whileHover={{ scale: 1.03, y: -2 }}
             whileTap={{ scale: 0.98 }}
             animate={{
-              boxShadow: isSelected
-                ? `0 0 35px ${v.glow}, 0 8px 32px rgba(0,0,0,0.5)`
-                : '0 4px 24px rgba(0,0,0,0.4)',
+              boxShadow: isSelected ? `0 0 35px ${v.glow}, 0 8px 32px rgba(0,0,0,0.5)` : '0 4px 24px rgba(0,0,0,0.4)',
             }}
             transition={{ duration: 0.35 }}
           >

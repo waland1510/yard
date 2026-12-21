@@ -3,9 +3,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGameStore } from '../../stores/use-game-store';
 
 const THEMES: Record<string, { from: string; to: string; glow: string; particle: string; flash: string }> = {
-  default:        { from: '#08080f', to: '#0d0d1e', glow: 'rgba(50,50,120,0.22)',  particle: '#282868', flash: '#3a3a8a' },
-  classic:        { from: '#0a0e14', to: '#121e2a', glow: 'rgba(40,70,130,0.22)',  particle: '#2a4060', flash: '#3a6090' },
-  'harry-potter': { from: '#160520', to: '#0a0210', glow: 'rgba(180,120,0,0.18)',  particle: '#8a6010', flash: '#c9922a' },
+  default: { from: '#08080f', to: '#0d0d1e', glow: 'rgba(50,50,120,0.22)', particle: '#282868', flash: '#3a3a8a' },
+  classic: { from: '#0a0e14', to: '#121e2a', glow: 'rgba(40,70,130,0.22)', particle: '#2a4060', flash: '#3a6090' },
+  'harry-potter': {
+    from: '#160520',
+    to: '#0a0210',
+    glow: 'rgba(180,120,0,0.18)',
+    particle: '#8a6010',
+    flash: '#c9922a',
+  },
 };
 
 export const CinematicBackground = () => {

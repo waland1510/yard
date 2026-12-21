@@ -14,11 +14,11 @@ const db = drizzle(databaseUrl, {
 
 export async function hasActiveGame(channel: string, consistentSnapshot = false): Promise<GameState | null> {
   const read = async (reader: Pick<typeof db, 'select'>): Promise<GameState | null> => {
-    const [game] = await reader
+    const [game] = (await reader
       .select()
       .from(gamesTable)
       .where(eq(gamesTable.channel, channel))
-      .execute() as GameState[];
+      .execute()) as GameState[];
 
     if (!game || game.id === undefined) {
       return null;
@@ -26,21 +26,21 @@ export async function hasActiveGame(channel: string, consistentSnapshot = false)
 
     const gameId = game.id;
 
-    const players = await reader
+    const players = (await reader
       .select()
       .from(playersTable)
       .where(eq(playersTable.gameId, gameId))
       .orderBy(asc(playersTable.id))
-      .execute() as GameState['players'];
+      .execute()) as GameState['players'];
 
     // The deduction engine replays this log positionally, so chronological order is a
     // correctness requirement, not a nicety. Postgres gives no order without ORDER BY.
-    const moves = await reader
+    const moves = (await reader
       .select()
       .from(movesTable)
       .where(eq(movesTable.gameId, gameId))
       .orderBy(asc(movesTable.id))
-      .execute() as GameState['moves'];
+      .execute()) as GameState['moves'];
 
     return { ...game, players, moves };
   };
@@ -56,7 +56,14 @@ export async function hasActiveGame(channel: string, consistentSnapshot = false)
   }
 }
 
-export async function addMove(gameId: number, role: string, type: string, position: number, secret = false, double = false) {
+export async function addMove(
+  gameId: number,
+  role: string,
+  type: string,
+  position: number,
+  secret = false,
+  double = false
+) {
   try {
     await db.transaction(async (trx) => {
       await trx
@@ -99,11 +106,7 @@ export async function updateGame(gameId: number, updates: Partial<GameState>) {
   try {
     await db.update(gamesTable).set(updates).where(eq(gamesTable.id, gameId));
 
-    const [updatedGame] = await db
-      .select()
-      .from(gamesTable)
-      .where(eq(gamesTable.id, gameId))
-      .execute();
+    const [updatedGame] = await db.select().from(gamesTable).where(eq(gamesTable.id, gameId)).execute();
 
     return updatedGame;
   } catch (error) {

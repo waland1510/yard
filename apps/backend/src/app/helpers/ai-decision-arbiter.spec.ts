@@ -62,26 +62,19 @@ function makeGameState(players: Player[]): GameState {
 
 function stubJev(fn: (picture: TacticalPicture) => JevPolicyResult | null | Promise<never>) {
   const jev = new JevDetectivePolicy();
-  vi
-    .spyOn(jev, 'decide')
-    .mockImplementation(async (_g, _d, picture) => fn(picture) as JevPolicyResult | null);
+  vi.spyOn(jev, 'decide').mockImplementation(async (_g, _d, picture) => fn(picture) as JevPolicyResult | null);
   return jev;
 }
 
 function jevResultFor(picture: TacticalPicture, index: number, confidence = 0.9): JevPolicyResult {
   const candidate = picture.candidates[index];
-  const ranked = [
-    candidate.key,
-    ...picture.candidates.filter(c => c.key !== candidate.key).map(c => c.key),
-  ];
+  const ranked = [candidate.key, ...picture.candidates.filter((c) => c.key !== candidate.key).map((c) => c.key)];
   return {
     move: candidate.move,
     ranked,
     details: {
       confidence,
-      probabilities: Object.fromEntries(
-        ranked.map((key, i) => [key, i === 0 ? 0.8 : 0.2 / (ranked.length - 1)])
-      ),
+      probabilities: Object.fromEntries(ranked.map((key, i) => [key, i === 0 ? 0.8 : 0.2 / (ranked.length - 1)])),
       model: 'jev-1.13.0',
       latencyMs: 120,
       usage: { inputTokens: 300, outputTokens: 10 },
@@ -116,7 +109,7 @@ describe('DetectiveDecisionArbiter', () => {
   it('arbiter_jevAnswers_prefersJev', async () => {
     const detective = makeDetective();
     const gameState = makeGameState([detective]);
-    const jev = stubJev(picture => jevResultFor(picture, picture.candidates.length - 1));
+    const jev = stubJev((picture) => jevResultFor(picture, picture.candidates.length - 1));
     const arbiter = new DetectiveDecisionArbiter(new HeuristicDetectivePolicy(), jev);
 
     const decision = defined(await arbiter.decide(gameState, detective), 'decision');
@@ -146,7 +139,7 @@ describe('DetectiveDecisionArbiter', () => {
     mockMinConfidence = 0.7;
     const detective = makeDetective();
     const gameState = makeGameState([detective]);
-    const jev = stubJev(picture => jevResultFor(picture, picture.candidates.length - 1, 0.3));
+    const jev = stubJev((picture) => jevResultFor(picture, picture.candidates.length - 1, 0.3));
     const arbiter = new DetectiveDecisionArbiter(new HeuristicDetectivePolicy(), jev);
 
     const decision = defined(await arbiter.decide(gameState, detective), 'decision');
@@ -163,18 +156,16 @@ describe('DetectiveDecisionArbiter', () => {
 
     const picturePeek: { value: TacticalPicture | null } = { value: null };
     const originalDecide = heuristic.decide.bind(heuristic);
-    vi
-      .spyOn(heuristic, 'decide')
-      .mockImplementation(async (g, d, picture): Promise<PolicyResult | null> => {
-        picturePeek.value = picture;
-        return originalDecide(g, d, picture);
-      });
+    vi.spyOn(heuristic, 'decide').mockImplementation(async (g, d, picture): Promise<PolicyResult | null> => {
+      picturePeek.value = picture;
+      return originalDecide(g, d, picture);
+    });
 
     const jev = new JevDetectivePolicy();
     vi.spyOn(jev, 'decide').mockImplementation(async (_g, _d, picture) => {
       const heuristicPick = defined(await originalDecide(gameState, detective, picture), 'heuristic pick').move;
       const index = picture.candidates.findIndex(
-        c => c.move.position === heuristicPick.position && c.move.type === heuristicPick.type
+        (c) => c.move.position === heuristicPick.position && c.move.type === heuristicPick.type
       );
       return jevResultFor(picture, index);
     });

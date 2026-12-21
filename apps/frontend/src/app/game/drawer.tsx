@@ -1,10 +1,4 @@
-import {
-  Drawer as ChakraDrawer,
-  DrawerBody,
-  DrawerContent,
-  DrawerHeader,
-  DrawerOverlay,
-} from '@chakra-ui/react';
+import { Drawer as ChakraDrawer, DrawerBody, DrawerContent, DrawerHeader, DrawerOverlay } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
 
 interface DrawerProps {

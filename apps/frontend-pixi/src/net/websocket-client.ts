@@ -312,8 +312,12 @@ export function createWebSocketClient(wsUrl: string): WebSocketClient {
       }
       manuallyClosed = false;
       suspended = false;
-      const sameSession = join?.channel === params.channel && join.clientId === params.clientId &&
-        join.pairCode === params.pairCode && join.name === params.name && join.role === params.role;
+      const sameSession =
+        join?.channel === params.channel &&
+        join.clientId === params.clientId &&
+        join.pairCode === params.pairCode &&
+        join.name === params.name &&
+        join.role === params.role;
       if (!sameSession) {
         closeSocket();
         clearReconnectTimer();

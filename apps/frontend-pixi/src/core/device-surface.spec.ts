@@ -1,8 +1,4 @@
-import {
-  deviceTypeFromProfile,
-  resolveSurface,
-  type DeviceProfile,
-} from './device-surface';
+import { deviceTypeFromProfile, resolveSurface, type DeviceProfile } from './device-surface';
 
 const phoneProfile: DeviceProfile = {
   isCoarsePointer: true,
@@ -27,16 +23,12 @@ describe('deviceTypeFromProfile', () => {
 
   it('deviceTypeFromProfile_touchscreenLaptopWideViewport_returnsDesktop', () => {
     // A touchscreen laptop is touch-capable but wide — keep it on the map-default path.
-    expect(
-      deviceTypeFromProfile({ isCoarsePointer: true, isTouch: true, viewportWidth: 1440 })
-    ).toBe('desktop');
+    expect(deviceTypeFromProfile({ isCoarsePointer: true, isTouch: true, viewportWidth: 1440 })).toBe('desktop');
   });
 
   it('deviceTypeFromProfile_touchButFinePointerNarrow_returnsDesktop', () => {
     // Narrow window on a fine-pointer (mouse) device is still a desktop.
-    expect(
-      deviceTypeFromProfile({ isCoarsePointer: false, isTouch: true, viewportWidth: 600 })
-    ).toBe('desktop');
+    expect(deviceTypeFromProfile({ isCoarsePointer: false, isTouch: true, viewportWidth: 600 })).toBe('desktop');
   });
 });
 
@@ -90,11 +82,7 @@ describe('resolveSurface', () => {
   });
 
   it('resolveSurface_unpairedNullRoleAuto_fallsBackToDeviceClass', () => {
-    expect(
-      resolveSurface({ deviceType: 'phone', viewMode: 'auto', pairing: { surfaceRole: null } })
-    ).toBe('fpv');
-    expect(
-      resolveSurface({ deviceType: 'desktop', viewMode: 'auto', pairing: { surfaceRole: null } })
-    ).toBe('map');
+    expect(resolveSurface({ deviceType: 'phone', viewMode: 'auto', pairing: { surfaceRole: null } })).toBe('fpv');
+    expect(resolveSurface({ deviceType: 'desktop', viewMode: 'auto', pairing: { surfaceRole: null } })).toBe('map');
   });
 });

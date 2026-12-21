@@ -47,25 +47,14 @@ export const Board = () => {
   return (
     <Box>
       {status === 'finished' && (
-        <Center
-          position="absolute"
-          top="0"
-          left="0"
-          width="100%"
-          height="100%"
-          bg="rgba(0, 0, 0, 0.5)"
-        >
+        <Center position="absolute" top="0" left="0" width="100%" height="100%" bg="rgba(0, 0, 0, 0.5)">
           <Text fontSize="4xl" color="white">
             {t('gameOver', { winner: t(currentTurn) })}
           </Text>
         </Center>
       )}
       <motion.div
-        animate={
-          isShaking
-            ? { x: [0, -10, 10, -8, 8, -4, 4, 0], y: [0, -4, 4, -3, 3, 0] }
-            : { x: 0, y: 0 }
-        }
+        animate={isShaking ? { x: [0, -10, 10, -8, 8, -4, 4, 0], y: [0, -4, 4, -3, 3, 0] } : { x: 0, y: 0 }}
         transition={{ duration: 0.5, ease: 'easeOut' }}
       >
         <animated.svg
@@ -77,9 +66,7 @@ export const Board = () => {
             background: '#aaa',
             opacity: status === 'finished' ? 0.3 : isYourTurn ? 1 : 0.88,
             transition: 'opacity 0.4s ease',
-            boxShadow: isYourTurn
-              ? '0 0 40px rgba(120,200,160,0.35)'
-              : 'none',
+            boxShadow: isYourTurn ? '0 0 40px rgba(120,200,160,0.35)' : 'none',
           }}
           onMouseMove={handleMouseMove}
         >
@@ -87,11 +74,7 @@ export const Board = () => {
             <defs>
               <mask id="magnify-mask">
                 <rect width="100%" height="100%" fill="white" />
-                <circle
-                  cx={magnifyArea.x}
-                  cy={magnifyArea.y}
-                  r="300"
-                />
+                <circle cx={magnifyArea.x} cy={magnifyArea.y} r="300" />
               </mask>
             </defs>
           )}
@@ -107,11 +90,7 @@ export const Board = () => {
           <defs>
             {isMagnifyEnabled && (
               <clipPath id="magnify-clip">
-                <circle
-                  cx={magnifyArea.x}
-                  cy={magnifyArea.y}
-                  r={magnifyArea.radius}
-                />
+                <circle cx={magnifyArea.x} cy={magnifyArea.y} r={magnifyArea.radius} />
               </clipPath>
             )}
           </defs>

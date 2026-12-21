@@ -27,9 +27,7 @@ export function Intro({ touch, onDismiss }: IntroProps) {
 
   return (
     <div className="street-intro" style={overlay}>
-      {!touch && (
-        <div className="street-intro-backdrop" onClick={onDismiss} aria-hidden="true" />
-      )}
+      {!touch && <div className="street-intro-backdrop" onClick={onDismiss} aria-hidden="true" />}
       <div className="street-intro-card" style={card}>
         <p style={eyebrow}>Scotland Yard · First-person</p>
         <h1 style={title}>

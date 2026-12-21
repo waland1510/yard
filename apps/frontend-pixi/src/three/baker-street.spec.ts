@@ -43,10 +43,7 @@ it.each([true, false])('bakerStreet_reducedMotion_%s_controlsMistAndStudy', (red
   installMatchMedia(reduced);
   const scene = buildBakerStreet();
   const shadow = scene.group.getObjectByName('study-shadow');
-  const fog = scene.group.getObjectByName('street-mist') as THREE.Mesh<
-    THREE.PlaneGeometry,
-    THREE.ShaderMaterial
-  >;
+  const fog = scene.group.getObjectByName('street-mist') as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   expect(shadow).toBeDefined();
   const x = shadow?.position.x;
   scene.tick(2);

@@ -51,9 +51,7 @@ export function coordsForNode(nodeId: number): LondonCoord {
 }
 
 /** All known node IDs in the graph — used by MapView to render every node. */
-export const ALL_NODE_IDS: readonly number[] = mapData.nodes
-  .filter((n) => n.id > 0)
-  .map((n) => n.id);
+export const ALL_NODE_IDS: readonly number[] = mapData.nodes.filter((n) => n.id > 0).map((n) => n.id);
 
 /** All edges in the graph, deduped (each pair appears once with the kind that
  *  applies). A node pair connected by both taxi and bus produces two entries. */

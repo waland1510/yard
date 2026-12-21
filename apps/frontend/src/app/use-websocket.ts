@@ -14,15 +14,8 @@ const useWebSocket = (channel?: string) => {
   const username = localStorage.getItem('username');
   const toast = useToast();
   const { currentRole } = useRunnerStore();
-  const {
-    setPosition,
-    setCurrentTurn,
-    updateMoves,
-    updatePlayer,
-    updateTicketsCount,
-    setIsDoubleMove,
-    setStatus,
-  } = useGameStore();
+  const { setPosition, setCurrentTurn, updateMoves, updatePlayer, updateTicketsCount, setIsDoubleMove, setStatus } =
+    useGameStore();
   const players = usePlayersSubscription();
   const { t } = useTranslation();
 
@@ -108,16 +101,10 @@ const useWebSocket = (channel?: string) => {
 
       switch (message.type) {
         case 'joinGame':
-          if (
-            !message.data.role ||
-            players.find((p) => p.username === message.data.username)
-          )
-            return;
+          if (!message.data.role || players.find((p) => p.username === message.data.username)) return;
           updatePlayer(message.data.role, message.data.username);
           toast({
-            description: `${message.data.username} joined as ${t(
-              message.data.role
-            )}`,
+            description: `${message.data.username} joined as ${t(message.data.role)}`,
             status: 'success',
             position: 'top-right',
             duration: 9000,
@@ -127,12 +114,7 @@ const useWebSocket = (channel?: string) => {
           break;
         case 'makeMove':
           setPosition(message.data.role as RoleType, message.data.position as number);
-          updateTicketsCount(
-            message.data.role,
-            message.data.type,
-            message.data.secret,
-            message.data.double
-          );
+          updateTicketsCount(message.data.role, message.data.type, message.data.secret, message.data.double);
           setIsDoubleMove(message.data.double);
           setCurrentTurn(message.data.currentTurn);
           if (message.data.role === 'culprit') {
@@ -204,7 +186,23 @@ const useWebSocket = (channel?: string) => {
         socket.onmessage = null;
       }
     };
-  }, [socket, channel, players, updatePlayer, toast, setPosition, updateTicketsCount, setIsDoubleMove, setCurrentTurn, updateMoves, username, currentRole, sendMessage, t, setStatus]);
+  }, [
+    socket,
+    channel,
+    players,
+    updatePlayer,
+    toast,
+    setPosition,
+    updateTicketsCount,
+    setIsDoubleMove,
+    setCurrentTurn,
+    updateMoves,
+    username,
+    currentRole,
+    sendMessage,
+    t,
+    setStatus,
+  ]);
 
   return { messages, sendMessage, channel, isConnected };
 };

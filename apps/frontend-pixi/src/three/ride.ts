@@ -108,10 +108,7 @@ export async function playRide(
   vehicle.group.getWorldPosition(vehicleWorld);
 
   // World-space ride forward direction.
-  const rideForward = vehicle.rideForwardLocal
-    .clone()
-    .applyQuaternion(vehicle.group.quaternion)
-    .normalize();
+  const rideForward = vehicle.rideForwardLocal.clone().applyQuaternion(vehicle.group.quaternion).normalize();
   // Lateral direction (right side of forward, used for sway)
   const rideRight = new THREE.Vector3(0, 1, 0).cross(rideForward).normalize();
 
@@ -294,7 +291,8 @@ async function playRoadRide(
     // Slow lateral sway (different frequency so it doesn't sync with bob)
     const swayX = Math.sin(elapsed * cfg.swayHz * Math.PI * 2 + 0.7) * cfg.swayAmp;
 
-    const pos = rideStart.clone()
+    const pos = rideStart
+      .clone()
       .add(rideForward.clone().multiplyScalar(distance))
       .add(rideRight.clone().multiplyScalar(swayX));
     pos.y += bobY;
@@ -304,9 +302,7 @@ async function playRoadRide(
     const pitchKick = -0.04 * Math.max(0, 1 - t * 3); // strongest at t=0, gone by t=0.33
     // Mild roll from sway
     const rollFromSway = -swayX * 0.4;
-    const sway = new THREE.Quaternion().setFromEuler(
-      new THREE.Euler(pitchKick, 0, rollFromSway, 'YXZ')
-    );
+    const sway = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitchKick, 0, rollFromSway, 'YXZ'));
     camera.quaternion.copy(finalQuat).multiply(sway);
 
     // Fade out in the last fadeOutMs of the ride
@@ -364,7 +360,8 @@ async function playUndergroundRide(
     // Lateral sway — feels like a tube car rocking
     const swayX = Math.sin(elapsed * cfg.swayHz * Math.PI * 2) * cfg.swayAmp;
 
-    const pos = rideStart.clone()
+    const pos = rideStart
+      .clone()
       .add(rideForward.clone().multiplyScalar(forwardDistance))
       .add(rideRight.clone().multiplyScalar(swayX));
     pos.y += y;
@@ -375,9 +372,7 @@ async function playUndergroundRide(
     const lookTarget = pos.clone().add(rideForward.clone().multiplyScalar(20));
     baseM.lookAt(pos, lookTarget, new THREE.Vector3(0, 1, 0));
     const base = new THREE.Quaternion().setFromRotationMatrix(baseM);
-    const local = new THREE.Quaternion().setFromEuler(
-      new THREE.Euler(pitch, 0, -swayX * 0.5, 'YXZ')
-    );
+    const local = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, 0, -swayX * 0.5, 'YXZ'));
     camera.quaternion.copy(base).multiply(local);
 
     // Fade earlier than road rides — tunnel is darker

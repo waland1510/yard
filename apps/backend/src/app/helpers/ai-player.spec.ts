@@ -55,10 +55,7 @@ function makeGameState(players: Player[], moves: Move[] = []): GameState {
 }
 
 function expectLegalMove(move: Move, mover: Player) {
-  const node = defined(
-    GAME_GRAPH.get(mover.position),
-    `node ${mover.position}`
-  );
+  const node = defined(GAME_GRAPH.get(mover.position), `node ${mover.position}`);
   const transport = defined(
     TICKETED_TRANSPORTS.find((candidate) => candidate === move.type),
     'a ticketed transport'
@@ -83,10 +80,7 @@ describe('AIPlayerService', () => {
   it('aiPlayerService_detectiveTurn_returnsLegalMove', async () => {
     const detective = makeDetective();
 
-    const move = await service.calculateMove(
-      makeGameState([detective, makeCulprit()]),
-      detective
-    );
+    const move = await service.calculateMove(makeGameState([detective, makeCulprit()]), detective);
 
     expectLegalMove(move, detective);
     expect(move.secret).toBe(false);
@@ -101,10 +95,7 @@ describe('AIPlayerService', () => {
       undergroundTickets: 0,
     });
 
-    const move = await service.calculateMove(
-      makeGameState([detective, makeCulprit()]),
-      detective
-    );
+    const move = await service.calculateMove(makeGameState([detective, makeCulprit()]), detective);
 
     expect(move.type).toBe('bus');
     expectLegalMove(move, detective);
@@ -120,10 +111,7 @@ describe('AIPlayerService', () => {
       double: false,
     };
 
-    const move = await service.calculateMove(
-      makeGameState([detective, makeCulprit()], [culpritMove]),
-      detective
-    );
+    const move = await service.calculateMove(makeGameState([detective, makeCulprit()], [culpritMove]), detective);
 
     expectLegalMove(move, detective);
     expect(console.error).not.toHaveBeenCalled();
@@ -132,19 +120,14 @@ describe('AIPlayerService', () => {
   it('aiPlayerService_culpritTurn_returnsLegalMove', async () => {
     const culprit = makeCulprit();
 
-    const move = await service.calculateMove(
-      makeGameState([makeDetective(), culprit]),
-      culprit
-    );
+    const move = await service.calculateMove(makeGameState([makeDetective(), culprit]), culprit);
 
     expectLegalMove(move, culprit);
   });
 
   it('aiPlayerService_arbiterThrows_fallsBackToLegacyMoveAndRecordsError', async () => {
     const arbiter = new DetectiveDecisionArbiter();
-    vi
-      .spyOn(arbiter, 'decide')
-      .mockRejectedValue(new Error('jev unreachable'));
+    vi.spyOn(arbiter, 'decide').mockRejectedValue(new Error('jev unreachable'));
     const detective = makeDetective();
 
     const decision = defined(
@@ -171,10 +154,7 @@ describe('AIPlayerService', () => {
   it('aiPlayerService_detectiveOnUnknownNode_decisionIsNull', async () => {
     const detective = makeDetective({ position: UNKNOWN_NODE });
 
-    const decision = await service.calculateDetectiveDecision(
-      makeGameState([detective, makeCulprit()]),
-      detective
-    );
+    const decision = await service.calculateDetectiveDecision(makeGameState([detective, makeCulprit()]), detective);
 
     expect(decision).toBeNull();
   });
@@ -182,11 +162,8 @@ describe('AIPlayerService', () => {
   it('aiPlayerService_playerOnUnknownNode_calculateMoveRejects', async () => {
     const detective = makeDetective({ position: UNKNOWN_NODE });
 
-    await expect(
-      service.calculateMove(
-        makeGameState([detective, makeCulprit()]),
-        detective
-      )
-    ).rejects.toThrow('Current node not found in map data');
+    await expect(service.calculateMove(makeGameState([detective, makeCulprit()]), detective)).rejects.toThrow(
+      'Current node not found in map data'
+    );
   });
 });

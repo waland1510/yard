@@ -22,9 +22,7 @@ beforeEach(() => {
       set: () => true,
     }
   );
-  vi
-    .spyOn(HTMLCanvasElement.prototype, 'getContext')
-    .mockReturnValue(context as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as CanvasRenderingContext2D);
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -32,10 +30,7 @@ it.each([true, false])('kingsCross_reducedMotion_%s_controlsCommutersAndReflecti
   installMatchMedia(reduced);
   const station = buildKingsCross();
   const commuters = station.group.getObjectByName('commuters') as THREE.InstancedMesh;
-  const square = station.group.getObjectByName('wet-square') as THREE.Mesh<
-    THREE.PlaneGeometry,
-    THREE.ShaderMaterial
-  >;
+  const square = station.group.getObjectByName('wet-square') as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   const first = commuters.instanceMatrix.version;
   station.tick(2);
   expect(commuters.instanceMatrix.version === first).toBe(reduced);

@@ -34,11 +34,7 @@ export function ImpersonationBanner() {
           {character.name} <span style={subRole}>· {roleLabel}</span>
         </div>
       </div>
-      <button
-        type="button"
-        onClick={() => setViewingAs(myRole)}
-        style={returnButton}
-      >
+      <button type="button" onClick={() => setViewingAs(myRole)} style={returnButton}>
         Return to your seat
       </button>
     </div>

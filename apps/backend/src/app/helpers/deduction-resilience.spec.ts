@@ -7,7 +7,7 @@ function walk(start: number, steps: number): Move[] {
   const visited = new Set<number>([start]);
   for (let i = 0; i < steps; i++) {
     const node = GAME_GRAPH.get(cur);
-    const next = node?.taxi?.find(n => !visited.has(n)) ?? node?.taxi?.[0];
+    const next = node?.taxi?.find((n) => !visited.has(n)) ?? node?.taxi?.[0];
     if (next == null) break;
     visited.add(next);
     moves.push({ role: Role.culprit, type: 'taxi', position: next, secret: false, double: false });
@@ -55,7 +55,7 @@ describe('deduction resilience', () => {
     const { possible, weights } = deductionFor(gameWith(moves));
 
     expect(possible.size).toBe(VALID_STARTING_NODES.length);
-    expect([...weights.values()].every(w => w > 0)).toBe(true);
+    expect([...weights.values()].every((w) => w > 0)).toBe(true);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('falling back to uniform prior'));
     warn.mockRestore();
   });

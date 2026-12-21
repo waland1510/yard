@@ -18,7 +18,7 @@ function culpritWalk(start: number, count: number, flags: Array<Partial<Move>> =
   const seen = new Set([start]);
   for (let i = 0; i < count; i++) {
     const node = GAME_GRAPH.get(current);
-    const next = node?.taxi?.find(n => !seen.has(n)) ?? node?.taxi?.[0];
+    const next = node?.taxi?.find((n) => !seen.has(n)) ?? node?.taxi?.[0];
     if (next == null) throw new Error(`dead end at ${current}`);
     seen.add(next);
     moves.push({
@@ -55,7 +55,7 @@ describe('deduction engine reveal rounds', () => {
   it('deductionEngine_doubleOnMovesThreeAndFour_revealsFirstLegThenExpandsOnce', () => {
     const moves = culpritWalk(13, 4, [{}, {}, { double: true }, {}]);
     const revealed = moves[2].position;
-    const expected = new Set(GAME_GRAPH.get(revealed)?.taxi?.filter(n => n !== revealed) ?? []);
+    const expected = new Set(GAME_GRAPH.get(revealed)?.taxi?.filter((n) => n !== revealed) ?? []);
 
     const { possible } = run(moves);
 

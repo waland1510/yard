@@ -10,7 +10,11 @@ import { getJevClient } from '../app/helpers/jev-client';
 
 const REPEATS = Number(process.argv[2] ?? 6);
 
-function candidate(type: 'taxi' | 'bus' | 'underground', position: number, overrides: Partial<MoveCandidate> = {}): MoveCandidate {
+function candidate(
+  type: 'taxi' | 'bus' | 'underground',
+  position: number,
+  overrides: Partial<MoveCandidate> = {}
+): MoveCandidate {
   return {
     key: candidateKey(type, position),
     move: { type, position, secret: false, double: false, role: Role.detective1 },
@@ -26,8 +30,12 @@ function candidate(type: 'taxi' | 'bus' | 'underground', position: number, overr
 }
 
 const detective: Player = {
-  id: 1, role: Role.detective1, position: 67,
-  taxiTickets: 9, busTickets: 4, undergroundTickets: 4,
+  id: 1,
+  role: Role.detective1,
+  position: 67,
+  taxiTickets: 9,
+  busTickets: 4,
+  undergroundTickets: 4,
 };
 
 function picture(candidates: MoveCandidate[]): TacticalPicture {
@@ -35,7 +43,10 @@ function picture(candidates: MoveCandidate[]): TacticalPicture {
     round: 5,
     nextRevealInRounds: 3,
     possibleCount: 12,
-    topSuspects: [{ node: 89, probability: 0.31 }, { node: 105, probability: 0.2 }],
+    topSuspects: [
+      { node: 89, probability: 0.31 },
+      { node: 105, probability: 0.2 },
+    ],
     lastRevealed: { node: 89, roundsAgo: 2 },
     otherDetectives: [{ role: Role.detective2, position: 120 }],
     candidates,
@@ -51,10 +62,7 @@ async function ask(candidates: MoveCandidate[]) {
   const result = await client.systemOne({
     state: buildState(detective, picture(candidates)),
     questions: {
-      move: choice(
-        { question: 'Which move should this detective make now?', focus: DECISION_FOCUS },
-        criteria
-      ),
+      move: choice({ question: 'Which move should this detective make now?', focus: DECISION_FOCUS }, criteria),
     },
   });
   return result.answers.move;
@@ -71,7 +79,10 @@ async function trial(name: string, candidates: MoveCandidate[]) {
     }
   }
   const summary = candidates
-    .map(c => `${c.key}: picked ${tally.get(c.key) ?? 0}/${REPEATS}, mean p=${((probSum.get(c.key) ?? 0) / REPEATS).toFixed(2)}`)
+    .map(
+      (c) =>
+        `${c.key}: picked ${tally.get(c.key) ?? 0}/${REPEATS}, mean p=${((probSum.get(c.key) ?? 0) / REPEATS).toFixed(2)}`
+    )
     .join(' | ');
   process.stdout.write(`${name}\n  ${summary}\n`);
 }
@@ -87,13 +98,30 @@ async function main() {
   await trial('B  equal features, two taxis', [candidate('taxi', 84), candidate('taxi', 111)]);
 
   // Capture available by bus (1 stop), taxi is 2 hops away.
-  const busCapture = candidate('bus', 89, { hopsToTopSuspect: 0, suspectMassWithin1: 0.31, suspectMassWithin2: 0.51, landsOnSuspect: true, ticketAfter: 3 });
-  const taxiNear = candidate('taxi', 68, { hopsToTopSuspect: 2, suspectMassWithin1: 0.0, suspectMassWithin2: 0.31, ticketAfter: 8 });
+  const busCapture = candidate('bus', 89, {
+    hopsToTopSuspect: 0,
+    suspectMassWithin1: 0.31,
+    suspectMassWithin2: 0.51,
+    landsOnSuspect: true,
+    ticketAfter: 3,
+  });
+  const taxiNear = candidate('taxi', 68, {
+    hopsToTopSuspect: 2,
+    suspectMassWithin1: 0.0,
+    suspectMassWithin2: 0.31,
+    ticketAfter: 8,
+  });
   await trial('C1 bus captures, taxi 2 hops; taxi first', [taxiNear, busCapture]);
   await trial('C2 bus captures, taxi 2 hops; bus first', [busCapture, taxiNear]);
 
   // Same as C but the capture is by taxi and the 2-hop move is by bus.
-  const taxiCapture = candidate('taxi', 89, { hopsToTopSuspect: 0, suspectMassWithin1: 0.31, suspectMassWithin2: 0.51, landsOnSuspect: true, ticketAfter: 8 });
+  const taxiCapture = candidate('taxi', 89, {
+    hopsToTopSuspect: 0,
+    suspectMassWithin1: 0.31,
+    suspectMassWithin2: 0.51,
+    landsOnSuspect: true,
+    ticketAfter: 8,
+  });
   const busNear = candidate('bus', 68, { hopsToTopSuspect: 2, suspectMassWithin2: 0.31, ticketAfter: 3 });
   await trial('D  taxi captures, bus 2 hops; bus first', [busNear, taxiCapture]);
 
@@ -104,4 +132,7 @@ async function main() {
   await trial('E2 same destination, last bus ticket; bus first', [busSame, taxiSame]);
 }
 
-main().catch(e => { process.stderr.write(`${(e as Error).stack}\n`); process.exit(1); });
+main().catch((e) => {
+  process.stderr.write(`${(e as Error).stack}\n`);
+  process.exit(1);
+});

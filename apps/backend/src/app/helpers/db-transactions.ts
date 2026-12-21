@@ -54,11 +54,7 @@ export async function createGame(channel: string, players: Player[], currentTurn
 
 export async function updatePlayer(id: number, updates: Partial<typeof playersTable.$inferInsert>) {
   try {
-    await db
-      .update(playersTable)
-      .set(updates)
-      .where(eq(playersTable.id, id))
-      .execute();
+    await db.update(playersTable).set(updates).where(eq(playersTable.id, id)).execute();
   } catch (error) {
     console.error('Failed to update player:', error);
     throw new Error('Failed to update player');
@@ -102,10 +98,8 @@ export async function addMove(move: Move) {
   }
 }
 
-export async function saveIpInfo(
-  ipInfo: Omit<IpInfo, 'id' | 'createdAt'> & Partial<Pick<IpInfo, 'id' | 'createdAt'>>
-) {
-  const { postal  } = ipInfo;
+export async function saveIpInfo(ipInfo: Omit<IpInfo, 'id' | 'createdAt'> & Partial<Pick<IpInfo, 'id' | 'createdAt'>>) {
+  const { postal } = ipInfo;
   try {
     const records = await db.select().from(ipInfoTable).where(eq(ipInfoTable.postal, postal));
     if (records.length > 0) {
@@ -115,10 +109,7 @@ export async function saveIpInfo(
     const { id, createdAt, loc, ...ipInfoValues } = ipInfo;
 
     // `loc` is a Postgres point column: accept either "lat,lng" or an already-parsed tuple.
-    const coords = (Array.isArray(loc) ? loc : String(loc).split(',').map(Number)) as [
-      number,
-      number
-    ];
+    const coords = (Array.isArray(loc) ? loc : String(loc).split(',').map(Number)) as [number, number];
 
     const [savedIpInfo] = await db.transaction(async (trx) => {
       return await trx

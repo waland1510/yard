@@ -30,9 +30,7 @@ export const RevealSpotlight = () => {
 
     newMoves.forEach((m, i) => {
       if (m.role !== 'culprit') return;
-      const culpritRound = moves
-        .slice(0, startIdx + i + 1)
-        .filter((x) => x.role === 'culprit').length;
+      const culpritRound = moves.slice(0, startIdx + i + 1).filter((x) => x.role === 'culprit').length;
       if (!showCulpritAtMoves.includes(culpritRound)) return;
       const node = nodes.find((n) => n.id === Number(m.position));
       if (!node) return;

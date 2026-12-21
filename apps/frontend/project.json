@@ -8,10 +8,7 @@
     "lint": {
       "executor": "nx:run-commands",
       "cache": true,
-      "inputs": [
-        "default",
-        "{workspaceRoot}/biome.json"
-      ],
+      "inputs": ["default", "{workspaceRoot}/biome.json"],
       "options": {
         "command": "node_modules/.bin/biome lint apps/frontend",
         "cwd": "{workspaceRoot}"

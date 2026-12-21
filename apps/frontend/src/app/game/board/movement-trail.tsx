@@ -17,15 +17,9 @@ export const MovementTrail = () => {
   return (
     <AnimatePresence>
       {players.map((player) => {
-        if (
-          !player.previousPosition ||
-          player.previousPosition === player.position
-        )
-          return null;
+        if (!player.previousPosition || player.previousPosition === player.position) return null;
 
-        const prevNode = mapData.nodes.find(
-          (n) => n.id === player.previousPosition
-        );
+        const prevNode = mapData.nodes.find((n) => n.id === player.previousPosition);
         if (!prevNode) return null;
 
         const color = ROLE_COLORS[player.role] ?? '#ffffff';

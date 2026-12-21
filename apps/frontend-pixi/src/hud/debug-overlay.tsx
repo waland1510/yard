@@ -95,8 +95,7 @@ export function DebugOverlay() {
             {topWeights.map(([nodeId, w]) => (
               <div key={nodeId} style={weightRow}>
                 <span style={weightNode}>
-                  {nodeDisplayName(nodeId)}{' '}
-                  <span style={{ color: 'rgba(255,255,255,0.4)' }}>#{nodeId}</span>
+                  {nodeDisplayName(nodeId)} <span style={{ color: 'rgba(255,255,255,0.4)' }}>#{nodeId}</span>
                 </span>
                 <span style={weightBar}>
                   <span
@@ -163,9 +162,7 @@ export function DebugOverlay() {
                   <div key={candidate.key} style={weightRow}>
                     <span style={weightNode}>
                       {candidate.move.type} → {nodeDisplayName(candidate.move.position)}
-                      {isHeuristicPick && (
-                        <span style={{ color: '#ffb547' }}> ◄ heuristic</span>
-                      )}
+                      {isHeuristicPick && <span style={{ color: '#ffb547' }}> ◄ heuristic</span>}
                     </span>
                     <span style={weightBar}>
                       <span

@@ -18,11 +18,7 @@ const MOCK_TICKETS = {
   culprit: { taxi: 4, bus: 3, underground: 3, secret: 5, double: 2 },
 };
 
-export function initializeMockSession(
-  localRole: RoleType = 'detective1',
-  localName = 'Player',
-  channel = 'mock'
-) {
+export function initializeMockSession(localRole: RoleType = 'detective1', localName = 'Player', channel = 'mock') {
   const preview = PREVIEW_NODES.get(channel);
   const startNode = preview ?? pickDemoStartingNode();
 
@@ -50,7 +46,7 @@ export function initializeMockSession(
     players.push({
       id: i + 1,
       role,
-      position: role === localRole ? startNode : detectiveStarts[i - 1] ?? startNode,
+      position: role === localRole ? startNode : (detectiveStarts[i - 1] ?? startNode),
       taxiTickets: MOCK_TICKETS.detective.taxi,
       busTickets: MOCK_TICKETS.detective.bus,
       undergroundTickets: MOCK_TICKETS.detective.underground,

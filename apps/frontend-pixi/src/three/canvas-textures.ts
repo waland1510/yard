@@ -92,12 +92,9 @@ export function makeTextTexture(
 }
 
 /** TfL roundel: red ring with optional blue horizontal bar carrying lettering. */
-export function makeRoundelTexture(opts: {
-  ringColor?: string;
-  barColor?: string;
-  barText?: string;
-  size?: number;
-} = {}): THREE.CanvasTexture {
+export function makeRoundelTexture(
+  opts: { ringColor?: string; barColor?: string; barText?: string; size?: number } = {}
+): THREE.CanvasTexture {
   const size = opts.size ?? 512;
   const c = makeCanvas(size, size);
   const ctx = context2d(c);
@@ -130,12 +127,7 @@ export function makeRoundelTexture(opts: {
 }
 
 /** Black-and-yellow chequered band (taxi). cols: number of squares across, height in px. */
-export function makeChequerTexture(
-  cols = 32,
-  rows = 2,
-  colorA = '#1a1a1c',
-  colorB = '#f6c945'
-): THREE.CanvasTexture {
+export function makeChequerTexture(cols = 32, rows = 2, colorA = '#1a1a1c', colorB = '#f6c945'): THREE.CanvasTexture {
   const cell = 16;
   const c = makeCanvas(cols * cell, rows * cell);
   const ctx = context2d(c);
@@ -263,7 +255,15 @@ function seeded(seed: number): () => number {
   };
 }
 
-function speckle(ctx: CanvasRenderingContext2D, w: number, h: number, count: number, rng: () => number, alpha: number, size = 2) {
+function speckle(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  count: number,
+  rng: () => number,
+  alpha: number,
+  size = 2
+) {
   for (let i = 0; i < count; i++) {
     const v = rng();
     ctx.fillStyle = v < 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(0,0,0,${alpha})`;

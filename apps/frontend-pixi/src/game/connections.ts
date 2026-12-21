@@ -95,8 +95,10 @@ export function getConnections(nodeId: number, includeRiver = false): Connection
     if (!riverDirSet.has(dir)) continue;
     const moved = byDir[dir].splice(0);
     const sibling =
-      roadActiveDirections.reduce<Direction | null>((min, d) =>
-        min === null || byDir[d].length < byDir[min].length ? d : min, null) ?? dir;
+      roadActiveDirections.reduce<Direction | null>(
+        (min, d) => (min === null || byDir[d].length < byDir[min].length ? d : min),
+        null
+      ) ?? dir;
     for (const m of moved) byDir[sibling].push({ ...m, direction: sibling });
   }
 
@@ -115,9 +117,7 @@ export function getConnections(nodeId: number, includeRiver = false): Connection
     moved = false;
     for (const dir of roadActiveDirections) {
       while (byDir[dir].length > TARGET_PER_DIRECTION) {
-        const target = roadActiveDirections.reduce((min, d) =>
-          byDir[d].length < byDir[min].length ? d : min
-        );
+        const target = roadActiveDirections.reduce((min, d) => (byDir[d].length < byDir[min].length ? d : min));
         if (target === dir || byDir[target].length >= TARGET_PER_DIRECTION) break;
         const item = byDir[dir].pop();
         if (!item) break;

@@ -1,11 +1,4 @@
-import {
-  Button,
-  Flex,
-  Text,
-  VStack,
-  Wrap,
-  WrapItem
-} from '@chakra-ui/react';
+import { Button, Flex, Text, VStack, Wrap, WrapItem } from '@chakra-ui/react';
 import type { RoleType } from '@yard/shared-utils';
 import { useTranslation } from 'react-i18next';
 import { useGameStore } from '../../stores/use-game-store';
@@ -19,11 +12,7 @@ interface LeftDrawerProps {
   onRoleChange: (role: RoleType) => void;
 }
 
-export const LeftDrawer = ({
-  isLeftOpen,
-  onLeftClose,
-  onRoleChange,
-}: LeftDrawerProps) => {
+export const LeftDrawer = ({ isLeftOpen, onLeftClose, onRoleChange }: LeftDrawerProps) => {
   const { players } = useGameStore();
   const { currentRole } = useRunnerStore();
   const { t } = useTranslation();
@@ -56,22 +45,10 @@ export const LeftDrawer = ({
               <WrapItem
                 key={p.id}
                 w={'128px'}
-                cursor={
-                  currentRole !== 'culprit' && p.role !== 'culprit'
-                    ? 'pointer'
-                    : 'not-allowed'
-                }
-                onClick={
-                  currentRole !== 'culprit' && p.role !== 'culprit'
-                    ? () => onRoleChange(p.role)
-                    : undefined
-                }
+                cursor={currentRole !== 'culprit' && p.role !== 'culprit' ? 'pointer' : 'not-allowed'}
+                onClick={currentRole !== 'culprit' && p.role !== 'culprit' ? () => onRoleChange(p.role) : undefined}
               >
-                <PlayerInfo
-                  player={p}
-                  currentRole={currentRole}
-                  onRoleChange={onRoleChange}
-                />
+                <PlayerInfo player={p} currentRole={currentRole} onRoleChange={onRoleChange} />
               </WrapItem>
             ))}
         </Wrap>
@@ -79,13 +56,5 @@ export const LeftDrawer = ({
     </VStack>
   );
 
-  return (
-    <Drawer
-      isOpen={isLeftOpen}
-      onClose={onLeftClose}
-      header={header}
-      body={body}
-      placement="left"
-    />
-  );
+  return <Drawer isOpen={isLeftOpen} onClose={onLeftClose} header={header} body={body} placement="left" />;
 };

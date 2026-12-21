@@ -65,7 +65,7 @@ export function initialGameState(seed: number): GameState {
   const starts = seededStartingPositions(seed);
   return {
     channel: `eval-${seed}`,
-    players: initialPlayers.map(p => ({
+    players: initialPlayers.map((p) => ({
       ...p,
       position: starts[p.role],
       previousPosition: starts[p.role],
@@ -95,7 +95,7 @@ export function applyMove(gameState: GameState, move: Move): GameState {
 
   return {
     ...gameState,
-    players: gameState.players.map(p =>
+    players: gameState.players.map((p) =>
       p.role === move.role
         ? { ...spendTicket(p, move.type, secret, double), previousPosition: p.position, position: move.position }
         : p
@@ -107,13 +107,13 @@ export function applyMove(gameState: GameState, move: Move): GameState {
 }
 
 export function findCaptor(gameState: GameState): Player | null {
-  const culprit = gameState.players.find(p => p.role === 'culprit');
+  const culprit = gameState.players.find((p) => p.role === 'culprit');
   if (!culprit) return null;
-  return gameState.players.find(p => p.role !== 'culprit' && p.position === culprit.position) ?? null;
+  return gameState.players.find((p) => p.role !== 'culprit' && p.position === culprit.position) ?? null;
 }
 
 export function culpritMoveCount(gameState: GameState): number {
-  return gameState.moves.filter(m => m.role === 'culprit').length;
+  return gameState.moves.filter((m) => m.role === 'culprit').length;
 }
 
 export async function simulateGame({
@@ -123,7 +123,7 @@ export async function simulateGame({
   onMove,
 }: SimulationOptions): Promise<SimulationResult> {
   let state = initialGameState(seed);
-  const startingPositions = Object.fromEntries(state.players.map(p => [p.role, p.position]));
+  const startingPositions = Object.fromEntries(state.players.map((p) => [p.role, p.position]));
   const roleCount = state.players.length;
   // A full cycle of passes with no committed move means nobody can act; stop rather than spin.
   let consecutivePasses = 0;
@@ -151,7 +151,7 @@ export async function simulateGame({
       };
     }
 
-    const mover = state.players.find(p => p.role === state.currentTurn);
+    const mover = state.players.find((p) => p.role === state.currentTurn);
     if (!mover) throw new Error(`no player for turn ${state.currentTurn}`);
 
     let move: Move | null = null;

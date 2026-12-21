@@ -20,10 +20,7 @@ export function buildBakerStreet() {
   const paving = new THREE.PlaneGeometry(23, 23);
   const uv = paving.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * 6);
-  const court = new THREE.Mesh(
-    paving,
-    new THREE.MeshStandardMaterial({ map: makePavingTexture(), roughness: 0.46 })
-  );
+  const court = new THREE.Mesh(paving, new THREE.MeshStandardMaterial({ map: makePavingTexture(), roughness: 0.46 }));
   court.rotation.set(-Math.PI / 2, 0, Math.PI / 4, 'YXZ');
   court.position.set(0, 0.055, -19 * Math.SQRT2);
   court.receiveShadow = true;
@@ -66,16 +63,7 @@ export function buildBakerStreet() {
 
   // A single draw for each finish, including the ironwork and sash bars.
   const batches = new Map<THREE.Material, THREE.Matrix4[]>();
-  function box(
-    mat: THREE.Material,
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    tilt = 0
-  ) {
+  function box(mat: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number, tilt = 0) {
     const matrix = new THREE.Matrix4().makeRotationZ(tilt);
     matrix.scale(new THREE.Vector3(w, h, d)).setPosition(x, y, z);
     const batch = batches.get(mat);

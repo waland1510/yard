@@ -12,8 +12,16 @@ export function readCompanionResume(channel: string, pairCode: string): StoredRe
     const raw = window.sessionStorage.getItem(storageKey(channel));
     if (!raw) return undefined;
     const saved = JSON.parse(raw) as Partial<StoredResume> | null;
-    if (!saved || saved.pairCode !== pairCode || typeof saved.clientId !== 'string' || !saved.clientId ||
-        typeof saved.token !== 'string' || !saved.token || typeof saved.expiresAt !== 'number') return undefined;
+    if (
+      !saved ||
+      saved.pairCode !== pairCode ||
+      typeof saved.clientId !== 'string' ||
+      !saved.clientId ||
+      typeof saved.token !== 'string' ||
+      !saved.token ||
+      typeof saved.expiresAt !== 'number'
+    )
+      return undefined;
     return { pairCode, clientId: saved.clientId, token: saved.token, expiresAt: saved.expiresAt };
   } catch {
     return undefined;

@@ -14,14 +14,7 @@ import { getTheme } from '../core/theme-registry';
 import { getPresence, recordVisit } from '../net/rest-client';
 import { COLOR, PLAYER_COLOR } from './tokens';
 
-const ROLES: readonly RoleType[] = [
-  'culprit',
-  'detective1',
-  'detective2',
-  'detective3',
-  'detective4',
-  'detective5',
-];
+const ROLES: readonly RoleType[] = ['culprit', 'detective1', 'detective2', 'detective3', 'detective4', 'detective5'];
 
 interface JoinOverlayProps {
   channel: string;
@@ -74,9 +67,7 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
           {ROLES.map((r) => {
             const isCulprit = r === 'culprit';
             const idx = isCulprit ? -1 : parseInt(r.replace('detective', ''), 10) - 1;
-            const character = isCulprit
-              ? theme.characters.culprit
-              : theme.characters.detectives[idx];
+            const character = isCulprit ? theme.characters.culprit : theme.characters.detectives[idx];
             const color = PLAYER_COLOR[r] ?? COLOR.fg2;
             const isSel = role === r;
             const roleLabel = isCulprit ? 'Mr. X' : `Detective ${idx + 1}`;
@@ -104,9 +95,7 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
                 />
                 <div style={roleName}>{character.name}</div>
                 {roleLabel !== character.name && <div style={roleSub}>{roleLabel}</div>}
-                {isTaken && (
-                  <div style={takenBadge}>{takenBy ? `taken · ${takenBy}` : 'taken'}</div>
-                )}
+                {isTaken && <div style={takenBadge}>{takenBy ? `taken · ${takenBy}` : 'taken'}</div>}
               </button>
             );
           })}
@@ -121,11 +110,7 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
           style={nameInput}
         />
 
-        <button
-          style={joinButton(theme.palette.accent, canJoin)}
-          disabled={!canJoin}
-          onClick={handleJoin}
-        >
+        <button style={joinButton(theme.palette.accent, canJoin)} disabled={!canJoin} onClick={handleJoin}>
           Join Game
         </button>
       </div>

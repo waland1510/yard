@@ -14,7 +14,7 @@ export const getWebSocket = () => {
       socket = null; // Reset to allow reconnecting if needed
     };
 
-    socket.onerror = error => {
+    socket.onerror = (error) => {
       console.error('WebSocket error:', error);
     };
   }

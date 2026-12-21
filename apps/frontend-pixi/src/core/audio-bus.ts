@@ -144,7 +144,8 @@ let muted = false;
 function getContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!ctx) {
-    const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const Ctor =
+      window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return null;
     try {
       ctx = new Ctor();
@@ -195,7 +196,7 @@ export function play(name: SfxName) {
 
   make(cfg.freq, cfg.freqEnd, cfg.amp);
   if (cfg.harmonic) {
-    make(cfg.harmonic.freq, cfg.freqEnd && (cfg.freqEnd * (cfg.harmonic.freq / cfg.freq)), cfg.harmonic.amp);
+    make(cfg.harmonic.freq, cfg.freqEnd && cfg.freqEnd * (cfg.harmonic.freq / cfg.freq), cfg.harmonic.amp);
   }
 }
 
@@ -255,7 +256,8 @@ function clubLoopBuffer(audio: AudioContext) {
     const phase = tau * roots[Math.floor(time / 2)] * note;
     const kick = Math.sin(tau * (53 * beat + 1.8 * (1 - Math.exp(-42 * beat))));
     const bass = Math.sin(phase) + 0.52 * Math.sin(2 * phase) + 0.16 * Math.sin(3 * phase);
-    channel[i] = 0.068 * kick * Math.exp(-23 * beat) +
+    channel[i] =
+      0.068 * kick * Math.exp(-23 * beat) +
       0.04 * bass * Math.exp(-9 * note) * Math.min(1, note * 55, (0.5 - note) * 55);
   }
   return clubLoop;

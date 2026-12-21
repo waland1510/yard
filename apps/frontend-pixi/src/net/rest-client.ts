@@ -62,10 +62,7 @@ export async function createGame(req: CreateGameRequest): Promise<CreateGameResp
 /** PATCH a player's fields — used to flip detectives to AI control after game
  *  creation so the backend's handleAIMove fires for them. The legacy frontend
  *  hits this endpoint per detective in the "choose role" step. */
-export async function updatePlayer(
-  playerId: number,
-  fields: Record<string, unknown>
-): Promise<boolean> {
+export async function updatePlayer(playerId: number, fields: Record<string, unknown>): Promise<boolean> {
   try {
     const res = await fetch(`${baseUrl()}/api/players/${playerId}`, {
       method: 'PATCH',

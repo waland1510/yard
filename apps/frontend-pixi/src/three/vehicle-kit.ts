@@ -181,7 +181,15 @@ export function addWheel(
   parent.add(h);
 }
 
-export function addPane(parent: THREE.Object3D, w: number, h: number, pos: THREE.Vector3, rotY: number, glass: Mat, tiltX = 0) {
+export function addPane(
+  parent: THREE.Object3D,
+  w: number,
+  h: number,
+  pos: THREE.Vector3,
+  rotY: number,
+  glass: Mat,
+  tiltX = 0
+) {
   const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass);
   p.position.copy(pos);
   p.rotation.set(tiltX, rotY, 0, 'YXZ');

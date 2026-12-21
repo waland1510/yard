@@ -38,8 +38,7 @@ export const Moves = () => {
               ? t('secret').toUpperCase()
               : t(selectedTheme.transportation[move.type]).toUpperCase()
             : '···';
-          const position =
-            move && (move.secret || isReveal) ? move.position : '??';
+          const position = move && (move.secret || isReveal) ? move.position : '??';
 
           return (
             <motion.div
@@ -57,9 +56,7 @@ export const Moves = () => {
                 border: isReveal
                   ? `1px solid ${isPast ? color : 'rgba(239,68,68,0.4)'}`
                   : '1px solid rgba(255,255,255,0.06)',
-                boxShadow: isCurrent
-                  ? `0 0 24px ${color}55, inset 0 0 12px ${color}22`
-                  : 'none',
+                boxShadow: isCurrent ? `0 0 24px ${color}55, inset 0 0 12px ${color}22` : 'none',
                 overflow: 'hidden',
               }}
             >
@@ -109,19 +106,12 @@ export const Moves = () => {
                         transition={{ duration: 1.5, repeat: Infinity }}
                         style={{ display: 'flex', alignItems: 'center' }}
                       >
-                        <FaEye
-                          color={isPast ? color : '#ef4444'}
-                          size={12}
-                        />
+                        <FaEye color={isPast ? color : '#ef4444'} size={12} />
                       </motion.span>
                     )}
                     <Text
                       fontSize="xs"
-                      color={
-                        isPast && position !== '??'
-                          ? 'rgba(255,255,255,0.85)'
-                          : 'rgba(255,255,255,0.35)'
-                      }
+                      color={isPast && position !== '??' ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.35)'}
                       fontFamily="mono"
                     >
                       #{position}

@@ -1369,11 +1369,11 @@ export const mapData = {
       x: 975,
       y: 425,
     },
-  ] as Node[]
+  ] as Node[],
 };
 
 export function areMovesBidirectional(): boolean {
-  const nodeMap = new Map(mapData.nodes.map(node => [node.id, node]));
+  const nodeMap = new Map(mapData.nodes.map((node) => [node.id, node]));
 
   const transports = ['taxi', 'bus', 'underground', 'river'] as const;
 

@@ -30,11 +30,7 @@ export interface PolicyResult {
 
 export interface DetectivePolicy {
   readonly name: 'heuristic' | 'jev';
-  decide(
-    gameState: GameState,
-    detective: Player,
-    picture: TacticalPicture
-  ): Promise<PolicyResult | null>;
+  decide(gameState: GameState, detective: Player, picture: TacticalPicture): Promise<PolicyResult | null>;
 }
 
 export function candidateKey(type: MoveType, position: number): string {

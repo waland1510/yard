@@ -53,9 +53,8 @@ export function parseUrlSession(pathname: string, search: string): UrlSession | 
 
   const roleExplicit = !!roleParam && VALID_ROLES.has(roleParam as RoleType);
   const role: RoleType = roleExplicit ? (roleParam as RoleType) : 'detective1';
-  const theme: ThemeName = themeParam && VALID_THEMES.has(themeParam as ThemeName)
-    ? (themeParam as ThemeName)
-    : 'classic';
+  const theme: ThemeName =
+    themeParam && VALID_THEMES.has(themeParam as ThemeName) ? (themeParam as ThemeName) : 'classic';
 
   return {
     channel,

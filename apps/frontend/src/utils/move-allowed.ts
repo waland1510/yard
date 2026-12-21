@@ -5,9 +5,8 @@ const nodes: MapNode[] = mapData.nodes;
 export const isMoveAllowed = (
   nodeId: number,
   runnerPosition: number | undefined,
-  currentRole: RoleType | undefined,
+  currentRole: RoleType | undefined
 ): string | undefined => {
-
   const node = nodes.find((node) => node.id === runnerPosition);
   if (!node) {
     return undefined;

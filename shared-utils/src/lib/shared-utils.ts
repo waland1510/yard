@@ -264,10 +264,7 @@ export interface Message {
 
 export const showCulpritAtMoves = [3, 8, 13, 18, 24];
 
-export function getNextRole(
-  currentRole: RoleType,
-  isDouble: boolean
-): RoleType {
+export function getNextRole(currentRole: RoleType, isDouble: boolean): RoleType {
   if (isDouble) {
     return currentRole;
   }

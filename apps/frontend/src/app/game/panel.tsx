@@ -13,17 +13,8 @@ import { characterImageFor } from '../../utils/resolve-character';
 import { TicketCount } from './ticket-count';
 
 export const Panel = () => {
-  const {
-    isSecret,
-    isDouble,
-    setIsSecret,
-    setIsDouble,
-    setCurrentType,
-    currentRole,
-  } = useRunnerStore();
-  const player = useGameStore((state) =>
-    state.players.find((p) => p.role === currentRole)
-  );
+  const { isSecret, isDouble, setIsSecret, setIsDouble, setCurrentType, currentRole } = useRunnerStore();
+  const player = useGameStore((state) => state.players.find((p) => p.role === currentRole));
   const theme = useGameStore((state) => state.theme);
   const { t } = useTranslation();
   const players = usePlayersSubscription();
@@ -35,33 +26,21 @@ export const Panel = () => {
 
   const items = [
     {
-      icon: (
-        <TaxiIcon
-          available={Boolean(node.taxi?.length && player?.taxiTickets)}
-        />
-      ),
+      icon: <TaxiIcon available={Boolean(node.taxi?.length && player?.taxiTickets)} />,
       id: 'taxi',
       label: 'Taxi',
       count: player?.taxiTickets || 0,
       disabled: !node.taxi?.length || !player?.taxiTickets,
     },
     {
-      icon: (
-        <BusIcon available={Boolean(node.bus?.length && player?.busTickets)} />
-      ),
+      icon: <BusIcon available={Boolean(node.bus?.length && player?.busTickets)} />,
       id: 'bus',
       label: 'Bus',
       count: player?.busTickets || 0,
       disabled: !node.bus?.length || !player?.busTickets,
     },
     {
-      icon: (
-        <UndergroundIcon
-          available={Boolean(
-            node.underground?.length && player?.undergroundTickets
-          )}
-        />
-      ),
+      icon: <UndergroundIcon available={Boolean(node.underground?.length && player?.undergroundTickets)} />,
       id: 'underground',
       label: 'Subway',
       count: player?.undergroundTickets || 0,
@@ -97,9 +76,7 @@ export const Panel = () => {
       <div className="flex flex-col items-center gap-3">
         <div className="flex flex-col items-center">
           <p className="text-xl font-semibold py-0">{t('hey')}, </p>
-          <p className="text-xl font-semibold py-0">
-            {username?.slice(0, 10)}!
-          </p>
+          <p className="text-xl font-semibold py-0">{username?.slice(0, 10)}!</p>
         </div>
         <img
           className="w-10 h-12 rounded-full object-contain"
@@ -114,11 +91,7 @@ export const Panel = () => {
               <Fragment key={item.id}>
                 <button
                   className="flex items-center justify-center rounded-md transition-transform transform active:scale-90 disabled:scale-100 disabled:pointer-events-none"
-                  onClick={
-                    item.count
-                      ? () => handleCulpritMoveClick(item.id as 'secret')
-                      : undefined
-                  }
+                  onClick={item.count ? () => handleCulpritMoveClick(item.id as 'secret') : undefined}
                 >
                   <div className="text-2xl">{item.icon}</div>
                 </button>
@@ -131,9 +104,7 @@ export const Panel = () => {
           <Fragment key={item.id}>
             <button
               className="flex items-center justify-center rounded-md transition-transform transform active:scale-90 disabled:scale-100 disabled:pointer-events-none"
-              onClick={
-                item.count ? () => setCurrentType(item.id as 'taxi') : undefined
-              }
+              onClick={item.count ? () => setCurrentType(item.id as 'taxi') : undefined}
               disabled={item.disabled}
             >
               <span className="text-2xl">{item.icon}</span>

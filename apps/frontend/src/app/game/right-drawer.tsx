@@ -8,10 +8,7 @@ interface RightDrawerProps {
   onRightClose: () => void;
 }
 
-export const RightDrawer = ({
-  isRightOpen,
-  onRightClose,
-}: RightDrawerProps) => {
+export const RightDrawer = ({ isRightOpen, onRightClose }: RightDrawerProps) => {
   const { t } = useTranslation();
 
   const header = (
@@ -25,13 +22,5 @@ export const RightDrawer = ({
     </Box>
   );
 
-  return (
-    <Drawer
-      isOpen={isRightOpen}
-      onClose={onRightClose}
-      header={header}
-      body={<Moves />}
-      placement="right"
-    />
-  );
+  return <Drawer isOpen={isRightOpen} onClose={onRightClose} header={header} body={<Moves />} placement="right" />;
 };

@@ -9,7 +9,13 @@ vi.mock('./jev-client', () => ({
 
 let mockEnabled = true;
 
-import { JevDetectivePolicy, buildState, describeCandidate, describeContext, shuffleForDecision } from './jev-detective-policy';
+import {
+  JevDetectivePolicy,
+  buildState,
+  describeCandidate,
+  describeContext,
+  shuffleForDecision,
+} from './jev-detective-policy';
 import { buildTacticalPicture } from './move-candidates';
 import { defined } from '../../test-utils/defined';
 
@@ -169,12 +175,12 @@ describe('JevDetectivePolicy', () => {
 
   it('jevPolicy_optionOrder_isShuffledDeterministicallyPerDecision', () => {
     const { picture } = setup();
-    const a = shuffleForDecision(picture.candidates, 'seed-a').map(c => c.key);
-    const b = shuffleForDecision(picture.candidates, 'seed-a').map(c => c.key);
-    const c = shuffleForDecision(picture.candidates, 'seed-b').map(c => c.key);
+    const a = shuffleForDecision(picture.candidates, 'seed-a').map((c) => c.key);
+    const b = shuffleForDecision(picture.candidates, 'seed-a').map((c) => c.key);
+    const c = shuffleForDecision(picture.candidates, 'seed-b').map((c) => c.key);
 
     expect(a).toEqual(b);
-    expect(new Set(a)).toEqual(new Set(picture.candidates.map(x => x.key)));
-    expect(a.join() === c.join() && a.join() === picture.candidates.map(x => x.key).join()).toBe(false);
+    expect(new Set(a)).toEqual(new Set(picture.candidates.map((x) => x.key)));
+    expect(a.join() === c.join() && a.join() === picture.candidates.map((x) => x.key).join()).toBe(false);
   });
 });

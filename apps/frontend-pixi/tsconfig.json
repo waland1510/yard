@@ -4,9 +4,7 @@
     "allowJs": false,
     "strict": true,
     "moduleResolution": "bundler",
-    "types": [
-      "vite/client"
-    ]
+    "types": ["vite/client"]
   },
   "files": [],
   "include": [],

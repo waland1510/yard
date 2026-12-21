@@ -25,12 +25,14 @@ function findShortestPath(
   maxDepth = Infinity
 ): number[] | null {
   const visited = new Set<string>();
-  const queue: { path: number[]; taxi: number; bus: number; underground: number }[] = [{
-    path: [player.position],
-    taxi: player.taxiTickets,
-    bus: player.busTickets,
-    underground: player.undergroundTickets,
-  }];
+  const queue: { path: number[]; taxi: number; bus: number; underground: number }[] = [
+    {
+      path: [player.position],
+      taxi: player.taxiTickets,
+      bus: player.busTickets,
+      underground: player.undergroundTickets,
+    },
+  ];
 
   while (queue.length > 0) {
     const next = queue.shift();
@@ -68,11 +70,7 @@ function findShortestPath(
   return null;
 }
 
-function bfsHopDistance(
-  map: Map<number, NodeConnections>,
-  from: number,
-  to: number
-): number {
+function bfsHopDistance(map: Map<number, NodeConnections>, from: number, to: number): number {
   if (from === to) return 0;
   const visited = new Set<number>();
   const queue: { node: number; hops: number }[] = [{ node: from, hops: 0 }];
@@ -87,11 +85,7 @@ function bfsHopDistance(
     const connections = map.get(current);
     if (!connections) continue;
 
-    const neighbors = [
-      ...(connections.taxi || []),
-      ...(connections.bus || []),
-      ...(connections.underground || []),
-    ];
+    const neighbors = [...(connections.taxi || []), ...(connections.bus || []), ...(connections.underground || [])];
 
     for (const next of neighbors) {
       if (next === to) return hops + 1;
@@ -103,7 +97,7 @@ function bfsHopDistance(
 }
 
 const _sharedMap = new Map<number, NodeConnections>(
-  mapData.nodes.map(node => [node.id, { taxi: node.taxi, bus: node.bus, underground: node.underground }])
+  mapData.nodes.map((node) => [node.id, { taxi: node.taxi, bus: node.bus, underground: node.underground }])
 );
 
 function getReachableNodes(player: Player): Array<{ type: MoveType; position: number }> {
@@ -138,11 +132,9 @@ function pickTransportToNode(player: Player, targetPosition: number): MoveType |
 
 /** Pre-policy greedy detective logic. Kept as the `legacy` arm of the AI eval. */
 export function calculateDetectiveMove(gameState: GameState, detective: Player): Move {
-  const culpritMoves = gameState.moves.filter(m => m.role === 'culprit');
+  const culpritMoves = gameState.moves.filter((m) => m.role === 'culprit');
   const otherDetectives = new Set(
-    gameState.players
-      .filter(p => p.role !== 'culprit' && p.role !== detective.role)
-      .map(p => p.position)
+    gameState.players.filter((p) => p.role !== 'culprit' && p.role !== detective.role).map((p) => p.position)
   );
 
   let targets: number[];
@@ -151,25 +143,34 @@ export function calculateDetectiveMove(gameState: GameState, detective: Player):
   if (culpritMoves.length === 0) {
     // No culprit moves yet — spread across all valid starting nodes
     targets = [...VALID_STARTING_NODES];
-    console.log(`[Detective AI] ${detective.role} deciding: pos=${detective.position}, no culprit moves yet, targeting all ${targets.length} starting nodes`);
+    console.log(
+      `[Detective AI] ${detective.role} deciding: pos=${detective.position}, no culprit moves yet, targeting all ${targets.length} starting nodes`
+    );
   } else {
     const detectiveStartPositions = new Set(
-      gameState.players.filter(p => p.role !== 'culprit').map(p => p.position)
+      gameState.players.filter((p) => p.role !== 'culprit').map((p) => p.position)
     );
     const detectivesByTurn = buildDetectivesByTurn(gameState.moves, gameState.players);
     const { possible, weights: w } = computePossiblePositions(
-      culpritMoves, GAME_GRAPH, detectivesByTurn, detectiveStartPositions
+      culpritMoves,
+      GAME_GRAPH,
+      detectivesByTurn,
+      detectiveStartPositions
     );
     targets = [...possible];
     weights = w;
     const topEntries = [...w.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-    console.log(`[Detective AI] ${detective.role} deciding: pos=${detective.position}, possible=${possible.size}, top5=[${topEntries.map(([n, p]) => `${n}:${p.toFixed(2)}`).join(', ')}]`);
+    console.log(
+      `[Detective AI] ${detective.role} deciding: pos=${detective.position}, possible=${possible.size}, top5=[${topEntries.map(([n, p]) => `${n}:${p.toFixed(2)}`).join(', ')}]`
+    );
   }
 
   // Pick the highest-weight target as primary; fall back to closest if no weights
   const sortedTargets = weights
     ? targets.sort((a, b) => (weights.get(b) ?? 0) - (weights.get(a) ?? 0))
-    : targets.sort((a, b) => bfsHopDistance(_sharedMap, detective.position, a) - bfsHopDistance(_sharedMap, detective.position, b));
+    : targets.sort(
+        (a, b) => bfsHopDistance(_sharedMap, detective.position, a) - bfsHopDistance(_sharedMap, detective.position, b)
+      );
 
   const path = findShortestPath(_sharedMap, detective, sortedTargets);
   console.log(`[Detective AI] ${detective.role} BFS path: [${path?.join(' → ') ?? 'none'}]`);
@@ -188,11 +189,12 @@ export function calculateDetectiveMove(gameState: GameState, detective: Player):
       console.log(`[Detective AI] ${detective.role} nextPosition=${nextPosition} blocked: another detective there`);
     }
 
-    const reachable = getReachableNodes(detective).filter(m => !otherDetectives.has(m.position));
+    const reachable = getReachableNodes(detective).filter((m) => !otherDetectives.has(m.position));
     if (reachable.length > 0) {
-      const best = reachable.sort((a, b) =>
-        bfsHopDistance(_sharedMap, a.position, sortedTargets[0]) -
-        bfsHopDistance(_sharedMap, b.position, sortedTargets[0])
+      const best = reachable.sort(
+        (a, b) =>
+          bfsHopDistance(_sharedMap, a.position, sortedTargets[0]) -
+          bfsHopDistance(_sharedMap, b.position, sortedTargets[0])
       )[0];
       console.log(`[Detective AI] ${detective.role} → ${best.position} (${best.type}) fallback`);
       return { type: best.type, position: best.position, secret: false, double: false, role: detective.role };
@@ -207,17 +209,15 @@ export function calculateDetectiveMove(gameState: GameState, detective: Player):
  * Culprit AI: maximize distance from all detectives, prefer high-connectivity nodes.
  */
 function calculateCulpritMove(gameState: GameState, culprit: Player): Move {
-  const detectives = gameState.players.filter(p => p.role !== 'culprit');
+  const detectives = gameState.players.filter((p) => p.role !== 'culprit');
   const reachable = getReachableNodes(culprit);
 
   if (reachable.length === 0) {
     return decideLocalMove(gameState, culprit);
   }
 
-  const scored = reachable.map(move => {
-    const minDetDist = Math.min(
-      ...detectives.map(d => bfsHopDistance(_sharedMap, move.position, d.position))
-    );
+  const scored = reachable.map((move) => {
+    const minDetDist = Math.min(...detectives.map((d) => bfsHopDistance(_sharedMap, move.position, d.position)));
     const node = GAME_GRAPH.get(move.position);
     const exits = (node?.taxi?.length ?? 0) + (node?.bus?.length ?? 0) + (node?.underground?.length ?? 0);
 
@@ -236,13 +236,13 @@ function calculateCulpritMove(gameState: GameState, culprit: Player): Move {
 
 function shouldUseSecret(culprit: Player, targetPosition: number, detectives: Player[]): boolean {
   if (!culprit.secretTickets || culprit.secretTickets <= 0) return false;
-  const minDist = Math.min(...detectives.map(d => bfsHopDistance(_sharedMap, targetPosition, d.position)));
+  const minDist = Math.min(...detectives.map((d) => bfsHopDistance(_sharedMap, targetPosition, d.position)));
   return minDist <= 2;
 }
 
 function shouldUseDouble(culprit: Player, targetPosition: number, detectives: Player[]): boolean {
   if (!culprit.doubleTickets || culprit.doubleTickets <= 0) return false;
-  const minDist = Math.min(...detectives.map(d => bfsHopDistance(_sharedMap, targetPosition, d.position)));
+  const minDist = Math.min(...detectives.map((d) => bfsHopDistance(_sharedMap, targetPosition, d.position)));
   return minDist <= 2;
 }
 
@@ -251,10 +251,7 @@ export class AIPlayerService {
 
   /** Detective turn with the full two-policy comparison record. Returns null when the
    *  detective has no legal move (stranded) and the turn should be passed. */
-  async calculateDetectiveDecision(
-    gameState: GameState,
-    detective: Player
-  ): Promise<DetectiveDecision | null> {
+  async calculateDetectiveDecision(gameState: GameState, detective: Player): Promise<DetectiveDecision | null> {
     try {
       return await this.arbiter.decide(gameState, detective);
     } catch (error) {

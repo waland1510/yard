@@ -1,10 +1,5 @@
 import type { GameState, Player } from '@yard/shared-utils';
-import type {
-  DetectivePolicy,
-  MoveCandidate,
-  PolicyResult,
-  TacticalPicture,
-} from './detective-policy';
+import type { DetectivePolicy, MoveCandidate, PolicyResult, TacticalPicture } from './detective-policy';
 import { HOPS_UNREACHABLE, hopDistance } from './move-candidates';
 import { decideLocalMove } from './local-move-decision';
 
@@ -24,23 +19,14 @@ function scoreCandidate(candidate: MoveCandidate, picture: TacticalPicture): num
   );
 }
 
-export function rankCandidates(
-  candidates: MoveCandidate[],
-  picture: TacticalPicture
-): MoveCandidate[] {
-  return [...candidates].sort(
-    (a, b) => scoreCandidate(b, picture) - scoreCandidate(a, picture)
-  );
+export function rankCandidates(candidates: MoveCandidate[], picture: TacticalPicture): MoveCandidate[] {
+  return [...candidates].sort((a, b) => scoreCandidate(b, picture) - scoreCandidate(a, picture));
 }
 
 export class HeuristicDetectivePolicy implements DetectivePolicy {
   readonly name = 'heuristic' as const;
 
-  async decide(
-    gameState: GameState,
-    detective: Player,
-    picture: TacticalPicture
-  ): Promise<PolicyResult | null> {
+  async decide(gameState: GameState, detective: Player, picture: TacticalPicture): Promise<PolicyResult | null> {
     if (picture.candidates.length === 0) {
       try {
         const fallback = decideLocalMove(gameState, detective);
@@ -52,6 +38,6 @@ export class HeuristicDetectivePolicy implements DetectivePolicy {
     }
 
     const ranked = rankCandidates(picture.candidates, picture);
-    return { move: ranked[0].move, ranked: ranked.map(c => c.key) };
+    return { move: ranked[0].move, ranked: ranked.map((c) => c.key) };
   }
 }

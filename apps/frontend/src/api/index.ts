@@ -13,10 +13,7 @@ const handleApiError = (error: unknown, context: string) => {
   console.error(`${context}:`, error);
 
   // Customize error messages for user feedback
-  const userMessage =
-    error instanceof Error
-      ? error.message
-      : 'An unexpected error occurred. Please try again later.';
+  const userMessage = error instanceof Error ? error.message : 'An unexpected error occurred. Please try again later.';
 
   // Optionally, log the error to an external service here
 
@@ -32,10 +29,7 @@ export const createGame = async (data: { theme: string }) => {
   }
 };
 
-export const getGameByChannel = async (
-  channel: string,
-  signal?: AbortSignal
-): Promise<GameState> => {
+export const getGameByChannel = async (channel: string, signal?: AbortSignal): Promise<GameState> => {
   try {
     const response = await api.get(`/api/games/${channel}`, { signal });
     return response.data;
@@ -45,10 +39,7 @@ export const getGameByChannel = async (
   throw new Error('Failed to fetch game state'); // Ensure a return or throw in all paths
 };
 
-export const updateGame = async (
-  gameId: number,
-  gameData: Partial<GameState>
-) => {
+export const updateGame = async (gameId: number, gameData: Partial<GameState>) => {
   try {
     const response = await api.patch(`/api/games/${gameId}`, gameData);
     return response.data;
@@ -66,10 +57,7 @@ export const createPlayer = async (playerData: Player) => {
   }
 };
 
-export const updatePlayer = async (
-  playerId: number,
-  playerData: Partial<Player>
-) => {
+export const updatePlayer = async (playerId: number, playerData: Partial<Player>) => {
   try {
     const response = await api.patch(`/api/players/${playerId}`, playerData);
     return response.data;
@@ -95,4 +83,3 @@ export const createIpInfo = async (ipInfo: IpInfo) => {
     handleApiError(error, 'Error creating IP info');
   }
 };
-

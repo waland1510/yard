@@ -10,9 +10,7 @@ import { getNode } from './map-data';
 /** Mr. X escapes once he has completed this many moves without being caught. */
 export const TOTAL_ROUNDS = 24;
 
-export type ValidationVerdict =
-  | { ok: true }
-  | { ok: false; reason: ValidationReason };
+export type ValidationVerdict = { ok: true } | { ok: false; reason: ValidationReason };
 
 export type ValidationReason =
   | 'not-your-turn'
@@ -126,11 +124,7 @@ export function validateMove(move: ProposedMove, ctx: ValidationContext): Valida
  * node, given the current game state? Skips ticket checks — for UX pre-highlighting only.
  * Filters out detective-occupied nodes for detective moves.
  */
-export function legalDestinations(
-  role: RoleType,
-  transport: MoveType | 'secret',
-  ctx: ValidationContext
-): number[] {
+export function legalDestinations(role: RoleType, transport: MoveType | 'secret', ctx: ValidationContext): number[] {
   const me = ctx.players.find((p) => p.role === role);
   if (!me) return [];
   const node = getNode(me.position);
@@ -141,12 +135,7 @@ export function legalDestinations(
   if (transport === 'secret') {
     if (!isCulprit) return [];
     candidates = Array.from(
-      new Set<number>([
-        ...(node.taxi ?? []),
-        ...(node.bus ?? []),
-        ...(node.underground ?? []),
-        ...(node.river ?? []),
-      ])
+      new Set<number>([...(node.taxi ?? []), ...(node.bus ?? []), ...(node.underground ?? []), ...(node.river ?? [])])
     );
   } else if (transport === 'river') {
     if (!isCulprit) return [];
@@ -155,11 +144,7 @@ export function legalDestinations(
     candidates = node[transport] ?? [];
   }
 
-  const others = new Set(
-    ctx.players
-      .filter((p) => p.role !== 'culprit' && p.role !== role)
-      .map((p) => p.position)
-  );
+  const others = new Set(ctx.players.filter((p) => p.role !== 'culprit' && p.role !== role).map((p) => p.position));
   return candidates.filter((n) => !others.has(n));
 }
 
@@ -183,9 +168,7 @@ export function deriveWinner(
   moves: readonly Move[]
 ): RoleType | null {
   const culprit = players.find((p) => p.role === 'culprit');
-  const captor = culprit
-    ? players.find((p) => p.role !== 'culprit' && p.position === culprit.position)
-    : undefined;
+  const captor = culprit ? players.find((p) => p.role !== 'culprit' && p.position === culprit.position) : undefined;
   if (hint === 'culprit') return 'culprit';
   if (hint === 'detectives') return captor?.role ?? null;
   if (hint && players.some((p) => p.role === hint)) return hint as RoleType;
@@ -198,10 +181,7 @@ export function deriveWinner(
  * Did this just-applied move capture Mr. X? Used by clients to recognize end-of-game
  * locally even though the server is authoritative.
  */
-export function isCapture(
-  move: ProposedMove,
-  ctx: ValidationContext
-): boolean {
+export function isCapture(move: ProposedMove, ctx: ValidationContext): boolean {
   if (move.role === 'culprit') return false;
   const culprit = ctx.players.find((p) => p.role === 'culprit');
   if (!culprit) return false;

@@ -37,8 +37,8 @@ export function createTunnelRig(
 ): TunnelRig {
   const LENGTH = 120;
   const WIDTH = 5.2;
-  const CEILING_Y = 2.5;   // a bit above street level (so the entrance arch is hidden)
-  const FLOOR_Y = -7.5;    // deeper than the deepest camera dive
+  const CEILING_Y = 2.5; // a bit above street level (so the entrance arch is hidden)
+  const FLOOR_Y = -7.5; // deeper than the deepest camera dive
   const HEIGHT = CEILING_Y - FLOOR_Y;
 
   const group = new THREE.Group();
@@ -46,30 +46,40 @@ export function createTunnelRig(
 
   const disposables: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
-  const addGeo = <T extends THREE.BufferGeometry>(g: T) => { disposables.push(g); return g; };
-  const addMat = <T extends THREE.Material>(m: T) => { materials.push(m); return m; };
+  const addGeo = <T extends THREE.BufferGeometry>(g: T) => {
+    disposables.push(g);
+    return g;
+  };
+  const addMat = <T extends THREE.Material>(m: T) => {
+    materials.push(m);
+    return m;
+  };
 
   const yaw = Math.atan2(forward.x, forward.z);
   const center = start.clone().add(forward.clone().multiplyScalar(LENGTH / 2));
   center.y = (FLOOR_Y + CEILING_Y) / 2;
 
   // Inside-out concrete box — the walls and ceiling
-  const wallMat = addMat(new THREE.MeshStandardMaterial({
-    color: style.wall,
-    roughness: 1,
-    side: THREE.BackSide,
-    metalness: 0,
-  }));
+  const wallMat = addMat(
+    new THREE.MeshStandardMaterial({
+      color: style.wall,
+      roughness: 1,
+      side: THREE.BackSide,
+      metalness: 0,
+    })
+  );
   const box = new THREE.Mesh(addGeo(new THREE.BoxGeometry(WIDTH, HEIGHT, LENGTH)), wallMat);
   box.position.copy(center);
   box.rotation.y = yaw;
   group.add(box);
 
   // Brighter floor (tile pattern feel just via a separate plane in a slightly different colour)
-  const floorMat = addMat(new THREE.MeshStandardMaterial({
-    color: style.floor,
-    roughness: 0.9,
-  }));
+  const floorMat = addMat(
+    new THREE.MeshStandardMaterial({
+      color: style.floor,
+      roughness: 0.9,
+    })
+  );
   const floor = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(WIDTH - 0.05, LENGTH - 0.05)), floorMat);
   floor.position.copy(center);
   floor.position.y = FLOOR_Y + 0.02;
@@ -77,11 +87,13 @@ export function createTunnelRig(
   group.add(floor);
 
   // Track rails — two thin yellow stripes running the length
-  const stripeMat = addMat(new THREE.MeshStandardMaterial({
-    color: 0x44382a,
-    emissive: style.stripe,
-    emissiveIntensity: 0.15,
-  }));
+  const stripeMat = addMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x44382a,
+      emissive: style.stripe,
+      emissiveIntensity: 0.15,
+    })
+  );
   for (const offset of [-0.7, 0.7]) {
     const stripe = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(0.08, LENGTH - 0.05)), stripeMat);
     stripe.position.copy(center);
@@ -95,11 +107,13 @@ export function createTunnelRig(
 
   // Ceiling lights — recessed strip lights every 7m
   const lightStripGeo = addGeo(new THREE.BoxGeometry(1.6, 0.06, 0.35));
-  const lightStripMat = addMat(new THREE.MeshStandardMaterial({
-    color: style.light,
-    emissive: style.light,
-    emissiveIntensity: 5,
-  }));
+  const lightStripMat = addMat(
+    new THREE.MeshStandardMaterial({
+      color: style.light,
+      emissive: style.light,
+      emissiveIntensity: 5,
+    })
+  );
   for (let dist = 3; dist < LENGTH; dist += 7) {
     const pos = start.clone().add(forward.clone().multiplyScalar(dist));
     pos.y = CEILING_Y - 0.05;
@@ -137,8 +151,7 @@ export function createTunnelRig(
   for (let i = 0; i < STAIRS; i++) {
     const stepGeo = addGeo(new THREE.BoxGeometry(WIDTH - 0.6, 0.12, STAIR_RUN));
     const step = new THREE.Mesh(stepGeo, stepMat);
-    step.position.copy(start)
-      .add(forward.clone().multiplyScalar(STAIRS_START_DIST + i * STAIR_RUN));
+    step.position.copy(start).add(forward.clone().multiplyScalar(STAIRS_START_DIST + i * STAIR_RUN));
     step.position.y = STAIRS_START_Y - i * STAIR_RISE;
     step.rotation.y = yaw;
     group.add(step);
@@ -160,7 +173,8 @@ export function createTunnelRig(
     const railGeo = addGeo(new THREE.CylinderGeometry(0.05, 0.05, railLen, 8));
     const rail = new THREE.Mesh(railGeo, railMat);
     // Position halfway along the stair run
-    rail.position.copy(start)
+    rail.position
+      .copy(start)
       .add(forward.clone().multiplyScalar(STAIRS_START_DIST + railLen / 2))
       .add(right.clone().multiplyScalar(side * (WIDTH / 2 - 0.4)));
     rail.position.y = STAIRS_START_Y - (STAIRS * STAIR_RISE) / 2 + 0.9;
@@ -174,8 +188,7 @@ export function createTunnelRig(
   if (style.train) {
     const trainStart = LENGTH * 0.55;
     const train = buildTubeTrain(addGeo, addMat);
-    train.position.copy(start)
-      .add(forward.clone().multiplyScalar(trainStart));
+    train.position.copy(start).add(forward.clone().multiplyScalar(trainStart));
     train.position.y = FLOOR_Y + 0.05;
     train.rotation.y = yaw;
     group.add(train);
@@ -200,11 +213,13 @@ function buildTubeTrain(
   const H = 2.6;
 
   // Main body (oval-ish via a chamfered box)
-  const bodyMat = addMat(new THREE.MeshStandardMaterial({
-    color: 0xc83a3a,
-    roughness: 0.45,
-    metalness: 0.4,
-  }));
+  const bodyMat = addMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xc83a3a,
+      roughness: 0.45,
+      metalness: 0.4,
+    })
+  );
   const body = new THREE.Mesh(addGeo(new THREE.BoxGeometry(W, H, LEN)), bodyMat);
   body.position.y = H / 2 + 0.25;
   train.add(body);
@@ -216,11 +231,13 @@ function buildTubeTrain(
   train.add(roof);
 
   // Window band — long emissive plane on each side
-  const winMat = addMat(new THREE.MeshStandardMaterial({
-    color: 0xfff3b8,
-    emissive: 0xfff3b8,
-    emissiveIntensity: 1.6,
-  }));
+  const winMat = addMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xfff3b8,
+      emissive: 0xfff3b8,
+      emissiveIntensity: 1.6,
+    })
+  );
   for (const side of [-1, 1]) {
     const win = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(LEN - 1.2, 0.7)), winMat);
     win.position.set(side * (W / 2 + 0.005), H * 0.55, 0);
@@ -244,21 +261,25 @@ function buildTubeTrain(
   cab.position.set(0, H / 2 + 0.25, -LEN / 2);
   train.add(cab);
 
-  const windshieldMat = addMat(new THREE.MeshStandardMaterial({
-    color: 0x0c1a26,
-    roughness: 0.25,
-    metalness: 0.6,
-  }));
+  const windshieldMat = addMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x0c1a26,
+      roughness: 0.25,
+      metalness: 0.6,
+    })
+  );
   const windshield = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(W - 0.6, H * 0.45)), windshieldMat);
   windshield.position.set(0, H * 0.7, -LEN / 2 - 0.16);
   windshield.rotation.y = Math.PI;
   train.add(windshield);
 
-  const headMat = addMat(new THREE.MeshStandardMaterial({
-    color: 0xfffceb,
-    emissive: 0xfff2c4,
-    emissiveIntensity: 3.5,
-  }));
+  const headMat = addMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xfffceb,
+      emissive: 0xfff2c4,
+      emissiveIntensity: 3.5,
+    })
+  );
   for (const x of [-0.7, 0.7]) {
     const head = new THREE.Mesh(addGeo(new THREE.SphereGeometry(0.18, 12, 8)), headMat);
     head.position.set(x, H * 0.32, -LEN / 2 - 0.18);

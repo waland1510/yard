@@ -5,8 +5,7 @@ const nodes: MapNode[] = mapData.nodes;
 export const getAvailableType = (
   nodeId: number,
   runnerPosition: number | undefined,
-  currentRole: RoleType | undefined,
-
+  currentRole: RoleType | undefined
 ): MoveType | undefined => {
   const node = nodes.find((node) => node.id === runnerPosition);
 

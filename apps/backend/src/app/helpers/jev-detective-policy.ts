@@ -1,11 +1,6 @@
 import { type ChoiceCriteria, choice } from '@typesafe-ai/sdk';
 import type { GameState, Player } from '@yard/shared-utils';
-import type {
-  DetectivePolicy,
-  MoveCandidate,
-  PolicyResult,
-  TacticalPicture,
-} from './detective-policy';
+import type { DetectivePolicy, MoveCandidate, PolicyResult, TacticalPicture } from './detective-policy';
 import { ENV } from './env';
 import { getJevClient, jevEnabled } from './jev-client';
 import { HOPS_UNREACHABLE } from './move-candidates';
@@ -47,9 +42,7 @@ function ticketCostPhrase(candidate: MoveCandidate, { maxTicketAfter }: Describe
 }
 
 export function describeCandidate(candidate: MoveCandidate, context: DescribeContext): string {
-  const parts: string[] = [
-    `Take the ${candidate.move.type} to node ${candidate.destinationName}.`,
-  ];
+  const parts: string[] = [`Take the ${candidate.move.type} to node ${candidate.destinationName}.`];
 
   if (candidate.landsOnSuspect) {
     parts.push('This node is itself a possible Mr. X location, so the move may capture him now.');
@@ -64,7 +57,9 @@ export function describeCandidate(candidate: MoveCandidate, context: DescribeCon
   parts.push(
     `Probability Mr. X is on or next to this node: ${pct(candidate.suspectMassWithin1)}; within two hops: ${pct(candidate.suspectMassWithin2)}.`
   );
-  parts.push(`From there the detective can afford ${candidate.exits} onward connection${candidate.exits === 1 ? '' : 's'}.`);
+  parts.push(
+    `From there the detective can afford ${candidate.exits} onward connection${candidate.exits === 1 ? '' : 's'}.`
+  );
   parts.push(ticketCostPhrase(candidate, context));
 
   return parts.join(' ');
@@ -90,7 +85,7 @@ export function shuffleForDecision<T extends { key: string }>(items: T[], seed: 
 }
 
 export function describeContext(candidates: MoveCandidate[]): DescribeContext {
-  return { maxTicketAfter: Math.max(0, ...candidates.map(c => c.ticketAfter)) };
+  return { maxTicketAfter: Math.max(0, ...candidates.map((c) => c.ticketAfter)) };
 }
 
 export const DECISION_FOCUS =
@@ -115,10 +110,10 @@ export function buildState(detective: Player, picture: TacticalPicture) {
         underground: detective.undergroundTickets,
       },
     },
-    otherDetectives: picture.otherDetectives.map(d => ({ role: d.role, atNode: d.position })),
+    otherDetectives: picture.otherDetectives.map((d) => ({ role: d.role, atNode: d.position })),
     suspects: {
       possibleNodeCount: picture.possibleCount,
-      mostLikely: picture.topSuspects.map(s => ({
+      mostLikely: picture.topSuspects.map((s) => ({
         node: s.node,
         probability: pct(s.probability),
       })),
@@ -132,17 +127,13 @@ export function buildState(detective: Player, picture: TacticalPicture) {
 export class JevDetectivePolicy implements DetectivePolicy {
   readonly name = 'jev' as const;
 
-  async decide(
-    _gameState: GameState,
-    detective: Player,
-    picture: TacticalPicture
-  ): Promise<JevPolicyResult | null> {
+  async decide(_gameState: GameState, detective: Player, picture: TacticalPicture): Promise<JevPolicyResult | null> {
     const client = getJevClient();
     if (!client || picture.candidates.length === 0) return null;
 
-    const byKey = new Map(picture.candidates.map(c => [c.key, c]));
+    const byKey = new Map(picture.candidates.map((c) => [c.key, c]));
     const context = describeContext(picture.candidates);
-    const seed = `${detective.role}:${detective.position}:${picture.round}:${picture.candidates.map(c => c.key).join(',')}`;
+    const seed = `${detective.role}:${detective.position}:${picture.round}:${picture.candidates.map((c) => c.key).join(',')}`;
     const criteria: ChoiceCriteria = {};
     for (const candidate of shuffleForDecision(picture.candidates, seed)) {
       criteria[candidate.key] = describeCandidate(candidate, context);
@@ -170,7 +161,7 @@ export class JevDetectivePolicy implements DetectivePolicy {
     const probabilities = answer.probabilities as Record<string, number>;
     const ranked = [...picture.candidates]
       .sort((a, b) => (probabilities[b.key] ?? 0) - (probabilities[a.key] ?? 0))
-      .map(c => c.key);
+      .map((c) => c.key);
 
     return {
       move: picked.move,

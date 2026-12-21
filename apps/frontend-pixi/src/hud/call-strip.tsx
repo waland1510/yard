@@ -20,16 +20,7 @@ import {
 } from '../stores/call-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { useNarrowViewport } from './use-viewport';
-import {
-  COLOR,
-  FONT,
-  PLAYER_COLOR,
-  RADIUS,
-  SCREEN_MARGIN,
-  SHADOW,
-  iconSquare,
-  pillCompact,
-} from './tokens';
+import { COLOR, FONT, PLAYER_COLOR, RADIUS, SCREEN_MARGIN, SHADOW, iconSquare, pillCompact } from './tokens';
 
 interface Tile {
   id: string;
@@ -179,12 +170,7 @@ function CallControls() {
       <button type="button" style={controlButton} onClick={() => setCollapsed(true)} aria-label="Collapse call">
         ▸
       </button>
-      <button
-        type="button"
-        style={{ ...controlButton, background: COLOR.red }}
-        onClick={leave}
-        aria-label="Leave call"
-      >
+      <button type="button" style={{ ...controlButton, background: COLOR.red }} onClick={leave} aria-label="Leave call">
         ✕
       </button>
     </div>
@@ -263,11 +249,7 @@ function StreamVideo({ stream, mirrored }: { stream: MediaStream; mirrored: bool
 
 function CallAudio() {
   const peers = useCallStore(selectCallPeers);
-  return (
-    <>
-      {peers.map((p) => (p.stream ? <PeerAudio key={p.clientId} stream={p.stream} /> : null))}
-    </>
-  );
+  return <>{peers.map((p) => (p.stream ? <PeerAudio key={p.clientId} stream={p.stream} /> : null))}</>;
 }
 
 function PeerAudio({ stream }: { stream: MediaStream }) {

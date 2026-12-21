@@ -57,18 +57,7 @@ export function plantGarden(group: THREE.Group, reducedMotion: boolean) {
         -a
       );
       const radius = height * (0.16 + random() * 0.1);
-      plant(
-        foliage,
-        color,
-        x + dx,
-        fork + rise + radius * 0.42,
-        z + dz,
-        radius * 1.15,
-        radius,
-        radius,
-        random(),
-        a
-      );
+      plant(foliage, color, x + dx, fork + rise + radius * 0.42, z + dz, radius * 1.15, radius, radius, random(), a);
       // Small sunlit clumps give the nearer trees a ragged silhouette.
       if (Math.abs(x) < 14 && z > -28) {
         for (let n = 0; n < 23; n++) {
@@ -76,11 +65,7 @@ export function plantGarden(group: THREE.Group, reducedMotion: boolean) {
           const elevation = detail() * 2 - 1;
           const distance = Math.sqrt(1 - elevation * elevation) * radius;
           const r = radius * (0.09 + detail() * 0.24);
-          const shade = new THREE.Color(color).offsetHSL(
-            (detail() - 0.5) * 0.055,
-            0,
-            (detail() - 0.36) * 0.25
-          );
+          const shade = new THREE.Color(color).offsetHSL((detail() - 0.5) * 0.055, 0, (detail() - 0.36) * 0.25);
           plant(
             foliage,
             shade.getHex(),
@@ -197,11 +182,7 @@ export function plantGarden(group: THREE.Group, reducedMotion: boolean) {
     leaves.forEach(({ phase, x, z, speed }, i) => {
       const age = (phase + t * speed) % 1;
       const spin = i + t * 2;
-      dummy.position.set(
-        x + age * 3 + Math.sin(spin) * 0.46,
-        8 * (1 - age) + 0.1,
-        z + Math.cos(spin * 0.6) * 0.45
-      );
+      dummy.position.set(x + age * 3 + Math.sin(spin) * 0.46, 8 * (1 - age) + 0.1, z + Math.cos(spin * 0.6) * 0.45);
       dummy.rotation.set(spin, spin * 0.7, Math.cos(spin));
       dummy.scale.set(0.095, 0.01, 0.053).multiplyScalar(Math.min(1, (1 - age) * 15, age * 12));
       dummy.updateMatrix();

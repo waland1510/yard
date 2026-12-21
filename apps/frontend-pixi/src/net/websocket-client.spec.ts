@@ -81,11 +81,13 @@ describe('companion WebSocket resume', () => {
     client.connect({ ...phone });
     const [initial] = SocketStub.instances;
     initial.open();
-    expect(initial.sent).toEqual([{
-      type: 'pairRedeem',
-      channel: phone.channel,
-      data: { code: phone.pairCode, clientId: phone.clientId, deviceType: 'phone' },
-    }]);
+    expect(initial.sent).toEqual([
+      {
+        type: 'pairRedeem',
+        channel: phone.channel,
+        data: { code: phone.pairCode, clientId: phone.clientId, deviceType: 'phone' },
+      },
+    ]);
     initial.receive('paired', { ...paired, resume });
     expect(client.isCompanionReady()).toBe(true);
 
@@ -95,7 +97,9 @@ describe('companion WebSocket resume', () => {
     expect(SocketStub.instances).toHaveLength(1);
     expect(client.isCompanionReady()).toBe(false);
     expect(readCompanionResume(phone.channel, phone.pairCode)).toEqual({
-      ...resume, clientId: phone.clientId, pairCode: phone.pairCode,
+      ...resume,
+      clientId: phone.clientId,
+      pairCode: phone.pairCode,
     });
 
     client.resume();
@@ -113,9 +117,11 @@ describe('companion WebSocket resume', () => {
       expect(replacement.sent).toEqual([resumeMessage]);
       expect(client.send('makeMove', { position: 10 })).toBe(false);
     });
-    client.setHandlers({ onPairing: (_type, data) => {
-      if (data.gameState) applySnapshot(data.gameState);
-    } });
+    client.setHandlers({
+      onPairing: (_type, data) => {
+        if (data.gameState) applySnapshot(data.gameState);
+      },
+    });
     replacement.receive('paired', { role: 'detective1', gameState });
     expect(applySnapshot).toHaveBeenCalledTimes(1);
     expect(replacement.sent).toEqual([resumeMessage, { type: 'pairReady', channel: phone.channel, data: {} }]);
@@ -142,11 +148,13 @@ describe('companion WebSocket resume', () => {
     reloaded.connect({ ...phone, clientId: saved?.clientId, resume: saved });
     const [, replacement] = SocketStub.instances;
     replacement.open();
-    expect(replacement.sent).toEqual([{
-      type: 'pairResume',
-      channel: phone.channel,
-      data: { resumeToken: resume.token, clientId: phone.clientId, deviceType: 'phone' },
-    }]);
+    expect(replacement.sent).toEqual([
+      {
+        type: 'pairResume',
+        channel: phone.channel,
+        data: { resumeToken: resume.token, clientId: phone.clientId, deviceType: 'phone' },
+      },
+    ]);
 
     replacement.receive('pairError', { reason: 'host-unavailable' });
     expect(reloaded.isCompanionReady()).toBe(false);
