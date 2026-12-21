@@ -63,6 +63,7 @@ export function compassFromDelta(dx: number, dy: number): Direction {
 }
 
 export const REGENTS_PARK = 1;
+export const MARYLEBONE = 3;
 export const BAKER_STREET = 13;
 export const KINGS_CROSS = 46;
 export const OXFORD_CIRCUS = 67;
@@ -77,6 +78,7 @@ export const BOND_STREET = 185;
 export const HOLBORN = 199;
 
 export type LandmarkScene =
+  | 'marylebone'
   | 'holborn'
   | 'bond-street'
   | 'waterloo'
@@ -93,6 +95,7 @@ export type LandmarkScene =
 
 export function landmarkScene(nodeId: number | null, theme: string): LandmarkScene | null {
   if (theme !== 'classic') return null;
+  if (nodeId === MARYLEBONE) return 'marylebone';
   if (nodeId === HOLBORN) return 'holborn';
   if (nodeId === BOND_STREET) return 'bond-street';
   if (nodeId === WATERLOO) return 'waterloo';
@@ -112,7 +115,7 @@ export function landmarkScene(nodeId: number | null, theme: string): LandmarkSce
 // Named landmarks for ~15 recognizable London nodes. Everything else falls back to "Junction #N".
 export const LANDMARK_NAMES: Record<number, string> = {
   [REGENTS_PARK]: "Regent's Park",
-  3: 'Marylebone',
+  [MARYLEBONE]: 'Marylebone',
   [BAKER_STREET]: 'Baker Street',
   [KINGS_CROSS]: "King's Cross",
   [OXFORD_CIRCUS]: 'Oxford Circus',

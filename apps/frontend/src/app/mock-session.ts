@@ -11,6 +11,7 @@ import {
   KINGS_CROSS,
   LEICESTER_SQUARE,
   LIVERPOOL_STREET,
+  MARYLEBONE,
   OXFORD_CIRCUS,
   PICCADILLY_CIRCUS,
   pickDemoStartingNode,
@@ -22,6 +23,7 @@ import {
 import { useGameStateStore } from '../stores/game-state-store';
 
 const PREVIEW_NODES = new Map([
+  ['mock-marylebone', MARYLEBONE],
   ['mock-holborn', HOLBORN],
   ['mock-bond-street', BOND_STREET],
   ['mock-waterloo', WATERLOO],

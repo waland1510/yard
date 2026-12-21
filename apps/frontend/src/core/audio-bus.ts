@@ -727,12 +727,12 @@ function salonMusic(audio: AudioContext) {
   return loop;
 }
 
-function startBondAmbience() {
+function startMusicAmbience(buffer: (audio: AudioContext) => AudioBuffer) {
   const audio = muted ? null : getContext();
   if (!audio) return;
   const mix = fadeIn(audio, 1.4);
   const music = audio.createBufferSource();
-  music.buffer = salonMusic(audio);
+  music.buffer = buffer(audio);
   music.loop = true;
   music.connect(mix);
   music.start();
@@ -740,8 +740,41 @@ function startBondAmbience() {
   return () => fadeOut(audio, mix, music, crowd);
 }
 
+// A fingerpicked café waltz. Notes crossing the loop boundary ring into the next bar.
+let cafeLoop: AudioBuffer | null = null;
+function cafeWaltz(audio: AudioContext) {
+  if (cafeLoop) return cafeLoop;
+  const loop = audio.createBuffer(1, audio.sampleRate * 12, audio.sampleRate);
+  const data = loop.getChannelData(0);
+  const bars = [
+    [48, 64, 67, 71, 67, 64],
+    [45, 60, 64, 69, 72, 71],
+    [41, 60, 65, 69, 67, 65],
+    [43, 59, 62, 67, 65, 62],
+    [48, 64, 67, 72, 76, 74],
+    [45, 64, 69, 72, 71, 69],
+    [50, 62, 65, 69, 67, 65],
+    [43, 59, 62, 65, 62, 59],
+  ];
+  bars.forEach((bar, i) =>
+    bar.forEach((note, j) => {
+      const start = Math.round((6 * i + j) * audio.sampleRate * 0.25);
+      const f = (2 * Math.PI * 440 * 2 ** ((note - 69) / 12)) / audio.sampleRate;
+      for (let k = 0; k < audio.sampleRate; k++) {
+        const t = k / audio.sampleRate;
+        const envelope = Math.min(1, t * 128) * Math.exp(-6 * t) * (j === 0 ? 0.044 : 0.025);
+        data[(start + k) % data.length] +=
+          envelope * (Math.sin(f * k) + 0.34 * Math.sin(2 * f * k) + 0.19 * Math.sin(3 * f * k));
+      }
+    })
+  );
+  cafeLoop = loop;
+  return loop;
+}
+
 const AMBIENCE: Record<LandmarkScene, () => (() => void) | undefined> = {
-  'bond-street': startBondAmbience,
+  marylebone: () => startMusicAmbience(cafeWaltz),
+  'bond-street': () => startMusicAmbience(salonMusic),
   waterloo: startThamesAmbience,
   'liverpool-street': startRushHour,
   bank: startBankAmbience,

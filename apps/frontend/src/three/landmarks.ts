@@ -8,6 +8,7 @@ import type { Quadrant } from './intersection';
 import { buildKingsCross, KINGS_CROSS_YAW } from './kings-cross';
 import { buildLeicesterSquare, LEICESTER_YAW } from './leicester-square';
 import { buildLiverpoolStreet, LIVERPOOL_YAW } from './liverpool-street';
+import { buildMarylebone } from './marylebone';
 import { buildOxfordCircus, OXFORD_YAW } from './oxford-circus';
 import { buildPiccadillyCircus, PICCADILLY_YAW } from './piccadilly-circus';
 import { buildRegentsPark } from './regents-park';
@@ -38,6 +39,15 @@ export interface LandmarkStaging {
 }
 
 export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
+  marylebone: {
+    build: buildMarylebone,
+    view: { yaw: Math.PI / 2, pitch: 0.211, height: 1.88 },
+    corners: ['NW', 'SW'],
+    terracesFrom: 26,
+    wetRoads: true,
+    hidesBeacons: true,
+    plate: 'W1 • 3',
+  },
   holborn: {
     build: buildHolborn,
     view: { yaw: Math.PI, pitch: 0.213, height: 2.12 },

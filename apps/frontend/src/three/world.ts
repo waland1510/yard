@@ -336,7 +336,28 @@ const HOLBORN_NIGHT: Atmosphere = {
   ],
 };
 
+const MARYLEBONE_DUSK: Atmosphere = {
+  weather: 'none',
+  fogRange: [18, 56],
+  zenith: 0x161639,
+  horizon: 0xd17d72,
+  ground: 0x372435,
+  sunColor: 0xffb17e,
+  sunIntensity: 1.38,
+  sunPosition: [25, 14, 28],
+  hemiSky: 0xa6baff,
+  hemiGround: 0xef9364,
+  hemiIntensity: 0.72,
+  sky: [
+    [0.29, '#393866'],
+    [0.36, '#926084'],
+    [0.422, '#fb8b72'],
+    [0.486, '#ffd099'],
+  ],
+};
+
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
+  marylebone: MARYLEBONE_DUSK,
   holborn: HOLBORN_NIGHT,
   'bond-street': MAYFAIR_EVENING,
   waterloo: THAMES_DUSK,
