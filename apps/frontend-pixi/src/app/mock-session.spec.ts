@@ -94,3 +94,15 @@ it.each(['detective1', 'detective2', 'culprit'] as const)(
     }
   }
 );
+
+it.each(['detective1', 'detective2', 'culprit'] as const)('mockSession_towerHill_%s_keepsAllTaxisAvailable', (role) => {
+  const { startNode } = initializeMockSession(role, 'Player', 'mock-tower-hill');
+  expect(startNode).toBe(128);
+  const others = useGameStateStore
+    .getState()
+    .players.filter((player) => player.role !== role)
+    .map((player) => player.position);
+  const rides = getConnections(startNode);
+  expect(rides.map((ride) => ride.targetNodeId).sort()).toEqual([116, 129, 134, 142]);
+  expect(rides.every((ride) => ride.kind === 'taxi' && !others.includes(ride.targetNodeId))).toBe(true);
+});

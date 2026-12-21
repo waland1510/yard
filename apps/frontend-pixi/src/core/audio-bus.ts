@@ -359,6 +359,37 @@ function startParkAmbience() {
 
 // A low draught between the houses and two distant strikes of a clock.
 // The partials decay independently, leaving a faint metallic tail.
+// Low wind through the battlements, with two slow, slightly detuned viol tones.
+function startTowerAmbience() {
+  const audio = muted ? null : getContext();
+  if (!audio) return;
+  const mix = fadeIn(audio, 1.7);
+  const wind = loopingNoise(audio, 4);
+  const gust = audio.createBiquadFilter();
+  gust.type = 'bandpass';
+  gust.frequency.value = 195;
+  const level = audio.createGain();
+  level.gain.value = 0.14;
+  wind.connect(gust).connect(level).connect(mix);
+  const swell = audio.createOscillator();
+  swell.frequency.value = 0.085;
+  const depth = audio.createGain();
+  depth.gain.value = 81;
+  swell.connect(depth).connect(gust.frequency);
+  const strings = [73.42, 73.78, 110, 146.84].map((frequency, i) => {
+    const voice = audio.createOscillator();
+    voice.frequency.value = frequency;
+    const gain = audio.createGain();
+    gain.gain.value = 0.018 / (1 + i * 0.6);
+    voice.connect(gain).connect(mix);
+    voice.start();
+    return voice;
+  });
+  swell.start();
+  wind.start();
+  return () => fadeOut(audio, mix, wind, [swell, ...strings]);
+}
+
 function startBakerAmbience() {
   const audio = muted ? null : getContext();
   if (!audio) return;
@@ -506,6 +537,7 @@ function startPremiereAmbience() {
 }
 
 const AMBIENCE: Record<LandmarkScene, () => (() => void) | undefined> = {
+  'tower-hill': startTowerAmbience,
   'leicester-square': startPremiereAmbience,
   'piccadilly-circus': startPiccadillyAmbience,
   'oxford-circus': startOxfordAmbience,

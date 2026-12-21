@@ -11,10 +11,12 @@ import {
   PICCADILLY_CIRCUS,
   pickDemoStartingNode,
   REGENTS_PARK,
+  TOWER_HILL,
 } from '../core/map-data';
 import { useGameStateStore } from '../stores/game-state-store';
 
 const PREVIEW_NODES = new Map([
+  ['mock-tower-hill', TOWER_HILL],
   ['mock-baker-street', BAKER_STREET],
   ['mock-piccadilly-circus', PICCADILLY_CIRCUS],
   ['mock-leicester-square', LEICESTER_SQUARE],

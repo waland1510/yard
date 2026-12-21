@@ -75,6 +75,26 @@ const DREAM_DAY: Atmosphere = {
   hemiIntensity: 0.85,
 };
 
+const TOWER_NIGHT: Atmosphere = {
+  zenith: 0x020617,
+  horizon: 0x678ca6,
+  ground: 0x091421,
+  sunColor: 0xa3d7ff,
+  sunIntensity: 1.06,
+  sunPosition: [9, 21, 32],
+  hemiSky: 0x8eb8e5,
+  hemiGround: 0x565367,
+  hemiIntensity: 0.32,
+  weather: 'none',
+  fogRange: [23, 65],
+  environment: 0.065,
+  sky: [
+    [0.25, '#051127'],
+    [0.36, '#183658'],
+    [0.49, '#678ca6'],
+  ],
+};
+
 const PREMIERE_NIGHT: Atmosphere = {
   zenith: 0x06071c,
   horizon: 0x59364f,
@@ -194,6 +214,7 @@ const PARK_MORNING: Atmosphere = {
 };
 
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
+  'tower-hill': TOWER_NIGHT,
   'leicester-square': PREMIERE_NIGHT,
   'piccadilly-circus': PICCADILLY_BLUE_HOUR,
   'oxford-circus': OXFORD_NIGHT,

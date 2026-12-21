@@ -73,6 +73,7 @@ it.each<LandmarkScene>([
   'baker-street',
   'oxford-circus',
   'piccadilly-circus',
+  'tower-hill',
   'leicester-square',
 ])('audioBus_%sAmbienceStopped_fadesOutBeforeReleasingTheGraph', async (landmark) => {
   vi.useFakeTimers();
@@ -121,6 +122,7 @@ it('audioBus_stationAndBakerAmbience_shareOneNoiseBuffer', async () => {
 it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   const bus = await loadBus();
   bus.setMuted(true);
+  expect(bus.startLandmarkAmbience('tower-hill')).toBeUndefined();
   expect(bus.startLandmarkAmbience('leicester-square')).toBeUndefined();
   expect(bus.startLandmarkAmbience('piccadilly-circus')).toBeUndefined();
   expect(bus.startLandmarkAmbience('oxford-circus')).toBeUndefined();

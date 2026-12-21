@@ -1,24 +1,6 @@
 import * as THREE from 'three';
+import { noise, vertexShader } from './night-shaders';
 import { lampHalo } from './station-textures';
-
-const noise = `
-  float hash(vec2 p) {
-    vec3 q = fract(p.xyx * .1031);
-    q += dot(q, q.yzx + 33.33);
-    return fract((q.x + q.y) * q.z);
-  }
-  float noiseAt(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    f = f*f*(3.-2.*f);
-    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
-               mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
-  }`;
-const vertexShader = `
-  varying vec2 vUv;
-  void main(){
-    vUv=uv;
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-  }`;
 
 export function addNightAir(group: THREE.Group, front: number, iron: THREE.Material, glow: THREE.Material) {
   const time = { value: 0 };
