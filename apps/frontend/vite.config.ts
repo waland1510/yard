@@ -9,13 +9,13 @@ export default defineConfig({
   root: __dirname,
   cacheDir: '../../node_modules/.vite/apps/frontend',
   server: {
-    port: 4201,
+    port: 4200,
     // Bind all interfaces so a phone on the same Wi-Fi can reach the dev server (companion
-    // pairing, #1). Open the desktop at http://<LAN-IP>:4201 so the QR encodes that origin.
+    // pairing, #1). Open the desktop at http://<LAN-IP>:4200 so the QR encodes that origin.
     host: true,
   },
   preview: {
-    port: 4301,
+    port: 4300,
     host: 'localhost',
   },
   plugins: [react(), nxViteTsPaths(), nxCopyAssetsPlugin(['*.md'])],

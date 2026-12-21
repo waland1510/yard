@@ -20,7 +20,7 @@ Example: `feature/42-deduction-heatmap`
 ## Monorepo Commands
 
 ```bash
-bun nx serve frontend      # dev server (port 4201)
+bun nx serve frontend      # dev server (port 4200)
 bun nx serve backend            # backend (port 3000)
 bun nx build frontend      # production build
 bun nx test frontend       # unit tests

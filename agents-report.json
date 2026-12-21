@@ -1758,5 +1758,58 @@
       "timestamp": "2026-12-21T02:26:34+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.85,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "docs/instructions/react-three.md",
+        "action": "modified",
+        "summary": "Renamed from react-pixi.md; Pixi section removed. References in CLAUDE.md, AGENTS.md, personas, workflows, copilot instructions and Biome rule messages updated."
+      },
+      {
+        "file": "package.json, bun.lockb",
+        "action": "modified",
+        "summary": "Unused pixi.js dependency removed."
+      },
+      {
+        "file": "apps/frontend/vite.config.ts",
+        "action": "modified",
+        "summary": "Dev server port 4201 -> 4200, preview port 4301 -> 4300."
+      },
+      {
+        "file": "apps/backend/src/main.ts",
+        "action": "modified",
+        "summary": "CORS allowlist keeps localhost:4200 and drops the unused localhost:4201 entry."
+      }
+    ],
+    "issues": [
+      "PRD files, decision records and issues still describe the Pixi design; they are historical.",
+      ".claude/settings.json permission entries still name frontend-pixi and port 4201.",
+      "nx.json has an uncommitted \"analytics\": true written by an interactive Nx run; left for a human to decide.",
+      "companion-resume.spec.ts failed once more under heavy parallel load and passed alone and on a rerun; cause not captured."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "No live Pixi mentions",
+        "method": "git grep -i pixi outside historical docs and settings",
+        "passed": true,
+        "evidence": "only the PRD file name in the documentation persona remains"
+      },
+      {
+        "check": "Builds and tests",
+        "method": "bun nx run-many -t typecheck test build -p frontend backend",
+        "passed": true,
+        "evidence": "179 frontend and 73 backend tests pass"
+      }
+    ],
+    "audit": {
+      "intent_ref": "drop-pixi-wording-port-4200",
+      "timestamp": "2026-12-21T02:40:08+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]

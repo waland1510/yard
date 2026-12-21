@@ -34,15 +34,9 @@ const server = fastify({
 const aiService = new AIPlayerService();
 const proposals = new AiProposalRegistry('heuristic');
 
-// CORS allowlist: the legacy SVG frontend (:4200) plus the new FPV frontend (:4201).
-// FRONTEND_URL stays the canonical prod origin; the localhost dev origins are added so
-// both local frontends can talk to one backend without surgery.
-const allowedOrigins = [
-  ENV.FRONTEND_URL,
-  ...ENV.ALLOWED_ORIGINS,
-  'http://localhost:4200',
-  'http://localhost:4201',
-].filter(Boolean);
+// FRONTEND_URL stays the canonical prod origin; the localhost dev origin is added so the
+// local frontend can talk to the backend without extra configuration.
+const allowedOrigins = [ENV.FRONTEND_URL, ...ENV.ALLOWED_ORIGINS, 'http://localhost:4200'].filter(Boolean);
 // Dev-permissive origin check: the canonical FRONTEND_URL plus any localhost port and any
 // private-LAN address (10.x / 192.168.x / 172.16–31.x) on any port. The latter is what
 // lets a phone on the same Wi-Fi reach the backend for companion pairing (#1) when the

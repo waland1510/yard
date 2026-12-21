@@ -43,7 +43,7 @@ Follow the model in `docs/agents.md`. Personas are in `docs/instructions/persona
 ## Commands
 
 ```bash
-bun nx serve frontend    # dev server port 4201
+bun nx serve frontend    # dev server port 4200
 bun nx serve backend          # backend port 3000
 bun nx test frontend     # unit tests
 bun nx build frontend    # production build
