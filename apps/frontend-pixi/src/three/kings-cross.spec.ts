@@ -34,7 +34,7 @@ it.each([true, false])('kingsCross_reducedMotion_%s_controlsCommutersAndReflecti
   const first = commuters.instanceMatrix.version;
   station.tick(2);
   expect(commuters.instanceMatrix.version === first).toBe(reduced);
-  expect(square.material.uniforms['time'].value).toBe(reduced ? 0 : 2);
+  expect(square.material.uniforms.time.value).toBe(reduced ? 0 : 2);
   station.dispose();
 });
 

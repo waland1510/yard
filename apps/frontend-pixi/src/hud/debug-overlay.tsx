@@ -186,6 +186,7 @@ export function DebugOverlay() {
       <Section title="Last 6 moves" />
       <div style={{ fontSize: 10, fontFamily: 'ui-monospace, monospace', color: 'rgba(255,255,255,0.7)' }}>
         {moves.slice(-6).map((m, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: moves carry no id
           <div key={i}>
             {m.role} · {m.type}
             {m.secret ? ' [secret]' : ''}

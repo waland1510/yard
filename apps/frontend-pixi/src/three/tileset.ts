@@ -145,7 +145,7 @@ export function createTileset(world: World, apiKey: string): Tileset {
     },
     getAttribution() {
       const attrs = tiles.getAttributions();
-      if (!attrs || !attrs.length) return '';
+      if (!attrs?.length) return '';
       return attrs
         .map((a) => a.value)
         .filter(Boolean)

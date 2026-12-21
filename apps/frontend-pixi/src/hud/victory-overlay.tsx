@@ -87,7 +87,7 @@ export function VictoryOverlay() {
         </div>
 
         <div style={buttonRow}>
-          <button style={primaryButton(theme.palette.accent)} onClick={() => navigate('/')}>
+          <button type="button" style={primaryButton(theme.palette.accent)} onClick={() => navigate('/')}>
             New game
           </button>
         </div>

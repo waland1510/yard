@@ -568,6 +568,7 @@ function Rail({
     );
   };
   return (
+    // biome-ignore lint/a11y/useSemanticElements: the rail holds block-level children, which a button element cannot contain
     <div
       style={rail}
       onClick={onExpand}

@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import cors from '@fastify/cors';
 import ws from '@fastify/websocket';
 import {
@@ -13,7 +14,6 @@ import {
   type RoleType,
 } from '@yard/shared-utils';
 import { fastify } from 'fastify';
-import { setTimeout } from 'timers/promises';
 import { app } from './app/app';
 import { AIPlayerService } from './app/helpers/ai-player';
 import { AiProposalRegistry } from './app/helpers/ai-proposal-registry';
@@ -360,8 +360,10 @@ server.register(async (fastify) => {
     function joinPhone(channel: string, role: RoleType, clientId: string, deviceType?: CompanionDevice): void {
       currentChannel = channel;
       currentClientId = clientId;
-      (channels[channel] ??= new Set()).add(socket);
-      (channelMembers[channel] ??= new Map()).set(socket, { clientId, role, username: '', deviceType });
+      channels[channel] ??= new Set();
+      channels[channel].add(socket);
+      channelMembers[channel] ??= new Map();
+      channelMembers[channel].set(socket, { clientId, role, username: '', deviceType });
     }
 
     function pairPhone(channel: string, hostSocket: WebSocket, resume?: CompanionResumeCredential): void {
@@ -420,6 +422,7 @@ server.register(async (fastify) => {
           currentChannel = ch;
           channels[currentChannel] = new Set();
           channels[currentChannel].add(connection as unknown as WebSocket);
+          // biome-ignore lint/suspicious/noConsole: join trace predates a request logger here
           console.log(`Client joined channel: ${currentChannel}`);
           break;
         }
@@ -808,5 +811,6 @@ server.listen({ port, host }, (err, address) => {
     server.log.error(err);
     process.exit(1);
   }
+  // biome-ignore lint/suspicious/noConsole: startup line read by humans in the dev terminal
   console.log(`Server listening at ${address}`);
 });

@@ -1,4 +1,4 @@
-import React, { Fragment } from 'react';
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePlayersSubscription } from '../../hooks/use-players-subscription';
 import { useGameStore } from '../../stores/use-game-store';
@@ -90,6 +90,7 @@ export const Panel = () => {
             {culpritItems.map((item) => (
               <Fragment key={item.id}>
                 <button
+                  type="button"
                   className="flex items-center justify-center rounded-md transition-transform transform active:scale-90 disabled:scale-100 disabled:pointer-events-none"
                   onClick={item.count ? () => handleCulpritMoveClick(item.id as 'secret') : undefined}
                 >
@@ -103,6 +104,7 @@ export const Panel = () => {
         {items.map((item) => (
           <Fragment key={item.id}>
             <button
+              type="button"
               className="flex items-center justify-center rounded-md transition-transform transform active:scale-90 disabled:scale-100 disabled:pointer-events-none"
               onClick={item.count ? () => setCurrentType(item.id as 'taxi') : undefined}
               disabled={item.disabled}

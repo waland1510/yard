@@ -83,7 +83,9 @@ function RulesModal({ themeId, onClose }: { themeId: RulesButtonProps['themeId']
   ];
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: backdrop click closes the dialog; Escape is handled on window
     <div style={backdrop} onClick={onClose} role="presentation">
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: only stops clicks inside the dialog from reaching the backdrop */}
       <div
         style={panel}
         role="dialog"

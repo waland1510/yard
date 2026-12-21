@@ -75,6 +75,7 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
             const isTaken = !!takenBy;
             return (
               <button
+                type="button"
                 key={r}
                 style={roleCard(isSel, color, isTaken)}
                 onClick={() => !isTaken && setRole(r)}
@@ -110,7 +111,12 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
           style={nameInput}
         />
 
-        <button style={joinButton(theme.palette.accent, canJoin)} disabled={!canJoin} onClick={handleJoin}>
+        <button
+          type="button"
+          style={joinButton(theme.palette.accent, canJoin)}
+          disabled={!canJoin}
+          onClick={handleJoin}
+        >
           Join Game
         </button>
       </div>

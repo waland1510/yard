@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import type { LandmarkScene } from '../core/map-data';
 import { makeAsphaltTexture, makeFacadeTexture, makeGrassTexture, makePavingTexture } from './canvas-textures';
+import { DIRECTION_FORWARD, type Direction } from './directions';
 import { LANDMARKS } from './landmarks';
 import { buildStop, type StopKind } from './london-stops';
 import { BRICK_WARM, CREAM, FOG_TINT, IRON_GREEN, STONE_KERB, TAXI_BLACK, TFL_RED } from './palette';
@@ -32,14 +33,7 @@ export interface IntersectionBuild {
   dispose: () => void;
 }
 
-export type Direction = 'north' | 'south' | 'east' | 'west';
-
-export const DIRECTION_FORWARD: Record<Direction, THREE.Vector3> = {
-  north: new THREE.Vector3(0, 0, -1),
-  south: new THREE.Vector3(0, 0, 1),
-  east: new THREE.Vector3(1, 0, 0),
-  west: new THREE.Vector3(-1, 0, 0),
-};
+export { DIRECTION_FORWARD, type Direction } from './directions';
 
 const ROAD_HALF = 5;
 const SIDEWALK = 2.5;

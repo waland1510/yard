@@ -136,7 +136,7 @@ it('companionResume_afterSocketDrops_syncsBeforeHandoffAndRejectsAnUnpairedCrede
   expect(snapshot.peerClientId).toBeUndefined();
   expect(mockHasActiveGame).toHaveBeenCalledWith(CHANNEL, true);
 
-  const presence = await mockServer.inject({ url: '/api/presence/' + CHANNEL });
+  const presence = await mockServer.inject({ url: `/api/presence/${CHANNEL}` });
   expect(
     presence.json().members.find(({ clientId }: { clientId: string }) => clientId === 'desktop').surface
   ).toBeUndefined();

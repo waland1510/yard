@@ -685,7 +685,7 @@ export function Game() {
       if (!isMyTurnRef.current) {
         flashInvalid();
         playSfx('invalid-move');
-        notifications.push('warning', `Not your turn (${currentTurn})`);
+        notifications.push('warning', `Not your turn (${useGameStateStore.getState().currentTurn})`);
         return;
       }
 

@@ -143,7 +143,7 @@ export function getConnections(nodeId: number, includeRiver = false): Connection
  *  builder to draw water instead of road in those directions. */
 export function getRiverDirections(nodeId: number): Set<Direction> {
   const node = NODE_BY_ID.get(nodeId);
-  if (!node || !node.river || node.river.length === 0) return new Set();
+  if (!node?.river || node.river.length === 0) return new Set();
   const out = new Set<Direction>();
   for (const target of node.river) {
     const t = NODE_BY_ID.get(target);

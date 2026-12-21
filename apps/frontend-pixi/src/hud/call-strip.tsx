@@ -107,7 +107,7 @@ function ExpandedStrip() {
   const speaking = useCallStore(selectSpeaking);
   const error = useCallStore(selectCallError);
   return (
-    <div style={{ ...strip, top }} aria-label="Call participants">
+    <section style={{ ...strip, top }} aria-label="Call participants">
       <div style={tileList}>
         {tiles.map((t) => (
           <VideoTile key={t.id} tile={t} speaking={!!speaking[t.id]} />
@@ -115,7 +115,7 @@ function ExpandedStrip() {
       </div>
       {error && <div style={errorText}>{error}</div>}
       <CallControls />
-    </div>
+    </section>
   );
 }
 
@@ -126,7 +126,7 @@ function CollapsedStrip() {
   const mic = useCallStore(selectCallMic);
   const { toggleMic, setCollapsed } = useCallStore.getState();
   return (
-    <div style={{ ...strip, top, width: 'auto', alignItems: 'center' }} aria-label="Call participants">
+    <section style={{ ...strip, top, width: 'auto', alignItems: 'center' }} aria-label="Call participants">
       {tiles.map((t) => (
         <Avatar key={t.id} tile={t} speaking={!!speaking[t.id]} size={40} />
       ))}
@@ -141,7 +141,7 @@ function CollapsedStrip() {
       <button type="button" style={controlButton} onClick={() => setCollapsed(false)} aria-label="Show call">
         ◂
       </button>
-    </div>
+    </section>
   );
 }
 
@@ -200,7 +200,11 @@ function VideoTile({ tile, speaking }: { tile: Tile; speaking: boolean }) {
           {isLocal ? 'You' : name || roleLabel(role)}
           {roleLabel(role) && <span style={roleText}> · {roleLabel(role)}</span>}
         </span>
-        {!mic && <span aria-label="Muted">🔇</span>}
+        {!mic && (
+          <span role="img" aria-label="Muted">
+            🔇
+          </span>
+        )}
       </div>
       {connecting && <div style={connectingBadge}>connecting…</div>}
     </div>
@@ -257,6 +261,7 @@ function PeerAudio({ stream }: { stream: MediaStream }) {
   useEffect(() => {
     if (ref.current && ref.current.srcObject !== stream) ref.current.srcObject = stream;
   }, [stream]);
+  // biome-ignore lint/a11y/useMediaCaption: live call audio has no caption track
   return <audio ref={ref} autoPlay />;
 }
 

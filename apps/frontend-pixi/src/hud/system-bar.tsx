@@ -22,12 +22,13 @@ export function SystemBar() {
       <RulesButton
         themeId={themeId}
         renderTrigger={(open) => (
-          <button style={iconButton} onClick={open} title="How to play" aria-label="Game rules">
+          <button type="button" style={iconButton} onClick={open} title="How to play" aria-label="Game rules">
             <BookIcon />
           </button>
         )}
       />
       <button
+        type="button"
         style={iconButton}
         onClick={() => setMuted(!muted)}
         title={muted ? 'Unmute sound effects' : 'Mute sound effects'}
@@ -37,6 +38,7 @@ export function SystemBar() {
         <SpeakerIcon muted={muted} />
       </button>
       <button
+        type="button"
         style={{
           ...iconButton,
           boxShadow: debugEnabled ? `0 0 0 1.5px ${COLOR.blueTint} inset` : iconSquare.boxShadow,
@@ -66,7 +68,7 @@ const ICON_PROPS = {
 
 function BookIcon() {
   return (
-    <svg {...ICON_PROPS}>
+    <svg {...ICON_PROPS} aria-hidden="true">
       <path d="M12 6.5C10.5 5 8 4.5 4 4.5v14c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-14c-4 0-6.5.5-8 2z" />
       <path d="M12 6.5v14" />
     </svg>
@@ -75,7 +77,7 @@ function BookIcon() {
 
 function SpeakerIcon({ muted }: { muted: boolean }) {
   return (
-    <svg {...ICON_PROPS}>
+    <svg {...ICON_PROPS} aria-hidden="true">
       <path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4H4z" />
       {muted ? <path d="M16 9.5l5 5m0-5l-5 5" /> : <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />}
     </svg>
@@ -84,7 +86,7 @@ function SpeakerIcon({ muted }: { muted: boolean }) {
 
 function InspectIcon() {
   return (
-    <svg {...ICON_PROPS}>
+    <svg {...ICON_PROPS} aria-hidden="true">
       <circle cx="10.5" cy="10.5" r="6" />
       <path d="M15 15l5 5" />
     </svg>

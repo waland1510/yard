@@ -25,7 +25,6 @@ export const AnimatedImage: React.FC<AnimatedImageProps> = ({
   targetX,
   targetY,
   isCurrentPlayer,
-  nodeId,
 }) => {
   const hasJustMoved = previousX !== targetX || previousY !== targetY;
 

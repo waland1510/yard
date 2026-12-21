@@ -1384,7 +1384,7 @@ export function areMovesBidirectional(): boolean {
 
       for (const connectedNodeId of connections) {
         const connectedNode = nodeMap.get(connectedNodeId);
-        if (!connectedNode || !connectedNode[transport]?.includes(node.id)) {
+        if (!connectedNode?.[transport]?.includes(node.id)) {
           return false; // Reverse connection is missing
         }
       }

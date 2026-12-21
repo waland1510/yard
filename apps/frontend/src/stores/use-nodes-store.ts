@@ -18,7 +18,7 @@ interface NodesState {
   getNode: (nodeId: number) => MapNode | undefined;
 }
 
-export const useNodesStore = create<NodesState>((set, get) => ({
+export const useNodesStore = create<NodesState>((_set, get) => ({
   nodes: mapData.nodes,
   getNode: (nodeId) => get().nodes.find((node) => node.id === nodeId),
 }));

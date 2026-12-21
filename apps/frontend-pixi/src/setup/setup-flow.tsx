@@ -182,11 +182,11 @@ function Welcome({
       </p>
       <div className="setup-welcomeActions">
         {onResume && (
-          <button className="setup-primaryBtn" onClick={onResume}>
+          <button type="button" className="setup-primaryBtn" onClick={onResume}>
             Continue game
           </button>
         )}
-        <button className={onResume ? 'setup-ghostBtn' : 'setup-primaryBtn'} onClick={onContinue}>
+        <button type="button" className={onResume ? 'setup-ghostBtn' : 'setup-primaryBtn'} onClick={onContinue}>
           {onResume ? 'New game' : 'Start a new game'} <span aria-hidden="true">→</span>
         </button>
       </div>
@@ -210,12 +210,14 @@ function ThemePicker({
     <>
       <h2 className="setup-stepTitle">Choose your world</h2>
       <p className="setup-stepBlurb">The theme dresses the city, the characters, and the language of transport.</p>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's default border and min-width would break this layout */}
       <div className="setup-cardRow" role="group" aria-label="Choose your world">
         {THEME_NAMES.map((name) => {
           const t = THEMES[name];
           const isSel = selected === name;
           return (
             <button
+              type="button"
               key={name}
               className="setup-themeCard"
               aria-pressed={isSel}
@@ -301,18 +303,20 @@ function RolePicker({
     <>
       <h2 className="setup-stepTitle">Pick your role</h2>
       <p className="setup-stepBlurb">
-        {culpritName === 'Mr. X' ? culpritName : culpritName + ' (Mr. X)'} hides while the five detectives pursue.
+        {culpritName === 'Mr. X' ? culpritName : `${culpritName} (Mr. X)`} hides while the five detectives pursue.
       </p>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's default border and min-width would break this layout */}
       <div className="setup-roleGrid" role="group" aria-label="Choose your role">
         {ROLES.map((r) => {
           const isCulprit = r === 'culprit';
           const idx = isCulprit ? -1 : parseInt(r.replace('detective', ''), 10) - 1;
           const char = isCulprit ? theme.characters.culprit : theme.characters.detectives[idx];
           const color = PLAYER_COLOR[r];
-          const roleLabel = isCulprit ? 'Mr. X' : 'Detective ' + (idx + 1);
+          const roleLabel = isCulprit ? 'Mr. X' : `Detective ${idx + 1}`;
           const isSel = selected === r;
           return (
             <button
+              type="button"
               key={r}
               className="setup-roleCard"
               aria-pressed={isSel}
@@ -360,8 +364,9 @@ function OptionsScreen({
     <>
       <h2 className="setup-stepTitle">Assemble your squad</h2>
       <p className="setup-stepBlurb">How do you want the other seats filled?</p>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's default border and min-width would break this layout */}
       <div className="setup-optionGroup" role="group" aria-label="Choose your squad">
-        <button className="setup-optionRow" aria-pressed={withAI} onClick={() => onToggleAI(true)}>
+        <button type="button" className="setup-optionRow" aria-pressed={withAI} onClick={() => onToggleAI(true)}>
           <span className="setup-optionMark" aria-hidden="true">
             {withAI ? '●' : '○'}
           </span>
@@ -370,7 +375,7 @@ function OptionsScreen({
             <div className="setup-optionDesc">Play right now — AI takes the rest of the table.</div>
           </span>
         </button>
-        <button className="setup-optionRow" aria-pressed={!withAI} onClick={() => onToggleAI(false)}>
+        <button type="button" className="setup-optionRow" aria-pressed={!withAI} onClick={() => onToggleAI(false)}>
           <span className="setup-optionMark" aria-hidden="true">
             {!withAI ? '●' : '○'}
           </span>
@@ -381,10 +386,10 @@ function OptionsScreen({
         </button>
       </div>
       <div className="setup-navigation">
-        <button className="setup-ghostBtn" onClick={onBack}>
+        <button type="button" className="setup-ghostBtn" onClick={onBack}>
           Back
         </button>
-        <button className="setup-primaryBtn" data-setup-focus onClick={onStart} disabled={!canStart}>
+        <button type="button" className="setup-primaryBtn" data-setup-focus onClick={onStart} disabled={!canStart}>
           Start Game
         </button>
       </div>
@@ -411,7 +416,7 @@ function ProgressDots({ step }: { step: Step }) {
       {STEP_ORDER.map((item, index) => (
         <li
           key={item}
-          aria-label={index < currentIdx ? labels[index] + ', done' : labels[index]}
+          aria-label={index < currentIdx ? `${labels[index]}, done` : labels[index]}
           aria-current={step === item ? 'step' : undefined}
           data-complete={index < currentIdx}
         >

@@ -48,7 +48,7 @@ it.each([true, false])('bakerStreet_reducedMotion_%s_controlsMistAndStudy', (red
   const x = shadow?.position.x;
   scene.tick(2);
   expect(shadow?.position.x === x).toBe(reduced);
-  expect(fog.material.uniforms['time'].value).toBe(reduced ? 0 : 2);
+  expect(fog.material.uniforms.time.value).toBe(reduced ? 0 : 2);
   const release = vi.spyOn(fog.geometry, 'dispose');
   const texture = vi.spyOn(THREE.CanvasTexture.prototype, 'dispose');
   scene.dispose();

@@ -10,6 +10,7 @@ import type { CompanionDevice, CompanionSurface } from '@yard/shared-utils';
 
 export interface CompanionTransport {
   /** Send a pairing message over the channel. */
+  // biome-ignore lint/suspicious/noConfusingVoidType: a transport may return nothing
   send(type: 'pairRequest' | 'pairRedeem' | 'pairUnlink', data: Record<string, unknown>): boolean | void;
 }
 
@@ -34,7 +35,7 @@ export interface CompanionSessionOptions {
 
 function genClientId(): string {
   // Random, collision-resistant enough for a session id; not security-sensitive.
-  return 'c_' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+  return `c_${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
 export class CompanionSession {

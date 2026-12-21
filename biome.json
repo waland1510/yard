@@ -30,33 +30,46 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
-      "a11y": {
-        "noStaticElementInteractions": "warn",
-        "noSvgWithoutTitle": "warn",
-        "useAriaPropsSupportedByRole": "warn",
-        "useButtonType": "warn",
-        "useKeyWithClickEvents": "warn",
-        "useMediaCaption": "warn",
-        "useSemanticElements": "warn"
+      "complexity": {
+        "noImportantStyles": "off",
+        "useLiteralKeys": "error"
       },
       "correctness": {
-        "useExhaustiveDependencies": "warn"
+        "useExhaustiveDependencies": {
+          "level": "error",
+          "options": {
+            "reportUnnecessaryDependencies": false
+          }
+        }
       },
       "style": {
-        "noNonNullAssertion": "warn",
-        "noInferrableTypes": "error"
+        "noDescendingSpecificity": "off",
+        "noInferrableTypes": "error",
+        "noNonNullAssertion": "error",
+        "useNodejsImportProtocol": "error",
+        "useTemplate": "error"
       },
       "suspicious": {
-        "noArrayIndexKey": "warn",
-        "noAssignInExpressions": "warn",
+        "noConsole": {
+          "level": "error",
+          "options": {
+            "allow": ["error", "warn"]
+          }
+        },
         "noEmptyBlockStatements": "error",
+        "noImportCycles": "error",
         "noUnknownAtRules": {
           "level": "error",
           "options": {
             "ignore": ["tailwind"]
           }
         },
-        "useIterableCallbackReturn": "warn"
+        "useIterableCallbackReturn": {
+          "level": "error",
+          "options": {
+            "checkForEach": false
+          }
+        }
       }
     }
   },
@@ -66,5 +79,78 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "apps/frontend-pixi/src/core/**",
+        "apps/frontend-pixi/src/stores/**",
+        "apps/frontend-pixi/src/net/**",
+        "apps/frontend-pixi/src/game/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/hud/**", "**/three/**", "**/app/**", "**/setup/**"],
+                    "message": "Game logic, stores and network code must not import from the render or app layers (docs/instructions/react-pixi.md)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/frontend-pixi/src/three/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/stores/**", "**/hud/**", "**/app/**", "**/setup/**"],
+                    "message": "The 3D scene takes data as arguments; it must not import stores, HUD or app code (docs/instructions/react-pixi.md)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/backend/src/eval/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/frontend/**"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noStaticElementInteractions": "off",
+            "noSvgWithoutTitle": "off",
+            "useKeyWithClickEvents": "off"
+          },
+          "suspicious": {
+            "noArrayIndexKey": "off",
+            "noConsole": "off"
+          }
+        }
+      }
+    }
+  ]
 }

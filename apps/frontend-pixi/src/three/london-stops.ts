@@ -20,8 +20,7 @@ import {
   makeStationLintelTexture,
   makeTextTexture,
 } from './canvas-textures';
-import type { Direction } from './intersection';
-import { DIRECTION_FORWARD } from './intersection';
+import { DIRECTION_FORWARD, type Direction } from './directions';
 import {
   BRICK_WARM,
   IRON_GREEN,

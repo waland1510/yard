@@ -53,7 +53,7 @@ it.each([true, false])('oxfordCircus_reducedMotion_%s_controlsCrowdTrafficAndNeo
   scene.tick(2);
   expect(crowd.instanceMatrix.version === first).toBe(reduced);
   expect(traffic.instanceMatrix.version === cars).toBe(reduced);
-  expect(street.material.uniforms['time'].value).toBe(reduced ? 0 : 2);
+  expect(street.material.uniforms.time.value).toBe(reduced ? 0 : 2);
   const release = vi.spyOn(crowd, 'dispose');
   const textures = vi.spyOn(THREE.CanvasTexture.prototype, 'dispose');
   scene.dispose();

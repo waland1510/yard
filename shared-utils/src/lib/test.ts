@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noConsole: diagnostic helper that prints what it finds
 import { mapData } from './grid-map';
 
 export function areMovesBidirectional(): boolean {
@@ -14,7 +15,7 @@ export function areMovesBidirectional(): boolean {
 
       for (const connectedNodeId of connections) {
         const connectedNode = nodeMap.get(connectedNodeId);
-        if (!connectedNode || !connectedNode[transport]?.includes(node.id)) {
+        if (!connectedNode?.[transport]?.includes(node.id)) {
           console.error(`Reverse connection missing: Node ${node.id} -> ${connectedNodeId} via ${transport}`);
           return false; // Reverse connection is missing
         }

@@ -26,7 +26,7 @@ export interface ClientGameState extends GameState {
   setTheme: (theme: string) => void;
 }
 
-export const useGameStore = create<ClientGameState>((set, get) => ({
+export const useGameStore = create<ClientGameState>((set) => ({
   id: undefined,
   setId: (id) => set({ id }),
   moves: [],

@@ -19,7 +19,7 @@ export const Moves = () => {
   const theme = useGameStore((state) => state.theme);
   const moves = allMoves.filter((m) => m.role === 'culprit');
   const { t } = useTranslation();
-  const selectedTheme = themes[theme] ?? themes['classic'];
+  const selectedTheme = themes[theme] ?? themes.classic;
   const currentRound = moves.length;
 
   return (

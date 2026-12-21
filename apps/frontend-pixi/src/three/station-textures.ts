@@ -16,7 +16,7 @@ export function stationFront() {
     ctx.fillRect(-16, 0, 32, 12);
     for (let row = 0; row < 80; row++) {
       for (let col = -41; col < 41; col++) {
-        ctx.fillStyle = 'hsl(' + (20 + random() * 12) + ', 42%, ' + (26 + random() * 13) + '%)';
+        ctx.fillStyle = `hsl(${20 + random() * 12}, 42%, ${26 + random() * 13}%)`;
         ctx.fillRect(col * 0.4 + (row % 2) * 0.2, row * 0.15, 0.388, 0.135);
       }
     }
@@ -48,7 +48,7 @@ export function stationFront() {
       ctx.fillRect(-6, -4.7, 12, 11);
       for (let col = -12; col < 12; col++) {
         for (let row = -7; row < 10; row++) {
-          ctx.fillStyle = random() > 0.8 ? 'rgba(255,199,103,.18)' : 'rgba(12,23,40,' + random() * 0.5 + ')';
+          ctx.fillStyle = random() > 0.8 ? 'rgba(255,199,103,.18)' : `rgba(12,23,40,${random() * 0.5})`;
           ctx.fillRect(col * 0.5, row * 0.7, 0.5, 0.7);
         }
       }

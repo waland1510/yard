@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noConsole: decision traces go to stdout; the service has no logger
 import {
   buildDetectivesByTurn,
   computePossiblePositions,

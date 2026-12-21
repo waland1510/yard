@@ -170,7 +170,7 @@ function makeNodeIcon(
     <text x="${c}" y="${c + fontSize * 0.36}" text-anchor="middle" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="${fontSize}" font-weight="700" fill="#111">${nodeId}</text>
   </svg>`;
   return {
-    url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg),
+    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
     scaledSize: new google.maps.Size(px, px),
     anchor: new google.maps.Point(c, c),
   };
@@ -188,7 +188,7 @@ function makePlayerIcon(role: string): google.maps.Icon {
     <text x="${half}" y="${half + 4}" text-anchor="middle" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#fff">${label}</text>
   </svg>`;
   return {
-    url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg),
+    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
     scaledSize: new google.maps.Size(size, size),
     anchor: new google.maps.Point(half, half),
   };
@@ -364,7 +364,7 @@ export function MapView({
 
   const isCulpritOnRevealRound = REVEAL_ROUNDS.includes(culpritMoveCount);
 
-  // One-time: load API + create map
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the map is created once, centred on the node at mount
   useEffect(() => {
     const apiKey = (import.meta as { env?: { VITE_GOOGLE_MAPS_API_KEY?: string } }).env?.VITE_GOOGLE_MAPS_API_KEY;
     if (!apiKey || !containerRef.current) return;

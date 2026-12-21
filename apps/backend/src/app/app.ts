@@ -1,6 +1,6 @@
+import * as path from 'node:path';
 import AutoLoad from '@fastify/autoload';
 import type { FastifyInstance } from 'fastify';
-import * as path from 'path';
 
 export async function app(fastify: FastifyInstance) {
   // Place here your custom code!
