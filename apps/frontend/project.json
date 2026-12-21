@@ -1,7 +1,7 @@
 {
-  "name": "frontend-pixi",
+  "name": "frontend",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "apps/frontend-pixi/src",
+  "sourceRoot": "apps/frontend/src",
   "projectType": "application",
   "tags": [],
   "targets": {
@@ -10,7 +10,7 @@
       "cache": true,
       "inputs": ["default", "^default"],
       "options": {
-        "command": "node_modules/typescript-7/bin/tsc --noEmit -p apps/frontend-pixi/tsconfig.app.json && node_modules/typescript-7/bin/tsc --noEmit -p apps/frontend-pixi/tsconfig.spec.json",
+        "command": "node_modules/typescript-7/bin/tsc --noEmit -p apps/frontend/tsconfig.app.json && node_modules/typescript-7/bin/tsc --noEmit -p apps/frontend/tsconfig.spec.json",
         "cwd": "{workspaceRoot}"
       }
     },
@@ -19,7 +19,7 @@
       "cache": true,
       "inputs": ["default", "{workspaceRoot}/biome.json"],
       "options": {
-        "command": "node_modules/.bin/biome check --error-on-warnings apps/frontend-pixi",
+        "command": "node_modules/.bin/biome check --error-on-warnings apps/frontend",
         "cwd": "{workspaceRoot}"
       }
     }

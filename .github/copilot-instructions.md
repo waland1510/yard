@@ -4,7 +4,7 @@ Scotland Yard multiplayer board game. TypeScript monorepo (Bun + Nx).
 
 ## Active App
 
-`apps/frontend-pixi` — Pixi.js v8 WebGL board, React 18 HUD, Zustand stores, Three.js 3D layer.
+`apps/frontend` — Pixi.js v8 WebGL board, React 18 HUD, Zustand stores, Three.js 3D layer.
 
 ## Layer Rules (never bypass)
 

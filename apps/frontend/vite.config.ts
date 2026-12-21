@@ -7,7 +7,7 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   root: __dirname,
-  cacheDir: '../../node_modules/.vite/apps/frontend-pixi',
+  cacheDir: '../../node_modules/.vite/apps/frontend',
   server: {
     port: 4201,
     // Bind all interfaces so a phone on the same Wi-Fi can reach the dev server (companion
@@ -20,7 +20,7 @@ export default defineConfig({
   },
   plugins: [react(), nxViteTsPaths(), nxCopyAssetsPlugin(['*.md'])],
   build: {
-    outDir: '../../dist/apps/frontend-pixi',
+    outDir: '../../dist/apps/frontend',
     emptyOutDir: true,
     reportCompressedSize: true,
     commonjsOptions: {
@@ -34,7 +34,7 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
     reporters: ['default'],
     coverage: {
-      reportsDirectory: '../../coverage/apps/frontend-pixi',
+      reportsDirectory: '../../coverage/apps/frontend',
       provider: 'v8',
     },
   },

@@ -1,5 +1,7 @@
 {
   "installCommand": "bunx bun@1.2.1 install --frozen-lockfile --ignore-scripts",
+  "buildCommand": "npx nx build frontend",
+  "outputDirectory": "dist/apps/frontend",
   "rewrites": [
     {
       "source": "/game/:path*",

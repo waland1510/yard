@@ -1,7 +1,7 @@
 // Run once: node scripts/fetch-pubs.mjs
 // Fetches free Open Pubs data for central London boroughs, filters to the
 // Scotland Yard board bounding box, and writes the result to
-// apps/frontend-pixi/public/data/london-pubs.json
+// apps/frontend/public/data/london-pubs.json
 
 import { writeFileSync, mkdirSync } from 'fs';
 import { join, dirname } from 'path';
@@ -85,7 +85,7 @@ const deduped = all.filter(p => {
 
 deduped.sort((a, b) => a.name.localeCompare(b.name));
 
-const outDir = join(__dirname, '../apps/frontend-pixi/public/data');
+const outDir = join(__dirname, '../apps/frontend/public/data');
 mkdirSync(outDir, { recursive: true });
 const outPath = join(outDir, 'london-pubs.json');
 writeFileSync(outPath, JSON.stringify(deduped, null, 2));

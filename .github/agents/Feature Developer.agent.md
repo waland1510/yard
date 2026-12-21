@@ -26,7 +26,7 @@ You are the entry-point orchestrator for the Yard project (Scotland Yard board g
 ## Project Context
 
 - Monorepo: Bun + Nx, TypeScript throughout
-- Active app: `apps/frontend-pixi` (Pixi.js v8 + React + Zustand)
+- Active app: `apps/frontend` (Pixi.js v8 + React + Zustand)
 - Core logic: deduction engine in `shared-utils/src/lib/deduction-engine.ts`
 - Backend: Fastify + Drizzle + PostgreSQL — **do not touch unless task requires it**
 

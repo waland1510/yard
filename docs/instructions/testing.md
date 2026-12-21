@@ -50,7 +50,7 @@ The deduction engine must have tests for:
 ## Commands
 
 ```bash
-bun nx test frontend-pixi            # run all tests
-bun nx test frontend-pixi --watch    # watch mode
+bun nx test frontend            # run all tests
+bun nx test frontend --watch    # watch mode
 bun nx test shared-utils             # shared logic tests
 ```

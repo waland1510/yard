@@ -10,7 +10,7 @@ Generate or modify code within the layer architecture contracts. Produce minimal
 
 Read before writing any code:
 - `docs/instructions/typescript.md` (always)
-- `docs/instructions/react-pixi.md` (for frontend-pixi work)
+- `docs/instructions/react-pixi.md` (for frontend work)
 - `docs/instructions/backend.md` (for backend work — check the hard gate first)
 
 ### 2. Identify the Layer
@@ -19,9 +19,9 @@ Map the task to exactly one layer. If a task spans multiple layers, split it —
 
 | Layer | Path |
 |-------|------|
-| HUD / Render | `apps/frontend-pixi/src/hud/`, `src/three/` |
-| Game Logic | `apps/frontend-pixi/src/core/`, `src/stores/` |
-| Network | `apps/frontend-pixi/src/net/` |
+| HUD / Render | `apps/frontend/src/hud/`, `src/three/` |
+| Game Logic | `apps/frontend/src/core/`, `src/stores/` |
+| Network | `apps/frontend/src/net/` |
 | Shared | `shared-utils/src/lib/` — requires `needs_human: true` gate |
 | Backend | `apps/backend/src/` — requires `needs_human: true` gate |
 
@@ -49,7 +49,7 @@ Map the task to exactly one layer. If a task spans multiple layers, split it —
   "confidence": 0.9,
   "needs_human": false,
   "artifacts": [
-    { "file": "apps/frontend-pixi/src/core/...", "action": "modified", "summary": "" }
+    { "file": "apps/frontend/src/core/...", "action": "modified", "summary": "" }
   ],
   "issues": [],
   "acceptance_checks": [],

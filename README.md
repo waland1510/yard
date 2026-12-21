@@ -27,10 +27,9 @@ A real-time multiplayer web implementation of the classic deduction board game, 
 
 - Frontend:
   - React with TypeScript
-  - Chakra UI for styling
+  - Three.js for the first-person street view
   - WebSocket for real-time communication
   - Zustand for state management
-  - i18n for internationalization
 
 - Backend:
   - Fastify server
@@ -68,7 +67,7 @@ DATABASE_URL=postgresql://postgres:postgres@localhost:5432/yard
 4. Development Server
 ```bash
 # Start the frontend development server
-npx nx serve frontend-pixi
+npx nx serve frontend
 
 # Start the backend development server
 npx nx serve backend

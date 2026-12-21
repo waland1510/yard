@@ -5,8 +5,8 @@ Scotland Yard multiplayer board game built as a TypeScript monorepo (Bun + Nx).
 ## Stack
 
 - **Runtime**: Bun 1.2.1 / Node 22
-- **Monorepo**: Nx 20 with Bun workspaces
-- **Frontend (active)**: `apps/frontend-pixi` — Pixi.js v8 (WebGL), React 18, Zustand, Three.js
+- **Monorepo**: Nx 22 with Bun workspaces
+- **Frontend**: `apps/frontend` — Pixi.js v8 (WebGL), React 18, Zustand, Three.js
 - **Backend**: `apps/backend` — Fastify 5, Drizzle ORM, PostgreSQL (Neon), WebSocket
 - **Shared**: `shared-utils` — grid map, deduction engine, TypeScript types
 
@@ -16,9 +16,9 @@ Three strict layers — never bypass them:
 
 | Layer           | Path                                          | Rule                                                  |
 | --------------- | --------------------------------------------- | ----------------------------------------------------- |
-| **Render**      | `apps/frontend-pixi/src/hud/`, `src/three/`   | Pure visual — reads render-state only, no game logic  |
-| **Game Logic**  | `apps/frontend-pixi/src/core/`, `src/stores/` | Deduction engine, move validation, Zustand state      |
-| **Network**     | `apps/frontend-pixi/src/net/`                 | WebSocket + REST — shapes data into game events       |
+| **Render**      | `apps/frontend/src/hud/`, `src/three/`   | Pure visual — reads render-state only, no game logic  |
+| **Game Logic**  | `apps/frontend/src/core/`, `src/stores/` | Deduction engine, move validation, Zustand state      |
+| **Network**     | `apps/frontend/src/net/`                 | WebSocket + REST — shapes data into game events       |
 | **Backend API** | `apps/backend/src/app/`                       | Fastify routes, AI helpers, DB access via Drizzle     |
 | **Shared**      | `shared-utils/src/lib/`                       | Grid map, deduction logic, types — shared across apps |
 

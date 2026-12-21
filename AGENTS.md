@@ -5,8 +5,8 @@ Scotland Yard multiplayer board game. TypeScript monorepo (Bun + Nx).
 ## Stack
 
 - **Runtime**: Bun 1.2.1 / Node 22
-- **Monorepo**: Nx 20
-- **Active frontend**: `apps/frontend-pixi` — Pixi.js v8, React 18, Zustand, Three.js
+- **Monorepo**: Nx 22
+- **Frontend**: `apps/frontend` — Pixi.js v8, React 18, Zustand, Three.js
 - **Backend**: `apps/backend` — Fastify 5, Drizzle ORM, PostgreSQL
 - **Shared**: `shared-utils` — grid map, deduction engine, TypeScript types
 
@@ -43,11 +43,11 @@ Follow the model in `docs/agents.md`. Personas are in `docs/instructions/persona
 ## Commands
 
 ```bash
-bun nx serve frontend-pixi    # dev server port 4201
+bun nx serve frontend    # dev server port 4201
 bun nx serve backend          # backend port 3000
-bun nx test frontend-pixi     # unit tests
-bun nx build frontend-pixi    # production build
-bun nx typecheck frontend-pixi
+bun nx test frontend     # unit tests
+bun nx build frontend    # production build
+bun nx typecheck frontend
 bun run fix                   # Biome: format, sort imports, apply safe fixes
 bun run check                 # Biome: must pass before every commit
 ```

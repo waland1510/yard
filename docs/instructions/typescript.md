@@ -50,8 +50,8 @@ Biome does both, configured in `biome.json`. CI runs it over the whole repo and 
 ## Commands
 
 ```bash
-bun nx typecheck frontend-pixi   # type check without building
+bun nx typecheck frontend   # type check without building
 bun run fix                      # Biome: format, sort imports, apply safe fixes
 bun run check                    # Biome: what CI enforces
-bun nx lint frontend-pixi        # the same check for one project
+bun nx lint frontend        # the same check for one project
 ```

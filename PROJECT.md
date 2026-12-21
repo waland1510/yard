@@ -8,11 +8,10 @@ A multiplayer implementation of the Scotland Yard board game with AI player supp
 ### Frontend
 - **Framework**: React with TypeScript
 - **Build Tool**: Vite
-- **Styling**: Tailwind CSS
+- **Styling**: plain CSS
+- **3D**: Three.js
 - **State Management**: Custom stores using Zustand
 - **Websocket**: Custom WebSocket implementation
-- **Internationalization**: i18next (supporting en, fr, ja, pl, ua)
-- **UI Components**: Chakra UI
 - **Testing**: Vitest + React Testing Library
 
 ### Backend
@@ -43,12 +42,14 @@ A multiplayer implementation of the Scotland Yard board game with AI player supp
 ### Key Components
 
 #### Frontend (/apps/frontend)
-- **/src/app/game/** - Game-related components
-- **/src/app/setup/** - Game setup and player configuration
+- **/src/app/** - App shell and the game view
+- **/src/setup/** - Game setup and player configuration
+- **/src/hud/** - React HUD panels and overlays
+- **/src/three/** - Three.js street scenes
+- **/src/core/**, **/src/game/** - Game logic
 - **/src/stores/** - State management using Zustand
-- **/src/hooks/** - Custom React hooks
-- **/src/locales/** - i18n translation files
-- **/public/images/** - Game assets and images
+- **/src/net/** - WebSocket and REST clients
+- **/public/** - Game assets and data
 
 #### Backend (/apps/backend)
 - **/src/app/helpers/** - Helper functions including AI player logic

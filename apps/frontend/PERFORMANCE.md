@@ -1,4 +1,4 @@
-# frontend-pixi — performance notes
+# frontend — performance notes
 
 ## Caching strategy
 

@@ -15,7 +15,7 @@ Check branch name against convention in `docs/README.md`. Emit `branch_valid: fa
 - All CodeReview and Security issues resolved (`status: success`)
 - No `needs_human: true` flags unresolved
 - No hard-coded environment-specific values in committed code
-- `bun nx build frontend-pixi` would succeed (check for type errors, missing imports)
+- `bun nx build frontend` would succeed (check for type errors, missing imports)
 - Vercel config (`vercel.json`) untouched unless task requires it
 
 ### 3. Changelog Entry

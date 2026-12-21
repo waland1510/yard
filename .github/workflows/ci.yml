@@ -30,10 +30,10 @@ jobs:
         run: node_modules/.bin/biome ci --error-on-warnings --reporter=github
 
       - name: Type check
-        run: bun nx run-many -t typecheck -p frontend-pixi backend
+        run: bun nx run-many -t typecheck -p frontend backend
 
       - name: Test
-        run: bun nx run-many -t test -p frontend-pixi backend
+        run: bun nx run-many -t test -p frontend backend
 
       - name: Build
-        run: bun nx run-many -t build -p frontend-pixi backend
+        run: bun nx run-many -t build -p frontend backend

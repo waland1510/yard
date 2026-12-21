@@ -1692,5 +1692,71 @@
       "timestamp": "2026-12-21T01:36:51.945Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "release",
+    "status": "success",
+    "confidence": 0.8,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "package.json, bun.lockb, nx.json",
+        "action": "modified",
+        "summary": "Nx 20.8 -> 22.7.12 via nx migrate (test inference moves to @nx/vitest), Vitest 3.2 -> 4.1.12, esbuild 0.19 -> 0.28, swc packages bumped by Nx, @types/node 18 -> 22. Vite stays on 6."
+      },
+      {
+        "file": "apps/frontend (legacy)",
+        "action": "deleted",
+        "summary": "Legacy React + Chakra UI app removed with the 14 packages only it used (Chakra, Emotion, framer-motion, react-spring, react-icons, i18next set, axios, Tailwind, postcss, autoprefixer) and its Biome override."
+      },
+      {
+        "file": "apps/frontend-pixi -> apps/frontend",
+        "action": "modified",
+        "summary": "Folder and Nx project renamed to frontend. CI, Biome layer overrides, vite.config output paths, scripts/fetch-pubs.mjs and live docs updated. Dev port stays 4201."
+      },
+      {
+        "file": "vercel.json",
+        "action": "modified",
+        "summary": "buildCommand `npx nx build frontend` and outputDirectory `dist/apps/frontend` added so the rename does not depend on dashboard settings."
+      }
+    ],
+    "issues": [
+      "Historical documents (PRD*.md, docs/decisions, docs/superpowers, issues) and old permission entries in .claude/settings.json still say frontend-pixi.",
+      "pixi.js, gsap and @neondatabase/serverless are declared but imported nowhere; left in place.",
+      "docs/instructions/react-pixi.md still describes Pixi.js patterns although the app no longer imports pixi.js.",
+      "Not upgraded on purpose: React 19, Vite 7/8, Nx 23/24, Vitest 5.",
+      "Untracked env files in the old apps/frontend-pixi folder of a checkout have to be moved to apps/frontend by hand."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "CI steps",
+        "method": "clean frozen install without scripts, biome ci, typecheck, test, build on macOS",
+        "passed": true,
+        "evidence": "frontend 179 and backend 73 tests pass; both builds succeed"
+      },
+      {
+        "check": "Linux x64",
+        "method": "node:22-slim container with Bun 1.2.1 on the Nx 22, Vitest 4 and esbuild 0.28 commit",
+        "passed": true,
+        "evidence": "install, biome, typecheck, tests and builds pass"
+      },
+      {
+        "check": "Backend runtime",
+        "method": "built server on a spare port",
+        "passed": true,
+        "evidence": "health 200, HEAD / 404, presence 200, WebSocket opens, no error-level log lines"
+      },
+      {
+        "check": "Frontend runtime",
+        "method": "vite preview of the build loaded in headless Chrome",
+        "passed": true,
+        "evidence": "setup screen rendered"
+      }
+    ],
+    "audit": {
+      "intent_ref": "major-upgrades-remove-legacy-rename-frontend",
+      "timestamp": "2026-12-21T02:26:34+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]

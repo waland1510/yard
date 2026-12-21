@@ -72,10 +72,10 @@
   "overrides": [
     {
       "includes": [
-        "apps/frontend-pixi/src/core/**",
-        "apps/frontend-pixi/src/stores/**",
-        "apps/frontend-pixi/src/net/**",
-        "apps/frontend-pixi/src/game/**"
+        "apps/frontend/src/core/**",
+        "apps/frontend/src/stores/**",
+        "apps/frontend/src/net/**",
+        "apps/frontend/src/game/**"
       ],
       "linter": {
         "rules": {
@@ -96,7 +96,7 @@
       }
     },
     {
-      "includes": ["apps/frontend-pixi/src/three/**"],
+      "includes": ["apps/frontend/src/three/**"],
       "linter": {
         "rules": {
           "style": {
