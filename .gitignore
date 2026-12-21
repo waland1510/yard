@@ -59,3 +59,5 @@ apps/backend/eval-results/
 .claude/worktrees
 .claude/settings.local.json
 .nx/self-healing
+.nx/migrate-runs
+.vitest
