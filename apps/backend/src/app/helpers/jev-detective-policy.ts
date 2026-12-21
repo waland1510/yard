@@ -172,8 +172,8 @@ export class JevDetectivePolicy implements DetectivePolicy {
         model: result.model,
         latencyMs,
         usage: {
-          inputTokens: result.usage.input_tokens,
-          outputTokens: result.usage.output_tokens,
+          inputTokens: result.usage.input_tokens ?? 0,
+          outputTokens: result.usage.output_tokens ?? 0,
         },
       },
     };
