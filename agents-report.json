@@ -1990,5 +1990,100 @@
       "timestamp": "2026-12-21T04:03:36+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.85,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/project.json",
+        "action": "modified",
+        "summary": "typecheck target runs `bun check --no-script` on the app and spec configs."
+      },
+      {
+        "file": "apps/backend/project.json",
+        "action": "modified",
+        "summary": "typecheck target runs `bun check --no-script` on the app and spec configs."
+      },
+      {
+        "file": "shared-utils/project.json",
+        "action": "modified",
+        "summary": "typecheck target runs `bun check --no-script` on the lib config."
+      },
+      {
+        "file": "package.json",
+        "action": "modified",
+        "summary": "Removed the `typescript-7` alias."
+      },
+      {
+        "file": "bun.lock",
+        "action": "modified",
+        "summary": "TypeScript 7 and its platform binaries removed; nothing else changed."
+      },
+      {
+        "file": "bunfig.toml",
+        "action": "created",
+        "summary": "`minimumReleaseAge = \"3d\"` for installs."
+      },
+      {
+        "file": "docs/instructions/typescript.md",
+        "action": "modified",
+        "summary": "Type Checking and Dependencies sections."
+      },
+      {
+        "file": "AGENTS.md",
+        "action": "modified",
+        "summary": "Dependencies note and typecheck comment."
+      },
+      {
+        "file": "docs/README.md",
+        "action": "modified",
+        "summary": "typecheck comment."
+      }
+    ],
+    "issues": [
+      "The type checker's version now follows the Bun version in .bun-version.",
+      "The editor still uses the typescript 6 package, so it can in principle disagree with `bun check`.",
+      "A fix published less than three days ago needs a human to allow it past minimumReleaseAge."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "bun check reports the same errors as tsc 7.1.2",
+        "method": "Five tsconfigs x three sets of stricter command-line options, comparing file, position and error code",
+        "passed": true,
+        "evidence": "567 errors, identical sets, 0 only in one tool"
+      },
+      {
+        "check": "typecheck targets fail on a type error",
+        "method": "Throwaway files in frontend app code, a backend spec and shared-utils",
+        "passed": true,
+        "evidence": "All three targets failed with TS2322; files removed"
+      },
+      {
+        "check": "Clean frozen install and CI steps",
+        "method": "Scratch copy, Bun 1.5.0, Node 24.16: biome ci, typecheck, test, build",
+        "passed": true,
+        "evidence": "931 packages; 0 type errors; 73 + 179 tests; both builds"
+      },
+      {
+        "check": "Linux x64",
+        "method": "Amazon Linux 2023 container, Bun 1.5.0: frozen install and bun check on all five configs, plus one injected error",
+        "passed": true,
+        "evidence": "940 packages; five clean runs; injected error exits 1"
+      },
+      {
+        "check": "minimumReleaseAge blocks new versions and leaves frozen installs alone",
+        "method": "Bun 1.4.4, 1.4.5 and 1.5.0 in scratch projects",
+        "passed": true,
+        "evidence": "@swc/core 1.16.32 (under a day old) refused, 1.16.31 chosen; frozen and plain installs leave bun.lock unchanged"
+      }
+    ],
+    "audit": {
+      "intent_ref": "bun-check-and-minimum-release-age",
+      "timestamp": "2026-12-21T04:15:08+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]

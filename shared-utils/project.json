@@ -21,7 +21,7 @@
       "cache": true,
       "inputs": ["default", "^default"],
       "options": {
-        "command": "node_modules/typescript-7/bin/tsc --noEmit -p shared-utils/tsconfig.lib.json",
+        "command": "bun check --no-script -p shared-utils/tsconfig.lib.json",
         "cwd": "{workspaceRoot}"
       }
     },

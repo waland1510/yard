@@ -27,7 +27,7 @@ bun nx test frontend       # unit tests
 bun nx lint frontend       # Biome check for one project
 bun run fix                     # Biome: format, sort imports, apply safe fixes
 bun run check                   # Biome: what CI enforces
-bun nx typecheck frontend  # tsc --noEmit
+bun nx typecheck frontend  # bun check, Bun's built-in type checker
 ```
 
 ## Architecture Decision Records

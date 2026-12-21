@@ -47,7 +47,7 @@ bun nx serve frontend    # dev server port 4200
 bun nx serve backend          # backend port 3000
 bun nx test frontend     # unit tests
 bun nx build frontend    # production build
-bun nx typecheck frontend
+bun nx typecheck frontend     # bun check, Bun's built-in type checker
 bun run fix                   # Biome: format, sort imports, apply safe fixes
 bun run check                 # Biome: must pass before every commit
 ```
@@ -55,6 +55,10 @@ bun run check                 # Biome: must pass before every commit
 ## Lint and Format
 
 Run `bun run fix` after editing and `bun run check` before committing. CI fails on any Biome diagnostic, warnings included. Fix findings in the code; do not relax `biome.json` or add a `biome-ignore` without a reason. Details are in `docs/instructions/typescript.md`.
+
+## Dependencies
+
+`bun add` and `bun update` skip versions published in the last three days (`minimumReleaseAge` in `bunfig.toml`). Do not lower it or bypass it without a human's say-so. Commit `bun.lock` with every `package.json` change.
 
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->

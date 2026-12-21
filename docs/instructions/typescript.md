@@ -47,10 +47,24 @@ Biome does both, configured in `biome.json`. CI runs it over the whole repo and 
 - Do not relax `biome.json` to get a change through. Changing a rule is a decision for a human.
 - The layer contracts in `react-three.md` are enforced as import restrictions, and import cycles are errors.
 
+## Type Checking
+
+The `typecheck` targets run `bun check`, the type checker built into Bun. It reads the same `tsconfig` files and reports the same errors as `tsc`.
+
+- `bun check` is the type checker; `bun run check` is Biome. The targets pass `--no-script` so the type checker runs and not the Biome script.
+- The `typescript` package stays installed because Nx and the `shared-utils` build load it as a library. Do not call its `tsc` for type checking.
+
+## Dependencies
+
+`bunfig.toml` sets `minimumReleaseAge = "3d"`: `bun add` and `bun update` skip any version published in the last three days. Installs from the committed `bun.lock` are not affected.
+
+- If you need a newer version, for example a security fix released today, say so and let a human decide. Do not lower the setting or pass `--minimum-release-age=0` on your own.
+- CI and the deploys install with `--frozen-lockfile --ignore-scripts`. Commit `bun.lock` with every `package.json` change.
+
 ## Commands
 
 ```bash
-bun nx typecheck frontend   # type check without building
+bun nx typecheck frontend   # bun check on the app and spec configs
 bun run fix                      # Biome: format, sort imports, apply safe fixes
 bun run check                    # Biome: what CI enforces
 bun nx lint frontend        # the same check for one project

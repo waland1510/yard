@@ -10,7 +10,7 @@
       "cache": true,
       "inputs": ["default", "^default"],
       "options": {
-        "command": "node_modules/typescript-7/bin/tsc --noEmit -p apps/frontend/tsconfig.app.json && node_modules/typescript-7/bin/tsc --noEmit -p apps/frontend/tsconfig.spec.json",
+        "command": "bun check --no-script -p apps/frontend/tsconfig.app.json && bun check --no-script -p apps/frontend/tsconfig.spec.json",
         "cwd": "{workspaceRoot}"
       }
     },
