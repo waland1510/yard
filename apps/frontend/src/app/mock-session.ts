@@ -15,10 +15,12 @@ import {
   REGENTS_PARK,
   ST_PAULS,
   TOWER_HILL,
+  WATERLOO,
 } from '../core/map-data';
 import { useGameStateStore } from '../stores/game-state-store';
 
 const PREVIEW_NODES = new Map([
+  ['mock-waterloo', WATERLOO],
   ['mock-liverpool-street', LIVERPOOL_STREET],
   ['mock-bank', BANK],
   ['mock-st-pauls', ST_PAULS],

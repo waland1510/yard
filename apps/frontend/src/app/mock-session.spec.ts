@@ -163,3 +163,14 @@ it.each(['detective1', 'detective2', 'culprit'] as const)(
     ).toEqual([89, 140, 185]);
   }
 );
+
+it.each(['detective1', 'detective2', 'culprit'] as const)('mockSession_waterloo_%s_preservesAllRoadRoutes', (role) => {
+  const { startNode } = initializeMockSession(role, 'Player', 'mock-waterloo');
+  expect(startNode).toBe(165);
+  const rides = getConnections(startNode, true);
+  expect(rides.filter((ride) => ride.kind === 'bus')).toHaveLength(3);
+  expect(rides.filter((ride) => ride.kind === 'taxi')).toHaveLength(4);
+  expect(rides).toHaveLength(7);
+  const { players } = useGameStateStore.getState();
+  expect(rides.every((ride) => players.every((player) => player.position !== ride.targetNodeId))).toBe(true);
+});

@@ -2175,5 +2175,60 @@
       "timestamp": "2026-12-21T18:22:33.338Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.96,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/waterloo.ts",
+        "action": "created",
+        "summary": "Waterloo at classic stop 165, with a sunset skyline, clock tower, strings of lights and a riverside promenade."
+      },
+      {
+        "file": "apps/frontend/src/three/london-eye.ts",
+        "action": "created",
+        "summary": "Rotating wheel with a lit truss and 32 level observation capsules."
+      },
+      {
+        "file": "apps/frontend/src/three/thames.ts",
+        "action": "created",
+        "summary": "Two passing boats on separate circuits, with wakes and rippled reflections of the lights and wheel."
+      },
+      {
+        "file": "apps/frontend/src/three/landmarks.ts",
+        "action": "modified",
+        "summary": "Elevated view on arrival at Waterloo, supported by both desktop and touch controls."
+      },
+      {
+        "file": "apps/frontend/src/core/audio-bus.ts",
+        "action": "modified",
+        "summary": "Filtered water ambience with a gentle swell and fade on departure."
+      }
+    ],
+    "issues": [
+      "Google Maps rejected the local referrer for the strategic map. The 3D view worked. Audio lifecycle was tested programmatically."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Repository checks",
+        "method": "Biome and Nx",
+        "passed": true,
+        "evidence": "Biome check and CI passed, both applications passed Bun type checks and production builds, and 203 frontend and 73 backend tests passed."
+      },
+      {
+        "check": "Waterloo preview and taxi ride",
+        "method": "Chrome on port 4200 and Vitest",
+        "passed": true,
+        "evidence": "Verified desktop and low graphics mobile views, reduced motion, boat clearance and all seven routes. Travelled to Junction #149 using one taxi ticket."
+      }
+    ],
+    "audit": {
+      "intent_ref": "cinematic-waterloo",
+      "agent_version": "1.0",
+      "timestamp": "2026-12-21T20:05:50.186Z"
+    }
   }
 ]

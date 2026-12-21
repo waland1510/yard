@@ -11,6 +11,7 @@ import { buildPiccadillyCircus, PICCADILLY_YAW } from './piccadilly-circus';
 import { buildRegentsPark } from './regents-park';
 import { buildStPauls, ST_PAULS_YAW } from './st-pauls';
 import { buildTowerHill, TOWER_HILL_YAW } from './tower-hill';
+import { buildWaterloo, WATERLOO_YAW } from './waterloo';
 
 export interface LandmarkScenery {
   group: THREE.Group;
@@ -20,7 +21,7 @@ export interface LandmarkScenery {
 
 export interface LandmarkStaging {
   build: () => LandmarkScenery;
-  view: { yaw: number; pitch: number };
+  view: { yaw: number; pitch: number; height?: number };
   /** Corners the scene occupies; the generic buildings, trees and lamps stay out of them. */
   corners: readonly Quadrant[];
   /** Where terraces resume along an arm beside the scene. `null` leaves that side open. */
@@ -35,6 +36,16 @@ export interface LandmarkStaging {
 }
 
 export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
+  waterloo: {
+    build: buildWaterloo,
+    view: { yaw: WATERLOO_YAW, pitch: 0.136, height: 5.42 },
+    corners: ['SE'],
+    terracesFrom: null,
+    wetRoads: true,
+    hidesBeacons: true,
+    plate: 'SE • 165',
+    stopShift: { south: 12 },
+  },
   'liverpool-street': {
     build: buildLiverpoolStreet,
     view: { yaw: LIVERPOOL_YAW, pitch: 0.31 },

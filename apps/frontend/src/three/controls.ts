@@ -41,7 +41,7 @@ export interface PovControls {
    *  -PI/2 = east). Called on node change / after a ride completes. Does not
    *  auto-request pointer lock — the caller owns lock acquisition via user-gesture
    *  handlers. */
-  resetView: (yaw?: number, pitch?: number) => void;
+  resetView: (yaw?: number, pitch?: number, height?: number) => void;
   /** True while document.pointerLockElement === canvas. The game.tsx
    *  pointerlockchange listener mirrors this into React state. */
   isPointerLocked: () => boolean;
@@ -74,10 +74,10 @@ export function createPovControls({
     camera.quaternion.setFromEuler(euler);
   }
 
-  function resetView(startYaw = 0, startPitch = 0) {
+  function resetView(startYaw = 0, startPitch = 0, height = EYE_HEIGHT) {
     yaw = startYaw;
     pitch = startPitch;
-    camera.position.set(0, EYE_HEIGHT, 0);
+    camera.position.set(0, height, 0);
     applyOrientation();
   }
 

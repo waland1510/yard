@@ -275,7 +275,30 @@ const PARK_MORNING: Atmosphere = {
   ],
 };
 
+const THAMES_DUSK: Atmosphere = {
+  weather: 'none',
+  fogRange: [48, 126],
+  zenith: 0x070d32,
+  horizon: 0x934c77,
+  ground: 0x181630,
+  sunColor: 0xff9571,
+  sunIntensity: 1.65,
+  sunPosition: [12, 8, 41],
+  hemiSky: 0x949dff,
+  hemiGround: 0xb65879,
+  hemiIntensity: 0.78,
+  sky: [
+    [0.29, '#16275d'],
+    [0.36, '#172d6d'],
+    [0.42, '#654282'],
+    [0.468, '#fe6f69'],
+    [0.49, '#ffad61'],
+    [0.53, '#bf6288'],
+  ],
+};
+
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
+  waterloo: THAMES_DUSK,
   'liverpool-street': RUSH_HOUR,
   bank: CITY_BLUE_HOUR,
   'st-pauls': CATHEDRAL_SUNSET,

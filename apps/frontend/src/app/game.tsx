@@ -639,7 +639,7 @@ export function Game() {
       }
 
       // Frame the local landmark on arrival, otherwise face the busiest road.
-      if (staging) controls?.resetView(staging.view.yaw, staging.view.pitch);
+      if (staging) controls?.resetView(staging.view.yaw, staging.view.pitch, staging.view.height);
       else controls?.resetView(spawnYaw(connections));
 
       lastBuiltForNode = nodeId;

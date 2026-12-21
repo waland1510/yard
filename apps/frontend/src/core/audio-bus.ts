@@ -673,7 +673,32 @@ function startRushHour() {
   return () => fadeOut(audio, mix, arrivals, crowd);
 }
 
+function startThamesAmbience() {
+  const audio = muted ? null : getContext();
+  if (!audio) return;
+  const mix = fadeIn(audio, 1.2);
+  const water = loopingNoise(audio, 5);
+  const lap = audio.createBiquadFilter();
+  lap.type = 'bandpass';
+  lap.frequency.value = 670;
+  const volume = audio.createGain();
+  volume.gain.value = 0.052;
+  water.connect(lap);
+  lap.connect(volume);
+  volume.connect(mix);
+  const swell = audio.createOscillator();
+  swell.frequency.value = 0.24;
+  const depth = audio.createGain();
+  depth.gain.value = 0.029;
+  swell.connect(depth);
+  depth.connect(volume.gain);
+  water.start();
+  swell.start();
+  return () => fadeOut(audio, mix, water, [swell]);
+}
+
 const AMBIENCE: Record<LandmarkScene, () => (() => void) | undefined> = {
+  waterloo: startThamesAmbience,
   'liverpool-street': startRushHour,
   bank: startBankAmbience,
   'st-pauls': startCathedralAmbience,
