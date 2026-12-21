@@ -62,14 +62,8 @@
     "ts-node": "10.9.1",
     "tslib": "^2.3.0",
     "typescript": "~6.0.3",
-    "typescript-7": "npm:typescript@7.0.2",
+    "typescript-7": "npm:typescript@7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
-  },
-  "overrides": {
-    "axios": "^1.22.0",
-    "follow-redirects": "^1.16.3",
-    "form-data": "^4.0.7",
-    "ws": "^8.23.4"
   }
 }

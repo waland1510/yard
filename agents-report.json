@@ -1861,5 +1861,40 @@
       "timestamp": "2026-12-21T02:54:28+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "release",
+    "status": "success",
+    "confidence": 0.85,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "package.json, bun.lockb",
+        "action": "modified",
+        "summary": "Removed the overrides block (axios, follow-redirects, form-data, ws) and bumped the typescript-7 alias from 7.0.2 to 7.1.2."
+      }
+    ],
+    "issues": [
+      "`typescript` stays at 6.0.3 because Nx 24, react-doctor and the SWC register hook do not accept 7 yet."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Overrides are redundant",
+        "method": "lockfile text diff before and after",
+        "passed": true,
+        "evidence": "follow-redirects 1.16.3, form-data 4.0.7 and ws 8.23.4 unchanged; axios absent; only the TypeScript 7 packages differ"
+      },
+      {
+        "check": "CI steps",
+        "method": "biome, typecheck with tsc 7.1.2, test, build",
+        "passed": true,
+        "evidence": "0 type errors; frontend 179 and backend 73 tests pass"
+      }
+    ],
+    "audit": {
+      "intent_ref": "remove-overrides-bump-typescript-7",
+      "timestamp": "2026-12-21T03:08:51+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]
