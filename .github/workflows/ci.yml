@@ -26,8 +26,8 @@ jobs:
       - name: Install dependencies
         run: bun install --no-cache --frozen-lockfile --ignore-scripts
 
-      - name: Lint
-        run: bun nx run-many -t lint -p frontend-pixi backend shared-utils
+      - name: Lint and format
+        run: node_modules/.bin/biome ci --error-on-warnings --reporter=github
 
       - name: Type check
         run: bun nx run-many -t typecheck -p frontend-pixi backend

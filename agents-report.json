@@ -1410,5 +1410,117 @@
       "timestamp": "2026-12-20T23:59:39+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.8,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": "apps/**, shared-utils/**, *.json",
+        "action": "modified",
+        "summary": "Reformatted at 120 columns (159 files) and imports sorted (116 files), as two separate commits."
+      },
+      {
+        "file": "biome.json",
+        "action": "modified",
+        "summary": "lineWidth 120, organizeImports on. Warn downgrades removed. Added noConsole (error and warn allowed), noImportCycles, and noRestrictedImports overrides for the frontend-pixi layer contracts. Relaxed: forEach callbacks may return, trigger-only hook dependencies allowed, noImportantStyles and noDescendingSpecificity off, four rules off for the legacy frontend, noConsole off for eval scripts."
+      },
+      {
+        "file": "apps/frontend-pixi/src/three/directions.ts",
+        "action": "created",
+        "summary": "Direction and DIRECTION_FORWARD moved out of intersection.ts to break the intersection <-> london-stops import cycle; intersection.ts re-exports them."
+      },
+      {
+        "file": "apps/frontend-pixi/src/**",
+        "action": "modified",
+        "summary": "16 buttons given type=button, decorative SVGs aria-hidden, call strip uses section landmarks, stale currentTurn in the 'Not your turn' notice now read from the store, 10 reasoned biome-ignore comments."
+      },
+      {
+        "file": "apps/backend/src/main.ts, apps/backend/src/app/helpers/ai-player.ts",
+        "action": "modified",
+        "summary": "Assignments inside expressions split into statements; existing console.log calls suppressed with a reason."
+      },
+      {
+        "file": "shared-utils/src/lib/*",
+        "action": "modified",
+        "summary": "Formatting, import order, type-only imports in deduction-engine.ts, two equivalent optional-chain rewrites in grid-map.ts and test.ts. No logic change."
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "action": "modified",
+        "summary": "Lint step is now `biome ci --error-on-warnings --reporter=github` over the whole repo: format, import order and lint."
+      },
+      {
+        "file": "apps/*/project.json, shared-utils/project.json",
+        "action": "modified",
+        "summary": "lint target runs `biome check --error-on-warnings`."
+      },
+      {
+        "file": "package.json, bun.lockb",
+        "action": "modified",
+        "summary": "Scripts check, fix and prepare (sets core.hooksPath). Lockfile hash changes with the scripts; no dependency changed."
+      },
+      {
+        "file": ".githooks/pre-commit",
+        "action": "created",
+        "summary": "Blocks a commit whose staged files fail `biome check`."
+      },
+      {
+        "file": ".claude/settings.json, .claude/hooks/biome-fix.cjs",
+        "action": "created",
+        "summary": "PostToolUse hook: after Edit or Write, auto-fix the file with Biome and return what is left to the agent."
+      },
+      {
+        "file": "AGENTS.md, docs/instructions/typescript.md, docs/README.md",
+        "action": "modified",
+        "summary": "Lint and format rules for agents."
+      }
+    ],
+    "issues": [
+      "shared-utils/src/lib is a gated path: it received formatting, import-order, type-import and two optional-chain changes. Deduction engine specs pass; a human should review that diff.",
+      "The legacy frontend skips noArrayIndexKey, noStaticElementInteractions, noSvgWithoutTitle and useKeyWithClickEvents.",
+      "13 existing console.log calls in the backend and shared-utils are suppressed, not replaced with structured logging.",
+      "Three JSX text children were split or joined by the formatter; the rendered text is the same.",
+      "Codex and other agents have no edit hook; they rely on AGENTS.md, the pre-commit hook and CI."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Reformat changes no code",
+        "method": "whitespace-insensitive esbuild fingerprint of 269 files before and after",
+        "passed": true,
+        "evidence": "identical except three JSX text splits"
+      },
+      {
+        "check": "Zero Biome diagnostics",
+        "method": "biome ci --error-on-warnings",
+        "passed": true,
+        "evidence": "270 files, exit 0"
+      },
+      {
+        "check": "New rules fire",
+        "method": "probe files importing across layers and calling console.log",
+        "passed": true,
+        "evidence": "4 errors reported, probes removed"
+      },
+      {
+        "check": "Behaviour",
+        "method": "typecheck, tests, builds, react-doctor",
+        "passed": true,
+        "evidence": "frontend-pixi 149, backend 73, frontend 1 tests; 3 builds; no React issues"
+      },
+      {
+        "check": "Edit hook",
+        "method": "pipe test and a live Write",
+        "passed": true,
+        "evidence": "probe reformatted; unfixable error returned with exit 2"
+      }
+    ],
+    "audit": {
+      "intent_ref": "biome-format-enforce-agentic",
+      "timestamp": "2026-12-21T00:32:46+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]

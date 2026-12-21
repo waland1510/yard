@@ -40,6 +40,21 @@
   "enabledPlugins": {
     "nx@nx-claude-plugins": true
   },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/biome-fix.cjs\"",
+            "timeout": 30,
+            "statusMessage": "Biome check"
+          }
+        ]
+      }
+    ]
+  },
   "sandbox": {
     "filesystem": {
       "allowRead": ["/tmp/.nx", "~/.nx"],

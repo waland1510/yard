@@ -37,9 +37,21 @@ All packages use `strict: true`. Never use `any` — use `unknown` and narrow, o
 - Use `type` for unions, intersections, and mapped types.
 - Export all shared types from `shared-utils`.
 
+## Lint and Format
+
+Biome does both, configured in `biome.json`. CI runs it over the whole repo and fails on any diagnostic, warnings included.
+
+- After editing, run `bun run fix`. It formats, sorts imports and applies safe fixes. Claude Code does this per file through a hook; other agents run it themselves.
+- Before committing, `bun run check` must pass. The pre-commit hook runs it on staged files.
+- Fix a finding in the code. Add `// biome-ignore <rule>: <reason>` only when the fix would change behaviour or layout, and say why in the reason.
+- Do not relax `biome.json` to get a change through. Changing a rule is a decision for a human.
+- The layer contracts in `react-pixi.md` are enforced as import restrictions, and import cycles are errors.
+
 ## Commands
 
 ```bash
 bun nx typecheck frontend-pixi   # type check without building
-bun nx lint frontend-pixi        # Biome
+bun run fix                      # Biome: format, sort imports, apply safe fixes
+bun run check                    # Biome: what CI enforces
+bun nx lint frontend-pixi        # the same check for one project
 ```

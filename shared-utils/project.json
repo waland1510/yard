@@ -30,7 +30,7 @@
       "cache": true,
       "inputs": ["default", "{workspaceRoot}/biome.json"],
       "options": {
-        "command": "node_modules/.bin/biome lint shared-utils",
+        "command": "node_modules/.bin/biome check --error-on-warnings shared-utils",
         "cwd": "{workspaceRoot}"
       }
     }

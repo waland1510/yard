@@ -19,7 +19,7 @@
       "cache": true,
       "inputs": ["default", "{workspaceRoot}/biome.json"],
       "options": {
-        "command": "node_modules/.bin/biome lint apps/frontend-pixi",
+        "command": "node_modules/.bin/biome check --error-on-warnings apps/frontend-pixi",
         "cwd": "{workspaceRoot}"
       }
     }

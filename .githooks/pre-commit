@@ -1,0 +1,8 @@
+#!/bin/sh
+biome=node_modules/.bin/biome
+[ -x "$biome" ] || exit 0
+
+"$biome" check --staged --error-on-warnings --no-errors-on-unmatched --files-ignore-unknown=true && exit 0
+
+echo "pre-commit: Biome found problems in the staged files. Run 'bun run fix', stage the result, then fix whatever is still reported." >&2
+exit 1

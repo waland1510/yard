@@ -80,7 +80,7 @@
       "cache": true,
       "inputs": ["default", "{workspaceRoot}/biome.json"],
       "options": {
-        "command": "node_modules/.bin/biome lint apps/backend",
+        "command": "node_modules/.bin/biome check --error-on-warnings apps/backend",
         "cwd": "{workspaceRoot}"
       }
     }

@@ -24,7 +24,9 @@ bun nx serve frontend-pixi      # dev server (port 4201)
 bun nx serve backend            # backend (port 3000)
 bun nx build frontend-pixi      # production build
 bun nx test frontend-pixi       # unit tests
-bun nx lint frontend-pixi       # Biome
+bun nx lint frontend-pixi       # Biome check for one project
+bun run fix                     # Biome: format, sort imports, apply safe fixes
+bun run check                   # Biome: what CI enforces
 bun nx typecheck frontend-pixi  # tsc --noEmit
 ```
 

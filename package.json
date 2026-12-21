@@ -3,7 +3,10 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
-    "doctor": "npx react-doctor@latest --verbose"
+    "check": "biome check --error-on-warnings",
+    "fix": "biome check --write",
+    "doctor": "npx react-doctor@latest --verbose",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "private": true,
   "dependencies": {
