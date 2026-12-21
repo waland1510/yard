@@ -4,7 +4,7 @@ Scotland Yard multiplayer board game. TypeScript monorepo (Bun + Nx).
 
 ## Active App
 
-`apps/frontend` — React 18 HUD, Zustand stores, Three.js 3D scene.
+`apps/frontend` — React 19 HUD, Zustand stores, Three.js 3D scene.
 
 ## Layer Rules (never bypass)
 

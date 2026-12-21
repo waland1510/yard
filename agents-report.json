@@ -1896,5 +1896,69 @@
       "timestamp": "2026-12-21T03:08:51+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "release",
+    "status": "success",
+    "confidence": 0.7,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": ".bun-version, bun.lock, vercel.json",
+        "action": "modified",
+        "summary": "Bun 1.2.1 -> 1.5.0 with the text lockfile; bun.lockb deleted."
+      },
+      {
+        "file": "package.json",
+        "action": "modified",
+        "summary": "Removed gsap, @neondatabase/serverless, plugins, react-doctor; added @types/ws. @fastify/autoload 6, @fastify/cors 11, fastify-plugin 6, @typesafe-ai/sdk 0.7, three 0.187, 3d-tiles-renderer 0.5, @types/node 24, jsdom 31, engines.node 24.x."
+      },
+      {
+        "file": ".node-version, .github/workflows/ci.yml, tsconfig.base.json",
+        "action": "modified",
+        "summary": "Node 24.24.0 for Render and CI; TypeScript lib ES2022."
+      },
+      {
+        "file": "apps/backend/src/app/helpers/jev-detective-policy.ts",
+        "action": "modified",
+        "summary": "Token counts default to 0 now that SDK 0.7 types them as nullable."
+      },
+      {
+        "file": "AGENTS.md, CLAUDE.md, .github/copilot-instructions.md",
+        "action": "modified",
+        "summary": "Stated versions corrected: Bun 1.5.0, Node 24, Nx 24, React 19."
+      }
+    ],
+    "issues": [
+      "Local machines need Bun 1.5.0 and Node 24: Bun 1.2.1 cannot parse the new lockfile.",
+      "@typesafe-ai/sdk 0.7 fails on Bun 1.2.1 with 'Body already used'; it works on Bun 1.5.0 and on Node.",
+      "Removing react-doctor also removed the only source of @types/ws, which broke the backend spec type-check on a clean install until it was declared directly.",
+      "3D tiles (tileset.ts) were not exercised: the Maps key rejects localhost referrers in headless Chrome."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "CI steps on a clean install",
+        "method": "Bun 1.5.0 + Node 24: biome ci, lint, typecheck, test, build",
+        "passed": true,
+        "evidence": "frontend 179 and backend 73 tests pass"
+      },
+      {
+        "check": "Jev",
+        "method": "one live eval game on SDK 0.7 under Bun 1.5, one direct call on Node 24",
+        "passed": true,
+        "evidence": "0% fallback; model answered"
+      },
+      {
+        "check": "Street scene",
+        "method": "headless Chrome screenshots on three 0.184 and 0.187",
+        "passed": true,
+        "evidence": "Regent's Park scene matches apart from falling leaves"
+      }
+    ],
+    "audit": {
+      "intent_ref": "bun-1.5-node-24-remaining-upgrades",
+      "timestamp": "2026-12-21T03:28:02+00:00",
+      "agent_version": "1.0"
+    }
   }
 ]
