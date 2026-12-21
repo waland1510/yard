@@ -3,6 +3,7 @@ import type { Direction, LandmarkScene } from '../core/map-data';
 import { BAKER_YAW, buildBakerStreet } from './baker-street';
 import type { Quadrant } from './intersection';
 import { buildKingsCross, KINGS_CROSS_YAW } from './kings-cross';
+import { buildLeicesterSquare, LEICESTER_YAW } from './leicester-square';
 import { buildOxfordCircus, OXFORD_YAW } from './oxford-circus';
 import { buildPiccadillyCircus, PICCADILLY_YAW } from './piccadilly-circus';
 import { buildRegentsPark } from './regents-park';
@@ -30,6 +31,15 @@ export interface LandmarkStaging {
 }
 
 export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
+  'leicester-square': {
+    build: buildLeicesterSquare,
+    view: { yaw: LEICESTER_YAW, pitch: 0.17 },
+    corners: ['SW'],
+    terracesFrom: 29,
+    wetRoads: true,
+    hidesBeacons: true,
+    plate: 'LS • 89',
+  },
   'piccadilly-circus': {
     build: buildPiccadillyCircus,
     view: { yaw: PICCADILLY_YAW, pitch: 0.245 },

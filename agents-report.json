@@ -1562,5 +1562,45 @@
       "timestamp": "2026-12-21T00:48:14.650Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.96,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend-pixi/src/three/leicester-square.ts",
+        "action": "created",
+        "summary": "Classic film premiere at Leicester Square, with an Art Deco cinema, red carpet, gold ropes, searchlights and original posters for The Last Alibi."
+      },
+      {
+        "file": "apps/frontend-pixi/src/three/premiere-crowd.ts",
+        "action": "created",
+        "summary": "Two guests, ninety-six photographers and fans, local camera flashes linked to shutter sounds and a reduced-motion presentation."
+      }
+    ],
+    "issues": [
+      "The strategic map rejected the local Google Maps referrer. Verified the 3D street view in mock games. Audio timing and cleanup were checked programmatically."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Repository verification",
+        "method": "Biome and Nx",
+        "passed": true,
+        "evidence": "Biome check and CI passed with no diagnostics. Both apps passed typechecking and builds. Vitest passed 164 frontend and 73 backend tests."
+      },
+      {
+        "check": "Street view and transport",
+        "method": "Headless Chrome mock games",
+        "passed": true,
+        "evidence": "Verified 1280 by 720 and low-quality 390 by 844 layouts, captured the flash effect and verified nine choices and both Underground journeys between Oxford Circus and Leicester Square."
+      }
+    ],
+    "audit": {
+      "intent_ref": "cinematic-leicester-square",
+      "timestamp": "2026-12-21T01:06:51.206Z",
+      "agent_version": "1.0"
+    }
   }
 ]

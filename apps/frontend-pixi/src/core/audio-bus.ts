@@ -3,6 +3,7 @@
 // available (server-side render, locked-down browser, etc).
 
 import type { LandmarkScene } from './map-data';
+import { premiereTiming } from './premiere-timing';
 
 export type SfxName =
   | 'ticket-spent'
@@ -441,7 +442,11 @@ function startPiccadillyAmbience() {
   level.gain.value = 0.058;
   water.connect(spray).connect(level).connect(mix);
   water.start();
+  const crowd = crowdNoise(audio, mix);
+  return () => fadeOut(audio, mix, water, crowd);
+}
 
+function crowdNoise(audio: AudioContext, mix: GainNode) {
   const voices: AudioScheduledSourceNode[] = [];
   for (const side of [-1, 1]) {
     const crowd = loopingNoise(audio, side === 1 ? 4 : 5);
@@ -463,10 +468,45 @@ function startPiccadillyAmbience() {
     swell.start();
     voices.push(crowd, swell);
   }
-  return () => fadeOut(audio, mix, water, voices);
+  return voices;
+}
+
+// Two short, filtered noise transients per shutter. The noise source loops
+// continuously and its gain envelope falls silent between exposures.
+function startPremiereAmbience() {
+  const audio = muted ? null : getContext();
+  if (!audio) return;
+  const mix = fadeIn(audio, 1.1);
+  const voices = crowdNoise(audio, mix);
+  const shutter = loopingNoise(audio, 3);
+  const band = audio.createBiquadFilter();
+  band.type = 'bandpass';
+  band.frequency.value = 2650;
+  const level = audio.createGain();
+  level.gain.value = 0;
+  const pan = audio.createStereoPanner();
+  shutter.connect(band).connect(level).connect(pan).connect(mix);
+  shutter.start();
+  let timer: number;
+  function schedule(context: AudioContext) {
+    const { shot, next } = premiereTiming(performance.now());
+    const at = context.currentTime + next / 1000;
+    pan.pan.setValueAtTime(shot % 2 === 0 ? 0.67 : -0.67, at);
+    for (const delay of [0, 0.072]) {
+      level.gain.setValueAtTime(delay ? 0.058 : 0.095, at + delay);
+      level.gain.exponentialRampToValueAtTime(0.0001, at + delay + 0.045);
+    }
+    timer = window.setTimeout(() => schedule(context), next + 50);
+  }
+  schedule(audio);
+  return () => {
+    window.clearTimeout(timer);
+    fadeOut(audio, mix, shutter, voices);
+  };
 }
 
 const AMBIENCE: Record<LandmarkScene, () => (() => void) | undefined> = {
+  'leicester-square': startPremiereAmbience,
   'piccadilly-circus': startPiccadillyAmbience,
   'oxford-circus': startOxfordAmbience,
   'baker-street': startBakerAmbience,

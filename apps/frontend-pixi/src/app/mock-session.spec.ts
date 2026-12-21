@@ -76,3 +76,21 @@ it.each(['detective1', 'detective2', 'culprit'] as const)(
     }
   }
 );
+
+it.each(['detective1', 'detective2', 'culprit'] as const)(
+  'mockSession_leicesterSquare_%s_hasNineAvailableRoutes',
+  (role) => {
+    const { startNode } = initializeMockSession(role, 'Player', 'mock-leicester-square');
+    expect(startNode).toBe(89);
+    const others = useGameStateStore
+      .getState()
+      .players.filter((player) => player.role !== role)
+      .map((player) => player.position);
+    const rides = getConnections(startNode);
+    expect(rides).toHaveLength(9);
+    expect(rides.some((ride) => others.includes(ride.targetNodeId))).toBe(false);
+    for (const targetNodeId of [13, 67]) {
+      expect(rides).toContainEqual(expect.objectContaining({ kind: 'underground', targetNodeId }));
+    }
+  }
+);

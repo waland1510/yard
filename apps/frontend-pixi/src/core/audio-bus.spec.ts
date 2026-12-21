@@ -67,30 +67,34 @@ async function loadBus(): Promise<AudioBus> {
 
 afterEach(() => vi.useRealTimers());
 
-it.each<LandmarkScene>(['kings-cross', 'regents-park', 'baker-street', 'oxford-circus', 'piccadilly-circus'])(
-  'audioBus_%sAmbienceStopped_fadesOutBeforeReleasingTheGraph',
-  async (landmark) => {
-    vi.useFakeTimers();
-    const bus = await loadBus();
-    const stop = bus.startLandmarkAmbience(landmark);
-    const audio = FakeContext.last;
-    const [mix] = audio.mix;
-    const started = audio.nodes.filter((node) => node.start.mock.calls.length > 0);
+it.each<LandmarkScene>([
+  'kings-cross',
+  'regents-park',
+  'baker-street',
+  'oxford-circus',
+  'piccadilly-circus',
+  'leicester-square',
+])('audioBus_%sAmbienceStopped_fadesOutBeforeReleasingTheGraph', async (landmark) => {
+  vi.useFakeTimers();
+  const bus = await loadBus();
+  const stop = bus.startLandmarkAmbience(landmark);
+  const audio = FakeContext.last;
+  const [mix] = audio.mix;
+  const started = audio.nodes.filter((node) => node.start.mock.calls.length > 0);
 
-    stop?.();
+  stop?.();
 
-    expect(audio.mix).toHaveLength(1);
-    expect(mix.disconnect).not.toHaveBeenCalled();
-    expect(mix.gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(0, FADE_END);
-    for (const source of started) expect(source.stop).toHaveBeenCalled();
-    const beds = started.filter((source) => source.onended);
-    expect(beds).toHaveLength(1);
-    expect(beds[0].loop).toBe(true);
-    expect(beds[0].stop).toHaveBeenLastCalledWith(FADE_END);
-    beds[0].onended?.();
-    expect(mix.disconnect).toHaveBeenCalledTimes(1);
-  }
-);
+  expect(audio.mix).toHaveLength(1);
+  expect(mix.disconnect).not.toHaveBeenCalled();
+  expect(mix.gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(0, FADE_END);
+  for (const source of started) expect(source.stop).toHaveBeenCalled();
+  const beds = started.filter((source) => source.onended);
+  expect(beds).toHaveLength(1);
+  expect(beds[0].loop).toBe(true);
+  expect(beds[0].stop).toHaveBeenLastCalledWith(FADE_END);
+  beds[0].onended?.();
+  expect(mix.disconnect).toHaveBeenCalledTimes(1);
+});
 
 it('audioBus_oxfordAmbienceRestarted_reusesItsRenderedBuffers', async () => {
   const bus = await loadBus();
@@ -117,7 +121,21 @@ it('audioBus_stationAndBakerAmbience_shareOneNoiseBuffer', async () => {
 it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   const bus = await loadBus();
   bus.setMuted(true);
+  expect(bus.startLandmarkAmbience('leicester-square')).toBeUndefined();
   expect(bus.startLandmarkAmbience('piccadilly-circus')).toBeUndefined();
   expect(bus.startLandmarkAmbience('oxford-circus')).toBeUndefined();
   expect(bus.startLandmarkAmbience('kings-cross')).toBeUndefined();
+});
+
+it('audioBus_leicesterSquareStops_cancelsUpcomingShutters', async () => {
+  vi.useFakeTimers();
+  const bus = await loadBus();
+  const before = vi.getTimerCount();
+  const stop = bus.startLandmarkAmbience('leicester-square');
+  vi.advanceTimersByTime(5700);
+  const panner = FakeContext.last.nodes.find((node) => node.pan.setValueAtTime.mock.calls.length > 0);
+  expect(panner?.pan.setValueAtTime.mock.calls.length).toBeGreaterThanOrEqual(6);
+  expect(vi.getTimerCount()).toBe(before + 1);
+  stop?.();
+  expect(vi.getTimerCount()).toBe(before);
 });

@@ -6,6 +6,7 @@ import type { Player, RoleType } from '@yard/shared-utils';
 import {
   BAKER_STREET,
   KINGS_CROSS,
+  LEICESTER_SQUARE,
   OXFORD_CIRCUS,
   PICCADILLY_CIRCUS,
   pickDemoStartingNode,
@@ -16,6 +17,7 @@ import { useGameStateStore } from '../stores/game-state-store';
 const PREVIEW_NODES = new Map([
   ['mock-baker-street', BAKER_STREET],
   ['mock-piccadilly-circus', PICCADILLY_CIRCUS],
+  ['mock-leicester-square', LEICESTER_SQUARE],
   ['mock-oxford-circus', OXFORD_CIRCUS],
   ['mock-kings-cross', KINGS_CROSS],
   ['mock-regents-park', REGENTS_PARK],
@@ -32,8 +34,8 @@ export function initializeMockSession(localRole: RoleType = 'detective1', localN
 
   // Build a 6-player roster. The local player starts at startNode; others scattered
   // deterministically so they don't overlap.
-  // Leave Baker Street open for the Oxford Circus return journey as well.
-  const reserveBaker = preview === BAKER_STREET || preview === OXFORD_CIRCUS;
+  // Leave Baker Street open for previews with a direct return journey.
+  const reserveBaker = preview === BAKER_STREET || preview === OXFORD_CIRCUS || preview === LEICESTER_SQUARE;
   const detectiveStarts = [reserveBaker ? 8 : BAKER_STREET, 26, 29, 34, 50, 53];
   const players: Player[] = [];
 
