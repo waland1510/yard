@@ -427,7 +427,47 @@ function startOxfordAmbience() {
   return () => fadeOut(audio, mix, club, [traffic, pass]);
 }
 
+// The splash stays centred while two slightly detuned bands of crowd noise
+// drift independently on either side of the memorial.
+function startPiccadillyAmbience() {
+  const audio = muted ? null : getContext();
+  if (!audio) return;
+  const mix = fadeIn(audio, 1);
+  const water = loopingNoise(audio, 3);
+  const spray = audio.createBiquadFilter();
+  spray.type = 'lowpass';
+  spray.frequency.value = 2200;
+  const level = audio.createGain();
+  level.gain.value = 0.058;
+  water.connect(spray).connect(level).connect(mix);
+  water.start();
+
+  const voices: AudioScheduledSourceNode[] = [];
+  for (const side of [-1, 1]) {
+    const crowd = loopingNoise(audio, side === 1 ? 4 : 5);
+    const band = audio.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 490 + side * 104;
+    band.Q.value = 2;
+    const pan = audio.createStereoPanner();
+    pan.pan.value = side * 0.68;
+    const volume = audio.createGain();
+    volume.gain.value = 0.085;
+    const swell = audio.createOscillator();
+    swell.frequency.value = 0.24 + side * 0.087;
+    const depth = audio.createGain();
+    depth.gain.value = 0.049;
+    swell.connect(depth).connect(volume.gain);
+    crowd.connect(band).connect(volume).connect(pan).connect(mix);
+    crowd.start();
+    swell.start();
+    voices.push(crowd, swell);
+  }
+  return () => fadeOut(audio, mix, water, voices);
+}
+
 const AMBIENCE: Record<LandmarkScene, () => (() => void) | undefined> = {
+  'piccadilly-circus': startPiccadillyAmbience,
   'oxford-circus': startOxfordAmbience,
   'baker-street': startBakerAmbience,
   'regents-park': startParkAmbience,

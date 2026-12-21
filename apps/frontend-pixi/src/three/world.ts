@@ -75,6 +75,26 @@ const DREAM_DAY: Atmosphere = {
   hemiIntensity: 0.85,
 };
 
+const PICCADILLY_BLUE_HOUR: Atmosphere = {
+  zenith: 0x030c26,
+  horizon: 0x535188,
+  ground: 0x120c26,
+  sunColor: 0x8ac7ff,
+  sunIntensity: 0.84,
+  sunPosition: [-27, 24, 9],
+  hemiSky: 0x8ab4f5,
+  hemiGround: 0xdf8272,
+  hemiIntensity: 0.54,
+  weather: 'none',
+  fogRange: [29, 85],
+  environment: 0.17,
+  sky: [
+    [0.32, '#081844'],
+    [0.43, '#233672'],
+    [0.49, '#785084'],
+  ],
+};
+
 const OXFORD_NIGHT: Atmosphere = {
   zenith: 0x070417,
   horizon: 0x794478,
@@ -154,6 +174,7 @@ const PARK_MORNING: Atmosphere = {
 };
 
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
+  'piccadilly-circus': PICCADILLY_BLUE_HOUR,
   'oxford-circus': OXFORD_NIGHT,
   'baker-street': BAKER_NIGHT,
   'kings-cross': STATION_EVENING,

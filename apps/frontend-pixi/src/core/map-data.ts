@@ -66,11 +66,13 @@ export const REGENTS_PARK = 1;
 export const BAKER_STREET = 13;
 export const KINGS_CROSS = 46;
 export const OXFORD_CIRCUS = 67;
+export const PICCADILLY_CIRCUS = 79;
 
-export type LandmarkScene = 'oxford-circus' | 'baker-street' | 'regents-park' | 'kings-cross';
+export type LandmarkScene = 'piccadilly-circus' | 'oxford-circus' | 'baker-street' | 'regents-park' | 'kings-cross';
 
 export function landmarkScene(nodeId: number | null, theme: string): LandmarkScene | null {
   if (theme !== 'classic') return null;
+  if (nodeId === PICCADILLY_CIRCUS) return 'piccadilly-circus';
   if (nodeId === OXFORD_CIRCUS) return 'oxford-circus';
   if (nodeId === BAKER_STREET) return 'baker-street';
   if (nodeId === REGENTS_PARK) return 'regents-park';
@@ -85,7 +87,7 @@ export const LANDMARK_NAMES: Record<number, string> = {
   [BAKER_STREET]: 'Baker Street',
   [KINGS_CROSS]: "King's Cross",
   [OXFORD_CIRCUS]: 'Oxford Circus',
-  79: 'Piccadilly Circus',
+  [PICCADILLY_CIRCUS]: 'Piccadilly Circus',
   89: 'Leicester Square',
   111: 'Mile End',
   128: 'Tower Hill',

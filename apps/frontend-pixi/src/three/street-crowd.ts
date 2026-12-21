@@ -1,18 +1,24 @@
 import * as THREE from 'three';
 import { makeRng, pickFrom } from './rng';
 
-// Opposing streams follow the pavement around the corner, then continue down
-// the two shopping streets. Each body part is batched across the whole crowd.
-export function oxfordCrowd(group: THREE.Group) {
-  const rng = makeRng(670);
+interface CrowdOptions {
+  seed: number;
+  count: number;
+  /** Pavement depth and its derivative, used to turn walkers along the path. */
+  path: (x: number, lane: number) => { depth: number; slope: number };
+}
+
+// Three lanes of opposing foot traffic. Each body part is batched across the whole crowd.
+export function streetCrowd(group: THREE.Group, { seed, count, path }: CrowdOptions) {
+  const rng = makeRng(seed);
   const coats = [0x3a305b, 0x15172f, 0x177687, 0x881849, 0xe36e28, 0x192443, 0xc8c1c6, 0x492961];
-  const people = Array.from({ length: 60 }, (_, i) => {
+  const people = Array.from({ length: count }, (_, i) => {
     const lane = i % 3;
     const speed = [1.46, -1.22, 0.95][lane];
     return {
       lane,
       speed,
-      offset: (Math.floor(i / 3) + rng() * 0.53) * 2.6,
+      offset: (Math.floor(i / 3) + rng() * 0.53) * (52 / Math.ceil(count / 3)),
       scale: 0.87 + rng() * 0.23,
       stride: rng() * Math.PI * 2,
       drift: rng() * 0.26,
@@ -24,7 +30,7 @@ export function oxfordCrowd(group: THREE.Group) {
   const material = new THREE.MeshStandardMaterial({ roughness: 0.75 });
   const parts: THREE.InstancedMesh[] = [];
   function part(geo: THREE.BufferGeometry, n = 1) {
-    const mesh = new THREE.InstancedMesh(geo, material, people.length * n);
+    const mesh = new THREE.InstancedMesh(geo, material, Math.ceil(people.length * n));
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false;
     parts.push(mesh);
@@ -79,10 +85,9 @@ export function oxfordCrowd(group: THREE.Group) {
       const s = THREE.MathUtils.euclideanModulo(offset + distance, 52) - 26;
       // Approximate arc length with a slightly faster pace on the flat centre.
       const x = s * 0.71 + 1.55 * Math.tanh(s * 0.19);
-      const bend = Math.hypot(x, 3.9 + lane * 0.55);
-      const depth = 8.18 + lane * 0.61 + drift + bend;
-      root.position.set(x, 0.082, -depth);
-      root.rotation.y = Math.atan(x / bend) + (speed < 0 ? Math.PI : 0);
+      const { depth, slope } = path(x, lane);
+      root.position.set(x, 0.082, -depth - drift);
+      root.rotation.y = Math.atan(slope) + (speed < 0 ? Math.PI : 0);
       root.scale.setScalar(scale * THREE.MathUtils.smoothstep(26 - Math.abs(s), 0, 2));
       root.updateMatrix();
       const phase = distance * 4.4 + stride;

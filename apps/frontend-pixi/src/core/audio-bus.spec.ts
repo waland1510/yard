@@ -67,7 +67,7 @@ async function loadBus(): Promise<AudioBus> {
 
 afterEach(() => vi.useRealTimers());
 
-it.each<LandmarkScene>(['kings-cross', 'regents-park', 'baker-street', 'oxford-circus'])(
+it.each<LandmarkScene>(['kings-cross', 'regents-park', 'baker-street', 'oxford-circus', 'piccadilly-circus'])(
   'audioBus_%sAmbienceStopped_fadesOutBeforeReleasingTheGraph',
   async (landmark) => {
     vi.useFakeTimers();
@@ -117,6 +117,7 @@ it('audioBus_stationAndBakerAmbience_shareOneNoiseBuffer', async () => {
 it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   const bus = await loadBus();
   bus.setMuted(true);
+  expect(bus.startLandmarkAmbience('piccadilly-circus')).toBeUndefined();
   expect(bus.startLandmarkAmbience('oxford-circus')).toBeUndefined();
   expect(bus.startLandmarkAmbience('kings-cross')).toBeUndefined();
 });

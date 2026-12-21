@@ -60,3 +60,19 @@ it.each(['detective1', 'detective2', 'culprit'] as const)(
     expect(rides).toContainEqual(expect.objectContaining({ kind: 'underground', targetNodeId: 13 }));
   }
 );
+
+it.each(['detective1', 'detective2', 'culprit'] as const)(
+  'mockSession_piccadillyCircus_%s_hasTenRoutesIncludingBothLandmarkConnections',
+  (role) => {
+    const { startNode } = initializeMockSession(role, 'Player', 'mock-piccadilly-circus');
+    expect(startNode).toBe(79);
+    const { players } = useGameStateStore.getState();
+    const others = players.filter((player) => player.role !== role).map((player) => player.position);
+    const rides = getConnections(startNode);
+    expect(rides).toHaveLength(10);
+    expect(rides.some((ride) => others.includes(ride.targetNodeId))).toBe(false);
+    for (const targetNodeId of [46, 67]) {
+      expect(rides).toContainEqual(expect.objectContaining({ kind: 'underground', targetNodeId }));
+    }
+  }
+);

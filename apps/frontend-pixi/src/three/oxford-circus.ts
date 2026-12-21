@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
-import { oxfordCrowd } from './oxford-crowd';
 import { addOxfordLights, CENTRE, RADIUS } from './oxford-lights';
 import { oxfordRoads } from './oxford-roads';
 import { marquee, oxfordFront } from './oxford-textures';
+import { streetCrowd } from './street-crowd';
 
 export const OXFORD_YAW = (-3 * Math.PI) / 4;
 
@@ -104,7 +104,14 @@ export function buildOxfordCircus() {
     group.add(mesh);
   }
 
-  const walk = oxfordCrowd(group);
+  const walk = streetCrowd(group, {
+    seed: 670,
+    count: 60,
+    path(x, lane) {
+      const bend = Math.hypot(x, 3.9 + lane * 0.55);
+      return { depth: 8.18 + lane * 0.61 + bend, slope: x / bend };
+    },
+  });
   const traffic = oxfordRoads(group);
   return {
     group,
