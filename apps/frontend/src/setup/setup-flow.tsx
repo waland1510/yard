@@ -439,7 +439,7 @@ function NavRow({
   onNext: () => void;
   canNext: boolean;
   hint?: string;
-  nextRef?: RefObject<HTMLButtonElement>;
+  nextRef?: RefObject<HTMLButtonElement | null>;
 }) {
   return (
     <>
