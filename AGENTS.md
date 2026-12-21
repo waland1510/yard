@@ -6,7 +6,7 @@ Scotland Yard multiplayer board game. TypeScript monorepo (Bun + Nx).
 
 - **Runtime**: Bun 1.2.1 / Node 22
 - **Monorepo**: Nx 22
-- **Frontend**: `apps/frontend` — Pixi.js v8, React 18, Zustand, Three.js
+- **Frontend**: `apps/frontend` — React 18, Three.js, Zustand
 - **Backend**: `apps/backend` — Fastify 5, Drizzle ORM, PostgreSQL
 - **Shared**: `shared-utils` — grid map, deduction engine, TypeScript types
 
@@ -25,7 +25,7 @@ Backend (apps/backend/)  ←  do not touch unless task requires it
 Follow the standards in `docs/instructions/`:
 
 - `typescript.md` — strict TypeScript rules
-- `react-pixi.md` — layer contracts, Pixi/Three patterns
+- `react-three.md` — layer contracts, React and Three.js patterns
 - `backend.md` — Fastify, Drizzle, WebSocket
 - `testing.md` — Vitest, naming, coverage targets
 

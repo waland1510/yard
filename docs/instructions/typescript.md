@@ -45,7 +45,7 @@ Biome does both, configured in `biome.json`. CI runs it over the whole repo and 
 - Before committing, `bun run check` must pass. The pre-commit hook runs it on staged files.
 - Fix a finding in the code. Add `// biome-ignore <rule>: <reason>` only when the fix would change behaviour or layout, and say why in the reason.
 - Do not relax `biome.json` to get a change through. Changing a rule is a decision for a human.
-- The layer contracts in `react-pixi.md` are enforced as import restrictions, and import cycles are errors.
+- The layer contracts in `react-three.md` are enforced as import restrictions, and import cycles are errors.
 
 ## Commands
 

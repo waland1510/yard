@@ -86,7 +86,7 @@
                 "patterns": [
                   {
                     "group": ["**/hud/**", "**/three/**", "**/app/**", "**/setup/**"],
-                    "message": "Game logic, stores and network code must not import from the render or app layers (docs/instructions/react-pixi.md)."
+                    "message": "Game logic, stores and network code must not import from the render or app layers (docs/instructions/react-three.md)."
                   }
                 ]
               }
@@ -106,7 +106,7 @@
                 "patterns": [
                   {
                     "group": ["**/stores/**", "**/hud/**", "**/app/**", "**/setup/**"],
-                    "message": "The 3D scene takes data as arguments; it must not import stores, HUD or app code (docs/instructions/react-pixi.md)."
+                    "message": "The 3D scene takes data as arguments; it must not import stores, HUD or app code (docs/instructions/react-three.md)."
                   }
                 ]
               }

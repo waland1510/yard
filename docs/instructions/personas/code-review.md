@@ -10,7 +10,7 @@ Check every patch against coding standards, architecture contracts, and test qua
 
 Read:
 - `docs/instructions/typescript.md`
-- `docs/instructions/react-pixi.md` (for frontend changes)
+- `docs/instructions/react-three.md` (for frontend changes)
 - `docs/instructions/backend.md` (for backend changes)
 - `docs/instructions/testing.md`
 
@@ -33,7 +33,7 @@ Read:
 - [ ] Deduction engine changes have full unit test coverage
 
 **Standards**
-- [ ] Pixi/Three components do not import Zustand stores
+- [ ] Three.js scene modules do not import Zustand stores
 - [ ] Zustand stores use `set()` only — no direct mutation
 - [ ] TypeScript strict mode satisfied
 

@@ -6,7 +6,7 @@ Scotland Yard multiplayer board game built as a TypeScript monorepo (Bun + Nx).
 
 - **Runtime**: Bun 1.2.1 / Node 22
 - **Monorepo**: Nx 22 with Bun workspaces
-- **Frontend**: `apps/frontend` — Pixi.js v8 (WebGL), React 18, Zustand, Three.js
+- **Frontend**: `apps/frontend` — React 18, Three.js (WebGL), Zustand
 - **Backend**: `apps/backend` — Fastify 5, Drizzle ORM, PostgreSQL (Neon), WebSocket
 - **Shared**: `shared-utils` — grid map, deduction engine, TypeScript types
 
@@ -28,7 +28,7 @@ Three strict layers — never bypass them:
 
 @docs/instructions/index.md
 @docs/instructions/typescript.md
-@docs/instructions/react-pixi.md
+@docs/instructions/react-three.md
 @docs/instructions/backend.md
 @docs/instructions/testing.md
 

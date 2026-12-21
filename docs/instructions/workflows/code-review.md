@@ -20,10 +20,9 @@ Non-negotiable checklist before merging any PR.
 - [ ] Move validator changes tested with valid + invalid scenarios
 - [ ] Store mutations go through `set()` only
 
-## Frontend-Pixi
+## Frontend
 
-- [ ] Pixi/Three components do not import Zustand stores
-- [ ] Pixi objects cleaned up on unmount (`.destroy()`)
+- [ ] Three.js scene modules do not import Zustand stores
 - [ ] Three.js geometries and materials disposed on unmount
 
 ## React Health

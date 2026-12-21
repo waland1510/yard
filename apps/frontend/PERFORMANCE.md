@@ -19,4 +19,4 @@
 
 - Replace `Graphics` vehicles with `ParticleContainer` + sprites if the vehicle count is increased.
 - If the building-layer Text count becomes a startup cost issue, batch into pre-rasterised atlas.
-- Add a Pixi DevTools-driven FPS HUD if regressions are spotted.
+- Add an FPS HUD if regressions are spotted.

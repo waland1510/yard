@@ -10,7 +10,7 @@ Generate or modify code within the layer architecture contracts. Produce minimal
 
 Read before writing any code:
 - `docs/instructions/typescript.md` (always)
-- `docs/instructions/react-pixi.md` (for frontend work)
+- `docs/instructions/react-three.md` (for frontend work)
 - `docs/instructions/backend.md` (for backend work — check the hard gate first)
 
 ### 2. Identify the Layer
@@ -30,7 +30,7 @@ Map the task to exactly one layer. If a task spans multiple layers, split it —
 - No `console.log` — remove or use the app's logger.
 - No `any` type — use `unknown` and narrow, or define a proper type.
 - No `@ts-ignore` — fix the underlying type error.
-- Never import a Zustand store inside a Pixi/Three component.
+- Never import a Zustand store inside a Three.js scene module.
 - Deduction engine changes must have corresponding unit tests.
 - No secrets or API keys in code.
 

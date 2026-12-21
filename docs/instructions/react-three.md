@@ -1,21 +1,21 @@
-# React + Pixi.js + Three.js Standards
+# React + Three.js Standards
 
 ## Layer Contracts
 
 | Layer | Path | What it can import |
 |-------|------|--------------------|
-| Render (Pixi/Three) | `src/hud/`, `src/three/` | Render-state types only — no stores, no core logic |
+| Render (Three.js) | `src/hud/`, `src/three/` | Render-state types only — no stores, no core logic |
 | HUD (React) | `src/hud/` | Zustand stores (read), render-state selector |
 | Game Logic | `src/core/`, `src/stores/` | shared-utils, net layer events |
 | Network | `src/net/` | shared-utils types, backend WebSocket protocol |
 
-**Never import a store directly into a Pixi/Three component.** Pass data through the render-state selector.
+**Never import a store directly into a Three.js scene module.** Pass data through the render-state selector.
 
 ## React Components
 
 - Functional components only, no class components.
 - Use `React.memo` for components that receive stable props from the render-state selector.
-- Event handlers go in the HUD layer, not in Pixi display objects.
+- Event handlers go in the HUD layer, not in Three.js objects.
 - Use `useCallback` for handlers passed as props to memoized children.
 
 ## Zustand Stores
@@ -32,16 +32,9 @@
 - Its output (`possiblePositions: Set<number>`) feeds the heatmap render-state.
 - Changes to the deduction engine require unit tests before merging (hard gate).
 
-## Pixi.js
-
-- Create Pixi objects in `onMount`/`useEffect` with cleanup.
-- Prefer `Graphics` for board elements; use `Sprite` only for raster assets.
-- Use Pixi's ticker for animation, not `setInterval` or `requestAnimationFrame` directly.
-- Destroy Pixi app in cleanup: `app.destroy(true, { children: true })`.
-
 ## Three.js
 
-- Three.js scene lives in `src/three/` — separated from 2D board.
+- Three.js scene lives in `src/three/` — separated from the HUD.
 - Dispose geometries and materials on unmount: `geometry.dispose()`, `material.dispose()`.
 - Use `useRef` for the renderer and scene — never store Three objects in React state.
 

@@ -4,7 +4,7 @@ Scotland Yard multiplayer board game. TypeScript monorepo (Bun + Nx).
 
 ## Active App
 
-`apps/frontend` — Pixi.js v8 WebGL board, React 18 HUD, Zustand stores, Three.js 3D layer.
+`apps/frontend` — React 18 HUD, Zustand stores, Three.js 3D scene.
 
 ## Layer Rules (never bypass)
 
@@ -20,11 +20,10 @@ Scotland Yard multiplayer board game. TypeScript monorepo (Bun + Nx).
 - `const` over `let`; no `var`
 - Use path aliases: `@yard/shared-utils`
 
-## React + Pixi
+## React + Three.js
 
 - Functional components, no class components
 - `React.memo` for components reading from render-state
-- Destroy Pixi app on unmount: `app.destroy(true, { children: true })`
 - Dispose Three.js geometry and material on unmount
 
 ## Zustand
