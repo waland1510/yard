@@ -2085,5 +2085,50 @@
       "timestamp": "2026-12-21T04:15:08+00:00",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.96,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/bank.ts",
+        "action": "created",
+        "summary": "Classic Bank at stop 153 with a lamp-lit entrance, animated seconds hand, fictional ticker, wet paving and commuters carrying umbrellas."
+      },
+      {
+        "file": "apps/frontend/src/three/bank-skyline.ts",
+        "action": "created",
+        "summary": "Glass office towers, the Gherkin, rooftop beacons and drifting storm clouds."
+      },
+      {
+        "file": "apps/frontend/src/core/audio-bus.ts",
+        "action": "modified",
+        "summary": "Procedural rain and passing traffic respect the audio mute and cleanup controls."
+      }
+    ],
+    "issues": [
+      "Google Maps rejected the loopback referrer for the strategic map. The 3D street view worked. Audio was tested programmatically."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Migration and repository checks",
+        "method": "Git, Biome and Nx 24",
+        "passed": true,
+        "evidence": "Compared the renamed frontend source tree with commit 6bb056f. Biome check and CI passed, both applications passed Bun type checks and production builds, and 186 frontend and 73 backend tests passed."
+      },
+      {
+        "check": "Bank preview and journeys",
+        "method": "Headless Chrome mock sessions on port 4200",
+        "passed": true,
+        "evidence": "Verified desktop and low-quality mobile layouts, reduced motion, all 13 routes and Tube journeys in both directions between Bank and St. Paul’s. Both journeys spent one ticket."
+      }
+    ],
+    "audit": {
+      "intent_ref": "cinematic-bank",
+      "timestamp": "2026-12-21T15:04:48.924Z",
+      "agent_version": "1.0"
+    }
   }
 ]

@@ -4,14 +4,17 @@ import { makeRng, pickFrom } from './rng';
 interface CrowdOptions {
   seed: number;
   count: number;
+  umbrellas?: boolean;
   /** Pavement depth and its derivative, used to turn walkers along the path. */
   path: (x: number, lane: number) => { depth: number; slope: number };
 }
 
 // Three lanes of opposing foot traffic. Each body part is batched across the whole crowd.
-export function streetCrowd(group: THREE.Group, { seed, count, path }: CrowdOptions) {
+export function streetCrowd(group: THREE.Group, { seed, count, path, umbrellas = false }: CrowdOptions) {
   const rng = makeRng(seed);
-  const coats = [0x3a305b, 0x15172f, 0x177687, 0x881849, 0xe36e28, 0x192443, 0xc8c1c6, 0x492961];
+  const coats = umbrellas
+    ? [0x161c23, 0x182938, 0x3d454b, 0x985d3b, 0x1a1c33]
+    : [0x3a305b, 0x15172f, 0x177687, 0x881849, 0xe36e28, 0x192443, 0xc8c1c6, 0x492961];
   const people = Array.from({ length: count }, (_, i) => {
     const lane = i % 3;
     const speed = [1.46, -1.22, 0.95][lane];
@@ -46,12 +49,20 @@ export function streetCrowd(group: THREE.Group, { seed, count, path }: CrowdOpti
   const shoes = part(new THREE.BoxGeometry(0.25, 0.09, 0.13), 2);
   const bags = part(new THREE.BoxGeometry(0.3, 0.38, 0.16), 0.5);
   const shade = part(new THREE.CircleGeometry(0.4, 12));
+  const canopies = umbrellas ? part(new THREE.SphereGeometry(0.59, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2)) : null;
+  const shafts = umbrellas ? part(new THREE.CylinderGeometry(0.018, 0.018, 1.18, 6)) : null;
+  if (canopies) canopies.name = 'commuter-umbrellas';
   people.forEach(({ jacket, skin, hair: colour }, i) => {
+    canopies?.setColorAt(
+      i,
+      new THREE.Color([0x112539, 0x98213d, 0x163335, 0xe39b29, 0x232334, 0x267489, 0x18191d][i % 7])
+    );
+    shafts?.setColorAt(i, new THREE.Color(0x252429));
     jackets.setColorAt(i, new THREE.Color(jacket));
     faces.setColorAt(i, new THREE.Color(skin));
     hair.setColorAt(i, new THREE.Color(colour));
     shade.setColorAt(i, new THREE.Color(0x09081b));
-    if (i % 2 === 0) bags.setColorAt(i / 2, new THREE.Color(i % 4 ? 0xff4087 : 0x2bdcf5));
+    if (i % 2 === 0) bags.setColorAt(i / 2, new THREE.Color(umbrellas ? 0x412c21 : i % 4 ? 0xff4087 : 0x2bdcf5));
     for (const j of [0, 1]) {
       arms.setColorAt(2 * i + j, new THREE.Color(jacket));
       legs.setColorAt(2 * i + j, new THREE.Color(i % 4 ? 0x15142a : 0x272e4c));
@@ -104,7 +115,12 @@ export function streetCrowd(group: THREE.Group, { seed, count, path }: CrowdOpti
         const lift = 0.076 * Math.max(0, side * Math.cos(phase));
         pose(legs, 2 * i + j, 0.39 * dx, 0.43 + lift * 0.49, side * 0.095, a);
         pose(shoes, 2 * i + j, 0.76 * dx + 0.043, 0.054 + lift, side * 0.095);
-        pose(arms, 2 * i + j, -0.3 * dx, 1.12 + bob, side * 0.22, -a);
+        if (umbrellas && j === 0) pose(arms, 2 * i, 0.18, 1.25 + bob, -0.21, 0.78, 1, 0.79);
+        else pose(arms, 2 * i + j, -0.3 * dx, 1.12 + bob, side * 0.22, -a);
+      }
+      if (canopies && shafts) {
+        pose(shafts, i, 0.24, 1.65 + bob, -0.15, 0.11);
+        pose(canopies, i, 0.166, 1.92 + bob, -0.12, 0.11, 1, 0.46, 1);
       }
       if (i % 2 === 0) pose(bags, i / 2, -0.53 * Math.sin(swing * 0.47), 0.66 + bob, 0.25);
     });

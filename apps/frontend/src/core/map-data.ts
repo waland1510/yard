@@ -70,8 +70,10 @@ export const PICCADILLY_CIRCUS = 79;
 export const LEICESTER_SQUARE = 89;
 export const TOWER_HILL = 128;
 export const ST_PAULS = 140;
+export const BANK = 153;
 
 export type LandmarkScene =
+  | 'bank'
   | 'st-pauls'
   | 'tower-hill'
   | 'leicester-square'
@@ -83,6 +85,7 @@ export type LandmarkScene =
 
 export function landmarkScene(nodeId: number | null, theme: string): LandmarkScene | null {
   if (theme !== 'classic') return null;
+  if (nodeId === BANK) return 'bank';
   if (nodeId === ST_PAULS) return 'st-pauls';
   if (nodeId === TOWER_HILL) return 'tower-hill';
   if (nodeId === LEICESTER_SQUARE) return 'leicester-square';
@@ -106,7 +109,7 @@ export const LANDMARK_NAMES: Record<number, string> = {
   111: 'Mile End',
   [TOWER_HILL]: 'Tower Hill',
   [ST_PAULS]: "St. Paul's",
-  153: 'Bank',
+  [BANK]: 'Bank',
   159: 'Liverpool Street',
   165: 'Waterloo',
   185: 'Bond Street',

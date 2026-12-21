@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { Direction, LandmarkScene } from '../core/map-data';
 import { BAKER_YAW, buildBakerStreet } from './baker-street';
+import { BANK_YAW, buildBank } from './bank';
 import type { Quadrant } from './intersection';
 import { buildKingsCross, KINGS_CROSS_YAW } from './kings-cross';
 import { buildLeicesterSquare, LEICESTER_YAW } from './leicester-square';
@@ -33,6 +34,16 @@ export interface LandmarkStaging {
 }
 
 export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
+  bank: {
+    build: buildBank,
+    view: { yaw: BANK_YAW, pitch: 0.222 },
+    corners: ['NW'],
+    terracesFrom: 36,
+    wetRoads: true,
+    hidesBeacons: true,
+    plate: 'EC • 153',
+    swapLanes: 'north',
+  },
   'st-pauls': {
     build: buildStPauls,
     view: { yaw: ST_PAULS_YAW, pitch: 0.33 },

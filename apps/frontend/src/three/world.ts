@@ -75,6 +75,26 @@ const DREAM_DAY: Atmosphere = {
   hemiIntensity: 0.85,
 };
 
+const CITY_BLUE_HOUR: Atmosphere = {
+  zenith: 0x040d28,
+  horizon: 0x6bacca,
+  ground: 0x102332,
+  sunColor: 0xaddbff,
+  sunIntensity: 1.06,
+  sunPosition: [-8, 26, 32],
+  hemiSky: 0x9dbadc,
+  hemiGround: 0x796766,
+  hemiIntensity: 0.48,
+  weather: 'streaks',
+  fogRange: [33, 104],
+  environment: 0.14,
+  sky: [
+    [0.26, '#091c44'],
+    [0.36, '#1f5676'],
+    [0.49, '#6bacca'],
+  ],
+};
+
 const CATHEDRAL_SUNSET: Atmosphere = {
   zenith: 0x342e68,
   horizon: 0xffaf66,
@@ -235,6 +255,7 @@ const PARK_MORNING: Atmosphere = {
 };
 
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
+  bank: CITY_BLUE_HOUR,
   'st-pauls': CATHEDRAL_SUNSET,
   'tower-hill': TOWER_NIGHT,
   'leicester-square': PREMIERE_NIGHT,
@@ -436,7 +457,8 @@ export function createWorld(canvas: HTMLCanvasElement): World {
     },
     setAtmosphere(themeId) {
       const a = ATMOSPHERES[themeId] ?? LONDON_DAY;
-      weather.setStyle(a.weather ?? 'drops');
+      const stillBank = a === CITY_BLUE_HOUR && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      weather.setStyle(stillBank ? 'none' : (a.weather ?? 'drops'));
       [fog.near, fog.far] = a.fogRange ?? [45, 170];
       scene.environmentIntensity = a.environment ?? 0.3;
       skyTexture.dispose();

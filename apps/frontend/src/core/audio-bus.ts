@@ -357,6 +357,34 @@ function startParkAmbience() {
   };
 }
 
+// Rain on umbrellas and the low swish of traffic passing along Threadneedle Street.
+function startBankAmbience() {
+  const audio = muted ? null : getContext();
+  if (!audio) return;
+  const mix = fadeIn(audio, 1);
+  const rain = loopingNoise(audio, 4);
+  const hiss = audio.createBiquadFilter();
+  hiss.type = 'bandpass';
+  hiss.frequency.value = 2600;
+  const rainLevel = audio.createGain();
+  rainLevel.gain.value = 0.035;
+  rain.connect(hiss).connect(rainLevel).connect(mix);
+  const tyres = audio.createBiquadFilter();
+  tyres.type = 'lowpass';
+  tyres.frequency.value = 260;
+  const volume = audio.createGain();
+  volume.gain.value = 0.115;
+  const pass = audio.createOscillator();
+  pass.frequency.value = 0.155;
+  const swell = audio.createGain();
+  swell.gain.value = 0.074;
+  pass.connect(swell).connect(volume.gain);
+  rain.connect(tyres).connect(volume).connect(mix);
+  rain.start();
+  pass.start();
+  return () => fadeOut(audio, mix, rain, [pass]);
+}
+
 let bellPeal: AudioBuffer | null = null;
 
 // Render each bronze bell once. Its hum outlasts the brighter, slightly
@@ -601,6 +629,7 @@ function startPremiereAmbience() {
 }
 
 const AMBIENCE: Record<LandmarkScene, () => (() => void) | undefined> = {
+  bank: startBankAmbience,
   'st-pauls': startCathedralAmbience,
   'tower-hill': startTowerAmbience,
   'leicester-square': startPremiereAmbience,

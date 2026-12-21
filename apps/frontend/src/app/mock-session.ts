@@ -5,6 +5,7 @@
 import type { Player, RoleType } from '@yard/shared-utils';
 import {
   BAKER_STREET,
+  BANK,
   KINGS_CROSS,
   LEICESTER_SQUARE,
   OXFORD_CIRCUS,
@@ -17,6 +18,7 @@ import {
 import { useGameStateStore } from '../stores/game-state-store';
 
 const PREVIEW_NODES = new Map([
+  ['mock-bank', BANK],
   ['mock-st-pauls', ST_PAULS],
   ['mock-tower-hill', TOWER_HILL],
   ['mock-baker-street', BAKER_STREET],
