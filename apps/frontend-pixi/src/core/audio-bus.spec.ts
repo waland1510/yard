@@ -73,6 +73,7 @@ it.each<LandmarkScene>([
   'baker-street',
   'oxford-circus',
   'piccadilly-circus',
+  'st-pauls',
   'tower-hill',
   'leicester-square',
 ])('audioBus_%sAmbienceStopped_fadesOutBeforeReleasingTheGraph', async (landmark) => {
@@ -122,6 +123,7 @@ it('audioBus_stationAndBakerAmbience_shareOneNoiseBuffer', async () => {
 it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   const bus = await loadBus();
   bus.setMuted(true);
+  expect(bus.startLandmarkAmbience('st-pauls')).toBeUndefined();
   expect(bus.startLandmarkAmbience('tower-hill')).toBeUndefined();
   expect(bus.startLandmarkAmbience('leicester-square')).toBeUndefined();
   expect(bus.startLandmarkAmbience('piccadilly-circus')).toBeUndefined();
@@ -140,4 +142,25 @@ it('audioBus_leicesterSquareStops_cancelsUpcomingShutters', async () => {
   expect(vi.getTimerCount()).toBe(before + 1);
   stop?.();
   expect(vi.getTimerCount()).toBe(before);
+});
+
+it('audioBus_stPauls_reusesAQuietlyLoopingPealWithDistinctStrikes', async () => {
+  const bus = await loadBus();
+  const stop = bus.startLandmarkAmbience('st-pauls');
+  const audio = FakeContext.last;
+  const buffer = audio.createBuffer.mock.results[0].value;
+  const samples: Float32Array = buffer.getChannelData(0);
+  const peak = (from: number, to: number) =>
+    samples
+      .slice(from * audio.sampleRate, to * audio.sampleRate)
+      .reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+  expect(peak(0, 0.59)).toBe(0);
+  for (const at of [0.6, 1.49, 2.39, 3.31, 4.42, 9.75, 10.7, 11.64, 12.59, 13.77]) {
+    expect(peak(at, at + 0.1)).toBeGreaterThan(0.05);
+  }
+  expect(peak(0, 24)).toBeLessThan(1);
+  expect(peak(20, 24)).toBe(0);
+  stop?.();
+  bus.startLandmarkAmbience('st-pauls')?.();
+  expect(audio.createBuffer).toHaveBeenCalledTimes(2);
 });

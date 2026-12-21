@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { disposeLandmark } from './dispose-landmark';
+import { landmarkDetails } from './landmark-details';
 import { gateTitle, limestone, royalBanner } from './tower-art';
 import { towerNight } from './tower-night';
 
@@ -40,37 +41,8 @@ export function buildTowerHill() {
   const silk = new THREE.MeshStandardMaterial({ map: banner, emissiveMap: banner, emissive: 0x915445 });
 
   // Batch the repeated battlements, window tracery and ironwork by finish.
-  const cube = new THREE.BoxGeometry();
-  const round = new THREE.CylinderGeometry(1, 1, 1, 24);
+  const { block, cube, round, addTo } = landmarkDetails();
   const windowPane = new THREE.ShapeGeometry(arch(0.5, 1.5));
-  const batches = new Map<THREE.BufferGeometry, Map<THREE.Material, THREE.Matrix4[]>>();
-  const part = new THREE.Object3D();
-  function block(
-    mat: THREE.Material,
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    yaw = 0,
-    geometry: THREE.BufferGeometry = cube,
-    roll = 0
-  ) {
-    part.position.set(x, y, z);
-    part.scale.set(w, h, d);
-    part.rotation.set(0, yaw, roll, 'YXZ');
-    part.updateMatrix();
-    let finishes = batches.get(geometry);
-    if (!finishes) {
-      finishes = new Map();
-      batches.set(geometry, finishes);
-    }
-    const list = finishes.get(mat) ?? [];
-    list.push(part.matrix.clone());
-    finishes.set(mat, list);
-  }
-
   function masonry(
     geometry: THREE.BufferGeometry,
     x: number,
@@ -300,14 +272,7 @@ export function buildTowerHill() {
       night.torch(x, y, z);
     }
   }
-  for (const [geometry, finishes] of batches) {
-    for (const [mat, parts] of finishes) {
-      const batch = new THREE.InstancedMesh(geometry, mat, parts.length);
-      parts.forEach((matrix, i) => batch.setMatrixAt(i, matrix));
-      batch.receiveShadow = true;
-      group.add(batch);
-    }
-  }
+  addTo(group);
   return {
     group,
     tick(t: number) {

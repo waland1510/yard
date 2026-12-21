@@ -7,6 +7,7 @@ import { buildLeicesterSquare, LEICESTER_YAW } from './leicester-square';
 import { buildOxfordCircus, OXFORD_YAW } from './oxford-circus';
 import { buildPiccadillyCircus, PICCADILLY_YAW } from './piccadilly-circus';
 import { buildRegentsPark } from './regents-park';
+import { buildStPauls, ST_PAULS_YAW } from './st-pauls';
 import { buildTowerHill, TOWER_HILL_YAW } from './tower-hill';
 
 export interface LandmarkScenery {
@@ -32,6 +33,15 @@ export interface LandmarkStaging {
 }
 
 export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
+  'st-pauls': {
+    build: buildStPauls,
+    view: { yaw: ST_PAULS_YAW, pitch: 0.33 },
+    corners: ['SW'],
+    terracesFrom: 40,
+    wetRoads: true,
+    hidesBeacons: true,
+    plate: 'SP • 140',
+  },
   'tower-hill': {
     build: buildTowerHill,
     view: { yaw: TOWER_HILL_YAW, pitch: 0.267 },

@@ -357,8 +357,70 @@ function startParkAmbience() {
   };
 }
 
-// A low draught between the houses and two distant strikes of a clock.
-// The partials decay independently, leaving a faint metallic tail.
+let bellPeal: AudioBuffer | null = null;
+
+// Render each bronze bell once. Its hum outlasts the brighter, slightly
+// inharmonic upper partials. The second row changes the order of the strikes.
+function cathedralPeal(audio: AudioContext) {
+  if (bellPeal) return bellPeal;
+  const rate = Math.min(audio.sampleRate, 16000);
+  const buffer = audio.createBuffer(1, rate * 24, rate);
+  const channel = buffer.getChannelData(0);
+  const partials = [
+    [0.5, 0.034, 1.66],
+    [1, 0.061, 1.31],
+    [1.194, 0.022, 1.03],
+    [1.502, 0.016, 0.92],
+    [2.006, 0.031, 0.63],
+    [2.54, 0.012, 0.41],
+    [3.015, 0.009, 0.32],
+    [4.18, 0.006, 0.14],
+  ];
+  const bells = [
+    [329.63, 0.6, 10.7],
+    [293.66, 1.49, 9.75],
+    [246.94, 2.39, 12.59],
+    [196, 3.31, 11.64],
+    [164.81, 4.42, 13.77],
+  ];
+  for (const [pitch, first, second] of bells) {
+    const a = Math.round(first * rate);
+    const b = Math.round(second * rate);
+    for (let i = 0; i < rate * 6; i++) {
+      const t = i / rate;
+      let tone = 0;
+      for (const [ratio, level, decay] of partials) {
+        tone += level * Math.sin(2 * Math.PI * pitch * ratio * t) * Math.exp(-t / decay);
+      }
+      tone *= Math.min(1, t * 155, (6 - t) * 2);
+      channel[a + i] += tone;
+      channel[b + i] += tone * 0.86;
+    }
+  }
+  bellPeal = buffer;
+  return buffer;
+}
+
+function startCathedralAmbience() {
+  const audio = muted ? null : getContext();
+  if (!audio) return;
+  const mix = fadeIn(audio, 0.5);
+  const bells = audio.createBufferSource();
+  bells.buffer = cathedralPeal(audio);
+  bells.loop = true;
+  bells.connect(mix);
+  const breeze = loopingNoise(audio, 4);
+  const air = audio.createBiquadFilter();
+  air.type = 'bandpass';
+  air.frequency.value = 460;
+  const level = audio.createGain();
+  level.gain.value = 0.036;
+  breeze.connect(air).connect(level).connect(mix);
+  breeze.start();
+  bells.start();
+  return () => fadeOut(audio, mix, bells, [breeze]);
+}
+
 // Low wind through the battlements, with two slow, slightly detuned viol tones.
 function startTowerAmbience() {
   const audio = muted ? null : getContext();
@@ -390,6 +452,8 @@ function startTowerAmbience() {
   return () => fadeOut(audio, mix, wind, [swell, ...strings]);
 }
 
+// A low draught between the houses and two distant strikes of a clock.
+// The partials decay independently, leaving a faint metallic tail.
 function startBakerAmbience() {
   const audio = muted ? null : getContext();
   if (!audio) return;
@@ -537,6 +601,7 @@ function startPremiereAmbience() {
 }
 
 const AMBIENCE: Record<LandmarkScene, () => (() => void) | undefined> = {
+  'st-pauls': startCathedralAmbience,
   'tower-hill': startTowerAmbience,
   'leicester-square': startPremiereAmbience,
   'piccadilly-circus': startPiccadillyAmbience,

@@ -11,11 +11,13 @@ import {
   PICCADILLY_CIRCUS,
   pickDemoStartingNode,
   REGENTS_PARK,
+  ST_PAULS,
   TOWER_HILL,
 } from '../core/map-data';
 import { useGameStateStore } from '../stores/game-state-store';
 
 const PREVIEW_NODES = new Map([
+  ['mock-st-pauls', ST_PAULS],
   ['mock-tower-hill', TOWER_HILL],
   ['mock-baker-street', BAKER_STREET],
   ['mock-piccadilly-circus', PICCADILLY_CIRCUS],
@@ -44,7 +46,8 @@ export function initializeMockSession(localRole: RoleType = 'detective1', localN
   const culprit: Player = {
     id: 1,
     role: 'culprit',
-    position: 132,
+    // Stop 132 is a taxi destination from the cathedral.
+    position: preview === ST_PAULS ? 115 : 132,
     taxiTickets: MOCK_TICKETS.culprit.taxi,
     busTickets: MOCK_TICKETS.culprit.bus,
     undergroundTickets: MOCK_TICKETS.culprit.underground,

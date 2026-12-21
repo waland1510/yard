@@ -75,6 +75,27 @@ const DREAM_DAY: Atmosphere = {
   hemiIntensity: 0.85,
 };
 
+const CATHEDRAL_SUNSET: Atmosphere = {
+  zenith: 0x342e68,
+  horizon: 0xffaf66,
+  ground: 0x79534d,
+  sunColor: 0xffac4d,
+  sunIntensity: 4.2,
+  sunPosition: [40, 18, 23],
+  hemiSky: 0xe9cbde,
+  hemiGround: 0xb58075,
+  hemiIntensity: 0.72,
+  weather: 'none',
+  fogRange: [36, 98],
+  environment: 0.15,
+  sky: [
+    [0.2, '#352c66'],
+    [0.29, '#af495d'],
+    [0.38, '#ff7939'],
+    [0.47, '#ffc051'],
+  ],
+};
+
 const TOWER_NIGHT: Atmosphere = {
   zenith: 0x020617,
   horizon: 0x678ca6,
@@ -214,6 +235,7 @@ const PARK_MORNING: Atmosphere = {
 };
 
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
+  'st-pauls': CATHEDRAL_SUNSET,
   'tower-hill': TOWER_NIGHT,
   'leicester-square': PREMIERE_NIGHT,
   'piccadilly-circus': PICCADILLY_BLUE_HOUR,
