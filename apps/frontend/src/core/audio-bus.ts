@@ -481,9 +481,9 @@ function startTowerAmbience() {
   return () => fadeOut(audio, mix, wind, [swell, ...strings]);
 }
 
-// A low draught between the houses and two distant strikes of a clock.
+// A low draught between the houses and the strikes of a distant clock.
 // The partials decay independently, leaving a faint metallic tail.
-function startBakerAmbience() {
+function startClockAmbience(strikes: readonly [number, ...number[]], pitch: number) {
   const audio = muted ? null : getContext();
   if (!audio) return;
   const now = audio.currentTime;
@@ -506,17 +506,18 @@ function startBakerAmbience() {
 
   const bells = [147, 294, 351, 617, 801].map((frequency, i) => {
     const bell = audio.createOscillator();
-    bell.frequency.value = frequency;
+    bell.frequency.value = frequency * pitch;
     const envelope = audio.createGain();
     envelope.gain.value = 0;
-    for (const at of [now + 1.25, now + 4.45]) {
+    for (const delay of strikes) {
+      const at = now + delay;
       envelope.gain.setValueAtTime(0, at);
       envelope.gain.linearRampToValueAtTime(0.045 / (i + 1), at + 0.035);
       envelope.gain.exponentialRampToValueAtTime(0.00001, at + 3 - i * 0.36);
     }
     bell.connect(envelope).connect(mix);
-    bell.start(now + 1.25);
-    bell.stop(now + 7.5);
+    bell.start(now + strikes[0]);
+    bell.stop(now + strikes[strikes.length - 1] + 3.05);
     return bell;
   });
   return () => fadeOut(audio, mix, wind, [drift, ...bells]);
@@ -749,7 +750,8 @@ const AMBIENCE: Record<LandmarkScene, () => (() => void) | undefined> = {
   'leicester-square': startPremiereAmbience,
   'piccadilly-circus': startPiccadillyAmbience,
   'oxford-circus': startOxfordAmbience,
-  'baker-street': startBakerAmbience,
+  holborn: () => startClockAmbience([0.85, 4.05, 7.25], 0.75),
+  'baker-street': () => startClockAmbience([1.25, 4.45], 1),
   'regents-park': startParkAmbience,
   'kings-cross': startStationAmbience,
 };

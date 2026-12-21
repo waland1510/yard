@@ -189,3 +189,19 @@ it.each(['detective1', 'detective2', 'culprit'] as const)('mockSession_bondStree
   const { players } = useGameStateStore.getState();
   expect(rides.every((ride) => players.every((player) => player.position !== ride.targetNodeId))).toBe(true);
 });
+
+it.each(['detective1', 'detective2', 'culprit'] as const)('mockSession_holborn_%s_keepsTheSouthCourtClear', (role) => {
+  const { startNode } = initializeMockSession(role, 'Player', 'mock-holborn');
+  expect(startNode).toBe(199);
+  const rides = getConnections(startNode, true);
+  expect(rides).toHaveLength(6);
+  expect(rides.every((ride) => ride.direction !== 'south')).toBe(true);
+  expect(
+    rides
+      .filter((ride) => ride.kind === 'bus')
+      .map((ride) => ride.targetNodeId)
+      .sort((a, b) => a - b)
+  ).toEqual([159, 161, 185, 187]);
+  const { players } = useGameStateStore.getState();
+  expect(rides.every((ride) => players.every((player) => player.position !== ride.targetNodeId))).toBe(true);
+});

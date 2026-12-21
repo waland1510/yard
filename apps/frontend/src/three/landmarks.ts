@@ -3,6 +3,7 @@ import type { Direction, LandmarkScene } from '../core/map-data';
 import { BAKER_YAW, buildBakerStreet } from './baker-street';
 import { BANK_YAW, buildBank } from './bank';
 import { BOND_YAW, buildBondStreet } from './bond-street';
+import { buildHolborn } from './holborn';
 import type { Quadrant } from './intersection';
 import { buildKingsCross, KINGS_CROSS_YAW } from './kings-cross';
 import { buildLeicesterSquare, LEICESTER_YAW } from './leicester-square';
@@ -37,6 +38,15 @@ export interface LandmarkStaging {
 }
 
 export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
+  holborn: {
+    build: buildHolborn,
+    view: { yaw: Math.PI, pitch: 0.213, height: 2.12 },
+    corners: ['SE', 'SW'],
+    terracesFrom: 28,
+    wetRoads: true,
+    hidesBeacons: true,
+    plate: 'WC • 199',
+  },
   'bond-street': {
     build: buildBondStreet,
     view: { yaw: BOND_YAW, pitch: 0.204 },

@@ -2280,5 +2280,55 @@
       "agent_version": "1.0",
       "timestamp": "2026-12-21T20:23:07.488Z"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.96,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/holborn.ts",
+        "action": "created",
+        "summary": "Holborn at classic stop 199, with two Victorian courtyards, an open stone vault, clock, ironwork, gas lamps and a watchman."
+      },
+      {
+        "file": "apps/frontend/src/three/holborn-night.ts",
+        "action": "created",
+        "summary": "Moonlit clouds, drifting chimney smoke, ground mist, blowing leaves and flickering light reflected on wet paving."
+      },
+      {
+        "file": "apps/frontend/src/three/holborn-trees.ts",
+        "action": "created",
+        "summary": "Branching plane trees with copper leaves frame the gatehouse."
+      },
+      {
+        "file": "apps/frontend/src/core/audio-bus.ts",
+        "action": "modified",
+        "summary": "Holborn plays three low clock strikes over wind. Baker Street retains its two strikes."
+      }
+    ],
+    "issues": [
+      "Google Maps rejected the localhost referrer on the strategic map. The 3D view worked. Audio lifecycle was checked programmatically."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Repository checks",
+        "method": "Biome and Nx",
+        "passed": true,
+        "evidence": "Biome check and CI, both builds, both type checks, 217 frontend tests and 73 backend tests passed."
+      },
+      {
+        "check": "Courtyard and bus journeys",
+        "method": "Chrome mock sessions and Vitest",
+        "passed": true,
+        "evidence": "Verified the desktop and mobile views, reduced motion and all six Holborn routes. Travelled by bus in both directions between Holborn and Bond Street, spending one ticket per journey."
+      }
+    ],
+    "audit": {
+      "intent_ref": "cinematic-holborn",
+      "timestamp": "2026-12-21T20:55:08.767Z",
+      "agent_version": "1.0"
+    }
   }
 ]

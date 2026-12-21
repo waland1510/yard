@@ -317,7 +317,27 @@ const MAYFAIR_EVENING: Atmosphere = {
   ],
 };
 
+const HOLBORN_NIGHT: Atmosphere = {
+  weather: 'none',
+  fogRange: [17, 60],
+  zenith: 0x03091e,
+  horizon: 0x437183,
+  ground: 0x101929,
+  sunColor: 0xa1d6ff,
+  sunIntensity: 1.35,
+  sunPosition: [18, 33, -12],
+  hemiSky: 0x729cd1,
+  hemiGround: 0xb07757,
+  hemiIntensity: 0.57,
+  sky: [
+    [0.29, '#092341'],
+    [0.4, '#23506b'],
+    [0.49, '#5d8491'],
+  ],
+};
+
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
+  holborn: HOLBORN_NIGHT,
   'bond-street': MAYFAIR_EVENING,
   waterloo: THAMES_DUSK,
   'liverpool-street': RUSH_HOUR,

@@ -74,8 +74,10 @@ export const BANK = 153;
 export const LIVERPOOL_STREET = 159;
 export const WATERLOO = 165;
 export const BOND_STREET = 185;
+export const HOLBORN = 199;
 
 export type LandmarkScene =
+  | 'holborn'
   | 'bond-street'
   | 'waterloo'
   | 'liverpool-street'
@@ -91,6 +93,7 @@ export type LandmarkScene =
 
 export function landmarkScene(nodeId: number | null, theme: string): LandmarkScene | null {
   if (theme !== 'classic') return null;
+  if (nodeId === HOLBORN) return 'holborn';
   if (nodeId === BOND_STREET) return 'bond-street';
   if (nodeId === WATERLOO) return 'waterloo';
   if (nodeId === LIVERPOOL_STREET) return 'liverpool-street';
@@ -122,7 +125,7 @@ export const LANDMARK_NAMES: Record<number, string> = {
   [LIVERPOOL_STREET]: 'Liverpool Street',
   [WATERLOO]: 'Waterloo',
   [BOND_STREET]: 'Bond Street',
-  199: 'Holborn',
+  [HOLBORN]: 'Holborn',
 };
 
 export function nodeDisplayName(nodeId: number): string {
