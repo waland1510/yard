@@ -21,11 +21,6 @@
       "trailingCommas": "es5"
     }
   },
-  "css": {
-    "parser": {
-      "tailwindDirectives": true
-    }
-  },
   "linter": {
     "enabled": true,
     "rules": {
@@ -58,12 +53,6 @@
         },
         "noEmptyBlockStatements": "error",
         "noImportCycles": "error",
-        "noUnknownAtRules": {
-          "level": "error",
-          "options": {
-            "ignore": ["tailwind"]
-          }
-        },
         "useIterableCallbackReturn": {
           "level": "error",
           "options": {
@@ -131,22 +120,6 @@
       "linter": {
         "rules": {
           "suspicious": {
-            "noConsole": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["apps/frontend/**"],
-      "linter": {
-        "rules": {
-          "a11y": {
-            "noStaticElementInteractions": "off",
-            "noSvgWithoutTitle": "off",
-            "useKeyWithClickEvents": "off"
-          },
-          "suspicious": {
-            "noArrayIndexKey": "off",
             "noConsole": "off"
           }
         }

@@ -51,6 +51,6 @@ Before committing React changes, run `/doctor` (or `npx react-doctor@latest --ve
 
 ## Styling
 
-- Tailwind for HUD layout.
+- Plain CSS files next to the component for HUD layout (`src/hud/*.css`, `src/styles.css`).
 - No inline styles except dynamic values (e.g., computed position/opacity from render state).
 - Dark theme is the default — do not hard-code light-mode colors.
