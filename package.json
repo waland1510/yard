@@ -67,7 +67,7 @@
     "@vitejs/plugin-react": "^4.2.0",
     "autoprefixer": "10.4.13",
     "drizzle-kit": "^0.31.11",
-    "esbuild": "^0.19.2",
+    "esbuild": "^0.28.2",
     "jsdom": "~22.1.0",
     "nx": "22.7.12",
     "plugins": "^0.4.2",
