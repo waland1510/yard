@@ -75,6 +75,27 @@ const DREAM_DAY: Atmosphere = {
   hemiIntensity: 0.85,
 };
 
+const RUSH_HOUR: Atmosphere = {
+  zenith: 0x10103a,
+  horizon: 0xffb485,
+  ground: 0x492f48,
+  sunColor: 0xffb274,
+  sunIntensity: 1.75,
+  sunPosition: [-32, 19, 6],
+  hemiSky: 0xb9bbec,
+  hemiGround: 0xb88068,
+  hemiIntensity: 0.58,
+  weather: 'none',
+  fogRange: [32, 96],
+  environment: 0.12,
+  sky: [
+    [0.26, '#313264'],
+    [0.35, '#91557e'],
+    [0.43, '#fa8c66'],
+    [0.49, '#ffcb99'],
+  ],
+};
+
 const CITY_BLUE_HOUR: Atmosphere = {
   zenith: 0x040d28,
   horizon: 0x6bacca,
@@ -255,6 +276,7 @@ const PARK_MORNING: Atmosphere = {
 };
 
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
+  'liverpool-street': RUSH_HOUR,
   bank: CITY_BLUE_HOUR,
   'st-pauls': CATHEDRAL_SUNSET,
   'tower-hill': TOWER_NIGHT,

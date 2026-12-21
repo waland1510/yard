@@ -142,3 +142,24 @@ it.each(['detective1', 'detective2', 'culprit'] as const)('mockSession_bank_%s_k
       .sort((a, b) => a - b)
   ).toEqual([111, 140, 163, 185]);
 });
+
+it.each(['detective1', 'detective2', 'culprit'] as const)(
+  'mockSession_liverpoolStreet_%s_keepsAllExitsClear',
+  (role) => {
+    const { startNode } = initializeMockSession(role, 'Player', 'mock-liverpool-street');
+    expect(startNode).toBe(159);
+    const others = useGameStateStore
+      .getState()
+      .players.filter((player) => player.role !== role)
+      .map((player) => player.position);
+    const rides = getConnections(startNode);
+    expect(rides).toHaveLength(13);
+    expect(rides.every((ride) => !others.includes(ride.targetNodeId))).toBe(true);
+    expect(
+      rides
+        .filter((ride) => ride.kind === 'underground')
+        .map((ride) => ride.targetNodeId)
+        .sort((a, b) => a - b)
+    ).toEqual([89, 140, 185]);
+  }
+);

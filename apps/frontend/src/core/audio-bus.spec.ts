@@ -73,6 +73,7 @@ it.each<LandmarkScene>([
   'baker-street',
   'oxford-circus',
   'piccadilly-circus',
+  'liverpool-street',
   'bank',
   'st-pauls',
   'tower-hill',
@@ -124,6 +125,7 @@ it('audioBus_stationAndBakerAmbience_shareOneNoiseBuffer', async () => {
 it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   const bus = await loadBus();
   bus.setMuted(true);
+  expect(bus.startLandmarkAmbience('liverpool-street')).toBeUndefined();
   expect(bus.startLandmarkAmbience('bank')).toBeUndefined();
   expect(bus.startLandmarkAmbience('st-pauls')).toBeUndefined();
   expect(bus.startLandmarkAmbience('tower-hill')).toBeUndefined();
@@ -165,4 +167,24 @@ it('audioBus_stPauls_reusesAQuietlyLoopingPealWithDistinctStrikes', async () => 
   stop?.();
   bus.startLandmarkAmbience('st-pauls')?.();
   expect(audio.createBuffer).toHaveBeenCalledTimes(2);
+});
+
+it('audioBus_liverpoolStreet_rejoinsTheCurrentTrainWhenUnmuted', async () => {
+  const bus = await loadBus();
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(12600);
+  try {
+    const stop = bus.startLandmarkAmbience('liverpool-street');
+    const ctx = FakeContext.last;
+    const first = ctx.nodes.find((node) => node.onended === null && node.loop);
+    expect(first?.start.mock.calls[0][1]).toBeCloseTo(2.6);
+    stop?.();
+    clock.mockReturnValue(21300);
+    const resume = bus.startLandmarkAmbience('liverpool-street');
+    const loops = ctx.nodes.filter((node) => node.buffer === first?.buffer);
+    expect(loops).toHaveLength(2);
+    expect(loops[1].start.mock.calls[0][1]).toBeCloseTo(1.3);
+    resume?.();
+  } finally {
+    clock.mockRestore();
+  }
 });

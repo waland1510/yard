@@ -5,6 +5,7 @@ import { BANK_YAW, buildBank } from './bank';
 import type { Quadrant } from './intersection';
 import { buildKingsCross, KINGS_CROSS_YAW } from './kings-cross';
 import { buildLeicesterSquare, LEICESTER_YAW } from './leicester-square';
+import { buildLiverpoolStreet, LIVERPOOL_YAW } from './liverpool-street';
 import { buildOxfordCircus, OXFORD_YAW } from './oxford-circus';
 import { buildPiccadillyCircus, PICCADILLY_YAW } from './piccadilly-circus';
 import { buildRegentsPark } from './regents-park';
@@ -34,6 +35,17 @@ export interface LandmarkStaging {
 }
 
 export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
+  'liverpool-street': {
+    build: buildLiverpoolStreet,
+    view: { yaw: LIVERPOOL_YAW, pitch: 0.31 },
+    corners: ['SE'],
+    terracesFrom: 39,
+    stopShift: { south: 7 },
+    wetRoads: true,
+    hidesBeacons: true,
+    plate: 'EC • 159',
+    swapLanes: 'east',
+  },
   bank: {
     build: buildBank,
     view: { yaw: BANK_YAW, pitch: 0.222 },

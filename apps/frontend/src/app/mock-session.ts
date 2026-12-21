@@ -8,6 +8,7 @@ import {
   BANK,
   KINGS_CROSS,
   LEICESTER_SQUARE,
+  LIVERPOOL_STREET,
   OXFORD_CIRCUS,
   PICCADILLY_CIRCUS,
   pickDemoStartingNode,
@@ -18,6 +19,7 @@ import {
 import { useGameStateStore } from '../stores/game-state-store';
 
 const PREVIEW_NODES = new Map([
+  ['mock-liverpool-street', LIVERPOOL_STREET],
   ['mock-bank', BANK],
   ['mock-st-pauls', ST_PAULS],
   ['mock-tower-hill', TOWER_HILL],

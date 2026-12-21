@@ -4,6 +4,7 @@
 
 import type { LandmarkScene } from './map-data';
 import { premiereTiming } from './premiere-timing';
+import { ARRIVAL_INTERVAL, BRAKE_SECONDS } from './rail-timing';
 
 export type SfxName =
   | 'ticket-spent'
@@ -628,7 +629,52 @@ function startPremiereAmbience() {
   };
 }
 
+let arrivalLoop: AudioBuffer | null = null;
+
+// Wheel noise slows to a stop, then the brakes vent and a platform chime sounds.
+function arrivalBuffer(audio: AudioContext) {
+  if (arrivalLoop) return arrivalLoop;
+  const rate = Math.min(16000, audio.sampleRate);
+  const loop = audio.createBuffer(1, rate * ARRIVAL_INTERVAL, rate);
+  const samples = loop.getChannelData(0);
+  let rumble = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate;
+    const stop = t - BRAKE_SECONDS;
+    const speed = Math.max(0, -stop / BRAKE_SECONDS);
+    const noise = Math.random() * 2 - 1;
+    rumble += 0.063 * (noise - rumble);
+    const clack = Math.cos(2 * Math.PI * stop * speed * 2) ** 16;
+    let sound = rumble * Math.sin(Math.PI * speed) * (0.2 + 0.37 * clack);
+    if (stop >= 0) sound += noise * 0.073 * Math.min(1, stop * 9) * Math.exp(-stop * 3.2);
+    for (const [note, delay] of [
+      [784, 0.53],
+      [587.33, 0.94],
+    ]) {
+      const age = stop - delay;
+      if (age > 0) sound += 0.054 * Math.sin(2 * Math.PI * note * age) * Math.min(1, age * 90) * Math.exp(-age * 2.9);
+    }
+    samples[i] = sound;
+  }
+  arrivalLoop = loop;
+  return loop;
+}
+
+function startRushHour() {
+  const audio = muted ? null : getContext();
+  if (!audio) return;
+  const mix = fadeIn(audio, 0.6);
+  const arrivals = audio.createBufferSource();
+  arrivals.buffer = arrivalBuffer(audio);
+  arrivals.loop = true;
+  const crowd = crowdNoise(audio, mix);
+  arrivals.connect(mix);
+  arrivals.start(0, (performance.now() / 1000) % ARRIVAL_INTERVAL);
+  return () => fadeOut(audio, mix, arrivals, crowd);
+}
+
 const AMBIENCE: Record<LandmarkScene, () => (() => void) | undefined> = {
+  'liverpool-street': startRushHour,
   bank: startBankAmbience,
   'st-pauls': startCathedralAmbience,
   'tower-hill': startTowerAmbience,

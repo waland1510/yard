@@ -5,16 +5,26 @@ interface CrowdOptions {
   seed: number;
   count: number;
   umbrellas?: boolean;
+  luggage?: boolean;
   /** Pavement depth and its derivative, used to turn walkers along the path. */
   path: (x: number, lane: number) => { depth: number; slope: number };
 }
 
 // Three lanes of opposing foot traffic. Each body part is batched across the whole crowd.
-export function streetCrowd(group: THREE.Group, { seed, count, path, umbrellas = false }: CrowdOptions) {
+export function streetCrowd(
+  group: THREE.Group,
+  { seed, count, path, umbrellas = false, luggage = false }: CrowdOptions
+) {
   const rng = makeRng(seed);
-  const coats = umbrellas
-    ? [0x161c23, 0x182938, 0x3d454b, 0x985d3b, 0x1a1c33]
-    : [0x3a305b, 0x15172f, 0x177687, 0x881849, 0xe36e28, 0x192443, 0xc8c1c6, 0x492961];
+  const coats =
+    umbrellas || luggage
+      ? [0x161c23, 0x182938, 0x3d454b, 0x985d3b, 0x1a1c33]
+      : [0x3a305b, 0x15172f, 0x177687, 0x881849, 0xe36e28, 0x192443, 0xc8c1c6, 0x492961];
+  const bagColours = luggage
+    ? [0xbd3820, 0x523225, 0x2a6287, 0x121829, 0xd39729]
+    : umbrellas
+      ? [0x412c21]
+      : [0x2bdcf5, 0xff4087];
   const people = Array.from({ length: count }, (_, i) => {
     const lane = i % 3;
     const speed = [1.46, -1.22, 0.95][lane];
@@ -48,6 +58,9 @@ export function streetCrowd(group: THREE.Group, { seed, count, path, umbrellas =
   const legs = part(new THREE.CylinderGeometry(0.084, 0.058, 0.78, 6), 2);
   const shoes = part(new THREE.BoxGeometry(0.25, 0.09, 0.13), 2);
   const bags = part(new THREE.BoxGeometry(0.3, 0.38, 0.16), 0.5);
+  const handles = luggage ? part(new THREE.BoxGeometry(0.032, 0.51, 0.039), 0.25) : null;
+  const wheels = luggage ? part(new THREE.CylinderGeometry(0.056, 0.056, 0.18, 8).rotateX(Math.PI / 2), 0.25) : null;
+  if (handles) handles.name = 'suitcase-handles';
   const shade = part(new THREE.CircleGeometry(0.4, 12));
   const canopies = umbrellas ? part(new THREE.SphereGeometry(0.59, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2)) : null;
   const shafts = umbrellas ? part(new THREE.CylinderGeometry(0.018, 0.018, 1.18, 6)) : null;
@@ -62,7 +75,14 @@ export function streetCrowd(group: THREE.Group, { seed, count, path, umbrellas =
     faces.setColorAt(i, new THREE.Color(skin));
     hair.setColorAt(i, new THREE.Color(colour));
     shade.setColorAt(i, new THREE.Color(0x09081b));
-    if (i % 2 === 0) bags.setColorAt(i / 2, new THREE.Color(umbrellas ? 0x412c21 : i % 4 ? 0xff4087 : 0x2bdcf5));
+    if (i % 2 === 0) {
+      const colour = bagColours[(i / 2) % bagColours.length];
+      bags.setColorAt(i / 2, new THREE.Color(colour));
+    }
+    if (i % 4 === 0) {
+      handles?.setColorAt(i / 4, new THREE.Color(0x737179));
+      wheels?.setColorAt(i / 4, new THREE.Color(0x14111b));
+    }
     for (const j of [0, 1]) {
       arms.setColorAt(2 * i + j, new THREE.Color(jacket));
       legs.setColorAt(2 * i + j, new THREE.Color(i % 4 ? 0x15142a : 0x272e4c));
@@ -116,13 +136,18 @@ export function streetCrowd(group: THREE.Group, { seed, count, path, umbrellas =
         pose(legs, 2 * i + j, 0.39 * dx, 0.43 + lift * 0.49, side * 0.095, a);
         pose(shoes, 2 * i + j, 0.76 * dx + 0.043, 0.054 + lift, side * 0.095);
         if (umbrellas && j === 0) pose(arms, 2 * i, 0.18, 1.25 + bob, -0.21, 0.78, 1, 0.79);
+        else if (luggage && i % 4 === 0 && j === 1) pose(arms, 2 * i + 1, -0.146, 1.13 + bob, 0.235, -0.44);
         else pose(arms, 2 * i + j, -0.3 * dx, 1.12 + bob, side * 0.22, -a);
       }
       if (canopies && shafts) {
         pose(shafts, i, 0.24, 1.65 + bob, -0.15, 0.11);
         pose(canopies, i, 0.166, 1.92 + bob, -0.12, 0.11, 1, 0.46, 1);
       }
-      if (i % 2 === 0) pose(bags, i / 2, -0.53 * Math.sin(swing * 0.47), 0.66 + bob, 0.25);
+      if (handles && wheels && i % 4 === 0) {
+        pose(bags, i / 2, -0.531, 0.32, 0.263, -0.413, 1, 1.36, 1.52);
+        pose(handles, i / 4, -0.378, 0.649, 0.263, -0.413);
+        pose(wheels, i / 4, -0.648, 0.059, 0.263);
+      } else if (i % 2 === 0) pose(bags, i / 2, -0.53 * Math.sin(swing * 0.47), 0.66 + bob, 0.25);
     });
     for (const mesh of parts) mesh.instanceMatrix.needsUpdate = true;
   }
