@@ -5,6 +5,7 @@
 import { play as playSfx } from '../core/audio-bus';
 import { getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
+import { selectTravelling, useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { CardPicker } from './card-picker';
 import { Icon, ticketIcon } from './icons';
@@ -27,6 +28,7 @@ export function SpecialMoves() {
   const setPendingSecret = useRunnerStore((s) => s.setPendingSecret);
   const setPendingDouble = useRunnerStore((s) => s.setPendingDouble);
   const onMap = useRunnerStore(selectActiveSurface) === 'map';
+  const travelling = useJourneyStore(selectTravelling);
   const narrow = useNarrowViewport();
   const cornerWidth = useCornerWidth();
 
@@ -52,7 +54,7 @@ export function SpecialMoves() {
 
   return (
     <div
-      className={onMap || armed ? undefined : 'hud-quiet'}
+      className={(onMap || armed) && !travelling ? undefined : 'hud-quiet'}
       style={{
         ...row,
         bottom,

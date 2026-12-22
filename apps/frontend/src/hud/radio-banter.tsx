@@ -3,6 +3,7 @@ import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { automatedSeats, type Remark } from '../core/radio-banter';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
+import { selectTravelling, useJourneyStore } from '../stores/journey-store';
 import { useManhuntStore } from '../stores/manhunt-store';
 import { useRadioStore } from '../stores/radio-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
@@ -25,8 +26,9 @@ function useAirBusy(): boolean {
   const closeCall = useManhuntStore((s) => s.closeCall !== null);
   const card = useCallingCardStore((s) => s.found.length > 0);
   const choosing = useGameStateStore((s) => s.aiProposal !== null);
+  const travelling = useJourneyStore(selectTravelling);
   const crowded = narrow && (choosing || (movesOpen && hunted && surface === 'map'));
-  return revealing || closeCall || card || crowded;
+  return revealing || travelling || closeCall || card || crowded;
 }
 
 /** The remark to show, once the air has been clear for a moment. */

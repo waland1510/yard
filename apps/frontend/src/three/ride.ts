@@ -1,79 +1,32 @@
 import * as THREE from 'three';
-import { createTunnelRig } from './tunnel';
+import { ALIGHT_MS, DARK_MS, JOURNEY_TIMING, type JourneyPhase } from '../core/journey-timing';
+import { nodeDisplayName } from '../core/map-data';
+import { createTunnelRig, TUBE_TUNNEL } from './tunnel';
 import type { VehicleHandle, VehicleKind } from './vehicles';
 import type { World } from './world';
 
 interface RideConfig {
-  approachMs: number;
-  rideMs: number;
-  fadeOutMs: number;
-  fadeInMs: number;
   /** Forward speed in world units per second. */
   speed: number;
   /** Camera Y at the start of the ride (eye height inside the vehicle). */
   cameraY: number;
-  /** Vertical micro-bob amplitude (m). */
+  /** Vertical micro-bob amplitude (m) and frequency (Hz). */
   bobAmp: number;
-  /** Vertical bob frequency (Hz). */
   bobHz: number;
-  /** Lateral sway amplitude (m). */
+  /** Lateral sway amplitude (m) and frequency (Hz). */
   swayAmp: number;
-  /** Lateral sway frequency (Hz). */
   swayHz: number;
 }
 
 const CONFIGS: Record<VehicleKind, RideConfig> = {
-  taxi: {
-    approachMs: 550,
-    rideMs: 1500,
-    fadeOutMs: 450,
-    fadeInMs: 450,
-    speed: 28,
-    cameraY: 1.25,
-    bobAmp: 0.015,
-    bobHz: 1.2,
-    swayAmp: 0.025,
-    swayHz: 0.6,
-  },
-  bus: {
-    approachMs: 650,
-    rideMs: 1800,
-    fadeOutMs: 500,
-    fadeInMs: 450,
-    speed: 18,
-    cameraY: 2.7,
-    bobAmp: 0.02,
-    bobHz: 0.9,
-    swayAmp: 0.04,
-    swayHz: 0.4,
-  },
-  underground: {
-    // Underground has its own special phases — see below.
-    approachMs: 500,
-    rideMs: 2000,
-    fadeOutMs: 600,
-    fadeInMs: 500,
-    speed: 40,
-    cameraY: 1.6, // start at street level; descent happens during ride
-    bobAmp: 0,
-    bobHz: 0,
-    swayAmp: 0.03,
-    swayHz: 1.5,
-  },
-  river: {
-    // Boat ride — slow, gentle rocking
-    approachMs: 600,
-    rideMs: 2000,
-    fadeOutMs: 500,
-    fadeInMs: 500,
-    speed: 14,
-    cameraY: 2.3,
-    bobAmp: 0.06,
-    bobHz: 0.4,
-    swayAmp: 0.05,
-    swayHz: 0.3,
-  },
+  taxi: { speed: 28, cameraY: 1.25, bobAmp: 0.015, bobHz: 1.2, swayAmp: 0.025, swayHz: 0.6 },
+  bus: { speed: 18, cameraY: 2.7, bobAmp: 0.02, bobHz: 0.9, swayAmp: 0.04, swayHz: 0.4 },
+  underground: { speed: 40, cameraY: 1.6, bobAmp: 0, bobHz: 0, swayAmp: 0, swayHz: 0 },
+  river: { speed: 8, cameraY: 2.3, bobAmp: 0.06, bobHz: 0.4, swayAmp: 0.05, swayHz: 0.3 },
 };
+
+const DUSK_MS = 380;
+const DAWN_MS = 420;
 
 /** Where the player arrives at the new node: the stop that leads back to the node they
  *  came from. `forward` is the world-space travel direction on arrival (toward the junction). */
@@ -89,8 +42,7 @@ export interface ArrivalAnchor {
 
 export interface RideOverlay {
   setFade: (alpha: number) => void;
-  setBlur: (px: number) => void;
-  setLabel: (text: string | null) => void;
+  setPhase: (phase: JourneyPhase) => void;
 }
 
 export async function playRide(
@@ -100,6 +52,7 @@ export async function playRide(
   swapScene: () => ArrivalAnchor | undefined
 ): Promise<void> {
   const cfg = CONFIGS[vehicle.kind];
+  const timing = JOURNEY_TIMING[vehicle.kind];
   const camera = world.camera;
   const startPos = camera.position.clone();
   const startQuat = camera.quaternion.clone();
@@ -115,12 +68,7 @@ export async function playRide(
   // Where the camera should sit at the start of the ride.
   const seatPos = vehicleWorld.clone();
   seatPos.y = cfg.cameraY;
-  if (vehicle.kind === 'underground') {
-    // Stop just at the top of the stairs, looking down into the entrance.
-    seatPos.add(rideForward.clone().multiplyScalar(0.6));
-  } else {
-    seatPos.add(rideForward.clone().multiplyScalar(0.6));
-  }
+  seatPos.add(rideForward.clone().multiplyScalar(0.6));
 
   // Look direction during ride
   const lookTarget = seatPos.clone().add(rideForward.clone().multiplyScalar(40));
@@ -133,58 +81,49 @@ export async function playRide(
   lookM.lookAt(seatPos, lookTarget, new THREE.Vector3(0, 1, 0));
   finalQuat.setFromRotationMatrix(lookM);
 
-  // ---- Phase 1: approach ----
-  await tween(cfg.approachMs, (t) => {
+  overlay.setPhase('boarding');
+  await tween(timing.approachMs, (t) => {
     const e = ease(t);
     camera.position.lerpVectors(startPos, seatPos, e);
     camera.quaternion.copy(startQuat).slerp(finalQuat, e);
   });
 
-  // Hide the vehicle now that we're "inside" it
-  vehicle.group.visible = false;
-
-  // ---- Phase 2: ride forward ----
+  setShown(vehicle.group, false);
+  overlay.setPhase('riding');
   if (vehicle.kind === 'underground') {
-    // Mount a concrete tunnel + stairs + train around the camera so the descent reads as
-    // entering an underground station rather than flying below the city.
-    const rig = createTunnelRig(seatPos, rideForward, vehicle.tunnelStyle);
-    world.scene.add(rig.group);
-    const originalFog = world.scene.fog;
-    const originalBg = world.scene.background;
-    world.scene.fog = new THREE.Fog(0x0a0a0c, 6, 38);
-    world.scene.background = new THREE.Color(0x05050a);
-    try {
-      await playUndergroundRide(camera, seatPos, rideForward, rideRight, cfg, overlay);
-    } finally {
-      world.scene.remove(rig.group);
-      rig.dispose();
-      world.scene.fog = originalFog;
-      world.scene.background = originalBg;
-    }
+    await playUndergroundRide(world, vehicle, seatPos, rideForward, timing.rideMs, overlay);
   } else {
-    await playRoadRide(camera, seatPos, rideForward, rideRight, finalQuat, cfg, overlay);
+    await playRoadRide(camera, seatPos, rideForward, rideRight, finalQuat, cfg, timing.rideMs, overlay);
   }
 
-  // ---- Phase 3: blackout, swap scene, arrive at the new node ----
   overlay.setFade(1);
-  overlay.setBlur(8);
   const anchor = swapScene();
   // rebuildScene parks the camera at the node's default view; that is where we step out to.
   const restPos = camera.position.clone();
   const restQuat = camera.quaternion.clone();
 
-  await wait(120);
+  await wait(DARK_MS);
+  overlay.setPhase('arriving');
 
   if (anchor) {
-    await playArrival(camera, anchor, cfg, overlay, restPos, restQuat);
+    await playArrival(camera, anchor, cfg, timing.arriveMs, overlay, restPos, restQuat);
   } else {
-    await tween(cfg.fadeInMs, (t) => {
-      overlay.setFade(1 - t);
-      overlay.setBlur(8 * (1 - t));
-    });
+    await tween(DAWN_MS, (t) => overlay.setFade(1 - t));
+    overlay.setPhase('alighting');
   }
   overlay.setFade(0);
-  overlay.setBlur(0);
+}
+
+/**
+ * Some vehicles carry a lamp. Switching that off as well would change how many lights the scene
+ * has, and the whole street would stop to recompile.
+ */
+function setShown(vehicle: THREE.Object3D, shown: boolean) {
+  vehicle.traverse((part) => {
+    if (part instanceof THREE.Light) return;
+    if (shown) part.layers.enable(0);
+    else part.layers.disable(0);
+  });
 }
 
 /**
@@ -195,6 +134,7 @@ async function playArrival(
   camera: THREE.PerspectiveCamera,
   anchor: ArrivalAnchor,
   cfg: RideConfig,
+  arriveMs: number,
   overlay: RideOverlay,
   restPos: THREE.Vector3,
   restQuat: THREE.Quaternion
@@ -202,7 +142,7 @@ async function playArrival(
   const forward = anchor.forward.clone().setY(0).normalize();
   const right = new THREE.Vector3(0, 1, 0).cross(forward).normalize();
   const underground = anchor.kind === 'underground';
-  if (anchor.hide) anchor.hide.visible = false;
+  if (anchor.hide) setShown(anchor.hide, false);
 
   const start = anchor.position.clone();
   const end = anchor.position.clone();
@@ -222,7 +162,6 @@ async function playArrival(
   const laneOffset = underground ? 0 : anchor.position.dot(right);
   start.add(right.clone().multiplyScalar(-laneOffset));
 
-  const arriveMs = underground ? 1300 : 1500;
   await tween(arriveMs, (t) => {
     const e = easeArrive(t);
     const elapsed = (t * arriveMs) / 1000;
@@ -240,22 +179,21 @@ async function playArrival(
     camera.position.copy(pos);
     camera.quaternion.copy(quatLookAlong(forward, pitch));
 
-    const fadeT = Math.min(1, (t * arriveMs) / cfg.fadeInMs);
-    overlay.setFade(1 - fadeT);
-    overlay.setBlur(8 * (1 - fadeT));
+    overlay.setFade(1 - Math.min(1, (t * arriveMs) / DAWN_MS));
   });
+  overlay.setPhase('alighting');
 
   const alightFrom = camera.position.clone();
   const alightQuat = camera.quaternion.clone();
   const establish = anchor.establishingShot && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  await tween(establish ? 1450 : 700, (t) => {
+  await tween(establish ? 1450 : ALIGHT_MS, (t) => {
     const e = ease(t);
     camera.position.lerpVectors(alightFrom, restPos, e);
     const pan = establish ? THREE.MathUtils.smoothstep(t, 0, 0.78) : e;
     camera.quaternion.copy(alightQuat).slerp(restQuat, pan);
-    if (anchor.hide && t > 0.35) anchor.hide.visible = true;
+    if (anchor.hide && t > 0.35) setShown(anchor.hide, true);
   });
-  if (anchor.hide) anchor.hide.visible = true;
+  if (anchor.hide) setShown(anchor.hide, true);
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -278,13 +216,14 @@ async function playRoadRide(
   rideRight: THREE.Vector3,
   finalQuat: THREE.Quaternion,
   cfg: RideConfig,
+  rideMs: number,
   overlay: RideOverlay
 ) {
-  const totalDistance = cfg.speed * (cfg.rideMs / 1000);
-  await tween(cfg.rideMs, (t) => {
+  const totalDistance = cfg.speed * (rideMs / 1000);
+  await tween(rideMs, (t) => {
     const distance = totalDistance * easeForward(t);
     // Convert progress to absolute elapsed seconds for time-based oscillations
-    const elapsed = t * (cfg.rideMs / 1000);
+    const elapsed = t * (rideMs / 1000);
 
     // Smooth, slow vertical micro-bob — vehicle bouncing on suspension
     const bobY = Math.sin(elapsed * cfg.bobHz * Math.PI * 2) * cfg.bobAmp;
@@ -305,91 +244,50 @@ async function playRoadRide(
     const sway = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitchKick, 0, rollFromSway, 'YXZ'));
     camera.quaternion.copy(finalQuat).multiply(sway);
 
-    // Fade out in the last fadeOutMs of the ride
-    const fadeStart = 1 - cfg.fadeOutMs / cfg.rideMs;
-    if (t > fadeStart) {
-      const ft = (t - fadeStart) / (1 - fadeStart);
-      overlay.setFade(ft);
-      overlay.setBlur(ft * 8);
-    }
+    overlay.setFade(dusk(t, rideMs));
   });
 }
 
 async function playUndergroundRide(
-  camera: THREE.PerspectiveCamera,
-  rideStart: THREE.Vector3,
-  rideForward: THREE.Vector3,
-  rideRight: THREE.Vector3,
-  cfg: RideConfig,
+  world: World,
+  vehicle: VehicleHandle,
+  start: THREE.Vector3,
+  forward: THREE.Vector3,
+  rideMs: number,
   overlay: RideOverlay
 ) {
-  // Phase A: descend stairs (35% of ride). Camera drops ~5 units; slight forward motion.
-  // Phase B: tunnel ride (rest of ride). Stay at depth, accelerate forward.
-  const descentEnd = 0.35;
-  const descentDepth = 5.5;
-  const tunnelSpeed = cfg.speed;
+  const { camera, scene } = world;
+  const style = vehicle.tunnelStyle ?? TUBE_TUNNEL;
+  const steady = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const destination = nodeDisplayName(vehicle.targetNodeId).replace('Junction ', '');
+  const rig = createTunnelRig(style, { start, forward, destination, steady });
+  const { fog, background } = scene;
+  const { far } = camera;
+  const dark = new THREE.Color(style.wall).multiplyScalar(style.train ? 0.3 : 0.7);
+  scene.add(rig.group);
+  scene.fog = new THREE.Fog(dark, 8, style.train ? 34 : 52);
+  scene.background = dark;
+  // Nothing past the end of the tunnel can be seen, so the city above need not be drawn.
+  camera.far = 120;
+  camera.updateProjectionMatrix();
+  try {
+    await tween(rideMs, (t) => {
+      rig.travel(camera, t);
+      overlay.setFade(dusk(t, rideMs));
+    });
+  } finally {
+    scene.remove(rig.group);
+    rig.dispose();
+    scene.fog = fog;
+    scene.background = background;
+    camera.far = far;
+    camera.updateProjectionMatrix();
+  }
+}
 
-  let descentForward = 0;
-  await tween(cfg.rideMs, (t) => {
-    const elapsed = t * (cfg.rideMs / 1000);
-
-    let y: number;
-    let forwardDistance: number;
-    let pitch = 0;
-
-    if (t < descentEnd) {
-      // Descent phase — ease into the depth
-      const u = t / descentEnd;
-      const e = easeOutCubic(u);
-      y = -descentDepth * e;
-      // Small forward step while descending (slow walk down stairs)
-      forwardDistance = 1.5 * e;
-      descentForward = forwardDistance;
-      // Tilt camera down during descent
-      pitch = -0.45 * e;
-    } else {
-      // Tunnel phase — accelerate forward at depth
-      const u = (t - descentEnd) / (1 - descentEnd);
-      y = -descentDepth;
-      const tunnelDist = tunnelSpeed * ((cfg.rideMs / 1000) * (1 - descentEnd)) * easeOutCubic(u);
-      forwardDistance = descentForward + tunnelDist;
-      // Bring pitch back up as we level out into the tunnel
-      pitch = -0.45 * Math.max(0, 1 - u * 2);
-    }
-
-    // Lateral sway — feels like a tube car rocking
-    const swayX = Math.sin(elapsed * cfg.swayHz * Math.PI * 2) * cfg.swayAmp;
-
-    const pos = rideStart
-      .clone()
-      .add(rideForward.clone().multiplyScalar(forwardDistance))
-      .add(rideRight.clone().multiplyScalar(swayX));
-    pos.y += y;
-    camera.position.copy(pos);
-
-    // Reconstruct camera orientation: face forward with pitch + slight roll from sway
-    const baseM = new THREE.Matrix4();
-    const lookTarget = pos.clone().add(rideForward.clone().multiplyScalar(20));
-    baseM.lookAt(pos, lookTarget, new THREE.Vector3(0, 1, 0));
-    const base = new THREE.Quaternion().setFromRotationMatrix(baseM);
-    const local = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, 0, -swayX * 0.5, 'YXZ'));
-    camera.quaternion.copy(base).multiply(local);
-
-    // Fade earlier than road rides — tunnel is darker
-    const fadeStart = 1 - cfg.fadeOutMs / cfg.rideMs;
-    if (t > fadeStart) {
-      const ft = (t - fadeStart) / (1 - fadeStart);
-      overlay.setFade(ft);
-      overlay.setBlur(ft * 10);
-    } else if (t > descentEnd) {
-      // Slight darkening through the tunnel section
-      const tunnelProgress = (t - descentEnd) / (1 - descentEnd);
-      overlay.setFade(0.25 * Math.min(1, tunnelProgress * 2));
-    } else {
-      // During descent, fade in some darkness as we go below ground
-      overlay.setFade(0.25 * (t / descentEnd));
-    }
-  });
+/** How dark it is outside as one street gives way to the next. */
+function dusk(t: number, rideMs: number): number {
+  return Math.max(0, 1 - ((1 - t) * rideMs) / DUSK_MS);
 }
 
 function tween(ms: number, onFrame: (t: number) => void): Promise<void> {
@@ -411,10 +309,6 @@ function wait(ms: number): Promise<void> {
 
 function ease(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-}
-
-function easeOutCubic(t: number): number {
-  return 1 - (1 - t) ** 3;
 }
 
 function easeForward(t: number): number {

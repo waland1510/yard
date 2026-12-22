@@ -23,6 +23,8 @@ import { Hud } from '../hud/hud';
 import { HudShell } from '../hud/hud-shell';
 import { Intro } from '../hud/intro';
 import { JoinOverlay } from '../hud/join-overlay';
+import { StreetSounds } from '../hud/journey-street';
+import { JourneyView } from '../hud/journey-view';
 import { MapSurface } from '../hud/map-surface';
 import { ServerWait } from '../hud/server-wait';
 import { SquadLobby } from '../hud/squad-lobby';
@@ -39,6 +41,7 @@ import { getWebSocketClient } from '../net/websocket-singleton';
 import { connectCallMesh } from '../stores/call-store';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
+import { useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, selectEffectsLevel, useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
 import { createPovControls, type PovControls } from '../three/controls';
@@ -771,7 +774,7 @@ export function Game() {
 
       setRiding(true);
       controls?.disable();
-      playSfx('ride-start');
+      useJourneyStore.getState().board({ ride: v.kind, role, destination: v.targetNodeId, secret: useSecret });
       const overlay = makeRideOverlay(fadeEl);
       const target = v.targetNodeId;
       const kind = v.kind as MoveType;
@@ -878,6 +881,7 @@ export function Game() {
           });
         }
       } finally {
+        useJourneyStore.getState().finish();
         setRiding(false);
         controls?.enable();
       }
@@ -1129,6 +1133,8 @@ export function Game() {
         </div>
       )}
       <HudShell streetTune={activeLandmark !== null && MUSICAL_LANDMARKS.has(activeLandmark)} />
+      <StreetSounds node={isFpv && !showIntro && !riding && gameStatus === 'active' && !landmark ? myPosition : null} />
+      <JourneyView />
       <div
         ref={fadeRef}
         style={{
@@ -1321,12 +1327,7 @@ function makeRideOverlay(el: HTMLDivElement) {
       el.style.transition = 'none';
       el.style.background = `rgba(8, 6, 4, ${alpha})`;
     },
-    setBlur(px: number) {
-      el.style.backdropFilter = px > 0 ? `blur(${px}px)` : 'none';
-    },
-    setLabel() {
-      // not yet wired
-    },
+    setPhase: useJourneyStore.getState().setPhase,
   };
 }
 
