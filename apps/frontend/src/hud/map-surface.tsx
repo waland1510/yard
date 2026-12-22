@@ -2,9 +2,14 @@
 // whole viewport. The surface button in TopPills switches back to street view.
 
 import type { Player, RoleType } from '@yard/shared-utils';
+import { useCallback, useState } from 'react';
 import type { MoveTicketInventory } from '../core/move-validator';
 import type { Connection } from '../game/connections';
 import { MapView } from './map-view';
+import { NightMap } from './night-map';
+
+/** Once Google has let us down, stay on the night map: retrying would flash an empty board every visit. */
+let googleFailed = false;
 
 interface MapSurfaceProps {
   currentNodeId: number;
@@ -37,6 +42,29 @@ export function MapSurface({
   isReplay = false,
   onConnectionClick,
 }: MapSurfaceProps) {
+  const [night, setNight] = useState(googleFailed);
+  const switchToNight = useCallback(() => {
+    googleFailed = true;
+    setNight(true);
+  }, []);
+  if (night) {
+    return (
+      <div style={hidden ? hostHidden : host}>
+        <NightMap
+          currentNodeId={currentNodeId}
+          connections={connections}
+          interactive={isMyTurn}
+          viewerRole={viewerRole}
+          players={players}
+          culpritMoveCount={culpritMoveCount}
+          tickets={tickets}
+          secretArmed={secretArmed}
+          isReplay={isReplay}
+          onConnectionClick={onConnectionClick}
+        />
+      </div>
+    );
+  }
   return (
     <div style={hidden ? hostHidden : host}>
       <MapView
@@ -52,6 +80,7 @@ export function MapSurface({
         secretArmed={secretArmed}
         isReplay={isReplay}
         onConnectionClick={onConnectionClick}
+        onUnavailable={switchToNight}
       />
     </div>
   );

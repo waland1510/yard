@@ -3261,5 +3261,73 @@
       "timestamp": "2026-12-22T04:32:27Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.85,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/hud/night-map.tsx",
+        "action": "created",
+        "summary": "Strategic map drawn without Google: numbered stops, ferries, tappable lit destinations, portraits."
+      },
+      {
+        "file": "apps/frontend/src/hud/map-surface.tsx",
+        "action": "modified",
+        "summary": "Switches to the night map when Google is missing, refused, broken or slower than 8 seconds."
+      },
+      {
+        "file": "apps/frontend/src/hud/map-view.tsx",
+        "action": "modified",
+        "summary": "Reports when Google is unavailable; legend moved out."
+      },
+      {
+        "file": "apps/frontend/src/hud/map-legend.tsx",
+        "action": "created",
+        "summary": "Shared legend, foldable on the night map."
+      },
+      {
+        "file": "apps/frontend/src/hud/visible-players.ts",
+        "action": "created",
+        "summary": "One rule for when Mr. X may be drawn, used by both maps."
+      },
+      {
+        "file": "apps/frontend/src/board/city.tsx",
+        "action": "created",
+        "summary": "The city drawing shared by the daily case and the night map."
+      }
+    ],
+    "issues": [
+      "The edited Google map has only been tested against a stand-in, because Google refuses localhost.",
+      "Street View tours need Google, so the night map leaves them out.",
+      "A physical phone is untested."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Repository checks",
+        "method": "Biome, bun check, Vitest and Vite",
+        "passed": true,
+        "evidence": "361 frontend tests, type checks, lint and the build passed. React Doctor stayed at 51."
+      },
+      {
+        "check": "Fallback",
+        "method": "Chrome with a made-up key that Google refused",
+        "passed": true,
+        "evidence": "Night map after 2.9 seconds."
+      },
+      {
+        "check": "Playing on the night map",
+        "method": "Chrome at 1280x760 and 390x844",
+        "passed": true,
+        "evidence": "Tapping a lit stop makes the move; drag, zoom and switching views work."
+      }
+    ],
+    "audit": {
+      "intent_ref": "backup-map",
+      "timestamp": "2026-12-22T13:39:53Z",
+      "agent_version": "1.0"
+    }
   }
 ]

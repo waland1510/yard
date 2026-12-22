@@ -18,7 +18,7 @@ import { importLibrary, setOptions } from '@googlemaps/js-api-loader';
 import type { Player, RoleType } from '@yard/shared-utils';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { nodeDisplayName } from '../core/map-data';
+import { isRevealRound, nodeDisplayName } from '../core/map-data';
 import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
 import { characterFor, getTheme } from '../core/theme-registry';
 import type { Connection, TransportKind } from '../game/connections';
@@ -26,8 +26,10 @@ import { ALL_NODE_IDS, coordsForNode } from '../game/london-coords';
 import { useGameStateStore } from '../stores/game-state-store';
 import { boardDash, drawEdge, KIND_COLOR, mountBoardEdges, stopServices } from './map-edges';
 import { type EffectHandle, spawnPulse, spawnSpotlight, spawnTrailDot } from './map-effects';
+import { MapLegend } from './map-legend';
 import { SCREEN_MARGIN } from './tokens';
 import { useNarrowViewport, useTouchPrimary } from './use-viewport';
+import { visiblePlayers } from './visible-players';
 
 export interface MapViewProps {
   currentNodeId: number;
@@ -47,6 +49,8 @@ export interface MapViewProps {
    *  prop parity with <MapSurface/>. */
   isReplay?: boolean;
   onConnectionClick: (conn: Connection) => void;
+  /** Google Maps is missing, refused us, or never arrived. */
+  onUnavailable: () => void;
 }
 
 const HIGHLIGHT_WEIGHT: Record<TransportKind, number> = {
@@ -55,15 +59,6 @@ const HIGHLIGHT_WEIGHT: Record<TransportKind, number> = {
   underground: 12,
   river: 10,
 };
-
-const KIND_ICON: Record<TransportKind, string> = {
-  taxi: '🚖',
-  bus: '🚌',
-  underground: 'Ⓤ',
-  river: '⛴️',
-};
-
-const LEGEND_KINDS: readonly TransportKind[] = ['taxi', 'bus', 'underground', 'river'];
 
 const ROLE_LABEL: Record<string, string> = {
   culprit: 'Mr. X',
@@ -95,8 +90,6 @@ const ROLE_SHORT: Record<string, string> = {
   detective5: 'D5',
 };
 
-const REVEAL_ROUNDS = [3, 8, 13, 18, 24];
-
 // Desaturated Google Maps style — gives the muted board-game feel while keeping
 // streets, water, parks legible. POI clutter (restaurants, shops) is hidden so
 // the eye focuses on the game graph overlay.
@@ -109,6 +102,7 @@ const BW_STYLES: google.maps.MapTypeStyle[] = [
   { featureType: 'administrative.neighborhood', stylers: [{ visibility: 'off' }] },
 ];
 
+const LOAD_PATIENCE_MS = 8000;
 const TOP_HUD_CLEARANCE = 96;
 const BOTTOM_HUD_CLEARANCE = 72;
 
@@ -272,6 +266,7 @@ export function MapView({
   tickets,
   secretArmed,
   onConnectionClick,
+  onUnavailable,
 }: MapViewProps) {
   const narrow = useNarrowViewport();
   const touch = useTouchPrimary();
@@ -362,15 +357,24 @@ export function MapView({
       .catch(() => console.error('Could not load london-pubs.json'));
   };
 
-  const isCulpritOnRevealRound = REVEAL_ROUNDS.includes(culpritMoveCount);
+  const isCulpritOnRevealRound = isRevealRound(culpritMoveCount);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the map is created once, centred on the node at mount
   useEffect(() => {
-    const apiKey = (import.meta as { env?: { VITE_GOOGLE_MAPS_API_KEY?: string } }).env?.VITE_GOOGLE_MAPS_API_KEY;
-    if (!apiKey || !containerRef.current) return;
+    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+    if (!containerRef.current) return;
+    if (!apiKey) {
+      onUnavailable();
+      return;
+    }
     let cancelled = false;
+    const patience = window.setTimeout(() => {
+      console.error('Maps: gave up waiting for the Maps JS API');
+      onUnavailable();
+    }, LOAD_PATIENCE_MS);
     loadMapsApi(apiKey)
       .then(({ maps }) => {
+        window.clearTimeout(patience);
         if (cancelled || !containerRef.current) return;
         const here = coordsForNode(currentNodeId);
         mapRef.current = new maps.Map(containerRef.current, {
@@ -389,12 +393,15 @@ export function MapView({
       })
       .catch((err) => {
         console.error('Maps: failed to load Maps JS API:', err);
+        if (!cancelled) onUnavailable();
       });
     (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => {
       console.error('Maps: gm_authFailure — check API enablement / billing / referrer');
+      onUnavailable();
     };
     return () => {
       cancelled = true;
+      window.clearTimeout(patience);
     };
   }, []);
 
@@ -526,10 +533,7 @@ export function MapView({
     if (!map || !mapReady) return;
     const seen = new Set<string>();
 
-    for (const p of players) {
-      const isCulprit = p.role === 'culprit';
-      const showCulprit = isCulprit && (viewerRole === 'culprit' || isCulpritOnRevealRound);
-      if (isCulprit && !showCulprit) continue;
+    for (const p of visiblePlayers(players, viewerRole, culpritMoveCount)) {
       seen.add(p.role);
       const pos = coordsForNode(p.position);
       // Tiny lat/lng offset so the avatar sits beside the node circle rather
@@ -593,7 +597,7 @@ export function MapView({
         playerMarkersRef.current.delete(role);
       }
     }
-  }, [mapReady, players, viewerRole, isCulpritOnRevealRound, themeId]);
+  }, [mapReady, players, viewerRole, culpritMoveCount, themeId]);
 
   // Animation tick — runs every frame while the map is mounted. Lerps each
   // marker from its `from` to its `to` lat/lng over `animDuration` ms with a
@@ -803,7 +807,7 @@ export function MapView({
     // library — the v=weekly dynamic loader doesn't reliably mirror imported
     // libraries to the `google.maps.*` global namespace, so accessing
     // `google.maps.StreetViewService` was throwing "not a constructor".
-    const apiKey = (import.meta as { env?: { VITE_GOOGLE_MAPS_API_KEY?: string } }).env?.VITE_GOOGLE_MAPS_API_KEY;
+    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
     if (!apiKey) return;
     loadMapsApi(apiKey)
       .then(({ streetView }) => {
@@ -900,23 +904,7 @@ export function MapView({
           </button>
         </div>
       </div>
-      <div style={narrow ? legendBoxNarrow : legendBox}>
-        <div style={legendTitle}>Transport</div>
-        {LEGEND_KINDS.map((k) => (
-          <div key={k} style={legendRow}>
-            <span
-              style={{
-                ...legendSwatch,
-                background: boardDash(k) ? 'transparent' : KIND_COLOR[k],
-                borderTop: boardDash(k) ? `3px dashed ${KIND_COLOR[k]}` : 'none',
-              }}
-            />
-            <span style={{ fontSize: 12 }}>{KIND_ICON[k]}</span>
-            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.85)' }}>{transportLabels[k]}</span>
-          </div>
-        ))}
-        {!touch && <div style={legendHint}>Right-click any node for Street View</div>}
-      </div>
+      <MapLegend note={touch ? undefined : 'Right-click any node for Street View'} />
       {streetViewLocation &&
         createPortal(
           <div style={streetViewOverlay}>
@@ -1029,60 +1017,6 @@ const tourBtn: React.CSSProperties = {
   fontWeight: 600,
   letterSpacing: '0.3px',
   cursor: 'pointer',
-};
-
-const legendBox: React.CSSProperties = {
-  position: 'fixed',
-  right: 16,
-  bottom: 64,
-  zIndex: 5,
-  padding: '10px 12px',
-  background: '#17191e',
-  border: '1px solid rgba(255,255,255,0.08)',
-  borderRadius: 12,
-  color: '#fff',
-  fontFamily: 'var(--font-ui)',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 6,
-  boxShadow: '0 6px 22px rgba(0,0,0,0.45)',
-  pointerEvents: 'none',
-};
-
-// Phone: clears the Secret / Double pills, which share the bottom row at this width.
-const legendBoxNarrow: React.CSSProperties = {
-  ...legendBox,
-  bottom: 116,
-};
-
-const legendTitle: React.CSSProperties = {
-  fontSize: 9,
-  letterSpacing: 1.5,
-  color: 'rgba(255,255,255,0.5)',
-  textTransform: 'uppercase',
-  fontWeight: 700,
-};
-
-const legendRow: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 6,
-};
-
-const legendSwatch: React.CSSProperties = {
-  width: 18,
-  height: 4,
-  borderRadius: 2,
-};
-
-const legendHint: React.CSSProperties = {
-  marginTop: 6,
-  paddingTop: 6,
-  borderTop: '1px solid rgba(255,255,255,0.12)',
-  fontSize: 9,
-  letterSpacing: 0.4,
-  color: 'rgba(255,255,255,0.5)',
-  fontStyle: 'italic',
 };
 
 // Portalled to <body> and layered above the dock / pills (z 30–40) so the panel and its

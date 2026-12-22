@@ -1,0 +1,114 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, render, screen } from '@testing-library/react';
+import type { Player, RoleType } from '@yard/shared-utils';
+import { installMatchMedia } from '../test/match-media';
+
+vi.mock('@googlemaps/js-api-loader', () => ({
+  setOptions: vi.fn(),
+  importLibrary: vi.fn(() => new Promise(() => undefined)),
+}));
+
+/** Stands in for the whole of google.maps: anything can be called, built or read. */
+function anything(): unknown {
+  const self: unknown = new Proxy(vi.fn(), {
+    get: (_, key) => (key === Symbol.toPrimitive ? () => 1 : key === 'then' ? undefined : self),
+    apply: () => self,
+    construct: () => self as object,
+  });
+  return self;
+}
+
+const player = (role: RoleType, position: number) =>
+  ({ id: position, role, position, username: role, taxiTickets: 5, busTickets: 5, undergroundTickets: 5 }) as Player;
+const PLAYERS = [player('culprit', 67), player('detective1', 13)];
+const night = () => screen.queryByRole('img', { name: 'Map of London at night' });
+
+async function renderMap(viewerRole: RoleType, culpritMoveCount = 1) {
+  vi.resetModules();
+  const { MapSurface } = await import('./map-surface');
+  return render(
+    <MapSurface
+      currentNodeId={13}
+      connections={[{ kind: 'taxi', targetNodeId: 23, direction: 'south', slotIndex: 0 }]}
+      isMyTurn
+      currentTurnRole={viewerRole}
+      viewerRole={viewerRole}
+      players={PLAYERS}
+      culpritMoveCount={culpritMoveCount}
+      tickets={{ taxi: 1, bus: 1, underground: 1, secret: 0 }}
+      secretArmed={false}
+      onConnectionClick={vi.fn()}
+    />
+  );
+}
+
+describe('MapSurface', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    installMatchMedia();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+      }
+    );
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('mapSurface_withoutAGoogleKey_showsTheNightMap', async () => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', '');
+    await renderMap('detective1');
+    expect(night()).toBeTruthy();
+  });
+
+  it('mapSurface_whenGoogleRefusesTheKey_switchesToTheNightMap', async () => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', 'key');
+    await renderMap('detective1');
+    expect(night()).toBeNull();
+    act(() => (window as unknown as { gm_authFailure: () => void }).gm_authFailure());
+    expect(night()).toBeTruthy();
+  });
+
+  it('mapSurface_whenGoogleNeverArrives_switchesToTheNightMap', async () => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', 'key');
+    await renderMap('detective1');
+    act(() => void vi.advanceTimersByTime(7900));
+    expect(night()).toBeNull();
+    act(() => void vi.advanceTimersByTime(200));
+    expect(night()).toBeTruthy();
+  });
+
+  it('mapSurface_whenGoogleLoads_staysOnGoogle', async () => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', 'key');
+    const maps = anything() as typeof google.maps;
+    vi.stubGlobal('google', { maps });
+    const { importLibrary } = await import('@googlemaps/js-api-loader');
+    vi.mocked(importLibrary).mockResolvedValue(maps as never);
+    await renderMap('detective1');
+    await act(async () => void (await vi.advanceTimersByTimeAsync(20_000)));
+    expect(importLibrary).toHaveBeenCalledWith('maps');
+    expect(night()).toBeNull();
+    expect(screen.getByText('Transport')).toBeTruthy();
+  });
+
+  it.each([
+    ['detective1', 1, false],
+    ['detective1', 3, true],
+    ['culprit', 1, true],
+  ] as const)('nightMap_seenBy%s_afterMove%i_showsMrX: %s', async (viewer, moves, shown) => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', '');
+    await renderMap(viewer, moves);
+    expect(screen.queryByText(/^Mr\. X, /) !== null).toBe(shown);
+    expect(document.body.innerHTML.includes('culprit')).toBe(shown);
+    expect(screen.getByText('Detective 1, Baker Street')).toBeTruthy();
+  });
+});

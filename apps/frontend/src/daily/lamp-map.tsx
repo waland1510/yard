@@ -1,10 +1,11 @@
 import './lamp-map.css';
-import { GAME_GRAPH } from '@yard/shared-utils';
-import { type CSSProperties, memo, useEffect, useMemo, useRef } from 'react';
-import { LANDMARKS, RIVER_PATH, stopsBetween, type Ticket } from '../core/daily-case';
-import { getNode, nodeDisplayName } from '../core/map-data';
+import { type CSSProperties, useEffect, useMemo, useRef } from 'react';
+import { City } from '../board/city';
+import { at, frameOf } from '../board/geometry';
+import { useMapView } from '../board/use-map-view';
+import { LANDMARKS, stopsBetween, type Ticket } from '../core/daily-case';
+import { nodeDisplayName } from '../core/map-data';
 import { ALL_EDGES, ALL_NODE_IDS } from '../game/london-coords';
-import { type MapView, useMapView } from './use-map-view';
 
 export interface LampMapProps {
   start: number;
@@ -22,56 +23,6 @@ export interface LampMapProps {
 
 const LAMP_REACH_PX = 30;
 const CLOSEST_VIEW = 480;
-const at = (node: number) => getNode(node) ?? { x: 0, y: 0 };
-const has = (node: number, kind: 'bus' | 'underground') => (GAME_GRAPH.get(node)?.[kind]?.length ?? 0) > 0;
-
-/** A smooth line through points: Catmull-Rom, written as the cubic curves SVG understands. */
-function smooth(points: readonly (readonly [number, number])[]): string {
-  const p = (i: number) => points[Math.min(points.length - 1, Math.max(0, i))];
-  return points.slice(1).reduce((path, end, i) => {
-    const [before, from, after] = [p(i - 1), p(i), p(i + 2)];
-    const c1 = [from[0] + (end[0] - before[0]) / 6, from[1] + (end[1] - before[1]) / 6];
-    const c2 = [end[0] - (after[0] - from[0]) / 6, end[1] - (after[1] - from[1]) / 6];
-    return `${path} C ${c1} ${c2} ${end}`;
-  }, `M ${points[0]}`);
-}
-
-const THAMES = smooth(RIVER_PATH);
-
-const City = memo(function City() {
-  return (
-    <g>
-      <path className="lamp-river" d={THAMES} />
-      <path className="lamp-river-light" d={THAMES} />
-      <path id="thames" d={THAMES} fill="none" />
-      <text className="lamp-river-name">
-        <textPath href="#thames" startOffset="21%">
-          River Thames
-        </textPath>
-      </text>
-      {(['underground', 'bus', 'taxi'] as const).map((kind) => (
-        <path
-          key={kind}
-          className={`lamp-road lamp-road--${kind}`}
-          d={ALL_EDGES.filter((edge) => edge.kind === kind)
-            .map(({ a, b }) => `M${at(a).x} ${at(a).y}L${at(b).x} ${at(b).y}`)
-            .join('')}
-        />
-      ))}
-      {ALL_NODE_IDS.map((node) => {
-        const { x, y } = at(node);
-        return (
-          <g key={node} transform={`translate(${x} ${y})`}>
-            {has(node, 'underground') && <circle className="lamp-station" r={9.5} />}
-            {has(node, 'bus') && <circle className="lamp-busstop" r={6.4} />}
-            <circle className="lamp-stop" r={3.6} />
-          </g>
-        );
-      })}
-    </g>
-  );
-});
-
 function Trail({ from, to, ticket }: { from: ReadonlySet<number>; to: ReadonlySet<number>; ticket: Ticket }) {
   const roads = ALL_EDGES.flatMap(({ a, b, kind }) => {
     if (ticket !== 'secret' && kind !== ticket) return [];
@@ -97,23 +48,10 @@ function Trail({ from, to, ticket }: { from: ReadonlySet<number>; to: ReadonlySe
   );
 }
 
-function frameOf(nodes: Iterable<number>): MapView {
-  const points = [...nodes].map(at);
-  const xs = points.map(({ x }) => x);
-  const ys = points.map(({ y }) => y);
-  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  return {
-    x: (left + right) / 2,
-    y: (top + bottom) / 2,
-    width: Math.max(CLOSEST_VIEW, right - left + 130),
-    height: Math.max(CLOSEST_VIEW, bottom - top + 130),
-  };
-}
-
 export function LampMap({ start, lit, leg, raids, hideout, selected, route, onPick }: LampMapProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const frame = useMemo(
-    () => frameOf(route ? [...route, ...raids] : [start, ...lit, ...raids]),
+    () => frameOf(route ? [...route, ...raids] : [start, ...lit, ...raids], CLOSEST_VIEW),
     [route, start, lit, raids]
   );
   const pickRef = useRef<(x: number, y: number, unitsPerPixel: number) => void>(() => undefined);

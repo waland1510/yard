@@ -1,0 +1,151 @@
+.night-map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 60% 35%, #252a5a, #171a3c 62%, #11132d);
+  touch-action: none;
+  cursor: grab;
+}
+
+.night-map:active {
+  cursor: grabbing;
+}
+
+/* The board is framed inside this box, clear of the dock and pills, but drawn beyond it. */
+.night-frame {
+  position: absolute;
+  top: min(96px, 25%);
+  right: 16px;
+  bottom: min(72px, 25%);
+  left: min(calc(var(--dock-w, 0px) + 32px), 33%);
+}
+
+.night-map .lamp-map {
+  overflow: visible;
+  background: none;
+  cursor: inherit;
+}
+
+.night-route {
+  stroke-linecap: round;
+  opacity: 0.35;
+}
+
+.night-route[data-open="true"] {
+  opacity: 1;
+}
+
+.night-route--taxi {
+  stroke: #ffcf57;
+  stroke-width: 4;
+}
+
+.night-route--bus {
+  stroke: #6fe0ae;
+  stroke-width: 9;
+}
+
+.night-route--underground {
+  stroke: #ff7466;
+  stroke-width: 14;
+}
+
+.night-route--river {
+  stroke: #9cc6ff;
+  stroke-width: 10;
+}
+
+.lamp-map .night-name {
+  font-size: 12px;
+  fill: #e9eaf7;
+}
+
+.night-disc {
+  fill: #3a3f6d;
+  stroke: #8386b3;
+  stroke-width: 2;
+}
+
+.night-stop[data-open="true"] {
+  cursor: pointer;
+}
+
+.night-stop[data-open="true"] .night-disc {
+  fill: #fff0cc;
+  stroke: #ffb340;
+  stroke-width: 3;
+}
+
+.night-stop[data-open="true"]:hover .night-disc {
+  fill: #fff;
+  stroke-width: 5;
+}
+
+.lamp-map .night-stop[data-open="true"] .city-number,
+.lamp-map .night-here .city-number {
+  font-size: 12px;
+  fill: #1b1530;
+}
+
+.night-here .night-disc {
+  fill: #fff;
+  stroke: #ff6b35;
+  stroke-width: 3.5;
+}
+
+.night-here-ring {
+  fill: none;
+  stroke: #ff6b35;
+  stroke-width: 2;
+  opacity: 0.7;
+}
+
+.night-proposal circle {
+  fill: none;
+  stroke: #e8b64c;
+  stroke-width: 5;
+}
+
+.night-proposal[data-source="jev"] circle {
+  stroke: #b08bf0;
+}
+
+.night-player {
+  transition: transform 1.4s cubic-bezier(0.22, 0.9, 0.3, 1);
+  pointer-events: none;
+}
+
+.night-player circle {
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.night-ping {
+  fill: none;
+  stroke: #ff4a38;
+  stroke-width: 4;
+  opacity: 0;
+  animation: night-ping 1.5s ease-out 3;
+}
+
+@keyframes night-ping {
+  from {
+    opacity: 1;
+    r: 14px;
+  }
+  to {
+    opacity: 0;
+    r: 130px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .night-player {
+    transition: none;
+  }
+
+  .night-ping {
+    opacity: 0.8;
+    animation: none;
+  }
+}

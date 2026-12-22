@@ -17,13 +17,16 @@ const MAX_WIDTH = 2200;
 export function useMapView(
   svgRef: RefObject<SVGSVGElement | null>,
   frame: MapView,
-  tapRef: RefObject<(x: number, y: number, unitsPerPixel: number) => void>
+  tapRef: RefObject<(x: number, y: number, unitsPerPixel: number) => void>,
+  /** What to drag, when the picture reaches beyond the SVG's own box. */
+  surfaceRef: RefObject<HTMLElement | SVGSVGElement | null> = svgRef
 ) {
   const frameToRef = useRef<((frame: MapView) => void) | null>(null);
 
   useEffect(() => {
     const svg = svgRef.current;
-    if (!svg) return;
+    const surface = surfaceRef.current as HTMLElement | null;
+    if (!svg || !surface) return;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const view = { x: 600, y: 425, scale: 1 };
     let framed: MapView | null = null;
@@ -84,7 +87,7 @@ export function useMapView(
       if (fingers.size === 0) travelled = 0;
       fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (fingers.size > 1) travelled = Number.POSITIVE_INFINITY;
-      svg.setPointerCapture(event.pointerId);
+      surface.setPointerCapture(event.pointerId);
     };
     const onMove = (event: PointerEvent) => {
       const finger = fingers.get(event.pointerId);
@@ -121,21 +124,21 @@ export function useMapView(
       show();
     });
     resize.observe(svg);
-    svg.addEventListener('pointerdown', onDown);
-    svg.addEventListener('pointermove', onMove);
-    svg.addEventListener('pointerup', onUp);
-    svg.addEventListener('pointercancel', onUp);
-    svg.addEventListener('wheel', onWheel, { passive: false });
+    surface.addEventListener('pointerdown', onDown);
+    surface.addEventListener('pointermove', onMove);
+    surface.addEventListener('pointerup', onUp);
+    surface.addEventListener('pointercancel', onUp);
+    surface.addEventListener('wheel', onWheel, { passive: false });
     return () => {
       cancelAnimationFrame(raf);
       resize.disconnect();
-      svg.removeEventListener('pointerdown', onDown);
-      svg.removeEventListener('pointermove', onMove);
-      svg.removeEventListener('pointerup', onUp);
-      svg.removeEventListener('pointercancel', onUp);
-      svg.removeEventListener('wheel', onWheel);
+      surface.removeEventListener('pointerdown', onDown);
+      surface.removeEventListener('pointermove', onMove);
+      surface.removeEventListener('pointerup', onUp);
+      surface.removeEventListener('pointercancel', onUp);
+      surface.removeEventListener('wheel', onWheel);
     };
-  }, [svgRef, tapRef]);
+  }, [svgRef, tapRef, surfaceRef]);
 
   useEffect(() => frameToRef.current?.(frame), [frame]);
 }
