@@ -1,25 +1,42 @@
 import './city.css';
-import { memo } from 'react';
-import { RIVER_PATH } from '../core/daily-case';
+import { type ComponentType, lazy, memo, Suspense } from 'react';
 import { ALL_EDGES, ALL_NODE_IDS } from '../game/london-coords';
-import { at, has, smooth } from './geometry';
+import { at, has } from './geometry';
+import { BareRiver } from './river';
 
-const THAMES = smooth(RIVER_PATH);
 const ROADS = ['underground', 'bus', 'taxi'] as const;
+const FERRIES_TOO = ['river', ...ROADS] as const;
+const Scenery = lazy<ComponentType<GroundProps>>(() => import('./scenery').catch(() => ({ default: BareRiver })));
+const Life = lazy<ComponentType>(() =>
+  import('./scenery').then(({ CityLife }) => ({ default: CityLife })).catch(() => ({ default: () => null }))
+);
 
-/** London at night in board units. `numbered` draws it for play: ferries, and a number on every stop. */
-export const City = memo(function City({ numbered = false }: { numbered?: boolean }) {
+interface GroundProps {
+  motto: string;
+  wheelTurns?: boolean;
+}
+
+/** The drawn sheet everything else lies on. Lamps belong between this and the roads. */
+export const CityGround = memo(function CityGround({ motto = 'by night', wheelTurns }: Partial<GroundProps>) {
+  return (
+    <Suspense fallback={<BareRiver />}>
+      <Scenery motto={motto} wheelTurns={wheelTurns} />
+    </Suspense>
+  );
+});
+
+export const CityLife = memo(function CityLife() {
+  return (
+    <Suspense fallback={null}>
+      <Life />
+    </Suspense>
+  );
+});
+
+export const CityRoads = memo(function CityRoads({ numbered = false }: { numbered?: boolean }) {
   return (
     <g className="city" data-numbered={numbered}>
-      <path className="lamp-river" d={THAMES} />
-      <path className="lamp-river-light" d={THAMES} />
-      <path id="thames" d={THAMES} fill="none" />
-      <text className="lamp-river-name">
-        <textPath href="#thames" startOffset="21%">
-          River Thames
-        </textPath>
-      </text>
-      {(numbered ? (['river', ...ROADS] as const) : ROADS).map((kind) => (
+      {(numbered ? FERRIES_TOO : ROADS).map((kind) => (
         <path
           key={kind}
           className={`lamp-road lamp-road--${kind}`}
@@ -28,6 +45,13 @@ export const City = memo(function City({ numbered = false }: { numbered?: boolea
             .join('')}
         />
       ))}
+    </g>
+  );
+});
+
+export const CityStops = memo(function CityStops({ numbered = false }: { numbered?: boolean }) {
+  return (
+    <g className="city-stops">
       {ALL_NODE_IDS.map((node) =>
         numbered ? <NumberedStop key={node} node={node} /> : <Stop key={node} node={node} />
       )}

@@ -1,5 +1,5 @@
 import { type CSSProperties, type KeyboardEvent, type RefObject, useEffect, useMemo, useRef } from 'react';
-import { City } from '../board/city';
+import { CityGround, CityRoads, CityStops } from '../board/city';
 import { at, frameOf, has } from '../board/geometry';
 import { useMapView } from '../board/use-map-view';
 import {
@@ -103,6 +103,7 @@ export function TrainingMap({
           <circle r={14} />
         </clipPath>
       </defs>
+      <CityGround />
       {ALL_NODE_IDS.map((node) => (
         <circle
           key={node}
@@ -114,7 +115,8 @@ export function TrainingMap({
           fill="url(#training-lamp)"
         />
       ))}
-      <City numbered />
+      <CityRoads numbered />
+      <CityStops numbered />
       {WIDEST_FIRST.map((ride) =>
         destinations
           .filter(({ rides }) => rides.includes(ride))

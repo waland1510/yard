@@ -1,20 +1,18 @@
 import './night-map.css';
 import type { Player, RoleType } from '@yard/shared-utils';
-import { type CSSProperties, useEffect, useMemo, useRef } from 'react';
-import { City } from '../board/city';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { CasePins, CaseThread } from '../board/case-string';
+import { CityGround, CityLife, CityRoads, CityStops } from '../board/city';
 import { at, frameOf } from '../board/geometry';
+import { RouteGlow, RouteLights } from '../board/route-lights';
+import { nameSpot } from '../board/stop-names';
+import { Traffic } from '../board/traffic';
 import { useMapView } from '../board/use-map-view';
 import { lastSeen } from '../core/last-seen';
-import {
-  BUCKINGHAM_PALACE,
-  CHINATOWN,
-  COVENT_GARDEN,
-  isRevealRound,
-  LANDMARK_NAMES,
-  nodeDisplayName,
-} from '../core/map-data';
+import { isRevealRound, LANDMARK_NAMES, nodeDisplayName } from '../core/map-data';
 import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
-import { characterFor, getTheme } from '../core/theme-registry';
+import { sightings } from '../core/sightings';
+import { characterFor, getTheme, type ThemeName } from '../core/theme-registry';
 import { whereabouts } from '../core/whereabouts';
 import type { Connection, TransportKind } from '../game/connections';
 import { ALL_NODE_IDS } from '../game/london-coords';
@@ -53,10 +51,13 @@ const PROPOSAL_CLOSEST = 480;
 const MAX_TEXT_SCALE = 1.7;
 /** Widest first, so a stop served by several shows them all. */
 const ROUTE_ORDER: readonly TransportKind[] = ['underground', 'river', 'bus', 'taxi'];
-const NAMED_STOPS = Object.entries(LANDMARK_NAMES).map(([id, name]) => ({ id: Number(id), name }));
+const NAMED_STOPS = Object.entries(LANDMARK_NAMES).map(([id, name]) => ({ name, spot: nameSpot(Number(id)) }));
 
-/** Stops whose neighbour, or whoever stands there, would run into their name. */
-const NAMED_ABOVE: ReadonlySet<number> = new Set([COVENT_GARDEN, BUCKINGHAM_PALACE]);
+const MOTTO: Record<ThemeName, string> = {
+  classic: 'by night',
+  'harry-potter': 'for wizards only',
+  barbie: 'by dreamlight',
+};
 
 const place = (node: number): CSSProperties => ({ transform: `translate(${at(node).x}px, ${at(node).y}px)` });
 
@@ -83,6 +84,7 @@ export function NightMap({
   const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
   const closeUp = useNarrowViewport() || onPhone;
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
   const routes = ROUTE_ORDER.flatMap((kind) => connections.filter((conn) => conn.kind === kind)).map((conn) => ({
@@ -99,6 +101,7 @@ export function NightMap({
   const possible = useMemo(() => (hunting ? whereabouts(moves, players) : null), [hunting, moves, players]);
   const lit = searching && possible?.size ? possible : null;
   const seen = useMemo(() => (lit ? lastSeen(moves) : null), [lit, moves]);
+  const surfaced = useMemo(() => sightings(moves, culpritMoveCount), [moves, culpritMoveCount]);
   const closing = useNetClosing(lit, moves, hidden);
   const pins = useSquadPins(viewerRole, isReplay);
   const placing = useSquadPinStore((s) => s.placing) && pins !== null;
@@ -114,6 +117,11 @@ export function NightMap({
     const inReach = targets.split(',').filter(Boolean).map(Number);
     return frameOf([currentNodeId, ...inReach, ...(lit ?? []), ...(seen ? [seen.node] : [])], PHONE_CLOSEST);
   }, [aiProposal, proposer, closeUp, isReplay, currentNodeId, targets, lit, seen]);
+
+  const [pointedAt, setPointedAt] = useState<number | null>(null);
+  const openRoutes = routes.flatMap(({ conn, open }) => (open ? [{ kind: conn.kind, to: conn.targetNodeId }] : []));
+  const aimedAt = placing ? undefined : stops.find(({ node }) => node === pointedAt)?.best?.conn;
+  const pointed = aimedAt ? { kind: aimedAt.kind, to: aimedAt.targetNodeId } : null;
 
   const tapRef = useRef<(x: number, y: number, unitsPerPixel: number) => void>(() => undefined);
   useEffect(() => {
@@ -131,116 +139,139 @@ export function NightMap({
       if (near?.best) onConnectionClick(near.best.conn);
     };
   });
-  useMapView(svgRef, frame, tapRef, surfaceRef);
+  useMapView(svgRef, frame, tapRef, surfaceRef, stageRef);
 
   const shown = visiblePlayers(players, viewerRole, culpritMoveCount);
   const culprit = shown.find(({ role }) => role === 'culprit');
   return (
     <>
-      <div ref={surfaceRef} className="night-map" data-searching={lit !== null} data-placing={placing}>
+      <div
+        ref={surfaceRef}
+        className="night-map"
+        data-theme={theme.id}
+        data-searching={lit !== null}
+        data-placing={placing}
+        data-asleep={hidden}
+      >
         <div className="night-frame">
-          <svg ref={svgRef} className="lamp-map" role="img" aria-label="Map of London at night">
-            <defs>
-              <radialGradient id="night-glow">
-                <stop offset="0" stopColor="#ffd894" stopOpacity="0.95" />
-                <stop offset="0.4" stopColor="#ffb85c" stopOpacity="0.4" />
-                <stop offset="1" stopColor="#ff9d3c" stopOpacity="0" />
-              </radialGradient>
-              <radialGradient id="last-seen-glow">
-                <stop offset="0.16" stopColor="#fff3d6" stopOpacity="0.05" />
-                <stop offset="0.36" stopColor="#fff3d6" stopOpacity="0.75" />
-                <stop offset="0.6" stopColor="#ffe2a8" stopOpacity="0.25" />
-                <stop offset="1" stopColor="#ffe2a8" stopOpacity="0" />
-              </radialGradient>
-              <clipPath id="night-face">
-                <circle r={13} />
-              </clipPath>
-            </defs>
-            <SuspectLamps possible={lit} dying={closing?.over ? undefined : closing?.dying} />
-            <City numbered />
-            {lit && <EscapeTrails moves={moves} players={players} />}
-            <NetRing closing={closing} />
-            {routes.map(({ conn, open }) => (
-              <line
-                key={`${conn.kind}-${conn.targetNodeId}`}
-                className={`night-route night-route--${conn.kind}`}
-                data-open={open}
-                x1={at(currentNodeId).x}
-                y1={at(currentNodeId).y}
-                x2={at(conn.targetNodeId).x}
-                y2={at(conn.targetNodeId).y}
-              />
-            ))}
-            {NAMED_STOPS.map(({ id, name }) => (
-              <text
-                key={id}
-                className="night-name"
-                x={at(id).x - (id === CHINATOWN ? 28 : 0)}
-                y={at(id).y + (NAMED_ABOVE.has(id) ? -20 : 29)}
-              >
-                {name}
-              </text>
-            ))}
-            {seen && (
-              <LastSeenMarker
-                sighting={seen}
-                room={{
-                  inReach: new Set([currentNodeId, ...stops.map(({ node }) => node)]),
-                  standing: shown.map(({ position }) => position),
-                  view: frame,
-                }}
-                textScale={closeUp ? Math.min(MAX_TEXT_SCALE, frame.width / PHONE_CLOSEST) : 1}
-              />
-            )}
-            {stops.map(({ node, ways, best }) => (
-              <g key={node} className="night-stop" data-open={best !== undefined} style={place(node)}>
-                <title>
-                  {[
-                    nodeDisplayName(node),
-                    ...ways.map(({ conn, ticket }) =>
-                      tickets[ticket] > 0
-                        ? `${theme.transportation[conn.kind]}, ${tickets[ticket] - 1} left after`
-                        : `${theme.transportation[conn.kind]}, no ticket`
-                    ),
-                  ].join('\n')}
-                </title>
-                {best && <circle className="lamp-glow" r={40} fill="url(#night-glow)" />}
-                <circle className="night-disc" r={14} />
-                <text className="city-number">{node}</text>
-              </g>
-            ))}
-            <g className="night-here" style={place(currentNodeId)}>
-              <circle className="night-here-ring" r={19} />
-              <circle className="night-disc" r={14} />
-              <text className="city-number">{currentNodeId}</text>
-            </g>
-            {aiProposal?.options.map(({ source, move }) => (
-              <g key={source} className="night-proposal" data-source={source} style={place(move.position)}>
-                <circle r={24} />
-              </g>
-            ))}
-            {culprit && isRevealRound(culpritMoveCount) && (
-              <circle key={culpritMoveCount} className="night-ping" r={18} style={place(culprit.position)} />
-            )}
-            {shown.map(({ role, position }) => (
-              <g key={role} className="night-player" style={place(position)}>
-                <title>{`${characterFor(theme, role).name}, ${nodeDisplayName(position)}`}</title>
-                <g transform="translate(15 -17)">
-                  <circle r={16} fill={PLAYER_COLOR[role]} />
-                  <image
-                    href={characterFor(theme, role).image}
-                    x={-13}
-                    y={-13}
-                    width={26}
-                    height={26}
-                    clipPath="url(#night-face)"
-                    preserveAspectRatio="xMidYMid slice"
-                  />
+          <div ref={stageRef} className="map-stage">
+            <svg className="lamp-map" aria-hidden="true">
+              <CityGround motto={MOTTO[theme.id]} wheelTurns />
+              <SuspectLamps possible={lit} dying={closing?.over ? undefined : closing?.dying} />
+              <CityRoads numbered />
+              <RouteGlow from={currentNodeId} pointed={pointed} />
+              {routes.map(({ conn, open }) => (
+                <line
+                  key={`${conn.kind}-${conn.targetNodeId}`}
+                  className={`night-route night-route--${conn.kind}`}
+                  data-open={open}
+                  x1={at(currentNodeId).x}
+                  y1={at(currentNodeId).y}
+                  x2={at(conn.targetNodeId).x}
+                  y2={at(conn.targetNodeId).y}
+                />
+              ))}
+              <CaseThread seen={surfaced} />
+            </svg>
+            <div className="map-overlay">
+              <CityLife />
+              <Traffic view={frame} small={closeUp} />
+              <RouteLights from={currentNodeId} open={openRoutes} pointed={pointed} />
+            </div>
+            <svg ref={svgRef} className="lamp-map" role="img" aria-label="Map of London at night">
+              <defs>
+                <radialGradient id="night-glow">
+                  <stop offset="0" stopColor="#ffd894" stopOpacity="0.95" />
+                  <stop offset="0.4" stopColor="#ffb85c" stopOpacity="0.4" />
+                  <stop offset="1" stopColor="#ff9d3c" stopOpacity="0" />
+                </radialGradient>
+                <radialGradient id="last-seen-glow">
+                  <stop offset="0.16" stopColor="#fff3d6" stopOpacity="0.05" />
+                  <stop offset="0.36" stopColor="#fff3d6" stopOpacity="0.75" />
+                  <stop offset="0.6" stopColor="#ffe2a8" stopOpacity="0.25" />
+                  <stop offset="1" stopColor="#ffe2a8" stopOpacity="0" />
+                </radialGradient>
+                <clipPath id="night-face">
+                  <circle r={13} />
+                </clipPath>
+              </defs>
+              <CityStops numbered />
+              {lit && <EscapeTrails moves={moves} players={players} />}
+              <NetRing closing={closing} />
+              {NAMED_STOPS.map(({ name, spot: [x, y] }) => (
+                <text key={name} className="night-name" x={x} y={y}>
+                  {name}
+                </text>
+              ))}
+              {seen && (
+                <LastSeenMarker
+                  sighting={seen}
+                  room={{
+                    inReach: new Set([currentNodeId, ...stops.map(({ node }) => node)]),
+                    standing: shown.map(({ position }) => position),
+                    view: frame,
+                  }}
+                  textScale={closeUp ? Math.min(MAX_TEXT_SCALE, frame.width / PHONE_CLOSEST) : 1}
+                />
+              )}
+              {stops.map(({ node, ways, best }) => (
+                <g
+                  key={node}
+                  className="night-stop"
+                  data-open={best !== undefined}
+                  style={place(node)}
+                  onPointerEnter={() => setPointedAt(node)}
+                  onPointerLeave={() => setPointedAt((now) => (now === node ? null : now))}
+                >
+                  <title>
+                    {[
+                      nodeDisplayName(node),
+                      ...ways.map(({ conn, ticket }) =>
+                        tickets[ticket] > 0
+                          ? `${theme.transportation[conn.kind]}, ${tickets[ticket] - 1} left after`
+                          : `${theme.transportation[conn.kind]}, no ticket`
+                      ),
+                    ].join('\n')}
+                  </title>
+                  {best && <circle className="lamp-glow" r={40} fill="url(#night-glow)" />}
+                  <circle className="night-disc" r={14} />
+                  <text className="city-number">{node}</text>
                 </g>
+              ))}
+              <g className="night-here" style={place(currentNodeId)}>
+                <circle className="night-here-ring" r={19} />
+                <circle className="night-disc" r={14} />
+                <text className="city-number">{currentNodeId}</text>
               </g>
-            ))}
-            <NightPins pins={pins} players={players} />
-          </svg>
+              <CasePins seen={surfaced} untagged={seen ? (surfaced.at(-1)?.round ?? null) : null} />
+              {aiProposal?.options.map(({ source, move }) => (
+                <g key={source} className="night-proposal" data-source={source} style={place(move.position)}>
+                  <circle r={24} />
+                </g>
+              ))}
+              {culprit && isRevealRound(culpritMoveCount) && (
+                <circle key={culpritMoveCount} className="night-ping" r={18} style={place(culprit.position)} />
+              )}
+              {shown.map(({ role, position }) => (
+                <g key={role} className="night-player" style={place(position)}>
+                  <title>{`${characterFor(theme, role).name}, ${nodeDisplayName(position)}`}</title>
+                  <g transform="translate(15 -17)">
+                    <circle r={16} fill={PLAYER_COLOR[role]} />
+                    <image
+                      href={characterFor(theme, role).image}
+                      x={-13}
+                      y={-13}
+                      width={26}
+                      height={26}
+                      clipPath="url(#night-face)"
+                      preserveAspectRatio="xMidYMid slice"
+                    />
+                  </g>
+                </g>
+              ))}
+              <NightPins pins={pins} players={players} />
+            </svg>
+          </div>
         </div>
       </div>
       <NetCaption closing={closing} lit={lit} name={characterFor(theme, 'culprit').name} />

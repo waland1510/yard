@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { Move, Player, RoleType } from '@yard/shared-utils';
+import type { Connection } from '../game/connections';
+import { useGameStateStore } from '../stores/game-state-store';
+import { useRunnerStore } from '../stores/runner-store';
+import { installMatchMedia } from '../test/match-media';
+import { NightMap } from './night-map';
+
+const player = (role: RoleType, position: number) =>
+  ({ id: position, role, position, username: role, taxiTickets: 5, busTickets: 5, undergroundTickets: 5 }) as Player;
+const CONNECTIONS: readonly Connection[] = [
+  { kind: 'taxi', targetNodeId: 23, direction: 'south', slotIndex: 0 },
+  { kind: 'underground', targetNodeId: 67, direction: 'south', slotIndex: 1 },
+];
+const onConnectionClick = vi.fn();
+const culpritMoves = (path: readonly number[]) =>
+  path.map((position) => ({ role: 'culprit', position, type: 'taxi' })) as unknown as Move[];
+
+function board({ hiding = 150, tickets = { taxi: 3, bus: 1, underground: 0, secret: 0 }, moveCount = 4 } = {}) {
+  return (
+    <NightMap
+      currentNodeId={13}
+      connections={CONNECTIONS}
+      interactive
+      viewerRole="detective1"
+      players={[player('culprit', hiding), player('detective1', 13)]}
+      culpritMoveCount={moveCount}
+      tickets={tickets}
+      secretArmed={false}
+      isReplay={false}
+      googleFailed
+      onConnectionClick={onConnectionClick}
+    />
+  );
+}
+const stage = () => document.querySelector('.map-stage') as HTMLElement;
+const stopNamed = (text: RegExp) => screen.getByText(text, { selector: '.night-stop title' }).closest('g') as Element;
+
+describe('NightMap', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    installMatchMedia();
+    onConnectionClick.mockReset();
+    Element.prototype.setPointerCapture = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+      }
+    );
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(600);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(450);
+    useGameStateStore.setState({ moves: culpritMoves([67, 52, 86, 150]), status: 'active', theme: 'classic' });
+    useRunnerStore.setState({ heatmapEnabled: false });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('nightMap_whereverMrXHides_looksTheSameToADetective', () => {
+    const view = render(board({ hiding: 150 }));
+    const before = view.container.innerHTML;
+    cleanup();
+    useGameStateStore.setState({ moves: culpritMoves([1, 9, 86, 199]) });
+    expect(render(board({ hiding: 199 })).container.innerHTML).toBe(before);
+    expect(screen.getByText('round 3')).toBeTruthy();
+    expect(screen.queryByText('round 4')).toBeNull();
+  });
+
+  it('nightMap_pointingAtAStopInReach_bringsItsRoadToLife', () => {
+    render(board());
+    expect(document.querySelectorAll('.route-spark')).toHaveLength(1);
+    const stop = stopNamed(/^Junction #23/);
+    fireEvent.pointerEnter(stop);
+    expect(document.querySelector('.route-glow--taxi')).toBeTruthy();
+    expect(document.querySelector('.route-ride .ride--taxi')).toBeTruthy();
+    fireEvent.pointerLeave(stop);
+    expect(document.querySelector('.route-glow')).toBeNull();
+  });
+
+  it('nightMap_pointingAtAStopWithoutATicket_staysQuiet', () => {
+    render(board());
+    fireEvent.pointerEnter(stopNamed(/^Oxford Circus\s/));
+    expect(document.querySelector('.route-glow')).toBeNull();
+  });
+
+  it('nightMap_whileDragged_slidesThePictureWithoutDrawingItAgain', () => {
+    render(board());
+    const surface = document.querySelector('.night-map') as Element;
+    const sheets = [...stage().querySelectorAll(':scope > svg')];
+    const views = () => sheets.map((sheet) => sheet.getAttribute('viewBox'));
+    const before = views();
+    expect(before[0]).toBe(before[1]);
+    const at = (x: number) => ({ pointerId: 1, clientX: x, clientY: 50 });
+    fireEvent.pointerDown(surface, at(50));
+    fireEvent.pointerMove(surface, at(90));
+    expect(stage().dataset.moving).toBe('true');
+    expect(stage().style.transform).toContain('translate(40px');
+    expect(views()).toEqual(before);
+    fireEvent.pointerUp(surface, at(90));
+    act(() => void vi.advanceTimersByTime(300));
+    expect(stage().dataset.moving).toBeUndefined();
+    expect(stage().style.transform).toContain('translate(40px');
+    expect(views()).toEqual(before);
+    expect(onConnectionClick).not.toHaveBeenCalled();
+  });
+
+  it('nightMap_zoomed_drawsTheBoardAfreshOnceItSettles', () => {
+    render(board());
+    const sheets = [...stage().querySelectorAll(':scope > svg')];
+    const width = () => sheets.map((sheet) => Number(sheet.getAttribute('viewBox')?.split(' ')[2]));
+    const [before] = width();
+    fireEvent.wheel(document.querySelector('.night-map') as Element, { deltaY: -200, clientX: 0, clientY: 0 });
+    expect(width()).toEqual([before, before]);
+    act(() => void vi.advanceTimersByTime(300));
+    expect(width()[0]).toBeLessThan(before * 0.8);
+    expect(width()[1]).toBe(width()[0]);
+    expect(stage().style.transform).toBe('');
+    expect(stage().dataset.moving).toBeUndefined();
+  });
+
+  it('nightMap_tappedRightAfterADrag_stillFindsTheStopUnderTheFinger', () => {
+    render(board());
+    const surface = document.querySelector('.night-map') as Element;
+    const svg = screen.getByRole('img', { name: 'Map of London at night' });
+    let slid = 0;
+    vi.spyOn(svg, 'getBoundingClientRect').mockImplementation(
+      () => ({ left: slid, top: 0, width: 600, height: 450 }) as DOMRect
+    );
+    const [left, top, width] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
+    const onScreen = { x: ((600 - left) / width) * 600, y: ((150 - top) / width) * 600 };
+    fireEvent.pointerDown(surface, { pointerId: 1, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(surface, { pointerId: 1, clientX: 130, clientY: 100 });
+    fireEvent.pointerUp(surface, { pointerId: 1, clientX: 130, clientY: 100 });
+    slid = 30;
+    const tap = { pointerId: 2, clientX: onScreen.x + 30, clientY: onScreen.y };
+    fireEvent.pointerDown(surface, tap);
+    fireEvent.pointerUp(surface, tap);
+    expect(onConnectionClick).toHaveBeenCalledWith(CONNECTIONS[0]);
+  });
+});

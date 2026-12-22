@@ -1,0 +1,318 @@
+.scenery {
+  pointer-events: none;
+  animation: scenery-arrive 0.9s ease-out;
+}
+
+@keyframes scenery-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.scenery-sheet-light {
+  stop-color: var(--sheet-light);
+}
+
+.scenery-sheet-dark {
+  stop-color: var(--sheet-dark);
+}
+
+.scenery-shadow {
+  fill: #070818;
+  opacity: 0.45;
+}
+
+.scenery-park {
+  fill: var(--park);
+  stroke: var(--leaf);
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+  stroke-linecap: round;
+  opacity: 0.62;
+}
+
+.scenery-bank,
+.scenery-river,
+.scenery-current {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.scenery-bank {
+  stroke: var(--bank);
+  stroke-width: 53;
+}
+
+.scenery-river {
+  stroke: var(--river);
+  stroke-width: 46;
+}
+
+.scenery-current {
+  stroke: var(--current);
+  stroke-width: 22;
+  opacity: 0.35;
+}
+
+.scenery-ripple {
+  fill: none;
+  stroke: var(--glint);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.4;
+}
+
+.river-glint {
+  position: absolute;
+  top: calc(var(--y1) * var(--u) * 1px);
+  left: calc(var(--x1) * var(--u) * 1px);
+  width: calc(13px * var(--u));
+  height: calc(2px * var(--u));
+  border-radius: 50%;
+  background: var(--glint);
+  opacity: 0;
+  animation: river-glint 9s ease-in-out infinite;
+}
+
+@keyframes river-glint {
+  0%,
+  40%,
+  100% {
+    opacity: 0;
+    transform: translateX(calc(6px * var(--u)));
+  }
+  20% {
+    opacity: 0.85;
+    transform: translateX(calc(-6px * var(--u)));
+  }
+}
+
+.eye-place {
+  position: absolute;
+  top: calc((var(--y1) - 40) * var(--u) * 1px);
+  left: calc((var(--x1) - 40) * var(--u) * 1px);
+  width: calc(80px * var(--u));
+  height: calc(80px * var(--u));
+  opacity: 0.86;
+  animation: eye-turn 110s linear infinite;
+}
+
+[data-searching="true"] .eye-place {
+  opacity: 0.34;
+}
+
+@keyframes eye-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ink-wall,
+.ink-face,
+.ink-roof,
+.ink-accent,
+.ink-leaf,
+.ink-water,
+.ink-line,
+.ink-fine {
+  stroke: var(--ink);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.ink-wall {
+  fill: url(#ink-wall-fill);
+}
+
+.ink-face {
+  fill: url(#ink-face-fill);
+}
+
+.ink-wall-top {
+  stop-color: var(--wall);
+}
+
+.ink-wall-foot {
+  stop-color: color-mix(in srgb, var(--wall) 55%, var(--sheet-dark));
+}
+
+.ink-face-top {
+  stop-color: color-mix(in srgb, var(--face) 88%, var(--ink));
+}
+
+.ink-face-foot {
+  stop-color: color-mix(in srgb, var(--face) 68%, var(--sheet-dark));
+}
+
+.place-light {
+  fill: url(#place-light);
+}
+
+.place-light-heart {
+  stop-color: var(--halo);
+  stop-opacity: 0.34;
+}
+
+.place-light-edge {
+  stop-color: var(--halo);
+  stop-opacity: 0;
+}
+
+.ink-roof {
+  fill: var(--roof);
+}
+
+.ink-accent {
+  fill: var(--accent);
+}
+
+.ink-leaf {
+  fill: var(--leaf);
+}
+
+.ink-water {
+  fill: var(--water);
+}
+
+.ink-line,
+.ink-fine {
+  fill: none;
+}
+
+.ink-fine {
+  stroke-width: 0.6;
+  opacity: 0.75;
+}
+
+.ink-lamp {
+  fill: var(--window);
+}
+
+.ink-beam {
+  fill: var(--beam);
+  opacity: 0.2;
+}
+
+.lamp-map .ink-words {
+  font:
+    700 6px Georgia,
+    "Times New Roman",
+    serif;
+  fill: var(--window);
+  stroke: none;
+}
+
+.scenery-town {
+  opacity: 0.5;
+}
+
+.scenery-places {
+  opacity: 0.86;
+}
+
+.scenery-hush {
+  fill: none;
+  stroke: var(--sheet-dark);
+  stroke-linecap: round;
+  opacity: 0.14;
+}
+
+.scenery-frame {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  opacity: 0.6;
+}
+
+.scenery-paper {
+  fill: var(--paper);
+}
+
+.scenery-title-shadow {
+  fill: #05061a;
+  stroke: #05061a;
+  opacity: 0.4;
+}
+
+.scenery-title-rule {
+  fill: none;
+  stroke: var(--paper-ink);
+  stroke-width: 0.9;
+  opacity: 0.55;
+}
+
+.lamp-map .scenery-title-name {
+  font:
+    700 32px Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: 0.02em;
+  fill: var(--paper-ink);
+  stroke: none;
+}
+
+.lamp-map .scenery-title-motto {
+  font:
+    italic 400 12px Georgia,
+    "Times New Roman",
+    serif;
+  fill: var(--paper-ink);
+  stroke: none;
+}
+
+.scenery-pin {
+  fill: var(--string);
+}
+
+.scenery-pin-light {
+  fill: #fff;
+  opacity: 0.6;
+}
+
+/* From across the room only the big shapes are worth drawing; up close the detail comes back and the walls step away. */
+[data-zoom="far"] .ink-fine,
+[data-zoom="far"] .ink-words,
+[data-zoom="far"] .scenery-ripple {
+  display: none;
+}
+
+[data-zoom="near"] .scenery-places {
+  opacity: 0.72;
+}
+
+[data-searching="true"] .scenery-places,
+[data-searching="true"] .scenery-town,
+.training-map[data-lamps="true"] .scenery-places {
+  opacity: 0.34;
+}
+
+/* The daily case is read by its lamps, so nothing else on that map may look lit. */
+.lamp-map[data-lamplit="true"] {
+  --window: #8f97cf;
+  --beam: #8f97cf;
+}
+
+.lamp-map[data-lamplit="true"] .place-light,
+.lamp-map[data-lamplit="true"] .scenery-hush {
+  display: none;
+}
+
+.lamp-map[data-lamplit="true"] .scenery-places {
+  opacity: 0.6;
+}
+
+.lamp-map[data-lamplit="true"] .scenery-town {
+  opacity: 0.32;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scenery,
+  .eye-place {
+    animation: none;
+  }
+
+  .river-glint {
+    display: none;
+  }
+}
