@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { setMuted as setAudioMuted } from '../core/audio-bus';
 import { createTitleScore, type TitleScore, type TitleSound } from '../core/title-score';
 import { useRunnerStore } from '../stores/runner-store';
 
@@ -9,8 +8,6 @@ export function useTitleSound(hushed: boolean) {
   const setMuted = useRunnerStore((s) => s.setMuted);
   const scoreRef = useRef<TitleScore | null>(null);
   const [running, setRunning] = useState(false);
-
-  useEffect(() => setAudioMuted(muted), [muted]);
 
   useEffect(() => {
     const score = createTitleScore(setRunning);

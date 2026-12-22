@@ -3,6 +3,8 @@
 //   - one-finger drag rotates the camera (yaw around world Y, pitch clamped)
 //   - a tap (negligible movement, short duration) picks the vehicle under the finger
 //     via a raycast from the tap's NDC position and fires onVehicleClick
+//   - the vehicle under a resting finger, or else the one nearest the middle of the view,
+//     is lit up like the one in the crosshair on a desktop
 //
 // It implements the SAME PovControls interface as the mouse controls so the rest of the
 // FPV pipeline (game.tsx, ride.ts) is agnostic to which one is mounted. There is no
@@ -11,6 +13,7 @@
 
 import * as THREE from 'three';
 import type { PovControls, PovControlsOpts } from './controls';
+import { createVehiclePicker } from './vehicle-picker';
 import type { VehicleHandle } from './vehicles';
 
 // Radians of rotation per pixel dragged. Coarser than the mouse value (a touch swipe is
@@ -21,6 +24,8 @@ const EYE_HEIGHT = 1.7;
 // A touch that moves less than this (px) and ends quickly is treated as a tap, not a drag.
 const TAP_MOVE_THRESHOLD = 12;
 const TAP_TIME_LIMIT = 450;
+// How far off centre, in radians, a vehicle still counts as the one being looked at.
+const LOOK_REACH = 0.24;
 
 export function createTouchControls({
   canvas,
@@ -28,6 +33,7 @@ export function createTouchControls({
   getVehicles,
   onVehicleClick,
   onHoverChange,
+  addTick,
 }: PovControlsOpts): PovControls {
   camera.position.set(0, EYE_HEIGHT, 0);
   camera.rotation.set(0, 0, 0);
@@ -51,7 +57,10 @@ export function createTouchControls({
   resetView();
 
   let enabled = true;
-  const raycaster = new THREE.Raycaster();
+  const picker = createVehiclePicker(camera, getVehicles);
+  const point = new THREE.Vector2();
+  let hovered: VehicleHandle | null = null;
+  let pressed: VehicleHandle | null = null;
 
   // Active single-touch gesture tracking.
   let activeId: number | null = null;
@@ -64,20 +73,16 @@ export function createTouchControls({
 
   function pickAt(clientX: number, clientY: number): VehicleHandle | null {
     const rect = canvas.getBoundingClientRect();
-    const ndc = new THREE.Vector2(
-      ((clientX - rect.left) / rect.width) * 2 - 1,
-      -((clientY - rect.top) / rect.height) * 2 + 1
-    );
-    raycaster.setFromCamera(ndc, camera);
-    const vehicles = getVehicles();
-    const hits = raycaster.intersectObjects(
-      vehicles.map((v) => v.hitMesh),
-      false
-    );
-    if (hits.length === 0) return null;
-    const root = hits[0].object.userData.vehicleRoot as THREE.Group | undefined;
-    if (!root) return null;
-    return vehicles.find((v) => v.group === root) ?? null;
+    point.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    return picker.at(point);
+  }
+
+  function setHover(v: VehicleHandle | null) {
+    if (hovered === v) return;
+    hovered?.setHover(false);
+    hovered = v;
+    hovered?.setHover(true);
+    onHoverChange(v);
   }
 
   function onTouchStart(e: TouchEvent) {
@@ -89,6 +94,7 @@ export function createTouchControls({
     lastY = startY = t.clientY;
     startTime = e.timeStamp;
     movedDistance = 0;
+    pressed = pickAt(t.clientX, t.clientY);
   }
 
   function findActive(list: TouchList): Touch | null {
@@ -109,6 +115,7 @@ export function createTouchControls({
     lastX = t.clientX;
     lastY = t.clientY;
     movedDistance += Math.hypot(dx, dy);
+    if (movedDistance >= TAP_MOVE_THRESHOLD) pressed = null;
     yaw -= dx * TOUCH_SENSITIVITY;
     pitch -= dy * TOUCH_SENSITIVITY;
     if (pitch > PITCH_LIMIT) pitch = PITCH_LIMIT;
@@ -125,6 +132,7 @@ export function createTouchControls({
     const wasTap =
       enabled && movedDistance < TAP_MOVE_THRESHOLD && totalMove < TAP_MOVE_THRESHOLD && duration < TAP_TIME_LIMIT;
     activeId = null;
+    pressed = null;
     if (wasTap) {
       const v = pickAt(t.clientX, t.clientY);
       if (v) onVehicleClick(v);
@@ -133,7 +141,12 @@ export function createTouchControls({
 
   function onTouchCancel() {
     activeId = null;
+    pressed = null;
   }
+
+  const tickOff = addTick(() => {
+    if (enabled) setHover(pressed ?? picker.ahead(LOOK_REACH));
+  });
 
   // `passive: false` on touchmove so preventDefault() can suppress page scroll.
   canvas.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -148,19 +161,22 @@ export function createTouchControls({
     disable: () => {
       enabled = false;
       activeId = null;
-      onHoverChange(null);
+      pressed = null;
+      setHover(null);
     },
     setEnabled: (b) => {
       enabled = b;
       if (!b) {
         activeId = null;
-        onHoverChange(null);
+        pressed = null;
+        setHover(null);
       }
     },
     resetView,
     // No pointer lock on touch.
     isPointerLocked: () => false,
     detach: () => {
+      tickOff();
       canvas.removeEventListener('touchstart', onTouchStart);
       canvas.removeEventListener('touchmove', onTouchMove);
       canvas.removeEventListener('touchend', onTouchEnd);

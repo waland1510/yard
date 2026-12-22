@@ -1,0 +1,17 @@
+.rules {
+  width: min(560px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  color: #f0ede6;
+  font-family: var(--font-ui);
+  background: none;
+}
+
+.rules::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+}

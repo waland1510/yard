@@ -1,6 +1,8 @@
 // In-world destination signage above each vehicle. Projects each vehicle's world position
 // to screen coords every frame; renders a small pill near (but slightly above) the vehicle.
+// The one being looked at grows to show what the ride costs, and the rest step back.
 
+import './vehicle-labels.css';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { nodeDisplayName } from '../core/map-data';
@@ -10,7 +12,9 @@ import { useGameStateStore } from '../stores/game-state-store';
 import type { VehicleHandle, VehicleKind } from '../three/vehicles';
 import type { World } from '../three/world';
 import { Icon, ticketIcon } from './icons';
-import { COLOR, FONT, RADIUS, TAP, TRANSPORT_CHIP } from './tokens';
+import { type LabelBox, layOutLabels } from './label-layout';
+import { TRANSPORT_CHIP } from './tokens';
+import { useNarrowViewport } from './use-viewport';
 
 interface VehicleLabelsProps {
   world: World | null;
@@ -22,14 +26,36 @@ interface VehicleLabelsProps {
   hidden: boolean;
   tickets: MoveTicketInventory;
   secretArmed: boolean;
+  /** Mr. X has a row of special moves above his tickets, which labels must stay clear of. */
+  specials: boolean;
   /** Click handler — fires when the user clicks a label pill (a fat target for the
    *  aerial view where the 3D vehicle is small in screen space). */
   onVehicleClick?: (v: VehicleHandle) => void;
 }
 
+interface Label extends LabelBox {
+  vehicle: VehicleHandle;
+  el: HTMLButtonElement;
+  shown: boolean;
+}
+
 const KINDS: readonly VehicleKind[] = ['taxi', 'bus', 'underground', 'river'];
 
 const LABEL_VERTICAL_OFFSET = 3.2; // world units above the vehicle origin
+/** Pills come and go above, such as a paired phone's, so the space is looked at again now and then. */
+const REMEASURE_MS = 1000;
+const SIDE_ROOM = 12;
+const TOP_GAP = 8;
+const STRIP_ROOM = 80;
+const STRIP_ROOM_NARROW = 108;
+const SPECIALS_ROOM = 56;
+
+const span = (className: string, text?: string) => {
+  const el = document.createElement('span');
+  el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
 
 export function VehicleLabels({
   world,
@@ -38,30 +64,26 @@ export function VehicleLabels({
   hidden,
   tickets,
   secretArmed,
+  specials,
   onVehicleClick,
 }: VehicleLabelsProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const iconsRef = useRef<HTMLDivElement>(null);
   const themeId = useGameStateStore((s) => s.theme);
+  const narrow = useNarrowViewport();
 
   useEffect(() => {
     const container = containerRef.current;
     if (!world || !container) return;
-
-    // Build a label element per vehicle
-    const vehicles = getVehicles();
-    const labels: Array<{ vehicle: VehicleHandle; el: HTMLButtonElement; lastVisible: boolean }> = [];
     const theme = getTheme(themeId);
 
-    for (const v of vehicles) {
-      const ticketKind = moveTicketKind(v.kind, secretArmed);
+    const labels: Label[] = getVehicles().map((vehicle) => {
+      const ticketKind = moveTicketKind(vehicle.kind, secretArmed);
       const remaining = tickets[ticketKind];
-      const ticketLabel = theme.transportation[ticketKind];
+      const ticketName = theme.transportation[ticketKind];
       const empty = remaining <= 0;
       const clickable = !!onVehicleClick && !empty;
-      const tone = TRANSPORT_CHIP[v.kind];
-      const name = nodeDisplayName(v.targetNodeId);
-      const costText = empty ? `no ${ticketLabel} ticket` : `1 ${ticketLabel} ticket · ${remaining} left`;
+      const name = nodeDisplayName(vehicle.targetNodeId);
 
       // Keyboard users reach the same moves through <DestinationList/>; these float with
       // the camera and can sit off-screen, so they stay out of the tab order.
@@ -70,111 +92,108 @@ export function VehicleLabels({
       el.tabIndex = -1;
       el.disabled = !clickable;
       el.className = 'vehicle-label';
-      el.setAttribute('aria-label', `${theme.transportation[v.kind]} to ${name}, stop ${v.targetNodeId} — ${costText}`);
-      Object.assign(el.style, {
-        position: 'absolute',
-        top: '0',
-        left: '0',
-        transform: 'translate(-9999px, -9999px)',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        minHeight: TAP,
-        background: 'rgba(23, 25, 30, 0.86)',
-        border: `1px solid ${empty ? COLOR.hairline : tone.border}`,
-        borderRadius: `${RADIUS.control}px`,
-        padding: '6px 11px',
-        fontSize: '12.5px',
-        color: COLOR.fg,
-        fontFamily: FONT.ui,
-        textAlign: 'left',
-        pointerEvents: clickable ? 'auto' : 'none',
-        cursor: clickable ? 'pointer' : 'default',
-        whiteSpace: 'nowrap',
-        backdropFilter: 'blur(6px)',
-        transition: 'opacity 180ms ease, transform 60ms ease',
-        opacity: '0',
-        visibility: 'hidden',
-        lineHeight: '1.2',
-      } satisfies Partial<CSSStyleDeclaration>);
+      el.dataset.empty = String(empty);
+      el.style.setProperty('--tone', TRANSPORT_CHIP[vehicle.kind].color);
+      const cost = empty ? `no ${ticketName} ticket` : `1 ${ticketName} ticket, ${remaining - 1} left after`;
+      el.setAttribute(
+        'aria-label',
+        `${theme.transportation[vehicle.kind]} to ${name}, stop ${vehicle.targetNodeId}. ${cost}`
+      );
 
       if (clickable) {
-        el.addEventListener('click', () => onVehicleClick(v));
-        el.addEventListener('mouseenter', () => v.setHover(true));
-        el.addEventListener('mouseleave', () => v.setHover(false));
+        el.addEventListener('click', () => {
+          vehicle.setHover(false);
+          onVehicleClick(vehicle);
+        });
+        el.addEventListener('mouseenter', () => vehicle.setHover(true));
+        el.addEventListener('mouseleave', () => vehicle.setHover(false));
       }
 
-      const title = document.createElement('span');
-      Object.assign(title.style, {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '6px',
-        fontWeight: '600',
-        color: empty ? COLOR.fg2 : tone.color,
-      } satisfies Partial<CSSStyleDeclaration>);
-      const iconEl = iconsRef.current?.children[KINDS.indexOf(v.kind)]?.cloneNode(true) ?? '';
-      const nameEl = document.createElement('span');
-      nameEl.textContent = name;
-      const idEl = document.createElement('span');
-      idEl.textContent = `#${v.targetNodeId}`;
-      Object.assign(idEl.style, {
-        color: COLOR.fg2,
-        fontFamily: FONT.mono,
-        fontWeight: '500',
-        fontSize: '11px',
-      } satisfies Partial<CSSStyleDeclaration>);
-      title.append(iconEl, nameEl, idEl);
+      const title = span('vehicle-label-name');
+      const icon = iconsRef.current?.children[KINDS.indexOf(vehicle.kind)]?.cloneNode(true);
+      if (icon) title.append(icon);
+      title.append(span('', name));
+      if (!name.includes(`#${vehicle.targetNodeId}`))
+        title.append(span('vehicle-label-stop', `#${vehicle.targetNodeId}`));
 
-      const cost = document.createElement('span');
-      cost.textContent = costText;
-      Object.assign(cost.style, {
-        marginTop: '2px',
-        fontSize: '10.5px',
-        letterSpacing: '0.06em',
-        textTransform: 'uppercase',
-        fontWeight: '600',
-        color: empty ? COLOR.redTint : COLOR.fg2,
-      } satisfies Partial<CSSStyleDeclaration>);
-
-      el.append(title, cost);
+      const price = span('vehicle-label-cost');
+      const line = span('');
+      line.append(
+        ...(empty
+          ? [span('', `No ${ticketName} ticket`)]
+          : [span('', `1 ${ticketName} ticket`), span('vehicle-label-left', `${remaining - 1} left after`)])
+      );
+      price.append(line);
+      el.append(title, price);
       container.appendChild(el);
-      labels.push({ vehicle: v, el, lastVisible: false });
-    }
+      return { vehicle, el, shown: false, x: 0, y: 0, width: el.offsetWidth, height: el.offsetHeight };
+    });
 
-    const worldPos = new THREE.Vector3();
+    const top = new THREE.Vector3();
+    const base = new THREE.Vector3();
+    let focused: VehicleHandle | null = null;
+    let measureAt = 1;
+    let topRoom = 0;
+
     const stop = world.addTick(() => {
-      const screenW = window.innerWidth;
-      const screenH = window.innerHeight;
-      for (const item of labels) {
-        item.vehicle.group.getWorldPosition(worldPos);
-        worldPos.y += LABEL_VERTICAL_OFFSET;
-        worldPos.project(world.camera);
-
-        const behindOrOutside = Math.abs(worldPos.z) > 1 || Math.abs(worldPos.x) > 1 || Math.abs(worldPos.y) > 1;
-        if (behindOrOutside || hidden) {
-          if (item.lastVisible) {
-            item.el.style.opacity = '0';
-            item.el.style.visibility = 'hidden';
-            item.lastVisible = false;
-          }
-          continue;
+      if (hidden) return;
+      const { innerWidth, innerHeight } = window;
+      const now = performance.now();
+      const inFocus = labels.find(({ vehicle }) => vehicle.hovered)?.vehicle ?? null;
+      if (inFocus !== focused) {
+        focused = inFocus;
+        container.dataset.focused = String(focused !== null);
+        for (const label of labels) {
+          label.first = label.vehicle === focused;
+          label.el.dataset.focus = String(label.first);
         }
-        const x = (worldPos.x * 0.5 + 0.5) * screenW;
-        const y = (-worldPos.y * 0.5 + 0.5) * screenH;
-        item.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-        if (!item.lastVisible) {
-          item.el.style.opacity = '1';
-          item.el.style.visibility = 'visible';
-          item.lastVisible = true;
+        measureAt = now + 240;
+      }
+      if (now > measureAt) {
+        measureAt = now + REMEASURE_MS;
+        for (const label of labels) {
+          label.width = label.el.offsetWidth;
+          label.height = label.el.offsetHeight;
+        }
+        topRoom = (document.querySelector('.hud-top')?.getBoundingClientRect().bottom ?? 0) + TOP_GAP;
+      }
+
+      const visible = labels.filter((label) => {
+        label.vehicle.group.getWorldPosition(base);
+        top
+          .copy(base)
+          .setY(base.y + LABEL_VERTICAL_OFFSET)
+          .project(world.camera);
+        // Beside a tall bus its label would leave the top of the screen; it waits at the edge instead.
+        const inView = Math.abs(top.z) <= 1 && Math.abs(top.x) <= 1 && top.y >= -1;
+        const show = inView && (top.y <= 1 || base.project(world.camera).y <= 1);
+        if (show) {
+          label.x = (top.x * 0.5 + 0.5) * innerWidth;
+          label.y = (-top.y * 0.5 + 0.5) * innerHeight;
+        }
+        return show;
+      });
+      const placed = layOutLabels(visible, {
+        left: SIDE_ROOM,
+        right: innerWidth - SIDE_ROOM,
+        top: topRoom,
+        bottom: innerHeight - (narrow ? STRIP_ROOM_NARROW : STRIP_ROOM) - (specials ? SPECIALS_ROOM : 0),
+      });
+      for (const label of labels) {
+        const show = placed.has(label);
+        if (show) label.el.style.transform = `translate(${label.x}px, ${label.y}px) translate(-50%, -100%)`;
+        if (show !== label.shown) {
+          label.shown = show;
+          label.el.dataset.shown = String(show);
         }
       }
     });
 
     return () => {
       stop();
-      for (const item of labels) item.el.remove();
+      for (const { el } of labels) el.remove();
     };
-  }, [world, sceneVersion, getVehicles, hidden, tickets, secretArmed, onVehicleClick, themeId]);
+  }, [world, sceneVersion, getVehicles, hidden, tickets, secretArmed, specials, onVehicleClick, themeId, narrow]);
 
   return (
     <>
@@ -183,15 +202,7 @@ export function VehicleLabels({
           <Icon key={kind} name={ticketIcon(kind, themeId)} size={20} />
         ))}
       </div>
-      <div
-        ref={containerRef}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          pointerEvents: 'none',
-          zIndex: 3,
-        }}
-      />
+      <div ref={containerRef} className="vehicle-labels" />
     </>
   );
 }

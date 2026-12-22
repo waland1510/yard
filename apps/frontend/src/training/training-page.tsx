@@ -2,10 +2,11 @@ import './training.css';
 import type { RoleType } from '@yard/shared-utils';
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { play, setMuted as setAudioMuted } from '../core/audio-bus';
+import { play } from '../core/audio-bus';
 import { playStamp } from '../core/career-sound';
 import { isRevealRound, KINGS_CROSS, neighborsOf, nodeDisplayName } from '../core/map-data';
 import { speakOnRadio, warmUpRadioVoice } from '../core/radio-voice';
+import { routeEffects } from '../core/sound-levels';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { Icon, type IconName } from '../hud/icons';
 import { isServerAwake } from '../net/rest-client';
@@ -66,7 +67,7 @@ export function TrainingPage() {
   const muted = useRunnerStore((s) => s.muted);
   const setMuted = useRunnerStore((s) => s.setMuted);
   const [attempt, setAttempt] = useState(0);
-  useEffect(() => setAudioMuted(muted), [muted]);
+  useEffect(routeEffects, []);
   useEffect(() => {
     warmUpRadioVoice();
     const before = document.title;

@@ -23,6 +23,7 @@ function anything(): unknown {
 const player = (role: RoleType, position: number) =>
   ({ id: position, role, position, username: role, taxiTickets: 5, busTickets: 5, undergroundTickets: 5 }) as Player;
 const PLAYERS = [player('culprit', 67), player('detective1', 13)];
+const runner = async () => (await import('../stores/runner-store')).useRunnerStore.getState();
 const night = () => screen.queryByRole('img', { name: 'Map of London at night' });
 
 async function renderMap(viewerRole: RoleType, culpritMoveCount = 1) {
@@ -72,7 +73,7 @@ describe('MapSurface', () => {
     vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', '');
     await renderMap('detective1');
     expect(night()).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Google map' })).toBeNull();
+    expect((await runner()).googleFailed).toBe(true);
   });
 
   it('mapSurface_whenGoogleRefusesTheKey_switchesToTheNightMap', async () => {
@@ -104,12 +105,13 @@ describe('MapSurface', () => {
     expect(night()).toBeNull();
     expect(screen.getByText('Transport')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Night map' }));
+    const { setMapChoice } = await runner();
+    act(() => setMapChoice('night'));
     expect(night()).toBeTruthy();
     expect(screen.queryByText(/isn’t loading/)).toBeNull();
     expect(window.localStorage.getItem('yard-fpv-runner-prefs')).toContain('"mapChoice":"night"');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Google map' }));
+    act(() => setMapChoice('google'));
     expect(night()).toBeNull();
   });
 

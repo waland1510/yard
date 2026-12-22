@@ -116,6 +116,7 @@ export function Dock() {
 
   return (
     <aside
+      className="hud-quiet"
       style={{ ...dock, width: open ? `min(${DOCK_WIDTH}px, calc(100vw - ${SCREEN_MARGIN * 2}px))` : DOCK_RAIL_WIDTH }}
       aria-label="Game dock"
     >
@@ -358,7 +359,7 @@ function Squad({
           </button>
         );
       })}
-      <DebugEndGame />
+      {import.meta.env.DEV && <DebugEndGame />}
     </>
   );
 }
@@ -606,7 +607,7 @@ const dock: React.CSSProperties = {
   flexDirection: 'column',
   overflow: 'hidden',
   zIndex: 40,
-  transition: `width ${MOTION}`,
+  transition: `width ${MOTION}, opacity .5s ease`,
   color: COLOR.fg,
   fontFamily: FONT.ui,
 };

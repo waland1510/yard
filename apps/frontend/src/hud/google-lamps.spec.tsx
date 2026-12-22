@@ -217,11 +217,11 @@ describe('googleLamps', () => {
   it('googleLamps_whenTheMapIsSwitched_keepTheirSetting', async () => {
     await open();
     fireEvent.click(ask());
-    fireEvent.click(screen.getByRole('button', { name: 'Night map' }));
+    act(() => useRunnerStore.getState().setMapChoice('night'));
     await settle();
     expect(ask().getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(ask());
-    fireEvent.click(screen.getByRole('button', { name: 'Google map' }));
+    act(() => useRunnerStore.getState().setMapChoice('google'));
     await settle();
     expect(ask().getAttribute('aria-pressed')).toBe('false');
     expect(lamps()).toBe(0);

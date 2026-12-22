@@ -153,7 +153,7 @@ const SFX: Record<SfxName, SfxConfig> = {
 let ctx: AudioContext | null = null;
 let muted = false;
 
-function getContext(): AudioContext | null {
+export function getContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!ctx) {
     const Ctor =

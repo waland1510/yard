@@ -1,66 +1,48 @@
-// Small "Copy invite link" button — bottom-left corner. Copies a shareable URL
-// (no role/name) to the clipboard so anyone with the link can join.
-
 import { useState } from 'react';
-import { inviteUrl } from '../core/invite';
+import { sendInvite } from '../core/invite';
+import { culpritMoveCount } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
 import { useGameStateStore } from '../stores/game-state-store';
 import { Icon } from './icons';
-import { SYSTEM_BAR_WIDTH } from './system-bar';
-import { COLOR, FONT, pillCompact, SCREEN_MARGIN, TAP } from './tokens';
 
-const GAP = 8;
-/** Width to leave for this button beside the system bar, gaps included. */
-export const INVITE_ROOM = 156;
+/** Friends join at the start. After Mr. X first shows himself, the invitation waits in the settings. */
+const OPENING_MOVES = 3;
+const COPIED_MS = 1800;
 
-export function InviteButton() {
+export const isShared = (channel: string) => channel !== '' && channel !== 'mock' && !channel.startsWith('mock-');
+
+/** Whether to keep the invitation at hand: the game is young and somebody could still take a seat. */
+export const useInviteOpen = (): boolean =>
+  useGameStateStore(
+    ({ channel, status, moves, players, occupiedRoles }) =>
+      isShared(channel) &&
+      status === 'active' &&
+      occupiedRoles.size > 0 &&
+      occupiedRoles.size < players.length &&
+      culpritMoveCount(moves) < OPENING_MOVES
+  );
+
+export function useInvite() {
   const channel = useGameStateStore((s) => s.channel);
   const [copied, setCopied] = useState(false);
-
-  // Skip during mock-mode games — the link wouldn't work for anyone else
-  if (!channel || channel === 'mock' || channel.startsWith('mock-')) return null;
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(inviteUrl(channel));
-      setCopied(true);
-      notifications.push('success', 'Invite link copied');
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      notifications.push('error', 'Could not copy link');
-    }
+  const invite = async () => {
+    const outcome = await sendInvite(channel);
+    if (outcome === 'failed') notifications.push('error', 'Could not copy link');
+    if (outcome !== 'copied') return;
+    setCopied(true);
+    notifications.push('success', 'Invite link copied');
+    window.setTimeout(() => setCopied(false), COPIED_MS);
   };
+  return { channel, copied, invite };
+}
 
+export function InviteButton() {
+  const open = useInviteOpen();
+  const { copied, invite } = useInvite();
+  if (!open) return null;
   return (
-    <button
-      type="button"
-      style={{
-        ...container,
-        background: copied ? COLOR.green : COLOR.pill,
-      }}
-      onClick={copy}
-      title="Share this link so others can join the same game"
-    >
-      <Icon name={copied ? 'check' : 'link'} size={15} />
-      <span style={label}>{copied ? 'Copied' : 'Invite'}</span>
-      <span style={chip}>{channel}</span>
+    <button type="button" onClick={invite} title="Invite a friend to this game" aria-label="Invite a friend">
+      <Icon name={copied ? 'check' : 'link'} />
     </button>
   );
 }
-
-const container: React.CSSProperties = {
-  ...pillCompact,
-  position: 'fixed',
-  bottom: SCREEN_MARGIN,
-  right: `calc(${SYSTEM_BAR_WIDTH} + ${SCREEN_MARGIN + GAP}px)`,
-  height: TAP,
-  zIndex: 30,
-};
-
-const label: React.CSSProperties = {};
-
-const chip: React.CSSProperties = {
-  font: `600 11px ${FONT.mono}`,
-  letterSpacing: '.06em',
-  color: COLOR.gold,
-};

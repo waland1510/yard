@@ -49,7 +49,10 @@ export function DestinationList({
   const theme = getTheme(themeId);
   const chosenOpen = useRunnerStore((s) => s.movesPanel[surface]);
   const setMovesPanel = useRunnerStore((s) => s.setMovesPanel);
-  const open = chosenOpen ?? (surface === 'map' && !narrow);
+  const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
+  const open = chosenOpen ?? (surface === 'map' && !narrow && !onPhone);
+  const onStreet = surface === 'fpv';
+  const iconOnly = narrow && !open;
   const listId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -106,11 +109,11 @@ export function DestinationList({
 
   return (
     <nav
-      className="hud-destinations"
+      className={onStreet && !open ? 'hud-destinations hud-quiet' : 'hud-destinations'}
       aria-label="Available moves"
       data-surface={surface}
       data-open={open}
-      style={panel}
+      style={onStreet ? undefined : panel}
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || !open) return;
         e.preventDefault();
@@ -121,17 +124,20 @@ export function DestinationList({
       <button
         ref={toggleRef}
         type="button"
-        style={header}
+        style={iconOnly ? { ...header, padding: '0 10px', gap: 6 } : header}
+        aria-label={iconOnly ? `Moves: ${affordable}` : undefined}
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         onClick={() => setMovesPanel(surface, !open)}
       >
-        <span>Moves</span>
+        {iconOnly ? <Icon name="stops" size={18} /> : <span>Moves</span>}
         <span style={headerCount}>{affordable}</span>
-        {!touch && <kbd style={kbd}>M</kbd>}
-        <span style={{ ...chevron, marginLeft: touch ? 'auto' : undefined }}>
-          <Icon name={open ? 'chevronDown' : 'chevronRight'} size={12} />
-        </span>
+        {!touch && !iconOnly && <kbd style={kbd}>M</kbd>}
+        {!iconOnly && (
+          <span style={{ ...chevron, marginLeft: touch || narrow ? 'auto' : undefined }}>
+            <Icon name={open ? 'chevronDown' : 'chevronRight'} size={12} />
+          </span>
+        )}
       </button>
       {open && (
         <>

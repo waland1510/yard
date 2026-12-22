@@ -132,10 +132,6 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
-.hud-segment:not(:disabled):hover {
-  background: #353945 !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -146,18 +142,11 @@ input:focus-visible {
   }
 }
 
-.hud-turn-label {
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  text-overflow: ellipsis;
-}
-@media (max-width: 600px) {
-  .hud-top-pills {
-    --hud-shift: 0px;
-    --dock-w: 0px;
-  }
-  .hud-turn,
-  .hud-segment {
-    --hud-segment-padding: 10px;
-    --hud-segment-font-size: 12px;
-  }
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

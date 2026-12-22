@@ -1,4 +1,4 @@
-import { isMuted } from './audio-bus';
+import { soundLevel } from './sound-levels';
 
 /** Only voices installed on the device: remote ones would send the player's game to a third party. */
 function dispatcherVoice(): SpeechSynthesisVoice | undefined {
@@ -16,7 +16,8 @@ export function warmUpRadioVoice(): void {
 
 /** Reads a dispatch aloud where a British voice is installed. Returns a function that cuts it off. */
 export function speakOnRadio(text: string): () => void {
-  if (typeof speechSynthesis === 'undefined' || isMuted()) return () => undefined;
+  const level = soundLevel('voices');
+  if (typeof speechSynthesis === 'undefined' || level === 0) return () => undefined;
   const voice = dispatcherVoice();
   if (!voice) return () => undefined;
   const line = new SpeechSynthesisUtterance(text);
@@ -24,7 +25,7 @@ export function speakOnRadio(text: string): () => void {
   line.lang = 'en-GB';
   line.rate = 1.14;
   line.pitch = 0.82;
-  line.volume = 0.9;
+  line.volume = 0.9 * level;
   speechSynthesis.speak(line);
   return () => speechSynthesis.cancel();
 }

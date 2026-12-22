@@ -33,7 +33,7 @@ import { Icon, IconLabel } from './icons';
 import { type BoardEdges, boardDash, drawEdge, KIND_COLOR, mountBoardEdges, stopServices } from './map-edges';
 import { type EffectHandle, spawnPulse, spawnSpotlight, spawnTrailDot } from './map-effects';
 import { MapLegend } from './map-legend';
-import { MapCorner, MapSwitch, mapPill } from './map-switch';
+import { MapCorner, mapPill } from './map-switch';
 import { NetCaption, useNetClosing } from './net-closing';
 import { PinButton, useSquadPins } from './squad-pins';
 import { SuspectSearch } from './suspect-lamps';
@@ -947,7 +947,6 @@ export function MapView({
       <div ref={controlsRef}>
         <MapCorner>
           <div style={cornerRow}>
-            {!narrow && <MapSwitch to="night" />}
             <button
               type="button"
               onClick={() =>
@@ -964,7 +963,6 @@ export function MapView({
             </button>
           </div>
           <div style={cornerRow}>
-            {narrow && <MapSwitch to="night" />}
             <div style={tourButtonGroup}>
               <button
                 type="button"

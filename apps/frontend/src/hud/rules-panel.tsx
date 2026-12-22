@@ -1,14 +1,14 @@
 // Game rules: a "Rules" trigger plus the modal it opens. Used in the lobby and in-game.
 // Names follow the active theme (e.g. Bellatrix / Floo Network in the Harry Potter theme).
 
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import './rules-panel.css';
+import { useEffect, useRef, useState } from 'react';
 import { SHOW_CULPRIT_AT_MOVES } from '../core/map-data';
 import { TOTAL_ROUNDS } from '../core/move-validator';
 import type { ThemeName } from '../core/theme-registry';
 import { getTheme } from '../core/theme-registry';
 import { Icon } from './icons';
-import { COLOR, FONT, RADIUS } from './tokens';
+import { COLOR, RADIUS } from './tokens';
 
 interface RulesButtonProps {
   themeId: ThemeName | string | undefined;
@@ -21,12 +21,13 @@ export function RulesButton({ themeId, renderTrigger }: RulesButtonProps) {
   return (
     <>
       {renderTrigger(() => setOpen(true))}
-      {open && createPortal(<RulesModal themeId={themeId} onClose={() => setOpen(false)} />, document.body)}
+      {open && <RulesModal themeId={themeId} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function RulesModal({ themeId, onClose }: { themeId: RulesButtonProps['themeId']; onClose: () => void }) {
+export function RulesModal({ themeId, onClose }: { themeId: RulesButtonProps['themeId']; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
   const theme = getTheme(themeId);
   const x = theme.characters.culprit.name;
   const t = theme.transportation;
@@ -35,12 +36,8 @@ function RulesModal({ themeId, onClose }: { themeId: RulesButtonProps['themeId']
   const playing = window.location.pathname.startsWith('/game/');
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    if (!ref.current?.open) ref.current?.showModal();
+  }, []);
 
   const sections: { title: string; items: string[] }[] = [
     {
@@ -79,28 +76,30 @@ function RulesModal({ themeId, onClose }: { themeId: RulesButtonProps['themeId']
       title: 'Controls',
       items: [
         'Street view: look around and click a vehicle or station to ride it.',
-        'Strategic map: click a highlighted junction to move; right-click any junction for Street View.',
-        'Use the surface button to switch views. Press Tab while the street-view pointer is locked to open the map.',
+        'Map: click a highlighted junction to move; on the Google map, right-click any junction for Street View.',
+        'Switch between street and map at the top of the screen, or press Tab in the street. Press M to list your moves.',
       ],
     },
   ];
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: backdrop click closes the dialog; Escape is handled on window
-    <div style={backdrop} onClick={onClose} role="presentation">
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: only stops clicks inside the dialog from reaching the backdrop */}
-      <div
-        style={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="rules-title"
-        onClick={(e) => e.stopPropagation()}
-      >
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the click only closes from the backdrop; Escape does the same natively
+    <dialog
+      ref={ref}
+      className="rules"
+      aria-modal="true"
+      aria-labelledby="rules-title"
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) ref.current?.close();
+      }}
+    >
+      <div style={panel}>
         <div style={header}>
           <h2 id="rules-title" style={title}>
             How to play
           </h2>
-          <button type="button" style={close} onClick={onClose} aria-label="Close rules">
+          <button type="button" style={close} onClick={() => ref.current?.close()} aria-label="Close rules">
             <Icon name="close" size={15} />
           </button>
         </div>
@@ -123,26 +122,12 @@ function RulesModal({ themeId, onClose }: { themeId: RulesButtonProps['themeId']
           ))}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
-const backdrop: React.CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  zIndex: 80,
-  display: 'grid',
-  placeItems: 'center',
-  padding: 16,
-  background: 'rgba(0,0,0,0.6)',
-  backdropFilter: 'blur(4px)',
-  fontFamily: FONT.ui,
-};
-
 const panel: React.CSSProperties = {
-  width: '100%',
-  maxWidth: 560,
-  maxHeight: 'calc(100vh - 32px)',
+  maxHeight: 'calc(100dvh - 32px)',
   display: 'flex',
   flexDirection: 'column',
   background: COLOR.panel,
@@ -165,8 +150,8 @@ const title: React.CSSProperties = { margin: 0, fontSize: 18, fontWeight: 700 };
 const close: React.CSSProperties = {
   display: 'grid',
   placeItems: 'center',
-  width: 32,
-  height: 32,
+  width: 44,
+  height: 44,
   border: 0,
   borderRadius: RADIUS.control,
   background: COLOR.pill,

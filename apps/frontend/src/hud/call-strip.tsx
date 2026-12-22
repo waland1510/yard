@@ -20,7 +20,7 @@ import {
 } from '../stores/call-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { Icon } from './icons';
-import { COLOR, FONT, iconSquare, PLAYER_COLOR, pillCompact, RADIUS, SCREEN_MARGIN, SHADOW } from './tokens';
+import { COLOR, FONT, iconSquare, PLAYER_COLOR, pillCompact, RADIUS, SCREEN_MARGIN, SHADOW, TAP } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 
 interface Tile {
@@ -44,7 +44,9 @@ export function CallStrip() {
   const collapsed = useCallStore(selectCallCollapsed);
   const pairingRole = useRunnerStore(selectPairingRole);
 
-  if (!available || pairingRole === 'controller') return null;
+  const calling = useCallStore((s) => selectCallJoining(s) || selectCallError(s) !== null || selectOthersInCall(s) > 0);
+
+  if (!available || pairingRole === 'controller' || !(joined || calling)) return null;
   return (
     <>
       <CallAudio />
@@ -417,8 +419,8 @@ const controls: React.CSSProperties = {
 
 const controlButton: React.CSSProperties = {
   ...iconSquare,
-  width: 38,
-  height: 34,
+  width: TAP,
+  height: TAP,
   background: COLOR.pill,
   border: 0,
   color: '#fff',

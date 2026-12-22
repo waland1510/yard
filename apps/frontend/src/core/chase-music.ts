@@ -35,7 +35,7 @@ const sameSection = (a: MusicCue, b: MusicCue) => a.holding === b.holding && cha
 
 /** The band behind the hunt. Null where audio is unavailable. */
 export function createChaseMusic(first: MusicCue): ChaseMusic | null {
-  const synth = createSynth(VOLUME);
+  const synth = createSynth(VOLUME, 'music');
   if (!synth) return null;
   const { audio, master, tone, hiss } = synth;
   const now = () => audio.currentTime;

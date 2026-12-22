@@ -1,72 +1,85 @@
-// Small bottom-right system controls: rules, mute toggle, debug toggle.
-
+import './system-bar.css';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGameStateStore } from '../stores/game-state-store';
-import { useRunnerStore } from '../stores/runner-store';
+import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { Icon } from './icons';
-import { RulesButton } from './rules-panel';
-import { COLOR, iconSquare, SCREEN_MARGIN, TAP } from './tokens';
+import { InviteButton, useInviteOpen } from './invite-button';
+import { RulesModal } from './rules-panel';
+import { SettingsPanel } from './settings-panel';
+import { TAP } from './tokens';
 
-const BUTTON_COUNT = 3;
 const GAP = 6;
-/** Horizontal space the bar occupies (a CSS length), so neighbouring bottom-right controls can clear it. */
-export const SYSTEM_BAR_WIDTH = `(${TAP} * ${BUTTON_COUNT} + ${GAP * (BUTTON_COUNT - 1)}px)`;
+
+/** Horizontal space the corner buttons occupy, as a CSS length, so neighbours can keep clear of them. */
+export function useCornerWidth(): string {
+  const count = useInviteOpen() ? 3 : 2;
+  return `(${TAP} * ${count} + ${GAP * (count - 1)}px)`;
+}
+
+const isElsewhere = ({ target }: KeyboardEvent) =>
+  (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"]') !== null) ||
+  document.querySelector('[aria-modal="true"]') !== null;
 
 export function SystemBar() {
   const muted = useRunnerStore((s) => s.muted);
   const setMuted = useRunnerStore((s) => s.setMuted);
-  const debugEnabled = useRunnerStore((s) => s.debugEnabled);
-  const setDebugEnabled = useRunnerStore((s) => s.setDebugEnabled);
+  const surface = useRunnerStore(selectActiveSurface);
   const themeId = useGameStateStore((s) => s.theme);
+  const [panel, setPanel] = useState<'settings' | 'rules' | null>(null);
+  const settingsRef = useRef<HTMLButtonElement>(null);
+
+  const openSettings = useCallback(() => {
+    document.exitPointerLock?.();
+    setPanel('settings');
+  }, []);
+  const close = useCallback(() => {
+    setPanel(null);
+    settingsRef.current?.focus();
+  }, []);
+  const openRules = useCallback(() => setPanel('rules'), []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || event.defaultPrevented) return;
+      if (isElsewhere(event)) return;
+      const key = event.key.toLowerCase();
+      if (key === 's') setMuted(!useRunnerStore.getState().muted);
+      else if (key === 'o') openSettings();
+      else return;
+      event.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [openSettings, setMuted]);
 
   return (
-    <div style={container}>
-      <RulesButton
-        themeId={themeId}
-        renderTrigger={(open) => (
-          <button type="button" style={iconButton} onClick={open} title="How to play" aria-label="Game rules">
-            <Icon name="book" />
-          </button>
-        )}
-      />
-      <button
-        type="button"
-        style={iconButton}
-        onClick={() => setMuted(!muted)}
-        title={muted ? 'Unmute sound effects' : 'Mute sound effects'}
-        aria-label="Mute sound effects"
-        aria-pressed={muted}
-      >
-        <Icon name={muted ? 'speakerOff' : 'speaker'} />
-      </button>
-      <button
-        type="button"
-        style={{
-          ...iconButton,
-          boxShadow: debugEnabled ? `0 0 0 1.5px ${COLOR.blueTint} inset` : iconSquare.boxShadow,
-        }}
-        onClick={() => setDebugEnabled(!debugEnabled)}
-        title="Toggle debug overlay (Ctrl+D)"
-        aria-label="Debug overlay"
-        aria-pressed={debugEnabled}
-      >
-        <Icon name="inspect" />
-      </button>
-    </div>
+    <>
+      <div className="hud-corner hud-quiet" data-surface={surface}>
+        <InviteButton />
+        <button
+          type="button"
+          onClick={() => setMuted(!muted)}
+          title={muted ? 'Turn the sound on (S)' : 'Turn the sound off (S)'}
+          aria-label="Mute all sound"
+          aria-keyshortcuts="S"
+          aria-pressed={muted}
+        >
+          <Icon name={muted ? 'speakerOff' : 'speaker'} />
+        </button>
+        <button
+          ref={settingsRef}
+          type="button"
+          onClick={openSettings}
+          title="Settings (O)"
+          aria-label="Settings"
+          aria-keyshortcuts="O"
+          aria-haspopup="dialog"
+        >
+          <Icon name="sliders" />
+        </button>
+      </div>
+      {panel === 'settings' && <SettingsPanel onClose={close} onRules={openRules} />}
+      {panel === 'rules' && <RulesModal themeId={themeId} onClose={close} />}
+    </>
   );
 }
-
-const container: React.CSSProperties = {
-  position: 'fixed',
-  bottom: SCREEN_MARGIN,
-  right: SCREEN_MARGIN,
-  display: 'flex',
-  gap: GAP,
-  zIndex: 30,
-};
-
-const iconButton: React.CSSProperties = {
-  ...iconSquare,
-  background: COLOR.pill,
-  border: 0,
-  color: COLOR.fg,
-};

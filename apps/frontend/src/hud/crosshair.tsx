@@ -1,4 +1,5 @@
 import type { VehicleKind } from '../three/vehicles';
+import { TRANSPORT_CHIP } from './tokens';
 
 interface CrosshairProps {
   pointerLocked: boolean;
@@ -6,16 +7,9 @@ interface CrosshairProps {
   hidden: boolean;
 }
 
-const KIND_COLOR: Record<VehicleKind, string> = {
-  taxi: '#f6c945',
-  bus: '#e25555',
-  underground: '#5a8dde',
-  river: '#6cb8d6',
-};
-
 export function Crosshair({ pointerLocked, hoveredKind, hidden }: CrosshairProps) {
   if (hidden || !pointerLocked) return null;
-  const color = hoveredKind ? KIND_COLOR[hoveredKind] : 'rgba(255,255,255,0.7)';
+  const color = hoveredKind ? TRANSPORT_CHIP[hoveredKind].color : 'rgba(255,255,255,0.7)';
   const size = hoveredKind ? 22 : 14;
   return (
     <div

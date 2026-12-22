@@ -1,4 +1,4 @@
-import { isMuted } from './audio-bus';
+import { type SoundChannel, soundLevel } from './sound-levels';
 
 export interface ToneShape {
   peak: number;
@@ -12,6 +12,8 @@ export interface ToneShape {
 export interface Synth {
   audio: AudioContext;
   master: GainNode;
+  /** A second way out that follows another channel, for a score that mixes music with effects. */
+  track: (channel: SoundChannel) => GainNode;
   tone: (type: OscillatorType, frequency: number, at: number, shape: ToneShape) => void;
   hiss: (at: number, shape: Omit<ToneShape, 'slideTo'>) => void;
   /** Endless filtered noise at zero volume; ride the returned gain. */
@@ -21,22 +23,32 @@ export interface Synth {
 
 export const midi = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
-/** A private audio context following the player's mute setting. Null where audio is unavailable. */
-export function createSynth(volume: number): Synth | null {
+/** A private audio context following the player's volume for its channel. Null where audio is unavailable. */
+export function createSynth(volume: number, channel: SoundChannel = 'effects'): Synth | null {
   if (typeof AudioContext === 'undefined') return null;
   const audio = new AudioContext();
   void audio.resume().catch(() => undefined);
 
-  const master = audio.createGain();
-  master.gain.value = isMuted() ? 0 : volume;
-  master.connect(audio.createDynamicsCompressor()).connect(audio.destination);
+  const limiter = audio.createDynamicsCompressor();
+  limiter.connect(audio.destination);
+  const tracks: { gain: GainNode; channel: SoundChannel }[] = [];
+  const track = (channel: SoundChannel) => {
+    const gain = audio.createGain();
+    gain.gain.value = volume * soundLevel(channel);
+    gain.connect(limiter);
+    tracks.push({ gain, channel });
+    return gain;
+  };
+  const master = track(channel);
 
   const noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
   const samples = noise.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
 
-  const muteWatch = window.setInterval(() => {
-    master.gain.setTargetAtTime(isMuted() ? 0 : volume, audio.currentTime, 0.05);
+  const levelWatch = window.setInterval(() => {
+    for (const { gain, channel } of tracks) {
+      gain.gain.setTargetAtTime(volume * soundLevel(channel), audio.currentTime, 0.05);
+    }
   }, 50);
   let closed = false;
 
@@ -60,6 +72,7 @@ export function createSynth(volume: number): Synth | null {
   return {
     audio,
     master,
+    track,
     tone: (type, frequency, at, { peak, attack = 0.005, decay, cutoff = 6000, slideTo, out = master }) => {
       const oscillator = audio.createOscillator();
       oscillator.type = type;
@@ -93,9 +106,11 @@ export function createSynth(volume: number): Synth | null {
     close: (fadeSeconds) => {
       if (closed) return;
       closed = true;
-      window.clearInterval(muteWatch);
-      master.gain.cancelScheduledValues(audio.currentTime);
-      master.gain.setTargetAtTime(0, audio.currentTime, fadeSeconds / 4);
+      window.clearInterval(levelWatch);
+      for (const { gain } of tracks) {
+        gain.gain.cancelScheduledValues(audio.currentTime);
+        gain.gain.setTargetAtTime(0, audio.currentTime, fadeSeconds / 4);
+      }
       window.setTimeout(() => void audio.close().catch(() => undefined), fadeSeconds * 1000);
     },
   };

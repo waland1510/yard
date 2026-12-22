@@ -61,7 +61,6 @@ export function RadioBanter() {
   const channel = useGameStateStore((s) => s.channel);
   const humans = useGameStateStore((s) => s.occupiedRoles);
   const viewer = useRunnerStore((s) => s.myRole);
-  const on = useRunnerStore((s) => s.radioOn);
   const surface = useRunnerStore(selectActiveSurface);
   const company = useMemo(
     () => automatedSeats(players, { channel, viewer, humans }).size > 0,
@@ -74,19 +73,6 @@ export function RadioBanter() {
   if (!active || !company) return null;
   return (
     <div className="radio" data-surface={surface} data-hunted={viewer === 'culprit'}>
-      <button
-        type="button"
-        className="radio-set"
-        data-on={on}
-        data-live={remark !== null}
-        aria-label="Squad radio"
-        aria-pressed={on}
-        title={on ? 'Turn the squad radio off' : 'Turn the squad radio on'}
-        onClick={() => useRunnerStore.getState().setRadioOn(!on)}
-      >
-        <Handset on={on} />
-        {!on && <span>Radio off</span>}
-      </button>
       <div className="radio-air" role="status">
         {remark && <Bubble key={remark.id} remark={remark} />}
       </div>
@@ -113,28 +99,5 @@ function Bubble({ remark: { role, name, temperament, portrait, text } }: { remar
         <span className="radio-text">{text}</span>
       </p>
     </div>
-  );
-}
-
-function Handset({ on }: { on: boolean }) {
-  return (
-    <svg
-      className="hud-icon"
-      width={18}
-      height={18}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.7}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M8.2 7.6V2.4" />
-      <rect x="6" y="7.6" width="10" height="14" rx="2" fill="currentColor" fillOpacity={0.22} />
-      <path d="M9 11h4M9 13.6h4" />
-      <circle cx="11" cy="17.8" r="1.3" fill="currentColor" stroke="none" />
-      {on ? <path d="M18.6 5.2a4.4 4.4 0 0 1 0 5.2M21 3.4a7.4 7.4 0 0 1 0 8.8" /> : <path d="M3 3l18 18" />}
-    </svg>
   );
 }

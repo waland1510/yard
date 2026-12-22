@@ -20,6 +20,7 @@
 // crosshair, etc).
 
 import * as THREE from 'three';
+import { createVehiclePicker } from './vehicle-picker';
 import type { VehicleHandle } from './vehicles';
 
 export interface PovControlsOpts {
@@ -85,24 +86,10 @@ export function createPovControls({
 
   let enabled = true;
   let hovered: VehicleHandle | null = null;
-  const raycaster = new THREE.Raycaster();
-  // Screen-center ray — pointer lock hides the OS cursor, so the crosshair is
-  // always at NDC (0, 0).
-  const screenCenter = new THREE.Vector2(0, 0);
+  const picker = createVehiclePicker(camera, getVehicles);
 
   function isLocked(): boolean {
     return document.pointerLockElement === canvas;
-  }
-
-  function pickVehicle(): VehicleHandle | null {
-    raycaster.setFromCamera(screenCenter, camera);
-    const vehicles = getVehicles();
-    const meshes = vehicles.map((v) => v.hitMesh);
-    const hits = raycaster.intersectObjects(meshes, false);
-    if (hits.length === 0) return null;
-    const root = hits[0].object.userData.vehicleRoot as THREE.Group | undefined;
-    if (!root) return null;
-    return vehicles.find((v) => v.group === root) ?? null;
   }
 
   function setHover(v: VehicleHandle | null) {
@@ -133,7 +120,7 @@ export function createPovControls({
       return;
     }
     // Already locked: this click is a vehicle pick from the screen center.
-    const v = pickVehicle();
+    const v = picker.ahead();
     if (v) onVehicleClick(v);
   }
 
@@ -149,7 +136,7 @@ export function createPovControls({
       setHover(null);
       return;
     }
-    setHover(pickVehicle());
+    setHover(picker.ahead());
   });
 
   function exitLockIfOwned() {

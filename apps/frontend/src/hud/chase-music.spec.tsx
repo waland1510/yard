@@ -5,7 +5,7 @@ import { StrictMode } from 'react';
 import { type ChaseMusic as Band, createChaseMusic } from '../core/chase-music';
 import { manhuntDemoState } from '../core/manhunt-demo';
 import { useGameStateStore } from '../stores/game-state-store';
-import { useRunnerStore } from '../stores/runner-store';
+import { selectEffectsLevel, useRunnerStore } from '../stores/runner-store';
 import { ChaseMusic } from './chase-music';
 
 vi.mock('../core/chase-music', () => ({ createChaseMusic: vi.fn() }));
@@ -59,6 +59,15 @@ describe('ChaseMusic', () => {
     act(() => hideTab(true));
     expect(playing()).toBe(false);
     expect(bands).toHaveLength(1);
+  });
+
+  it('chaseMusic_withOnlyTheMusicOff_fallsSilentWhileEffectsPlay', () => {
+    render(<ChaseMusic />);
+    act(() => useRunnerStore.getState().setChannel('music', { on: false }));
+    expect(lastCall(lastBand().setPlaying)).toBe(false);
+    expect(selectEffectsLevel(useRunnerStore.getState())).toBe(1);
+    act(() => useRunnerStore.getState().setChannel('music', { on: true }));
+    expect(lastCall(lastBand().setPlaying)).toBe(true);
   });
 
   it('chaseMusic_whereTheStreetHasATune_givesWay', () => {

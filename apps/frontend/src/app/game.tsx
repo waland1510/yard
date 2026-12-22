@@ -2,25 +2,21 @@ import type { Move, MoveType } from '@yard/shared-utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
-import { play as playSfx, setMuted as setAudioMuted, startLandmarkAmbience } from '../core/audio-bus';
+import { play as playSfx, startLandmarkAmbience } from '../core/audio-bus';
 import { MUSICAL_LANDMARKS } from '../core/chase-music-composer';
 import type { SurfaceRole } from '../core/device-surface';
 import { detectDeviceProfile, deviceTypeFromProfile, isTouchPrimary, resolveQualityTier } from '../core/device-surface';
+import { focusTick } from '../core/focus-tick';
 import { compassFromDelta, isRevealRound, landmarkScene, nodeDisplayName } from '../core/map-data';
 import { describeCover, describeJoin, describeMove } from '../core/move-feed';
-import {
-  culpritEscaped,
-  culpritMoveCount,
-  deriveWinner,
-  isCapture,
-  moveTicketKind,
-  validateMove,
-} from '../core/move-validator';
+import { culpritEscaped, culpritMoveCount, deriveWinner, isCapture, validateMove } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
 import { replay, useReplay } from '../core/replay-singleton';
+import { routeEffects } from '../core/sound-levels';
 import { getTheme } from '../core/theme-registry';
 import { deriveCurrentTurn } from '../core/turn-order';
 import { type Connection, getActiveDirections, getConnections, getNode, getRiverDirections } from '../game/connections';
+import { useCalmStreet } from '../hud/calm';
 import { Crosshair } from '../hud/crosshair';
 import { DestinationList } from '../hud/destination-list';
 import { Hud } from '../hud/hud';
@@ -30,7 +26,6 @@ import { JoinOverlay } from '../hud/join-overlay';
 import { MapSurface } from '../hud/map-surface';
 import { ServerWait } from '../hud/server-wait';
 import { SquadLobby } from '../hud/squad-lobby';
-import { useNarrowViewport } from '../hud/use-viewport';
 import { VehicleLabels } from '../hud/vehicle-labels';
 import { CallMesh } from '../net/call-mesh';
 import { CompanionRelay, setCompanionRelay } from '../net/companion-relay';
@@ -44,7 +39,7 @@ import { getWebSocketClient } from '../net/websocket-singleton';
 import { connectCallMesh } from '../stores/call-store';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
-import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
+import { selectActiveSurface, selectEffectsLevel, useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
 import { createPovControls, type PovControls } from '../three/controls';
 import {
@@ -68,23 +63,15 @@ import { hearPins } from './squad-pins';
 import { parseUrlSession } from './url-params';
 import { useManhuntStreet } from './use-manhunt-street';
 
-export interface HoveredInfo {
-  kind: VehicleKind;
-  destinationNodeId: number;
-  destinationName: string;
-  ticketsRemaining: number;
-}
-
 export function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fadeRef = useRef<HTMLDivElement>(null);
-  const [hoveredInfo, setHoveredInfo] = useState<HoveredInfo | null>(null);
+  const [hoveredKind, setHoveredKind] = useState<VehicleKind | null>(null);
   const [riding, setRiding] = useState(false);
   const [pointerLocked, setPointerLocked] = useState(false);
   // True when the FPV is driven by touch (phone) rather than pointer-lock mouse-look.
   // Decided once at scene init from the device profile.
   const [touchMode, setTouchMode] = useState(false);
-  const narrow = useNarrowViewport();
   const [showIntro, setShowIntro] = useState(true);
   const [failedPairCode, setFailedPairCode] = useState<string | null>(null);
   const peerConnected = useRunnerStore((s) => s.peerConnected);
@@ -138,7 +125,6 @@ export function Game() {
   const players = useGameStateStore((s) => s.players);
   const currentTurn = useGameStateStore((s) => s.currentTurn);
   const moves = useGameStateStore((s) => s.moves);
-  const channel = useGameStateStore((s) => s.channel);
   const myRole = useRunnerStore((s) => s.myRole);
   const viewingAs = useRunnerStore((s) => s.viewingAs);
   const pendingSecret = useRunnerStore((s) => s.pendingSecret);
@@ -147,7 +133,6 @@ export function Game() {
   const activeSurface = useRunnerStore(selectActiveSurface);
   const graphicsQuality = useRunnerStore((s) => s.graphicsQuality);
   const deviceType = useRunnerStore((s) => s.deviceType);
-  const isMockChannel = channel.startsWith('mock');
   const unreachable = useGameStateStore(
     (s) => s.players.length === 0 && (s.connection === 'connecting' || s.connection === 'disconnected')
   );
@@ -168,7 +153,6 @@ export function Game() {
   // "Is it my turn" follows the impersonated role — when you click another detective's
   // card to play as them, the turn check evaluates against THAT seat.
   const isMyTurn = !!viewerRole && currentTurn === viewerRole;
-  const round = useMemo(() => moves.filter((m) => m.role === 'culprit').length + 1, [moves]);
 
   const tickets = useMemo(() => {
     // Show the IMPERSONATED player's tickets when impersonating
@@ -195,18 +179,11 @@ export function Game() {
   myRoleRef.current = myRole;
   const isMyTurnRef = useRef(isMyTurn);
   isMyTurnRef.current = isMyTurn;
-  const ticketsRef = useRef(tickets);
-  ticketsRef.current = tickets;
   const visitStart = useRef<number | null>(null);
   const ridingRef = useRef(false);
   ridingRef.current = riding;
 
-  // Sync audio mute state with the runner-store preference
-  useEffect(() => {
-    const sync = () => setAudioMuted(useRunnerStore.getState().muted);
-    sync();
-    return useRunnerStore.subscribe(sync);
-  }, []);
+  useEffect(routeEffects, []);
 
   // Classify the device (phone vs desktop) so the default surface resolves correctly.
   // Re-run on resize: a narrowed desktop window can cross into the phone threshold.
@@ -907,20 +884,8 @@ export function Game() {
       getVehicles: () => vehicles,
       onVehicleClick,
       onHoverChange: (v: VehicleHandle | null) => {
-        if (!v) {
-          setHoveredInfo(null);
-          return;
-        }
-        const runner = useRunnerStore.getState();
-        const role = runner.viewingAs ?? runner.myRole;
-        const ticket = moveTicketKind(v.kind, role === 'culprit' && runner.pendingSecret);
-        const remaining = ticketsRef.current[ticket];
-        setHoveredInfo({
-          kind: v.kind,
-          destinationNodeId: v.targetNodeId,
-          destinationName: nodeDisplayName(v.targetNodeId),
-          ticketsRemaining: remaining,
-        });
+        setHoveredKind(v?.kind ?? null);
+        if (v && selectActiveSurface(useRunnerStore.getState()) === 'fpv') focusTick();
       },
       addTick: world.addTick,
     };
@@ -1021,7 +986,7 @@ export function Game() {
   // viewport. During a ride the cinematic always plays on the FPV canvas, so the map
   // surface hides itself rather than unmounting (keeps Google Maps warm).
   const isFpv = activeSurface === 'fpv';
-  const muted = useRunnerStore((s) => s.muted);
+  const silent = useRunnerStore((s) => selectEffectsLevel(s) === 0);
   const landmark = isFpv ? landmarkScene(myPosition, theme) : null;
   // Keep the hands and the remaining chimes on one timeline across mute toggles.
   const activeLandmark = !showIntro && !riding && gameStatus === 'active' ? landmark : null;
@@ -1030,12 +995,12 @@ export function Game() {
   }, [activeLandmark]);
   useEffect(() => {
     const start = visitStart.current;
-    if (!activeLandmark || muted || revealing || start === null) return;
+    if (!activeLandmark || silent || revealing || start === null) return;
     return startLandmarkAmbience(activeLandmark, (performance.now() - start) / 1000);
-  }, [activeLandmark, muted, revealing]);
-  // FPV is "engaged" (show crosshair-less HUD, tappable labels) when the player is
-  // actually playing it: pointer-locked on desktop, or past the intro on touch.
-  const fpvEngaged = touchMode ? !showIntro : pointerLocked;
+  }, [activeLandmark, silent, revealing]);
+  // FPV is "engaged" (labels up) once past the intro. With the mouse released, they can be clicked.
+  const fpvEngaged = pointerLocked || !showIntro;
+  useCalmStreet(isFpv && fpvEngaged, riding);
 
   // On-map replay (#11): when the post-game scrubber is active, drive the strategic map
   // from the current snapshot (per-turn positions, Mr. X fully revealed) instead of live
@@ -1069,17 +1034,10 @@ export function Game() {
           <Hud
             nodeId={myPosition ?? 1}
             nodeName={nodeDisplayName(myPosition ?? 1)}
-            round={round}
             tickets={tickets}
-            hoveredInfo={hoveredInfo}
-            pointerLocked={pointerLocked}
-            touch={touchMode}
+            showLookHint={!touchMode && !pointerLocked && !showIntro && !riding}
           />
-          <Crosshair
-            pointerLocked={pointerLocked}
-            hoveredKind={hoveredInfo?.kind ?? null}
-            hidden={riding || !pointerLocked}
-          />
+          <Crosshair pointerLocked={pointerLocked} hoveredKind={hoveredKind} hidden={riding || !pointerLocked} />
           <VehicleLabels
             world={worldRef.current}
             sceneVersion={sceneVersion}
@@ -1087,6 +1045,7 @@ export function Game() {
             hidden={riding || !fpvEngaged}
             tickets={tickets}
             secretArmed={secretArmed}
+            specials={myRole === 'culprit'}
             onVehicleClick={
               gameStatus === 'active' && isMyTurn && !awaitingPhonePair && !replayView.isActive
                 ? pickVehicle
@@ -1124,16 +1083,6 @@ export function Game() {
         />
       )}
       {unreachable && !needsJoin && !urlSession?.pairCode && <ServerWait floating onCancel={() => navigate('/')} />}
-      {isMockChannel && (
-        <div
-          style={narrow ? mockBadgeNarrow : landmark ? landmarkBadge : mockBadge}
-          title="Mock mode · AI disabled · backend offline"
-        >
-          <span style={mockDot} />
-          <span>MOCK MODE</span>
-          {!narrow && !landmark && <span style={mockSub}>· AI disabled · backend offline</span>}
-        </div>
-      )}
       {gameStatus === 'active' &&
         !replayView.isActive &&
         !riding &&
@@ -1154,7 +1103,7 @@ export function Game() {
       {awaitingPhonePair && (
         <div style={phonePairStatus} role="status">
           {failedPairCode === urlSession?.pairCode
-            ? 'On the desktop, choose Unpair if shown, then Pair phone for a new code.'
+            ? 'On the desktop, choose Unpair if shown, then Pair your phone in Settings.'
             : 'Connecting to the desktop…'}
         </div>
       )}
@@ -1188,63 +1137,6 @@ const phonePairStatus: React.CSSProperties = {
   fontSize: 13,
   textAlign: 'center',
   zIndex: 32,
-};
-
-const mockBadge: React.CSSProperties = {
-  position: 'fixed',
-  top: 16,
-  right: 140,
-  zIndex: 6,
-  display: 'flex',
-  alignItems: 'center',
-  gap: 6,
-  padding: '6px 12px',
-  background: 'rgba(226, 85, 85, 0.95)',
-  color: '#fff',
-  fontFamily: 'var(--font-ui)',
-  fontSize: 11,
-  fontWeight: 700,
-  letterSpacing: 1.5,
-  textTransform: 'uppercase',
-  borderRadius: 18,
-  border: '1px solid rgba(255,255,255,0.4)',
-  boxShadow: '0 4px 14px rgba(0,0,0,0.45)',
-  pointerEvents: 'none',
-};
-
-const landmarkBadge: React.CSSProperties = {
-  ...mockBadge,
-  right: 16,
-  background: 'rgba(18, 25, 41, 0.9)',
-};
-
-// Phone: the top row belongs to the turn/surface pills, so the badge drops to the bottom
-// edge, between the graphics toggle (left) and the system bar (right).
-const mockBadgeNarrow: React.CSSProperties = {
-  ...mockBadge,
-  top: 'auto',
-  right: 'auto',
-  bottom: 24,
-  left: 112,
-  padding: '4px 10px',
-  fontSize: 10,
-  whiteSpace: 'nowrap',
-};
-
-const mockDot: React.CSSProperties = {
-  width: 7,
-  height: 7,
-  borderRadius: '50%',
-  background: '#fff',
-  boxShadow: '0 0 6px #fff',
-};
-
-const mockSub: React.CSSProperties = {
-  fontSize: 9,
-  letterSpacing: 0.8,
-  color: 'rgba(255,255,255,0.85)',
-  fontWeight: 500,
-  textTransform: 'none',
 };
 
 function placeVehicle(handle: VehicleHandle, anchor: THREE.Vector3, dir: Direction, slotIndex: number) {

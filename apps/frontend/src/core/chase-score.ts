@@ -66,7 +66,7 @@ const STABS: Record<number, readonly number[]> = {
 };
 
 export function createChaseScore(): ChaseScore {
-  const synth = createSynth(VOLUME);
+  const synth = createSynth(VOLUME, 'music');
   if (!synth) return SILENT;
   const { audio, master, tone, hiss } = synth;
   const band = audio.createGain();

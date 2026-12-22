@@ -55,11 +55,11 @@ const HORN: readonly (readonly [number, number, number])[] = [
 export function createTitleScore(onRunning: (running: boolean) => void): TitleScore {
   const synth = createSynth(VOLUME);
   if (!synth) return SILENT;
-  const { audio, master, tone, hiss, noiseBed } = synth;
+  const { audio, master, track, tone, hiss, noiseBed } = synth;
   const now = () => audio.currentTime;
   const band = audio.createGain();
   const street = audio.createGain();
-  band.connect(master);
+  band.connect(track('music'));
   street.connect(master);
 
   const rain = noiseBed(4200);

@@ -3,7 +3,7 @@ import { type ChaseMusic as Band, createChaseMusic } from '../core/chase-music';
 import { cueAfter } from '../core/chase-music-composer';
 import { culpritMoveCount } from '../core/move-validator';
 import { useGameStateStore } from '../stores/game-state-store';
-import { useRunnerStore } from '../stores/runner-store';
+import { selectMusicLevel, useRunnerStore } from '../stores/runner-store';
 
 const UNLOCKING_EVENTS = ['click', 'keydown', 'touchend'] as const;
 
@@ -23,7 +23,7 @@ function Score({ givingWay }: { givingWay: boolean }) {
   const bandRef = useRef<Band | null>(null);
   const rounds = useGameStateStore((s) => culpritMoveCount(s.moves));
   const turn = useGameStateStore((s) => s.currentTurn);
-  const quiet = useRunnerStore((s) => s.muted || s.revealing);
+  const quiet = useRunnerStore((s) => selectMusicLevel(s) === 0 || s.revealing);
   const hidden = useTabHidden();
   const playing = !quiet && !hidden && !givingWay;
 

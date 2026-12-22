@@ -26,7 +26,6 @@ const FIRST_MOVE: Move = { role: 'culprit', type: 'taxi', position: 40 };
 const play = (move: Move = FIRST_MOVE) => act(() => game().appendMove(move));
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 const onAir = () => screen.getByRole('status').textContent ?? '';
-const radio = () => screen.getByRole('button', { name: 'Squad radio' });
 
 function join(isAI = true) {
   game().applyServerState({ channel: 'abc', players: roster(isAI), moves: [], status: 'active' });
@@ -67,7 +66,7 @@ describe('RadioBanter', () => {
     join();
     play();
     wait(LEAD_MS);
-    expect(screen.getAllByRole('button')).toEqual([radio()]);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('radioBanter_duringASighting_waitsUntilItIsOver', () => {
@@ -117,9 +116,7 @@ describe('RadioBanter', () => {
 
   it('radioBanter_switchedOff_isSilentAndRemembered', () => {
     join();
-    fireEvent.click(radio());
-    expect(radio().getAttribute('aria-pressed')).toBe('false');
-    expect(radio().textContent).toBe('Radio off');
+    act(() => useRunnerStore.getState().setRadioOn(false));
     expect(window.localStorage.getItem('yard-fpv-runner-prefs')).toContain('"radioOn":false');
     play();
     wait(LEAD_MS);

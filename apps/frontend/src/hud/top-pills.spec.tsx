@@ -41,4 +41,22 @@ describe('TopPills', () => {
     render(<TopPills />);
     expect(screen.getByText('Mr. X reveals in 3 rounds')).toBeTruthy();
   });
+
+  it('topPills_afterMrXMoves_showsTheNextRound', () => {
+    seed('detective1');
+    act(() => useGameStateStore.getState().appendMove({ role: 'culprit', type: 'taxi', position: 40 }));
+    render(<TopPills />);
+    expect(screen.getByTitle('Round 2 of 24')).toBeTruthy();
+  });
+
+  it('topPills_onceAPhoneDropsOut_saysSoAndOffersToUnpair', () => {
+    seed('detective1');
+    render(<TopPills />);
+    expect(screen.queryByRole('button', { name: 'Unpair' })).toBeNull();
+    act(() => useRunnerStore.setState({ peerConnected: true }));
+    expect(screen.getByText('Phone paired')).toBeTruthy();
+    act(() => useRunnerStore.setState({ peerConnected: false }));
+    expect(screen.getByText('Phone disconnected')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Unpair' })).toBeTruthy();
+  });
 });

@@ -1,0 +1,27 @@
+:root {
+  --hud-glass: rgba(18, 20, 27, 0.72);
+  --hud-glass-fg: #d6d9e0;
+  --hud-glass-line: rgba(255, 255, 255, 0.16);
+}
+
+.hud-glass {
+  color: #fff;
+  background: var(--hud-glass);
+  border: 1px solid var(--hud-glass-line);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(10px) saturate(1.2);
+}
+
+.hud-quiet {
+  transition: opacity 0.5s ease 0.1s;
+}
+
+:root[data-calm="looking"] .hud-quiet:not(:focus-visible, :has(:focus-visible)) {
+  opacity: 0.12;
+  transition: opacity 0.35s ease;
+}
+
+:root[data-calm="riding"] .hud-quiet:not(:focus-visible, :has(:focus-visible)) {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}

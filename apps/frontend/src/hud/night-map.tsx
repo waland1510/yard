@@ -22,7 +22,7 @@ import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
 import { MapLegend } from './map-legend';
-import { MapCorner, MapSwitch } from './map-switch';
+import { MapCorner } from './map-switch';
 import { EscapeTrails, LastSeenMarker, NetCaption, NetRing, useNetClosing } from './net-closing';
 import { NightPins, PinButton, pinStop, useSquadPins } from './squad-pins';
 import { SuspectLamps, SuspectSearch } from './suspect-lamps';
@@ -245,7 +245,6 @@ export function NightMap({
       </div>
       <NetCaption closing={closing} lit={lit} name={characterFor(theme, 'culprit').name} />
       <MapCorner>
-        {!googleFailed && <MapSwitch to="google" />}
         {possible && possible.size > 0 && (
           <SuspectSearch name={characterFor(theme, 'culprit').name} possible={possible} />
         )}

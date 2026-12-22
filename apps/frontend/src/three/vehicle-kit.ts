@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { TunnelStyle } from './tunnel';
+import { createVehicleFocus } from './vehicle-focus';
 
 export type VehicleKind = 'taxi' | 'bus' | 'underground' | 'river';
 
@@ -14,6 +15,8 @@ export interface VehicleHandle {
   targetNodeId: number;
   hitMesh: THREE.Mesh;
   setHover: (hover: boolean) => void;
+  /** Whether a player is looking at it, so its label can answer. */
+  hovered: boolean;
   /** Camera Y offset relative to the vehicle origin when "riding". */
   rideOffsetY: number;
   /** Forward direction in the vehicle's LOCAL frame (apply quaternion to get world dir). */
@@ -216,7 +219,8 @@ export function makeHandle(
   const tintBase = hover.tint.map((m) => ({ color: m.emissive.clone(), intensity: m.emissiveIntensity }));
   const glowBase = hover.glow.map((m) => m.emissiveIntensity);
   const tintColor = new THREE.Color(hover.tintColor);
-  return {
+  const focus = createVehicleFocus(group, hit, kind);
+  const handle: VehicleHandle = {
     group,
     kind,
     targetNodeId,
@@ -224,7 +228,11 @@ export function makeHandle(
     rideOffsetY: opts.rideOffsetY,
     rideForwardLocal: opts.rideForwardLocal.clone(),
     tunnelStyle: opts.tunnelStyle,
+    hovered: false,
     setHover: (on) => {
+      if (handle.hovered === on) return;
+      handle.hovered = on;
+      focus(on);
       hover.tint.forEach((m, i) => {
         if (on) {
           m.emissive.copy(tintColor);
@@ -239,4 +247,5 @@ export function makeHandle(
       });
     },
   };
+  return handle;
 }

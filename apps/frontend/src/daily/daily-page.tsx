@@ -1,7 +1,7 @@
 import './daily-page.css';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { play, setMuted as setAudioMuted } from '../core/audio-bus';
+import { play } from '../core/audio-bus';
 import { totalsOf } from '../core/casebook';
 import { placeOf } from '../core/chase-story';
 import {
@@ -20,6 +20,7 @@ import {
 import { evidenceCopy, shareText } from '../core/daily-share';
 import { verdictLine } from '../core/daily-verdict';
 import { nodeDisplayName } from '../core/map-data';
+import { routeEffects } from '../core/sound-levels';
 import { isClosed, useDailyStore } from '../stores/daily-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { CasebookPage } from './casebook-page';
@@ -76,7 +77,7 @@ export function DailyPage() {
   const [opened, setOpened] = useState<number | null>(null);
   const open = useDailyStore((s) => s.open);
 
-  useEffect(() => setAudioMuted(muted), [muted]);
+  useEffect(routeEffects, []);
   useEffect(() => {
     open(number, number === today);
     setOpened(number);

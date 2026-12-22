@@ -1,6 +1,6 @@
 // Local-player view state. Not authoritative game state — just what the LOCAL viewer is
 // looking at and doing right now: their seat, their pending move draft, HUD toggles,
-// magnify, language, debug-flag.
+// magnify, language, sound levels.
 //
 // Persisted slice (settings) is stored in localStorage; transient slice (pending move)
 // is in-memory only.
@@ -15,6 +15,15 @@ import {
   type SurfaceRole,
   type ViewMode,
 } from '../core/device-surface';
+import {
+  type ChannelSetting,
+  DEFAULT_MIX,
+  loudness,
+  readMix,
+  type SoundChannel,
+  type SoundMix,
+  setSoundLevels,
+} from '../core/sound-levels';
 
 const STORAGE_KEY = 'yard-fpv-runner-prefs';
 
@@ -22,8 +31,9 @@ export type MapChoice = 'auto' | 'night' | 'google';
 
 interface PersistedPrefs {
   language: string;
+  /** Silences the whole game and leaves the mix as it was. */
   muted: boolean;
-  debugEnabled: boolean;
+  mix: SoundMix;
   lastUsername: string;
   /** URL of the last joined online game, offered as "Continue game" in the lobby. */
   lastGamePath: string;
@@ -38,7 +48,7 @@ interface PersistedPrefs {
 const DEFAULT_PREFS: PersistedPrefs = {
   language: 'en',
   muted: false,
-  debugEnabled: false,
+  mix: DEFAULT_MIX,
   lastUsername: '',
   lastGamePath: '',
   viewMode: 'auto',
@@ -100,11 +110,13 @@ export interface RunnerStore {
 
   /** A sighting is playing over the board, so the street stays silent and still. */
   revealing: boolean;
+  /** Google Maps is missing, refused us, or never arrived, so only the night map can be shown. */
+  googleFailed: boolean;
 
   /** Persisted prefs. */
   language: string;
   muted: boolean;
-  debugEnabled: boolean;
+  mix: SoundMix;
   lastUsername: string;
   lastGamePath: string;
   mapChoice: MapChoice;
@@ -132,9 +144,10 @@ export interface RunnerStore {
   setMovesDrawerOpen(v: boolean): void;
   setMovesPanel(surface: Surface, open: boolean): void;
   setRevealing(v: boolean): void;
+  setGoogleFailed(): void;
   setLanguage(lang: string): void;
   setMuted(v: boolean): void;
-  setDebugEnabled(v: boolean): void;
+  setChannel(channel: SoundChannel, change: Partial<ChannelSetting>): void;
   setMapChoice(v: MapChoice): void;
   setRadioOn(v: boolean): void;
   reset(): void;
@@ -146,7 +159,7 @@ function loadPrefs(): PersistedPrefs {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PREFS;
     const { nightMap, ...parsed } = JSON.parse(raw) as Partial<PersistedPrefs> & { nightMap?: boolean };
-    return { ...DEFAULT_PREFS, ...(nightMap && { mapChoice: 'night' }), ...parsed };
+    return { ...DEFAULT_PREFS, ...(nightMap && { mapChoice: 'night' }), ...parsed, mix: readMix(parsed.mix) };
   } catch {
     return DEFAULT_PREFS;
   }
@@ -182,10 +195,11 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
   movesDrawerOpen: false,
   movesPanel: {},
   revealing: false,
+  googleFailed: false,
 
   language: persisted.language,
   muted: persisted.muted,
-  debugEnabled: persisted.debugEnabled,
+  mix: persisted.mix,
   lastUsername: persisted.lastUsername,
   lastGamePath: persisted.lastGamePath,
   mapChoice: persisted.mapChoice,
@@ -285,6 +299,10 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
     set({ revealing: v });
   },
 
+  setGoogleFailed() {
+    set({ googleFailed: true });
+  },
+
   setLanguage(lang) {
     set({ language: lang });
     savePrefs({ ...currentPrefs(get), language: lang });
@@ -295,9 +313,10 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
     savePrefs({ ...currentPrefs(get), muted: v });
   },
 
-  setDebugEnabled(v) {
-    set({ debugEnabled: v });
-    savePrefs({ ...currentPrefs(get), debugEnabled: v });
+  setChannel(channel, change) {
+    const { mix } = get();
+    set({ mix: { ...mix, [channel]: { ...mix[channel], ...change } } });
+    savePrefs(currentPrefs(get));
   },
 
   setMapChoice(v) {
@@ -343,12 +362,29 @@ export function selectNightMap(s: RunnerStore): boolean {
   return s.mapChoice === 'auto' ? s.deviceType === 'phone' : s.mapChoice === 'night';
 }
 
+/** How loud a channel plays, 0 to 1, with the mute button already counted in. */
+export const selectSoundLevel =
+  (channel: SoundChannel) =>
+  (s: RunnerStore): number =>
+    s.muted ? 0 : loudness(s.mix[channel]);
+
+export const selectEffectsLevel = selectSoundLevel('effects');
+export const selectMusicLevel = selectSoundLevel('music');
+export const selectVoicesLevel = selectSoundLevel('voices');
+
+const followMix = (s: RunnerStore) =>
+  setSoundLevels({ effects: selectEffectsLevel(s), music: selectMusicLevel(s), voices: selectVoicesLevel(s) });
+followMix(useRunnerStore.getState());
+useRunnerStore.subscribe((s, before) => {
+  if (s.mix !== before.mix || s.muted !== before.muted) followMix(s);
+});
+
 function currentPrefs(get: () => RunnerStore): PersistedPrefs {
   const s = get();
   return {
     language: s.language,
     muted: s.muted,
-    debugEnabled: s.debugEnabled,
+    mix: s.mix,
     lastUsername: s.lastUsername,
     lastGamePath: s.lastGamePath,
     viewMode: s.viewMode,

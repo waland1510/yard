@@ -16,18 +16,44 @@
 .hud-destinations[data-surface="map"] {
   --moves-left: calc(var(--dock-w, 0px) + 32px);
 }
+.hud-destinations[data-surface="fpv"] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--hud-glass-line);
+  border-radius: 13px;
+  color: #fff;
+  font-family: var(--font-ui);
+  background: var(--hud-glass);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(10px) saturate(1.2);
+}
+.hud-destinations[data-surface="fpv"][data-open="true"] {
+  background: rgba(18, 20, 27, 0.9);
+}
+/* Beside an open dock there is no room for the list next to the turn pills, so it goes beneath them. */
+@media (max-width: 1320px) {
+  .hud-destinations[data-surface="map"] {
+    --moves-top: 108px;
+  }
+}
+@media (max-width: 1320px) and (max-height: 480px) {
+  .hud-destinations[data-surface="map"] {
+    --moves-bottom-clearance: 72px;
+  }
+}
 .hud-move:not(:disabled):hover,
 .hud-move:focus-visible {
   background: rgba(255, 255, 255, 0.06) !important;
 }
 @media (max-width: 600px) {
   .hud-destinations {
-    --moves-top: 150px;
+    --moves-top: 74px;
     --moves-width: 232px;
     z-index: 31;
   }
   .hud-destinations[data-surface="map"] {
-    --moves-top: 112px;
+    --moves-top: 124px;
     --moves-left: calc(min(var(--dock-w, 0px), 64px) + 32px);
   }
 }

@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { RulesButton } from '../hud/rules-panel';
 import { createGame, updatePlayer } from '../net/rest-client';
 import { useRunnerStore } from '../stores/runner-store';
+import { installDialog } from '../test/dialog';
 import { installMatchMedia } from '../test/match-media';
 import { BRIEFING, PRAISE, TIP_OFFS } from './chief-lines';
 import { FirstCaseLink } from './first-case-link';
@@ -156,6 +157,7 @@ describe('FirstCaseLink', () => {
 
 describe('RulesButton', () => {
   it('rulesPanel_whenOpened_offersTheFirstCase', () => {
+    installDialog();
     render(
       <RulesButton
         themeId="classic"

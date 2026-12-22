@@ -8,8 +8,7 @@ import { useGameStateStore } from '../stores/game-state-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { CardPicker } from './card-picker';
 import { Icon, ticketIcon } from './icons';
-import { INVITE_ROOM } from './invite-button';
-import { SYSTEM_BAR_WIDTH } from './system-bar';
+import { useCornerWidth } from './system-bar';
 import { COLOR, FONT, pillDark, SCREEN_MARGIN } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 
@@ -29,6 +28,7 @@ export function SpecialMoves() {
   const setPendingDouble = useRunnerStore((s) => s.setPendingDouble);
   const onMap = useRunnerStore(selectActiveSurface) === 'map';
   const narrow = useNarrowViewport();
+  const cornerWidth = useCornerWidth();
 
   if (myRole !== 'culprit') return null;
   if (status === 'finished') return null;
@@ -46,14 +46,17 @@ export function SpecialMoves() {
   const doubleDisabled = !isMyTurn || isDoubleMove || (doubleTickets <= 0 && !pendingDouble);
 
   const sharesRow = onMap && !narrow;
-  const bottom = narrow ? (onMap ? 64 : 128) : onMap ? SCREEN_MARGIN : 92;
+  const bottom = narrow ? (onMap ? 68 : 104) : onMap ? SCREEN_MARGIN : 78;
+  const corner = sharesRow ? `calc(${cornerWidth} + ${SCREEN_MARGIN * 2}px)` : '0px';
+  const armed = pendingSecret || pendingDouble || isDoubleMove;
 
   return (
     <div
+      className={onMap || armed ? undefined : 'hud-quiet'}
       style={{
         ...row,
         bottom,
-        gridTemplateColumns: `minmax(0, 1fr) auto minmax(${sharesRow ? CORNER_BUTTONS : '0px'}, 1fr)`,
+        gridTemplateColumns: `minmax(0, 1fr) auto minmax(${corner}, 1fr)`,
       }}
     >
       <div style={buttons}>
@@ -98,8 +101,6 @@ export function SpecialMoves() {
   );
 }
 
-const CORNER_BUTTONS = `calc(${SYSTEM_BAR_WIDTH} + ${SCREEN_MARGIN + INVITE_ROOM}px)`;
-
 // Centred over the free map while there is room, then held clear of the corner buttons.
 const row: React.CSSProperties = {
   position: 'fixed',
@@ -108,7 +109,7 @@ const row: React.CSSProperties = {
   display: 'grid',
   zIndex: 30,
   pointerEvents: 'none',
-  transition: `left .28s cubic-bezier(.5,0,.2,1), bottom .28s cubic-bezier(.5,0,.2,1)`,
+  transition: 'left .28s cubic-bezier(.5,0,.2,1), opacity .5s ease',
 };
 
 const buttons: React.CSSProperties = {

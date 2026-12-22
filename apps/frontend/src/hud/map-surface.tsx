@@ -2,15 +2,11 @@
 // whole viewport. The surface button in TopPills switches back to street view.
 
 import type { Player, RoleType } from '@yard/shared-utils';
-import { useCallback, useState } from 'react';
 import type { MoveTicketInventory } from '../core/move-validator';
 import type { Connection } from '../game/connections';
 import { selectNightMap, useRunnerStore } from '../stores/runner-store';
 import { MapView } from './map-view';
 import { NightMap } from './night-map';
-
-/** Once Google has let us down, stay on the night map: retrying would flash an empty board every visit. */
-let googleFailed = false;
 
 interface MapSurfaceProps {
   currentNodeId: number;
@@ -43,12 +39,10 @@ export function MapSurface({
   isReplay = false,
   onConnectionClick,
 }: MapSurfaceProps) {
-  const [failed, setFailed] = useState(googleFailed);
+  // Once Google has let us down, stay on the night map: retrying would flash an empty board every visit.
+  const failed = useRunnerStore((s) => s.googleFailed);
+  const setGoogleFailed = useRunnerStore((s) => s.setGoogleFailed);
   const nightMap = useRunnerStore(selectNightMap);
-  const giveUpOnGoogle = useCallback(() => {
-    googleFailed = true;
-    setFailed(true);
-  }, []);
   if (failed || nightMap) {
     return (
       <div style={hidden ? hostHidden : host}>
@@ -84,7 +78,7 @@ export function MapSurface({
         secretArmed={secretArmed}
         isReplay={isReplay}
         onConnectionClick={onConnectionClick}
-        onUnavailable={giveUpOnGoogle}
+        onUnavailable={setGoogleFailed}
       />
     </div>
   );

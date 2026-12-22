@@ -1,16 +1,15 @@
-// Dev-mode debug overlay. Ctrl+D toggles. Shows raw game state, current connection
+// Local development only (see hud-shell.tsx). Ctrl+D toggles. Shows raw game state, current connection
 // status, deduction internals (possible nodes + top weights), and Mr. X's actual position
 // (spoiler — visible only with debug enabled).
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { runDeduction } from '../core/deduction-engine';
 import { nodeDisplayName } from '../core/map-data';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 
 export function DebugOverlay() {
-  const debugEnabled = useRunnerStore((s) => s.debugEnabled);
-  const setDebugEnabled = useRunnerStore((s) => s.setDebugEnabled);
+  const [enabled, setEnabled] = useState(false);
   const players = useGameStateStore((s) => s.players);
   const moves = useGameStateStore((s) => s.moves);
   const currentTurn = useGameStateStore((s) => s.currentTurn);
@@ -27,12 +26,12 @@ export function DebugOverlay() {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey && (e.key === 'd' || e.key === 'D')) {
         e.preventDefault();
-        setDebugEnabled(!useRunnerStore.getState().debugEnabled);
+        setEnabled((on) => !on);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [setDebugEnabled]);
+  }, []);
 
   const culprit = useMemo(() => players.find((p) => p.role === 'culprit'), [players]);
   const culpritMoves = useMemo(() => moves.filter((m) => m.role === 'culprit'), [moves]);
@@ -55,7 +54,7 @@ export function DebugOverlay() {
       .slice(0, 8);
   }, [deduction]);
 
-  if (!debugEnabled) return null;
+  if (!enabled) return null;
 
   return (
     <div style={panel}>
