@@ -1,5 +1,5 @@
 import { mapData } from '@yard/shared-utils';
-import { compassFromDelta, type Direction, type TransportKind } from '../core/map-data';
+import { compassFromDelta, type Direction, TOWER_BRIDGE, type TransportKind } from '../core/map-data';
 
 export type { TransportKind };
 
@@ -84,7 +84,9 @@ export function getConnections(nodeId: number, includeRiver = false): Connection
 
   // Active directions for ROAD = directions where road connections naturally appear.
   // River directions are tracked separately and never participate in rebalancing.
-  const riverDirSet = new Set(riverConns.map((r) => r.direction));
+  // Tower Bridge spans the west arm even when the player can't board the ferry.
+  const riverDirSet =
+    nodeId === TOWER_BRIDGE ? getRiverDirections(nodeId) : new Set(riverConns.map((r) => r.direction));
   const naturalRoadDirs = Array.from(new Set(roadConns.map((r) => r.direction)));
   // The rebalance target set is road-active directions MINUS river directions, so road
   // vehicles don't end up on a water-only exit.

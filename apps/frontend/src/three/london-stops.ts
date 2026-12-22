@@ -12,7 +12,7 @@
 //   rebuilds within a turn.
 
 import * as THREE from 'three';
-import { WESTMINSTER } from '../core/map-data';
+import { TOWER_BRIDGE, WESTMINSTER } from '../core/map-data';
 import {
   makeChequerTexture,
   makePierSignTexture,
@@ -376,7 +376,12 @@ export function buildRiverPier(ctx: StopBuildCtx): THREE.Group {
   }
 
   // Pier sign at the shore end, mounted on two short posts
-  const pierName = ctx.nodeId === WESTMINSTER ? 'WESTMINSTER PIER' : pickFrom(rng, PIER_NAMES);
+  const pierName =
+    ctx.nodeId === TOWER_BRIDGE
+      ? 'TOWER PIER'
+      : ctx.nodeId === WESTMINSTER
+        ? 'WESTMINSTER PIER'
+        : pickFrom(rng, PIER_NAMES);
   const signTex = trackTexture(ctx, makePierSignTexture(pierName));
   const signMat = addMat(new THREE.MeshStandardMaterial({ map: signTex, side: THREE.DoubleSide }));
   addTwoSidedSign(group, addGeo(new THREE.PlaneGeometry(1.6, 0.55)), signMat, new THREE.Vector3(0, 1.7, 0.55));

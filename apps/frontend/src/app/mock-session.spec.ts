@@ -258,3 +258,23 @@ it.each(['detective1', 'detective2', 'culprit'] as const)(
     expect(rides.every((ride) => players.every((player) => player.position !== ride.targetNodeId))).toBe(true);
   }
 );
+
+it.each(['detective1', 'detective2', 'culprit'] as const)(
+  'mockSession_towerBridge_%s_reservesTheWestBankForTheFerry',
+  (role) => {
+    const { startNode } = initializeMockSession(role, 'Player', 'mock-tower-bridge');
+    expect(startNode).toBe(118);
+    const rides = getConnections(startNode, role === 'culprit');
+    const destinations = (kind: string) =>
+      rides
+        .filter((ride) => ride.kind === kind)
+        .map((ride) => ride.targetNodeId)
+        .sort((a, b) => a - b);
+    expect(destinations('taxi')).toEqual([105, 117, 119]);
+    expect(destinations('bus')).toEqual([105, 116, 135]);
+    expect(destinations('river')).toEqual(role === 'culprit' ? [115] : []);
+    expect(rides.every((ride) => (ride.direction === 'west') === (ride.kind === 'river'))).toBe(true);
+    const { players } = useGameStateStore.getState();
+    expect(rides.every((ride) => players.every((player) => player.position !== ride.targetNodeId))).toBe(true);
+  }
+);

@@ -82,6 +82,7 @@ it.each<LandmarkScene>([
   'liverpool-street',
   'bank',
   'st-pauls',
+  'tower-bridge',
   'tower-hill',
   'leicester-square',
 ])('audioBus_%sAmbienceStopped_fadesOutBeforeReleasingTheGraph', async (landmark) => {
@@ -140,6 +141,7 @@ it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   expect(bus.startLandmarkAmbience('liverpool-street')).toBeUndefined();
   expect(bus.startLandmarkAmbience('bank')).toBeUndefined();
   expect(bus.startLandmarkAmbience('st-pauls')).toBeUndefined();
+  expect(bus.startLandmarkAmbience('tower-bridge')).toBeUndefined();
   expect(bus.startLandmarkAmbience('tower-hill')).toBeUndefined();
   expect(bus.startLandmarkAmbience('leicester-square')).toBeUndefined();
   expect(bus.startLandmarkAmbience('piccadilly-circus')).toBeUndefined();
@@ -221,4 +223,19 @@ it('audioBus_westminster_schedulesTwelveStrokesAndSkipsElapsedChimesOnUnmute', a
   expect(rest).toHaveLength(10);
   expect(rest[0].start.mock.calls[0][0]).toBeCloseTo(NOW + 3.2);
   resume?.();
+});
+
+it('audioBus_towerBridge_resumesTheHornOnTheNextPass', async () => {
+  const bus = await loadBus();
+  const stop = bus.startLandmarkAmbience('tower-bridge', 42);
+  const audio = FakeContext.last;
+  const source = audio.nodes.find((node) => node.start.mock.calls.some((args) => args[1] === 4));
+  if (!source) throw new Error('Missing bridge horn');
+  expect(source.loop).toBe(true);
+  const samples = (source.buffer as AudioBuffer).getChannelData(0);
+  expect(samples).toHaveLength(audio.sampleRate * 38);
+  expect(samples.slice(0, 8 * audio.sampleRate).every((value) => value === 0)).toBe(true);
+  expect(samples.slice(8 * audio.sampleRate, 10 * audio.sampleRate).some((value) => value > 0.02)).toBe(true);
+  stop?.();
+  expect(source.stop).toHaveBeenCalledWith(FADE_END);
 });

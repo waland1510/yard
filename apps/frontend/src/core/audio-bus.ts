@@ -2,6 +2,7 @@
 // files needed. Respects the mute flag from runner-store. Calls are no-ops if audio isn't
 // available (server-side render, locked-down browser, etc).
 
+import { HORN_AT, LIFT_PERIOD } from './bridge-timing';
 import type { LandmarkScene } from './map-data';
 import { premiereTiming } from './premiere-timing';
 import { ARRIVAL_INTERVAL, BRAKE_SECONDS } from './rail-timing';
@@ -752,7 +753,30 @@ function startRushHour() {
   return () => fadeOut(audio, mix, arrivals, crowd);
 }
 
-function startWaterAmbience(location: 'thames' | 'canal') {
+let hornLoop: AudioBuffer | null = null;
+function bridgeHorn(audio: AudioContext) {
+  if (hornLoop) return hornLoop;
+  const rate = Math.min(audio.sampleRate, 8000);
+  const buffer = audio.createBuffer(1, rate * LIFT_PERIOD, rate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < rate * 4; i++) {
+    const t = i / rate;
+    const phase = t * Math.PI * 2;
+    const gain = Math.min(1, t * 6) * Math.exp(-Math.max(0, t - 1.2) * 3.4);
+    const tone =
+      Math.sin(phase * 110) +
+      0.61 * Math.sin(phase * 164.82) +
+      0.26 * Math.sin(phase * 220.6) +
+      0.17 * Math.sin(phase * 331);
+    const start = Math.round(HORN_AT * rate) + i;
+    samples[start] += 0.046 * gain * tone;
+    samples[start + Math.round(0.62 * rate)] += 0.011 * gain * tone;
+  }
+  hornLoop = buffer;
+  return buffer;
+}
+
+function startWaterAmbience(location: 'thames' | 'canal' | 'bridge', elapsed = 0) {
   const canal = location === 'canal';
   const audio = muted ? null : getContext();
   if (!audio) return;
@@ -774,7 +798,16 @@ function startWaterAmbience(location: 'thames' | 'canal') {
   depth.connect(volume.gain);
   water.start();
   swell.start();
-  return () => fadeOut(audio, mix, water, [swell]);
+  const sources: AudioScheduledSourceNode[] = [swell];
+  if (location === 'bridge') {
+    const horn = audio.createBufferSource();
+    horn.buffer = bridgeHorn(audio);
+    horn.loop = true;
+    horn.connect(mix);
+    horn.start(0, elapsed % LIFT_PERIOD);
+    sources.push(horn);
+  }
+  return () => fadeOut(audio, mix, water, sources);
 }
 
 // A quiet electric piano behind the footsteps and conversation on the pavement.
@@ -855,6 +888,7 @@ const AMBIENCE: Record<LandmarkScene, (elapsed: number) => (() => void) | undefi
   westminster: startWestminster,
   marylebone: () => startMusicAmbience(cafeWaltz),
   'bond-street': () => startMusicAmbience(salonMusic),
+  'tower-bridge': (elapsed) => startWaterAmbience('bridge', elapsed),
   waterloo: () => startWaterAmbience('thames'),
   'mile-end': () => startWaterAmbience('canal'),
   'liverpool-street': startRushHour,

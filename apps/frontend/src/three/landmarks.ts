@@ -14,6 +14,7 @@ import { buildOxfordCircus, OXFORD_YAW } from './oxford-circus';
 import { buildPiccadillyCircus, PICCADILLY_YAW } from './piccadilly-circus';
 import { buildRegentsPark } from './regents-park';
 import { buildStPauls, ST_PAULS_YAW } from './st-pauls';
+import { BRIDGE_YAW, buildTowerBridge } from './tower-bridge';
 import { buildTowerHill, TOWER_HILL_YAW } from './tower-hill';
 import { buildWaterloo, WATERLOO_YAW } from './waterloo';
 import { buildWestminster, WESTMINSTER_YAW } from './westminster';
@@ -45,6 +46,17 @@ export interface LandmarkStaging {
 }
 
 export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
+  'tower-bridge': {
+    build: buildTowerBridge,
+    view: { yaw: BRIDGE_YAW, pitch: 0.124, height: 6.42 },
+    corners: ['NW', 'SW'],
+    terracesFrom: null,
+    wetRoads: true,
+    hidesBeacons: true,
+    riverfront: 'west',
+    stopShift: { west: 8.45 },
+    plate: 'SE1 • 118',
+  },
   westminster: {
     build: buildWestminster,
     view: { yaw: WESTMINSTER_YAW, pitch: 0.216, height: 5.25 },
