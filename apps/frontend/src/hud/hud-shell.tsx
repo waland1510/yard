@@ -10,6 +10,7 @@ import { Dock } from './dock';
 import { GraphicsToggle } from './graphics-toggle';
 import { ImpersonationBanner } from './impersonation-banner';
 import { InviteButton } from './invite-button';
+import { Manhunt } from './manhunt';
 import { PairControl } from './pair-control';
 import { RevealSequence } from './reveal-sequence';
 import { SpecialMoves } from './special-moves';
@@ -32,6 +33,7 @@ export function HudShell() {
       <SpecialMoves />
       <TurnBanner />
       <AiChoicePanel />
+      <Manhunt />
       <RevealSequence />
       <VictoryOverlay />
       <SystemBar />

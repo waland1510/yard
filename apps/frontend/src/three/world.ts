@@ -17,6 +17,8 @@ export interface World {
   setAtmosphere: (themeId: string) => void;
   /** Hold the last frame on screen without simulating or drawing. */
   setPaused: (paused: boolean) => void;
+  /** How fast the street runs: 1 is normal, lower is slow motion. */
+  setPace: (pace: number) => void;
   destroy: () => void;
 }
 
@@ -644,14 +646,17 @@ export function createWorld(canvas: HTMLCanvasElement): World {
   let raf = 0;
   let paused = false;
   let last = performance.now();
-  const startTime = last;
+  let pace = 1;
+  let streetTime = 0;
 
   function loop(now: number) {
     raf = requestAnimationFrame(loop);
     if (paused) return;
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const elapsed = ((now - last) / 1000) * pace;
+    const dt = Math.min(0.05, elapsed);
     last = now;
-    const t = (now - startTime) / 1000;
+    streetTime += elapsed;
+    const t = streetTime;
     for (const fn of tickFns) fn(dt, t);
     weather.tick(dt, t);
     post.render();
@@ -694,6 +699,9 @@ export function createWorld(canvas: HTMLCanvasElement): World {
       hemi.color.setHex(a.hemiSky);
       hemi.groundColor.setHex(a.hemiGround);
       hemi.intensity = a.hemiIntensity;
+    },
+    setPace(v) {
+      pace = v;
     },
     setPaused(v) {
       paused = v;

@@ -2902,5 +2902,102 @@
       "timestamp": "2026-12-22T03:11:07.362Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.87,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/core/manhunt.ts",
+        "action": "created",
+        "summary": "How near the closest detective is by road, and what counts as a close call."
+      },
+      {
+        "file": "apps/frontend/src/core/manhunt-score.ts",
+        "action": "created",
+        "summary": "Procedural heartbeat, siren and close-call sounds."
+      },
+      {
+        "file": "apps/frontend/src/core/manhunt-demo.ts",
+        "action": "created",
+        "summary": "Playable chase for the mock-manhunt preview."
+      },
+      {
+        "file": "apps/frontend/src/stores/manhunt-store.ts",
+        "action": "created",
+        "summary": "Danger and close calls, only ever filled in on Mr. X's own screen."
+      },
+      {
+        "file": "apps/frontend/src/hud/manhunt.tsx",
+        "action": "created",
+        "summary": "Heartbeat, darkening edges, blue light on the map and the close-call caption."
+      },
+      {
+        "file": "apps/frontend/src/three/police-lights.ts",
+        "action": "created",
+        "summary": "Two turning blue beams that come up the road nearest the detective."
+      },
+      {
+        "file": "apps/frontend/src/app/use-manhunt-street.ts",
+        "action": "created",
+        "summary": "Aims the lights and slows the street at a close call."
+      },
+      {
+        "file": "apps/frontend/src/three/world.ts",
+        "action": "modified",
+        "summary": "setPace for slow motion."
+      },
+      {
+        "file": "apps/frontend/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Calls useManhuntStreet."
+      },
+      {
+        "file": "apps/frontend/src/app/mock-session.ts",
+        "action": "modified",
+        "summary": "Runs the mock-manhunt chase."
+      },
+      {
+        "file": "apps/frontend/src/hud/hud-shell.tsx",
+        "action": "modified",
+        "summary": "Mounts Manhunt."
+      }
+    ],
+    "issues": [
+      "Sound by ear, live multiplayer and a physical phone are untested."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Frontend tests, typecheck and Biome",
+        "method": "vitest, bun nx typecheck frontend, bun run check",
+        "passed": true,
+        "evidence": "All pass"
+      },
+      {
+        "check": "Detectives learn nothing",
+        "method": "Component tests as a detective, and as a detective viewing Mr. X",
+        "passed": true,
+        "evidence": "Nothing renders and the store stays empty"
+      },
+      {
+        "check": "Chase plays through",
+        "method": "Headless Chrome on the map, street view, 390x844 and reduced motion",
+        "passed": true,
+        "evidence": "Danger rises, the escape is announced and the pursuit resumes"
+      },
+      {
+        "check": "Effects over the real map",
+        "method": "Styles laid over the live site in a local browser",
+        "passed": true,
+        "evidence": "Danger and close-call effects are readable on Google Maps"
+      }
+    ],
+    "audit": {
+      "intent_ref": "mr-x-thriller",
+      "timestamp": "2026-12-22T03:09:14Z",
+      "agent_version": "1.0"
+    }
   }
 ]

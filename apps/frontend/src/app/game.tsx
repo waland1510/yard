@@ -60,6 +60,7 @@ import { addEveningDetails, STATION_FOOTPRINT, type VehicleHandle, type VehicleK
 import { createWorld, type World } from '../three/world';
 import { initializeMockSession } from './mock-session';
 import { parseUrlSession } from './url-params';
+import { useManhuntStreet } from './use-manhunt-street';
 
 export interface HoveredInfo {
   kind: VehicleKind;
@@ -215,6 +216,8 @@ export function Game() {
   useEffect(() => {
     worldRef.current?.setPaused(gameStatus === 'finished' || revealing);
   }, [gameStatus, revealing]);
+
+  useManhuntStreet(worldRef, myPosition, theme);
 
   // Session init — re-runs when URL changes (e.g., JoinOverlay updates ?role=).
   useEffect(() => {

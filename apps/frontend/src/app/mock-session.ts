@@ -4,6 +4,7 @@
 
 import type { Player, RoleType } from '@yard/shared-utils';
 import { GETAWAY_DEMO_CHANNEL, getawayDemoState } from '../core/getaway-demo';
+import { MANHUNT_DEMO_CHANNEL, manhuntDemoState, nextPursuit } from '../core/manhunt-demo';
 import {
   BAKER_STREET,
   BANK,
@@ -79,6 +80,27 @@ function playRevealDemos() {
   });
 }
 
+const PURSUIT_STEP_MS = 1300;
+const TURNS: readonly RoleType[] = ['culprit', 'detective1', 'detective2', 'detective3', 'detective4', 'detective5'];
+
+function playManhuntDemo() {
+  const step = () => {
+    const { channel, currentTurn, status, players, ...store } = useGameStateStore.getState();
+    if (channel !== MANHUNT_DEMO_CHANNEL || status !== 'active' || currentTurn === 'culprit') return;
+    const move = nextPursuit(currentTurn, players);
+    if (move) {
+      store.appendMove(move);
+      store.setPosition(currentTurn, move.position);
+    }
+    store.setCurrentTurn(TURNS[(TURNS.indexOf(currentTurn) + 1) % TURNS.length]);
+  };
+  const stop = useGameStateStore.subscribe((state, previous) => {
+    if (state.channel !== MANHUNT_DEMO_CHANNEL) return stop();
+    if (state.currentTurn !== previous.currentTurn) window.setTimeout(step, PURSUIT_STEP_MS);
+  });
+  window.setTimeout(step, DEMO_LEAD_IN_MS);
+}
+
 export function initializeMockSession(localRole: RoleType = 'detective1', localName = 'Player', channel = 'mock') {
   const preview = PREVIEW_NODES.get(channel);
   const startNode = preview ?? pickDemoStartingNode();
@@ -90,6 +112,12 @@ export function initializeMockSession(localRole: RoleType = 'detective1', localN
 
   if (channel === REVEAL_DEMO_CHANNEL) {
     playRevealDemos();
+    return { localRole, localName, startNode };
+  }
+
+  if (channel === MANHUNT_DEMO_CHANNEL) {
+    useGameStateStore.getState().applyServerState(manhuntDemoState());
+    playManhuntDemo();
     return { localRole, localName, startNode };
   }
 
