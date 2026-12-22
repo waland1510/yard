@@ -1,8 +1,77 @@
+.map-stage,
+.lamp-map {
+  --sheet-light: #272c5f;
+  --sheet-dark: #14173a;
+  --park: #1f4650;
+  --bank: #10132f;
+  --river: #2f4f8e;
+  --current: #456cae;
+  --glint: #a9c8f5;
+  --wall: #2d3370;
+  --face: #3a4189;
+  --roof: #1a1e4a;
+  --accent: #713a5c;
+  --leaf: #2a5a5b;
+  --water: #345a9c;
+  --ink: #8e97d4;
+  --window: #f3c27a;
+  --beam: #ffe2a6;
+  --halo: #6673e6;
+  --paper: #d9cba4;
+  --paper-ink: #2a2440;
+  --string: #e2414d;
+}
+
+[data-theme="harry-potter"] :is(.map-stage, .lamp-map) {
+  --sheet-light: #2b3a3c;
+  --sheet-dark: #131b22;
+  --park: #24452f;
+  --bank: #0c1215;
+  --river: #2c5560;
+  --current: #437a80;
+  --glint: #b9e6da;
+  --wall: #3b3a4c;
+  --face: #4d495f;
+  --roof: #1d1f2d;
+  --accent: #6b2f33;
+  --leaf: #2f5a3b;
+  --water: #326470;
+  --ink: #a99f86;
+  --window: #f7c765;
+  --halo: #7c8f7a;
+  --paper: #e0c892;
+  --paper-ink: #43210f;
+  --string: #c9a13d;
+}
+
+[data-theme="barbie"] :is(.map-stage, .lamp-map) {
+  --sheet-light: #5b2563;
+  --sheet-dark: #2b1240;
+  --park: #2f5a67;
+  --bank: #220c33;
+  --river: #6a4fb0;
+  --current: #9a7be0;
+  --glint: #ffd0f1;
+  --wall: #7a2f78;
+  --face: #a03f8e;
+  --roof: #471a58;
+  --accent: #d1478f;
+  --leaf: #2f7f7c;
+  --water: #7f62cc;
+  --ink: #f0a0d8;
+  --window: #ffd9a0;
+  --halo: #ff6ac8;
+  --paper: #ffd3ea;
+  --paper-ink: #7a1555;
+  --string: #ff4fa8;
+}
+
 .lamp-map {
   display: block;
   width: 100%;
   height: 100%;
-  background: radial-gradient(ellipse at 60% 35%, #252a5a, #171a3c 62%, #11132d);
+  overflow: visible;
+  will-change: transform;
   touch-action: none;
   cursor: grab;
   user-select: none;
@@ -43,7 +112,7 @@
 
 .lamp-map .lamp-river-name {
   font:
-    italic 400 19px Georgia,
+    italic 400 15px Georgia,
     "Times New Roman",
     serif;
   fill: #a9c4f0;
