@@ -81,7 +81,7 @@ export function cathedralSky(group: THREE.Group) {
 
 // Two staggered flocks follow shallow arcs across the churchyard.
 // Each bird steers along its path and banks independently between wingbeats.
-function pigeons(group: THREE.Group) {
+export function pigeons(group: THREE.Group, pavement?: readonly [number, number][]) {
   const random = makeRng(140);
   const birds = Array.from({ length: 24 }, (_, i) => ({
     high: i < 15,
@@ -91,7 +91,7 @@ function pigeons(group: THREE.Group) {
     phase: random() * Math.PI * 2,
     scale: 0.73 + random() * 0.4,
   }));
-  const resting = [
+  const resting = pavement ?? [
     [-3.6, 16.1],
     [-2.7, 15.6],
     [-3.15, 17.8],

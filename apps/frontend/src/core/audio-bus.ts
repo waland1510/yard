@@ -634,6 +634,35 @@ function startOxfordAmbience() {
   return () => fadeOut(audio, mix, club, [traffic, pass]);
 }
 
+// Pan each spray with its pool and let the pressure rise and fall independently.
+function startTrafalgarAmbience() {
+  const audio = muted ? null : getContext();
+  if (!audio) return;
+  const mix = fadeIn(audio, 1.7);
+  const sources = crowdNoise(audio, mix);
+  const sprays = [-1, 1].map((side) => {
+    const water = loopingNoise(audio, side < 0 ? 3 : 4);
+    const spray = audio.createBiquadFilter();
+    spray.type = 'lowpass';
+    spray.frequency.value = 2600;
+    const level = audio.createGain();
+    level.gain.value = 0.047;
+    const pan = audio.createStereoPanner();
+    pan.pan.value = side * 0.57;
+    const pulse = audio.createOscillator();
+    pulse.frequency.value = 0.124 + side * 0.018;
+    const depth = audio.createGain();
+    depth.gain.value = 0.011;
+    pulse.connect(depth).connect(level.gain);
+    water.connect(spray).connect(level).connect(pan).connect(mix);
+    pulse.start();
+    water.start();
+    sources.push(pulse);
+    return water;
+  });
+  return () => fadeOut(audio, mix, sprays[0], [sprays[1], ...sources]);
+}
+
 // The splash stays centred while two slightly detuned bands of crowd noise
 // drift independently on either side of the memorial.
 function startPiccadillyAmbience() {
@@ -887,6 +916,7 @@ function cafeWaltz(audio: AudioContext) {
 }
 
 const AMBIENCE: Record<LandmarkScene, (elapsed: number) => (() => void) | undefined> = {
+  'trafalgar-square': startTrafalgarAmbience,
   'covent-garden': (elapsed) => startMusicAmbience(piazzaWaltz, elapsed % WALTZ_LENGTH),
   'camden-market': (elapsed) => startMusicAmbience(camdenSet, elapsed % SET_LENGTH),
   westminster: startWestminster,

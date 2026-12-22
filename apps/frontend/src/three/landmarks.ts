@@ -18,6 +18,7 @@ import { buildRegentsPark } from './regents-park';
 import { buildStPauls, ST_PAULS_YAW } from './st-pauls';
 import { BRIDGE_YAW, buildTowerBridge } from './tower-bridge';
 import { buildTowerHill, TOWER_HILL_YAW } from './tower-hill';
+import { buildTrafalgarSquare } from './trafalgar-square';
 import { buildWaterloo, WATERLOO_YAW } from './waterloo';
 import { buildWestminster, WESTMINSTER_YAW } from './westminster';
 
@@ -58,6 +59,16 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     riverfront: 'west',
     stopShift: { west: 8.45 },
     plate: 'SE1 • 118',
+  },
+  'trafalgar-square': {
+    build: buildTrafalgarSquare,
+    view: { yaw: Math.PI, pitch: 0.254, height: 2.18 },
+    corners: ['SW', 'SE'],
+    terracesFrom: null,
+    wetRoads: true,
+    hidesBeacons: true,
+    stopShift: { east: 12, west: 12 },
+    plate: 'WC2 • 87',
   },
   'covent-garden': {
     build: buildCoventGarden,

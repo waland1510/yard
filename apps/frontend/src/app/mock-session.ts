@@ -25,6 +25,7 @@ import {
   ST_PAULS,
   TOWER_BRIDGE,
   TOWER_HILL,
+  TRAFALGAR_SQUARE,
   WATERLOO,
   WESTMINSTER,
 } from '../core/map-data';
@@ -34,6 +35,7 @@ import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
 
 const PREVIEW_NODES = new Map([
+  ['mock-trafalgar-square', TRAFALGAR_SQUARE],
   ['mock-covent-garden', COVENT_GARDEN],
   ['mock-camden-market', CAMDEN_MARKET],
   ['mock-westminster', WESTMINSTER],

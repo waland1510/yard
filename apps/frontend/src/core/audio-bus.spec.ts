@@ -75,6 +75,7 @@ it.each<LandmarkScene>([
   'piccadilly-circus',
   'westminster',
   'mile-end',
+  'trafalgar-square',
   'covent-garden',
   'camden-market',
   'marylebone',
@@ -136,6 +137,7 @@ it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   bus.setMuted(true);
   expect(bus.startLandmarkAmbience('westminster')).toBeUndefined();
   expect(bus.startLandmarkAmbience('mile-end')).toBeUndefined();
+  expect(bus.startLandmarkAmbience('trafalgar-square')).toBeUndefined();
   expect(bus.startLandmarkAmbience('covent-garden')).toBeUndefined();
   expect(bus.startLandmarkAmbience('camden-market')).toBeUndefined();
   expect(bus.startLandmarkAmbience('marylebone')).toBeUndefined();
@@ -268,5 +270,22 @@ it('coventGarden_unmute_resumesTheWaltzInTimeWithTheAct', async () => {
   expect(samples).toHaveLength(ctx.sampleRate * 19.2);
   expect(samples.some((sample) => Math.abs(sample) > 0.05)).toBe(true);
   expect(samples.every((sample) => Math.abs(sample) < 1)).toBe(true);
+  stop?.();
+});
+
+it('audioBus_trafalgarFountains_panTheSpraysToOppositeSides', async () => {
+  const bus = await loadBus();
+  const stop = bus.startLandmarkAmbience('trafalgar-square');
+  const sprays = FakeContext.last.nodes.filter((node) => node.type === 'lowpass');
+  expect(sprays).toHaveLength(2);
+  const sides = sprays.map((filter) => {
+    const [gain] = filter.connect.mock.calls[0];
+    if (!(gain instanceof FakeNode)) throw new Error('Missing fountain gain');
+    const [panner] = gain.connect.mock.calls[0];
+    if (!(panner instanceof FakeNode)) throw new Error('Missing fountain panner');
+    return panner.pan.value;
+  });
+  expect(sides[0]).toBeLessThan(0);
+  expect(sides[1]).toBe(-sides[0]);
   stop?.();
 });

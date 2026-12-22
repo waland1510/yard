@@ -319,3 +319,21 @@ it.each(['detective1', 'detective2', 'culprit'] as const)(
     expect(rides).toContainEqual(expect.objectContaining({ targetNodeId: 89 }));
   }
 );
+
+it.each(['detective1', 'detective2', 'culprit'] as const)(
+  'mockSession_trafalgarSquare_%s_keepsTheSouthClearAndAllFiveRoutesOpen',
+  (role) => {
+    const { startNode } = initializeMockSession(role, 'Player', 'mock-trafalgar-square');
+    expect(startNode).toBe(87);
+    const others = useGameStateStore
+      .getState()
+      .players.filter((player) => player.role !== role)
+      .map((player) => player.position);
+    const rides = getConnections(startNode, true);
+    expect(others).not.toContain(startNode);
+    expect(rides).toHaveLength(5);
+    expect(rides.every((ride) => ride.direction !== 'south' && !others.includes(ride.targetNodeId))).toBe(true);
+    expect(rides).toContainEqual(expect.objectContaining({ targetNodeId: 88, kind: 'taxi' }));
+    expect(rides.filter((ride) => ride.kind === 'bus')).toHaveLength(3);
+  }
+);

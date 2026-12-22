@@ -69,6 +69,7 @@ export const CAMDEN_MARKET = 14;
 export const KINGS_CROSS = 46;
 export const OXFORD_CIRCUS = 67;
 export const PICCADILLY_CIRCUS = 79;
+export const TRAFALGAR_SQUARE = 87;
 export const COVENT_GARDEN = 88;
 export const LEICESTER_SQUARE = 89;
 export const MILE_END = 111;
@@ -83,6 +84,7 @@ export const BOND_STREET = 185;
 export const HOLBORN = 199;
 
 export type LandmarkScene =
+  | 'trafalgar-square'
   | 'covent-garden'
   | 'camden-market'
   | 'westminster'
@@ -105,6 +107,7 @@ export type LandmarkScene =
 
 export function landmarkScene(nodeId: number | null, theme: string): LandmarkScene | null {
   if (theme !== 'classic') return null;
+  if (nodeId === TRAFALGAR_SQUARE) return 'trafalgar-square';
   if (nodeId === COVENT_GARDEN) return 'covent-garden';
   if (nodeId === CAMDEN_MARKET) return 'camden-market';
   if (nodeId === WESTMINSTER) return 'westminster';
@@ -136,6 +139,7 @@ export const LANDMARK_NAMES: Record<number, string> = {
   [KINGS_CROSS]: "King's Cross",
   [OXFORD_CIRCUS]: 'Oxford Circus',
   [PICCADILLY_CIRCUS]: 'Piccadilly Circus',
+  [TRAFALGAR_SQUARE]: 'Trafalgar Square',
   [COVENT_GARDEN]: 'Covent Garden',
   [LEICESTER_SQUARE]: 'Leicester Square',
   [MILE_END]: 'Mile End',

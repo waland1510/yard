@@ -3379,5 +3379,60 @@
       "timestamp": "2026-12-22T13:49:12Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/trafalgar-square.ts",
+        "action": "created",
+        "summary": "Classic junction 87 frames the monument against the National Gallery, a church spire and a twilight sky with moving clouds and pigeons."
+      },
+      {
+        "file": "apps/frontend/src/three/nelson-column.ts",
+        "action": "created",
+        "summary": "Modelled the fluted monument, bronze relief and four reclining lions."
+      },
+      {
+        "file": "apps/frontend/src/three/trafalgar-fountains.ts",
+        "action": "created",
+        "summary": "Twin illuminated fountains with cascading water, jets and reflections adjust to portrait screens."
+      },
+      {
+        "file": "apps/frontend/src/core/audio-bus.ts",
+        "action": "modified",
+        "summary": "Stereo fountain spray and crowd ambience fade out on departure."
+      },
+      {
+        "file": "apps/frontend/src/app/mock-session.ts",
+        "action": "modified",
+        "summary": "The mock-trafalgar-square preview leaves all five routes open."
+      }
+    ],
+    "issues": [
+      "Google Maps rejected the local referrer. The night map fallback and street view worked."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Repository checks",
+        "method": "Biome and Nx",
+        "passed": true,
+        "evidence": "Biome check and CI, both type checks and builds, 370 frontend tests and 79 backend tests passed. Two backend setup hooks initially timed out during concurrent browser testing and passed on rerun."
+      },
+      {
+        "check": "Twilight square and travel",
+        "method": "Chrome mock sessions and Vitest",
+        "passed": true,
+        "evidence": "Checked desktop and phone-sized views, the fallback night map, reduced motion, audio, water animation and cleanup. A taxi to Covent Garden used one ticket."
+      }
+    ],
+    "audit": {
+      "intent_ref": "cinematic-trafalgar-square",
+      "timestamp": "2026-12-22T13:51:47.437Z",
+      "agent_version": "1.0"
+    }
   }
 ]
