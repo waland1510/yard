@@ -31,6 +31,8 @@ interface PersistedPrefs {
   graphicsQuality: GraphicsQuality;
   /** Which strategic map to play on. `auto` picks the night map on phones, Google's elsewhere. */
   mapChoice: MapChoice;
+  /** The squad's chatter over the police radio. */
+  radioOn: boolean;
 }
 
 const DEFAULT_PREFS: PersistedPrefs = {
@@ -42,6 +44,7 @@ const DEFAULT_PREFS: PersistedPrefs = {
   viewMode: 'auto',
   graphicsQuality: 'auto',
   mapChoice: 'auto',
+  radioOn: true,
 };
 
 export interface PendingMove {
@@ -105,6 +108,7 @@ export interface RunnerStore {
   lastUsername: string;
   lastGamePath: string;
   mapChoice: MapChoice;
+  radioOn: boolean;
 
   /** Actions */
   setLastGamePath(path: string): void;
@@ -132,6 +136,7 @@ export interface RunnerStore {
   setMuted(v: boolean): void;
   setDebugEnabled(v: boolean): void;
   setMapChoice(v: MapChoice): void;
+  setRadioOn(v: boolean): void;
   reset(): void;
 }
 
@@ -184,6 +189,7 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
   lastUsername: persisted.lastUsername,
   lastGamePath: persisted.lastGamePath,
   mapChoice: persisted.mapChoice,
+  radioOn: persisted.radioOn,
 
   setLastGamePath(path) {
     if (get().lastGamePath === path) return;
@@ -299,6 +305,11 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
     savePrefs({ ...currentPrefs(get), mapChoice: v });
   },
 
+  setRadioOn(v) {
+    set({ radioOn: v });
+    savePrefs({ ...currentPrefs(get), radioOn: v });
+  },
+
   reset() {
     set({
       myRole: null,
@@ -343,5 +354,6 @@ function currentPrefs(get: () => RunnerStore): PersistedPrefs {
     viewMode: s.viewMode,
     graphicsQuality: s.graphicsQuality,
     mapChoice: s.mapChoice,
+    radioOn: s.radioOn,
   };
 }

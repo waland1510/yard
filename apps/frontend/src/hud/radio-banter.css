@@ -1,0 +1,260 @@
+.radio {
+  --edge: 16px;
+  --rail: calc(var(--dock-w, 0px) + 32px);
+}
+
+/* Both stay beneath the other controls (z 30), so nothing here can cover a button. */
+.radio-set,
+.radio-bubble {
+  position: fixed;
+  z-index: 29;
+}
+
+.radio-set {
+  bottom: var(--edge);
+  left: var(--rail);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  color: #f0ede6;
+  background: #2b2e36;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.25);
+  font: 600 12.5px var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    left 0.28s cubic-bezier(0.5, 0, 0.2, 1),
+    color 0.2s,
+    box-shadow 0.2s;
+}
+
+.radio-set[data-on="false"] {
+  padding: 0 12px 0 9px;
+  color: #9aa0ab;
+}
+
+.radio-set[data-live="true"] {
+  color: #ffcf57;
+  box-shadow:
+    0 0 0 1.5px #e8b64c,
+    0 0 22px rgba(232, 182, 76, 0.55);
+}
+
+.radio-bubble {
+  bottom: 9px;
+  left: calc(var(--rail) + var(--tap) + 16px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(560px, calc(100vw - var(--rail) - var(--tap) - 340px));
+  padding: 8px 18px 8px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  color: #f0ede6;
+  background: linear-gradient(100deg, #262319, #17191e 45%);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  animation: radio-crackle 0.42s linear both;
+}
+
+.radio-bubble::before {
+  content: "";
+  position: absolute;
+  bottom: 18px;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  border: solid rgba(255, 255, 255, 0.14);
+  border-width: 0 0 1px 1px;
+  background: #262319;
+  transform: rotate(45deg);
+}
+
+.radio-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+  background: #262a33;
+  box-shadow: 0 0 0 2px var(--speaker);
+  font:
+    700 18px Georgia,
+    "Times New Roman",
+    serif;
+}
+
+.radio-name {
+  display: block;
+  color: color-mix(in srgb, var(--speaker) 70%, #fff);
+  font: 700 12px / 1.4 var(--font-ui);
+}
+
+.radio-temper {
+  color: #9aa0ab;
+  font-weight: 500;
+}
+
+.radio-text {
+  font:
+    400 16px / 1.25 Georgia,
+    "Times New Roman",
+    serif;
+  text-wrap: pretty;
+}
+
+@keyframes radio-crackle {
+  0% {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  42% {
+    opacity: 0.25;
+  }
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+  72% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Street view keeps the picture quality button in this corner. */
+.radio[data-surface="fpv"] {
+  --rail: 16px;
+  --edge: calc(var(--tap) + 24px);
+}
+
+.radio[data-surface="fpv"] .radio-bubble {
+  bottom: calc(var(--edge) - 7px);
+}
+
+@media (min-width: 601px) {
+  .radio[data-surface="fpv"] .radio-bubble {
+    max-width: clamp(200px, calc(50vw - 300px), 360px);
+  }
+
+  /* One slim line between the board and the row of special moves, or the net's caption. */
+  :is(.radio[data-hunted="true"], body:has(.net-words[data-over="false"]) .radio)[data-surface="map"] {
+    & .radio-bubble {
+      bottom: calc(var(--edge) + var(--tap) + 10px);
+      left: var(--rail);
+      gap: 9px;
+      max-width: calc(100vw - var(--rail) - 124px);
+      padding: 4px 14px 4px 5px;
+      border-radius: 17px;
+    }
+
+    & .radio-bubble::before {
+      bottom: -6px;
+      left: 14px;
+      border-width: 0 1px 1px 0;
+    }
+
+    & .radio-face {
+      width: 24px;
+      height: 24px;
+      font-size: 12px;
+    }
+
+    & .radio-name {
+      display: inline;
+      margin-right: 4px;
+    }
+
+    & .radio-temper {
+      display: none;
+    }
+
+    & .radio-text {
+      font-size: 15px;
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .radio .radio-bubble {
+    right: 12px;
+    left: 12px;
+    width: fit-content;
+    max-width: none;
+    margin: 0 auto;
+    padding: 7px 12px 7px 8px;
+  }
+
+  .radio-bubble::before {
+    display: none;
+  }
+
+  .radio-face {
+    width: 34px;
+    height: 34px;
+  }
+
+  .radio-text {
+    font-size: 14px;
+  }
+
+  .radio[data-surface="map"] {
+    --rail: calc(min(var(--dock-w, 0px), 64px) + 32px);
+    --edge: 170px;
+  }
+
+  .radio[data-surface="map"] .radio-bubble {
+    bottom: 70px;
+    left: calc(var(--rail) - 8px);
+  }
+
+  body:has(.net-words[data-over="false"]) .radio[data-surface="map"] .radio-bubble {
+    bottom: 222px;
+  }
+
+  .radio[data-surface="map"][data-hunted="true"] .radio-bubble {
+    top: 166px;
+    bottom: auto;
+  }
+
+  .radio[data-surface="fpv"] .radio-set {
+    top: 204px;
+    bottom: auto;
+  }
+
+  .radio[data-surface="fpv"] .radio-bubble {
+    bottom: 134px;
+  }
+
+  .radio[data-surface="fpv"][data-hunted="true"] .radio-bubble {
+    bottom: 240px;
+  }
+}
+
+/* The street view's opening card has the player's attention. */
+body:has(.street-intro) .radio {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radio-set {
+    transition: none;
+  }
+
+  .radio-bubble {
+    animation: none;
+  }
+}

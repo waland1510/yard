@@ -14,6 +14,7 @@ import { ImpersonationBanner } from './impersonation-banner';
 import { InviteButton } from './invite-button';
 import { Manhunt } from './manhunt';
 import { PairControl } from './pair-control';
+import { RadioBanter } from './radio-banter';
 import { RevealSequence } from './reveal-sequence';
 import { SpecialMoves } from './special-moves';
 import { SystemBar } from './system-bar';
@@ -38,6 +39,7 @@ export function HudShell({ streetTune = false }: { streetTune?: boolean }) {
       <Manhunt />
       <ChaseMusic givingWay={streetTune} />
       <CallingCard />
+      <RadioBanter />
       <RevealSequence />
       <VictoryOverlay />
       <SystemBar />
