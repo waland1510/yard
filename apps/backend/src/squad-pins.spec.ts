@@ -1,5 +1,5 @@
 import type {} from '@fastify/websocket';
-import type { GameState, Message, MessageType, Move, Player } from '@yard/shared-utils';
+import { GAME_GRAPH, type GameState, type Message, type MessageType, type Move, type Player } from '@yard/shared-utils';
 import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 
 let server: FastifyInstance;
@@ -17,8 +17,18 @@ vi.mock('fastify', async () => {
 });
 vi.mock('./app/app', () => ({ app: async () => undefined }));
 vi.mock('./app/helpers/env', () => ({ ENV: { ALLOWED_ORIGINS: [] } }));
-vi.mock('./app/helpers/ai-player', () => ({ AIPlayerService: vi.fn() }));
-vi.mock('./app/helpers/move-candidates', () => ({ hasLegalMove: () => true }));
+vi.mock('./app/helpers/ai-player', () => ({
+  AIPlayerService: class {
+    calculateDetectiveDecision = async () => ({
+      move: { role: 'detective2', type: 'taxi', position: 88 },
+      comparison: null,
+    });
+  },
+}));
+vi.mock('./app/helpers/move-candidates', async (original) => ({
+  ...(await original<typeof import('./app/helpers/move-candidates')>()),
+  hasLegalMove: () => true,
+}));
 vi.mock('./app/helpers/db-operations', () => ({
   hasActiveGame: async () => structuredClone(game),
   addMove: async (_id: number, role: Move['role'], type: Move['type'], position: number) => {
@@ -102,4 +112,28 @@ it('squadPins_placedByADetective_reachTheSquadButNeverMrX', async () => {
   await vi.waitFor(() => expect(ada.of('squadPins').at(-1)).toEqual({ pins: [] }));
   expect(ada.of('squadPins')).toHaveLength(5);
   expect(mrX.heard.map(({ type }) => type)).not.toContain('squadPins');
+});
+
+it('squadPins_afterAnAIDetectiveMoves_includeItsBestGuess', async () => {
+  // Sighted at 67 in round 3, then one Underground ride: only the lines out of 67 are possible.
+  const ride = (type: Move['type'], position: number): Move => ({ role: 'culprit', type, position });
+  game = {
+    id: 1,
+    channel: CHANNEL,
+    status: 'active',
+    currentTurn: 'detective1',
+    isDoubleMove: false,
+    players: [
+      player(1, 'culprit', 13),
+      player(2, 'detective1', 10),
+      { ...player(3, 'detective2', 87), isAI: true },
+      player(4, 'detective3', 120),
+    ],
+    moves: [ride('taxi', 65), ride('taxi', 66), ride('taxi', 67), ride('underground', 13)],
+  };
+  const ada = await join('detective1');
+  ada.send('makeMove', { role: 'detective1', type: 'taxi', position: 11 });
+  await vi.waitFor(() => expect(ada.of('squadPins').at(-1)?.pinnedBy).toBe('detective2'), 4000);
+  const [pin] = ada.of('squadPins').at(-1)?.pins ?? [];
+  expect(GAME_GRAPH.get(67)?.underground).toContain(pin.node);
 });

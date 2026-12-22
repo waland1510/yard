@@ -16,6 +16,7 @@ import {
 } from '@yard/shared-utils';
 import { fastify } from 'fastify';
 import { app } from './app/app';
+import { aiPin } from './app/helpers/ai-pin';
 import { AIPlayerService } from './app/helpers/ai-player';
 import { AiProposalRegistry } from './app/helpers/ai-proposal-registry';
 import { CallingCardRegistry } from './app/helpers/calling-card-registry';
@@ -201,6 +202,11 @@ function retirePins(channel: string, mover: RoleType): void {
   if (mover === 'culprit' && squadPins.clear(channel)) sharePins(channel);
 }
 
+function pinForAI(channel: string, game: GameState, role: RoleType): void {
+  const node = aiPin(game, role, squadPins.pins(channel));
+  if (node !== null && squadPins.place(channel, role, node, Date.now())) sharePins(channel, role);
+}
+
 function aiTaunt(game: GameState): string | null {
   const hasMoved = game.moves.some((move) => move.role === 'culprit');
   if (!hasMoved || Math.random() >= AI_TAUNT_CHANCE) return null;
@@ -372,6 +378,7 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
       });
       announceCards(currentChannel, aiMove.role, aiMove.position);
       retirePins(currentChannel, aiMove.role);
+      pinForAI(currentChannel, game as GameState, aiMove.role);
 
       if (!nextTurn) {
         await endGameAllStranded(currentChannel, game.id);
