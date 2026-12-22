@@ -10,6 +10,7 @@ import { ChallengePage } from './challenge-page';
 const navigate = vi.fn();
 vi.mock('react-router-dom', async (load) => ({ ...(await load<object>()), useNavigate: () => navigate }));
 vi.mock('../net/rest-client', () => ({
+  isServerAwake: vi.fn().mockResolvedValue(true),
   createGame: vi.fn(),
   updatePlayer: vi.fn().mockResolvedValue(true),
   recordVisit: vi.fn(),
@@ -61,14 +62,20 @@ describe('ChallengePage', () => {
   });
 
   it.each([
-    ['the server is away', null],
+    ['the server keeps refusing', null],
     ['the server deals another start', dealt([...STARTS].reverse())],
   ])('challengePage_when %s_saysSoAndStaysPut', async (_, answer) => {
-    vi.mocked(createGame).mockResolvedValue(answer);
-    open(LINK);
-    await accept('Val');
-    expect(screen.getByRole('status').textContent).toContain('try again');
-    expect(navigate).not.toHaveBeenCalled();
+    vi.useFakeTimers();
+    try {
+      vi.mocked(createGame).mockResolvedValue(answer);
+      open(LINK);
+      await accept('Val');
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(screen.getByRole('status').textContent).toContain('try again');
+      expect(navigate).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('challengePage_withABrokenLink_offersTheMainMenu', () => {

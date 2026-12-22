@@ -13,6 +13,7 @@ import { TrainingPage } from './training-page';
 const navigate = vi.fn();
 vi.mock('react-router-dom', async (original) => ({ ...(await original<object>()), useNavigate: () => navigate }));
 vi.mock('../net/rest-client', () => ({
+  isServerAwake: vi.fn().mockResolvedValue(true),
   createGame: vi.fn().mockResolvedValue({
     channel: 'abc123',
     players: [

@@ -6,9 +6,11 @@ import { type CSSProperties, type RefObject, useEffect, useRef, useState } from 
 import { useNavigate } from 'react-router-dom';
 import { THEME_NAMES, THEMES, type ThemeName } from '../core/theme-registry';
 import { RulesButton } from '../hud/rules-panel';
+import { ServerWait } from '../hud/server-wait';
 import { PLAYER_COLOR } from '../hud/tokens';
 import { openGame } from '../net/open-game';
-import { getGame, getGeo, makeMockChannel, recordVisit } from '../net/rest-client';
+import { getGame, getGeo, recordVisit } from '../net/rest-client';
+import { waitForServer } from '../net/server-wait';
 import { useRunnerStore } from '../stores/runner-store';
 import { FirstCaseLink } from '../training/first-case-link';
 import { MedalCabinet } from './medal-cabinet';
@@ -52,15 +54,17 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   useEffect(() => {
     const channel = lastGamePath.match(/^\/game\/([^/?]+)/)?.[1];
     if (!channel) return;
-    let cancelled = false;
-    getGame(decodeURIComponent(channel)).then((game) => {
-      if (cancelled) return;
+    const leaving = new AbortController();
+    const look = async () => {
+      // A sleeping server knows nothing about the game, which doesn't mean the game is over.
+      if (!(await waitForServer(leaving.signal))) return;
+      const game = await getGame(decodeURIComponent(channel));
+      if (leaving.signal.aborted) return;
       if (game?.status === 'active') setResumePath(lastGamePath);
       else setLastGamePath('');
-    });
-    return () => {
-      cancelled = true;
     };
+    void look();
+    return () => leaving.abort();
   }, [lastGamePath, setLastGamePath]);
 
   const themeDef = THEMES[theme];
@@ -78,10 +82,27 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
     const { role, name, theme, withAI } = session;
     setRole(role);
     setTheme(theme);
+    setWithAI(withAI);
     setStep('launching');
+    setRefused(false);
+    launching.current?.abort();
+    const attempt = new AbortController();
+    launching.current = attempt;
+    const game = await openGame({ theme, withAI }, role, attempt.signal);
+    if (attempt.signal.aborted) return;
+    if (!game) {
+      setRefused(true);
+      return;
+    }
     recordVisit(name);
-    const channel = (await openGame({ theme, withAI }, role))?.channel ?? makeMockChannel();
-    onStart({ channel, role, name, theme });
+    onStart({ channel: game.channel, role, name, theme });
+  };
+  const launching = useRef<AbortController | null>(null);
+  const [refused, setRefused] = useState(false);
+  useEffect(() => () => launching.current?.abort(), []);
+  const cancelLaunch = () => {
+    launching.current?.abort();
+    setStep('welcome');
   };
 
   const handleStart = () => {
@@ -161,7 +182,15 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
             canStart={!!role && name.trim().length > 0}
           />
         )}
-        {step === 'launching' && <LaunchingScreen theme={themeDef} role={role} />}
+        {step === 'launching' && role && (
+          <LaunchingScreen
+            theme={themeDef}
+            role={role}
+            refused={refused}
+            onRetry={() => void launch({ role, name: name.trim() || lastUsername.trim() || NEW_PLAYER, theme, withAI })}
+            onCancel={cancelLaunch}
+          />
+        )}
       </main>
 
       <footer className="setup-footer">
@@ -427,11 +456,35 @@ function OptionsScreen({
   );
 }
 
-function LaunchingScreen({ theme, role }: { theme: (typeof THEMES)[ThemeName]; role: RoleType | null }) {
+interface LaunchingScreenProps {
+  theme: (typeof THEMES)[ThemeName];
+  role: RoleType;
+  refused: boolean;
+  onRetry: () => void;
+  onCancel: () => void;
+}
+
+function LaunchingScreen({ theme, role, refused, onRetry, onCancel }: LaunchingScreenProps) {
   const { culprit, detectives } = theme.characters;
-  const you = role === 'culprit' ? culprit : detectives[Number(role?.replace('detective', '')) - 1];
+  const you = role === 'culprit' ? culprit : detectives[Number(role.replace('detective', '')) - 1];
+  if (refused) {
+    return (
+      <div className="setup-launching" role="alert">
+        <div className="setup-stepTitle">The Yard couldn’t open your case</div>
+        <p className="setup-stepBlurb">The server answered, but it couldn’t start a game. Nothing was lost.</p>
+        <div className="setup-navigation">
+          <button type="button" className="setup-ghostBtn" onClick={onCancel}>
+            Back to the menu
+          </button>
+          <button type="button" className="setup-primaryBtn" data-setup-focus onClick={onRetry}>
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
   return (
-    <div className="setup-launching" role="status">
+    <div className="setup-launching">
       <div className="setup-stepTitle">{you ? `You are ${you.name}` : 'Launching…'}</div>
       {you && (
         <p className="setup-stepBlurb">
@@ -439,6 +492,7 @@ function LaunchingScreen({ theme, role }: { theme: (typeof THEMES)[ThemeName]; r
         </p>
       )}
       <div className="setup-spinner" />
+      <ServerWait onCancel={onCancel} />
     </div>
   );
 }

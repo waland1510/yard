@@ -1,6 +1,6 @@
 import type { Move, MoveType } from '@yard/shared-utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
 import { play as playSfx, setMuted as setAudioMuted, startLandmarkAmbience } from '../core/audio-bus';
 import { MUSICAL_LANDMARKS } from '../core/chase-music-composer';
@@ -28,6 +28,7 @@ import { HudShell } from '../hud/hud-shell';
 import { Intro } from '../hud/intro';
 import { JoinOverlay } from '../hud/join-overlay';
 import { MapSurface } from '../hud/map-surface';
+import { ServerWait } from '../hud/server-wait';
 import { useNarrowViewport } from '../hud/use-viewport';
 import { VehicleLabels } from '../hud/vehicle-labels';
 import { CallMesh } from '../net/call-mesh';
@@ -61,7 +62,7 @@ import { createTouchControls } from '../three/touch-controls';
 import { createVehicle } from '../three/vehicle-factory';
 import { addEveningDetails, STATION_FOOTPRINT, type VehicleHandle, type VehicleKind } from '../three/vehicles';
 import { createWorld, type World } from '../three/world';
-import { initializeMockSession } from './mock-session';
+import { initializeMockSession, isShowcase } from './mock-session';
 import { hearPins } from './squad-pins';
 import { parseUrlSession } from './url-params';
 import { useManhuntStreet } from './use-manhunt-street';
@@ -87,6 +88,7 @@ export function Game() {
   const [failedPairCode, setFailedPairCode] = useState<string | null>(null);
   const peerConnected = useRunnerStore((s) => s.peerConnected);
   const location = useLocation();
+  const navigate = useNavigate();
   const urlSession = useMemo(
     () => parseUrlSession(location.pathname, location.search),
     [location.pathname, location.search]
@@ -145,6 +147,9 @@ export function Game() {
   const graphicsQuality = useRunnerStore((s) => s.graphicsQuality);
   const deviceType = useRunnerStore((s) => s.deviceType);
   const isMockChannel = channel.startsWith('mock');
+  const unreachable = useGameStateStore(
+    (s) => s.players.length === 0 && (s.connection === 'connecting' || s.connection === 'disconnected')
+  );
 
   // The role we're CURRENTLY VIEWING AS. Equals myRole unless the user clicked another
   // detective in the players drawer to switch perspective. Read-only impersonation —
@@ -233,6 +238,11 @@ export function Game() {
     const sessionName = urlSession?.name ? urlSession.name : fallbackName;
 
     if (urlSession?.isMock) {
+      // Addresses of games that never reached a server, from before the lobby waited for it.
+      if (!import.meta.env.DEV && !isShowcase(urlSession.channel)) {
+        navigate('/', { replace: true });
+        return;
+      }
       // Mock mode driven by URL (came from the lobby with theme+role chosen)
       useRunnerStore.getState().setIdentity(urlSession.role, sessionName);
       useGameStateStore.getState().setTheme(urlSession.theme);
@@ -556,7 +566,7 @@ export function Game() {
     return () => {
       useGameStateStore.getState().reset();
     };
-  }, [needsJoin, urlSession]);
+  }, [needsJoin, urlSession, navigate]);
 
   // Three.js setup — runs once
   useEffect(() => {
@@ -1106,6 +1116,7 @@ export function Game() {
           onConnectionClick={handleMapClick}
         />
       )}
+      {unreachable && !needsJoin && !urlSession?.pairCode && <ServerWait floating onCancel={() => navigate('/')} />}
       {isMockChannel && (
         <div
           style={narrow ? mockBadgeNarrow : landmark ? landmarkBadge : mockBadge}

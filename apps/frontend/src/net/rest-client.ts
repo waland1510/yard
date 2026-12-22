@@ -1,6 +1,6 @@
 // Thin REST adapter for the backend's HTTP endpoints. Wraps fetch with a base URL, JSON
-// framing, and graceful error handling. Returns null on network errors so callers can
-// fall back to mock mode without needing try/catch every call.
+// framing, and graceful error handling. Returns null on network errors so callers don't
+// need try/catch around every call.
 //
 // Backend exposes:
 //   POST /api/games        — create a new game; returns { channel, ... }
@@ -36,6 +36,24 @@ export interface GeoInfo {
   city?: string;
   region?: string;
   country?: string;
+}
+
+const HEALTH_TIMEOUT_MS = 20_000;
+
+/** Whether the server and its database answer. Asking also wakes a sleeping server. */
+export async function isServerAwake(signal?: AbortSignal): Promise<boolean> {
+  const patience = new AbortController();
+  const giveUp = () => patience.abort();
+  const timer = setTimeout(giveUp, HEALTH_TIMEOUT_MS);
+  signal?.addEventListener('abort', giveUp);
+  try {
+    return (await fetch(`${baseUrl()}/api/health`, { signal: patience.signal, cache: 'no-store' })).ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', giveUp);
+  }
 }
 
 export async function createGame(req: CreateGameRequest): Promise<CreateGameResponse | null> {
@@ -124,8 +142,7 @@ export function recordVisit(username: string): void {
   }).catch(() => undefined);
 }
 
-/** Generate a local mock channel ID — used when REST fails so the lobby still leads
- *  somewhere usable (mock mode). */
+/** A demo game for developing without a server. Players never get one: see `openGame`. */
 export function makeMockChannel(): string {
   const id = Math.random().toString(36).slice(2, 9);
   return `mock-${id}`;

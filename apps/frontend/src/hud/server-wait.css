@@ -1,0 +1,48 @@
+.server-wait {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: 380px;
+  margin: 22px auto 0;
+  color: #f0ede6;
+  font: 400 15px / 1.45 var(--font-ui);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.server-wait strong {
+  font:
+    700 21px / 1.2 Georgia,
+    "Times New Roman",
+    serif;
+}
+
+.server-wait button {
+  min-height: var(--tap);
+  margin-top: 8px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  color: inherit;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.server-wait[data-floating="true"] {
+  position: fixed;
+  z-index: 60;
+  top: 50%;
+  left: 50%;
+  width: calc(100vw - 48px);
+  margin: 0;
+  padding: 22px 24px;
+  border-radius: 14px;
+  background: rgba(16, 18, 26, 0.94);
+  box-shadow: 0 14px 50px rgba(0, 0, 0, 0.6);
+  transform: translate(-50%, -50%);
+}
+
+.server-wait[data-floating="true"][data-shown="false"] {
+  display: none;
+}

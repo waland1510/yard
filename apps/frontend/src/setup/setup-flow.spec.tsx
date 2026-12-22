@@ -1,17 +1,18 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { createGame } from '../net/rest-client';
+import { createGame, isServerAwake } from '../net/rest-client';
 import { SetupFlow } from './setup-flow';
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }));
 
 vi.mock('../net/rest-client', () => ({
+  isServerAwake: vi.fn().mockResolvedValue(true),
   createGame: vi.fn().mockResolvedValue({ channel: 'abc123', players: [] }),
   getGame: vi.fn().mockResolvedValue(null),
   getGeo: vi.fn().mockResolvedValue(null),
   makeMockChannel: () => 'mock-test',
   recordVisit: vi.fn(),
-  updatePlayer: vi.fn().mockResolvedValue(null),
+  updatePlayer: vi.fn().mockResolvedValue(true),
 }));
 
 async function renderFlow() {
@@ -159,5 +160,47 @@ describe('SetupFlow quick play', () => {
     });
     expect(createGame).toHaveBeenLastCalledWith({ theme: 'classic', withAI: true });
     expect(onStart).toHaveBeenCalledWith({ channel: 'abc123', role, name: 'Rookie', theme: 'classic' });
+  });
+
+  it('setupFlow_whileTheServerSleeps_waitsThenOpensTheRealGame', async () => {
+    vi.stubEnv('DEV', false);
+    vi.useFakeTimers();
+    try {
+      vi.mocked(isServerAwake).mockResolvedValue(false);
+      vi.mocked(createGame).mockClear();
+      const { onStart } = await renderFlow();
+      await act(async () => void fireEvent.click(button('Quick play')));
+      await act(() => vi.advanceTimersByTimeAsync(90_000));
+      expect(screen.getByText('Waking up Scotland Yard…')).toBeTruthy();
+      expect(createGame).not.toHaveBeenCalled();
+      expect(onStart).not.toHaveBeenCalled();
+
+      vi.mocked(isServerAwake).mockResolvedValue(true);
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ channel: 'abc123' }));
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+      vi.mocked(isServerAwake).mockResolvedValue(true);
+    }
+  });
+
+  it('setupFlow_whenThePlayerGivesUpWaiting_returnsToTheMenuAndStartsNothing', async () => {
+    vi.stubEnv('DEV', false);
+    vi.useFakeTimers();
+    try {
+      vi.mocked(isServerAwake).mockResolvedValue(false);
+      const { onStart } = await renderFlow();
+      await act(async () => void fireEvent.click(button('Quick play')));
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      fireEvent.click(button('Back to the menu'));
+      vi.mocked(isServerAwake).mockResolvedValue(true);
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(heading()).toBe('Scotland Yard');
+      expect(onStart).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
   });
 });

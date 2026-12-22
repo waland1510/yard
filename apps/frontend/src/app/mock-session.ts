@@ -66,6 +66,18 @@ const PREVIEW_NODES = new Map([
   ['mock-regents-park', REGENTS_PARK],
 ]);
 
+const DEMO_CHANNELS: ReadonlySet<string> = new Set([
+  ...PREVIEW_NODES.keys(),
+  CARD_DEMO_CHANNEL,
+  GETAWAY_DEMO_CHANNEL,
+  MANHUNT_DEMO_CHANNEL,
+  PIN_DEMO_CHANNEL,
+  REVEAL_DEMO_CHANNEL,
+]);
+
+/** The demos made to be looked at, as opposed to a game that never reached a server. */
+export const isShowcase = (channel: string) => DEMO_CHANNELS.has(channel);
+
 const MOCK_TICKETS = {
   detective: { taxi: 11, bus: 8, underground: 4 },
   culprit: { taxi: 4, bus: 3, underground: 3, secret: 5, double: 2 },

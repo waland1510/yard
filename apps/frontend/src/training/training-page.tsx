@@ -8,6 +8,8 @@ import { isRevealRound, KINGS_CROSS, neighborsOf, nodeDisplayName } from '../cor
 import { speakOnRadio, warmUpRadioVoice } from '../core/radio-voice';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { Icon, type IconName } from '../hud/icons';
+import { ServerWait } from '../hud/server-wait';
+import { isServerAwake } from '../net/rest-client';
 import { useRunnerStore } from '../stores/runner-store';
 import { BRIEFING, CHIEF, nudgeFor, PATIENCE, PRAISE, TIP_OFFS, WELCOME } from './chief-lines';
 import { ChiefPortrait } from './chief-portrait';
@@ -434,9 +436,26 @@ function Ending({
 }) {
   const navigate = useNavigate();
   const [seat, setSeat] = useState<RoleType | null>(null);
+  const [refused, setRefused] = useState(false);
+  const leaving = useRef<AbortController | null>(null);
+  useEffect(() => {
+    // Wakes the server before the player has chosen a side.
+    void isServerAwake();
+    return () => leaving.current?.abort();
+  }, []);
   const begin = async (role: RoleType) => {
+    const attempt = new AbortController();
+    leaving.current = attempt;
     setSeat(role);
-    navigate(await startGame(role));
+    setRefused(false);
+    const address = await startGame(role, attempt.signal);
+    if (attempt.signal.aborted) return;
+    if (address) {
+      navigate(address);
+      return;
+    }
+    setSeat(null);
+    setRefused(true);
   };
   return (
     <div className="training-ending">
@@ -457,6 +476,8 @@ function Ending({
           {seat === 'culprit' ? 'Packing a disguise…' : 'Be Mr. X instead'}
           <small>Five detectives are after you</small>
         </button>
+        {seat && <ServerWait />}
+        {refused && <p role="alert">The Yard couldn’t open your case. Please try again.</p>}
         <p>
           <button type="button" className="training-again" onClick={onAgain}>
             Play it again

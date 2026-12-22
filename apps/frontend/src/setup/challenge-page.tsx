@@ -1,13 +1,14 @@
 import './setup-flow.css';
 import './title.css';
 import './challenge-page.css';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { readChallenge, readStarts } from '../core/challenge';
 import { TOTAL_ROUNDS } from '../core/move-validator';
 import { characterFor, getTheme } from '../core/theme-registry';
+import { ServerWait } from '../hud/server-wait';
 import { openGame } from '../net/open-game';
-import { recordVisit } from '../net/rest-client';
+import { isServerAwake, recordVisit } from '../net/rest-client';
 import { noteGame } from '../stores/challenge-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { TitleBackdrop } from './title-backdrop';
@@ -22,6 +23,12 @@ export function ChallengePage() {
   const lastUsername = useRunnerStore((s) => s.lastUsername);
   const [name, setName] = useState(lastUsername);
   const [status, setStatus] = useState<'ready' | 'opening' | 'failed'>('ready');
+  const opening = useRef<AbortController | null>(null);
+  useEffect(() => {
+    // Wakes the server while the visitor is still reading.
+    void isServerAwake();
+    return () => opening.current?.abort();
+  }, []);
 
   const accept = async (event: FormEvent) => {
     event.preventDefault();
@@ -29,7 +36,10 @@ export function ChallengePage() {
     if (!challenge || status === 'opening') return;
     setStatus('opening');
     const { from, rounds, starts, theme } = challenge;
-    const game = await openGame({ theme, withAI: true, starts }, 'culprit');
+    const attempt = new AbortController();
+    opening.current = attempt;
+    const game = await openGame({ theme, withAI: true, starts }, 'culprit', attempt.signal);
+    if (attempt.signal.aborted) return;
     const dealt = game?.players && readStarts(game.players, []);
     if (!game || dealt?.join() !== starts.join()) {
       setStatus('failed');
@@ -94,8 +104,9 @@ export function ChallengePage() {
                   Main menu
                 </button>
               </div>
+              {status === 'opening' && <ServerWait />}
               <p className="challenge-status" role="status">
-                {status === 'failed' && 'London isn’t answering. Give it a few seconds and try again.'}
+                {status === 'failed' && 'The Yard couldn’t open your case. Please try again.'}
               </p>
             </form>
           </>
