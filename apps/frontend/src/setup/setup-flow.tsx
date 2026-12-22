@@ -10,6 +10,7 @@ import { PLAYER_COLOR } from '../hud/tokens';
 import { openGame } from '../net/open-game';
 import { getGame, getGeo, makeMockChannel, recordVisit } from '../net/rest-client';
 import { useRunnerStore } from '../stores/runner-store';
+import { FirstCaseLink } from '../training/first-case-link';
 import { MedalCabinet } from './medal-cabinet';
 import { TitleBackdrop } from './title-backdrop';
 import { useTitleSound } from './use-title-sound';
@@ -143,6 +144,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
             onNewGame={goNext}
             onResume={resumePath ? () => navigate(resumePath) : undefined}
             onDaily={() => navigate('/daily')}
+            onTraining={() => navigate('/training')}
           />
         )}
         {step === 'theme' && <ThemePicker selected={theme} onSelect={setTheme} onNext={goNext} onBack={goBack} />}
@@ -178,6 +180,7 @@ function Welcome({
   onNewGame,
   onResume,
   onDaily,
+  onTraining,
 }: {
   name: string;
   greeting: string | null;
@@ -185,6 +188,7 @@ function Welcome({
   onNewGame: () => void;
   onResume?: () => void;
   onDaily: () => void;
+  onTraining: () => void;
 }) {
   const welcome = name ? `Welcome back, ${name}` : 'Welcome, detective';
   return (
@@ -215,6 +219,7 @@ function Welcome({
         <MedalCabinet />
       </div>
       <p className="title-note">Quick play is you against the AI, as Mr. X or a detective.</p>
+      <FirstCaseLink onOpen={onTraining} />
     </div>
   );
 }

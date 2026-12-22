@@ -9,6 +9,7 @@ import './styles.css';
 const Game = lazy(async () => ({ default: (await import('./app/game')).Game }));
 const DailyPage = lazy(async () => ({ default: (await import('./daily/daily-page')).DailyPage }));
 const ChallengePage = lazy(async () => ({ default: (await import('./setup/challenge-page')).ChallengePage }));
+const TrainingPage = lazy(async () => ({ default: (await import('./training/training-page')).TrainingPage }));
 
 function SetupRoute() {
   const navigate = useNavigate();
@@ -34,6 +35,7 @@ root.render(
             <Route path="/" element={<SetupRoute />} />
             <Route path="/daily" element={<DailyPage />} />
             <Route path="/challenge" element={<ChallengePage />} />
+            <Route path="/training" element={<TrainingPage />} />
             <Route path="/game/:channel" element={<Game />} />
             <Route path="*" element={<SetupRoute />} />
           </Routes>

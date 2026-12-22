@@ -32,6 +32,8 @@ function RulesModal({ themeId, onClose }: { themeId: RulesButtonProps['themeId']
   const t = theme.transportation;
   const reveals = SHOW_CULPRIT_AT_MOVES.join(', ');
 
+  const playing = window.location.pathname.startsWith('/game/');
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -103,6 +105,10 @@ function RulesModal({ themeId, onClose }: { themeId: RulesButtonProps['themeId']
           </button>
         </div>
         <div style={body}>
+          <a href="/training" style={lesson} target={playing ? '_blank' : undefined} rel="noreferrer">
+            <Icon name="torch" size={22} />
+            Rather learn on the job? Play your first case
+          </a>
           {sections.map((section) => (
             <section key={section.title} style={sectionStyle}>
               <h3 style={sectionTitle}>{section.title}</h3>
@@ -169,6 +175,20 @@ const close: React.CSSProperties = {
 };
 
 const body: React.CSSProperties = { overflowY: 'auto', padding: '6px 20px 20px' };
+
+const lesson: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 12,
+  minHeight: 48,
+  marginTop: 12,
+  padding: '8px 14px',
+  background: '#f1e7d0',
+  color: '#26222b',
+  fontSize: 15,
+  fontWeight: 700,
+  textDecoration: 'none',
+};
 
 const sectionStyle: React.CSSProperties = { marginTop: 14 };
 
