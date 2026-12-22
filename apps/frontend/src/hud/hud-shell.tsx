@@ -6,6 +6,7 @@ import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { AiChoicePanel } from './ai-choice-panel';
 import { CallStrip } from './call-strip';
 import { CallingCard } from './calling-card';
+import { ChaseMusic } from './chase-music';
 import { DebugOverlay } from './debug-overlay';
 import { Dock } from './dock';
 import { GraphicsToggle } from './graphics-toggle';
@@ -35,6 +36,7 @@ export function HudShell() {
       <TurnBanner />
       <AiChoicePanel />
       <Manhunt />
+      <ChaseMusic />
       <CallingCard />
       <RevealSequence />
       <VictoryOverlay />
