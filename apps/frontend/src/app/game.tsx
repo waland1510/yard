@@ -962,6 +962,11 @@ export function Game() {
     };
   }, []);
 
+  useEffect(() => {
+    worldRef.current?.setCovered(activeSurface !== 'fpv' && myPosition !== null && !riding);
+    worldRef.current?.holdDetail(riding);
+  }, [activeSurface, myPosition, riding]);
+
   // Bridge a map-click into the existing three.js vehicle-click pipeline by matching
   // the connection's (kind, targetNodeId) to the live VehicleHandle. All move logic
   // — validation, optimistic apply, WS send, ticket decrement — is reused untouched.

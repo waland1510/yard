@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import type { LandmarkScene } from '../core/map-data';
+import { createDetailGovernor } from './detail-governor';
 import { FOG_TINT } from './palette';
 import { createPostProcessing, type QualityTier } from './post-processing';
 import { setVehicleEnvironment } from './vehicles';
@@ -17,6 +18,10 @@ export interface World {
   setAtmosphere: (themeId: string) => void;
   /** Hold the last frame on screen without simulating or drawing. */
   setPaused: (paused: boolean) => void;
+  /** Something opaque lies over the street: draw it only when it has been rebuilt. */
+  setCovered: (covered: boolean) => void;
+  /** Keep the sharpness as it is, so a cinematic never changes halfway. */
+  holdDetail: (held: boolean) => void;
   /** How fast the street runs: 1 is normal, lower is slow motion. */
   setPace: (pace: number) => void;
   destroy: () => void;
@@ -746,10 +751,23 @@ const TIER_SETTINGS: Record<QualityTier, TierSettings> = {
   high: { maxPixelRatio: 2, shadowMapSize: 4096, rain: true },
 };
 
+/**
+ * Facades and plates outlive their street in a cache, and would pile up on the graphics card
+ * at every stop. A texture that is used again is simply uploaded again.
+ */
+function unloadTextures(root: THREE.Object3D) {
+  root.traverse((obj) => {
+    const { material } = obj as THREE.Mesh;
+    for (const m of Array.isArray(material) ? material : material ? [material] : []) {
+      for (const value of Object.values(m)) {
+        if (value instanceof THREE.Texture && !value.isRenderTargetTexture) value.dispose();
+      }
+    }
+  });
+}
+
 export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = {}): World {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, TIER_SETTINGS.high.maxPixelRatio));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -778,19 +796,22 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
   scene.environmentIntensity = 0.3;
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
+  let mirror: THREE.WebGLRenderTarget | null = null;
   let destroyed = false;
+  let framesOwed = 0;
   const reflect = (hdr: THREE.DataTexture) => {
     // Vehicles share one reflection map, so a street that has closed must not replace the open one's.
     if (destroyed) return hdr.dispose();
     hdr.mapping = THREE.EquirectangularReflectionMapping;
-    const envRT = pmrem.fromEquirectangular(hdr);
-    scene.environment = envRT.texture;
+    mirror = pmrem.fromEquirectangular(hdr);
+    scene.environment = mirror.texture;
     // The HDRI is a bright open-sky capture; at full intensity its irradiance alone pushes
     // sunlit diffuse past 1.0 and washes the street out. Keep it for reflections only.
-    setVehicleEnvironment(envRT.texture, scene);
+    setVehicleEnvironment(mirror.texture, scene);
     hdr.dispose();
+    framesOwed = 2;
   };
-  if (reflections) new RGBELoader().load('/skybox/canary_wharf_2k.hdr', reflect);
+  if (reflections) new HDRLoader().load('/skybox/canary_wharf_512.hdr', reflect);
 
   const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.05, 400);
   camera.position.set(0, 1.7, 0);
@@ -825,13 +846,44 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
   const tickFns: ((dt: number, t: number) => void)[] = [];
   let raf = 0;
   let paused = false;
+  let covered = false;
+  let detailHeld = false;
+  let maxPixelRatio = TIER_SETTINGS.high.maxPixelRatio;
+  let fullPixelRatio = 1;
+  let governor = createDetailGovernor(fullPixelRatio);
   let last = performance.now();
   let pace = 1;
   let streetTime = 0;
 
+  function applyDetail() {
+    renderer.setPixelRatio(governor.pixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    post.resize(governor.pixelRatio / fullPixelRatio);
+    framesOwed = 2;
+  }
+
+  function fitScreen() {
+    const full = Math.min(window.devicePixelRatio, maxPixelRatio);
+    // A phone resizes whenever its address bar moves, which is no reason to forget what it can manage.
+    if (full !== fullPixelRatio) governor = createDetailGovernor(full);
+    fullPixelRatio = full;
+    applyDetail();
+  }
+  fitScreen();
+
+  // A rebuilt street is still drawn under its cover, so its shaders are ready and the old one never shows.
+  scene.addEventListener('childadded', () => {
+    framesOwed = 2;
+    governor.settle();
+  });
+
+  scene.addEventListener('childremoved', ({ child }) => unloadTextures(child));
+
   function loop(now: number) {
     raf = requestAnimationFrame(loop);
-    if (paused) return;
+    if (paused || (covered && framesOwed === 0)) return;
+    framesOwed = Math.max(0, framesOwed - 1);
+    if (!covered && !detailHeld && governor.frame(now - last)) applyDetail();
     const elapsed = ((now - last) / 1000) * pace;
     const dt = Math.min(0.05, elapsed);
     last = now;
@@ -846,8 +898,7 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
   function onResize() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    post.setSize(window.innerWidth, window.innerHeight);
+    fitScreen();
   }
   window.addEventListener('resize', onResize);
 
@@ -885,17 +936,27 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
     },
     setPaused(v) {
       paused = v;
+      governor.settle();
+    },
+    setCovered(v) {
+      covered = v;
+      framesOwed = 2;
+      governor.settle();
+    },
+    holdDetail(v) {
+      detailHeld = v;
+      governor.settle();
     },
     setQuality(tier) {
       const settings = TIER_SETTINGS[tier];
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, settings.maxPixelRatio));
-      renderer.setSize(window.innerWidth, window.innerHeight);
       if (sun.shadow.mapSize.x !== settings.shadowMapSize) {
         sun.shadow.mapSize.setScalar(settings.shadowMapSize);
         sun.shadow.map?.dispose();
         sun.shadow.map = null;
       }
       post.setQuality(tier);
+      maxPixelRatio = settings.maxPixelRatio;
+      fitScreen();
       weather.setEnabled(settings.rain);
     },
     destroy() {
@@ -905,6 +966,7 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
       weather.dispose();
       post.dispose();
       skyTexture.dispose();
+      mirror?.dispose();
       pmrem.dispose();
       renderer.dispose();
       scene.traverse((obj) => {
