@@ -63,10 +63,38 @@
   cursor: pointer;
 }
 
+.endgame-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.endgame-more .endgame-button {
+  flex: 1 0 auto;
+  padding-inline: 12px;
+}
+
 .endgame-button--primary {
   border-color: transparent;
   background: #efe6d0;
   color: #1d1915;
+}
+
+.endgame-button--dare {
+  border-color: transparent;
+  background: #a3180f;
+}
+
+.endgame-duel {
+  padding: 10px 14px;
+  border-left: 4px solid #e8b64c;
+  background: rgba(232, 182, 76, 0.14);
+  font: 600 17px / 1.35 var(--font-ui);
+}
+
+.endgame-duel[data-outcome="lost"] {
+  border-color: #e0593f;
+  background: rgba(224, 89, 63, 0.16);
 }
 
 .endgame-status {

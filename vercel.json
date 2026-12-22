@@ -8,6 +8,10 @@
       "destination": "/daily.html"
     },
     {
+      "source": "/challenge",
+      "destination": "/challenge.html"
+    },
+    {
       "source": "/game/:path*",
       "destination": "/index.html"
     },

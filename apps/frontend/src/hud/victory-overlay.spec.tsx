@@ -1,8 +1,10 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { RoleType } from '@yard/shared-utils';
+import { SEATS } from '../core/challenge';
 import { getawayDemoState } from '../core/getaway-demo';
 import type { ThemeName } from '../core/theme-registry';
 import { useCareerStore } from '../stores/career-store';
+import { gameNote, noteGame } from '../stores/challenge-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useMedalStore } from '../stores/medal-store';
 import { useRunnerStore } from '../stores/runner-store';
@@ -83,5 +85,54 @@ describe('VictoryOverlay career', () => {
     finish('real1', 'culprit', 'harry-potter');
     expect(screen.getByText('Broom Thief')).toBeTruthy();
     expect(screen.getAllByText('50 Galleons').length).toBeGreaterThan(0);
+  });
+});
+
+describe('VictoryOverlay challenge', () => {
+  const STARTS = [13, 26, 29, 34, 50, 53];
+  const writeText = vi.fn();
+  beforeEach(() => {
+    installMatchMedia(true);
+    window.localStorage.clear();
+    writeText.mockReset().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...window.navigator, share: undefined, clipboard: { writeText } });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('victoryOverlay_beforeTheFirstMove_notesWhereEveryoneStarts', () => {
+    const demo = getawayDemoState();
+    const players = SEATS.map((role, i) => ({ ...demo.players[0], id: i + 1, role, position: STARTS[i] }));
+    act(() => {
+      useGameStateStore.getState().reset();
+      useGameStateStore
+        .getState()
+        .applyServerState({ ...demo, channel: 'real1', players, moves: [], status: 'active' });
+    });
+    render(<VictoryOverlay />);
+    expect(gameNote('real1').starts).toEqual(STARTS);
+  });
+
+  it('victoryOverlay_asMrX_copiesALinkToTheSameStart', async () => {
+    noteGame('real1', { starts: STARTS });
+    finish('real1', 'culprit');
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Challenge a friend' })));
+    expect(writeText.mock.calls[0][0]).toMatch(/got clean away.*\/challenge\?from=Val&rounds=24&at=13-26-29-34-50-53$/);
+    expect(screen.getByRole('status').textContent).toContain('copied');
+  });
+
+  it('victoryOverlay_afterAChallenge_comparesBothEscapes', () => {
+    noteGame('real1', { starts: STARTS, rival: { from: 'Ada', rounds: 12 } });
+    finish('real1', 'culprit');
+    expect(screen.getByText('You outlasted Ada by 12 rounds')).toBeTruthy();
+    expect(screen.getByRole('img', { name: /Ada caught in round 12/ })).toBeTruthy();
+  });
+
+  it.each([
+    ['a detective', 'detective4', true],
+    ['Mr. X when the start is unknown', 'culprit', false],
+  ] as const)('victoryOverlay_for %s_offersNoChallenge', (_, role, known) => {
+    if (known) noteGame('real1', { starts: STARTS });
+    finish('real1', role);
+    expect(screen.queryByRole('button', { name: 'Challenge a friend' })).toBeNull();
   });
 });

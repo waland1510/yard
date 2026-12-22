@@ -1,4 +1,5 @@
 import type { Player, RoleType } from '@yard/shared-utils';
+import { duelHeadline, type Rival, roundsSurvived } from './challenge';
 import { type ChaseStory, placeOf } from './chase-story';
 import { characterFor, type Theme, type ThemeName } from './theme-registry';
 
@@ -30,7 +31,12 @@ function stops(count: number): string {
   return count === 1 ? 'one stop' : `${count} stops`;
 }
 
-export function writeFrontPage(story: ChaseStory, players: readonly Player[], theme: Theme): FrontPageCopy {
+export function writeFrontPage(
+  story: ChaseStory,
+  players: readonly Player[],
+  theme: Theme,
+  rival?: Rival
+): FrontPageCopy {
   const fugitive = characterFor(theme, 'culprit').name;
   const alias = castName('culprit', players, theme);
   const byline = alias === fugitive ? fugitive : `${fugitive}, known to friends as ${alias},`;
@@ -46,6 +52,8 @@ export function writeFrontPage(story: ChaseStory, players: readonly Player[], th
       ? `The closest call came in round ${near.round}, when ${castName(near.hunter, players, theme)} was ${stops(near.gap)} away near ${placeOf(near.to).name}.`
       : 'Not one detective came close enough to see the colour of the coat.';
 
+  const duel = rival && duelHeadline(rival, alias, roundsSurvived(rounds, story.captor !== null));
+
   const facts = [
     { label: 'Rounds on the run', value: String(rounds) },
     { label: 'Miles covered', value: miles },
@@ -59,7 +67,7 @@ export function writeFrontPage(story: ChaseStory, players: readonly Player[], th
       masthead,
       strapline,
       headline: `Gotcha! ${fugitive} nabbed ${where}`,
-      standfirst: `${captor} makes the arrest after ${rounds} ${rounds === 1 ? 'round' : 'rounds'} of pursuit`,
+      standfirst: duel ?? `${captor} makes the arrest after ${rounds} ${rounds === 1 ? 'round' : 'rounds'} of pursuit`,
       photoCaption: `Last seen ${where}, moments before the handcuffs.`,
       article: [
         `${byline} was caught ${where} last night, ending a chase of ${miles} miles across the capital.`,
@@ -74,7 +82,7 @@ export function writeFrontPage(story: ChaseStory, players: readonly Player[], th
     masthead,
     strapline,
     headline: `${fugitive} vanishes ${where}!`,
-    standfirst: `Yard humiliated as fugitive slips the net after ${rounds} rounds`,
+    standfirst: duel ?? `Yard humiliated as fugitive slips the net after ${rounds} rounds`,
     photoCaption: `The last known sighting, ${where}.`,
     article: [
       `${byline} disappeared ${where} last night after leading the Yard on a ${miles}-mile dance across the capital.`,

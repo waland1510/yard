@@ -3,15 +3,27 @@ import type { RoleType } from '@yard/shared-utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { appraise, type CaseOutcome, closeCase } from '../core/career';
+import {
+  type Challenge,
+  challengeText,
+  challengeUrl,
+  type Duel,
+  duelLine,
+  readStarts,
+  roundsSurvived,
+  settleDuel,
+} from '../core/challenge';
 import type { ChaseScore } from '../core/chase-score';
 import { buildChaseStory, type ChaseStory } from '../core/chase-story';
 import { resolveQualityTier } from '../core/device-surface';
 import { type FrontPageCopy, writeFrontPage } from '../core/front-page-copy';
+import { GETAWAY_DEMO_CHANNEL, GETAWAY_DEMO_STARTS } from '../core/getaway-demo';
 import { type Medal, medalsForGame } from '../core/medals';
 import { deriveWinner } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
 import { characterFor, getTheme, type ThemeName } from '../core/theme-registry';
 import { loadCareer, useCareerStore } from '../stores/career-store';
+import { gameNote, noteGame } from '../stores/challenge-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useMedalStore } from '../stores/medal-store';
 import { useRunnerStore } from '../stores/runner-store';
@@ -25,6 +37,11 @@ const SCORE_TAIL_MS = 9000;
 
 export function VictoryOverlay() {
   const finished = useGameStateStore((s) => s.status === 'finished');
+  const channel = useGameStateStore((s) => s.channel);
+  const starts = useGameStateStore((s) => readStarts(s.players, s.moves)?.join('-') ?? '');
+  useEffect(() => {
+    if (starts && !channel.startsWith('mock')) noteGame(channel, { starts: starts.split('-').map(Number) });
+  }, [channel, starts]);
   return finished ? <Endgame /> : null;
 }
 
@@ -40,7 +57,14 @@ function Endgame() {
   const winner: RoleType = storedWinner ?? deriveWinner(undefined, players, moves) ?? currentTurn;
 
   const story = useMemo(() => buildChaseStory(moves, players, winner), [moves, players, winner]);
-  const copy = useMemo(() => (story ? writeFrontPage(story, players, theme) : null), [story, players, theme]);
+  const [note] = useState(() =>
+    channel === GETAWAY_DEMO_CHANNEL ? { channel, starts: GETAWAY_DEMO_STARTS } : gameNote(channel)
+  );
+  const rival = myRole === 'culprit' ? note.rival : undefined;
+  const copy = useMemo(
+    () => (story ? writeFrontPage(story, players, theme, rival) : null),
+    [story, players, theme, rival]
+  );
   const medals = useMemo(() => (story && myRole ? medalsForGame(story, myRole) : []), [story, myRole]);
   const [wonBefore] = useState(() => new Set(useMedalStore.getState().won));
   useEffect(() => {
@@ -77,6 +101,7 @@ function Endgame() {
 
   if (!story || !copy) return null;
   const youWon = (winner === 'culprit') === (myRole === 'culprit');
+  const rounds = roundsSurvived(story.legs.length, story.captor !== null);
 
   return (
     <div className="endgame" role="dialog" aria-modal="true" aria-label={copy.headline}>
@@ -100,6 +125,8 @@ function Endgame() {
             outcome={outcome}
             role={myRole}
             theme={themeId}
+            duel={rival && { line: duelLine(rival, rounds), outcome: settleDuel(rival, rounds) }}
+            dare={myRole === 'culprit' && note.starts ? { rounds, starts: note.starts } : undefined}
             verdict={youWon ? 'Victory' : `${characterFor(theme, winner).name} wins`}
             onReplay={
               filmable
@@ -126,10 +153,26 @@ interface FrontPageProps {
   role: RoleType | null;
   theme: ThemeName;
   verdict: string;
+  duel?: { line: string; outcome: Duel };
+  /** What a friend needs to try the same escape. Missing when this device never saw the start. */
+  dare?: Pick<Challenge, 'rounds' | 'starts'>;
   onReplay?: () => void;
 }
 
-function FrontPage({ copy, story, photo, medals, wonBefore, outcome, role, theme, verdict, onReplay }: FrontPageProps) {
+function FrontPage({
+  copy,
+  story,
+  photo,
+  medals,
+  wonBefore,
+  outcome,
+  role,
+  theme,
+  verdict,
+  duel,
+  dare,
+  onReplay,
+}: FrontPageProps) {
   const myName = useRunnerStore((s) => s.myName);
   const pageRef = useRef<HTMLCanvasElement>(null);
   const shareRef = useRef<HTMLButtonElement>(null);
@@ -167,6 +210,21 @@ function FrontPage({ copy, story, photo, medals, wonBefore, outcome, role, theme
     setStatus('Front page saved');
   };
 
+  const challenge = async ({ rounds, starts }: Pick<Challenge, 'rounds' | 'starts'>) => {
+    const fugitive = characterFor(getTheme(theme), 'culprit').name;
+    const text = challengeText(rounds, fugitive);
+    const url = challengeUrl(window.location.origin, { from: myName.trim() || fugitive, rounds, starts, theme });
+    try {
+      if (navigator.share) await navigator.share({ text, url });
+      else {
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        setStatus('Challenge copied. Paste it to a friend.');
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setStatus('Could not share the challenge');
+    }
+  };
+
   return (
     <div className="endgame-desk">
       <canvas
@@ -177,6 +235,11 @@ function FrontPage({ copy, story, photo, medals, wonBefore, outcome, role, theme
       />
       <div className="endgame-side" data-promoted={outcome?.promoted ?? false}>
         <p className="endgame-verdict">{verdict}</p>
+        {duel && (
+          <p className="endgame-duel" data-outcome={duel.outcome}>
+            {duel.line}
+          </p>
+        )}
         {outcome && role && <CareerNews outcome={outcome} seat={role} name={myName} theme={theme} />}
         {medals.length > 0 && (
           <ul className="medal-list endgame-medals" aria-label="Medals earned">
@@ -188,14 +251,21 @@ function FrontPage({ copy, story, photo, medals, wonBefore, outcome, role, theme
         <button ref={shareRef} type="button" className="endgame-button endgame-button--primary" onClick={share}>
           Share the front page
         </button>
-        {onReplay && (
-          <button type="button" className="endgame-button" onClick={onReplay}>
-            Watch the getaway
+        {dare && (
+          <button type="button" className="endgame-button endgame-button--dare" onClick={() => void challenge(dare)}>
+            Challenge a friend
           </button>
         )}
-        <button type="button" className="endgame-button" onClick={() => navigate('/')}>
-          New game
-        </button>
+        <div className="endgame-more">
+          {onReplay && (
+            <button type="button" className="endgame-button" onClick={onReplay}>
+              Watch the getaway
+            </button>
+          )}
+          <button type="button" className="endgame-button" onClick={() => navigate('/')}>
+            New game
+          </button>
+        </div>
         <p className="endgame-status" role="status">
           {status}
         </p>

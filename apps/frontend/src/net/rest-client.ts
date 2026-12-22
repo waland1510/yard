@@ -21,6 +21,8 @@ function baseUrl(): string {
 export interface CreateGameRequest {
   theme: ThemeName;
   withAI?: boolean;
+  /** Starting stops in seat order, to replay someone else's start. Random when left out. */
+  starts?: readonly number[];
 }
 
 export interface CreateGameResponse {

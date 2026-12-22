@@ -1,11 +1,19 @@
-import { type GameState, initialPlayers, themes } from '@yard/shared-utils';
+import { type GameState, initialPlayers, type RoleType, themes, VALID_STARTING_NODES } from '@yard/shared-utils';
 
 export interface CreateGameOptions {
   aiRoles?: string[];
 }
 
-export function createGameState(themeName = 'classic'): GameState {
-  const startingPositions = getStartingPositions();
+const SEATS = ['culprit', 'detective1', 'detective2', 'detective3', 'detective4', 'detective5'] as const;
+
+/** Starting stops in seat order, as someone else's game dealt them. Null unless a real game could have. */
+export function readStarts(stops: readonly number[]): StartingPositions | null {
+  const possible = stops.length === SEATS.length && new Set(stops).size === SEATS.length;
+  if (!possible || !stops.every((stop) => VALID_STARTING_NODES.includes(stop))) return null;
+  return Object.fromEntries(SEATS.map((seat, i) => [seat, stops[i]])) as StartingPositions;
+}
+
+export function createGameState(themeName = 'classic', startingPositions = getStartingPositions()): GameState {
   const channel = Math.random().toString(36).substring(7);
   const theme = themes[themeName] ?? themes.classic;
 
@@ -31,18 +39,10 @@ export function createGameState(themeName = 'classic'): GameState {
   };
 }
 
-interface StartingPositions {
-  culprit: number;
-  detective1: number;
-  detective2: number;
-  detective3: number;
-  detective4: number;
-  detective5: number;
-}
+type StartingPositions = Record<RoleType, number>;
 
 const getStartingPositions = (): StartingPositions => {
-  const possiblePositions = [13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174, 197, 198];
-  const shuffled = [...possiblePositions].sort(() => Math.random() - 0.5);
+  const shuffled = [...VALID_STARTING_NODES].sort(() => Math.random() - 0.5);
 
   return {
     culprit: shuffled[0],

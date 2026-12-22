@@ -1,6 +1,8 @@
 import type { GameState, Move, MoveType, Player, RoleType } from '@yard/shared-utils';
 
 export const GETAWAY_DEMO_CHANNEL = 'mock-getaway';
+/** Mr. X, then the five detectives. */
+export const GETAWAY_DEMO_STARTS: readonly number[] = [34, 103, 26, 53, 174, 50];
 
 // A full 24-round game, one round per line: Mr. X, then the five detectives.
 // t/b/u is the transport, `*` a secret ticket and `-` a detective with no move left.

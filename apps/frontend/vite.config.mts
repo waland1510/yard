@@ -25,8 +25,10 @@ export default defineConfig({
     outDir: '../../dist/apps/frontend',
     emptyOutDir: true,
     reportCompressedSize: true,
-    // Link previews never run the app, so /daily needs its own page to carry its own tags.
-    rolldownOptions: { input: ['index.html', 'daily.html'].map((page) => `${import.meta.dirname}/${page}`) },
+    // Link previews never run the app, so these routes need their own pages to carry their own tags.
+    rolldownOptions: {
+      input: ['index.html', 'daily.html', 'challenge.html'].map((page) => `${import.meta.dirname}/${page}`),
+    },
     commonjsOptions: {
       transformMixedEsModules: true,
     },

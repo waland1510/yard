@@ -1,0 +1,134 @@
+.setup .setup-main.challenge {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 36px 64px;
+  text-align: left;
+}
+
+.challenge-poster {
+  display: grid;
+  gap: 10px;
+  width: 300px;
+  padding: 22px 24px 26px;
+  background: radial-gradient(circle at 50% 40%, #f0dfb4, #cfae72);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+  color: #2b1a10;
+  text-align: center;
+  transform: rotate(-2deg);
+}
+
+.challenge-poster p {
+  font-size: 17px;
+}
+
+.challenge-poster b {
+  color: #a3180f;
+}
+
+.challenge-poster .challenge-wanted {
+  font:
+    900 54px / 1 Georgia,
+    "Times New Roman",
+    serif;
+  text-transform: uppercase;
+}
+
+.challenge-poster img {
+  width: 100%;
+  height: 210px;
+  border: 3px solid #2b1a10;
+  background: #d8c295;
+  filter: grayscale(1) contrast(1.15);
+  object-fit: cover;
+  object-position: 50% 15%;
+}
+
+.challenge-poster h1 {
+  overflow-wrap: anywhere;
+  font:
+    700 34px / 1.05 Georgia,
+    "Times New Roman",
+    serif;
+}
+
+.challenge-form {
+  flex: 0 1 460px;
+  padding: 26px 28px 16px;
+  border-radius: 12px;
+  background: rgba(7, 10, 20, 0.78);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-shadow: 0 1px 10px #000;
+}
+
+.challenge-form h1,
+.challenge-form h2 {
+  margin-bottom: 14px;
+  font:
+    700 clamp(34px, 5vw, 52px) / 1 Georgia,
+    "Times New Roman",
+    serif;
+}
+
+.challenge-form p {
+  color: #dbe1e9;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.challenge-form .setup-fieldLabel {
+  margin-top: 22px;
+}
+
+.challenge-form .setup-nameInput {
+  width: 100%;
+  background: rgba(8, 12, 20, 0.7);
+}
+
+.challenge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.challenge-form .challenge-status {
+  min-height: 24px;
+  margin-top: 12px;
+  color: #ffdca8;
+}
+
+@media (max-width: 760px) {
+  .setup .setup-main.challenge {
+    flex-flow: column nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 26px;
+    padding: 20px 0;
+  }
+
+  .challenge-form {
+    flex: none;
+    width: 100%;
+    padding: 20px 20px 8px;
+  }
+
+  .challenge-poster {
+    width: 230px;
+    padding: 14px 18px 18px;
+  }
+
+  .challenge-poster .challenge-wanted {
+    font-size: 40px;
+  }
+
+  .challenge-poster img {
+    height: 130px;
+  }
+
+  .challenge-poster h1 {
+    font-size: 26px;
+  }
+}

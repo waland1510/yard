@@ -7,7 +7,8 @@ import { useNavigate } from 'react-router-dom';
 import { THEME_NAMES, THEMES, type ThemeName } from '../core/theme-registry';
 import { RulesButton } from '../hud/rules-panel';
 import { PLAYER_COLOR } from '../hud/tokens';
-import { createGame, getGame, getGeo, makeMockChannel, recordVisit, updatePlayer } from '../net/rest-client';
+import { openGame } from '../net/open-game';
+import { getGame, getGeo, makeMockChannel, recordVisit } from '../net/rest-client';
 import { useRunnerStore } from '../stores/runner-store';
 import { MedalCabinet } from './medal-cabinet';
 import { TitleBackdrop } from './title-backdrop';
@@ -78,19 +79,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
     setTheme(theme);
     setStep('launching');
     recordVisit(name);
-    // Try real backend first
-    const created = await createGame({ theme, withAI });
-    const channel = created?.channel ?? makeMockChannel();
-    // If AI mode is enabled, flip every NON-selected role to isAI=true so the
-    // backend's handleAIMove fires for them. Mirrors the legacy frontend's
-    // choose-role flow which did the same patch loop.
-    if (withAI && created?.players) {
-      await Promise.all(
-        created.players
-          .filter((p) => p.role !== role)
-          .map((p) => updatePlayer(p.id, { isAI: true, username: `AI_${p.role}` }))
-      );
-    }
+    const channel = (await openGame({ theme, withAI }, role))?.channel ?? makeMockChannel();
     onStart({ channel, role, name, theme });
   };
 

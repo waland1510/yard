@@ -44,6 +44,8 @@ async function renderMap(viewerRole: RoleType, culpritMoveCount = 1) {
 }
 
 describe('MapSurface', () => {
+  // The first import compiles the whole map, which can outlast a test's own time limit.
+  beforeAll(async () => void (await import('./map-surface')), 30_000);
   beforeEach(() => {
     vi.resetModules();
     vi.useFakeTimers();
