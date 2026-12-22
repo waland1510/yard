@@ -8,9 +8,9 @@ import { isRevealRound, KINGS_CROSS, neighborsOf, nodeDisplayName } from '../cor
 import { speakOnRadio, warmUpRadioVoice } from '../core/radio-voice';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { Icon, type IconName } from '../hud/icons';
-import { ServerWait } from '../hud/server-wait';
 import { isServerAwake } from '../net/rest-client';
 import { useRunnerStore } from '../stores/runner-store';
+import { useWaitingRoom, WaitingRoom } from '../tour/waiting-room';
 import { BRIEFING, CHIEF, nudgeFor, PATIENCE, PRAISE, TIP_OFFS, WELCOME } from './chief-lines';
 import { ChiefPortrait } from './chief-portrait';
 import {
@@ -438,6 +438,7 @@ function Ending({
   const [seat, setSeat] = useState<RoleType | null>(null);
   const [refused, setRefused] = useState(false);
   const leaving = useRef<AbortController | null>(null);
+  const room = useWaitingRoom(seat !== null);
   useEffect(() => {
     // Wakes the server before the player has chosen a side.
     void isServerAwake();
@@ -451,7 +452,7 @@ function Ending({
     const address = await startGame(role, attempt.signal);
     if (attempt.signal.aborted) return;
     if (address) {
-      navigate(address);
+      room.admit(() => navigate(address));
       return;
     }
     setSeat(null);
@@ -476,7 +477,6 @@ function Ending({
           {seat === 'culprit' ? 'Packing a disguise…' : 'Be Mr. X instead'}
           <small>Five detectives are after you</small>
         </button>
-        {seat && <ServerWait />}
         {refused && <p role="alert">The Yard couldn’t open your case. Please try again.</p>}
         <p>
           <button type="button" className="training-again" onClick={onAgain}>
@@ -485,6 +485,14 @@ function Ending({
           <Link to="/">Title screen</Link>
         </p>
       </div>
+      <WaitingRoom
+        room={room}
+        leaveLabel="Back"
+        onLeave={() => {
+          leaving.current?.abort();
+          setSeat(null);
+        }}
+      />
     </div>
   );
 }

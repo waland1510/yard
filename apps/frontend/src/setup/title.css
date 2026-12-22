@@ -147,6 +147,13 @@
   }
 }
 
+.title-extras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+}
+
 .title-firstCase {
   display: inline-flex;
   align-items: center;

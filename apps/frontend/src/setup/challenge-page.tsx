@@ -6,11 +6,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { readChallenge, readStarts } from '../core/challenge';
 import { TOTAL_ROUNDS } from '../core/move-validator';
 import { characterFor, getTheme } from '../core/theme-registry';
-import { ServerWait } from '../hud/server-wait';
 import { openGame } from '../net/open-game';
 import { isServerAwake, recordVisit } from '../net/rest-client';
 import { noteGame } from '../stores/challenge-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { useWaitingRoom, WaitingRoom } from '../tour/waiting-room';
 import { TitleBackdrop } from './title-backdrop';
 
 const UNNAMED = 'Rookie';
@@ -24,6 +24,7 @@ export function ChallengePage() {
   const [name, setName] = useState(lastUsername);
   const [status, setStatus] = useState<'ready' | 'opening' | 'failed'>('ready');
   const opening = useRef<AbortController | null>(null);
+  const room = useWaitingRoom(status === 'opening');
   useEffect(() => {
     // Wakes the server while the visitor is still reading.
     void isServerAwake();
@@ -48,7 +49,7 @@ export function ChallengePage() {
     recordVisit(player);
     noteGame(game.channel, { starts, rival: { from, rounds } });
     const params = new URLSearchParams({ role: 'culprit', name: player, theme });
-    navigate(`/game/${encodeURIComponent(game.channel)}?${params}`);
+    room.admit(() => navigate(`/game/${encodeURIComponent(game.channel)}?${params}`));
   };
 
   const fugitive = characterFor(getTheme(challenge?.theme ?? 'classic'), 'culprit');
@@ -104,11 +105,18 @@ export function ChallengePage() {
                   Main menu
                 </button>
               </div>
-              {status === 'opening' && <ServerWait />}
               <p className="challenge-status" role="status">
                 {status === 'failed' && 'The Yard couldn’t open your case. Please try again.'}
               </p>
             </form>
+            <WaitingRoom
+              room={room}
+              leaveLabel="Back"
+              onLeave={() => {
+                opening.current?.abort();
+                setStatus('ready');
+              }}
+            />
           </>
         ) : (
           <div className="challenge-form">

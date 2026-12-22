@@ -6,12 +6,12 @@ import { type CSSProperties, type RefObject, useEffect, useRef, useState } from 
 import { useNavigate } from 'react-router-dom';
 import { THEME_NAMES, THEMES, type ThemeName } from '../core/theme-registry';
 import { RulesButton } from '../hud/rules-panel';
-import { ServerWait } from '../hud/server-wait';
 import { PLAYER_COLOR } from '../hud/tokens';
 import { openGame } from '../net/open-game';
 import { getGame, getGeo, recordVisit } from '../net/rest-client';
 import { waitForServer } from '../net/server-wait';
 import { useRunnerStore } from '../stores/runner-store';
+import { useWaitingRoom, WaitingRoom } from '../tour/waiting-room';
 import { FirstCaseLink } from '../training/first-case-link';
 import { MedalCabinet } from './medal-cabinet';
 import { TitleBackdrop } from './title-backdrop';
@@ -95,10 +95,11 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
       return;
     }
     recordVisit(name);
-    onStart({ channel: game.channel, role, name, theme });
+    room.admit(() => onStart({ channel: game.channel, role, name, theme }));
   };
   const launching = useRef<AbortController | null>(null);
   const [refused, setRefused] = useState(false);
+  const room = useWaitingRoom(step === 'launching' && !refused);
   useEffect(() => () => launching.current?.abort(), []);
   const cancelLaunch = () => {
     launching.current?.abort();
@@ -166,6 +167,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
             onResume={resumePath ? () => navigate(resumePath) : undefined}
             onDaily={() => navigate('/daily')}
             onTraining={() => navigate('/training')}
+            onTour={() => navigate('/tour')}
           />
         )}
         {step === 'theme' && <ThemePicker selected={theme} onSelect={setTheme} onNext={goNext} onBack={goBack} />}
@@ -187,6 +189,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
             theme={themeDef}
             role={role}
             refused={refused}
+            room={room}
             onRetry={() => void launch({ role, name: name.trim() || lastUsername.trim() || NEW_PLAYER, theme, withAI })}
             onCancel={cancelLaunch}
           />
@@ -210,6 +213,7 @@ function Welcome({
   onResume,
   onDaily,
   onTraining,
+  onTour,
 }: {
   name: string;
   greeting: string | null;
@@ -218,6 +222,7 @@ function Welcome({
   onResume?: () => void;
   onDaily: () => void;
   onTraining: () => void;
+  onTour: () => void;
 }) {
   const welcome = name ? `Welcome back, ${name}` : 'Welcome, detective';
   return (
@@ -248,7 +253,12 @@ function Welcome({
         <MedalCabinet />
       </div>
       <p className="title-note">Quick play is you against the AI, as Mr. X or a detective.</p>
-      <FirstCaseLink onOpen={onTraining} />
+      <div className="title-extras">
+        <FirstCaseLink onOpen={onTraining} />
+        <button type="button" className="title-firstCase" onClick={onTour}>
+          See what’s in the game
+        </button>
+      </div>
     </div>
   );
 }
@@ -464,11 +474,12 @@ interface LaunchingScreenProps {
   theme: (typeof THEMES)[ThemeName];
   role: RoleType;
   refused: boolean;
+  room: ReturnType<typeof useWaitingRoom>;
   onRetry: () => void;
   onCancel: () => void;
 }
 
-function LaunchingScreen({ theme, role, refused, onRetry, onCancel }: LaunchingScreenProps) {
+function LaunchingScreen({ theme, role, refused, room, onRetry, onCancel }: LaunchingScreenProps) {
   const { culprit, detectives } = theme.characters;
   const you = role === 'culprit' ? culprit : detectives[Number(role.replace('detective', '')) - 1];
   if (refused) {
@@ -496,7 +507,7 @@ function LaunchingScreen({ theme, role, refused, onRetry, onCancel }: LaunchingS
         </p>
       )}
       <div className="setup-spinner" />
-      <ServerWait onCancel={onCancel} />
+      <WaitingRoom room={room} onLeave={onCancel} />
     </div>
   );
 }

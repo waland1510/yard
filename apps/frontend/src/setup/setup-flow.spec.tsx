@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createGame, isServerAwake } from '../net/rest-client';
+import { installDialog } from '../test/dialog';
+import { installMatchMedia } from '../test/match-media';
 import { SetupFlow } from './setup-flow';
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }));
@@ -147,6 +149,11 @@ describe('SetupFlow title screen', () => {
 });
 
 describe('SetupFlow quick play', () => {
+  beforeAll(async () => {
+    installMatchMedia(false);
+    installDialog();
+    await import('../tour/tour');
+  }, 30_000);
   afterEach(() => vi.restoreAllMocks());
 
   it.each([
@@ -171,12 +178,14 @@ describe('SetupFlow quick play', () => {
       const { onStart } = await renderFlow();
       await act(async () => void fireEvent.click(button('Quick play')));
       await act(() => vi.advanceTimersByTimeAsync(90_000));
-      expect(screen.getByText('Waking up Scotland Yard…')).toBeTruthy();
+      expect(screen.getByText(/Waking up Scotland Yard/)).toBeTruthy();
       expect(createGame).not.toHaveBeenCalled();
       expect(onStart).not.toHaveBeenCalled();
 
       vi.mocked(isServerAwake).mockResolvedValue(true);
       await act(() => vi.advanceTimersByTimeAsync(3000));
+      expect(onStart).not.toHaveBeenCalled();
+      fireEvent.click(button('Play now'));
       expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ channel: 'abc123' }));
     } finally {
       vi.useRealTimers();
