@@ -149,6 +149,39 @@
   opacity: 1;
 }
 
+.suspect-lamp[data-guttering="true"] {
+  animation: suspect-gutter 1.3s 0.3s linear both;
+}
+
+@keyframes suspect-gutter {
+  0% {
+    opacity: 1;
+  }
+  14% {
+    opacity: 0.25;
+  }
+  22% {
+    opacity: 0.95;
+  }
+  38% {
+    opacity: 0.1;
+  }
+  46% {
+    opacity: 0.7;
+  }
+  58% {
+    opacity: 0.05;
+  }
+  66% {
+    opacity: 0.4;
+    r: 30px;
+  }
+  100% {
+    opacity: 0;
+    r: 8px;
+  }
+}
+
 /* The roads step back so the lamps read at a glance. */
 .night-map .lamp-road {
   transition: stroke-opacity 0.6s ease-out;
@@ -163,6 +196,10 @@
   .night-map .lamp-road,
   .night-player {
     transition: none;
+  }
+
+  .suspect-lamp[data-guttering="true"] {
+    animation: none;
   }
 
   .night-ping {

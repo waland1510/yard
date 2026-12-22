@@ -4,6 +4,7 @@ import { type CSSProperties, useEffect, useMemo, useRef } from 'react';
 import { City } from '../board/city';
 import { at, frameOf } from '../board/geometry';
 import { useMapView } from '../board/use-map-view';
+import { lastSeen } from '../core/last-seen';
 import {
   BUCKINGHAM_PALACE,
   CHINATOWN,
@@ -22,6 +23,7 @@ import { useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
 import { MapLegend } from './map-legend';
 import { MapCorner, MapSwitch } from './map-switch';
+import { EscapeTrails, LastSeenMarker, NetCaption, NetRing, useNetClosing } from './net-closing';
 import { NightPins, PinButton, pinStop, useSquadPins } from './squad-pins';
 import { SuspectLamps, SuspectSearch } from './suspect-lamps';
 import { PLAYER_COLOR } from './tokens';
@@ -38,6 +40,7 @@ interface NightMapProps {
   tickets: MoveTicketInventory;
   secretArmed: boolean;
   isReplay: boolean;
+  hidden?: boolean;
   /** Here because there was no choice, rather than by the player's own. */
   googleFailed: boolean;
   onConnectionClick: (conn: Connection) => void;
@@ -47,6 +50,7 @@ const TAP_REACH_PX = 30;
 const WHOLE_BOARD = frameOf(ALL_NODE_IDS, 0);
 const PHONE_CLOSEST = 330;
 const PROPOSAL_CLOSEST = 480;
+const MAX_TEXT_SCALE = 1.7;
 /** Widest first, so a stop served by several shows them all. */
 const ROUTE_ORDER: readonly TransportKind[] = ['underground', 'river', 'bus', 'taxi'];
 const NAMED_STOPS = Object.entries(LANDMARK_NAMES).map(([id, name]) => ({ id: Number(id), name }));
@@ -67,6 +71,7 @@ export function NightMap({
   tickets,
   secretArmed,
   isReplay,
+  hidden = false,
   googleFailed,
   onConnectionClick,
 }: NightMapProps) {
@@ -93,6 +98,8 @@ export function NightMap({
   const hunting = playing && !isReplay && viewerRole !== null && viewerRole !== 'culprit';
   const possible = useMemo(() => (hunting ? whereabouts(moves, players) : null), [hunting, moves, players]);
   const lit = searching && possible?.size ? possible : null;
+  const seen = useMemo(() => (lit ? lastSeen(moves) : null), [lit, moves]);
+  const closing = useNetClosing(lit, moves, hidden);
   const pins = useSquadPins(viewerRole, isReplay);
   const placing = useSquadPinStore((s) => s.placing) && pins !== null;
 
@@ -105,8 +112,8 @@ export function NightMap({
     // The whole board is unreadable on a phone, so start with the stops in reach.
     if (!closeUp || isReplay) return WHOLE_BOARD;
     const inReach = targets.split(',').filter(Boolean).map(Number);
-    return frameOf([currentNodeId, ...inReach, ...(lit ?? [])], PHONE_CLOSEST);
-  }, [aiProposal, proposer, closeUp, isReplay, currentNodeId, targets, lit]);
+    return frameOf([currentNodeId, ...inReach, ...(lit ?? []), ...(seen ? [seen.node] : [])], PHONE_CLOSEST);
+  }, [aiProposal, proposer, closeUp, isReplay, currentNodeId, targets, lit, seen]);
 
   const tapRef = useRef<(x: number, y: number, unitsPerPixel: number) => void>(() => undefined);
   useEffect(() => {
@@ -139,12 +146,20 @@ export function NightMap({
                 <stop offset="0.4" stopColor="#ffb85c" stopOpacity="0.4" />
                 <stop offset="1" stopColor="#ff9d3c" stopOpacity="0" />
               </radialGradient>
+              <radialGradient id="last-seen-glow">
+                <stop offset="0.16" stopColor="#fff3d6" stopOpacity="0.05" />
+                <stop offset="0.36" stopColor="#fff3d6" stopOpacity="0.75" />
+                <stop offset="0.6" stopColor="#ffe2a8" stopOpacity="0.25" />
+                <stop offset="1" stopColor="#ffe2a8" stopOpacity="0" />
+              </radialGradient>
               <clipPath id="night-face">
                 <circle r={13} />
               </clipPath>
             </defs>
-            <SuspectLamps possible={lit} />
+            <SuspectLamps possible={lit} dying={closing?.over ? undefined : closing?.dying} />
             <City numbered />
+            {lit && <EscapeTrails moves={moves} players={players} />}
+            <NetRing closing={closing} />
             {routes.map(({ conn, open }) => (
               <line
                 key={`${conn.kind}-${conn.targetNodeId}`}
@@ -166,6 +181,17 @@ export function NightMap({
                 {name}
               </text>
             ))}
+            {seen && (
+              <LastSeenMarker
+                sighting={seen}
+                room={{
+                  inReach: new Set([currentNodeId, ...stops.map(({ node }) => node)]),
+                  standing: shown.map(({ position }) => position),
+                  view: frame,
+                }}
+                textScale={closeUp ? Math.min(MAX_TEXT_SCALE, frame.width / PHONE_CLOSEST) : 1}
+              />
+            )}
             {stops.map(({ node, ways, best }) => (
               <g key={node} className="night-stop" data-open={best !== undefined} style={place(node)}>
                 <title>
@@ -217,6 +243,7 @@ export function NightMap({
           </svg>
         </div>
       </div>
+      <NetCaption closing={closing} lit={lit} name={characterFor(theme, 'culprit').name} />
       <MapCorner>
         {!googleFailed && <MapSwitch to="google" />}
         {possible && possible.size > 0 && (

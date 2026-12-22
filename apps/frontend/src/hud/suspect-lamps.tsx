@@ -5,8 +5,16 @@ import { ALL_NODE_IDS } from '../game/london-coords';
 import { useRunnerStore } from '../stores/runner-store';
 import { mapPill } from './map-switch';
 
+const GUTTER_SPREAD_S = 1.1;
+
+interface SuspectLampsProps {
+  possible: ReadonlySet<number> | null;
+  /** Lamps to gutter out rather than fade, with their place in the order from 0 to 1. */
+  dying?: ReadonlyMap<number, number>;
+}
+
 /** A red lamp at every stop the suspect could be at. Drawn dark elsewhere, so lamps fade as they go out. */
-export const SuspectLamps = memo(function SuspectLamps({ possible }: { possible: ReadonlySet<number> | null }) {
+export const SuspectLamps = memo(function SuspectLamps({ possible, dying }: SuspectLampsProps) {
   return (
     <g className="suspect-lamps">
       <defs>
@@ -21,6 +29,8 @@ export const SuspectLamps = memo(function SuspectLamps({ possible }: { possible:
           key={node}
           className="suspect-lamp"
           data-lit={possible?.has(node) ?? false}
+          data-guttering={dying?.has(node) && !possible?.has(node)}
+          style={dying?.has(node) ? { animationDelay: `${(dying.get(node) ?? 0) * GUTTER_SPREAD_S}s` } : undefined}
           cx={at(node).x}
           cy={at(node).y}
           r={36}

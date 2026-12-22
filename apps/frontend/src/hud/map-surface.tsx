@@ -62,6 +62,7 @@ export function MapSurface({
           tickets={tickets}
           secretArmed={secretArmed}
           isReplay={isReplay}
+          hidden={hidden}
           googleFailed={failed}
           onConnectionClick={onConnectionClick}
         />
