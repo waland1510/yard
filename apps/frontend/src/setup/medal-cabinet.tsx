@@ -4,6 +4,7 @@ import { MedalCard } from '../hud/medal-card';
 import { useDailyStore } from '../stores/daily-store';
 import { useMedalStore } from '../stores/medal-store';
 import { CareerFile } from './career-file';
+import { Wardrobe } from './wardrobe';
 
 const SHELVES: readonly { side: MedalSide; title: string }[] = [
   { side: 'fugitive', title: 'On the run' },
@@ -13,6 +14,7 @@ const SHELVES: readonly { side: MedalSide; title: string }[] = [
 
 export function MedalCabinet() {
   const [open, setOpen] = useState(false);
+  const [dressing, setDressing] = useState(false);
   const games = useMedalStore((s) => s.won);
   const bestStreak = useDailyStore((s) => s.bestStreak);
   const spread = useDailyStore((s) => s.spread);
@@ -25,12 +27,19 @@ export function MedalCabinet() {
       <button type="button" className="setup-ghostBtn" onClick={() => setOpen(true)}>
         Your file
       </button>
-      {open && <Cabinet won={won} onClose={() => setOpen(false)} />}
+      {open && <Cabinet won={won} onDress={() => setDressing(true)} onClose={() => setOpen(false)} />}
+      {dressing && <Wardrobe won={won} onClose={() => setDressing(false)} />}
     </>
   );
 }
 
-function Cabinet({ won, onClose }: { won: ReadonlySet<string>; onClose: () => void }) {
+interface CabinetProps {
+  won: ReadonlySet<string>;
+  onDress: () => void;
+  onClose: () => void;
+}
+
+function Cabinet({ won, onDress, onClose }: CabinetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => ref.current?.showModal(), []);
   return (
@@ -46,6 +55,12 @@ function Cabinet({ won, onClose }: { won: ReadonlySet<string>; onClose: () => vo
           ✕
         </button>
       </header>
+      <button type="button" className="wardrobe-open" onClick={onDress}>
+        <span>
+          Open the wardrobe
+          <small>Disguises for Mr. X, and paint for the taxis and buses</small>
+        </span>
+      </button>
       <CareerFile />
       <h3>
         Medals: {won.size} of {MEDALS.length}

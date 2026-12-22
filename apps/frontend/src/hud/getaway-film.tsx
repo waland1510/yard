@@ -6,6 +6,8 @@ import { type ChaseScore, createChaseScore } from '../core/chase-score';
 import { type Beat, buildStoryboard, type ChaseStory, describePlace } from '../core/chase-story';
 import { castName } from '../core/front-page-copy';
 import { characterFor, type Theme, transportLabel } from '../core/theme-registry';
+import { useRunnerStore } from '../stores/runner-store';
+import { currentLook } from '../stores/wardrobe-store';
 import { createGetawayFilm } from '../three/getaway-film';
 import type { QualityTier } from '../three/post-processing';
 import { PLAYER_COLOR } from './tokens';
@@ -63,6 +65,7 @@ export function GetawayFilm({ story, players, theme, quality, onEnd }: GetawayFi
         story,
         storyboard,
         themeId: theme.id,
+        look: currentLook(useRunnerStore.getState().myRole, theme.id),
         quality,
         routeColor: theme.id === 'classic' ? '#ff3b26' : theme.palette.reveal,
         detectiveColors: DETECTIVE_COLORS,

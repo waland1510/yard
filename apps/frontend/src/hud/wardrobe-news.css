@@ -1,0 +1,91 @@
+.wardrobe-news {
+  margin-bottom: 12px;
+}
+
+.wardrobe-news .wardrobe-newsFace {
+  border-radius: 10px;
+  background: linear-gradient(150deg, #a3182a, #4a0c16);
+  box-shadow:
+    inset 0 0 0 2px rgba(229, 178, 63, 0.75),
+    0 3px 12px rgba(0, 0, 0, 0.45);
+}
+
+.wardrobe-wear {
+  flex: none;
+  min-width: 72px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 1px solid rgba(229, 178, 63, 0.75);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font: 600 14px var(--font-ui);
+  cursor: pointer;
+}
+
+.wardrobe-wear:disabled {
+  border-color: transparent;
+  color: #9fd8b4;
+  cursor: default;
+}
+
+.wardrobe-news:has(> :nth-child(2)) {
+  gap: 8px;
+}
+
+.wardrobe-news:has(> :nth-child(2)) .medal-text > span {
+  display: none;
+}
+
+.wardrobe-news .medal-new {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .wardrobe-news {
+    position: absolute;
+    right: -4px;
+    bottom: 100%;
+    left: -4px;
+    display: flex;
+    overflow-x: auto;
+    margin: 0;
+    border-radius: 12px;
+    background: #2a0c13;
+    box-shadow:
+      inset 0 0 0 1px rgba(229, 178, 63, 0.6),
+      0 8px 26px rgba(0, 0, 0, 0.6);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .wardrobe-news .medal {
+    flex: 0 0 100%;
+    min-height: 60px;
+    padding: 8px 10px;
+    scroll-snap-align: start;
+  }
+
+  .wardrobe-news:has(> :nth-child(2)) .medal {
+    flex-basis: 88%;
+  }
+
+  .wardrobe-news .wardrobe-newsFace {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+  }
+
+  .wardrobe-news .medal-text > span {
+    display: none;
+  }
+
+  .wardrobe-news .medal-new {
+    display: block;
+    justify-self: start;
+    width: max-content;
+    margin: 3px 0 0;
+  }
+}

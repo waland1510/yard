@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { detectDeviceProfile, deviceTypeFromProfile, resolveQualityTier } from '../core/device-surface';
 import type { TitleSound } from '../core/title-score';
 import { useRunnerStore } from '../stores/runner-store';
+import { useWardrobeStore } from '../stores/wardrobe-store';
 import type { TitleScene } from '../three/title-scene';
 
 const LOAD_DELAY_MS = 250;
@@ -12,7 +13,16 @@ function wantsLessData(): boolean {
 }
 
 /** London at dusk behind the menu. The menu never waits for it, and works without it. */
-export function TitleBackdrop({ playing, onSound }: { playing: boolean; onSound: (sound: TitleSound) => void }) {
+export function TitleBackdrop({
+  playing: wanted,
+  onSound,
+}: {
+  playing: boolean;
+  onSound: (sound: TitleSound) => void;
+}) {
+  const browsing = useWardrobeStore((s) => s.browsing);
+  const outfit = useWardrobeStore((s) => s.worn.outfits.classic);
+  const playing = wanted && !browsing;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<TitleScene | null>(null);
   const playingRef = useRef(playing);
@@ -23,6 +33,8 @@ export function TitleBackdrop({ playing, onSound }: { playing: boolean; onSound:
     sceneRef.current?.setPlaying(playing);
   }, [playing]);
 
+  useEffect(() => sceneRef.current?.setOutfit(outfit), [outfit]);
+
   useEffect(() => {
     if (!('WebGL2RenderingContext' in window) || wantsLessData()) return;
     let cancelled = false;
@@ -32,6 +44,7 @@ export function TitleBackdrop({ playing, onSound }: { playing: boolean; onSound:
         if (cancelled || !canvasRef.current) return;
         sceneRef.current = createTitleScene({
           canvas: canvasRef.current,
+          outfit: useWardrobeStore.getState().worn.outfits.classic,
           quality: resolveQualityTier(
             useRunnerStore.getState().graphicsQuality,
             deviceTypeFromProfile(detectDeviceProfile())

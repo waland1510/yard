@@ -31,6 +31,7 @@ import { CareerNews } from './career-card';
 import { paintFrontPage } from './front-page';
 import { GetawayFilm } from './getaway-film';
 import { MedalCard } from './medal-card';
+import { WardrobeNews } from './wardrobe-news';
 
 const MIN_LEGS_FOR_FILM = 2;
 const SCORE_TAIL_MS = 9000;
@@ -248,6 +249,7 @@ function FrontPage({
             ))}
           </ul>
         )}
+        <WardrobeNews outcome={outcome} medals={medals} wonBefore={wonBefore} />
         <button ref={shareRef} type="button" className="endgame-button endgame-button--primary" onClick={share}>
           Share the front page
         </button>

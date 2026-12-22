@@ -15,6 +15,7 @@ import { replay, useReplay } from '../core/replay-singleton';
 import { routeEffects } from '../core/sound-levels';
 import { getTheme } from '../core/theme-registry';
 import { deriveCurrentTurn } from '../core/turn-order';
+import { lookFor } from '../core/wardrobe';
 import { type Connection, getActiveDirections, getConnections, getNode, getRiverDirections } from '../game/connections';
 import { useCalmStreet } from '../hud/calm';
 import { Crosshair } from '../hud/crosshair';
@@ -44,6 +45,7 @@ import { useGameStateStore } from '../stores/game-state-store';
 import { useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, selectEffectsLevel, useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
+import { useWardrobeStore } from '../stores/wardrobe-store';
 import { createPovControls, type PovControls } from '../three/controls';
 import { atmosphereFor } from '../three/districts';
 import {
@@ -647,8 +649,11 @@ export function Game() {
       if (themeId !== lastBuiltTheme || atmosphere !== lastAtmosphere) world.setAtmosphere(atmosphere);
       lastAtmosphere = atmosphere;
       lastBuiltTheme = themeId;
+      const { worn } = useWardrobeStore.getState();
+      // A replay follows Mr. X, and anyone who hunted him sees his transport as it was.
+      const { vehicles: styles } = replay.isActive() ? lookFor(runner.myRole, worn, themeId) : worn;
       for (const conn of connections) {
-        const v = createVehicle(conn.kind, conn.targetNodeId, themeId);
+        const v = createVehicle(conn.kind, conn.targetNodeId, themeId, styles[conn.kind]);
         const station = stations.get(conn);
         if (station) {
           v.group.position.copy(station.position);

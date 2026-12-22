@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { WESTMINSTER } from '../core/map-data';
 import type { TitleSound } from '../core/title-score';
+import type { OutfitId } from '../core/wardrobe';
 import { getActiveDirections } from '../game/connections';
 import { buildFugitive } from './fugitive';
 import { buildIntersection } from './intersection';
@@ -14,6 +15,7 @@ import { createWorld } from './world';
 export interface TitleSceneOptions {
   canvas: HTMLCanvasElement;
   quality: QualityTier;
+  outfit: OutfitId;
   /** Reduced motion: hold the frame where he looks at the camera. */
   still: boolean;
   onReady: () => void;
@@ -22,6 +24,7 @@ export interface TitleSceneOptions {
 
 export interface TitleScene {
   setPlaying: (playing: boolean) => void;
+  setOutfit: (outfit: OutfitId) => void;
   dispose: () => void;
 }
 
@@ -109,7 +112,7 @@ function releaseAll(root: THREE.Object3D) {
 }
 
 /** Dusk on the Embankment, with Mr. X catching a cab behind the menu. */
-export function createTitleScene({ canvas, quality, still, onReady, onSound }: TitleSceneOptions): TitleScene {
+export function createTitleScene({ canvas, quality, outfit, still, onReady, onSound }: TitleSceneOptions): TitleScene {
   const world = createWorld(canvas, { reflections: quality === 'high' });
   const { scene, camera } = world;
   world.setQuality(quality);
@@ -132,7 +135,9 @@ export function createTitleScene({ canvas, quality, still, onReady, onSound }: T
   const bus = createBus(WESTMINSTER);
   addEveningDetails(bus, 'SW1 24');
   bus.group.rotation.y = Math.PI;
-  const him = buildFugitive();
+  let wanted = outfit;
+  let worn = outfit;
+  let him = buildFugitive(outfit);
   const kerbLight = new THREE.SpotLight(0xffe2b8, 300, 20, 0.5, 0.8, 1.6);
   kerbLight.position.set(-3.2, 7.4, 0.4);
   kerbLight.target.position.set(1, 0.9, 1);
@@ -175,6 +180,16 @@ export function createTitleScene({ canvas, quality, still, onReady, onSound }: T
     him.group.rotation.y = THREE.MathUtils.lerp(towardsCab, -Math.PI / 2, cue.look);
   }
 
+  function change() {
+    if (worn === wanted) return;
+    worn = wanted;
+    him.group.removeFromParent();
+    him.dispose();
+    him = buildFugitive(worn);
+    scene.add(him.group);
+    pose(clock);
+  }
+
   let settleTimer = 0;
   let disposed = false;
   let playing = true;
@@ -198,6 +213,7 @@ export function createTitleScene({ canvas, quality, still, onReady, onSound }: T
 
   function release() {
     stopTick();
+    him.dispose();
     set.dispose();
     rain.dispose();
     releaseAll(scene);
@@ -212,6 +228,7 @@ export function createTitleScene({ canvas, quality, still, onReady, onSound }: T
     .finally(() => {
       compiling = false;
       if (disposed) return release();
+      change();
       sync();
       onReady();
     });
@@ -220,6 +237,10 @@ export function createTitleScene({ canvas, quality, still, onReady, onSound }: T
     setPlaying: (next) => {
       playing = next;
       if (!compiling && !disposed) sync();
+    },
+    setOutfit: (next) => {
+      wanted = next;
+      if (!compiling && !disposed) change();
     },
     dispose: () => {
       disposed = true;

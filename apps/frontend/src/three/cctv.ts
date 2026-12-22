@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import type { Direction, LandmarkScene } from '../core/map-data';
+import { type Look, STANDARD_LOOK } from '../core/wardrobe';
 import { getActiveDirections } from '../game/connections';
 import { buildFugitive } from './fugitive';
 import { buildIntersection, buildingPalette } from './intersection';
 import { LANDMARKS } from './landmarks';
 import { createVehicle } from './vehicle-factory';
-import type { VehicleHandle } from './vehicles';
+import { dropBorrowedReflections } from './vehicle-kit';
 
 export interface CctvOptions {
   /** 2D canvas the graded, noisy picture is painted on. */
@@ -15,6 +16,8 @@ export interface CctvOptions {
   themeId: string;
   /** What he arrived in, when the ticket was public and it stays at the kerb. */
   vehicle: 'taxi' | 'bus' | null;
+  /** What Mr. X and his transport look like to whoever is watching. */
+  look?: Look;
   /** Reduced motion: no static, no camera drift, no snap zoom. */
   steady: boolean;
   onReady: () => void;
@@ -53,17 +56,7 @@ function noiseTiles(count: number): HTMLCanvasElement[] {
   });
 }
 
-// Vehicle paint reflects a texture owned by the street view's renderer, which this one can't read.
-function dropBorrowedReflections(vehicle: VehicleHandle) {
-  vehicle.group.traverse((obj) => {
-    const materials = (obj as THREE.Mesh).material;
-    for (const m of Array.isArray(materials) ? materials : [materials]) {
-      if (m instanceof THREE.MeshStandardMaterial) m.envMap = null;
-    }
-  });
-}
-
-function buildShot({ node, landmark, themeId, vehicle: kind }: CctvOptions) {
+function buildShot({ node, landmark, themeId, vehicle: kind, look = STANDARD_LOOK }: CctvOptions) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(NIGHT);
   scene.fog = new THREE.Fog(NIGHT, 26, 95);
@@ -103,13 +96,13 @@ function buildShot({ node, landmark, themeId, vehicle: kind }: CctvOptions) {
   spot.target.position.copy(at(7.6, -0.8, 1));
   scene.add(spot, spot.target);
 
-  const fugitive = buildFugitive();
+  const fugitive = buildFugitive(look.outfit);
   const from = at(9, -2.9);
   const to = at(6.9, 0.2);
   fugitive.group.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
   set.group.add(fugitive.group);
 
-  const vehicle = kind && createVehicle(kind, node, themeId);
+  const vehicle = kind && createVehicle(kind, node, themeId, look.vehicles[kind]);
   if (vehicle) {
     dropBorrowedReflections(vehicle);
     // At a quay the road ahead is water, so park along the bank instead.
@@ -283,6 +276,7 @@ export function createCctv(options: CctvOptions): Cctv {
       frozenAt = performance.now();
       const { position, rotation } = fugitive.group;
       rotation.y = Math.atan2(eye.x - position.x, eye.z - position.z);
+      if (options.look && options.look.outfit !== STANDARD_LOOK.outfit) fugitive.tipHat(1);
       aimAndShoot();
     },
     dispose: () => {

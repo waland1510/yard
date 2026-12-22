@@ -1,6 +1,7 @@
 import type { RoleType } from '@yard/shared-utils';
 import * as THREE from 'three';
 import type { Beat, ChaseLeg, ChaseStory } from '../core/chase-story';
+import type { Look } from '../core/wardrobe';
 import { getActiveDirections } from '../game/connections';
 import { buildFugitive, type Fugitive } from './fugitive';
 import { buildIntersection, buildingPalette, type IntersectionBuild } from './intersection';
@@ -24,6 +25,8 @@ export interface GetawayFilmOptions {
   story: ChaseStory;
   storyboard: readonly Beat[];
   themeId: string;
+  /** What Mr. X and his transport look like to whoever is watching. */
+  look: Look;
   quality: QualityTier;
   routeColor: string;
   detectiveColors: Readonly<Partial<Record<RoleType, string>>>;
@@ -173,7 +176,12 @@ function buildDetectives(story: ChaseStory, colors: GetawayFilmOptions['detectiv
   };
 }
 
-function buildStreetScene(scene: THREE.Scene, beat: StreetScene['beat'], leg: ChaseLeg, themeId: string): StreetScene {
+function buildStreetScene(
+  scene: THREE.Scene,
+  beat: StreetScene['beat'],
+  leg: ChaseLeg,
+  { themeId, look }: Pick<GetawayFilmOptions, 'themeId' | 'look'>
+): StreetScene {
   const { landmark } = beat;
   const staging = LANDMARKS[landmark];
   const set = buildIntersection(
@@ -194,7 +202,7 @@ function buildStreetScene(scene: THREE.Scene, beat: StreetScene['beat'], leg: Ch
   const at = (forward: number, side: number) =>
     ahead.clone().multiplyScalar(forward).addScaledVector(right, side).setY(0.09);
 
-  const fugitive = buildFugitive();
+  const fugitive = buildFugitive(look.outfit);
   const from = at(distance - 0.6, -distance * 0.3);
   const to = at(distance + 0.9, distance * 0.05);
   fugitive.group.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
@@ -202,7 +210,7 @@ function buildStreetScene(scene: THREE.Scene, beat: StreetScene['beat'], leg: Ch
 
   let vehicle: VehicleHandle | null = null;
   if (leg.transport === 'taxi' || leg.transport === 'bus') {
-    vehicle = createVehicle(leg.transport, leg.to, themeId);
+    vehicle = createVehicle(leg.transport, leg.to, themeId, look.vehicles[leg.transport]);
     // At a quay, keep the getaway car parallel to the bank and clear of the runner.
     const position = staging.riverfront
       ? at(distance - 1.4, 6)
@@ -217,7 +225,7 @@ function buildStreetScene(scene: THREE.Scene, beat: StreetScene['beat'], leg: Ch
 }
 
 export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
-  const { canvas, story, storyboard, themeId, onBeat, onSuspect, onEnd } = options;
+  const { canvas, story, storyboard, onBeat, onSuspect, onEnd } = options;
   const world = createWorld(canvas);
   world.setQuality(options.quality);
   const { scene, camera } = world;
@@ -243,7 +251,7 @@ export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
 
   const streets = new Map<Beat, StreetScene>();
   for (const beat of storyboard) {
-    if (beat.kind === 'cutaway') streets.set(beat, buildStreetScene(scene, beat, story.legs[beat.leg], themeId));
+    if (beat.kind === 'cutaway') streets.set(beat, buildStreetScene(scene, beat, story.legs[beat.leg], options));
   }
   const latestFirst = [...storyboard].reverse();
   const stillBeat =
