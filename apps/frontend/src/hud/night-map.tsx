@@ -7,12 +7,14 @@ import { useMapView } from '../board/use-map-view';
 import { COVENT_GARDEN, isRevealRound, LANDMARK_NAMES, nodeDisplayName } from '../core/map-data';
 import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
 import { characterFor, getTheme } from '../core/theme-registry';
+import { whereabouts } from '../core/whereabouts';
 import type { Connection, TransportKind } from '../game/connections';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { MapLegend } from './map-legend';
 import { MapCorner, MapSwitch } from './map-switch';
+import { SuspectLamps, SuspectSearch } from './suspect-lamps';
 import { PLAYER_COLOR } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 import { visiblePlayers } from './visible-players';
@@ -61,6 +63,9 @@ export function NightMap({
 }: NightMapProps) {
   const theme = getTheme(useGameStateStore((s) => s.theme));
   const aiProposal = useGameStateStore((s) => s.aiProposal);
+  const moves = useGameStateStore((s) => s.moves);
+  const playing = useGameStateStore((s) => s.status === 'active');
+  const searching = useRunnerStore((s) => s.heatmapEnabled);
   const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
   const closeUp = useNarrowViewport() || onPhone;
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -76,6 +81,10 @@ export function NightMap({
     return { node, ways, best: ways.filter(({ open }) => open).at(-1) };
   });
 
+  const hunting = playing && !isReplay && viewerRole !== null && viewerRole !== 'culprit';
+  const possible = useMemo(() => (hunting ? whereabouts(moves, players) : null), [hunting, moves, players]);
+  const lit = searching && possible?.size ? possible : null;
+
   const targets = connections.map(({ targetNodeId }) => targetNodeId).join();
   const proposer = players.find(({ role }) => role === aiProposal?.role)?.position;
   const frame = useMemo(() => {
@@ -84,8 +93,9 @@ export function NightMap({
     }
     // The whole board is unreadable on a phone, so start with the stops in reach.
     if (!closeUp || isReplay) return WHOLE_BOARD;
-    return frameOf([currentNodeId, ...targets.split(',').filter(Boolean).map(Number)], PHONE_CLOSEST);
-  }, [aiProposal, proposer, closeUp, isReplay, currentNodeId, targets]);
+    const inReach = targets.split(',').filter(Boolean).map(Number);
+    return frameOf([currentNodeId, ...inReach, ...(lit ?? [])], PHONE_CLOSEST);
+  }, [aiProposal, proposer, closeUp, isReplay, currentNodeId, targets, lit]);
 
   const tapRef = useRef<(x: number, y: number, unitsPerPixel: number) => void>(() => undefined);
   useEffect(() => {
@@ -103,7 +113,7 @@ export function NightMap({
   const culprit = shown.find(({ role }) => role === 'culprit');
   return (
     <>
-      <div ref={surfaceRef} className="night-map">
+      <div ref={surfaceRef} className="night-map" data-searching={lit !== null}>
         <div className="night-frame">
           <svg ref={svgRef} className="lamp-map" role="img" aria-label="Map of London at night">
             <defs>
@@ -116,6 +126,7 @@ export function NightMap({
                 <circle r={13} />
               </clipPath>
             </defs>
+            <SuspectLamps possible={lit} />
             <City numbered />
             {routes.map(({ conn, open }) => (
               <line
@@ -183,11 +194,12 @@ export function NightMap({
           </svg>
         </div>
       </div>
-      {!googleFailed && (
-        <MapCorner>
-          <MapSwitch to="google" />
-        </MapCorner>
-      )}
+      <MapCorner>
+        {!googleFailed && <MapSwitch to="google" />}
+        {possible && possible.size > 0 && (
+          <SuspectSearch name={characterFor(theme, 'culprit').name} possible={possible} />
+        )}
+      </MapCorner>
       <MapLegend
         foldedAs="Map key"
         note={googleFailed ? 'Google Maps isn’t loading, so this is the night map' : undefined}

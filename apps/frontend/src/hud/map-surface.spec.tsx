@@ -129,6 +129,28 @@ describe('MapSurface', () => {
     expect(night() !== null).toBe(expected);
   });
 
+  it('suspectLamps_whenADetectiveAsks_lightEveryPossibleStop', async () => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', '');
+    const view = await renderMap('detective1');
+    const lit = () => view.container.querySelectorAll('.suspect-lamp[data-lit="true"]').length;
+    const ask = screen.getByRole('button', { name: /Where is Mr\. X\?/ });
+    expect(lit()).toBe(0);
+
+    fireEvent.click(ask);
+    // Eighteen starting stops, less the one this detective is standing on.
+    expect(lit()).toBe(17);
+    expect(ask.textContent).toContain('17 stops');
+
+    fireEvent.click(ask);
+    expect(lit()).toBe(0);
+  });
+
+  it('suspectLamps_forMrX_areNotOffered', async () => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', '');
+    await renderMap('culprit');
+    expect(screen.queryByRole('button', { name: /Where is/ })).toBeNull();
+  });
+
   it.each([
     ['detective1', 1, false],
     ['detective1', 3, true],

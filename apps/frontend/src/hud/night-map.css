@@ -139,7 +139,28 @@
   }
 }
 
+.suspect-lamp {
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+  pointer-events: none;
+}
+
+.suspect-lamp[data-lit="true"] {
+  opacity: 1;
+}
+
+/* The roads step back so the lamps read at a glance. */
+.night-map .lamp-road {
+  transition: stroke-opacity 0.6s ease-out;
+}
+
+.night-map[data-searching="true"] .lamp-road {
+  stroke-opacity: 0.4;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .suspect-lamp,
+  .night-map .lamp-road,
   .night-player {
     transition: none;
   }

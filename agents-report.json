@@ -3485,5 +3485,56 @@
       "timestamp": "2026-12-22T13:55:16Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.92,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/core/whereabouts.ts",
+        "action": "created",
+        "summary": "Every stop Mr. X could be at, from tickets, sightings and searched stops only."
+      },
+      {
+        "file": "apps/frontend/src/hud/suspect-lamps.tsx",
+        "action": "created",
+        "summary": "Red lamps on the night map and the button that lights them, for detectives."
+      },
+      {
+        "file": "apps/frontend/src/hud/night-map.tsx",
+        "action": "modified",
+        "summary": "Draws the lamps and widens a phone's view to include them."
+      },
+      {
+        "file": "apps/frontend/src/stores/runner-store.ts",
+        "action": "modified",
+        "summary": "The unused heatmap setting now drives the lamps and starts off."
+      }
+    ],
+    "issues": [
+      "The lamps are on the night map only, not on Google's.",
+      "A live multiplayer game and a physical phone are untested."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Mr. X is always under a lit lamp",
+        "method": "60 simulated games with secret and double moves",
+        "passed": true,
+        "evidence": "No dark stop after any move."
+      },
+      {
+        "check": "Nothing hidden leaks",
+        "method": "Vitest",
+        "passed": true,
+        "evidence": "Changing his unseen positions never changes the lamps, and Mr. X has no button."
+      }
+    ],
+    "audit": {
+      "intent_ref": "where-is-he",
+      "timestamp": "2026-12-22T14:02:44Z",
+      "agent_version": "1.0"
+    }
   }
 ]

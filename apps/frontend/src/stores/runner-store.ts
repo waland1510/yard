@@ -85,7 +85,7 @@ export interface RunnerStore {
 
   /** Magnify lens on the paper map. */
   magnifyEnabled: boolean;
-  /** Deduction heatmap toggle. */
+  /** Lamps on the night map at every stop Mr. X could be at. */
   heatmapEnabled: boolean;
   /** Left drawer (players list) open. */
   playersDrawerOpen: boolean;
@@ -168,7 +168,7 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
   pendingSecret: false,
   pendingDouble: false,
   magnifyEnabled: false,
-  heatmapEnabled: true,
+  heatmapEnabled: false,
   playersDrawerOpen: false,
   movesDrawerOpen: false,
   revealing: false,
