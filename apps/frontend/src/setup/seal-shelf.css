@@ -1,0 +1,42 @@
+.seal-shelf ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px 14px;
+  margin-top: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.seal-shelf li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #c3c8d4;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.seal-shelf li > span,
+.seal-shelf strong {
+  display: grid;
+}
+
+.seal-shelf strong {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.seal-shelf .wax-seal {
+  flex: none;
+  width: 56px;
+}
+
+.seal-shelf [data-waiting="true"] {
+  grid-column: 1 / -1;
+}
+
+.seal-shelf [data-waiting="true"] .wax-seal {
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.6;
+}
