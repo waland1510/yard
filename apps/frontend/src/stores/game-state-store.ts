@@ -9,6 +9,7 @@ import type {
   Move,
   MoveType,
   Player,
+  PresenceMember,
   RoleType,
   Status,
 } from '@yard/shared-utils';
@@ -75,6 +76,8 @@ export interface GameStateStore extends GameSession {
   setConnection(s: ConnectionStatus): void;
   /** Update occupied-role presence from the backend. */
   setOccupiedRoles(roles: ReadonlySet<string>): void;
+  /** Label each seat with the person sitting in it. */
+  nameSeats(members: readonly PresenceMember[]): void;
   /** Wipe everything — call on disconnect/exit. */
   reset(): void;
 }
@@ -119,6 +122,20 @@ export const useGameStateStore = create<GameStateStore>((set) => ({
 
   appendMove(move) {
     set((s) => ({ moves: [...s.moves, move] }));
+  },
+
+  nameSeats(members) {
+    const names = new Map(
+      members.flatMap(({ role, username, surface }) =>
+        username && surface !== 'fpv-companion' ? [[role, username] as const] : []
+      )
+    );
+    set((s) => ({
+      players: s.players.map((p) => {
+        const username = names.get(p.role);
+        return username && !p.isAI && p.username !== username ? { ...p, username } : p;
+      }),
+    }));
   },
 
   patchPlayer(role, patch) {

@@ -2,6 +2,7 @@
 // (no role/name) to the clipboard so anyone with the link can join.
 
 import { useState } from 'react';
+import { inviteUrl } from '../core/invite';
 import { notifications } from '../core/notification-service';
 import { useGameStateStore } from '../stores/game-state-store';
 import { Icon } from './icons';
@@ -19,11 +20,9 @@ export function InviteButton() {
   // Skip during mock-mode games — the link wouldn't work for anyone else
   if (!channel || channel === 'mock' || channel.startsWith('mock-')) return null;
 
-  const inviteUrl = `${window.location.origin}/game/${encodeURIComponent(channel)}`;
-
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(inviteUrl);
+      await navigator.clipboard.writeText(inviteUrl(channel));
       setCopied(true);
       notifications.push('success', 'Invite link copied');
       setTimeout(() => setCopied(false), 1800);

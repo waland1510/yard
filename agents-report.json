@@ -4204,5 +4204,52 @@
       "timestamp": "2026-12-22T18:37:07.000Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.9,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/backend/src/main.ts",
+        "action": "modified",
+        "summary": "The AI fills empty seats, gives them up when someone joins, and covers for absent players."
+      },
+      {
+        "file": "shared-utils/src/lib/shared-utils.ts",
+        "action": "modified",
+        "summary": "Adds the fillSeats message. Additive; requested by the user."
+      },
+      {
+        "file": "apps/frontend/src/hud/squad-lobby.tsx",
+        "action": "created",
+        "summary": "Gathers friends before the first move."
+      },
+      {
+        "file": "apps/frontend/src/hud/join-overlay.tsx",
+        "action": "modified",
+        "summary": "Shows live which seats are free and which the AI is playing."
+      },
+      {
+        "file": "docs/decisions/2026-12-22-ai-fills-empty-seats.md",
+        "action": "created",
+        "summary": "Records the decision."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "People and AI share one game",
+        "method": "Server tests and three browsers against the real server code with in-memory storage",
+        "passed": true,
+        "evidence": "Two gathered, the AI filled four seats, a third person took one over, and a leaver was covered after 21 s."
+      }
+    ],
+    "audit": {
+      "intent_ref": "mixed-seats",
+      "timestamp": "2026-12-22T18:45:36.000Z",
+      "agent_version": "1.0"
+    }
   }
 ]

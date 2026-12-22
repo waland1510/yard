@@ -1,0 +1,145 @@
+.squad-lobby {
+  position: fixed;
+  z-index: 70;
+  inset: 0;
+  display: grid;
+  padding: 16px;
+  overflow-y: auto;
+  background: rgba(5, 6, 10, 0.82);
+  color: #f0ede6;
+  font-family: var(--font-ui);
+  backdrop-filter: blur(6px);
+}
+
+.squad-lobby section {
+  width: min(560px, 100%);
+  margin: auto;
+  padding: 28px 30px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  background: #17191e;
+  text-align: center;
+  box-shadow: 0 20px 80px rgba(0, 0, 0, 0.7);
+}
+
+.squad-lobby h2 {
+  margin: 0;
+  font:
+    700 30px / 1.15 Georgia,
+    "Times New Roman",
+    serif;
+}
+
+.squad-lobby p {
+  max-width: 420px;
+  margin: 10px auto 0;
+  color: #b9bdc6;
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.squad-lobby ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 22px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.squad-lobby li {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 12px 6px;
+  border: 2px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+}
+
+.squad-lobby li[data-here="true"] {
+  border-style: solid;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.squad-lobby li img {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #262a33;
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.squad-lobby li[data-here="true"] img {
+  opacity: 1;
+  filter: none;
+}
+
+.squad-lobby li strong,
+.squad-lobby li span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.squad-lobby li span {
+  color: #b9bdc6;
+  font-size: 13px;
+}
+
+.squad-lobby-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.squad-lobby-actions button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 8px;
+  min-height: 60px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  color: inherit;
+  background: none;
+  font: 700 16px / 1.2 var(--font-ui);
+  cursor: pointer;
+}
+
+.squad-lobby-actions button[data-primary] {
+  flex-direction: column;
+  border-color: transparent;
+  color: #231d0e;
+  background: #e8b64c;
+}
+
+.squad-lobby-actions button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.squad-lobby-actions small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.squad-lobby .squad-lobby-link {
+  font-size: 13px;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .squad-lobby section {
+    padding: 22px 16px 16px;
+  }
+}

@@ -7,7 +7,7 @@ import { MUSICAL_LANDMARKS } from '../core/chase-music-composer';
 import type { SurfaceRole } from '../core/device-surface';
 import { detectDeviceProfile, deviceTypeFromProfile, isTouchPrimary, resolveQualityTier } from '../core/device-surface';
 import { compassFromDelta, isRevealRound, landmarkScene, nodeDisplayName } from '../core/map-data';
-import { describeJoin, describeMove } from '../core/move-feed';
+import { describeCover, describeJoin, describeMove } from '../core/move-feed';
 import {
   culpritEscaped,
   culpritMoveCount,
@@ -29,6 +29,7 @@ import { Intro } from '../hud/intro';
 import { JoinOverlay } from '../hud/join-overlay';
 import { MapSurface } from '../hud/map-surface';
 import { ServerWait } from '../hud/server-wait';
+import { SquadLobby } from '../hud/squad-lobby';
 import { useNarrowViewport } from '../hud/use-viewport';
 import { VehicleLabels } from '../hud/vehicle-labels';
 import { CallMesh } from '../net/call-mesh';
@@ -380,7 +381,10 @@ export function Game() {
           runner.setPeerPendingMove(null);
         },
         onUpdateGameState: (state) => {
-          useGameStateStore.getState().applyServerState(state);
+          const store = useGameStateStore.getState();
+          const lines = describeCover(store.players, state.players ?? store.players, getTheme(store.theme));
+          for (const { kind, message } of lines) notifications.push(kind, message);
+          store.applyServerState(state);
         },
         onMakeMove: (m) => {
           const store = useGameStateStore.getState();
@@ -439,7 +443,9 @@ export function Game() {
           notifications.push(line.kind, line.message);
         },
         onPresence: ({ members }) => {
-          useGameStateStore.getState().setOccupiedRoles(new Set(members.map((m) => m.role)));
+          const store = useGameStateStore.getState();
+          store.setOccupiedRoles(new Set(members.map((m) => m.role)));
+          store.nameSeats(members);
           callMesh.syncRoster(members);
         },
         onCallSignal: ({ from, signal }) => {
@@ -1056,6 +1062,7 @@ export function Game() {
           }}
         />
       )}
+      {!needsJoin && <SquadLobby onStart={() => getWebSocketClient().send('fillSeats', {})} />}
       {/* FPV-surface HUD — only while street view owns the viewport. */}
       {isFpv && (
         <>

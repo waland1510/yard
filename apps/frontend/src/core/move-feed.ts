@@ -41,6 +41,17 @@ export function describeJoin(role: RoleType, username: string | undefined, theme
   return { kind: 'info', message: name ? `${name} joined as ${character}` : `${character} joined` };
 }
 
+/** Tells the others when the AI steps in for someone who has gone. */
+export function describeCover(before: readonly Player[], after: readonly Player[], theme: Theme): FeedLine[] {
+  return after
+    .filter(({ role, isAI }) => isAI && before.some((player) => player.role === role && !player.isAI))
+    .flatMap(({ role, username }) =>
+      username && !username.startsWith('AI_')
+        ? [{ kind: 'info', message: `${username} stepped out, so the AI is playing ${characterFor(theme, role).name}` }]
+        : []
+    );
+}
+
 export function pinLine({ role, node }: SquadPin, players: readonly Player[], theme: Theme): string {
   const { name, exact } = placeOf(node);
   const place = exact ? `at ${name}` : `near ${name} (stop ${node})`;

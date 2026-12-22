@@ -430,8 +430,10 @@ function OptionsScreen({
             {withAI ? '●' : '○'}
           </span>
           <span>
-            <strong>Fill empty seats with AI</strong>
-            <div className="setup-optionDesc">Play right now — AI takes the rest of the table.</div>
+            <strong>Play now</strong>
+            <div className="setup-optionDesc">
+              AI plays the other seats. Friends can still join later and take one over.
+            </div>
           </span>
         </button>
         <button type="button" className="setup-optionRow" aria-pressed={!withAI} onClick={() => onToggleAI(false)}>
@@ -439,8 +441,10 @@ function OptionsScreen({
             {!withAI ? '●' : '○'}
           </span>
           <span>
-            <strong>Invite your friends</strong>
-            <div className="setup-optionDesc">Share a game link and gather your squad.</div>
+            <strong>Gather friends first</strong>
+            <div className="setup-optionDesc">
+              Share a link and start when you’re ready. AI plays any seat nobody takes.
+            </div>
           </span>
         </button>
       </div>

@@ -1,15 +1,14 @@
 // Shown to players who arrive at an invite link without an explicit ?role= in the URL.
-// Reads the current player roster from the game-state-store and lets them pick a role
-// (greying out any seat that's already... well, all of them are populated by the backend
-// once the game's started, but the joiner can still claim a perspective by picking one).
+// Any seat without a person in it is free: the AI hands it over as soon as someone sits down.
 // On confirm, navigates to /game/:channel?role=...&name=...&theme=... so the URL is
 // shareable from that point on.
 
 import type { RoleType } from '@yard/shared-utils';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getTheme } from '../core/theme-registry';
-import { getPresence, recordVisit } from '../net/rest-client';
+import { getTheme, THEME_NAMES } from '../core/theme-registry';
+import { recordVisit } from '../net/rest-client';
+import { type Seats, watchSeats } from '../net/watch-seats';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { COLOR, PLAYER_COLOR } from './tokens';
@@ -24,27 +23,25 @@ interface JoinOverlayProps {
 export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
   const themeId = useGameStateStore((s) => s.theme);
   const lastUsername = useRunnerStore((s) => s.lastUsername);
-  const [role, setRole] = useState<RoleType | null>(null);
+  const [picked, setPicked] = useState<RoleType | null>(null);
   const [name, setName] = useState(lastUsername);
-  const [occupied, setOccupied] = useState<Map<string, string>>(new Map());
+  const [seats, setSeats] = useState<Seats | null>(null);
   const navigate = useNavigate();
   const theme = getTheme(themeId);
 
   // Fetch presence from the backend so taken seats are visibly disabled.
   useEffect(() => {
-    let cancelled = false;
-    getPresence(channel).then((p) => {
-      if (cancelled || !p) return;
-      const map = new Map<string, string>();
-      for (const m of p.members) map.set(m.role, m.username);
-      setOccupied(map);
+    const { setTheme } = useGameStateStore.getState();
+    return watchSeats(channel, (seen) => {
+      setSeats(seen);
+      const played = THEME_NAMES.find((known) => known === seen.theme);
+      if (played) setTheme(played);
     });
-    return () => {
-      cancelled = true;
-    };
   }, [channel]);
 
-  const canJoin = role != null && name.trim().length > 0 && !occupied.has(role);
+  const free = ROLES.filter((seat) => !seats?.people.has(seat));
+  const role = picked && free.includes(picked) ? picked : (free.find((seat) => seat !== 'culprit') ?? free[0] ?? null);
+  const canJoin = seats != null && role != null && name.trim().length > 0;
 
   const handleJoin = () => {
     if (!canJoin || role == null) return;
@@ -61,7 +58,9 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
         <div style={channelTag}>{channel}</div>
 
         <div style={{ marginTop: 28, marginBottom: 12, fontSize: 14, color: 'rgba(255,255,255,0.65)' }}>
-          Pick a role to play as
+          {seats && free.length === 0
+            ? 'Every seat is taken. One opens up here if somebody leaves.'
+            : 'Pick a free seat. If the AI is playing it, it hands over to you.'}
         </div>
         <div style={roleGrid}>
           {ROLES.map((r) => {
@@ -71,14 +70,14 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
             const color = PLAYER_COLOR[r] ?? COLOR.fg2;
             const isSel = role === r;
             const roleLabel = isCulprit ? 'Mr. X' : `Detective ${idx + 1}`;
-            const takenBy = occupied.get(r);
-            const isTaken = !!takenBy;
+            const takenBy = seats?.people.get(r);
+            const isTaken = !free.includes(r);
             return (
               <button
                 type="button"
                 key={r}
                 style={roleCard(isSel, color, isTaken)}
-                onClick={() => !isTaken && setRole(r)}
+                onClick={() => setPicked(r)}
                 disabled={isTaken}
                 title={isTaken ? `Taken by ${takenBy || 'another player'}` : undefined}
               >
@@ -96,6 +95,7 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
                 />
                 <div style={roleName}>{character.name}</div>
                 {roleLabel !== character.name && <div style={roleSub}>{roleLabel}</div>}
+                {!isTaken && seats?.keptByAI.has(r) && <div style={roleSub}>AI is playing</div>}
                 {isTaken && <div style={takenBadge}>{takenBy ? `taken · ${takenBy}` : 'taken'}</div>}
               </button>
             );
@@ -131,7 +131,8 @@ const backdrop: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  zIndex: 25,
+  zIndex: 70,
+  overflowY: 'auto',
   color: '#fff',
   fontFamily: 'var(--font-ui)',
   backdropFilter: 'blur(6px)',
@@ -224,7 +225,7 @@ const roleSub: React.CSSProperties = {
 };
 
 const nameInput: React.CSSProperties = {
-  marginTop: 18,
+  margin: '18px 8px 0',
   padding: '12px 16px',
   fontSize: 16,
   background: 'rgba(255,255,255,0.05)',
@@ -232,7 +233,9 @@ const nameInput: React.CSSProperties = {
   borderRadius: 8,
   color: '#fff',
   fontFamily: 'inherit',
-  width: 280,
+  width: 260,
+  maxWidth: '100%',
+  boxSizing: 'border-box',
   textAlign: 'center',
   outline: 'none',
 };
