@@ -47,6 +47,8 @@ interface NightMapProps {
 const TAP_REACH_PX = 30;
 const WHOLE_BOARD = frameOf(ALL_NODE_IDS, 0);
 const PHONE_CLOSEST = 330;
+// Wider than this, a phone draws the stop numbers too small to read.
+const PHONE_WIDEST = 850;
 const PROPOSAL_CLOSEST = 480;
 const MAX_TEXT_SCALE = 1.7;
 /** Widest first, so a stop served by several shows them all. */
@@ -115,7 +117,9 @@ export function NightMap({
     // The whole board is unreadable on a phone, so start with the stops in reach.
     if (!closeUp || isReplay) return WHOLE_BOARD;
     const inReach = targets.split(',').filter(Boolean).map(Number);
-    return frameOf([currentNodeId, ...inReach, ...(lit ?? []), ...(seen ? [seen.node] : [])], PHONE_CLOSEST);
+    const near = [currentNodeId, ...inReach];
+    const whole = frameOf([...near, ...(lit ?? []), ...(seen ? [seen.node] : [])], PHONE_CLOSEST);
+    return whole.width <= PHONE_WIDEST ? whole : frameOf(near, PHONE_CLOSEST);
   }, [aiProposal, proposer, closeUp, isReplay, currentNodeId, targets, lit, seen]);
 
   const [pointedAt, setPointedAt] = useState<number | null>(null);
