@@ -1,6 +1,6 @@
 import './daily-page.css';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { play, setMuted as setAudioMuted } from '../core/audio-bus';
 import { placeOf } from '../core/chase-story';
 import {
@@ -8,6 +8,8 @@ import {
   type DailyCase,
   dailyCase,
   dateOfCase,
+  PRACTICE_CASES,
+  PRACTICE_FROM,
   possibleHideouts,
   RAIDS,
   searchAreas,
@@ -25,7 +27,14 @@ const SightingFilm = lazy(async () => ({ default: (await loadFilm()).SightingFil
 
 const TICKET_NAME: Record<Ticket, string> = { taxi: 'Taxi', bus: 'Bus', underground: 'Tube', secret: 'Secret' };
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five'];
-const STEP_MS = 1100;
+const randomCase = () => `/daily?practice=${Math.floor(Math.random() * PRACTICE_CASES)}`;
+const places = (count: number) => (count === 1 ? '1 place' : `${count} places`);
+function narrowed(before: number, after: number): string {
+  if (after === 1) return 'Only one lamp still burning. Go and get him.';
+  return before === after
+    ? `Nothing new there. Still ${after} left.`
+    : `That rules out ${places(before - after)}. ${after} left.`;
+}
 const NO_UNITS: readonly never[] = [];
 
 const where = (node: number) => {
@@ -53,17 +62,22 @@ export function DailyPage() {
   const [params] = useSearchParams();
   const asked = Number(params.get('case'));
   const latest = import.meta.env.DEV ? Number.POSITIVE_INFINITY : today;
-  const number = Number.isInteger(asked) && asked >= 1 && asked <= latest ? asked : Math.max(1, today);
+  const daily = Number.isInteger(asked) && asked >= 1 && asked <= latest ? asked : Math.max(1, today);
+  const practice = params.get('practice');
+  const number = practice && /^\d{1,5}$/.test(practice) ? PRACTICE_FROM + Number(practice) : daily;
   const muted = useRunnerStore((s) => s.muted);
   const setMuted = useRunnerStore((s) => s.setMuted);
-  const ready = useDailyStore((s) => s.caseNumber === number);
+  const [opened, setOpened] = useState<number | null>(null);
   const open = useDailyStore((s) => s.open);
 
   useEffect(() => setAudioMuted(muted), [muted]);
-  useEffect(() => open(number, number === today), [open, number, today]);
+  useEffect(() => {
+    open(number, number === today);
+    setOpened(number);
+  }, [open, number, today]);
   useEffect(() => {
     const before = document.title;
-    document.title = `Daily Mr. X No. ${number}`;
+    document.title = number >= PRACTICE_FROM ? 'Mr. X practice case' : `Daily Mr. X No. ${number}`;
     return () => {
       document.title = before;
     };
@@ -80,7 +94,7 @@ export function DailyPage() {
           Sound {muted ? 'off' : 'on'}
         </button>
       </header>
-      {ready && <CaseFile key={number} file={file} />}
+      {opened === number && <CaseFile key={number} file={file} />}
     </div>
   );
 }
@@ -92,22 +106,22 @@ function CaseFile({ file }: { file: DailyCase }) {
   const caught = raids.includes(file.hideout);
   const steps = file.tickets.length;
   const areas = useMemo(() => searchAreas(file.start, file.tickets), [file]);
+  const practising = file.number >= PRACTICE_FROM;
   const trail = file.tickets.map((ticket, i) => ({ ticket, leg: i + 1 }));
-  const possible = useMemo(() => possibleHideouts(file, raids), [file, raids]);
+  const [followed, setFollowed] = useState(raids.length > 0 ? steps : 0);
+  const [heard, setHeard] = useState(raids.length);
+  const [news, setNews] = useState('');
+  const onTrail = !closed && followed < steps;
+  const remaining = (misses: readonly number[], witnesses: number) => {
+    const spoken = file.witnesses.slice(0, witnesses);
+    return new Set([...possibleHideouts(file, misses)].filter((node) => spoken.every(({ fits }) => fits(node))));
+  };
+  const possible = remaining(raids, heard);
+  const waiting = !closed && !onTrail && possible.size > 1 && heard < Math.min(raids.length + 1, file.witnesses.length);
 
-  // Opening a fresh case plays the trail once, lamp by lamp. After that it shows where he could be now.
-  const [step, setStep] = useState<number | null>(() =>
-    raids.length > 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? null : 0
-  );
-  const [opening, setOpening] = useState(step !== null);
-  useEffect(() => {
-    if (!opening || step === null) return;
-    const timer = window.setTimeout(() => {
-      setStep((current) => (current !== null && current < steps ? current + 1 : null));
-      if (step === steps) setOpening(false);
-    }, STEP_MS);
-    return () => window.clearTimeout(timer);
-  }, [opening, step, steps]);
+  /** An earlier ticket being looked at again. */
+  const [step, setStep] = useState<number | null>(null);
+  const shownStep = onTrail ? followed : (step ?? (closed || raids.length > 0 || heard > 0 ? null : steps));
 
   const [selected, setSelected] = useState<number | null>(null);
   const [filming, setFilming] = useState(false);
@@ -117,10 +131,22 @@ function CaseFile({ file }: { file: DailyCase }) {
   }, [raids.length]);
 
   const pick = useCallback((node: number) => {
-    setOpening(false);
     setStep(null);
     setSelected(node);
   }, []);
+  const follow = () => {
+    play('ticket-spent');
+    setFollowed(followed + 1);
+    setNews(`He could be in ${places(areas[followed + 1].size)}.`);
+  };
+  const question = () => {
+    const left = remaining(raids, heard + 1);
+    play('secret-armed');
+    setHeard(heard + 1);
+    setStep(null);
+    setNews(narrowed(possible.size, left.size));
+    if (selected !== null && !left.has(selected)) setSelected(null);
+  };
   const makeRaid = () => {
     if (selected === null) return;
     const last = selected === file.hideout || raids.length === RAIDS - 1;
@@ -128,17 +154,24 @@ function CaseFile({ file }: { file: DailyCase }) {
     raid(file, selected);
     setSelected(null);
     if (last) setFilming(true);
+    else {
+      const left = remaining([...raids, selected], heard);
+      setNews(`Not there. ${narrowed(possible.size, left.size)}`);
+    }
   };
   const lookBack = (to: number) => {
-    setOpening(false);
+    if (onTrail) {
+      if (to > followed) follow();
+      return;
+    }
     setSelected(null);
-    setStep((current) => (current === to ? null : to));
+    setStep(step === to ? null : to);
   };
 
-  const lit = step === null ? possible : areas[step];
+  const lit = shownStep === null ? possible : areas[shownStep];
   const leg = useMemo(
-    () => (step ? { from: areas[step - 1], ticket: file.tickets[step - 1] } : null),
-    [step, areas, file]
+    () => (shownStep ? { from: areas[shownStep - 1], ticket: file.tickets[shownStep - 1] } : null),
+    [shownStep, areas, file]
   );
   const revealed = closed && !filming;
   return (
@@ -152,20 +185,22 @@ function CaseFile({ file }: { file: DailyCase }) {
           hideout={file.hideout}
           selected={selected}
           route={revealed && step === null ? file.route : null}
-          onPick={closed ? null : pick}
+          onPick={closed || onTrail || step !== null ? null : pick}
         />
       </div>
 
       <section className="daily-file" aria-label="Case file">
         <p className="daily-number">
-          Case No. {file.number}
+          {practising ? 'Practice case' : `Case No. ${file.number}`}
           <span>
-            {dateOfCase(file.number).toLocaleDateString('en-GB', {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-              timeZone: 'UTC',
-            })}
+            {practising
+              ? 'Just for fun'
+              : dateOfCase(file.number).toLocaleDateString('en-GB', {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                  timeZone: 'UTC',
+                })}
           </span>
         </p>
         {revealed ? <Verdict file={file} caught={caught} onFilm={() => setFilming(true)} /> : <h1>Where is Mr. X?</h1>}
@@ -178,8 +213,10 @@ function CaseFile({ file }: { file: DailyCase }) {
               <button
                 type="button"
                 className={`daily-ticket daily-ticket--${ticket}`}
-                aria-pressed={step === number}
-                aria-label={`Ticket ${number}, ${TICKET_NAME[ticket]}. Show where he could have been then`}
+                aria-pressed={shownStep === number}
+                data-next={onTrail && number === followed + 1}
+                data-played={number <= followed}
+                aria-label={`Ticket ${number}, ${TICKET_NAME[ticket]}. Show where it could have taken him`}
                 onClick={() => lookBack(number)}
               >
                 {TICKET_NAME[ticket]}
@@ -188,39 +225,65 @@ function CaseFile({ file }: { file: DailyCase }) {
           ))}
         </ol>
 
-        {!closed && <Evidence file={file} raids={raids} show="latest" />}
         {!closed && (
           <div className="daily-action">
-            <button type="button" className="daily-raid" disabled={selected === null} onClick={makeRaid}>
-              {selected === null ? 'Pick a lit lamp' : `Raid ${nodeDisplayName(selected)}`}
-            </button>
-            <p role="status">
-              {possible.size} lamps lit, {RAIDS - raids.length} {RAIDS - raids.length === 1 ? 'raid' : 'raids'} left
-            </p>
-            <label className="daily-list">
-              Choose a stop from a list
-              <select value={selected ?? ''} onChange={(event) => pick(Number(event.target.value))}>
-                <option value="" disabled>
-                  Lit lamps
-                </option>
-                {[...possible]
-                  .sort((a, b) => a - b)
-                  .map((node) => (
-                    <option key={node} value={node}>
-                      {where(node)}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            {onTrail && (
+              <button type="button" className="daily-raid" onClick={follow}>
+                Follow the {TICKET_NAME[file.tickets[followed]].toLowerCase()}
+                {file.tickets[followed] === 'secret' && ' ticket'}
+              </button>
+            )}
+            {!onTrail && (selected !== null || !waiting) && (
+              <button type="button" className="daily-raid" disabled={selected === null} onClick={makeRaid}>
+                {selected === null ? 'Tap a lit lamp to raid it' : `Raid ${nodeDisplayName(selected)}`}
+              </button>
+            )}
+            {waiting && (
+              <button type="button" className={selected === null ? 'daily-raid' : 'daily-plain'} onClick={question}>
+                Question {heard === 0 ? 'a' : 'another'} witness
+              </button>
+            )}
+            <p role="status">{news || 'Follow his tickets to light up everywhere he could be.'}</p>
+            {!onTrail && (
+              <p className="daily-left">
+                {RAIDS - raids.length} {RAIDS - raids.length === 1 ? 'raid' : 'raids'} left. Lose them all and he’s
+                gone.
+              </p>
+            )}
+            {!onTrail && (
+              <label className="daily-list">
+                Choose a stop from a list
+                <select value={selected ?? ''} onChange={(event) => pick(Number(event.target.value))}>
+                  <option value="" disabled>
+                    Lit lamps
+                  </option>
+                  {[...possible]
+                    .sort((a, b) => a - b)
+                    .map((node) => (
+                      <option key={node} value={node}>
+                        {where(node)}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
           </div>
         )}
-        {raids.length === 0 && (
+        <Evidence file={file} raids={raids} heard={closed ? raids.length : heard} />
+        {!closed && raids.length === 0 && (
           <p className="daily-help">
-            Every lamp is somewhere he could be. Raid one. If he isn’t there, you’ll hear how many stops away he is, the
-            impossible lamps go dark, and another witness comes forward.
+            {practising ? (
+              <>
+                A random case that doesn’t count towards your streak. <Link to="/daily">Today’s case</Link>
+              </>
+            ) : (
+              <>
+                One case a day, the same for everyone, with a new one at midnight.{' '}
+                <Link to={randomCase()}>Play a random case</Link>
+              </>
+            )}
           </p>
         )}
-        <Evidence file={file} raids={raids} show={closed ? 'all' : 'earlier'} />
       </section>
 
       {filming && (
@@ -232,24 +295,17 @@ function CaseFile({ file }: { file: DailyCase }) {
   );
 }
 
-interface EvidenceProps {
-  file: DailyCase;
-  raids: readonly number[];
-  show: 'latest' | 'earlier' | 'all';
-}
-
-/** What each miss told us and what the next witness said, newest first. */
-function Evidence({ file, raids, show }: EvidenceProps) {
+/** What each miss told us and what each witness said, newest first. */
+function Evidence({ file, raids, heard }: { file: DailyCase; raids: readonly number[]; heard: number }) {
   const misses = raids.filter((node) => node !== file.hideout);
   const entries = [null, ...misses]
-    .map((missed, i) => ({ missed, witness: file.witnesses[i], order: i }))
+    .map((missed, i) => ({ missed, witness: i < heard ? file.witnesses[i] : undefined, order: i }))
     .filter(({ missed, witness }) => missed !== null || witness)
     .reverse();
-  const shown = show === 'all' ? entries : show === 'latest' ? entries.slice(0, 1) : entries.slice(1);
-  if (shown.length === 0) return null;
+  if (entries.length === 0) return null;
   return (
-    <ol className={`daily-evidence daily-evidence--${show}`} aria-live={show === 'latest' ? 'polite' : undefined}>
-      {shown.map(({ missed, witness, order }) => {
+    <ol className="daily-evidence" aria-live="polite">
+      {entries.map(({ missed, witness, order }) => {
         const stops = missed === null ? 0 : stopsBetween(missed, file.hideout);
         return (
           <li key={order}>
@@ -325,8 +381,11 @@ function Verdict({ file, caught, onFilm }: { file: DailyCase; caught: boolean; o
     return () => window.clearInterval(timer);
   }, []);
 
+  const navigate = useNavigate();
+  const practising = file.number >= PRACTICE_FROM;
   const share = async () => {
-    const url = `${window.location.origin}/daily${ranked ? '' : `?case=${file.number}`}`;
+    const link = practising ? `?practice=${file.number - PRACTICE_FROM}` : `?case=${file.number}`;
+    const url = `${window.location.origin}/daily${ranked ? '' : link}`;
     const text = shareText(file, raids, ranked ? streak : 0, url);
     if (window.matchMedia('(pointer: coarse)').matches && navigator.share) {
       try {
@@ -353,6 +412,9 @@ function Verdict({ file, caught, onFilm }: { file: DailyCase; caught: boolean; o
       <div className="daily-buttons">
         <button type="button" className="daily-raid" onClick={share}>
           Share your result
+        </button>
+        <button type="button" className="daily-plain" onClick={() => navigate(randomCase())}>
+          Play another case
         </button>
         <button type="button" className="daily-plain" onClick={onFilm}>
           {caught ? 'Watch the arrest' : 'Watch the tape'}
@@ -394,12 +456,15 @@ function Verdict({ file, caught, onFilm }: { file: DailyCase; caught: boolean; o
         </>
       ) : (
         <p className="daily-next">
-          An old case, so it doesn’t count towards your streak. <Link to="/daily">Today’s case</Link>
+          {practising ? 'A practice case' : 'An old case'}, so it doesn’t count towards your streak.{' '}
+          <Link to="/daily">Today’s case</Link>
         </p>
       )}
       <p className="daily-more">
         <Link to="/">Chase him for real in the full game</Link>
-        {file.number > 1 && <Link to={`/daily?case=${file.number - 1}`}>Open the case before this one</Link>}
+        {!practising && file.number > 1 && (
+          <Link to={`/daily?case=${file.number - 1}`}>Open the case before this one</Link>
+        )}
       </p>
     </div>
   );

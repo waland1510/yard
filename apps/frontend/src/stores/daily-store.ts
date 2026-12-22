@@ -38,7 +38,9 @@ function load(): DailyRecord {
   try {
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<DailyRecord>;
     const record = { ...FRESH, ...saved };
-    return record.spread.length === RAIDS && Array.isArray(record.raids) ? record : FRESH;
+    if (!Array.isArray(record.spread) || !Array.isArray(record.raids)) return FRESH;
+    // Records from launch day counted five raids.
+    return { ...record, spread: FRESH.spread.map((_, i) => record.spread[i] ?? 0) };
   } catch {
     return FRESH;
   }

@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { WESTMINSTER } from '../core/map-data';
+import type { TitleSound } from '../core/title-score';
 import { getActiveDirections } from '../game/connections';
 import { buildFugitive } from './fugitive';
 import { buildIntersection } from './intersection';
 import { TAXI_YELLOW } from './palette';
 import type { QualityTier } from './post-processing';
-import { TITLE_STILL, titleCue, WALK_SECONDS } from './title-timeline';
+import { TITLE_STILL, titleCue, titleSounds, WALK_SECONDS } from './title-timeline';
 import { addEveningDetails, createBus, createTaxi } from './vehicles';
 import { createWeather } from './weather';
 import { createWorld } from './world';
@@ -16,6 +17,7 @@ export interface TitleSceneOptions {
   /** Reduced motion: hold the frame where he looks at the camera. */
   still: boolean;
   onReady: () => void;
+  onSound: (sound: TitleSound) => void;
 }
 
 export interface TitleScene {
@@ -107,7 +109,7 @@ function releaseAll(root: THREE.Object3D) {
 }
 
 /** Dusk on the Embankment, with Mr. X catching a cab behind the menu. */
-export function createTitleScene({ canvas, quality, still, onReady }: TitleSceneOptions): TitleScene {
+export function createTitleScene({ canvas, quality, still, onReady, onSound }: TitleSceneOptions): TitleScene {
   const world = createWorld(canvas, { reflections: quality === 'high' });
   const { scene, camera } = world;
   world.setQuality(quality);
@@ -177,7 +179,10 @@ export function createTitleScene({ canvas, quality, still, onReady }: TitleScene
   let disposed = false;
   let playing = true;
   const stopTick = world.addTick((dt, t) => {
-    if (!still) clock += dt;
+    if (!still) {
+      titleSounds(clock, clock + dt).forEach(onSound);
+      clock += dt;
+    }
     pose(clock);
     set.tick?.(clock);
     rain.tick(dt, t);

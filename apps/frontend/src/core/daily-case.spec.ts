@@ -83,7 +83,7 @@ describe('shareText', () => {
 
   it('shareText_caught_countsRaidsWithoutNamingThePlace', () => {
     const text = shareText(file, [miss, file.hideout], 3, 'https://yard.test/daily');
-    expect(text).toContain('No. 1: caught him in 2/5');
+    expect(text).toContain('No. 1: caught him in 2/3');
     expect(text).toContain('🎯');
     expect(text).toContain('3 days running');
     expect(text).not.toContain(String(file.hideout));

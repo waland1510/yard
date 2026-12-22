@@ -1,3 +1,5 @@
+import type { TitleSound } from '../core/title-score';
+
 export interface TitleCue {
   /** Metres along the road, measured from the middle of the shot; the bus heads left and the cab right. */
   bus: number;
@@ -31,6 +33,30 @@ const NEXT_CAB_AT = 19.5;
 const NEXT_CAB_SECONDS = 5;
 const NEXT_CAB_FROM = -46;
 const DOOR_OPENS_AT = 25.2;
+
+const FOOTSTEP_SECONDS = 0.45;
+const SOUNDS: readonly (readonly [number, TitleSound])[] = [
+  [ENTRANCE - 1.5, 'bus'],
+  ...Array.from(
+    { length: Math.floor(WALK_SECONDS / FOOTSTEP_SECONDS) },
+    (_, i) => [WALK_AT + (i + 0.5) * FOOTSTEP_SECONDS, 'step'] as const
+  ),
+  [LOOK_AT + 0.8, 'hat'],
+  [DOOR_SHUTS_AT + 0.3, 'door'],
+  [LEAVE_AT, 'cab-leaves'],
+  [LEAVE_AT + 2.6, 'bell'],
+  [LEAVE_AT + 5.8, 'bell'],
+  [NEXT_CAB_AT + 0.8, 'cab-arrives'],
+];
+
+/** What should be heard as the clock moves from one moment to a slightly later one. */
+export function titleSounds(from: number, to: number): TitleSound[] {
+  const a = from % TITLE_SECONDS;
+  const b = a + (to - from);
+  return SOUNDS.filter(([at]) => (at > a && at <= b) || (at + TITLE_SECONDS > a && at + TITLE_SECONDS <= b)).map(
+    ([, sound]) => sound
+  );
+}
 
 function ramp(t: number, from: number, seconds: number): number {
   const x = Math.min(1, Math.max(0, (t - from) / seconds));

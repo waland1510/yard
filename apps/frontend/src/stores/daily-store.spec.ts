@@ -19,7 +19,7 @@ describe('dailyStore', () => {
   it('dailyStore_caughtOnConsecutiveDays_buildsAStreak', () => {
     play(1, 0);
     play(2, 2);
-    expect(store()).toMatchObject({ played: 2, caught: 2, streak: 2, bestStreak: 2, spread: [1, 0, 1, 0, 0] });
+    expect(store()).toMatchObject({ played: 2, caught: 2, streak: 2, bestStreak: 2, spread: [1, 0, 1] });
   });
 
   it('dailyStore_skippedDay_endsTheStreakButKeepsTheBest', () => {
@@ -29,7 +29,7 @@ describe('dailyStore', () => {
     expect(store()).toMatchObject({ streak: 0, bestStreak: 2 });
   });
 
-  it('dailyStore_fiveMisses_losesAndEndsTheStreak', () => {
+  it('dailyStore_everyRaidMissed_losesAndEndsTheStreak', () => {
     play(1, 0);
     play(2, RAIDS);
     expect(store()).toMatchObject({ played: 2, caught: 1, streak: 0 });
@@ -54,6 +54,15 @@ describe('dailyStore', () => {
     expect(store()).toMatchObject({ played: 0, caught: 0 });
     store().open(5, true);
     expect(store().raids).toEqual([miss]);
+  });
+
+  it('dailyStore_recordFromFiveRaidDays_keepsTheStreak', () => {
+    window.localStorage.setItem(
+      'yard-daily-mr-x',
+      JSON.stringify({ caseNumber: 1, played: 1, caught: 1, streak: 1, lastCaught: 1, spread: [0, 1, 0, 0, 0] })
+    );
+    store().open(2, true);
+    expect(store()).toMatchObject({ played: 1, streak: 1, spread: [0, 1, 0] });
   });
 
   it('dailyStore_corruptStorage_startsFresh', () => {

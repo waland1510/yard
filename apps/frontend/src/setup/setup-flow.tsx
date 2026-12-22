@@ -10,12 +10,15 @@ import { PLAYER_COLOR } from '../hud/tokens';
 import { createGame, getGame, getGeo, makeMockChannel, recordVisit, updatePlayer } from '../net/rest-client';
 import { useRunnerStore } from '../stores/runner-store';
 import { TitleBackdrop } from './title-backdrop';
+import { useTitleSound } from './use-title-sound';
 import './setup-flow.css';
 import './title.css';
 
 type Step = 'welcome' | 'theme' | 'name' | 'role' | 'options' | 'launching';
 
 const STEP_ORDER: readonly Step[] = ['welcome', 'theme', 'name', 'role', 'options'];
+/** Used by Quick play until the player has given a name. */
+const NEW_PLAYER = 'Rookie';
 const ROLES: readonly RoleType[] = ['culprit', 'detective1', 'detective2', 'detective3', 'detective4', 'detective5'];
 
 interface SetupFlowProps {
@@ -68,10 +71,12 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
     if (i > 0) setStep(STEP_ORDER[i - 1]);
   };
 
-  const handleStart = async () => {
-    if (!role || !name.trim()) return;
+  const launch = async (session: { role: RoleType; name: string; theme: ThemeName; withAI: boolean }) => {
+    const { role, name, theme, withAI } = session;
+    setRole(role);
+    setTheme(theme);
     setStep('launching');
-    recordVisit(name.trim());
+    recordVisit(name);
     // Try real backend first
     const created = await createGame({ theme, withAI });
     const channel = created?.channel ?? makeMockChannel();
@@ -85,8 +90,21 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
           .map((p) => updatePlayer(p.id, { isAI: true, username: `AI_${p.role}` }))
       );
     }
-    onStart({ channel, role, name: name.trim(), theme });
+    onStart({ channel, role, name, theme });
   };
+
+  const handleStart = () => {
+    if (role && name.trim()) void launch({ role, name: name.trim(), theme, withAI });
+  };
+  const quickPlay = () =>
+    void launch({
+      role: Math.random() < 0.5 ? 'culprit' : 'detective1',
+      name: lastUsername.trim() || NEW_PLAYER,
+      theme: 'classic',
+      withAI: true,
+    });
+
+  const { audible, toggle: toggleSound, playSound } = useTitleSound(step !== 'welcome');
 
   const accent = themeDef.palette.accent;
   const mainRef = useRef<HTMLElement>(null);
@@ -100,7 +118,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   return (
     <div className={`setup setup--${theme}`} data-step={step} style={{ '--setup-accent': accent } as CSSProperties}>
       <div className="setup-grid" aria-hidden="true" />
-      <TitleBackdrop playing={step === 'welcome'} />
+      <TitleBackdrop playing={step === 'welcome'} onSound={playSound} />
 
       <header className="setup-topBar">
         <div className="setup-brand">
@@ -108,14 +126,19 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
           <span className="setup-brandSub">first-person</span>
         </div>
         <div className="setup-headerRight">
-          <RulesButton
-            themeId={theme}
-            renderTrigger={(open) => (
-              <button type="button" className="setup-rulesLink" onClick={open}>
-                How to play
-              </button>
-            )}
-          />
+          <div className="setup-headerButtons">
+            <button type="button" className="setup-rulesLink" data-sound-toggle onClick={toggleSound}>
+              Turn sound {audible ? 'off' : 'on'}
+            </button>
+            <RulesButton
+              themeId={theme}
+              renderTrigger={(open) => (
+                <button type="button" className="setup-rulesLink" onClick={open}>
+                  How to play
+                </button>
+              )}
+            />
+          </div>
           <ProgressDots step={step} />
         </div>
       </header>
@@ -126,7 +149,8 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
           <Welcome
             name={lastUsername}
             greeting={greeting}
-            onContinue={goNext}
+            onQuickPlay={quickPlay}
+            onNewGame={goNext}
             onResume={resumePath ? () => navigate(resumePath) : undefined}
             onDaily={() => navigate('/daily')}
           />
@@ -145,7 +169,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
             canStart={!!role && name.trim().length > 0}
           />
         )}
-        {step === 'launching' && <LaunchingScreen />}
+        {step === 'launching' && <LaunchingScreen theme={themeDef} role={role} />}
       </main>
 
       <footer className="setup-footer">
@@ -160,13 +184,15 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
 function Welcome({
   name,
   greeting,
-  onContinue,
+  onQuickPlay,
+  onNewGame,
   onResume,
   onDaily,
 }: {
   name: string;
   greeting: string | null;
-  onContinue: () => void;
+  onQuickPlay: () => void;
+  onNewGame: () => void;
   onResume?: () => void;
   onDaily: () => void;
 }) {
@@ -187,13 +213,17 @@ function Welcome({
             Continue game
           </button>
         )}
-        <button type="button" className={onResume ? 'setup-ghostBtn' : 'setup-primaryBtn'} onClick={onContinue}>
-          {onResume ? 'New game' : 'Start a new game'} <span aria-hidden="true">→</span>
+        <button type="button" className={onResume ? 'setup-ghostBtn' : 'setup-primaryBtn'} onClick={onQuickPlay}>
+          Quick play
+        </button>
+        <button type="button" className="setup-ghostBtn" onClick={onNewGame}>
+          New game
         </button>
         <button type="button" className="setup-ghostBtn" onClick={onDaily}>
           Today’s case
         </button>
       </div>
+      <p className="title-note">Quick play is you against the AI, as Mr. X or a detective.</p>
     </div>
   );
 }
@@ -401,10 +431,17 @@ function OptionsScreen({
   );
 }
 
-function LaunchingScreen() {
+function LaunchingScreen({ theme, role }: { theme: (typeof THEMES)[ThemeName]; role: RoleType | null }) {
+  const { culprit, detectives } = theme.characters;
+  const you = role === 'culprit' ? culprit : detectives[Number(role?.replace('detective', '')) - 1];
   return (
     <div className="setup-launching" role="status">
-      <div className="setup-stepTitle">Launching…</div>
+      <div className="setup-stepTitle">{you ? `You are ${you.name}` : 'Launching…'}</div>
+      {you && (
+        <p className="setup-stepBlurb">
+          {role === 'culprit' ? 'Five detectives are on their way.' : `Find ${culprit.name} before round 24.`}
+        </p>
+      )}
       <div className="setup-spinner" />
     </div>
   );

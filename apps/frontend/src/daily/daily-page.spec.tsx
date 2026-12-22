@@ -41,27 +41,52 @@ describe('DailyPage', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('dailyPage_onOpen_showsTheTrailAndFirstWitness', () => {
+  const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+  const followTrail = () => {
+    for (const _ of file.tickets) click(/^Follow the/);
+  };
+  const lampsLit = () => Number(screen.getByRole('img').getAttribute('aria-label')?.match(/\d+/)?.[0]);
+
+  it('dailyPage_onOpen_waitsForThePlayerToFollowTheTickets', () => {
     openCase();
     expect(screen.getByRole('heading').textContent).toBe('Where is Mr. X?');
-    expect(screen.getAllByRole('button', { name: /^Ticket/ })).toHaveLength(file.tickets.length);
-    expect(screen.getByText(`“${file.witnesses[0].says}”`)).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Pick a lit lamp' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(lampsLit()).toBe(1);
+    expect(screen.queryByRole('combobox')).toBeNull();
+    followTrail();
+    expect(lampsLit()).toBe(possibleHideouts(file, []).size);
+    expect(screen.getByRole('button', { name: 'Question a witness' })).toBeTruthy();
   });
 
-  it('dailyPage_onMiss_saysHowFarAndBringsAnotherWitness', () => {
+  it('dailyPage_onWitness_putsOutTheLampsThatDoNotFit', () => {
     openCase();
+    followTrail();
+    click('Question a witness');
+    const fitting = [...possibleHideouts(file, [])].filter(file.witnesses[0].fits).length;
+    expect(screen.getByText(`“${file.witnesses[0].says}”`)).toBeTruthy();
+    expect(lampsLit()).toBe(fitting);
+    expect((screen.getByRole('button', { name: /^Tap a lit lamp/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('dailyPage_onMiss_saysHowFarAndOffersAnotherWitness', () => {
+    openCase();
+    followTrail();
     raid(miss);
     expect(screen.getByText(/was empty\. He’s/)).toBeTruthy();
+    expect(screen.getByText(/2 raids left/)).toBeTruthy();
+    click('Question a witness');
+    click('Question another witness');
     expect(screen.getByText(`“${file.witnesses[1].says}”`)).toBeTruthy();
-    expect(screen.getByText(/4 raids left/)).toBeTruthy();
   });
 
   it('dailyPage_onCatch_playsTheFilmThenTheVerdict', async () => {
     openCase();
+    followTrail();
     await act(async () => raid(file.hideout));
     fireEvent.click(await screen.findByRole('button', { name: /^Film/ }));
     expect(screen.getByRole('heading').textContent).toBe('Got him in 1');
     expect(screen.getByRole('button', { name: 'Share your result' })).toBeTruthy();
+    click('Play another case');
+    expect(screen.getByText('Practice case')).toBeTruthy();
+    expect(screen.getByRole('heading').textContent).toBe('Where is Mr. X?');
   });
 });

@@ -40,7 +40,10 @@ export interface DailyCase {
   witnesses: readonly Witness[];
 }
 
-export const RAIDS = 5;
+export const RAIDS = 3;
+/** Practice cases are numbered from here, far beyond any day the daily will reach. */
+export const PRACTICE_FROM = 1_000_000;
+export const PRACTICE_CASES = 100_000;
 const DAY_MS = 86_400_000;
 const FIRST_DAY = Date.UTC(2026, 11, 21);
 

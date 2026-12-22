@@ -1,4 +1,4 @@
-import { TITLE_SECONDS, TITLE_STILL, titleCue } from './title-timeline';
+import { TITLE_SECONDS, TITLE_STILL, titleCue, titleSounds } from './title-timeline';
 
 const EVERY_FRAME = Array.from({ length: TITLE_SECONDS * 60 }, (_, i) => i / 60);
 
@@ -29,5 +29,22 @@ describe('titleCue', () => {
     expect(end.cab).toBeCloseTo(start.cab);
     expect(end.door).toBeCloseTo(start.door);
     expect(end.walk).toBe(start.walk);
+  });
+});
+
+describe('titleSounds', () => {
+  const heard = (from: number, to: number) => {
+    const sounds: string[] = [];
+    for (let t = from; t < to; t += 1 / 60) sounds.push(...titleSounds(t, t + 1 / 60));
+    return sounds;
+  };
+
+  it('titleSounds_overOneLoop_playsEachSoundOnceInOrder', () => {
+    const order = heard(0, TITLE_SECONDS).filter((sound) => sound !== 'step');
+    expect(order).toEqual(['bus', 'hat', 'door', 'cab-leaves', 'bell', 'bell', 'cab-arrives']);
+  });
+
+  it('titleSounds_onLaterLoops_repeats', () => {
+    expect(heard(TITLE_SECONDS, TITLE_SECONDS * 2)).toEqual(heard(0, TITLE_SECONDS));
   });
 });

@@ -1,4 +1,4 @@
-import { type DailyCase, RAIDS, stopsBetween, type Ticket } from './daily-case';
+import { type DailyCase, PRACTICE_FROM, RAIDS, stopsBetween, type Ticket } from './daily-case';
 
 const TICKET_ICON: Record<Ticket, string> = { taxi: '🚕', bus: '🚌', underground: '🚇', secret: '⬛' };
 
@@ -11,8 +11,9 @@ function heatIcon(stops: number): string {
 
 export function shareText(dailyCase: DailyCase, raids: readonly number[], streak: number, url: string): string {
   const caught = raids.includes(dailyCase.hideout);
+  const title = dailyCase.number >= PRACTICE_FROM ? 'Mr. X practice case' : `Daily Mr. X No. ${dailyCase.number}`;
   const lines = [
-    `Daily Mr. X No. ${dailyCase.number}: ${caught ? `caught him in ${raids.length}/${RAIDS}` : 'he got away'}`,
+    `${title}: ${caught ? `caught him in ${raids.length}/${RAIDS}` : 'he got away'}`,
     dailyCase.tickets.map((ticket) => TICKET_ICON[ticket]).join(''),
     raids.map((raid) => heatIcon(stopsBetween(raid, dailyCase.hideout))).join(''),
   ];

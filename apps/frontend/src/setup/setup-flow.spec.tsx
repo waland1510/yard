@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createGame } from '../net/rest-client';
 import { SetupFlow } from './setup-flow';
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }));
@@ -127,7 +128,7 @@ describe('SetupFlow progress', () => {
     const current = () => document.querySelector('[aria-current="step"]')?.getAttribute('aria-label');
     expect(current()).toBe('Briefing');
 
-    fireEvent.click(button(/start a new game/i));
+    fireEvent.click(button(/new game/i));
     expect(current()).toBe('World');
     expect(screen.getByRole('listitem', { name: 'Briefing, done' })).toBeTruthy();
   });
@@ -138,8 +139,25 @@ describe('SetupFlow title screen', () => {
     await renderFlow();
     expect(heading()).toBe('Scotland Yard');
     expect(document.querySelector('.title-backdrop')?.getAttribute('data-ready')).toBe('false');
-    fireEvent.click(button(/start a new game/i));
+    fireEvent.click(button(/new game/i));
     expect(heading()).toBe('Choose your world');
     expect(document.querySelector('.title-backdrop')?.getAttribute('data-playing')).toBe('false');
+  });
+});
+
+describe('SetupFlow quick play', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    [0.1, 'culprit'],
+    [0.9, 'detective1'],
+  ])('setupFlow_onQuickPlay_startsAClassicGameInOneClick (%s)', async (roll, role) => {
+    vi.spyOn(Math, 'random').mockReturnValue(roll);
+    const { onStart } = await renderFlow();
+    await act(async () => {
+      fireEvent.click(button('Quick play'));
+    });
+    expect(createGame).toHaveBeenLastCalledWith({ theme: 'classic', withAI: true });
+    expect(onStart).toHaveBeenCalledWith({ channel: 'abc123', role, name: 'Rookie', theme: 'classic' });
   });
 });

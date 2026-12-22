@@ -149,6 +149,15 @@
   fill: #fff;
 }
 
+.lamp-map .lamp-raid .lamp-ping {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  opacity: 0;
+  animation: lamp-ping 1.6s ease-out 2;
+}
+
 .lamp-raid circle {
   stroke: #11132d;
   stroke-width: 2;
@@ -213,6 +222,17 @@
   stroke-linecap: round;
 }
 
+@keyframes lamp-ping {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(9);
+  }
+}
+
 @keyframes lamp-draw {
   from {
     stroke-dashoffset: 1;
@@ -239,7 +259,8 @@
   .lamp,
   .lamp-glow,
   .lamp-trail,
-  .lamp-route {
+  .lamp-route,
+  .lamp-map .lamp-raid .lamp-ping {
     animation: none;
     transition: none;
   }

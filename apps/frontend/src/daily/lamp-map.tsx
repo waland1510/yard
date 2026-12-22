@@ -21,6 +21,7 @@ export interface LampMapProps {
 }
 
 const LAMP_REACH_PX = 30;
+const CLOSEST_VIEW = 480;
 const at = (node: number) => getNode(node) ?? { x: 0, y: 0 };
 const has = (node: number, kind: 'bus' | 'underground') => (GAME_GRAPH.get(node)?.[kind]?.length ?? 0) > 0;
 
@@ -101,7 +102,12 @@ function frameOf(nodes: Iterable<number>): MapView {
   const xs = points.map(({ x }) => x);
   const ys = points.map(({ y }) => y);
   const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  return { x: (left + right) / 2, y: (top + bottom) / 2, width: right - left + 130, height: bottom - top + 130 };
+  return {
+    x: (left + right) / 2,
+    y: (top + bottom) / 2,
+    width: Math.max(CLOSEST_VIEW, right - left + 130),
+    height: Math.max(CLOSEST_VIEW, bottom - top + 130),
+  };
 }
 
 export function LampMap({ start, lit, leg, raids, hideout, selected, route, onPick }: LampMapProps) {
@@ -179,6 +185,7 @@ export function LampMap({ start, lit, leg, raids, hideout, selected, route, onPi
             data-heat={Math.min(4, stops)}
             transform={`translate(${at(node).x} ${at(node).y})`}
           >
+            <circle className="lamp-ping" r={14} />
             <circle r={14} />
             <text>{stops}</text>
           </g>
