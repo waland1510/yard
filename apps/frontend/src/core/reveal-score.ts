@@ -1,0 +1,92 @@
+import { createSynth, midi } from './synth';
+
+export interface RevealScore {
+  /** The street sound dies: a power-down thump, then nothing. */
+  cut: () => void;
+  /** Key up the radio and leave its static running. */
+  radio: () => void;
+  /** Picture found: the static drops under a low drone. */
+  signal: () => void;
+  /** Freeze frame: shutter, impact, drums. */
+  strike: () => void;
+  stop: () => void;
+}
+
+const SILENT: RevealScore = {
+  cut: () => undefined,
+  radio: () => undefined,
+  signal: () => undefined,
+  strike: () => undefined,
+  stop: () => undefined,
+};
+
+const VOLUME = 0.6;
+const SIXTEENTH = 60 / 132 / 4;
+const BARS = 2;
+// One bar of sixteenths: low tom, high tom, and the off-beat rim.
+const LOW_TOM = [0, 3, 6, 8, 11, 14];
+const HIGH_TOM = [4, 10, 12, 13];
+const RIM = [2, 7, 15];
+
+export function createRevealScore(): RevealScore {
+  const synth = createSynth(VOLUME);
+  if (!synth) return SILENT;
+  const { audio, tone, hiss, noiseBed, close } = synth;
+  const bed = noiseBed(2100);
+  const ride = (level: number, seconds: number) => bed.gain.setTargetAtTime(level, audio.currentTime, seconds);
+
+  return {
+    cut: () => {
+      tone('sine', 150, audio.currentTime, { peak: 0.8, decay: 0.42, slideTo: 28 });
+    },
+    radio: () => {
+      const at = audio.currentTime;
+      hiss(at, { peak: 0.55, decay: 0.09, cutoff: 1800 });
+      tone('square', 1180, at + 0.1, { peak: 0.06, decay: 0.07, cutoff: 2600 });
+      tone('square', 1560, at + 0.18, { peak: 0.06, decay: 0.09, cutoff: 2600 });
+      for (let i = 0; i < 9; i++) {
+        hiss(at + 0.3 + i * 0.21 + Math.random() * 0.12, {
+          peak: 0.12 + Math.random() * 0.2,
+          decay: 0.03,
+          cutoff: 3200,
+        });
+      }
+      ride(0.1, 0.05);
+    },
+    signal: () => {
+      const at = audio.currentTime;
+      ride(0.025, 0.12);
+      tone('square', 62, at, { peak: 0.2, decay: 0.16, cutoff: 700 });
+      for (const note of [26, 38, 39]) {
+        tone('sawtooth', midi(note), at, { peak: 0.09, attack: 1.5, decay: 1.4, cutoff: 420 });
+      }
+    },
+    strike: () => {
+      const at = audio.currentTime;
+      ride(0, 0.03);
+      hiss(at, { peak: 0.6, decay: 0.04, cutoff: 3600 });
+      hiss(at + 0.08, { peak: 0.4, decay: 0.06, cutoff: 2400 });
+      const down = at + 0.16;
+      tone('sine', 92, down, { peak: 1, decay: 0.7, slideTo: 28 });
+      hiss(down, { peak: 0.5, decay: 0.3, cutoff: 700 });
+      for (const note of [38, 45, 50, 53]) {
+        tone('sawtooth', midi(note), down, { peak: 0.13, attack: 0.02, decay: 1.5, cutoff: 1300 });
+      }
+      for (let bar = 0; bar < BARS; bar++) {
+        const start = down + SIXTEENTH * 2 + bar * 16 * SIXTEENTH;
+        const swell = 0.7 + bar * 0.3;
+        for (const i of LOW_TOM) {
+          tone('sine', 104, start + i * SIXTEENTH, { peak: 0.62 * swell, decay: 0.2, slideTo: 52 });
+        }
+        for (const i of HIGH_TOM) {
+          tone('sine', 176, start + i * SIXTEENTH, { peak: 0.42 * swell, decay: 0.15, slideTo: 98 });
+        }
+        for (const i of RIM) hiss(start + i * SIXTEENTH, { peak: 0.16 * swell, decay: 0.03, cutoff: 2600 });
+        for (const i of [0, 8]) {
+          tone('sawtooth', midi(bar ? 41 : 38), start + i * SIXTEENTH, { peak: 0.24, decay: 0.5, cutoff: 520 });
+        }
+      }
+    },
+    stop: () => close(0.5),
+  };
+}

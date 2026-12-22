@@ -1,0 +1,233 @@
+.reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+  overflow: hidden;
+  background: #05060a;
+  color: #eef1f4;
+  font:
+    500 13px "JetBrains Mono",
+    ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+  animation: reveal-cut 0.12s steps(2) both;
+}
+
+.reveal-screen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: grayscale(0.86) sepia(0.12) contrast(1.22) brightness(1.08);
+}
+
+.reveal[data-phase="dark"] > :not(.reveal-skip) {
+  visibility: hidden;
+}
+
+.reveal-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(rgba(4, 7, 12, 0.3) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 45%, rgba(3, 5, 10, 0.78));
+}
+
+.reveal[data-phase="frozen"] .reveal-lines,
+.reveal[data-phase="lost"] .reveal-lines {
+  background:
+    linear-gradient(75deg, rgba(4, 6, 11, 0.92) 8%, rgba(4, 6, 11, 0.6) 38%, transparent 62%),
+    repeating-linear-gradient(rgba(4, 7, 12, 0.3) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 45%, rgba(3, 5, 10, 0.78));
+}
+
+.reveal-bracket {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 13vh;
+  height: 27vh;
+  opacity: 0;
+  background:
+    linear-gradient(#ff4a38, #ff4a38) 0 0 / 22px 2px,
+    linear-gradient(#ff4a38, #ff4a38) 0 0 / 2px 22px,
+    linear-gradient(#ff4a38, #ff4a38) 100% 0 / 22px 2px,
+    linear-gradient(#ff4a38, #ff4a38) 100% 0 / 2px 22px,
+    linear-gradient(#ff4a38, #ff4a38) 0 100% / 22px 2px,
+    linear-gradient(#ff4a38, #ff4a38) 0 100% / 2px 22px,
+    linear-gradient(#ff4a38, #ff4a38) 100% 100% / 22px 2px,
+    linear-gradient(#ff4a38, #ff4a38) 100% 100% / 2px 22px;
+  background-repeat: no-repeat;
+}
+
+.reveal[data-phase="live"] .reveal-bracket {
+  opacity: 1;
+  transition: opacity 0.2s 0.7s;
+}
+
+.reveal-bracket span {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 6px;
+  padding: 2px 7px;
+  background: #ff4a38;
+  color: #160403;
+  font-weight: 700;
+}
+
+.reveal-camera,
+.reveal-round {
+  position: absolute;
+  top: max(24px, env(safe-area-inset-top));
+  text-shadow: 0 1px 3px #000;
+}
+
+.reveal-camera {
+  left: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  max-width: 65vw;
+}
+
+.reveal-round {
+  right: 28px;
+  margin: 0;
+}
+
+.reveal-rec::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #ff4a38;
+}
+
+.reveal-radio {
+  position: absolute;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  left: 28px;
+  max-width: min(460px, calc(100vw - 56px));
+  font-size: clamp(14px, 1.3vw, 18px);
+  line-height: 1.5;
+  text-shadow: 0 1px 4px #000;
+}
+
+.reveal-radio p {
+  margin: 0;
+}
+
+.reveal-band {
+  color: #ffc861;
+  font-size: 12px;
+}
+
+.reveal-line {
+  animation: reveal-type 0.55s steps(22) both;
+}
+
+.reveal-verdict {
+  position: absolute;
+  bottom: 24vh;
+  left: 28px;
+  right: 28px;
+  animation: reveal-stamp 0.24s 0.16s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  text-shadow: 0 2px 24px #000;
+}
+
+.reveal-verdict p {
+  margin: 0 0 6px;
+  color: #ff6a58;
+  font:
+    italic 400 clamp(18px, 2.2vw, 30px) Georgia,
+    "Times New Roman",
+    serif;
+}
+
+.reveal-verdict h2 {
+  margin: 0;
+  font:
+    900 clamp(44px, 9vw, 132px) / 0.95 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.reveal-verdict ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(13px, 1.2vw, 17px);
+}
+
+.reveal-map {
+  position: absolute;
+  right: 28px;
+  bottom: 76px;
+  width: clamp(120px, 17vw, 230px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(190, 210, 235, 0.35);
+  border-radius: 50%;
+  background: rgba(6, 9, 15, 0.78);
+}
+
+.reveal-skip {
+  position: absolute;
+  right: 28px;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  background: rgba(6, 9, 15, 0.7);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+@keyframes reveal-cut {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes reveal-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes reveal-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
+@media (max-width: 640px) {
+  .reveal-verdict {
+    bottom: 34vh;
+  }
+  .reveal-radio {
+    max-width: calc(100vw - 190px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-line,
+  .reveal-verdict {
+    animation: none;
+  }
+}

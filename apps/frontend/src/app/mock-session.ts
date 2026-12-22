@@ -23,6 +23,7 @@ import {
   WATERLOO,
   WESTMINSTER,
 } from '../core/map-data';
+import { REVEAL_DEMO_CHANNEL, revealDemos } from '../core/reveal-demo';
 import { useGameStateStore } from '../stores/game-state-store';
 
 const PREVIEW_NODES = new Map([
@@ -49,12 +50,40 @@ const MOCK_TICKETS = {
   culprit: { taxi: 4, bus: 3, underground: 3, secret: 5, double: 2 },
 };
 
+const DEMO_LEAD_IN_MS = 2500;
+const DEMO_SPACING_MS = 13_000;
+
+function playRevealDemos() {
+  const store = useGameStateStore.getState();
+  revealDemos().forEach(({ state, sighting }, i) => {
+    const stage = () => {
+      store.applyServerState(state);
+      window.setTimeout(() => {
+        if (useGameStateStore.getState().moves !== staged) return;
+        store.appendMove(sighting);
+        store.setPosition('culprit', sighting.position);
+        store.setCurrentTurn('detective1');
+      }, DEMO_LEAD_IN_MS);
+      const staged = useGameStateStore.getState().moves;
+    };
+    if (i === 0) return stage();
+    window.setTimeout(() => {
+      if (useGameStateStore.getState().channel === REVEAL_DEMO_CHANNEL) stage();
+    }, i * DEMO_SPACING_MS);
+  });
+}
+
 export function initializeMockSession(localRole: RoleType = 'detective1', localName = 'Player', channel = 'mock') {
   const preview = PREVIEW_NODES.get(channel);
   const startNode = preview ?? pickDemoStartingNode();
 
   if (channel === GETAWAY_DEMO_CHANNEL) {
     useGameStateStore.getState().applyServerState(getawayDemoState());
+    return { localRole, localName, startNode };
+  }
+
+  if (channel === REVEAL_DEMO_CHANNEL) {
+    playRevealDemos();
     return { localRole, localName, startNode };
   }
 

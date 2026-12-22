@@ -2590,5 +2590,81 @@
       "timestamp": "2026-12-22T01:49:18.615Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.88,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/hud/reveal-sequence.tsx",
+        "action": "created",
+        "summary": "Plays when Mr. X surfaces: silence, police radio, CCTV picture, freeze frame. Any click or Enter/Space/Escape skips."
+      },
+      {
+        "file": "apps/frontend/src/three/cctv.ts",
+        "action": "created",
+        "summary": "Films the sighting on the landmark or street sets with its own small renderer."
+      },
+      {
+        "file": "apps/frontend/src/hud/tracking-map.ts",
+        "action": "created",
+        "summary": "Map inset that zooms from the whole city to the sighting and nearest detective."
+      },
+      {
+        "file": "apps/frontend/src/core/reveal-report.ts",
+        "action": "created",
+        "summary": "Decides when a sighting is fresh and writes the dispatch; secret tickets stay hidden."
+      },
+      {
+        "file": "apps/frontend/src/core/reveal-score.ts",
+        "action": "created",
+        "summary": "Procedural radio, drone and drums."
+      },
+      {
+        "file": "apps/frontend/src/core/radio-voice.ts",
+        "action": "created",
+        "summary": "Reads the dispatch with an on-device British voice where one is installed."
+      },
+      {
+        "file": "apps/frontend/src/core/synth.ts",
+        "action": "created",
+        "summary": "Audio helpers shared with chase-score.ts."
+      },
+      {
+        "file": "apps/frontend/src/core/reveal-demo.ts",
+        "action": "created",
+        "summary": "Four sightings for the mock-reveal preview."
+      },
+      {
+        "file": "apps/frontend/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Pauses the street and its ambience during a sighting; the old reveal chirp is gone."
+      }
+    ],
+    "issues": [
+      "The sound mix has not been heard by a person.",
+      "Not yet tried in a live multiplayer game or on a physical phone."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Repository checks",
+        "method": "Biome, Nx typecheck, Vitest, Vite build",
+        "passed": true,
+        "evidence": "273 frontend tests passed; lint, types and build clean."
+      },
+      {
+        "check": "Sightings in the browser",
+        "method": "Headless Chrome mock sessions",
+        "passed": true,
+        "evidence": "All 16 landmarks, generic junctions, three themes, both sides, 390x844, reduced motion, and skipping at four points."
+      }
+    ],
+    "audit": {
+      "intent_ref": "reveal-sequence",
+      "timestamp": "2026-12-22T01:56:41.716Z",
+      "agent_version": "1.0"
+    }
   }
 ]

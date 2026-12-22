@@ -92,6 +92,7 @@ export function Game() {
   const needsJoin = urlSession != null && !urlSession.isMock && !urlSession.roleExplicit && !urlSession.pairCode;
   const theme = useGameStateStore((s) => s.theme);
   const gameStatus = useGameStateStore((s) => s.status);
+  const revealing = useRunnerStore((s) => s.revealing);
   // Claim the seat: record the human's name and take it off AI control (an invite joiner
   // may pick a seat the AI was filling).
   const myName = useRunnerStore((s) => s.myName);
@@ -210,10 +211,10 @@ export function Game() {
     worldRef.current?.setQuality(resolveQualityTier(graphicsQuality, deviceType));
   }, [graphicsQuality, deviceType]);
 
-  // The getaway film covers the street and needs the GPU to itself.
+  // The getaway film and the sightings cover the street and need the GPU to themselves.
   useEffect(() => {
-    worldRef.current?.setPaused(gameStatus === 'finished');
-  }, [gameStatus]);
+    worldRef.current?.setPaused(gameStatus === 'finished' || revealing);
+  }, [gameStatus, revealing]);
 
   // Session init — re-runs when URL changes (e.g., JoinOverlay updates ?role=).
   useEffect(() => {
@@ -395,7 +396,6 @@ export function Game() {
           const after = useGameStateStore.getState();
           const line = describeMove(m, after.moves, getTheme(after.theme));
           notifications.push(line.kind, line.message, line.kind === 'info' ? 2800 : undefined);
-          if (line.kind === 'reveal' || line.kind === 'station-sighting') playSfx('reveal');
           if (m.currentTurn) store.setCurrentTurn(m.currentTurn);
           if (m.role === 'culprit' && culpritEscaped(useGameStateStore.getState().moves)) {
             useGameStateStore.getState().setFinished('culprit');
@@ -800,7 +800,6 @@ export function Game() {
 
         const movesNow = useGameStateStore.getState().moves;
         if (role === 'culprit' && isRevealRound(culpritMoveCount(movesNow))) {
-          playSfx('reveal');
           const report = describeMove(move, movesNow, getTheme(store.theme));
           notifications.push(report.kind, report.message);
         }
@@ -994,9 +993,9 @@ export function Game() {
   }, [activeLandmark]);
   useEffect(() => {
     const start = visitStart.current;
-    if (!activeLandmark || muted || start === null) return;
+    if (!activeLandmark || muted || revealing || start === null) return;
     return startLandmarkAmbience(activeLandmark, (performance.now() - start) / 1000);
-  }, [activeLandmark, muted]);
+  }, [activeLandmark, muted, revealing]);
   // FPV is "engaged" (show crosshair-less HUD, tappable labels) when the player is
   // actually playing it: pointer-locked on desktop, or past the intro on touch.
   const fpvEngaged = touchMode ? !showIntro : pointerLocked;

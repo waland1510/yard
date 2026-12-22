@@ -9,7 +9,7 @@ import {
 import { coordsForNode } from '../game/london-coords';
 import { isRevealRound, LANDMARK_NAMES, type LandmarkScene, landmarkScene } from './map-data';
 
-type DetectivePositions = ReadonlyMap<RoleType, number>;
+export type DetectivePositions = ReadonlyMap<RoleType, number>;
 
 export interface ChaseLeg {
   round: number;
@@ -55,7 +55,7 @@ function milesBetween(a: number, b: number): number {
   return Math.hypot(x, y) * EARTH_RADIUS_MILES;
 }
 
-interface Threat {
+export interface Threat {
   gap: number;
   miles: number;
   hunter: RoleType;
@@ -66,7 +66,7 @@ function isNearer(a: Threat, b: Threat | null): boolean {
   return !b || a.gap < b.gap || (a.gap === b.gap && a.miles <= b.miles);
 }
 
-function closestDetective(node: number, detectives: DetectivePositions): Threat | null {
+export function closestDetective(node: number, detectives: DetectivePositions): Threat | null {
   const distance = distanceToNearest(new Set([node]), GAME_GRAPH);
   let closest: Threat | null = null;
   for (const [hunter, position] of detectives) {

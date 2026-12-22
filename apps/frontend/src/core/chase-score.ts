@@ -1,4 +1,4 @@
-import { isMuted } from './audio-bus';
+import { createSynth, midi } from './synth';
 
 export type ScoreMood = 'overture' | 'chase' | 'danger' | 'street' | 'finale';
 
@@ -22,7 +22,6 @@ const SILENT: ChaseScore = {
 const VOLUME = 0.55;
 const LOOKAHEAD_SECONDS = 0.2;
 const FADE_SECONDS = 0.6;
-const midi = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
 // Four bars of a creeping D minor line, one note per eighth. Null is a rest.
 const BASS = [
@@ -67,20 +66,12 @@ const STABS: Record<number, readonly number[]> = {
 };
 
 export function createChaseScore(): ChaseScore {
-  if (typeof AudioContext === 'undefined') return SILENT;
-  const audio = new AudioContext();
-  void audio.resume().catch(() => undefined);
-
-  const master = audio.createGain();
-  master.gain.value = isMuted() ? 0 : VOLUME;
-  const limiter = audio.createDynamicsCompressor();
-  master.connect(limiter).connect(audio.destination);
+  const synth = createSynth(VOLUME);
+  if (!synth) return SILENT;
+  const { audio, master, tone, hiss } = synth;
   const band = audio.createGain();
   band.connect(master);
-
-  const noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
-  const samples = noise.getChannelData(0);
-  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  const inBand = { out: band };
 
   let mood: ScoreMood = 'overture';
   let tension = 0;
@@ -88,48 +79,9 @@ export function createChaseScore(): ChaseScore {
   let nextAt = audio.currentTime + 0.1;
   let stopped = false;
 
-  function envelope(at: number, peak: number, attack: number, decay: number, out: AudioNode = band) {
-    const gain = audio.createGain();
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.linearRampToValueAtTime(peak, at + attack);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay);
-    gain.connect(out);
-    return gain;
-  }
-
-  function tone(
-    type: OscillatorType,
-    frequency: number,
-    at: number,
-    { peak, attack = 0.005, decay, cutoff = 6000, slideTo, out }: ToneShape
-  ) {
-    const oscillator = audio.createOscillator();
-    oscillator.type = type;
-    oscillator.frequency.setValueAtTime(frequency, at);
-    if (slideTo) oscillator.frequency.exponentialRampToValueAtTime(slideTo, at + attack + decay);
-    const filter = audio.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = cutoff;
-    oscillator.connect(filter).connect(envelope(at, peak, attack, decay, out));
-    oscillator.start(at);
-    oscillator.stop(at + attack + decay + 0.05);
-  }
-
-  function hiss(at: number, { peak, decay, cutoff = 7000, out }: Omit<ToneShape, 'slideTo' | 'attack'>) {
-    const source = audio.createBufferSource();
-    source.buffer = noise;
-    const filter = audio.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = cutoff;
-    filter.Q.value = 0.8;
-    source.connect(filter).connect(envelope(at, peak, 0.002, decay, out));
-    source.start(at, Math.random() * 0.4);
-    source.stop(at + decay + 0.05);
-  }
-
   function heartbeat(at: number) {
-    tone('sine', 62, at, { peak: 0.9, decay: 0.2, slideTo: 38 });
-    tone('sine', 56, at + 0.2, { peak: 0.6, decay: 0.24, slideTo: 34 });
+    tone('sine', 62, at, { ...inBand, peak: 0.9, decay: 0.2, slideTo: 38 });
+    tone('sine', 56, at + 0.2, { ...inBand, peak: 0.6, decay: 0.24, slideTo: 34 });
   }
 
   function playStep(at: number, length: number) {
@@ -138,43 +90,55 @@ export function createChaseScore(): ChaseScore {
       if (eighth % 16 === 0) {
         const root = eighth === 0 ? 38 : 34;
         for (const interval of [0, 12, 19, 24, 27]) {
-          tone('sawtooth', midi(root + interval), at, { peak: 0.075, attack: 0.9, decay: length * 15, cutoff: 620 });
+          tone('sawtooth', midi(root + interval), at, {
+            ...inBand,
+            peak: 0.075,
+            attack: 0.9,
+            decay: length * 15,
+            cutoff: 620,
+          });
         }
       }
       if (mood === 'finale' && eighth % 4 === 0) {
-        tone('triangle', midi([74, 69, 65, 69, 70, 65, 62, 65][eighth / 4]), at, { peak: 0.14, decay: 1.6 });
+        tone('triangle', midi([74, 69, 65, 69, 70, 65, 62, 65][eighth / 4]), at, { ...inBand, peak: 0.14, decay: 1.6 });
       }
       return;
     }
     if (mood === 'street') {
-      if (eighth % 4 === 0) hiss(at, { peak: 0.09, decay: 0.05, cutoff: 1900 });
-      if (eighth % 16 === 0) tone('sawtooth', midi(38), at, { peak: 0.09, attack: 0.5, decay: 2.6, cutoff: 360 });
+      if (eighth % 4 === 0) hiss(at, { ...inBand, peak: 0.09, decay: 0.05, cutoff: 1900 });
+      if (eighth % 16 === 0)
+        tone('sawtooth', midi(38), at, { ...inBand, peak: 0.09, attack: 0.5, decay: 2.6, cutoff: 360 });
       return;
     }
     if (mood === 'danger') {
       if (eighth % 4 === 0) heartbeat(at);
       if (eighth % 8 === 0) {
         for (const note of [74, 75])
-          tone('sawtooth', midi(note), at, { peak: 0.035, attack: 0.5, decay: 1.6, cutoff: 1900 });
+          tone('sawtooth', midi(note), at, { ...inBand, peak: 0.035, attack: 0.5, decay: 1.6, cutoff: 1900 });
       }
       return;
     }
     const note = BASS[eighth];
     if (note !== null) {
-      tone('sawtooth', midi(note), at, { peak: 0.3, decay: length * 0.9, cutoff: 420 + tension * 900 });
-      tone('sine', midi(note), at, { peak: 0.32, decay: length * 1.1 });
+      tone('sawtooth', midi(note), at, { ...inBand, peak: 0.3, decay: length * 0.9, cutoff: 420 + tension * 900 });
+      tone('sine', midi(note), at, { ...inBand, peak: 0.32, decay: length * 1.1 });
     }
-    hiss(at, { peak: eighth % 2 ? 0.045 : 0.09, decay: 0.035 });
-    if (tension > 0.3) hiss(at + length / 2, { peak: 0.04, decay: 0.03 });
-    if (eighth % 4 === 0) tone('sine', 120, at, { peak: 0.62, decay: 0.17, slideTo: 42 });
-    if (eighth % 8 === 4) hiss(at, { peak: 0.2 + tension * 0.12, decay: 0.12, cutoff: 1700 });
+    hiss(at, { ...inBand, peak: eighth % 2 ? 0.045 : 0.09, decay: 0.035 });
+    if (tension > 0.3) hiss(at + length / 2, { ...inBand, peak: 0.04, decay: 0.03 });
+    if (eighth % 4 === 0) tone('sine', 120, at, { ...inBand, peak: 0.62, decay: 0.17, slideTo: 42 });
+    if (eighth % 8 === 4) hiss(at, { ...inBand, peak: 0.2 + tension * 0.12, decay: 0.12, cutoff: 1700 });
     for (const stab of (tension > 0.15 && STABS[eighth]) || []) {
-      tone('sawtooth', midi(stab), at, { peak: 0.075, attack: 0.01, decay: 0.22, cutoff: 1500 + tension * 1600 });
+      tone('sawtooth', midi(stab), at, {
+        ...inBand,
+        peak: 0.075,
+        attack: 0.01,
+        decay: 0.22,
+        cutoff: 1500 + tension * 1600,
+      });
     }
   }
 
   const timer = window.setInterval(() => {
-    master.gain.setTargetAtTime(isMuted() ? 0 : VOLUME, audio.currentTime, 0.05);
     if (nextAt < audio.currentTime) nextAt = audio.currentTime + 0.02;
     while (nextAt < audio.currentTime + LOOKAHEAD_SECONDS) {
       const length = 60 / (118 + tension * 30) / 2;
@@ -195,30 +159,20 @@ export function createChaseScore(): ChaseScore {
     },
     shutter: () => {
       const at = audio.currentTime;
-      hiss(at, { peak: 0.5, decay: 0.04, cutoff: 3600, out: master });
-      hiss(at + 0.09, { peak: 0.35, decay: 0.06, cutoff: 2400, out: master });
+      hiss(at, { peak: 0.5, decay: 0.04, cutoff: 3600 });
+      hiss(at + 0.09, { peak: 0.35, decay: 0.06, cutoff: 2400 });
     },
     slam: () => {
       const at = audio.currentTime;
       band.gain.setTargetAtTime(0.35, at, 0.4);
-      tone('sine', 95, at, { peak: 1, decay: 0.5, slideTo: 30, out: master });
-      hiss(at, { peak: 0.7, decay: 0.16, cutoff: 900, out: master });
+      tone('sine', 95, at, { peak: 1, decay: 0.5, slideTo: 30 });
+      hiss(at, { peak: 0.7, decay: 0.16, cutoff: 900 });
     },
     stop: () => {
       if (stopped) return;
       stopped = true;
       window.clearInterval(timer);
-      master.gain.setTargetAtTime(0, audio.currentTime, FADE_SECONDS / 4);
-      window.setTimeout(() => void audio.close().catch(() => undefined), FADE_SECONDS * 1000);
+      synth.close(FADE_SECONDS);
     },
   };
-}
-
-interface ToneShape {
-  peak: number;
-  attack?: number;
-  decay: number;
-  cutoff?: number;
-  slideTo?: number;
-  out?: AudioNode;
 }
