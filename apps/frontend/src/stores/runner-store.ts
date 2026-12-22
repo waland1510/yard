@@ -18,6 +18,8 @@ import {
 
 const STORAGE_KEY = 'yard-fpv-runner-prefs';
 
+export type MapChoice = 'auto' | 'night' | 'google';
+
 interface PersistedPrefs {
   language: string;
   muted: boolean;
@@ -27,8 +29,8 @@ interface PersistedPrefs {
   lastGamePath: string;
   viewMode: ViewMode;
   graphicsQuality: GraphicsQuality;
-  /** Plays on the drawn night map instead of Google's. */
-  nightMap: boolean;
+  /** Which strategic map to play on. `auto` picks the night map on phones, Google's elsewhere. */
+  mapChoice: MapChoice;
 }
 
 const DEFAULT_PREFS: PersistedPrefs = {
@@ -39,7 +41,7 @@ const DEFAULT_PREFS: PersistedPrefs = {
   lastGamePath: '',
   viewMode: 'auto',
   graphicsQuality: 'auto',
-  nightMap: false,
+  mapChoice: 'auto',
 };
 
 export interface PendingMove {
@@ -99,7 +101,7 @@ export interface RunnerStore {
   debugEnabled: boolean;
   lastUsername: string;
   lastGamePath: string;
-  nightMap: boolean;
+  mapChoice: MapChoice;
 
   /** Actions */
   setLastGamePath(path: string): void;
@@ -125,7 +127,7 @@ export interface RunnerStore {
   setLanguage(lang: string): void;
   setMuted(v: boolean): void;
   setDebugEnabled(v: boolean): void;
-  setNightMap(v: boolean): void;
+  setMapChoice(v: MapChoice): void;
   reset(): void;
 }
 
@@ -134,8 +136,8 @@ function loadPrefs(): PersistedPrefs {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PREFS;
-    const parsed = JSON.parse(raw) as Partial<PersistedPrefs>;
-    return { ...DEFAULT_PREFS, ...parsed };
+    const { nightMap, ...parsed } = JSON.parse(raw) as Partial<PersistedPrefs> & { nightMap?: boolean };
+    return { ...DEFAULT_PREFS, ...(nightMap && { mapChoice: 'night' }), ...parsed };
   } catch {
     return DEFAULT_PREFS;
   }
@@ -176,7 +178,7 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
   debugEnabled: persisted.debugEnabled,
   lastUsername: persisted.lastUsername,
   lastGamePath: persisted.lastGamePath,
-  nightMap: persisted.nightMap,
+  mapChoice: persisted.mapChoice,
 
   setLastGamePath(path) {
     if (get().lastGamePath === path) return;
@@ -283,9 +285,9 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
     savePrefs({ ...currentPrefs(get), debugEnabled: v });
   },
 
-  setNightMap(v) {
-    set({ nightMap: v });
-    savePrefs({ ...currentPrefs(get), nightMap: v });
+  setMapChoice(v) {
+    set({ mapChoice: v });
+    savePrefs({ ...currentPrefs(get), mapChoice: v });
   },
 
   reset() {
@@ -316,6 +318,10 @@ export function selectActiveSurface(s: RunnerStore): Surface {
   });
 }
 
+export function selectNightMap(s: RunnerStore): boolean {
+  return s.mapChoice === 'auto' ? s.deviceType === 'phone' : s.mapChoice === 'night';
+}
+
 function currentPrefs(get: () => RunnerStore): PersistedPrefs {
   const s = get();
   return {
@@ -326,6 +332,6 @@ function currentPrefs(get: () => RunnerStore): PersistedPrefs {
     lastGamePath: s.lastGamePath,
     viewMode: s.viewMode,
     graphicsQuality: s.graphicsQuality,
-    nightMap: s.nightMap,
+    mapChoice: s.mapChoice,
   };
 }

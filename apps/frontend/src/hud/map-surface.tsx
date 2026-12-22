@@ -5,7 +5,7 @@ import type { Player, RoleType } from '@yard/shared-utils';
 import { useCallback, useState } from 'react';
 import type { MoveTicketInventory } from '../core/move-validator';
 import type { Connection } from '../game/connections';
-import { useRunnerStore } from '../stores/runner-store';
+import { selectNightMap, useRunnerStore } from '../stores/runner-store';
 import { MapView } from './map-view';
 import { NightMap } from './night-map';
 
@@ -44,7 +44,7 @@ export function MapSurface({
   onConnectionClick,
 }: MapSurfaceProps) {
   const [failed, setFailed] = useState(googleFailed);
-  const nightMap = useRunnerStore((s) => s.nightMap);
+  const nightMap = useRunnerStore(selectNightMap);
   const giveUpOnGoogle = useCallback(() => {
     googleFailed = true;
     setFailed(true);

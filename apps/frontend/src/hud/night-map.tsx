@@ -10,6 +10,7 @@ import { characterFor, getTheme } from '../core/theme-registry';
 import type { Connection, TransportKind } from '../game/connections';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { useGameStateStore } from '../stores/game-state-store';
+import { useRunnerStore } from '../stores/runner-store';
 import { MapLegend } from './map-legend';
 import { MapCorner, MapSwitch } from './map-switch';
 import { PLAYER_COLOR } from './tokens';
@@ -60,7 +61,8 @@ export function NightMap({
 }: NightMapProps) {
   const theme = getTheme(useGameStateStore((s) => s.theme));
   const aiProposal = useGameStateStore((s) => s.aiProposal);
-  const narrow = useNarrowViewport();
+  const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
+  const closeUp = useNarrowViewport() || onPhone;
   const surfaceRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -81,9 +83,9 @@ export function NightMap({
       return frameOf([proposer, ...aiProposal.options.map(({ move }) => move.position)], PROPOSAL_CLOSEST);
     }
     // The whole board is unreadable on a phone, so start with the stops in reach.
-    if (!narrow || isReplay) return WHOLE_BOARD;
+    if (!closeUp || isReplay) return WHOLE_BOARD;
     return frameOf([currentNodeId, ...targets.split(',').filter(Boolean).map(Number)], PHONE_CLOSEST);
-  }, [aiProposal, proposer, narrow, isReplay, currentNodeId, targets]);
+  }, [aiProposal, proposer, closeUp, isReplay, currentNodeId, targets]);
 
   const tapRef = useRef<(x: number, y: number, unitsPerPixel: number) => void>(() => undefined);
   useEffect(() => {

@@ -3434,5 +3434,56 @@
       "timestamp": "2026-12-22T13:51:47.437Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.9,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/stores/runner-store.ts",
+        "action": "modified",
+        "summary": "Map choice is now auto, night or google; auto means the night map on phones. Earlier night-map choices carry over."
+      },
+      {
+        "file": "apps/frontend/src/hud/map-surface.tsx",
+        "action": "modified",
+        "summary": "Follows the resolved choice."
+      },
+      {
+        "file": "apps/frontend/src/hud/night-map.tsx",
+        "action": "modified",
+        "summary": "Phones held sideways also start close in."
+      },
+      {
+        "file": "apps/frontend/src/hud/map-switch.tsx",
+        "action": "modified",
+        "summary": "The phone's moon button clears the Moves button."
+      }
+    ],
+    "issues": [
+      "A physical phone is untested.",
+      "Phones wider than 900 pixels when held sideways count as desktops, as they already did elsewhere."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Default by device",
+        "method": "Vitest and Chrome with touch",
+        "passed": true,
+        "evidence": "Phones start on the night map without contacting Google; desktops and saved Google choices start on Google."
+      },
+      {
+        "check": "Spacing",
+        "method": "Chrome with touch at 360, 390 and 412 pixels",
+        "passed": true,
+        "evidence": "5 pixels between the moon and Moves."
+      }
+    ],
+    "audit": {
+      "intent_ref": "phone-night-map",
+      "timestamp": "2026-12-22T13:55:16Z",
+      "agent_version": "1.0"
+    }
   }
 ]

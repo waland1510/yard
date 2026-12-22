@@ -25,7 +25,6 @@ const PLAYERS = [player('culprit', 67), player('detective1', 13)];
 const night = () => screen.queryByRole('img', { name: 'Map of London at night' });
 
 async function renderMap(viewerRole: RoleType, culpritMoveCount = 1) {
-  vi.resetModules();
   const { MapSurface } = await import('./map-surface');
   return render(
     <MapSurface
@@ -45,6 +44,7 @@ async function renderMap(viewerRole: RoleType, culpritMoveCount = 1) {
 
 describe('MapSurface', () => {
   beforeEach(() => {
+    vi.resetModules();
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     window.localStorage.clear();
@@ -104,10 +104,29 @@ describe('MapSurface', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Night map' }));
     expect(night()).toBeTruthy();
     expect(screen.queryByText(/isn’t loading/)).toBeNull();
-    expect(window.localStorage.getItem('yard-fpv-runner-prefs')).toContain('"nightMap":true');
+    expect(window.localStorage.getItem('yard-fpv-runner-prefs')).toContain('"mapChoice":"night"');
 
     fireEvent.click(screen.getByRole('button', { name: 'Google map' }));
     expect(night()).toBeNull();
+  });
+
+  it.each([
+    ['phone', {}, true],
+    ['phone', { mapChoice: 'google' }, false],
+    ['desktop', {}, false],
+    ['desktop', { mapChoice: 'night' }, true],
+    ['desktop', { nightMap: true }, true],
+    ['phone', { nightMap: false }, true],
+  ] as const)('mapSurface_on%s_withSaved%o_startsOnTheNightMap: %s', async (deviceType, saved, expected) => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', 'key');
+    const { importLibrary } = await import('@googlemaps/js-api-loader');
+    vi.mocked(importLibrary).mockReturnValue(new Promise(() => undefined));
+    window.localStorage.setItem('yard-fpv-runner-prefs', JSON.stringify(saved));
+    vi.resetModules();
+    const { useRunnerStore } = await import('../stores/runner-store');
+    useRunnerStore.getState().setDeviceType(deviceType);
+    await renderMap('detective1');
+    expect(night() !== null).toBe(expected);
   });
 
   it.each([

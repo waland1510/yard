@@ -14,7 +14,7 @@ export function MapCorner({ children }: { children: ReactNode }) {
 
 export function MapSwitch({ to }: { to: keyof typeof MAPS }) {
   const narrow = useNarrowViewport();
-  const setNightMap = useRunnerStore((s) => s.setNightMap);
+  const setMapChoice = useRunnerStore((s) => s.setMapChoice);
   const { icon, name } = MAPS[to];
   return (
     <button
@@ -22,7 +22,7 @@ export function MapSwitch({ to }: { to: keyof typeof MAPS }) {
       style={mapPill}
       aria-label={name}
       title={`Switch to the ${name.toLowerCase().replace('google', 'Google')}`}
-      onClick={() => setNightMap(to === 'night')}
+      onClick={() => setMapChoice(to)}
     >
       {narrow ? icon : `${icon} ${name}`}
     </button>
@@ -44,6 +44,7 @@ const mapCorner: React.CSSProperties = {
 const mapCornerNarrow: React.CSSProperties = {
   ...mapCorner,
   top: 112,
+  gap: 14,
 };
 
 export const mapPill: React.CSSProperties = {
