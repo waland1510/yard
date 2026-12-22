@@ -3586,5 +3586,66 @@
       "timestamp": "2026-12-22T14:06:13.766Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.92,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/core/medals.ts",
+        "action": "created",
+        "summary": "Fourteen medals: six for the fugitive, six for detectives, two for the daily case."
+      },
+      {
+        "file": "apps/frontend/src/stores/medal-store.ts",
+        "action": "created",
+        "summary": "Remembers the medals won on this device."
+      },
+      {
+        "file": "apps/frontend/src/hud/medal-card.tsx",
+        "action": "created",
+        "summary": "One medal, won or still to win."
+      },
+      {
+        "file": "apps/frontend/src/setup/medal-cabinet.tsx",
+        "action": "created",
+        "summary": "The medal count on the title screen and the cabinet behind it."
+      },
+      {
+        "file": "apps/frontend/src/hud/victory-overlay.tsx",
+        "action": "modified",
+        "summary": "Shows and saves the medals earned in the game just played."
+      },
+      {
+        "file": "apps/frontend/src/stores/daily-store.ts",
+        "action": "modified",
+        "summary": "Loads the saved record at start-up, so the title screen can count daily medals."
+      }
+    ],
+    "issues": [
+      "Medals stay on one device; there are no accounts.",
+      "Demo games show medals but do not save them."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Earning rules",
+        "method": "Vitest with full and short games",
+        "passed": true,
+        "evidence": "Each side only earns its own medals, and an arrest separates the captor from the squad."
+      },
+      {
+        "check": "Screens",
+        "method": "Chrome at 1280x760 and 390x844",
+        "passed": true,
+        "evidence": "Cabinet opens and closes by button and Escape; new medals are marked at the end of a game."
+      }
+    ],
+    "audit": {
+      "intent_ref": "medals",
+      "timestamp": "2026-12-22T14:08:17Z",
+      "agent_version": "1.0"
+    }
   }
 ]

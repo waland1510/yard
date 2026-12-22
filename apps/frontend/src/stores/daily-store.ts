@@ -62,7 +62,9 @@ export function isClosed(dailyCase: DailyCase, raids: readonly number[]): boolea
 }
 
 export const useDailyStore = create<DailyStore>((set, get) => ({
-  ...FRESH,
+  ...load(),
+  caseNumber: 0,
+  raids: [],
   ranked: true,
 
   open(caseNumber, ranked) {

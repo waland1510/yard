@@ -1,0 +1,69 @@
+import type { Move, MoveType, Player, RoleType } from '@yard/shared-utils';
+import { buildChaseStory } from './chase-story';
+import { getawayDemoState } from './getaway-demo';
+import { MEDALS, medalsForDaily, medalsForGame } from './medals';
+
+const { moves, players } = getawayDemoState();
+const names = (role: RoleType, winner: RoleType, log: Move[] = moves, cast: Player[] = players) => {
+  const story = buildChaseStory(log, cast, winner);
+  return story ? medalsForGame(story, role).map(({ id }) => id) : [];
+};
+const run = (steps: readonly (readonly [RoleType, number, Partial<Move>?])[]) =>
+  steps.map(([role, position, extra]) => ({ role, position, type: 'taxi' as MoveType, ...extra }));
+const cast = (culprit: number, detective1: number) =>
+  [
+    { role: 'culprit', position: culprit },
+    { role: 'detective1', position: detective1 },
+  ] as Player[];
+
+describe('medals', () => {
+  it('medals_list_hasNoRepeatedIds', () => {
+    expect(new Set(MEDALS.map(({ id }) => id)).size).toBe(MEDALS.length);
+  });
+
+  it('medalsForGame_whenMrXEscapesNarrowly_awardsCloseShaveNotGhost', () => {
+    const won = names('culprit', 'culprit');
+    expect(won).toContain('gone-by-morning');
+    expect(won).toContain('close-shave');
+    expect(won).not.toContain('ghost');
+  });
+
+  it('medalsForGame_whenNobodyCameNear_awardsTheGhost', () => {
+    const log = run([
+      ['culprit', 199],
+      ['detective1', 13],
+    ]);
+    expect(names('culprit', 'culprit', log, cast(199, 13))).toEqual(['gone-by-morning', 'ghost']);
+  });
+
+  it('medalsForGame_whenMrXIsCaught_keepsOnlyWhatHeDidOnTheWay', () => {
+    const log = run([
+      ['culprit', 115, { type: 'river' }],
+      ['culprit', 102, { double: true }],
+      ['culprit', 103],
+      ['culprit', 86, { double: true }],
+      ['culprit', 69],
+    ]);
+    expect(names('culprit', 'detective1', log, cast(69, 53))).toEqual(['double-trouble', 'river-rat']);
+  });
+
+  it('medalsForGame_onAnArrest_tellsTheCaptorFromTheSquad', () => {
+    const log = moves.slice(0, 12);
+    expect(names('detective2', 'detective2', log)).toEqual(expect.arrayContaining(['gotcha', 'quick-work']));
+    expect(names('detective1', 'detective2', log)).toContain('team-effort');
+    expect(names('detective1', 'detective2', log)).not.toContain('gotcha');
+    expect(names('detective2', 'detective2')).toContain('eleventh-hour');
+  });
+
+  it('medalsForGame_whenMrXEscapes_givesDetectivesNoArrestMedals', () => {
+    expect(names('detective1', 'culprit').filter((id) => id !== 'hot-on-the-trail')).toEqual([]);
+  });
+
+  it('medalsForDaily_fromSavedResults_awardsFirstRaidAndStreak', () => {
+    expect(medalsForDaily({ bestStreak: 2, spread: [0, 4, 1] })).toEqual([]);
+    expect(medalsForDaily({ bestStreak: 3, spread: [1, 0, 0] }).map(({ id }) => id)).toEqual([
+      'sharp-eye',
+      'on-the-case',
+    ]);
+  });
+});

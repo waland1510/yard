@@ -9,6 +9,7 @@ import { RulesButton } from '../hud/rules-panel';
 import { PLAYER_COLOR } from '../hud/tokens';
 import { createGame, getGame, getGeo, makeMockChannel, recordVisit, updatePlayer } from '../net/rest-client';
 import { useRunnerStore } from '../stores/runner-store';
+import { MedalCabinet } from './medal-cabinet';
 import { TitleBackdrop } from './title-backdrop';
 import { useTitleSound } from './use-title-sound';
 import './setup-flow.css';
@@ -222,6 +223,7 @@ function Welcome({
         <button type="button" className="setup-ghostBtn" onClick={onDaily}>
           Today’s case
         </button>
+        <MedalCabinet />
       </div>
       <p className="title-note">Quick play is you against the AI, as Mr. X or a detective.</p>
     </div>

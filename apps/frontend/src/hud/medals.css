@@ -1,0 +1,138 @@
+.medal-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.medal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.medal-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff3c4, #e5b23f 52%, #94641a);
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 244, 205, 0.55),
+    0 3px 12px rgba(0, 0, 0, 0.45);
+  font-size: 22px;
+}
+
+.medal-text {
+  display: grid;
+  gap: 2px;
+  color: #c3c8d4;
+  font: 400 13px / 1.35 var(--font-ui);
+}
+
+.medal-text strong {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.medal-new {
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #d8392b;
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+}
+
+.medal[data-won="false"] .medal-face {
+  background: #2a2e3a;
+  box-shadow: inset 0 0 0 2px #454b5b;
+  filter: grayscale(1);
+}
+
+.medal[data-won="false"] strong {
+  color: #a9afbd;
+}
+
+.endgame-side .medal {
+  animation: medal-pin 0.5s 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.endgame-side .medal:nth-child(2) {
+  animation-delay: 0.95s;
+}
+
+.endgame-side .medal:nth-child(n + 3) {
+  animation-delay: 1.2s;
+}
+
+@keyframes medal-pin {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+.cabinet {
+  width: min(720px, calc(100vw - 24px));
+  max-height: min(86vh, 780px);
+  margin: auto;
+  padding: 24px;
+  overflow-y: auto;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: #14171f;
+  color: #fff;
+  font-family: var(--font-ui);
+}
+
+.cabinet::backdrop {
+  background: rgba(5, 7, 14, 0.76);
+}
+
+.cabinet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cabinet h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.cabinet h3 {
+  margin: 24px 0 12px;
+  color: #e5b23f;
+  font-size: 15px;
+}
+
+.cabinet-close {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: none;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  .cabinet .medal-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .endgame-side .medal {
+    animation: none;
+  }
+}

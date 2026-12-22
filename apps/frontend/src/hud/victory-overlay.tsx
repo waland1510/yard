@@ -6,13 +6,16 @@ import type { ChaseScore } from '../core/chase-score';
 import { buildChaseStory, type ChaseStory } from '../core/chase-story';
 import { resolveQualityTier } from '../core/device-surface';
 import { type FrontPageCopy, writeFrontPage } from '../core/front-page-copy';
+import { type Medal, medalsForGame } from '../core/medals';
 import { deriveWinner } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
+import { useMedalStore } from '../stores/medal-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { paintFrontPage } from './front-page';
 import { GetawayFilm } from './getaway-film';
+import { MedalCard } from './medal-card';
 
 const MIN_LEGS_FOR_FILM = 2;
 const SCORE_TAIL_MS = 9000;
@@ -24,7 +27,7 @@ export function VictoryOverlay() {
 
 function Endgame() {
   // Hold the final board: a late reconnect sync must not restart the film.
-  const [{ players, moves, currentTurn, theme: themeId, winner: storedWinner }] = useState(() =>
+  const [{ players, moves, currentTurn, theme: themeId, winner: storedWinner, channel }] = useState(() =>
     useGameStateStore.getState()
   );
   const myRole = useRunnerStore((s) => s.myRole);
@@ -35,6 +38,11 @@ function Endgame() {
 
   const story = useMemo(() => buildChaseStory(moves, players, winner), [moves, players, winner]);
   const copy = useMemo(() => (story ? writeFrontPage(story, players, theme) : null), [story, players, theme]);
+  const medals = useMemo(() => (story && myRole ? medalsForGame(story, myRole) : []), [story, myRole]);
+  const [wonBefore] = useState(() => new Set(useMedalStore.getState().won));
+  useEffect(() => {
+    if (!channel.startsWith('mock')) useMedalStore.getState().award(medals.map(({ id }) => id));
+  }, [channel, medals]);
   const filmable = !!story && story.legs.length >= MIN_LEGS_FOR_FILM;
   const [showing, setShowing] = useState<'film' | 'page'>(() =>
     filmable && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'film' : 'page'
@@ -78,6 +86,8 @@ function Endgame() {
             copy={copy}
             story={story}
             photo={photo}
+            medals={medals}
+            wonBefore={wonBefore}
             verdict={youWon ? 'Victory' : `${characterFor(theme, winner).name} wins`}
             onReplay={
               filmable
@@ -98,11 +108,13 @@ interface FrontPageProps {
   copy: FrontPageCopy;
   story: ChaseStory;
   photo: HTMLCanvasElement | null;
+  medals: readonly Medal[];
+  wonBefore: ReadonlySet<string>;
   verdict: string;
   onReplay?: () => void;
 }
 
-function FrontPage({ copy, story, photo, verdict, onReplay }: FrontPageProps) {
+function FrontPage({ copy, story, photo, medals, wonBefore, verdict, onReplay }: FrontPageProps) {
   const pageRef = useRef<HTMLCanvasElement>(null);
   const shareRef = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
@@ -149,6 +161,13 @@ function FrontPage({ copy, story, photo, verdict, onReplay }: FrontPageProps) {
       />
       <div className="endgame-side">
         <p className="endgame-verdict">{verdict}</p>
+        {medals.length > 0 && (
+          <ul className="medal-list endgame-medals" aria-label="Medals earned">
+            {medals.map((medal) => (
+              <MedalCard key={medal.id} medal={medal} won isNew={!wonBefore.has(medal.id)} />
+            ))}
+          </ul>
+        )}
         <button ref={shareRef} type="button" className="endgame-button endgame-button--primary" onClick={share}>
           Share the front page
         </button>
