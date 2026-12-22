@@ -2,7 +2,8 @@
 // backend or no URL session. The mock fills the same stores the real WS handlers would —
 // downstream UI doesn't branch on mode.
 
-import type { Player, RoleType } from '@yard/shared-utils';
+import { CARDS_PER_GAME, type FoundCard, type Player, type RoleType, tauntsFor } from '@yard/shared-utils';
+import { CARD_DEMO_CHANNEL, cardDemoState, demoCard } from '../core/calling-card-demo';
 import { GETAWAY_DEMO_CHANNEL, getawayDemoState } from '../core/getaway-demo';
 import { MANHUNT_DEMO_CHANNEL, manhuntDemoState, nextPursuit } from '../core/manhunt-demo';
 import {
@@ -27,7 +28,9 @@ import {
   WATERLOO,
   WESTMINSTER,
 } from '../core/map-data';
+import { culpritMoveCount } from '../core/move-validator';
 import { REVEAL_DEMO_CHANNEL, revealDemos } from '../core/reveal-demo';
+import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
 
 const PREVIEW_NODES = new Map([
@@ -101,9 +104,50 @@ function playManhuntDemo() {
   window.setTimeout(step, DEMO_LEAD_IN_MS);
 }
 
+const FIND_DELAY_MS = 1600;
+
+/** Stands in for the server: whatever Mr. X leaves is found at once, and a detective always finds one. */
+function playCardDemo(viewer: RoleType) {
+  const cards = useCallingCardStore.getState();
+  if (viewer === 'culprit') cards.deal(CARDS_PER_GAME);
+  let waiting: FoundCard | null = null;
+  let found = 0;
+  const stopCards = useCallingCardStore.subscribe((state, { left, armed }) => {
+    if (!armed || state.left === null || left === null || state.left >= left) return;
+    // The card is spent before the piece moves, so this is still the stop he is leaving.
+    const { players, moves } = useGameStateStore.getState();
+    const node = players.find((p) => p.role === 'culprit')?.position ?? HOLBORN;
+    waiting = { text: armed, node, round: culpritMoveCount(moves), finder: 'detective1' };
+  });
+  const answer = () => {
+    const { channel, theme, players, moves, ...store } = useGameStateStore.getState();
+    if (channel !== CARD_DEMO_CHANNEL) return;
+    const here = players.find((p) => p.role === viewer)?.position;
+    if (viewer !== 'culprit' && here !== undefined) {
+      const lines = tauntsFor(theme);
+      cards.discover(demoCard(lines[found++ % lines.length], here, viewer, moves));
+    } else if (waiting) {
+      store.appendMove({ role: waiting.finder, type: 'taxi', position: waiting.node });
+      store.setPosition(waiting.finder, waiting.node);
+      cards.discover(waiting);
+      waiting = null;
+    }
+    store.setCurrentTurn(viewer);
+  };
+  const stopGame = useGameStateStore.subscribe((state, previous) => {
+    if (state.channel !== CARD_DEMO_CHANNEL) {
+      stopCards();
+      stopGame();
+    } else if (previous.currentTurn === viewer && state.currentTurn !== viewer) {
+      window.setTimeout(answer, FIND_DELAY_MS);
+    }
+  });
+}
+
 export function initializeMockSession(localRole: RoleType = 'detective1', localName = 'Player', channel = 'mock') {
   const preview = PREVIEW_NODES.get(channel);
   const startNode = preview ?? pickDemoStartingNode();
+  useCallingCardStore.getState().enter(channel);
 
   if (channel === GETAWAY_DEMO_CHANNEL) {
     useGameStateStore.getState().applyServerState(getawayDemoState());
@@ -112,6 +156,12 @@ export function initializeMockSession(localRole: RoleType = 'detective1', localN
 
   if (channel === REVEAL_DEMO_CHANNEL) {
     playRevealDemos();
+    return { localRole, localName, startNode };
+  }
+
+  if (channel === CARD_DEMO_CHANNEL) {
+    useGameStateStore.getState().applyServerState(cardDemoState(localRole));
+    playCardDemo(localRole);
     return { localRole, localName, startNode };
   }
 

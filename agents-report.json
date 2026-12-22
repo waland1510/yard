@@ -2999,5 +2999,88 @@
       "timestamp": "2026-12-22T03:09:14Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.88,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "shared-utils/src/lib/calling-cards.ts",
+        "action": "created",
+        "summary": "Card limit, ready-made taunts per theme and text tidying, shared by both apps."
+      },
+      {
+        "file": "shared-utils/src/lib/shared-utils.ts",
+        "action": "modified",
+        "summary": "New cardHand and cardFound messages; taunt on makeMove, from Mr. X to the server only."
+      },
+      {
+        "file": "apps/backend/src/app/helpers/calling-card-registry.ts",
+        "action": "created",
+        "summary": "Holds hidden cards in memory until a detective reaches the stop."
+      },
+      {
+        "file": "apps/backend/src/main.ts",
+        "action": "modified",
+        "summary": "Strips the taunt from the broadcast, announces finds, and lets an AI Mr. X leave cards."
+      },
+      {
+        "file": "apps/frontend/src/hud/card-picker.tsx",
+        "action": "created",
+        "summary": "Mr. X picks or writes a taunt to leave on his next move."
+      },
+      {
+        "file": "apps/frontend/src/hud/calling-card.tsx",
+        "action": "created",
+        "summary": "The card everyone sees when a detective finds it."
+      },
+      {
+        "file": "apps/frontend/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Sends the armed card with the move and handles the two new messages."
+      },
+      {
+        "file": "apps/frontend/src/app/mock-session.ts",
+        "action": "modified",
+        "summary": "Runs the mock-calling-cards preview."
+      },
+      {
+        "file": "docs/decisions/2026-12-21-calling-cards.md",
+        "action": "created",
+        "summary": "Why the server keeps the cards."
+      }
+    ],
+    "issues": [
+      "Additive WebSocket protocol change: cards need the backend deployed too. Until then the button stays hidden.",
+      "Unfound cards are lost if the backend restarts.",
+      "Sound by ear, a physical phone and a game against the deployed backend are untested."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Repository checks",
+        "method": "Biome, bun check, Vitest and Vite",
+        "passed": true,
+        "evidence": "343 frontend and 79 backend tests, type checks, lint and the frontend build passed."
+      },
+      {
+        "check": "A card stays secret until found",
+        "method": "Backend WebSocket test with two players",
+        "passed": true,
+        "evidence": "The detective's socket hears nothing about the card before landing on it, and a taunt sent by a detective is ignored."
+      },
+      {
+        "check": "Live message path",
+        "method": "Chrome with a scripted WebSocket",
+        "passed": true,
+        "evidence": "The taunt goes out with the move, the found card shows, and an older server shows no button."
+      }
+    ],
+    "audit": {
+      "intent_ref": "calling-cards",
+      "timestamp": "2026-12-22T03:42:03Z",
+      "agent_version": "1.0"
+    }
   }
 ]

@@ -12,11 +12,13 @@ import {
   PairingRegistry,
   type Player,
   type RoleType,
+  tauntsFor,
 } from '@yard/shared-utils';
 import { fastify } from 'fastify';
 import { app } from './app/app';
 import { AIPlayerService } from './app/helpers/ai-player';
 import { AiProposalRegistry } from './app/helpers/ai-proposal-registry';
+import { CallingCardRegistry } from './app/helpers/calling-card-registry';
 import { CompanionResumeRegistry } from './app/helpers/companion-resume-registry';
 import { addMove, hasActiveGame, updateGame } from './app/helpers/db-operations';
 import { ENV } from './app/helpers/env';
@@ -83,6 +85,8 @@ const channelMembers: Record<
 const pairing = new PairingRegistry();
 const companionResumes = new CompanionResumeRegistry();
 const gameRevisions = new Map<string, number>();
+const callingCards = new CallingCardRegistry();
+const AI_TAUNT_CHANCE = 0.25;
 
 function findByClientId(channel: string, clientId: string): WebSocket | null {
   const members = channelMembers[channel];
@@ -154,6 +158,34 @@ server.register(app);
 server.register(ws);
 
 const aiMoveInProgress = new Set<string>();
+
+function dealCards(channel: string, socket: WebSocket): void {
+  if (channelMembers[channel]?.get(socket)?.role !== 'culprit' || socket.readyState !== socket.OPEN) return;
+  socket.send(JSON.stringify({ type: 'cardHand', data: { cardsLeft: callingCards.left(channel) } }));
+}
+
+/** Leaves a card at the stop Mr. X has just moved away from. `before` is the game before that move. */
+function leaveCard(channel: string, before: Pick<GameState, 'players' | 'moves'>, text: string): void {
+  const node = before.players.find((p) => p.role === 'culprit')?.position;
+  if (node === undefined) return;
+  const round = before.moves.filter((move) => move.role === 'culprit').length;
+  if (!callingCards.leave(channel, { text, node, round }, Date.now())) return;
+  for (const client of channels[channel] ?? []) dealCards(channel, client);
+}
+
+function announceCards(channel: string, role: RoleType, node: number): void {
+  if (role === 'culprit') return;
+  for (const foundCard of callingCards.pickUp(channel, node, role)) {
+    broadcast(channel, { type: 'cardFound', data: { foundCard } });
+  }
+}
+
+function aiTaunt(game: GameState): string | null {
+  const hasMoved = game.moves.some((move) => move.role === 'culprit');
+  if (!hasMoved || Math.random() >= AI_TAUNT_CHANCE) return null;
+  const lines = tauntsFor(game.theme);
+  return lines[Math.floor(Math.random() * lines.length)];
+}
 
 /** The role that actually plays next: stranded detectives lose their turn. Returns null
  *  when every detective is stranded, which ends the game in Mr. X's favour. */
@@ -282,6 +314,8 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
 
       await addMove(game.id, aiMove.role, aiMove.type, aiMove.position, aiMove.secret, aiMove.double);
       aiMoveInProgress.delete(lockKey);
+      const taunt = aiMove.role === 'culprit' ? aiTaunt(game) : null;
+      if (taunt) leaveCard(currentChannel, game, taunt);
 
       game = await hasActiveGame(currentChannel);
       if (!game?.id) return;
@@ -315,6 +349,7 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
           ...(decision.comparison ? { aiDecision: decision.comparison } : {}),
         },
       });
+      announceCards(currentChannel, aiMove.role, aiMove.position);
 
       if (!nextTurn) {
         await endGameAllStranded(currentChannel, game.id);
@@ -393,6 +428,7 @@ server.register(async (fastify) => {
       );
       const proposal = proposals.current(channel);
       if (proposal) connection.send(JSON.stringify({ type: 'aiProposal', data: { proposal } }));
+      dealCards(channel, socket);
       broadcastPresence(channel);
     }
 
@@ -455,6 +491,7 @@ server.register(async (fastify) => {
             });
           }
 
+          dealCards(currentChannel, socket);
           const openProposal = proposals.current(currentChannel);
           if (openProposal) {
             connection.send(JSON.stringify({ type: 'aiProposal', data: { proposal: openProposal } }));
@@ -675,13 +712,16 @@ server.register(async (fastify) => {
 
         case 'makeMove':
           if (currentChannel && channels[currentChannel]?.has(socket)) {
-            const { role, double, position } = parsedMessage.data;
+            const { taunt, ...publicMove } = parsedMessage.data;
+            const { role, double, position } = publicMove;
             const moveType = parsedMessage.data.type;
             if (!role || !moveType || position === undefined) break;
 
             const game = await hasActiveGame(currentChannel);
             if (!game?.id || !channels[currentChannel]?.has(socket)) break;
             await addMove(game.id, role, moveType, position, parsedMessage.data.secret, double);
+            const isMrX = channelMembers[currentChannel]?.get(socket)?.role === 'culprit';
+            if (taunt && role === 'culprit' && isMrX) leaveCard(currentChannel, game, taunt);
 
             const updatedGame = await hasActiveGame(currentChannel);
             if (!updatedGame?.id) break;
@@ -710,10 +750,11 @@ server.register(async (fastify) => {
             broadcast(currentChannel, {
               type: 'makeMove',
               data: {
-                ...parsedMessage.data,
+                ...publicMove,
                 currentTurn: currentTurn ?? 'culprit',
               },
             });
+            announceCards(currentChannel, role, position);
 
             if (!currentTurn) {
               await endGameAllStranded(currentChannel, updatedGame.id);

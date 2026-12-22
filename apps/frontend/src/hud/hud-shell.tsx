@@ -5,6 +5,7 @@ import { useGameStateStore } from '../stores/game-state-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { AiChoicePanel } from './ai-choice-panel';
 import { CallStrip } from './call-strip';
+import { CallingCard } from './calling-card';
 import { DebugOverlay } from './debug-overlay';
 import { Dock } from './dock';
 import { GraphicsToggle } from './graphics-toggle';
@@ -34,6 +35,7 @@ export function HudShell() {
       <TurnBanner />
       <AiChoicePanel />
       <Manhunt />
+      <CallingCard />
       <RevealSequence />
       <VictoryOverlay />
       <SystemBar />

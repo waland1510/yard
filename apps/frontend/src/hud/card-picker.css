@@ -1,0 +1,116 @@
+.card-picker-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: var(--tap, 36px);
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  font: 600 14px var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  background: #2b2e36;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.25);
+}
+
+.card-picker-toggle[data-armed="true"] {
+  color: #231d0e;
+  background: #e8b64c;
+}
+
+.card-picker-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.card-picker-count {
+  font:
+    600 12px "JetBrains Mono",
+    ui-monospace,
+    monospace;
+  opacity: 0.85;
+}
+
+.card-picker {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  width: min(350px, calc(100vw - 24px));
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 13px;
+  color: #f0ede6;
+  font: 500 14px / 1.4 var(--font-ui);
+  background: #17191e;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+  transform: translateX(-50%);
+}
+
+.card-picker p {
+  margin: 0 0 10px;
+  color: #b4b9c2;
+}
+
+.card-picker strong {
+  display: block;
+  color: #f0ede6;
+  font-size: 15px;
+}
+
+.card-picker ul {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.card-picker button {
+  min-height: var(--tap, 36px);
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  background: #2b2e36;
+}
+
+.card-picker button:hover:not(:disabled) {
+  background: #353945;
+}
+
+.card-picker button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.card-picker li button {
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  font:
+    italic 400 16px Georgia,
+    "Times New Roman",
+    serif;
+}
+
+.card-picker form {
+  display: flex;
+  gap: 8px;
+}
+
+.card-picker input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  color: inherit;
+  font: 500 16px var(--font-ui);
+  background: #0f1115;
+}
+
+.card-picker form button {
+  padding: 8px 16px;
+}

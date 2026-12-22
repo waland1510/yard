@@ -39,6 +39,7 @@ import { MoveAuthority } from '../net/move-authority';
 import { getGame, updatePlayer } from '../net/rest-client';
 import { getWebSocketClient } from '../net/websocket-singleton';
 import { connectCallMesh } from '../stores/call-store';
+import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { createPovControls, type PovControls } from '../three/controls';
@@ -348,6 +349,7 @@ export function Game() {
           isDoubleMove: !!moves[moves.length - 1]?.double,
         });
       };
+      useCallingCardStore.getState().enter(urlSession.channel);
       client.setHandlers({
         onConnectionStatus: (status) => {
           useGameStateStore.getState().setConnection(status);
@@ -408,6 +410,8 @@ export function Game() {
         onAiProposal: (proposal) => {
           useGameStateStore.getState().setAiProposal(proposal);
         },
+        onCardHand: (cardsLeft) => useCallingCardStore.getState().deal(cardsLeft),
+        onCardFound: (card) => useCallingCardStore.getState().discover(card),
         onEndGame: (payload) => {
           const s = useGameStateStore.getState();
           s.setFinished(deriveWinner(payload.winner, s.players, s.moves));
@@ -777,18 +781,27 @@ export function Game() {
           secret: useSecret || undefined,
           double: tagDouble || undefined,
         } satisfies Move;
+        const taunt = role === 'culprit' ? useCallingCardStore.getState().armed : null;
         const store = useGameStateStore.getState();
         if (
           wsClient &&
           (store.channel !== startingChannel ||
             store.moves.length !== startingMoves.length ||
             !canCommitFromDevice() ||
-            !wsClient.send('makeMove', { role, type: kind, position: target, secret: useSecret, double: tagDouble }))
+            !wsClient.send('makeMove', {
+              role,
+              type: kind,
+              position: target,
+              secret: useSecret,
+              double: tagDouble,
+              ...(taunt && { taunt }),
+            }))
         ) {
           const currentPosition = store.players.find((player) => player.role === role)?.position;
           if (currentPosition != null) rebuildScene(currentPosition);
           return;
         }
+        if (taunt) useCallingCardStore.getState().played();
         store.appendMove(move);
         store.setPosition(role, target);
         store.decrementTickets(role, kind, useSecret, tagDouble);

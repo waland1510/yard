@@ -8,6 +8,7 @@ import type {
   CallSignal,
   CompanionDevice,
   CompanionResumeCredential,
+  FoundCard,
   GameState,
   Message,
   MessageType,
@@ -37,6 +38,9 @@ export interface WSHandlers {
   onEndGame?: (payload: { winner?: string; reason?: string }) => void;
   /** Both AI deciders disagreed; the server wants a human to pick. */
   onAiProposal?: (proposal: AiProposal) => void;
+  /** How many calling cards Mr. X has left. Sent to him alone. */
+  onCardHand?: (cardsLeft: number) => void;
+  onCardFound?: (card: FoundCard) => void;
   onJoinGame?: (payload: { role?: RoleType; username?: string }) => void;
   onImpersonate?: (payload: { role?: RoleType }) => void;
   onPresence?: (payload: { members: PresenceMember[] }) => void;
@@ -121,6 +125,12 @@ export function createWebSocketClient(wsUrl: string): WebSocketClient {
         break;
       case 'aiProposal':
         if (data.proposal) handlers.onAiProposal?.(data.proposal);
+        break;
+      case 'cardHand':
+        if (data.cardsLeft !== undefined) handlers.onCardHand?.(data.cardsLeft);
+        break;
+      case 'cardFound':
+        if (data.foundCard) handlers.onCardFound?.(data.foundCard);
         break;
       case 'joinGame':
         handlers.onJoinGame?.({ role: data.role, username: data.username });

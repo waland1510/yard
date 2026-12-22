@@ -6,6 +6,7 @@ import { play as playSfx } from '../core/audio-bus';
 import { getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
+import { CardPicker } from './card-picker';
 import { COLOR, centeredX, FONT, pillDark, SCREEN_MARGIN } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 
@@ -77,6 +78,7 @@ export function SpecialMoves() {
         <span style={countStyle}>×{doubleTickets}</span>
         {(pendingDouble || isDoubleMove) && <span style={armedDot(DOUBLE_COLOR)}>●</span>}
       </button>
+      <CardPicker myTurn={isMyTurn} />
       {isDoubleMove && <div style={midDoubleHint}>Make your second move</div>}
     </div>
   );
@@ -86,6 +88,10 @@ const container: React.CSSProperties = {
   position: 'fixed',
   ...centeredX(),
   display: 'flex',
+  flexWrap: 'wrap',
+  justifyContent: 'center',
+  width: 'max-content',
+  maxWidth: 'calc(100vw - 12px)',
   gap: 10,
   zIndex: 30,
   pointerEvents: 'auto',

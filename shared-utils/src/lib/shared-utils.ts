@@ -192,7 +192,10 @@ export type MessageType =
   // Group call: `callState` updates this socket's call flags on presence; `callSignal`
   // carries WebRTC offers/answers/candidates to one target socket, untouched by the server.
   | 'callState'
-  | 'callSignal';
+  | 'callSignal'
+  // Calling cards: Mr. X hears how many he has left; everyone hears when one is found.
+  | 'cardHand'
+  | 'cardFound';
 
 export interface CallSignal {
   description?: { type: 'offer' | 'answer' | 'pranswer' | 'rollback'; sdp?: string };
@@ -259,6 +262,10 @@ export interface Message {
     to?: string;
     from?: string;
     signal?: CallSignal;
+    /** Sent with Mr. X's own move. The server must never broadcast it. */
+    taunt?: string;
+    cardsLeft?: number;
+    foundCard?: import('./calling-cards').FoundCard;
   };
 }
 
@@ -292,5 +299,6 @@ export interface PredictedCulpritMove {
   probability: number;
 }
 
+export * from './calling-cards';
 export * from './companion';
 export * from './grid-map';
