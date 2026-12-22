@@ -1,0 +1,145 @@
+.order-news {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 4px;
+  color: #c3c8d4;
+  font: 400 13px / 1.35 var(--font-ui);
+}
+
+.order-news ul {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.order-news li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.order-news li > span,
+.order-news strong {
+  display: grid;
+  gap: 2px;
+}
+
+.order-news strong {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.order-news em {
+  color: #ffb39f;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 500;
+}
+
+.order-news .wax-seal {
+  flex: none;
+  width: 52px;
+  margin: 0 -3px;
+  animation: order-press 0.24s 1.52s cubic-bezier(0.6, 0, 0.9, 0.4) backwards;
+}
+
+.order-week {
+  display: grid;
+  gap: 2px;
+  color: #ffdca8;
+}
+
+.order-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  white-space: pre-line;
+}
+
+.order-share button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 600 15px var(--font-ui);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.order-pressed {
+  display: none;
+}
+
+.order-pressed .wax-seal {
+  width: 98px;
+  rotate: 8deg;
+  animation: order-press 0.24s 1.52s cubic-bezier(0.6, 0, 0.9, 0.4) backwards;
+}
+
+.order-pressed > span {
+  padding: 3px 9px;
+  border-radius: 3px;
+  background: #fdf8ea;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  color: #7c1812;
+  font: 600 13px / 1.3 var(--font-ui);
+  white-space: nowrap;
+  animation: order-label 0.3s 1.85s ease-out backwards;
+}
+
+@keyframes order-press {
+  from {
+    opacity: 0;
+    transform: rotate(-24deg) scale(3);
+  }
+}
+
+@keyframes order-label {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .order-news {
+    order: 1;
+  }
+
+  .order-pressed {
+    position: absolute;
+    top: -84px;
+    right: -6px;
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+  }
+}
+
+@media (min-width: 761px) and (max-height: 820px) {
+  .endgame-side[data-promoted="true"] .order-news {
+    order: 1;
+  }
+
+  .endgame-side[data-promoted="true"] .order-pressed {
+    position: absolute;
+    top: 300px;
+    right: calc(100% + 44px + clamp(24px, 5vw, 80px));
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    transform: translateX(50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order-news .wax-seal,
+  .order-pressed .wax-seal,
+  .order-pressed > span {
+    animation: none;
+  }
+}

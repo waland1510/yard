@@ -4,6 +4,7 @@ import { MedalCard } from '../hud/medal-card';
 import { useDailyStore } from '../stores/daily-store';
 import { useMedalStore } from '../stores/medal-store';
 import { CareerFile } from './career-file';
+import { SealShelf } from './seal-shelf';
 import { Wardrobe } from './wardrobe';
 
 const SHELVES: readonly { side: MedalSide; title: string }[] = [
@@ -62,6 +63,7 @@ function Cabinet({ won, onDress, onClose }: CabinetProps) {
         </span>
       </button>
       <CareerFile />
+      <SealShelf />
       <h3>
         Medals: {won.size} of {MEDALS.length}
       </h3>

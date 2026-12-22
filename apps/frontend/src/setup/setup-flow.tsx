@@ -14,6 +14,7 @@ import { useRunnerStore } from '../stores/runner-store';
 import { useWaitingRoom, WaitingRoom } from '../tour/waiting-room';
 import { FirstCaseLink } from '../training/first-case-link';
 import { MedalCabinet } from './medal-cabinet';
+import { SealedOrders } from './sealed-orders';
 import { TitleBackdrop } from './title-backdrop';
 import { useTitleSound } from './use-title-sound';
 import './setup-flow.css';
@@ -109,13 +110,9 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   const handleStart = () => {
     if (role && name.trim()) void launch({ role, name: name.trim(), theme, withAI });
   };
-  const quickPlay = () =>
-    void launch({
-      role: Math.random() < 0.5 ? 'culprit' : 'detective1',
-      name: lastUsername.trim() || NEW_PLAYER,
-      theme: 'classic',
-      withAI: true,
-    });
+  const playAs = (role: RoleType, theme: ThemeName = 'classic') =>
+    void launch({ role, name: lastUsername.trim() || NEW_PLAYER, theme, withAI: true });
+  const quickPlay = () => playAs(Math.random() < 0.5 ? 'culprit' : 'detective1');
 
   const { audible, toggle: toggleSound, playSound } = useTitleSound(step !== 'welcome');
 
@@ -163,6 +160,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
             name={lastUsername}
             greeting={greeting}
             onQuickPlay={quickPlay}
+            onPlayAs={playAs}
             onNewGame={goNext}
             onResume={resumePath ? () => navigate(resumePath) : undefined}
             onDaily={() => navigate('/daily')}
@@ -209,6 +207,7 @@ function Welcome({
   name,
   greeting,
   onQuickPlay,
+  onPlayAs,
   onNewGame,
   onResume,
   onDaily,
@@ -218,6 +217,7 @@ function Welcome({
   name: string;
   greeting: string | null;
   onQuickPlay: () => void;
+  onPlayAs: (role: RoleType, theme?: ThemeName) => void;
   onNewGame: () => void;
   onResume?: () => void;
   onDaily: () => void;
@@ -231,9 +231,12 @@ function Welcome({
         {welcome}
         {greeting && ` ${greeting}`}
       </p>
-      <h1 className="title-name">
-        Scotland <span>Yard</span>
-      </h1>
+      <div className="title-masthead">
+        <h1 className="title-name">
+          Scotland <span>Yard</span>
+        </h1>
+        <SealedOrders onPlay={onPlayAs} />
+      </div>
       <p className="title-line">One fugitive. Five detectives. All of London.</p>
       <div className="setup-welcomeActions">
         {onResume && (
