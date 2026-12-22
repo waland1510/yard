@@ -1,0 +1,19 @@
+.wax-seal {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgba(20, 8, 4, 0.5));
+}
+
+.wax-seal-shadow {
+  color: var(--wax-shade);
+  transform: translate(1.3px, 1.5px);
+}
+
+.wax-seal-light {
+  color: var(--wax-lit);
+  transform: translate(-0.9px, -1px);
+}
+
+.wax-seal-figure {
+  color: color-mix(in srgb, var(--wax) 72%, var(--wax-lit));
+}

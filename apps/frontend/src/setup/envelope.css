@@ -1,0 +1,236 @@
+.envelope {
+  position: relative;
+  display: block;
+  width: 10em;
+  height: 6.6em;
+  perspective: 26em;
+  filter: drop-shadow(0 0.35em 0.6em rgba(0, 0, 0, 0.5));
+}
+
+.envelope > span {
+  position: absolute;
+}
+
+.envelope-inside {
+  inset: 0;
+  border-radius: 0.18em;
+  background: linear-gradient(#8d7852, #b49c70);
+}
+
+.envelope-letter {
+  inset: 0.5em 0.6em 0.5em;
+  display: grid;
+  align-content: start;
+  gap: 0.42em;
+  padding: 0.6em 0.8em;
+  border-radius: 0.06em;
+  background: #fbf5e4;
+}
+
+.envelope-letter span {
+  height: 0.14em;
+  border-radius: 1em;
+  background: #b9ab90;
+}
+
+.envelope-letter span:first-child {
+  width: 46%;
+  background: #8b2a20;
+}
+
+.envelope-letter span:last-child {
+  width: 72%;
+}
+
+.envelope-pocket {
+  inset: 0;
+  clip-path: polygon(0 0, 50% 57%, 100% 0, 100% 97%, 98% 100%, 2% 100%, 0 97%);
+  background: linear-gradient(90deg, #ead9b4, #f3e6c6 50%, #e4d1a7);
+}
+
+.envelope-pocket::before,
+.envelope-pocket::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.envelope-pocket::before {
+  clip-path: polygon(0 100%, 47% 46.5%, 50% 45%, 53% 46.5%, 100% 100%);
+  background: #bfa674;
+}
+
+.envelope-pocket::after {
+  clip-path: polygon(1% 100%, 47.4% 48%, 50% 46.5%, 52.6% 48%, 99% 100%);
+  background: linear-gradient(#f6ebcf, #e2cfa3);
+}
+
+.envelope-flap {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4.1em;
+  transform-origin: top;
+}
+
+.envelope-flap::before,
+.envelope-flap::after {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 100% 0, 53.5% 93%, 50% 96%, 46.5% 93%);
+  border-radius: 0.18em 0.18em 0 0;
+  background: linear-gradient(#fbf2da, #ecdbb3);
+  content: "";
+}
+
+.envelope-flap::before {
+  background: #b29661;
+  transform: translateY(0.1em);
+}
+
+.envelope-seal {
+  top: 2.05em;
+  left: 50%;
+  width: 3.1em;
+  height: 3.1em;
+  margin-left: -1.55em;
+}
+
+.envelope-seal .wax-seal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+
+.envelope[data-state="opened"] .envelope-flap,
+.envelope[data-state="stamped"] .envelope-flap {
+  z-index: -1;
+  transform: rotateX(180deg) scaleY(0.8);
+}
+
+.envelope[data-state="opened"] .envelope-letter,
+.envelope[data-state="stamped"] .envelope-letter {
+  transform: translateY(-2.3em);
+}
+
+.envelope[data-state="stamped"] .envelope-seal {
+  top: 2.7em;
+}
+
+.envelope[data-state="breaking"] .envelope-seal {
+  animation: envelope-press 0.16s ease-in-out;
+}
+
+.envelope-half--left {
+  clip-path: polygon(-10% -10%, 52% -10%, 44% 24%, 57% 45%, 43% 66%, 54% 110%, -10% 110%);
+  animation: envelope-half-left 0.62s 0.1s cubic-bezier(0.3, 0, 0.8, 0.5) both;
+}
+
+.envelope-half--right {
+  clip-path: polygon(110% -10%, 52% -10%, 44% 24%, 57% 45%, 43% 66%, 54% 110%, 110% 110%);
+  animation: envelope-half-right 0.62s 0.1s cubic-bezier(0.3, 0, 0.8, 0.5) both;
+}
+
+.envelope-crumb {
+  --x: 0;
+  --y: 0;
+  position: absolute;
+  top: 46%;
+  left: 46%;
+  width: 0.26em;
+  height: 0.2em;
+  border-radius: 35% 60% 40% 55%;
+  background: #a3241b;
+  opacity: 0;
+  animation: envelope-crumb 0.55s 0.1s cubic-bezier(0.1, 0.6, 0.5, 1);
+}
+
+.envelope-crumb--a {
+  --x: -2.4em;
+  --y: -1.5em;
+}
+.envelope-crumb--b {
+  --x: 2.2em;
+  --y: -1.9em;
+}
+.envelope-crumb--c {
+  --x: -2.9em;
+  --y: 0.5em;
+}
+.envelope-crumb--d {
+  --x: 2.9em;
+  --y: 0.3em;
+}
+.envelope-crumb--e {
+  --x: -0.8em;
+  --y: -2.6em;
+}
+.envelope-crumb--f {
+  --x: 1em;
+  --y: 2em;
+}
+
+.envelope[data-state="breaking"] .envelope-flap {
+  animation: envelope-flap 0.5s 0.42s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+.envelope[data-state="breaking"] .envelope-letter {
+  animation: envelope-rise 0.72s 0.9s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+
+@keyframes envelope-press {
+  50% {
+    transform: scale(0.92);
+  }
+}
+
+@keyframes envelope-half-left {
+  30% {
+    opacity: 1;
+    transform: translate(-0.45em, -0.3em) rotate(-13deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-1.9em, 4.8em) rotate(-64deg);
+  }
+}
+
+@keyframes envelope-half-right {
+  30% {
+    opacity: 1;
+    transform: translate(0.45em, -0.3em) rotate(11deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate(1.7em, 5em) rotate(58deg);
+  }
+}
+
+@keyframes envelope-crumb {
+  0% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--x), var(--y)) rotate(200deg);
+    opacity: 0;
+  }
+}
+
+@keyframes envelope-flap {
+  50% {
+    z-index: 0;
+  }
+  to {
+    z-index: -1;
+    transform: rotateX(180deg) scaleY(0.8);
+  }
+}
+
+@keyframes envelope-rise {
+  to {
+    transform: translateY(-4.4em);
+  }
+}
