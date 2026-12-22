@@ -1,25 +1,29 @@
 import * as THREE from 'three';
+import { DOORS_SHUT } from '../core/journey-timing';
+import { paintTexture } from './canvas-textures';
+import { makeRng, pickFloat } from './rng';
 
 export interface TunnelRig {
   group: THREE.Group;
+  /** Puts the camera where it should be at `t`, from 0 at street level to 1 at the far end. */
+  travel: (camera: THREE.PerspectiveCamera, t: number) => void;
   dispose: () => void;
 }
 
-/**
- * Builds a dark concrete tunnel that surrounds the camera during the underground ride.
- * The tunnel is a long box rendered inside-out (BackSide) so the camera looks at its
- * interior walls, occluding the city above. Includes emissive ceiling lights every few
- * meters and point lights for ambient illumination.
- *
- * `start` is the world position of the entrance (top of the stairs).
- * `forward` is the unit direction the tunnel extends in.
- */
 export interface TunnelStyle {
   wall: number;
   floor: number;
   stripe: number;
   light: number;
   train: boolean;
+}
+
+export interface TunnelTrip {
+  /** Top of the stairs, at eye height. */
+  start: THREE.Vector3;
+  forward: THREE.Vector3;
+  destination: string;
+  steady: boolean;
 }
 
 export const TUBE_TUNNEL: TunnelStyle = {
@@ -30,283 +34,450 @@ export const TUBE_TUNNEL: TunnelStyle = {
   train: true,
 };
 
-export function createTunnelRig(
-  start: THREE.Vector3,
-  forward: THREE.Vector3,
-  style: TunnelStyle = TUBE_TUNNEL
-): TunnelRig {
-  const LENGTH = 120;
-  const WIDTH = 5.2;
-  const CEILING_Y = 2.5; // a bit above street level (so the entrance arch is hidden)
-  const FLOOR_Y = -7.5; // deeper than the deepest camera dive
-  const HEIGHT = CEILING_Y - FLOOR_Y;
+const ROUNDEL_RED = '#dc241f';
+const ROUNDEL_BLUE = '#12239e';
+const LETTERING = '"Gill Sans", "Gill Sans MT", "Johnston", "Helvetica Neue", Arial, sans-serif';
 
+const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
+
+/**
+ * Everything down here is unlit. A lamp would change how many lights the scene has, and every
+ * material in the street above would stall the first frames of the ride to recompile.
+ */
+function unlit(options: THREE.MeshBasicMaterialParameters, brightness = 1) {
+  const material = new THREE.MeshBasicMaterial(options);
+  material.color.multiplyScalar(brightness);
+  return material;
+}
+
+export function createTunnelRig(style: TunnelStyle, trip: TunnelTrip): TunnelRig {
   const group = new THREE.Group();
   group.name = 'tunnel-rig';
+  group.position.copy(trip.start);
+  // Deep enough that no cellar, pavement or river bed cuts through it.
+  group.position.y -= DEPTH;
+  group.rotation.y = Math.atan2(trip.forward.x, trip.forward.z);
+  const place = style.train ? buildTubeLine(group, trip) : buildChute(group, style, trip.steady);
+  group.updateMatrixWorld(true);
 
-  const disposables: THREE.BufferGeometry[] = [];
-  const materials: THREE.Material[] = [];
-  const addGeo = <T extends THREE.BufferGeometry>(g: T) => {
-    disposables.push(g);
-    return g;
-  };
-  const addMat = <T extends THREE.Material>(m: T) => {
-    materials.push(m);
-    return m;
-  };
-
-  const yaw = Math.atan2(forward.x, forward.z);
-  const center = start.clone().add(forward.clone().multiplyScalar(LENGTH / 2));
-  center.y = (FLOOR_Y + CEILING_Y) / 2;
-
-  // Inside-out concrete box — the walls and ceiling
-  const wallMat = addMat(
-    new THREE.MeshStandardMaterial({
-      color: style.wall,
-      roughness: 1,
-      side: THREE.BackSide,
-      metalness: 0,
-    })
-  );
-  const box = new THREE.Mesh(addGeo(new THREE.BoxGeometry(WIDTH, HEIGHT, LENGTH)), wallMat);
-  box.position.copy(center);
-  box.rotation.y = yaw;
-  group.add(box);
-
-  // Brighter floor (tile pattern feel just via a separate plane in a slightly different colour)
-  const floorMat = addMat(
-    new THREE.MeshStandardMaterial({
-      color: style.floor,
-      roughness: 0.9,
-    })
-  );
-  const floor = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(WIDTH - 0.05, LENGTH - 0.05)), floorMat);
-  floor.position.copy(center);
-  floor.position.y = FLOOR_Y + 0.02;
-  floor.rotation.set(-Math.PI / 2, yaw, 0);
-  group.add(floor);
-
-  // Track rails — two thin yellow stripes running the length
-  const stripeMat = addMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x44382a,
-      emissive: style.stripe,
-      emissiveIntensity: 0.15,
-    })
-  );
-  for (const offset of [-0.7, 0.7]) {
-    const stripe = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(0.08, LENGTH - 0.05)), stripeMat);
-    stripe.position.copy(center);
-    stripe.position.y = FLOOR_Y + 0.06;
-    stripe.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ');
-    // Shift by `offset` along the lateral direction
-    const right = new THREE.Vector3(0, 1, 0).cross(forward).normalize();
-    stripe.position.add(right.multiplyScalar(offset));
-    group.add(stripe);
-  }
-
-  // Ceiling lights — recessed strip lights every 7m
-  const lightStripGeo = addGeo(new THREE.BoxGeometry(1.6, 0.06, 0.35));
-  const lightStripMat = addMat(
-    new THREE.MeshStandardMaterial({
-      color: style.light,
-      emissive: style.light,
-      emissiveIntensity: 5,
-    })
-  );
-  for (let dist = 3; dist < LENGTH; dist += 7) {
-    const pos = start.clone().add(forward.clone().multiplyScalar(dist));
-    pos.y = CEILING_Y - 0.05;
-
-    const strip = new THREE.Mesh(lightStripGeo, lightStripMat);
-    strip.position.copy(pos);
-    strip.rotation.y = yaw;
-    group.add(strip);
-
-    // Cheap fill light to actually illuminate the walls nearby
-    const pl = new THREE.PointLight(style.light, 1.2, 10, 1.6);
-    pl.position.copy(pos);
-    pl.position.y -= 0.6;
-    group.add(pl);
-  }
-
-  // Frame the entrance: a slightly darker arch at the start so the transition reads as "going in"
-  const archMat = addMat(new THREE.MeshStandardMaterial({ color: 0x101012, roughness: 1 }));
-  const arch = new THREE.Mesh(addGeo(new THREE.BoxGeometry(WIDTH + 0.4, HEIGHT * 0.6, 0.4)), archMat);
-  arch.position.copy(start).add(forward.clone().multiplyScalar(0.4));
-  arch.position.y = CEILING_Y - HEIGHT * 0.3;
-  arch.rotation.y = yaw;
-  group.add(arch);
-
-  // Staircase descending into the tunnel near the entrance.
-  // Each step is a thin slab that occupies a sliver of the descent.
-  const stepMat = addMat(new THREE.MeshStandardMaterial({ color: 0x55514a, roughness: 1 }));
-  const railMat = addMat(new THREE.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.6, metalness: 0.5 }));
-  const STAIRS = 18;
-  const STAIR_RUN = 0.55;
-  const STAIR_RISE = 0.45;
-  const STAIRS_START_Y = CEILING_Y - 0.2;
-  const STAIRS_START_DIST = 0.6;
-  const right = new THREE.Vector3(0, 1, 0).cross(forward).normalize();
-  for (let i = 0; i < STAIRS; i++) {
-    const stepGeo = addGeo(new THREE.BoxGeometry(WIDTH - 0.6, 0.12, STAIR_RUN));
-    const step = new THREE.Mesh(stepGeo, stepMat);
-    step.position.copy(start).add(forward.clone().multiplyScalar(STAIRS_START_DIST + i * STAIR_RUN));
-    step.position.y = STAIRS_START_Y - i * STAIR_RISE;
-    step.rotation.y = yaw;
-    group.add(step);
-
-    // Step riser (vertical slab between this step and the next)
-    if (i < STAIRS - 1) {
-      const riserGeo = addGeo(new THREE.BoxGeometry(WIDTH - 0.6, STAIR_RISE, 0.06));
-      const riser = new THREE.Mesh(riserGeo, stepMat);
-      riser.position.copy(step.position);
-      riser.position.y -= STAIR_RISE / 2;
-      riser.position.add(forward.clone().multiplyScalar(STAIR_RUN / 2));
-      riser.rotation.y = yaw;
-      group.add(riser);
-    }
-  }
-  // Handrails — two metal tubes following the stair descent
-  for (const side of [-1, 1]) {
-    const railLen = STAIRS * STAIR_RUN;
-    const railGeo = addGeo(new THREE.CylinderGeometry(0.05, 0.05, railLen, 8));
-    const rail = new THREE.Mesh(railGeo, railMat);
-    // Position halfway along the stair run
-    rail.position
-      .copy(start)
-      .add(forward.clone().multiplyScalar(STAIRS_START_DIST + railLen / 2))
-      .add(right.clone().multiplyScalar(side * (WIDTH / 2 - 0.4)));
-    rail.position.y = STAIRS_START_Y - (STAIRS * STAIR_RISE) / 2 + 0.9;
-    // Rotate to lie along forward, tilted to match stair slope
-    const slope = Math.atan2(STAIR_RISE, STAIR_RUN); // descent angle
-    rail.rotation.set(Math.PI / 2 + slope, yaw, 0);
-    group.add(rail);
-  }
-
-  // A tube train resting ahead in the tunnel — headlights on, windows lit.
-  if (style.train) {
-    const trainStart = LENGTH * 0.55;
-    const train = buildTubeTrain(addGeo, addMat);
-    train.position.copy(start).add(forward.clone().multiplyScalar(trainStart));
-    train.position.y = FLOOR_Y + 0.05;
-    train.rotation.y = yaw;
-    group.add(train);
-  }
-
+  const eye = new THREE.Vector3();
+  const target = new THREE.Vector3();
   return {
     group,
+    travel: (camera, t) => {
+      const roll = place(t, eye, target, camera);
+      group.localToWorld(eye);
+      group.localToWorld(target);
+      camera.position.copy(eye);
+      camera.lookAt(target);
+      camera.rotateZ(roll);
+    },
     dispose: () => {
-      for (const g of disposables) g.dispose();
-      for (const m of materials) m.dispose();
+      group.traverse((object) => {
+        if (!(object instanceof THREE.Mesh)) return;
+        object.geometry.dispose();
+        object.material.map?.dispose();
+        object.material.dispose();
+        if (object instanceof THREE.InstancedMesh) object.dispose();
+      });
     },
   };
 }
 
-function buildTubeTrain(
-  addGeo: <T extends THREE.BufferGeometry>(g: T) => T,
-  addMat: <T extends THREE.Material>(m: T) => T
-): THREE.Group {
-  const train = new THREE.Group();
-  const LEN = 18;
-  const W = 2.6;
-  const H = 2.6;
+/** Sets the eye and what it looks at, and returns how far to tip the head. */
+type Place = (t: number, eye: THREE.Vector3, target: THREE.Vector3, camera: THREE.PerspectiveCamera) => number;
 
-  // Main body (oval-ish via a chamfered box)
-  const bodyMat = addMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xc83a3a,
-      roughness: 0.45,
-      metalness: 0.4,
-    })
-  );
-  const body = new THREE.Mesh(addGeo(new THREE.BoxGeometry(W, H, LEN)), bodyMat);
-  body.position.y = H / 2 + 0.25;
-  train.add(body);
+const DEPTH = 60;
+const SLOPE = Math.PI / 6;
+const SHAFT_LENGTH = 17;
+const SHAFT_RUN = 9.5;
+const LINE_DEPTH = -30;
+const LINE_RUN = 32;
+const PLATFORM_START = 15;
+const SIGN_SPACING = 4.8;
+const SIGN_X = 3.56;
+/** The big pane sits right of the middle, so the train stops a little short of the sign. */
+const WINDOW_CENTRE = 0.27;
 
-  // Roof curved cap (slightly narrower, on top)
-  const roofMat = addMat(new THREE.MeshStandardMaterial({ color: 0xefe4d0, roughness: 0.6 }));
-  const roof = new THREE.Mesh(addGeo(new THREE.BoxGeometry(W - 0.2, 0.3, LEN - 0.2)), roofMat);
-  roof.position.y = H + 0.4;
-  train.add(roof);
+function buildTubeLine(group: THREE.Group, { destination }: TunnelTrip): Place {
+  const shaft = buildEscalator();
+  shaft.rotation.x = SLOPE;
+  const line = buildStation(destination);
+  line.position.y = LINE_DEPTH;
+  group.add(shaft, line);
 
-  // Window band — long emissive plane on each side
-  const winMat = addMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xfff3b8,
-      emissive: 0xfff3b8,
-      emissiveIntensity: 1.6,
-    })
-  );
-  for (const side of [-1, 1]) {
-    const win = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(LEN - 1.2, 0.7)), winMat);
-    win.position.set(side * (W / 2 + 0.005), H * 0.55, 0);
-    win.rotation.y = side === 1 ? -Math.PI / 2 : Math.PI / 2;
-    train.add(win);
-  }
-
-  // Window divider bars (so it doesn't look like one long blob)
-  const divMat = addMat(new THREE.MeshStandardMaterial({ color: 0x6a1f1f, roughness: 0.6 }));
-  for (const side of [-1, 1]) {
-    for (let i = -3; i <= 3; i++) {
-      const div = new THREE.Mesh(addGeo(new THREE.BoxGeometry(0.06, 0.85, 0.18)), divMat);
-      div.position.set(side * (W / 2 + 0.01), H * 0.55, i * 2.5);
-      train.add(div);
+  return (t, eye, target, camera) => {
+    const riding = t >= DOORS_SHUT;
+    shaft.visible = !riding;
+    line.visible = riding;
+    if (!riding) {
+      const u = t / DOORS_SHUT;
+      const down = SHAFT_RUN * (u * u * (3 - 2 * u) * 0.75 + u * 0.25);
+      eye.set(0, -Math.sin(SLOPE) * down, Math.cos(SLOPE) * down);
+      target.set(0, eye.y - Math.sin(SLOPE * 0.86) * 10, eye.z + Math.cos(SLOPE * 0.86) * 10);
+      return 0;
     }
-  }
-
-  // Front face: cab with windshield and two headlights
-  const cabMat = addMat(new THREE.MeshStandardMaterial({ color: 0xa02828, roughness: 0.5 }));
-  const cab = new THREE.Mesh(addGeo(new THREE.BoxGeometry(W - 0.05, H * 0.85, 0.3)), cabMat);
-  cab.position.set(0, H / 2 + 0.25, -LEN / 2);
-  train.add(cab);
-
-  const windshieldMat = addMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x0c1a26,
-      roughness: 0.25,
-      metalness: 0.6,
-    })
-  );
-  const windshield = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(W - 0.6, H * 0.45)), windshieldMat);
-  windshield.position.set(0, H * 0.7, -LEN / 2 - 0.16);
-  windshield.rotation.y = Math.PI;
-  train.add(windshield);
-
-  const headMat = addMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xfffceb,
-      emissive: 0xfff2c4,
-      emissiveIntensity: 3.5,
-    })
-  );
-  for (const x of [-0.7, 0.7]) {
-    const head = new THREE.Mesh(addGeo(new THREE.SphereGeometry(0.18, 12, 8)), headMat);
-    head.position.set(x, H * 0.32, -LEN / 2 - 0.18);
-    train.add(head);
-  }
-
-  // Headlight cones — point lights pointing back toward the camera
-  const headLight = new THREE.PointLight(0xfff2c4, 2.5, 25, 1.8);
-  headLight.position.set(0, H * 0.4, -LEN / 2 - 0.5);
-  train.add(headLight);
-
-  // Wheels (suggestion — barely visible but they sell the silhouette)
-  const wheelMat = addMat(new THREE.MeshStandardMaterial({ color: 0x101012, roughness: 0.95 }));
-  const wheelGeo = addGeo(new THREE.CylinderGeometry(0.42, 0.42, 0.25, 16));
-  for (const z of [-LEN / 2 + 2.5, -LEN / 2 + 6, LEN / 2 - 6, LEN / 2 - 2.5]) {
-    for (const x of [-W / 2 + 0.15, W / 2 - 0.15]) {
-      const w = new THREE.Mesh(wheelGeo, wheelMat);
-      w.rotation.z = Math.PI / 2;
-      w.position.set(x, 0.42, z);
-      train.add(w);
-    }
-  }
-
-  // Subtle interior glow as a fill light
-  const interiorLight = new THREE.PointLight(0xfff3b8, 0.6, 12, 2);
-  interiorLight.position.set(0, H * 0.6, 0);
-  train.add(interiorLight);
-
-  return train;
+    const u = (t - DOORS_SHUT) / (1 - DOORS_SHUT);
+    const across = SIGN_X * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+    const stop = LINE_RUN - across * WINDOW_CENTRE;
+    const along = stop * (1 - (1 - u) ** 2.1) * Math.min(1, 0.35 + u * 1.4);
+    const rattle = Math.sin(along * 2.6) * 0.012 * (1 - u);
+    eye.set(0, LINE_DEPTH + rattle, along);
+    target.set(4, LINE_DEPTH + rattle, along);
+    return Math.sin(along * 0.9) * 0.008 * (1 - u);
+  };
 }
+
+function buildEscalator(): THREE.Group {
+  const shaft = new THREE.Group();
+  const add = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    shaft.add(mesh);
+    return mesh;
+  };
+
+  const vault = paintTexture(1024, 512, (ctx) => {
+    ctx.fillStyle = '#d8cfb4';
+    ctx.fillRect(0, 0, 1024, 512);
+    ctx.strokeStyle = 'rgba(70, 60, 40, 0.28)';
+    ctx.lineWidth = 2;
+    for (let y = 0; y <= 512; y += 32) ctx.strokeRect(-4, y, 1032, 32);
+    for (let x = 0; x <= 1024; x += 64) ctx.strokeRect(x, -4, 64, 520);
+    ctx.fillStyle = '#1f5a44';
+    ctx.fillRect(0, 0, 1024, 40);
+    ctx.fillRect(0, 472, 1024, 40);
+    const posters = ['#b5322a', '#1d5c86', '#d79b2c', '#5d3a78', '#24705a'];
+    for (const y of [62, 366]) {
+      posters.forEach((color, i) => {
+        const x = 24 + i * 204;
+        ctx.fillStyle = '#17130f';
+        ctx.fillRect(x - 5, y - 5, 86, 94);
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, 76, 84);
+        ctx.fillStyle = '#f4ead0';
+        ctx.beginPath();
+        ctx.arc(x + 38, y + 36, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(x + 12, y + 64, 52, 7);
+      });
+    }
+  });
+  vault.wrapT = THREE.RepeatWrapping;
+  vault.wrapS = THREE.RepeatWrapping;
+  // The cylinder's own seams run round it, so its picture is turned to follow the slope.
+  vault.center.set(0.5, 0.5);
+  vault.rotation = Math.PI / 2;
+  vault.repeat.set(1, 2);
+  const arch = new THREE.CylinderGeometry(2.3, 2.3, SHAFT_LENGTH, 32, 1, true, Math.PI / 2, Math.PI);
+  arch.rotateX(Math.PI / 2);
+  add(arch, unlit({ map: vault, side: THREE.BackSide }, 0.8), 0, -0.55, SHAFT_LENGTH / 2 - 1);
+
+  const treads = paintTexture(128, 128, (ctx) => {
+    ctx.fillStyle = '#3b3d42';
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillStyle = '#17181b';
+    for (let x = 0; x < 128; x += 8) ctx.fillRect(x, 0, 3, 128);
+    ctx.fillRect(0, 0, 128, 34);
+    ctx.fillStyle = '#e4b52b';
+    ctx.fillRect(0, 34, 128, 9);
+  });
+  treads.wrapT = THREE.RepeatWrapping;
+  treads.repeat.set(1, SHAFT_LENGTH / 0.42);
+  const steps = new THREE.PlaneGeometry(1.15, SHAFT_LENGTH);
+  steps.rotateX(-Math.PI / 2);
+  add(steps, unlit({ map: treads }), 0, -1.5, SHAFT_LENGTH / 2 - 1);
+
+  const panel = unlit({ color: 0x6b4a2c });
+  const rubber = unlit({ color: 0x101012 });
+  const lamp = unlit({ color: 0xffdf9e }, 2.4);
+  for (const side of [-1, 1]) {
+    add(new THREE.BoxGeometry(1.05, 0.7, SHAFT_LENGTH), panel, side * 1.12, -1.22, SHAFT_LENGTH / 2 - 1);
+    add(new THREE.BoxGeometry(0.12, 0.09, SHAFT_LENGTH), rubber, side * 0.64, -0.8, SHAFT_LENGTH / 2 - 1);
+  }
+  const globes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 12, 8), lamp, 18);
+  const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.025, 0.035, 0.5, 8), rubber.clone(), 18);
+  const at = new THREE.Matrix4();
+  for (let i = 0; i < 18; i++) {
+    const side = i % 2 ? 1 : -1;
+    const z = 0.8 + Math.floor(i / 2) * 1.75;
+    globes.setMatrixAt(i, at.makeTranslation(side * 1.2, -0.32, z));
+    stems.setMatrixAt(i, at.makeTranslation(side * 1.2, -0.62, z));
+  }
+  shaft.add(globes, stems);
+
+  const end = new THREE.PlaneGeometry(4.8, 4.8);
+  end.rotateY(Math.PI);
+  add(end, unlit({ color: 0xb9b096 }, 0.75), 0, -0.4, SHAFT_LENGTH - 1.5);
+  const sign = new THREE.PlaneGeometry(1.9, 1.52);
+  sign.rotateY(Math.PI);
+  add(sign, unlit({ map: roundel('UNDERGROUND'), transparent: true }, 1.05), 0, 0.1, SHAFT_LENGTH - 1.6);
+  return shaft;
+}
+
+function roundel(name: string) {
+  return paintTexture(1024, 820, (ctx) => {
+    ctx.fillStyle = '#fbfaf5';
+    ctx.beginPath();
+    ctx.arc(512, 410, 372, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = ROUNDEL_RED;
+    ctx.lineWidth = 118;
+    ctx.beginPath();
+    ctx.arc(512, 410, 318, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = ROUNDEL_BLUE;
+    ctx.fillRect(16, 324, 992, 172);
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const lettering = (px: number) => `600 ${px}px ${LETTERING}`;
+    ctx.font = lettering(104);
+    ctx.font = lettering(Math.min(104, (104 * 940) / ctx.measureText(name.toUpperCase()).width));
+    ctx.fillText(name.toUpperCase(), 512, 414);
+  });
+}
+
+function poster(paint: (ctx: CanvasRenderingContext2D) => void) {
+  return paintTexture(384, 560, (ctx) => {
+    ctx.fillStyle = '#20180f';
+    ctx.fillRect(0, 0, 384, 560);
+    ctx.save();
+    ctx.translate(14, 14);
+    paint(ctx);
+    ctx.restore();
+  });
+}
+
+const POSTERS = [
+  () =>
+    poster((ctx) => {
+      ctx.fillStyle = '#ead9b0';
+      ctx.fillRect(0, 0, 356, 532);
+      ctx.fillStyle = '#2a1c12';
+      ctx.textAlign = 'center';
+      ctx.font = '700 74px Georgia, serif';
+      ctx.fillText('WANTED', 178, 88);
+      ctx.fillRect(40, 116, 276, 292);
+      ctx.fillStyle = '#c9ab6d';
+      ctx.beginPath();
+      ctx.ellipse(178, 280, 70, 84, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#120c08';
+      ctx.fillRect(70, 210, 216, 22);
+      ctx.fillRect(106, 142, 144, 74);
+      ctx.fillRect(98, 256, 160, 30);
+      ctx.beginPath();
+      ctx.moveTo(56, 408);
+      ctx.lineTo(120, 330);
+      ctx.lineTo(178, 372);
+      ctx.lineTo(236, 330);
+      ctx.lineTo(300, 408);
+      ctx.fill();
+      ctx.fillStyle = '#8e1f17';
+      ctx.font = '700 62px Georgia, serif';
+      ctx.fillText('MR. X', 178, 490);
+    }),
+  () =>
+    poster((ctx) => {
+      ctx.fillStyle = '#1e5f7a';
+      ctx.fillRect(0, 0, 356, 532);
+      ctx.fillStyle = '#f2c14e';
+      ctx.beginPath();
+      ctx.arc(178, 196, 92, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#123c4e';
+      for (let i = 0; i < 6; i++) ctx.fillRect(20 + i * 54, 300 - (i % 3) * 46, 48, 240);
+      ctx.fillStyle = '#fdf3da';
+      ctx.textAlign = 'center';
+      ctx.font = `700 46px ${LETTERING}`;
+      ctx.fillText('SEE LONDON', 178, 452);
+      ctx.font = `500 32px ${LETTERING}`;
+      ctx.fillText('before it sees you', 178, 498);
+    }),
+  () =>
+    poster((ctx) => {
+      ctx.fillStyle = '#a8352c';
+      ctx.fillRect(0, 0, 356, 532);
+      ctx.fillStyle = '#fdf3da';
+      ctx.beginPath();
+      ctx.ellipse(168, 292, 96, 78, 0, 0, Math.PI);
+      ctx.fill();
+      ctx.fillRect(72, 214, 192, 82);
+      ctx.lineWidth = 20;
+      ctx.strokeStyle = '#fdf3da';
+      ctx.beginPath();
+      ctx.arc(276, 272, 34, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 9;
+      for (const x of [124, 168, 212]) {
+        ctx.beginPath();
+        ctx.moveTo(x, 190);
+        ctx.bezierCurveTo(x - 26, 160, x + 26, 140, x, 108);
+        ctx.stroke();
+      }
+      ctx.textAlign = 'center';
+      ctx.font = `700 52px ${LETTERING}`;
+      ctx.fillText('TEA FIRST', 178, 446);
+      ctx.font = `500 32px ${LETTERING}`;
+      ctx.fillText('then the chase', 178, 494);
+    }),
+];
+
+function buildStation(destination: string): THREE.Group {
+  const line = new THREE.Group();
+  // The passenger looks out sideways, so every wall faces back across the track.
+  const wall = (width: number, height: number, material: THREE.Material, x: number, y: number, z: number) => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+    mesh.rotation.y = -Math.PI / 2;
+    mesh.position.set(x, y, z);
+    line.add(mesh);
+    return mesh;
+  };
+
+  const random = makeRng(163);
+  const soot = paintTexture(1024, 512, (ctx) => {
+    ctx.fillStyle = '#16171b';
+    ctx.fillRect(0, 0, 1024, 512);
+    for (let x = 0; x < 1024; x += 128) {
+      ctx.fillStyle = '#26282e';
+      ctx.fillRect(x, 0, 14, 512);
+      ctx.fillStyle = '#0b0c0e';
+      ctx.fillRect(x + 14, 0, 6, 512);
+      ctx.fillStyle = '#3a3c42';
+      for (let y = 24; y < 512; y += 58) ctx.fillRect(x + 3, y, 7, 7);
+    }
+    for (const [y, color, thickness] of [
+      [118, '#6a5a4a', 9],
+      [146, '#8e4a30', 7],
+      [170, '#565b66', 11],
+      [330, '#41735a', 8],
+      [356, '#5e5a52', 12],
+    ] as const) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = thickness;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let x = 0; x < 1024; x += 256) ctx.quadraticCurveTo(x + 128, y + 16, x + 256, y);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 70; i++) {
+      ctx.fillStyle = `rgba(190, 180, 160, ${pickFloat(random, 0.02, 0.07)})`;
+      ctx.fillRect(random() * 1024, random() * 512, pickFloat(random, 20, 140), 2);
+    }
+  });
+  soot.wrapS = THREE.RepeatWrapping;
+  soot.repeat.x = 4;
+  const tunnelLength = PLATFORM_START + 8;
+  wall(tunnelLength, 4.6, unlit({ map: soot }, 2.4), 2.1, 0, PLATFORM_START - tunnelLength / 2);
+  const lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.07, 0.8), unlit({ color: 0xffd48a }, 3), 6);
+  const at = new THREE.Matrix4();
+  for (let i = 0; i < lamps.count; i++) lamps.setMatrixAt(i, at.makeTranslation(2.05, 0.7, i * 2.6));
+  line.add(lamps);
+
+  const platformLength = LINE_RUN + 12 - PLATFORM_START;
+  const middle = PLATFORM_START + platformLength / 2;
+  const tiles = paintTexture(512, 512, (ctx) => {
+    ctx.fillStyle = '#efe6cd';
+    ctx.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 32) {
+      for (let x = 0; x < 512; x += 64) {
+        ctx.fillStyle = `rgba(120, 100, 60, ${pickFloat(random, 0.02, 0.13)})`;
+        ctx.fillRect(x + ((y / 32) % 2) * 32 + 1, y + 1, 62, 30);
+      }
+    }
+    ctx.fillStyle = '#7d1f1b';
+    ctx.fillRect(0, 332, 512, 30);
+    ctx.fillStyle = '#1f5a44';
+    ctx.fillRect(0, 366, 512, 12);
+  });
+  tiles.wrapS = THREE.RepeatWrapping;
+  tiles.repeat.x = platformLength / 3.2;
+  wall(platformLength, 3.2, unlit({ map: tiles }, 0.92), 3.6, 0.2, middle);
+  wall(0.4, 4.6, unlit({ color: 0x0c0c0e }), 2.1, 0, PLATFORM_START + 0.1);
+
+  const flat = (width: number, color: number, brightness: number, x: number, y: number) => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, platformLength), unlit({ color, side: 2 }, brightness));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, y, middle);
+    line.add(mesh);
+  };
+  flat(2, 0x6d675c, 1, 2.6, -1.35);
+  flat(0.12, 0xf0c02e, 1, 1.86, -1.34);
+  flat(2.6, 0x8a8472, 1, 2.6, 1.78);
+  flat(0.3, 0xfff3d0, 2.2, 2.7, 1.77);
+
+  const sign = unlit({ map: roundel(destination), transparent: true });
+  const signs = Math.floor((LINE_RUN - PLATFORM_START) / SIGN_SPACING);
+  for (let i = -2; i <= signs; i++) {
+    const z = LINE_RUN - i * SIGN_SPACING;
+    wall(1.3, 1.04, sign, SIGN_X, 0.12, z);
+    const picture = POSTERS[(i + 2) % POSTERS.length];
+    if (i < signs) wall(0.95, 1.38, unlit({ map: picture() }, 0.95), SIGN_X, 0.12, z - SIGN_SPACING / 2);
+  }
+  return line;
+}
+
+const CHUTE_LENGTH = 110;
+const CHUTE_RUN = 78;
+const CHUTE_SLOPE = 0.24;
+
+function buildChute(group: THREE.Group, style: TunnelStyle, steady: boolean): Place {
+  const random = makeRng(style.stripe);
+  const swirl = paintTexture(512, 512, (ctx) => {
+    ctx.fillStyle = css(style.wall);
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = css(style.stripe);
+    ctx.lineWidth = 44;
+    for (const [offset, alpha] of [
+      [0, 0.85],
+      [256, 0.4],
+    ]) {
+      ctx.globalAlpha = alpha;
+      for (const wrap of [-512, 0, 512]) {
+        ctx.beginPath();
+        ctx.moveTo(offset + wrap - 100, -100);
+        ctx.lineTo(offset + wrap + 612, 612);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = css(style.light);
+    for (let i = 0; i < 90; i++) {
+      ctx.globalAlpha = pickFloat(random, 0.25, 0.95);
+      ctx.beginPath();
+      ctx.ellipse(
+        random() * 512,
+        random() * 512,
+        pickFloat(random, 1, 3.4),
+        pickFloat(random, 3, 15),
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+  });
+  swirl.wrapS = THREE.RepeatWrapping;
+  swirl.wrapT = THREE.RepeatWrapping;
+  swirl.repeat.set(2, 11);
+  const tube = new THREE.CylinderGeometry(2.1, 2.1, CHUTE_LENGTH, 40, 1, true);
+  tube.rotateX(Math.PI / 2);
+  const chute = new THREE.Mesh(tube, unlit({ map: swirl, side: THREE.BackSide }, 1.25));
+  chute.position.z = CHUTE_LENGTH / 2 - 2;
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(2.1, 40), unlit({ color: style.light, fog: false }, 1.6));
+  glow.rotation.y = Math.PI;
+  glow.position.z = CHUTE_LENGTH - 3;
+  const slope = new THREE.Group();
+  slope.rotation.x = CHUTE_SLOPE;
+  slope.add(chute, glow);
+  group.add(slope);
+
+  return (t, eye, target) => {
+    const along = CHUTE_RUN * t * t * (2.2 - 1.2 * t);
+    eye.set(Math.sin(t * 9) * 0.3, Math.cos(t * 7) * 0.2, along).applyAxisAngle(ACROSS, CHUTE_SLOPE);
+    target.set(0, 0, along + 9).applyAxisAngle(ACROSS, CHUTE_SLOPE);
+    return steady ? 0 : Math.sin(t * Math.PI) * 0.9;
+  };
+}
+
+const ACROSS = new THREE.Vector3(1, 0, 0);

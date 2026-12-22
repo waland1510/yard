@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { Move, Player, RoleType } from '@yard/shared-utils';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
+import { useJourneyStore } from '../stores/journey-store';
 import { useManhuntStore } from '../stores/manhunt-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { RadioBanter } from './radio-banter';
@@ -94,6 +95,17 @@ describe('RadioBanter', () => {
     act(() => useManhuntStore.setState({ closeCall: { round: 1, kicker: '', headline: '', line: '' } as never }));
     wait(LEAD_MS * 2);
     expect(onAir()).toBe('');
+  });
+
+  it('radioBanter_whileThePlayerIsTravelling_waitsForTheArrival', () => {
+    join();
+    play();
+    act(() => useJourneyStore.getState().board({ ride: 'taxi', role: 'detective1', destination: 13, secret: false }));
+    wait(LEAD_MS * 2);
+    expect(onAir()).toBe('');
+    act(() => useJourneyStore.getState().finish());
+    wait(LEAD_MS);
+    expect(onAir()).not.toBe('');
   });
 
   it('radioBanter_afterTooLongAWait_dropsTheStaleRemark', () => {
