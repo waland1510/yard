@@ -9,6 +9,7 @@ import { useReplay } from '../core/replay-singleton';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
+import { Icon } from './icons';
 import { COLOR, centeredX, FONT, PLAYER_COLOR, RADIUS, SCREEN_MARGIN, SHADOW, TAP } from './tokens';
 
 export function TopPills() {
@@ -55,7 +56,8 @@ export function TopPills() {
           onClick={toggleSurface}
           aria-label={goingToFpv ? 'Switch to street view' : 'Switch to strategic map'}
         >
-          {goingToFpv ? '🚕 Street view' : '🗺️ Strategic map'}
+          <Icon name={goingToFpv ? 'streetLamp' : 'map'} />
+          {goingToFpv ? 'Street view' : 'Strategic map'}
         </button>
       </div>
       {reveal && status === 'active' && (

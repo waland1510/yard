@@ -92,6 +92,9 @@ export interface RunnerStore {
   /** Right drawer (move log) open. */
   movesDrawerOpen: boolean;
 
+  /** Moves panel open or folded per surface, as the player left it; unset until they choose. */
+  movesPanel: Partial<Record<Surface, boolean>>;
+
   /** A sighting is playing over the board, so the street stays silent and still. */
   revealing: boolean;
 
@@ -123,6 +126,7 @@ export interface RunnerStore {
   setHeatmapEnabled(v: boolean): void;
   setPlayersDrawerOpen(v: boolean): void;
   setMovesDrawerOpen(v: boolean): void;
+  setMovesPanel(surface: Surface, open: boolean): void;
   setRevealing(v: boolean): void;
   setLanguage(lang: string): void;
   setMuted(v: boolean): void;
@@ -171,6 +175,7 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
   heatmapEnabled: false,
   playersDrawerOpen: false,
   movesDrawerOpen: false,
+  movesPanel: {},
   revealing: false,
 
   language: persisted.language,
@@ -266,6 +271,10 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
     set({ movesDrawerOpen: v });
   },
 
+  setMovesPanel(surface, open) {
+    set((s) => ({ movesPanel: { ...s.movesPanel, [surface]: open } }));
+  },
+
   setRevealing(v) {
     set({ revealing: v });
   },
@@ -301,6 +310,7 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
       magnifyEnabled: false,
       playersDrawerOpen: false,
       movesDrawerOpen: false,
+      movesPanel: {},
       pairingRole: null,
       peerConnected: false,
       peerPendingMove: null,

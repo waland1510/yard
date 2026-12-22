@@ -7,6 +7,7 @@ import { getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { CardPicker } from './card-picker';
+import { Icon, ticketIcon } from './icons';
 import { INVITE_ROOM } from './invite-button';
 import { SYSTEM_BAR_WIDTH } from './system-bar';
 import { COLOR, FONT, pillDark, SCREEN_MARGIN } from './tokens';
@@ -68,10 +69,10 @@ export function SpecialMoves() {
           }}
           title="Hide which transport you used this move"
         >
-          <span style={iconStyle}>🎭</span>
+          <Icon name={ticketIcon('secret', themeId)} size={20} />
           <span style={labelStyle}>{theme.transportation.secret}</span>
           <span style={countStyle}>×{secretTickets}</span>
-          {pendingSecret && <span style={armedDot(SECRET_COLOR)}>●</span>}
+          {pendingSecret && <span style={armedDot(SECRET_COLOR)} />}
         </button>
         <button
           type="button"
@@ -85,10 +86,10 @@ export function SpecialMoves() {
           }}
           title="Make two moves in a row this turn"
         >
-          <span style={iconStyle}>⏱️</span>
+          <Icon name={ticketIcon('double', themeId)} size={20} />
           <span style={labelStyle}>{theme.transportation.double}</span>
           <span style={countStyle}>×{doubleTickets}</span>
-          {(pendingDouble || isDoubleMove) && <span style={armedDot(DOUBLE_COLOR)}>●</span>}
+          {(pendingDouble || isDoubleMove) && <span style={armedDot(DOUBLE_COLOR)} />}
         </button>
         <CardPicker myTurn={isMyTurn} />
         {isDoubleMove && <div style={midDoubleHint}>Make your second move</div>}
@@ -132,11 +133,6 @@ function toggleButton(active: boolean, color: string, disabled: boolean): React.
   };
 }
 
-const iconStyle: React.CSSProperties = {
-  fontSize: 16,
-  lineHeight: 1,
-};
-
 const labelStyle: React.CSSProperties = {};
 
 const countStyle: React.CSSProperties = {
@@ -147,11 +143,13 @@ const countStyle: React.CSSProperties = {
 function armedDot(color: string): React.CSSProperties {
   return {
     position: 'absolute',
-    top: -3,
-    right: 2,
-    color,
-    fontSize: 14,
-    textShadow: `0 0 8px ${color}`,
+    top: 0,
+    right: 4,
+    width: 9,
+    height: 9,
+    borderRadius: '50%',
+    background: color,
+    boxShadow: `0 0 8px ${color}`,
   };
 }
 

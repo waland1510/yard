@@ -3,6 +3,7 @@ import { cleanTaunt, TAUNT_MAX_LENGTH, tauntsFor } from '@yard/shared-utils';
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
+import { Icon } from './icons';
 
 /** Mr. X chooses a line to leave at this stop when he moves away. */
 export function CardPicker({ myTurn }: { myTurn: boolean }) {
@@ -59,7 +60,7 @@ export function CardPicker({ myTurn }: { myTurn: boolean }) {
         title={armed ? `Leaving: “${armed}” Click to take it back.` : 'Leave a taunt here for the detectives to find'}
         onClick={() => (armed ? arm(null) : setOpen(!open))}
       >
-        <span aria-hidden="true">💌</span>
+        <Icon name="card" size={20} />
         <span>{armed ? 'Card ready' : 'Card'}</span>
         <span className="card-picker-count">×{left}</span>
       </button>

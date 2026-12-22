@@ -9,6 +9,7 @@ import { getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
 import type { VehicleHandle, VehicleKind } from '../three/vehicles';
 import type { World } from '../three/world';
+import { Icon, ticketIcon } from './icons';
 import { COLOR, FONT, RADIUS, TAP, TRANSPORT_CHIP } from './tokens';
 
 interface VehicleLabelsProps {
@@ -26,12 +27,7 @@ interface VehicleLabelsProps {
   onVehicleClick?: (v: VehicleHandle) => void;
 }
 
-const KIND_ICON: Record<VehicleKind, string> = {
-  taxi: '🚖',
-  bus: '🚌',
-  underground: 'Ⓤ',
-  river: '⛴️',
-};
+const KINDS: readonly VehicleKind[] = ['taxi', 'bus', 'underground', 'river'];
 
 const LABEL_VERTICAL_OFFSET = 3.2; // world units above the vehicle origin
 
@@ -45,6 +41,7 @@ export function VehicleLabels({
   onVehicleClick,
 }: VehicleLabelsProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const iconsRef = useRef<HTMLDivElement>(null);
   const themeId = useGameStateStore((s) => s.theme);
 
   useEffect(() => {
@@ -115,9 +112,7 @@ export function VehicleLabels({
         fontWeight: '600',
         color: empty ? COLOR.fg2 : tone.color,
       } satisfies Partial<CSSStyleDeclaration>);
-      const iconEl = document.createElement('span');
-      iconEl.textContent = KIND_ICON[v.kind];
-      iconEl.style.fontSize = '14px';
+      const iconEl = iconsRef.current?.children[KINDS.indexOf(v.kind)]?.cloneNode(true) ?? '';
       const nameEl = document.createElement('span');
       nameEl.textContent = name;
       const idEl = document.createElement('span');
@@ -182,14 +177,21 @@ export function VehicleLabels({
   }, [world, sceneVersion, getVehicles, hidden, tickets, secretArmed, onVehicleClick, themeId]);
 
   return (
-    <div
-      ref={containerRef}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        pointerEvents: 'none',
-        zIndex: 3,
-      }}
-    />
+    <>
+      <div ref={iconsRef} hidden>
+        {KINDS.map((kind) => (
+          <Icon key={kind} name={ticketIcon(kind, themeId)} size={20} />
+        ))}
+      </div>
+      <div
+        ref={containerRef}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          pointerEvents: 'none',
+          zIndex: 3,
+        }}
+      />
+    </>
   );
 }

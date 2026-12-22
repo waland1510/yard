@@ -3,6 +3,7 @@
 
 import type { GraphicsQuality } from '../core/device-surface';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
+import { Icon } from './icons';
 import { pillCompact, SCREEN_MARGIN } from './tokens';
 
 const ORDER: GraphicsQuality[] = ['auto', 'low', 'high'];
@@ -32,7 +33,8 @@ export function GraphicsToggle() {
       title="Graphics quality (auto / low / high)"
       aria-label={`Graphics quality: ${LABEL[quality]}`}
     >
-      ✦ {LABEL[quality]}
+      <Icon name="sparkle" size={15} />
+      {LABEL[quality]}
     </button>
   );
 }

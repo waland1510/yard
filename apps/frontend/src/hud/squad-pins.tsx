@@ -8,6 +8,7 @@ import { getWebSocketClient } from '../net/websocket-singleton';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
+import { IconLabel } from './icons';
 import { mapPill } from './map-switch';
 import { PLAYER_COLOR } from './tokens';
 
@@ -53,7 +54,7 @@ export function PinButton() {
       title="Show your squad where you think he is. Tap your own pin to take it down."
       onClick={() => setPlacing(!placing)}
     >
-      {placing ? '📌 Tap any stop' : '📌 Pin a stop'}
+      <IconLabel icon="pin">{placing ? 'Tap any stop' : 'Pin a stop'}</IconLabel>
     </button>
   );
 }

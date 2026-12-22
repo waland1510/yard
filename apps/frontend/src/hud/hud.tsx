@@ -2,6 +2,7 @@ import type { HoveredInfo } from '../app/game';
 import { getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
 import type { VehicleKind } from '../three/vehicles';
+import { Icon, type IconName, ticketIcon } from './icons';
 import { type ChipTone, COLOR, FONT, RADIUS, SCREEN_MARGIN, SHADOW, TRANSPORT_CHIP } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 
@@ -14,13 +15,6 @@ interface HudProps {
   touch: boolean;
   pointerLocked: boolean;
 }
-
-const KIND_ICON: Record<VehicleKind, string> = {
-  taxi: '🚖',
-  bus: '🚌',
-  underground: 'Ⓤ',
-  river: '⛴️',
-};
 
 const KIND_VERB: Record<VehicleKind, string> = {
   taxi: 'Take',
@@ -58,7 +52,7 @@ export function Hud({ nodeId, nodeName, round, tickets, hoveredInfo, touch, poin
             label={narrow ? theme.transportationShort[kind] : labelFor(kind)}
             count={tickets[kind]}
             tone={TRANSPORT_CHIP[kind]}
-            icon={KIND_ICON[kind]}
+            icon={ticketIcon(kind, themeId)}
             compact={narrow}
           />
         ))}
@@ -67,7 +61,8 @@ export function Hud({ nodeId, nodeName, round, tickets, hoveredInfo, touch, poin
       {hoveredInfo && (
         <div style={actionHint}>
           <div style={{ ...actionTitle, color: TRANSPORT_CHIP[hoveredInfo.kind].color }}>
-            {KIND_ICON[hoveredInfo.kind]} {KIND_VERB[hoveredInfo.kind]} {labelFor(hoveredInfo.kind)}
+            <Icon name={ticketIcon(hoveredInfo.kind, themeId)} size={24} />
+            {KIND_VERB[hoveredInfo.kind]} {labelFor(hoveredInfo.kind)}
           </div>
           <div style={actionDest}>
             to <strong>{hoveredInfo.destinationName}</strong>
@@ -93,7 +88,7 @@ interface TicketProps {
   label: string;
   count: number;
   tone: ChipTone;
-  icon: string;
+  icon: IconName;
   compact: boolean;
 }
 
@@ -107,7 +102,9 @@ function Ticket({ label, count, tone, icon, compact }: TicketProps) {
         opacity: empty ? 0.7 : 1,
       }}
     >
-      <div style={{ ...(compact ? ticketIconCompact : ticketIcon), color: tone.color }}>{icon}</div>
+      <div style={{ color: tone.color }}>
+        <Icon name={icon} size={compact ? 24 : 34} />
+      </div>
       <div style={ticketBody}>
         <div style={{ ...ticketLabel, ...ellipsis }}>{label}</div>
         <div style={{ ...ticketCount, color: empty ? COLOR.fg2 : COLOR.fg }}>×{count}</div>
@@ -209,19 +206,6 @@ const ticketCardCompact: React.CSSProperties = {
   gap: 8,
 };
 
-const ticketIcon: React.CSSProperties = {
-  fontSize: 26,
-  width: 32,
-  textAlign: 'center',
-  flexShrink: 0,
-};
-
-const ticketIconCompact: React.CSSProperties = {
-  ...ticketIcon,
-  fontSize: 20,
-  width: 24,
-};
-
 const ticketBody: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
@@ -252,6 +236,10 @@ const actionHint: React.CSSProperties = {
 };
 
 const actionTitle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 8,
   fontSize: 18,
   fontWeight: 700,
   letterSpacing: 1.5,

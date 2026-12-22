@@ -25,6 +25,7 @@ import type { Connection, TransportKind } from '../game/connections';
 import { ALL_NODE_IDS, coordsForNode } from '../game/london-coords';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useGooglePins } from './google-pins';
+import { Icon, IconLabel } from './icons';
 import { boardDash, drawEdge, KIND_COLOR, mountBoardEdges, stopServices } from './map-edges';
 import { type EffectHandle, spawnPulse, spawnSpotlight, spawnTrailDot } from './map-effects';
 import { MapLegend } from './map-legend';
@@ -339,7 +340,7 @@ export function MapView({
     if (!pub) return;
     setPubIndex(idx);
     setTourIndex(null);
-    setStreetViewLocation({ lat: pub.lat, lng: pub.lng, label: `🍺 ${pub.name} (${idx + 1}/${pubs.length})` });
+    setStreetViewLocation({ lat: pub.lat, lng: pub.lng, label: `${pub.name} (${idx + 1}/${pubs.length})` });
   };
 
   const startPubTour = () => {
@@ -354,7 +355,7 @@ export function MapView({
         if (data.length > 0) {
           setPubIndex(0);
           setTourIndex(null);
-          setStreetViewLocation({ lat: data[0].lat, lng: data[0].lng, label: `🍺 ${data[0].name} (1/${data.length})` });
+          setStreetViewLocation({ lat: data[0].lat, lng: data[0].lng, label: `${data[0].name} (1/${data.length})` });
         }
       })
       .catch(() => console.error('Could not load london-pubs.json'));
@@ -890,7 +891,7 @@ export function MapView({
             style={mapPill}
             title="Right-click any node to look there"
           >
-            👁️ Look around
+            <IconLabel icon="eye">Look around</IconLabel>
           </button>
         </div>
         <div style={cornerRow}>
@@ -902,7 +903,7 @@ export function MapView({
               style={tourBtn}
               title="Cycle through all 217 game nodes"
             >
-              🗺️ Nodes
+              <IconLabel icon="stops">Nodes</IconLabel>
             </button>
             <button
               type="button"
@@ -910,7 +911,7 @@ export function MapView({
               style={{ ...tourBtn, borderLeft: '1px solid rgba(255,255,255,0.15)' }}
               title="Street view tour of 815 London pubs"
             >
-              🍺 Pubs
+              <IconLabel icon="pint">Pubs</IconLabel>
             </button>
           </div>
         </div>
@@ -924,7 +925,15 @@ export function MapView({
             <div style={streetViewHeader}>
               <div>
                 <div style={streetViewKicker}>Street view</div>
-                <div style={streetViewTitle}>{streetViewLocation.label}</div>
+                <div style={streetViewTitle}>
+                  {pubIndex === null ? (
+                    streetViewLocation.label
+                  ) : (
+                    <IconLabel icon="pint" size={18}>
+                      {streetViewLocation.label}
+                    </IconLabel>
+                  )}
+                </div>
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 {tourIndex !== null && (
@@ -934,14 +943,18 @@ export function MapView({
                       style={streetViewClose}
                       onClick={() => goToTourNode((tourIndex - 1 + ALL_NODE_IDS.length) % ALL_NODE_IDS.length)}
                     >
-                      ← Prev
+                      <IconLabel icon="arrowLeft" size={13}>
+                        Prev
+                      </IconLabel>
                     </button>
                     <button
                       type="button"
                       style={streetViewClose}
                       onClick={() => goToTourNode((tourIndex + 1) % ALL_NODE_IDS.length)}
                     >
-                      Next →
+                      <span className="icon-label">
+                        Next <Icon name="arrowRight" size={13} />
+                      </span>
                     </button>
                   </>
                 )}
@@ -952,10 +965,14 @@ export function MapView({
                       style={streetViewClose}
                       onClick={() => goToPub((pubIndex - 1 + pubs.length) % pubs.length)}
                     >
-                      ← Prev
+                      <IconLabel icon="arrowLeft" size={13}>
+                        Prev
+                      </IconLabel>
                     </button>
                     <button type="button" style={streetViewClose} onClick={() => goToPub((pubIndex + 1) % pubs.length)}>
-                      Next →
+                      <span className="icon-label">
+                        Next <Icon name="arrowRight" size={13} />
+                      </span>
                     </button>
                   </>
                 )}
@@ -968,7 +985,9 @@ export function MapView({
                   }}
                   style={streetViewClose}
                 >
-                  ✕ Close
+                  <IconLabel icon="close" size={13}>
+                    Close
+                  </IconLabel>
                 </button>
               </div>
             </div>

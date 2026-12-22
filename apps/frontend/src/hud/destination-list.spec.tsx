@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { Connection } from '../game/connections';
+import { useRunnerStore } from '../stores/runner-store';
 import { installMatchMedia } from '../test/match-media';
 import { DestinationList } from './destination-list';
 
@@ -15,7 +16,7 @@ const TICKETS = { taxi: 4, bus: 2, underground: 0, secret: 0 };
 function renderList(overrides: Partial<Parameters<typeof DestinationList>[0]> = {}) {
   const onPick = vi.fn();
   const onHighlight = vi.fn();
-  render(
+  const { unmount } = render(
     <DestinationList
       connections={CONNECTIONS}
       tickets={TICKETS}
@@ -27,7 +28,7 @@ function renderList(overrides: Partial<Parameters<typeof DestinationList>[0]> = 
       {...overrides}
     />
   );
-  return { onPick, onHighlight };
+  return { onPick, onHighlight, unmount };
 }
 
 function moveButtons(): HTMLButtonElement[] {
@@ -35,7 +36,10 @@ function moveButtons(): HTMLButtonElement[] {
 }
 
 describe('DestinationList', () => {
-  beforeEach(() => installMatchMedia(false));
+  beforeEach(() => {
+    installMatchMedia(false);
+    useRunnerStore.setState({ movesPanel: {} });
+  });
 
   it('destinationList_withConnections_listsEveryMoveAsNativeButtonGroupedByTransport', () => {
     renderList();
@@ -118,12 +122,40 @@ describe('DestinationList', () => {
     expect(onHighlight).toHaveBeenLastCalledWith(null);
   });
 
-  it('destinationList_stationView_keepsMovesAccessibleByKeyboard', () => {
-    renderList({ surface: 'fpv', startCollapsed: true });
+  it('destinationList_inStreetView_startsFoldedWithMovesOneKeyAway', () => {
+    renderList({ surface: 'fpv' });
     expect(moveButtons()).toHaveLength(0);
     fireEvent.keyDown(window, { key: 'm' });
     expect(moveButtons()).toHaveLength(CONNECTIONS.length);
     expect(document.activeElement).toBe(moveButtons()[0]);
+  });
+
+  it.each([false, true])('destinationList_openedInStreetView_staysOpenAfterTheRide (narrow: %s)', (narrow) => {
+    installMatchMedia(narrow);
+    const { unmount } = renderList({ surface: 'fpv' });
+    fireEvent.click(screen.getByRole('button', { name: /moves/i }));
+    fireEvent.click(moveButtons()[0]);
+    unmount();
+    renderList({ surface: 'fpv' });
+    expect(moveButtons()).toHaveLength(CONNECTIONS.length);
+  });
+
+  it('destinationList_openedInStreetView_leavesTheMapPanelAsItWas', () => {
+    installMatchMedia(true);
+    const { unmount } = renderList({ surface: 'fpv' });
+    fireEvent.click(screen.getByRole('button', { name: /moves/i }));
+    unmount();
+    renderList({ surface: 'map' });
+    expect(moveButtons()).toHaveLength(0);
+  });
+
+  it('destinationList_onNarrowMap_foldsAwayOnceAMoveIsPicked', () => {
+    installMatchMedia(true);
+    const { onPick } = renderList({ surface: 'map' });
+    fireEvent.click(screen.getByRole('button', { name: /moves/i }));
+    fireEvent.click(moveButtons()[0]);
+    expect(onPick).toHaveBeenCalledOnce();
+    expect(moveButtons()).toHaveLength(0);
   });
 
   it('destinationList_onNarrowViewport_startsCollapsed', () => {

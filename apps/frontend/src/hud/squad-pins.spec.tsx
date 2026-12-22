@@ -51,7 +51,7 @@ describe('squadPins', () => {
 
   it('hearPins_fromATeammate_saysWhoAndWhere', () => {
     hearPins([{ role: 'detective2', node: KINGS_CROSS }], 'detective2');
-    expect(notifications.list().map(({ message }) => message)).toEqual(["📌 Ada thinks Mr. X is at King's Cross"]);
+    expect(notifications.list().map(({ message }) => message)).toEqual(["Ada thinks Mr. X is at King's Cross"]);
   });
 
   it('hearPins_forYourOwnPinOrWhenCatchingUp_staysQuiet', () => {

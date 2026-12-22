@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { notifications } from '../core/notification-service';
 import { getCompanionSession } from '../net/companion-session';
 import { useRunnerStore } from '../stores/runner-store';
+import { Icon } from './icons';
 import { COLOR, FONT, pillCompact, RADIUS, SCREEN_MARGIN, SHADOW } from './tokens';
 
 function pairingLink(code: string): string {
@@ -128,7 +129,8 @@ export function PairControl() {
   if (!code) {
     return (
       <button type="button" style={pairBtn} onClick={requestCode} disabled={pending}>
-        📱 {pending ? 'Preparing…' : 'Pair phone'}
+        <Icon name="phone" size={16} />
+        {pending ? 'Preparing…' : 'Pair phone'}
       </button>
     );
   }
@@ -144,7 +146,7 @@ export function PairControl() {
       <div style={panelHeader}>
         <div style={panelTitle}>Pair your phone</div>
         <button type="button" style={closeBtn} onClick={closePanel} aria-label="Close pairing">
-          ✕
+          <Icon name="close" size={14} />
         </button>
       </div>
       {qrDataUrl && (
@@ -157,7 +159,7 @@ export function PairControl() {
       <div style={linkRow}>
         <input style={linkInput} readOnly value={pairingLink(code)} onFocus={(e) => e.currentTarget.select()} />
         <button type="button" style={copyBtn} onClick={copyLink}>
-          {copied ? '✓' : 'Copy'}
+          {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
       <div style={waiting}>Waiting for phone to connect…</div>

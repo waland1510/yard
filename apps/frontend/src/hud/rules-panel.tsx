@@ -7,6 +7,7 @@ import { SHOW_CULPRIT_AT_MOVES } from '../core/map-data';
 import { TOTAL_ROUNDS } from '../core/move-validator';
 import type { ThemeName } from '../core/theme-registry';
 import { getTheme } from '../core/theme-registry';
+import { Icon } from './icons';
 import { COLOR, FONT, RADIUS } from './tokens';
 
 interface RulesButtonProps {
@@ -98,7 +99,7 @@ function RulesModal({ themeId, onClose }: { themeId: RulesButtonProps['themeId']
             How to play
           </h2>
           <button type="button" style={close} onClick={onClose} aria-label="Close rules">
-            ✕
+            <Icon name="close" size={15} />
           </button>
         </div>
         <div style={body}>
@@ -156,6 +157,8 @@ const header: React.CSSProperties = {
 const title: React.CSSProperties = { margin: 0, fontSize: 18, fontWeight: 700 };
 
 const close: React.CSSProperties = {
+  display: 'grid',
+  placeItems: 'center',
   width: 32,
   height: 32,
   border: 0,
@@ -163,7 +166,6 @@ const close: React.CSSProperties = {
   background: COLOR.pill,
   color: COLOR.fg,
   cursor: 'pointer',
-  fontSize: 13,
 };
 
 const body: React.CSSProperties = { overflowY: 'auto', padding: '6px 20px 20px' };

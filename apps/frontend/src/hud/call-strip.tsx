@@ -19,6 +19,7 @@ import {
   useCallStore,
 } from '../stores/call-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { Icon } from './icons';
 import { COLOR, FONT, iconSquare, PLAYER_COLOR, pillCompact, RADIUS, SCREEN_MARGIN, SHADOW } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 
@@ -92,7 +93,7 @@ function JoinButton() {
   return (
     <div style={{ ...joinWrap, top }}>
       <button type="button" style={joinPill} onClick={join} disabled={joining}>
-        <span aria-hidden>📹</span>
+        <Icon name="camera" size={16} />
         {joining ? 'Joining…' : 'Join call'}
         {othersInCall > 0 && <span style={countBadge}>{othersInCall} in call</span>}
       </button>
@@ -136,10 +137,10 @@ function CollapsedStrip() {
         onClick={toggleMic}
         aria-label={mic ? 'Mute microphone' : 'Unmute microphone'}
       >
-        {mic ? '🎤' : '🔇'}
+        <Icon name={mic ? 'mic' : 'micOff'} />
       </button>
       <button type="button" style={controlButton} onClick={() => setCollapsed(false)} aria-label="Show call">
-        ◂
+        <Icon name="chevronLeft" size={15} />
       </button>
     </section>
   );
@@ -157,7 +158,7 @@ function CallControls() {
         onClick={toggleMic}
         aria-label={mic ? 'Mute microphone' : 'Unmute microphone'}
       >
-        {mic ? '🎤' : '🔇'}
+        <Icon name={mic ? 'mic' : 'micOff'} />
       </button>
       <button
         type="button"
@@ -165,13 +166,13 @@ function CallControls() {
         onClick={toggleCam}
         aria-label={cam ? 'Turn camera off' : 'Turn camera on'}
       >
-        {cam ? '📷' : '🚫'}
+        <Icon name={cam ? 'camera' : 'cameraOff'} />
       </button>
       <button type="button" style={controlButton} onClick={() => setCollapsed(true)} aria-label="Collapse call">
-        ▸
+        <Icon name="chevronRight" size={15} />
       </button>
       <button type="button" style={{ ...controlButton, background: COLOR.red }} onClick={leave} aria-label="Leave call">
-        ✕
+        <Icon name="close" size={15} />
       </button>
     </div>
   );
@@ -202,7 +203,7 @@ function VideoTile({ tile, speaking }: { tile: Tile; speaking: boolean }) {
         </span>
         {!mic && (
           <span role="img" aria-label="Muted">
-            🔇
+            <Icon name="micOff" size={13} />
           </span>
         )}
       </div>

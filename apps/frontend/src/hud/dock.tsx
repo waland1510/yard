@@ -10,8 +10,8 @@ import { culpritMoveCount, TOTAL_ROUNDS } from '../core/move-validator';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { Icon, type TicketIconKind, ticketIcon } from './icons';
 import {
-  type ChipTone,
   COLOR,
   DOCK_RAIL_WIDTH,
   DOCK_WIDTH,
@@ -128,7 +128,7 @@ export function Dock() {
           title={open ? 'Collapse panel' : 'Expand panel'}
           aria-label={open ? 'Collapse panel' : 'Expand panel'}
         >
-          {open ? '⟨' : '⟩'}
+          <Icon name={open ? 'chevronLeft' : 'chevronRight'} size={15} />
         </button>
         {open && (
           <div style={title}>
@@ -160,7 +160,7 @@ export function Dock() {
               Trail
               <span style={trailBadge(revealImminent)}>
                 R{round}
-                {revealImminent ? ' ●' : ''}
+                {revealImminent && <i style={trailBadgeDot} />}
               </span>
             </button>
           </div>
@@ -237,14 +237,17 @@ function Briefing({
         ) : (
           since.map((move, i) => {
             const moveNumber = lastSeenIndex + 2 + i;
-            const tone = move.secret ? TRANSPORT_CHIP.secret : TRANSPORT_CHIP[move.type];
+            const tone = TRANSPORT_CHIP[ticketKind(move)];
+            const label = `Round ${moveNumber}: ${describeTicket(move, theme)}`;
             return (
               <span
                 key={moveNumber}
+                role="img"
+                aria-label={label}
                 style={{ ...chip, color: tone.color, borderColor: tone.border }}
-                title={`Round ${moveNumber}`}
+                title={label}
               >
-                {transportAbbrev(move, theme)}
+                <TicketMark move={move} themeId={themeId} />
               </span>
             );
           })
@@ -255,24 +258,9 @@ function Briefing({
         <>
           <dt style={briefLabel}>Your tickets</dt>
           <dd style={briefChips}>
-            <Chip
-              label={theme.transportation.taxi}
-              short={theme.transportationShort.taxi}
-              count={viewer.taxiTickets}
-              tone={TRANSPORT_CHIP.taxi}
-            />
-            <Chip
-              label={theme.transportation.bus}
-              short={theme.transportationShort.bus}
-              count={viewer.busTickets}
-              tone={TRANSPORT_CHIP.bus}
-            />
-            <Chip
-              label={theme.transportation.underground}
-              short={theme.transportationShort.underground}
-              count={viewer.undergroundTickets}
-              tone={TRANSPORT_CHIP.underground}
-            />
+            <TicketChip kind="taxi" count={viewer.taxiTickets} />
+            <TicketChip kind="bus" count={viewer.busTickets} />
+            <TicketChip kind="underground" count={viewer.undergroundTickets} />
           </dd>
         </>
       )}
@@ -350,42 +338,20 @@ function Squad({
               {isCurrent && <span style={tag(COLOR.gold, 'rgba(232,182,76,.16)')}>TURN</span>}
             </div>
             <div style={location}>
-              📍 {position}
+              <span style={place}>
+                <Icon name="place" size={13} />
+                {position}
+              </span>
               {roleLabel !== character.name && <span style={roleSub}>{roleLabel}</span>}
             </div>
             <div style={chips}>
-              <Chip
-                label={theme.transportation.taxi}
-                short={theme.transportationShort.taxi}
-                count={p.taxiTickets}
-                tone={TRANSPORT_CHIP.taxi}
-              />
-              <Chip
-                label={theme.transportation.bus}
-                short={theme.transportationShort.bus}
-                count={p.busTickets}
-                tone={TRANSPORT_CHIP.bus}
-              />
-              <Chip
-                label={theme.transportation.underground}
-                short={theme.transportationShort.underground}
-                count={p.undergroundTickets}
-                tone={TRANSPORT_CHIP.underground}
-              />
+              <TicketChip kind="taxi" count={p.taxiTickets} />
+              <TicketChip kind="bus" count={p.busTickets} />
+              <TicketChip kind="underground" count={p.undergroundTickets} />
               {isCulprit && (
                 <>
-                  <Chip
-                    label={theme.transportation.secret}
-                    short={theme.transportationShort.secret}
-                    count={p.secretTickets ?? 0}
-                    tone={TRANSPORT_CHIP.secret}
-                  />
-                  <Chip
-                    label={theme.transportation.double}
-                    short={theme.transportationShort.double}
-                    count={p.doubleTickets ?? 0}
-                    tone={TRANSPORT_CHIP.double}
-                  />
+                  <TicketChip kind="secret" count={p.secretTickets ?? 0} />
+                  <TicketChip kind="double" count={p.doubleTickets ?? 0} />
                 </>
               )}
             </div>
@@ -397,18 +363,24 @@ function Squad({
   );
 }
 
-function Chip({ label, short, count, tone }: { label: string; short: string; count: number; tone: ChipTone }) {
+function TicketChip({ kind, count }: { kind: TicketIconKind; count: number }) {
+  const themeId = useGameStateStore((s) => s.theme);
+  const tone = TRANSPORT_CHIP[kind];
+  const label = `${getTheme(themeId).transportation[kind]}: ${count}`;
   const empty = count <= 0;
   return (
     <span
+      role="img"
+      aria-label={label}
       style={{
         ...chip,
         color: empty ? 'rgba(255,255,255,.5)' : tone.color,
         borderColor: empty ? 'rgba(255,255,255,.1)' : tone.border,
       }}
-      title={`${label}: ${count}`}
+      title={label}
     >
-      {short.toUpperCase()} {count}
+      <Icon name={ticketIcon(kind, themeId)} size={17} />
+      {count}
     </span>
   );
 }
@@ -473,7 +445,7 @@ function DebugEndGame() {
       style={debugBtn}
       title="Debug: end the mock game so the replay scrubber can be tested"
     >
-      ▣ End game (debug)
+      End game (debug)
     </button>
   );
 }
@@ -500,10 +472,24 @@ function Trail({ culpritMoves, round, gameOver }: { culpritMoves: Move[]; round:
             <div
               key={r}
               style={cell(move != null, reveal, current)}
-              title={showPosition ? nodeDisplayName(move.position as number) : undefined}
+              title={
+                move
+                  ? describeTicket(move, theme) + (showPosition ? `, ${nodeDisplayName(move.position)}` : '')
+                  : undefined
+              }
             >
               <span style={cellNumber(reveal, current)}>{r}</span>
-              <span style={cellLabel(move)}>{move ? transportAbbrev(move, theme) : reveal ? '👁' : '—'}</span>
+              {move ? (
+                <span
+                  role="img"
+                  aria-label={describeTicket(move, theme)}
+                  style={{ ...cellMark, color: TRANSPORT_CHIP[ticketKind(move)].color }}
+                >
+                  <TicketMark move={move} themeId={themeId} size={24} />
+                </span>
+              ) : (
+                <span style={cellMark}>{reveal ? <Icon name="eye" /> : '—'}</span>
+              )}
               {showPosition && <span style={cellPosition}>#{move.position}</span>}
             </div>
           );
@@ -527,10 +513,22 @@ function Trail({ culpritMoves, round, gameOver }: { culpritMoves: Move[]; round:
   );
 }
 
-function transportAbbrev(move: Move, theme: ReturnType<typeof getTheme>): string {
-  const short = theme.transportationShort;
-  const label = move.secret ? short.secret : short[move.type];
-  return `${label.toUpperCase()}${move.double ? '×2' : ''}`;
+function ticketKind(move: Move): TicketIconKind {
+  return move.secret ? 'secret' : move.type;
+}
+
+function describeTicket(move: Move, theme: ReturnType<typeof getTheme>): string {
+  const { transportation } = theme;
+  return `${transportation[ticketKind(move)]}${move.double ? `, ${transportation.double}` : ''}`;
+}
+
+function TicketMark({ move, themeId, size }: { move: Move; themeId: string; size?: number }) {
+  return (
+    <>
+      <Icon name={ticketIcon(ticketKind(move), themeId)} size={size} />
+      {move.double && '×2'}
+    </>
+  );
 }
 
 // ─── Rail ────────────────────────────────────────────────────────────────────
@@ -650,7 +648,7 @@ const briefing: React.CSSProperties = {
   display: 'grid',
   gridTemplateColumns: 'auto 1fr',
   gap: '7px 12px',
-  alignItems: 'baseline',
+  alignItems: 'center',
   margin: '0 14px 12px',
   padding: '11px 12px',
   background: COLOR.raised,
@@ -724,6 +722,15 @@ function trailBadge(hot: boolean): React.CSSProperties {
   };
 }
 
+const trailBadgeDot: React.CSSProperties = {
+  display: 'inline-block',
+  width: 6,
+  height: 6,
+  marginLeft: 5,
+  borderRadius: '50%',
+  background: 'currentColor',
+};
+
 const body: React.CSSProperties = {
   flex: 1,
   overflowY: 'auto',
@@ -790,7 +797,13 @@ const location: React.CSSProperties = {
   textOverflow: 'ellipsis',
   display: 'flex',
   gap: 8,
-  alignItems: 'baseline',
+  alignItems: 'center',
+};
+
+const place: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 4,
 };
 
 const roleSub: React.CSSProperties = {
@@ -809,8 +822,11 @@ const chips: React.CSSProperties = {
 };
 
 const chip: React.CSSProperties = {
-  font: `600 10.5px ${FONT.mono}`,
-  padding: '2px 7px',
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 3,
+  font: `600 11.5px ${FONT.mono}`,
+  padding: '2px 5px',
   borderRadius: RADIUS.chip,
   border: '1px solid',
   whiteSpace: 'nowrap',
@@ -877,17 +893,13 @@ function cellNumber(reveal: boolean, current: boolean): React.CSSProperties {
   };
 }
 
-function cellLabel(move: Move | undefined): React.CSSProperties {
-  return {
-    font: `600 10px ${FONT.mono}`,
-    letterSpacing: '.02em',
-    color: move ? COLOR.fg : COLOR.fg2,
-    whiteSpace: 'nowrap',
-    maxWidth: '100%',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-  };
-}
+const cellMark: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 2,
+  font: `600 10px ${FONT.mono}`,
+  color: COLOR.fg2,
+};
 
 const cellPosition: React.CSSProperties = {
   font: `500 10px ${FONT.mono}`,

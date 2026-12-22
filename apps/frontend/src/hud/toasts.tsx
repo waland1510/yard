@@ -5,6 +5,7 @@ import './station-sighting.css';
 import { useSyncExternalStore } from 'react';
 import { type NotificationKind, notifications } from '../core/notification-service';
 import { useSquadPinStore } from '../stores/squad-pin-store';
+import { Icon, type IconName } from './icons';
 import { COLOR, centeredX, FONT, RADIUS, SHADOW } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 
@@ -16,16 +17,18 @@ const ACCENT: Record<NotificationKind, string> = {
   capture: COLOR.redTint,
   reveal: COLOR.redTint,
   'station-sighting': COLOR.gold,
+  pin: COLOR.blueTint,
 };
 
-const ICON: Record<NotificationKind, string> = {
-  info: 'ℹ︎',
-  success: '✓',
-  warning: '!',
-  error: '✕',
-  capture: '★',
-  reveal: '◉',
-  'station-sighting': '◉',
+const ICON: Record<NotificationKind, IconName> = {
+  info: 'info',
+  success: 'check',
+  warning: 'alert',
+  error: 'close',
+  capture: 'handcuffs',
+  reveal: 'eye',
+  'station-sighting': 'eye',
+  pin: 'pin',
 };
 
 export function Toasts() {
@@ -49,7 +52,9 @@ export function Toasts() {
           onClick={() => notifications.dismiss(n.id)}
           title="Dismiss"
         >
-          <span style={{ ...icon, color: ACCENT[n.kind] }}>{ICON[n.kind]}</span>
+          <span style={{ color: ACCENT[n.kind] }}>
+            <Icon name={ICON[n.kind]} />
+          </span>
           <span>
             {n.kind === 'station-sighting' && <strong>Dispatch · Sighting confirmed</strong>}
             {n.message}
@@ -95,5 +100,3 @@ const toast: React.CSSProperties = {
   cursor: 'pointer',
   animation: 'sy-toast-in .22s ease-out',
 };
-
-const icon: React.CSSProperties = { fontWeight: 800, width: 14, textAlign: 'center', flexShrink: 0 };

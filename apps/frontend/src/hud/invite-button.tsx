@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { notifications } from '../core/notification-service';
 import { useGameStateStore } from '../stores/game-state-store';
+import { Icon } from './icons';
 import { SYSTEM_BAR_WIDTH } from './system-bar';
 import { COLOR, FONT, pillCompact, SCREEN_MARGIN, TAP } from './tokens';
 
@@ -41,7 +42,7 @@ export function InviteButton() {
       onClick={copy}
       title="Share this link so others can join the same game"
     >
-      <span style={{ fontSize: 13, lineHeight: 1 }}>{copied ? '✓' : '🔗'}</span>
+      <Icon name={copied ? 'check' : 'link'} size={15} />
       <span style={label}>{copied ? 'Copied' : 'Invite'}</span>
       <span style={chip}>{channel}</span>
     </button>

@@ -1,15 +1,9 @@
 import { getTheme } from '../core/theme-registry';
 import type { TransportKind } from '../game/connections';
 import { useGameStateStore } from '../stores/game-state-store';
+import { Icon, ticketIcon } from './icons';
 import { boardDash, KIND_COLOR } from './map-edges';
 import { useNarrowViewport } from './use-viewport';
-
-const KIND_ICON: Record<TransportKind, string> = {
-  taxi: '🚖',
-  bus: '🚌',
-  underground: 'Ⓤ',
-  river: '⛴️',
-};
 
 const LEGEND_KINDS: readonly TransportKind[] = ['taxi', 'bus', 'underground', 'river'];
 
@@ -21,7 +15,8 @@ interface MapLegendProps {
 
 export function MapLegend({ note, foldedAs }: MapLegendProps) {
   const narrow = useNarrowViewport();
-  const transportLabels = getTheme(useGameStateStore((s) => s.theme)).transportation;
+  const themeId = useGameStateStore((s) => s.theme);
+  const transportLabels = getTheme(themeId).transportation;
   const box = narrow ? legendBoxNarrow : legendBox;
   const key = (
     <>
@@ -34,7 +29,7 @@ export function MapLegend({ note, foldedAs }: MapLegendProps) {
               borderTop: boardDash(k) ? `3px dashed ${KIND_COLOR[k]}` : 'none',
             }}
           />
-          <span style={{ fontSize: 12 }}>{KIND_ICON[k]}</span>
+          <Icon name={ticketIcon(k, themeId)} size={18} />
           <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.85)' }}>{transportLabels[k]}</span>
         </div>
       ))}

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Icon } from './icons';
 import { COLOR, FONT, RADIUS, SHADOW } from './tokens';
 import './intro.css';
 
@@ -10,6 +11,7 @@ interface IntroProps {
 const MOUSE_HINTS: readonly [string, string][] = [
   ['Mouse', 'Look around'],
   ['Click', 'Lock pointer or board a vehicle in your crosshair'],
+  ['M', 'List your moves'],
   ['Esc', 'Unlock pointer'],
 ];
 
@@ -47,7 +49,8 @@ export function Intro({ touch, onDismiss }: IntroProps) {
           ))}
         </dl>
         <button ref={enterRef} type="button" className="hud-pill-gold" style={enterButton} onClick={onDismiss}>
-          Enter street view <span aria-hidden>→</span>
+          Enter street view
+          <Icon name="arrowRight" size={16} />
         </button>
         {!touch && <p style={hint}>Or click outside this card to begin</p>}
       </div>

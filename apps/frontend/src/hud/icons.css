@@ -1,0 +1,11 @@
+.hud-icon {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.icon-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  vertical-align: middle;
+}

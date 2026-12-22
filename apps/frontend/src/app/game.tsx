@@ -1122,7 +1122,6 @@ export function Game() {
         !(isFpv && showIntro && !fpvEngaged) && (
           <DestinationList
             key={activeSurface}
-            startCollapsed={landmark !== null}
             connections={mapConnections}
             tickets={tickets}
             secretArmed={secretArmed}

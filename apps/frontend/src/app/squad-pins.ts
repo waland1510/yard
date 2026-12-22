@@ -12,5 +12,5 @@ export function hearPins(pins: readonly SquadPin[], pinnedBy?: RoleType): void {
   const pin = pins.find(({ role }) => role === pinnedBy);
   if (!pin || pin.role === useRunnerStore.getState().myRole) return;
   const { players, theme } = useGameStateStore.getState();
-  notifications.push('info', `📌 ${pinLine(pin, players, getTheme(theme))}`);
+  notifications.push('pin', pinLine(pin, players, getTheme(theme)));
 }

@@ -2,12 +2,14 @@
 // path to the same moves the 3D vehicles and map markers offer. `M` opens it and focuses
 // the first playable move; arrows walk the list, Enter plays, Escape leaves.
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import { nodeDisplayName } from '../core/map-data';
 import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
 import { getTheme } from '../core/theme-registry';
 import type { Connection, TransportKind } from '../game/connections';
 import { useGameStateStore } from '../stores/game-state-store';
+import { useRunnerStore } from '../stores/runner-store';
+import { Icon, ticketIcon } from './icons';
 import { COLOR, FONT, RADIUS, SHADOW, TAP, TRANSPORT_CHIP } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 import './destination-list.css';
@@ -18,7 +20,6 @@ interface DestinationListProps {
   secretArmed?: boolean;
   /** False while it is someone else's turn; moves stay listed but cannot be played. */
   canMove: boolean;
-  startCollapsed?: boolean;
   surface: 'fpv' | 'map';
   touch: boolean;
   onPick: (connection: Connection) => void;
@@ -26,13 +27,6 @@ interface DestinationListProps {
 }
 
 const KIND_ORDER: readonly TransportKind[] = ['taxi', 'bus', 'underground', 'river'];
-
-const KIND_ICON: Record<TransportKind, string> = {
-  taxi: '🚖',
-  bus: '🚌',
-  underground: 'Ⓤ',
-  river: '⛴️',
-};
 
 const MOVE_SELECTOR = 'button[data-move]:not(:disabled)';
 
@@ -45,7 +39,6 @@ export function DestinationList({
   tickets,
   secretArmed = false,
   canMove,
-  startCollapsed = false,
   surface,
   touch,
   onPick,
@@ -54,8 +47,9 @@ export function DestinationList({
   const narrow = useNarrowViewport();
   const themeId = useGameStateStore((s) => s.theme);
   const theme = getTheme(themeId);
-  const [manualOpen, setManualOpen] = useState<boolean | null>(null);
-  const open = manualOpen ?? (!narrow && !startCollapsed);
+  const chosenOpen = useRunnerStore((s) => s.movesPanel[surface]);
+  const setMovesPanel = useRunnerStore((s) => s.setMovesPanel);
+  const open = chosenOpen ?? (surface === 'map' && !narrow);
   const listId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -80,12 +74,12 @@ export function DestinationList({
         (first ?? toggleRef.current)?.focus();
       } else {
         focusFirstOnOpen.current = true;
-        setManualOpen(true);
+        setMovesPanel(surface, true);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, sorted.length]);
+  }, [open, setMovesPanel, sorted.length, surface]);
 
   useEffect(() => {
     if (!open || !focusFirstOnOpen.current) return;
@@ -120,7 +114,7 @@ export function DestinationList({
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || !open) return;
         e.preventDefault();
-        setManualOpen(false);
+        setMovesPanel(surface, false);
         toggleRef.current?.focus();
       }}
     >
@@ -130,13 +124,13 @@ export function DestinationList({
         style={header}
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        onClick={() => setManualOpen(!open)}
+        onClick={() => setMovesPanel(surface, !open)}
       >
         <span>Moves</span>
         <span style={headerCount}>{affordable}</span>
         {!touch && <kbd style={kbd}>M</kbd>}
-        <span style={chevron} aria-hidden>
-          {open ? '▾' : '▸'}
+        <span style={{ ...chevron, marginLeft: touch ? 'auto' : undefined }}>
+          <Icon name={open ? 'chevronDown' : 'chevronRight'} size={12} />
         </span>
       </button>
       {open && (
@@ -160,7 +154,7 @@ export function DestinationList({
                     style={{ ...item, opacity: noTicket ? 0.6 : 1 }}
                     disabled={!canMove || noTicket}
                     onClick={() => {
-                      if (narrow) setManualOpen(false);
+                      if (narrow && surface === 'map') setMovesPanel(surface, false);
                       onPick(c);
                     }}
                     onFocus={() => onHighlight?.(c)}
@@ -175,8 +169,8 @@ export function DestinationList({
                         : `${transport} to ${name}, stop ${c.targetNodeId} — ${remaining} ${ticketName} ticket${remaining === 1 ? '' : 's'} left`
                     }
                   >
-                    <span style={{ ...icon, color: tone.color }} aria-hidden>
-                      {KIND_ICON[c.kind]}
+                    <span style={{ color: tone.color }}>
+                      <Icon name={ticketIcon(c.kind, themeId)} size={24} />
                     </span>
                     <span style={itemBody}>
                       <span style={itemName}>
@@ -249,7 +243,6 @@ const kbd: React.CSSProperties = {
 
 const chevron: React.CSSProperties = {
   color: COLOR.fg2,
-  fontSize: 11,
 };
 
 const waiting: React.CSSProperties = {
@@ -281,13 +274,6 @@ const item: React.CSSProperties = {
   textAlign: 'left',
   fontFamily: FONT.ui,
   transform: 'none',
-};
-
-const icon: React.CSSProperties = {
-  width: 22,
-  textAlign: 'center',
-  fontSize: 16,
-  flexShrink: 0,
 };
 
 const itemBody: React.CSSProperties = {
