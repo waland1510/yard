@@ -9,6 +9,7 @@ import {
   BANK,
   BOND_STREET,
   CAMDEN_MARKET,
+  COVENT_GARDEN,
   HOLBORN,
   KINGS_CROSS,
   LEICESTER_SQUARE,
@@ -29,6 +30,7 @@ import { REVEAL_DEMO_CHANNEL, revealDemos } from '../core/reveal-demo';
 import { useGameStateStore } from '../stores/game-state-store';
 
 const PREVIEW_NODES = new Map([
+  ['mock-covent-garden', COVENT_GARDEN],
   ['mock-camden-market', CAMDEN_MARKET],
   ['mock-westminster', WESTMINSTER],
   ['mock-mile-end', MILE_END],

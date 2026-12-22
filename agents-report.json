@@ -2852,5 +2852,55 @@
       "timestamp": "2026-12-22T02:59:34.025Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/covent-garden.ts",
+        "action": "created",
+        "summary": "Classic junction 88 opens onto a vaulted market hall with lanterns, flower carts and shoppers crossing the piazza."
+      },
+      {
+        "file": "apps/frontend/src/three/piazza-show.ts",
+        "action": "created",
+        "summary": "A juggler and a ballerina perform a six-beat sequence. Reduced motion holds the scene still."
+      },
+      {
+        "file": "apps/frontend/src/core/piazza-waltz.ts",
+        "action": "created",
+        "summary": "An original celesta waltz follows the same beat as the performers and resumes in time after muting."
+      },
+      {
+        "file": "apps/frontend/src/app/mock-session.ts",
+        "action": "modified",
+        "summary": "The mock-covent-garden preview leaves all five taxi destinations open."
+      }
+    ],
+    "issues": [
+      "Google Maps rejected the localhost referrer for the strategic map. The 3D street view worked."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Repository checks",
+        "method": "Biome and Nx",
+        "passed": true,
+        "evidence": "Biome check and CI, both type checks and builds, 316 frontend tests and 73 backend tests passed."
+      },
+      {
+        "check": "Piazza performance and travel",
+        "method": "Chrome mock sessions and Vitest",
+        "passed": true,
+        "evidence": "Checked desktop and mobile framing, the looping 19.2-second audio buffer, reduced motion, juggling arcs and cleanup. A taxi to Leicester Square used one ticket."
+      }
+    ],
+    "audit": {
+      "intent_ref": "cinematic-covent-garden",
+      "timestamp": "2026-12-22T03:11:07.362Z",
+      "agent_version": "1.0"
+    }
   }
 ]

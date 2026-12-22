@@ -75,6 +75,7 @@ it.each<LandmarkScene>([
   'piccadilly-circus',
   'westminster',
   'mile-end',
+  'covent-garden',
   'camden-market',
   'marylebone',
   'holborn',
@@ -135,6 +136,7 @@ it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   bus.setMuted(true);
   expect(bus.startLandmarkAmbience('westminster')).toBeUndefined();
   expect(bus.startLandmarkAmbience('mile-end')).toBeUndefined();
+  expect(bus.startLandmarkAmbience('covent-garden')).toBeUndefined();
   expect(bus.startLandmarkAmbience('camden-market')).toBeUndefined();
   expect(bus.startLandmarkAmbience('marylebone')).toBeUndefined();
   expect(bus.startLandmarkAmbience('holborn')).toBeUndefined();
@@ -250,6 +252,20 @@ it('camdenMarket_unmute_rejoinsTheBandOnTheCurrentBeat', async () => {
   expect(music.start).toHaveBeenCalledWith(0, 2.25);
   const samples = (music.buffer as AudioBuffer).getChannelData(0);
   expect(samples).toHaveLength(audio.sampleRate * 16);
+  expect(samples.some((sample) => Math.abs(sample) > 0.05)).toBe(true);
+  expect(samples.every((sample) => Math.abs(sample) < 1)).toBe(true);
+  stop?.();
+});
+
+it('coventGarden_unmute_resumesTheWaltzInTimeWithTheAct', async () => {
+  const bus = await loadBus();
+  const stop = bus.startLandmarkAmbience('covent-garden', 20.4);
+  const ctx = FakeContext.last;
+  const music = ctx.nodes.find((node) => node.buffer && node.loop);
+  if (!music) throw new Error('Missing waltz loop');
+  expect(music.start.mock.calls[0][1]).toBeCloseTo(1.2);
+  const samples = (music.buffer as AudioBuffer).getChannelData(0);
+  expect(samples).toHaveLength(ctx.sampleRate * 19.2);
   expect(samples.some((sample) => Math.abs(sample) > 0.05)).toBe(true);
   expect(samples.every((sample) => Math.abs(sample) < 1)).toBe(true);
   stop?.();

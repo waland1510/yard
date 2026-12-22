@@ -4,6 +4,7 @@ import { BAKER_YAW, buildBakerStreet } from './baker-street';
 import { BANK_YAW, buildBank } from './bank';
 import { BOND_YAW, buildBondStreet } from './bond-street';
 import { buildCamdenMarket } from './camden-market';
+import { buildCoventGarden } from './covent-garden';
 import { buildHolborn } from './holborn';
 import type { Quadrant } from './intersection';
 import { buildKingsCross, KINGS_CROSS_YAW } from './kings-cross';
@@ -57,6 +58,16 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     riverfront: 'west',
     stopShift: { west: 8.45 },
     plate: 'SE1 • 118',
+  },
+  'covent-garden': {
+    build: buildCoventGarden,
+    view: { yaw: 0, pitch: 0.165, height: 1.8 },
+    corners: ['NW', 'NE'],
+    terracesFrom: 29,
+    wetRoads: true,
+    hidesBeacons: true,
+    stopShift: { east: 9, west: 9 },
+    plate: 'WC2 • 88',
   },
   'camden-market': {
     build: buildCamdenMarket,

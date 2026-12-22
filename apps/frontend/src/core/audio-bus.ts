@@ -5,6 +5,7 @@
 import { HORN_AT, LIFT_PERIOD } from './bridge-timing';
 import { camdenSet, SET_LENGTH } from './camden-set';
 import type { LandmarkScene } from './map-data';
+import { piazzaWaltz, WALTZ_LENGTH } from './piazza-waltz';
 import { premiereTiming } from './premiere-timing';
 import { ARRIVAL_INTERVAL, BRAKE_SECONDS } from './rail-timing';
 import { MIDNIGHT, TOLL_INTERVAL, TOLLS } from './westminster-time';
@@ -886,6 +887,7 @@ function cafeWaltz(audio: AudioContext) {
 }
 
 const AMBIENCE: Record<LandmarkScene, (elapsed: number) => (() => void) | undefined> = {
+  'covent-garden': (elapsed) => startMusicAmbience(piazzaWaltz, elapsed % WALTZ_LENGTH),
   'camden-market': (elapsed) => startMusicAmbience(camdenSet, elapsed % SET_LENGTH),
   westminster: startWestminster,
   marylebone: () => startMusicAmbience(cafeWaltz),

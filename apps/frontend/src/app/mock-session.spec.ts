@@ -300,3 +300,22 @@ it.each(['detective1', 'detective2', 'culprit'] as const)(
     ).toEqual(['bus', 'taxi']);
   }
 );
+
+it.each(['detective1', 'detective2', 'culprit'] as const)(
+  'mockSession_coventGarden_%s_hasFiveFreeTaxisIncludingLeicesterSquare',
+  (role) => {
+    const { startNode } = initializeMockSession(role, 'Player', 'mock-covent-garden');
+    expect(startNode).toBe(88);
+    const others = useGameStateStore
+      .getState()
+      .players.filter((player) => player.role !== role)
+      .map((player) => player.position);
+    expect(others).not.toContain(startNode);
+    const rides = getConnections(startNode, true);
+    expect(rides).toHaveLength(5);
+    expect(
+      rides.every((ride) => ride.kind === 'taxi' && ride.direction !== 'north' && !others.includes(ride.targetNodeId))
+    ).toBe(true);
+    expect(rides).toContainEqual(expect.objectContaining({ targetNodeId: 89 }));
+  }
+);
