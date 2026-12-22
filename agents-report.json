@@ -3218,5 +3218,48 @@
       "timestamp": "2026-12-22T04:12:44Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.95,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/hud/special-moves.tsx",
+        "action": "modified",
+        "summary": "Centred over the free map while there is room, then held clear of the Invite and system buttons, wrapping if needed."
+      },
+      {
+        "file": "apps/frontend/src/hud/invite-button.tsx",
+        "action": "modified",
+        "summary": "Exports the room it needs."
+      },
+      {
+        "file": "apps/frontend/src/hud/card-picker.css",
+        "action": "modified",
+        "summary": "The menu allows for the side panel's width on phones."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "No overlapping or off-screen buttons",
+        "method": "Chrome, measured with the Invite button showing",
+        "passed": true,
+        "evidence": "Clear at 30 combinations of width (360 to 1920), view and theme."
+      },
+      {
+        "check": "Repository checks",
+        "method": "Biome, bun check and Vitest",
+        "passed": true,
+        "evidence": "354 frontend tests, type checks and lint passed."
+      }
+    ],
+    "audit": {
+      "intent_ref": "card-invite-overlap",
+      "timestamp": "2026-12-22T04:32:27Z",
+      "agent_version": "1.0"
+    }
   }
 ]

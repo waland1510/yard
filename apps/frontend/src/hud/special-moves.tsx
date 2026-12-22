@@ -7,7 +7,9 @@ import { getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { CardPicker } from './card-picker';
-import { COLOR, centeredX, FONT, pillDark, SCREEN_MARGIN } from './tokens';
+import { INVITE_ROOM } from './invite-button';
+import { SYSTEM_BAR_WIDTH } from './system-bar';
+import { COLOR, FONT, pillDark, SCREEN_MARGIN } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 
 const SECRET_COLOR = '#c9a0e8';
@@ -42,60 +44,80 @@ export function SpecialMoves() {
   // (you can't toggle off mid-double). Visually we show it as still armed for leg 2.
   const doubleDisabled = !isMyTurn || isDoubleMove || (doubleTickets <= 0 && !pendingDouble);
 
+  const sharesRow = onMap && !narrow;
+  const bottom = narrow ? (onMap ? 64 : 128) : onMap ? SCREEN_MARGIN : 92;
+
   return (
-    <div style={{ ...container, bottom: narrow ? (onMap ? 64 : 128) : onMap ? SCREEN_MARGIN : 92 }}>
-      <button
-        type="button"
-        className={pendingSecret ? 'hud-pill-gold' : 'hud-pill-dark'}
-        style={toggleButton(pendingSecret, SECRET_COLOR, secretDisabled)}
-        disabled={secretDisabled}
-        onClick={() => {
-          const next = !pendingSecret;
-          setPendingSecret(next);
-          if (next) playSfx('secret-armed');
-        }}
-        title="Hide which transport you used this move"
-      >
-        <span style={iconStyle}>🎭</span>
-        <span style={labelStyle}>{theme.transportation.secret}</span>
-        <span style={countStyle}>×{secretTickets}</span>
-        {pendingSecret && <span style={armedDot(SECRET_COLOR)}>●</span>}
-      </button>
-      <button
-        type="button"
-        className={pendingDouble || isDoubleMove ? 'hud-pill-gold' : 'hud-pill-dark'}
-        style={toggleButton(pendingDouble || isDoubleMove, DOUBLE_COLOR, doubleDisabled)}
-        disabled={doubleDisabled}
-        onClick={() => {
-          const next = !pendingDouble;
-          setPendingDouble(next);
-          if (next) playSfx('double-armed');
-        }}
-        title="Make two moves in a row this turn"
-      >
-        <span style={iconStyle}>⏱️</span>
-        <span style={labelStyle}>{theme.transportation.double}</span>
-        <span style={countStyle}>×{doubleTickets}</span>
-        {(pendingDouble || isDoubleMove) && <span style={armedDot(DOUBLE_COLOR)}>●</span>}
-      </button>
-      <CardPicker myTurn={isMyTurn} />
-      {isDoubleMove && <div style={midDoubleHint}>Make your second move</div>}
+    <div
+      style={{
+        ...row,
+        bottom,
+        gridTemplateColumns: `minmax(0, 1fr) auto minmax(${sharesRow ? CORNER_BUTTONS : '0px'}, 1fr)`,
+      }}
+    >
+      <div style={buttons}>
+        <button
+          type="button"
+          className={pendingSecret ? 'hud-pill-gold' : 'hud-pill-dark'}
+          style={toggleButton(pendingSecret, SECRET_COLOR, secretDisabled)}
+          disabled={secretDisabled}
+          onClick={() => {
+            const next = !pendingSecret;
+            setPendingSecret(next);
+            if (next) playSfx('secret-armed');
+          }}
+          title="Hide which transport you used this move"
+        >
+          <span style={iconStyle}>🎭</span>
+          <span style={labelStyle}>{theme.transportation.secret}</span>
+          <span style={countStyle}>×{secretTickets}</span>
+          {pendingSecret && <span style={armedDot(SECRET_COLOR)}>●</span>}
+        </button>
+        <button
+          type="button"
+          className={pendingDouble || isDoubleMove ? 'hud-pill-gold' : 'hud-pill-dark'}
+          style={toggleButton(pendingDouble || isDoubleMove, DOUBLE_COLOR, doubleDisabled)}
+          disabled={doubleDisabled}
+          onClick={() => {
+            const next = !pendingDouble;
+            setPendingDouble(next);
+            if (next) playSfx('double-armed');
+          }}
+          title="Make two moves in a row this turn"
+        >
+          <span style={iconStyle}>⏱️</span>
+          <span style={labelStyle}>{theme.transportation.double}</span>
+          <span style={countStyle}>×{doubleTickets}</span>
+          {(pendingDouble || isDoubleMove) && <span style={armedDot(DOUBLE_COLOR)}>●</span>}
+        </button>
+        <CardPicker myTurn={isMyTurn} />
+        {isDoubleMove && <div style={midDoubleHint}>Make your second move</div>}
+      </div>
     </div>
   );
 }
 
-const container: React.CSSProperties = {
+const CORNER_BUTTONS = `calc(${SYSTEM_BAR_WIDTH} + ${SCREEN_MARGIN + INVITE_ROOM}px)`;
+
+// Centred over the free map while there is room, then held clear of the corner buttons.
+const row: React.CSSProperties = {
   position: 'fixed',
-  ...centeredX(),
+  left: `calc(var(--dock-w, 0px) + ${SCREEN_MARGIN}px)`,
+  right: 0,
+  display: 'grid',
+  zIndex: 30,
+  pointerEvents: 'none',
+  transition: `left .28s cubic-bezier(.5,0,.2,1), bottom .28s cubic-bezier(.5,0,.2,1)`,
+};
+
+const buttons: React.CSSProperties = {
+  gridColumn: 2,
+  position: 'relative',
   display: 'flex',
   flexWrap: 'wrap',
   justifyContent: 'center',
-  width: 'max-content',
-  maxWidth: 'calc(100vw - 12px)',
   gap: 10,
-  zIndex: 30,
   pointerEvents: 'auto',
-  transition: `left .28s cubic-bezier(.5,0,.2,1), bottom .28s cubic-bezier(.5,0,.2,1)`,
 };
 
 function toggleButton(active: boolean, color: string, disabled: boolean): React.CSSProperties {

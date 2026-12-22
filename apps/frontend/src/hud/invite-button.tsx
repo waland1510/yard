@@ -7,6 +7,10 @@ import { useGameStateStore } from '../stores/game-state-store';
 import { SYSTEM_BAR_WIDTH } from './system-bar';
 import { COLOR, FONT, pillCompact, SCREEN_MARGIN, TAP } from './tokens';
 
+const GAP = 8;
+/** Width to leave for this button beside the system bar, gaps included. */
+export const INVITE_ROOM = 156;
+
 export function InviteButton() {
   const channel = useGameStateStore((s) => s.channel);
   const [copied, setCopied] = useState(false);
@@ -48,7 +52,7 @@ const container: React.CSSProperties = {
   ...pillCompact,
   position: 'fixed',
   bottom: SCREEN_MARGIN,
-  right: `calc(${SYSTEM_BAR_WIDTH} + ${SCREEN_MARGIN + 8}px)`,
+  right: `calc(${SYSTEM_BAR_WIDTH} + ${SCREEN_MARGIN + GAP}px)`,
   height: TAP,
   zIndex: 30,
 };
