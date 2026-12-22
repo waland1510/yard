@@ -1,5 +1,5 @@
-import type { GameState } from '@yard/shared-utils';
-import { asc, eq, sql } from 'drizzle-orm';
+import type { GameState, RoleType } from '@yard/shared-utils';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { gamesTable, movesTable, playersTable } from '../helpers/pg-tables';
 
@@ -113,6 +113,13 @@ export async function updateGame(gameId: number, updates: Partial<GameState>) {
     console.error('Failed to update game:', error);
     throw new Error('Failed to update game');
   }
+}
+
+export async function setSeat(gameId: number, role: RoleType, seat: { isAI: boolean; username?: string }) {
+  await db
+    .update(playersTable)
+    .set(seat)
+    .where(and(eq(playersTable.gameId, gameId), eq(playersTable.role, role)));
 }
 
 export async function pingDatabase(): Promise<void> {

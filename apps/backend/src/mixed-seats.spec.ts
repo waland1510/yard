@@ -1,0 +1,239 @@
+import type {} from '@fastify/websocket';
+import type { GameState, Message, MessageType, Move, Player } from '@yard/shared-utils';
+import type { FastifyInstance, FastifyServerOptions } from 'fastify';
+
+let server: FastifyInstance;
+let game: GameState;
+let thinking: (() => Promise<void>) | null = null;
+
+vi.mock('fastify', async () => {
+  const actual = await vi.importActual<typeof import('fastify')>('fastify');
+  return {
+    fastify: (options: FastifyServerOptions) => {
+      server = actual.fastify({ ...options, logger: false });
+      server.listen = vi.fn();
+      return server;
+    },
+  };
+});
+vi.mock('node:timers/promises', () => ({ setTimeout: async () => undefined }));
+vi.mock('./app/app', () => ({ app: async () => undefined }));
+vi.mock('./app/helpers/env', () => ({ ENV: { ALLOWED_ORIGINS: [] } }));
+vi.mock('./app/helpers/ai-player', () => {
+  const move = async (_game: GameState, { role }: Player) => {
+    await thinking?.();
+    return { role, type: 'taxi', position: 100 + game.moves.length };
+  };
+  return {
+    AIPlayerService: class {
+      calculateMove = move;
+      calculateDetectiveDecision = async (state: GameState, seat: Player) => ({
+        move: await move(state, seat),
+        comparison: null,
+      });
+    },
+  };
+});
+vi.mock('./app/helpers/move-candidates', async (original) => ({
+  ...(await original<typeof import('./app/helpers/move-candidates')>()),
+  hasLegalMove: () => true,
+}));
+vi.mock('./app/helpers/db-operations', () => ({
+  hasActiveGame: async () => structuredClone(game),
+  addMove: async (_id: number, role: Move['role'], type: Move['type'], position: number) => {
+    game.moves.push({ role, type, position });
+    const mover = game.players.find((p) => p.role === role);
+    if (mover) mover.position = position;
+  },
+  setSeat: async (_id: number, role: Player['role'], seat: Partial<Player>) => {
+    const player = game.players.find((p) => p.role === role);
+    if (player) Object.assign(player, seat);
+  },
+  updateGame: async (_id: number, updates: Partial<GameState>) => Object.assign(game, updates),
+}));
+
+const ROLES = ['culprit', 'detective1', 'detective2', 'detective3', 'detective4', 'detective5'] as const;
+let round = 0;
+let channel = '';
+
+const deal = (ai: readonly Player['role'][], moves: Move[] = []) => {
+  channel = `seats-${++round}`;
+  game = {
+    id: round,
+    channel,
+    status: 'active',
+    currentTurn: 'culprit',
+    isDoubleMove: false,
+    moves,
+    players: ROLES.map((role, i) => ({
+      id: i + 1,
+      role,
+      position: 10 + i,
+      isAI: ai.includes(role),
+      taxiTickets: 9,
+      busTickets: 9,
+      undergroundTickets: 9,
+    })),
+  };
+};
+const movers = () => game.moves.map(({ role }) => role);
+const isAI = (role: Player['role']) => game.players.find((p) => p.role === role)?.isAI;
+
+async function join(role: Player['role'], username: string) {
+  const at = channel;
+  const socket = await server.injectWS('/ws');
+  const heard: Message[] = [];
+  socket.on('message', (raw) => heard.push(JSON.parse(raw.toString()) as Message));
+  const send = (type: MessageType, data: Message['data'] = {}) =>
+    socket.send(JSON.stringify({ type, channel: at, data }));
+  send('joinGame', { role, clientId: username, username });
+  await vi.waitFor(() => expect(heard.some(({ type }) => type === 'presence')).toBe(true));
+  return { send, heard, leave: () => socket.terminate() };
+}
+
+beforeAll(async () => {
+  const signals = ['SIGINT', 'SIGTERM'] as const;
+  const before = signals.map((signal) => new Set(process.listeners(signal)));
+  await import('./main');
+  signals.forEach((signal, i) => {
+    for (const listener of process.listeners(signal)) {
+      if (!before[i].has(listener)) process.removeListener(signal, listener);
+    }
+  });
+  await server.ready();
+}, 30_000);
+
+beforeEach(() => {
+  thinking = null;
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  for (const socket of server.websocketServer.clients) socket.terminate();
+});
+
+afterAll(async () => {
+  await server.close();
+});
+
+/** Lets the sockets deliver while the clock stands still. */
+const settle = async () => {
+  for (let i = 0; i < 30; i++) await new Promise((resolve) => setImmediate(resolve));
+};
+
+it('mixedSeats_whenAGameStartsShortOfPlayers_theAiTakesOnlyTheEmptySeats', async () => {
+  deal([]);
+  const ada = await join('detective1', 'Ada');
+  await join('detective3', 'Bram');
+  await settle();
+  expect(game.moves).toEqual([]);
+
+  ada.send('fillSeats');
+  await vi.waitFor(() => expect(movers()).toEqual(['culprit']));
+  expect(ROLES.filter(isAI)).toEqual(['culprit', 'detective2', 'detective4', 'detective5']);
+
+  ada.send('makeMove', { role: 'detective1', type: 'taxi', position: 60 });
+  await vi.waitFor(() => expect(movers()).toEqual(['culprit', 'detective1', 'detective2']));
+  await settle();
+  expect(movers()).toHaveLength(3);
+});
+
+it('mixedSeats_whenAFriendArrivesLate_theyTakeTheSeatFromTheAi', async () => {
+  deal(['detective1', 'detective2', 'detective3', 'detective4', 'detective5']);
+  const mrX = await join('culprit', 'Val');
+  await join('detective2', 'Ada');
+  await vi.waitFor(() => expect(isAI('detective2')).toBe(false));
+  expect(game.players[2].username).toBe('Ada');
+  await vi.waitFor(() => {
+    const state = mrX.heard.filter(({ type }) => type === 'updateGameState').at(-1)?.data.gameState;
+    expect(state?.players[2]).toMatchObject({ isAI: false, username: 'Ada' });
+  });
+
+  mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 60 });
+  await vi.waitFor(() => expect(movers()).toEqual(['culprit', 'detective1']));
+  await settle();
+  expect(movers()).toHaveLength(2);
+});
+
+it('mixedSeats_whenAFriendSitsDownWhileTheAiThinks_theMoveIsTheirs', async () => {
+  deal(['detective1', 'detective2', 'detective3', 'detective4', 'detective5']);
+  const mrX = await join('culprit', 'Val');
+  let decide: () => void = () => undefined;
+  let asked = false;
+  thinking = () => {
+    asked = true;
+    return new Promise((resolve) => {
+      decide = resolve;
+    });
+  };
+  mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 60 });
+  await vi.waitFor(() => expect(asked).toBe(true));
+  await join('detective1', 'Ada');
+  await vi.waitFor(() => expect(isAI('detective1')).toBe(false));
+  thinking = null;
+  decide();
+  await settle();
+  expect(movers()).toEqual(['culprit']);
+});
+
+it('mixedSeats_whenAPlayerLeavesOnTheirTurn_theAiCoversUntilTheyReturn', async () => {
+  deal(['detective2', 'detective3', 'detective4', 'detective5']);
+  const mrX = await join('culprit', 'Val');
+  const ada = await join('detective1', 'Ada');
+  mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 60 });
+  await vi.waitFor(() => expect(movers()).toEqual(['culprit']));
+  await settle();
+
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  ada.leave();
+  await settle();
+  await vi.advanceTimersByTimeAsync(15_000);
+  await settle();
+  expect(movers()).toEqual(['culprit']);
+  await vi.advanceTimersByTimeAsync(6000);
+  await settle();
+  vi.useRealTimers();
+  await vi.waitFor(() => expect(movers()).toHaveLength(6));
+  expect(isAI('detective1')).toBe(true);
+
+  await join('detective1', 'Ada');
+  await vi.waitFor(() => expect(isAI('detective1')).toBe(false));
+});
+
+it('mixedSeats_whenAPlayerIsBackInTime_theAiLeavesTheirTurnAlone', async () => {
+  deal(['detective2', 'detective3', 'detective4', 'detective5'], [{ role: 'culprit', type: 'taxi', position: 60 }]);
+  await join('culprit', 'Val');
+  const ada = await join('detective1', 'Ada');
+  await settle();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  ada.leave();
+  await settle();
+  await vi.advanceTimersByTimeAsync(10_000);
+  await join('detective1', 'Ada');
+  await vi.advanceTimersByTimeAsync(60_000);
+  await settle();
+  expect(movers()).toEqual(['culprit']);
+  expect(isAI('detective1')).toBe(false);
+});
+
+it('mixedSeats_whenSomeoneElseLeavesSoonAfter_theyAreCoveredToo', async () => {
+  deal(['detective3', 'detective4', 'detective5'], [{ role: 'culprit', type: 'taxi', position: 60 }]);
+  await join('culprit', 'Val');
+  const ada = await join('detective1', 'Ada');
+  const bram = await join('detective2', 'Bram');
+  await settle();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  ada.leave();
+  await settle();
+  await vi.advanceTimersByTimeAsync(5000);
+  const back = await join('detective1', 'Ada');
+  back.send('makeMove', { role: 'detective1', type: 'taxi', position: 61 });
+  await settle();
+  bram.leave();
+  await settle();
+  await vi.advanceTimersByTimeAsync(21_000);
+  await settle();
+  expect(isAI('detective1')).toBe(false);
+  expect(isAI('detective2')).toBe(true);
+  expect(movers()).toContain('detective2');
+});

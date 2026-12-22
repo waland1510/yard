@@ -198,7 +198,9 @@ export type MessageType =
   | 'cardFound'
   // Squad pins: a detective marks a stop, and the other detectives hear of it. Mr. X never does.
   | 'pinStop'
-  | 'squadPins';
+  | 'squadPins'
+  // Starts a game whose friends haven't all come: the AI takes every seat nobody sits in.
+  | 'fillSeats';
 
 export interface CallSignal {
   description?: { type: 'offer' | 'answer' | 'pranswer' | 'rollback'; sdp?: string };
