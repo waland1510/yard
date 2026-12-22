@@ -485,30 +485,35 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
 
 const PULSE_MS = 15_000;
 
-/** A phone that loses its signal never says goodbye, and would hold its seat for good. */
-function keepPulse(connection: Pick<WebSocketConnection, 'on' | 'ping' | 'terminate'>): () => void {
+/**
+ * A phone that loses its signal never says goodbye, and would hold its seat for good.
+ * Asked with a message because Render's proxy doesn't pass WebSocket pings on.
+ */
+function keepPulse(connection: Pick<WebSocketConnection, 'send' | 'terminate'>) {
   let missed = 0;
-  // A proxy that swallows pings must not cost everyone their connection.
+  // Pages opened before this message existed never answer, and must stay connected.
   let answers = false;
-  connection.on('pong', () => {
-    answers = true;
-    missed = 0;
-  });
   const timer = setInterval(() => {
-    if (answers && missed > 0) {
+    if (answers && missed >= 2) {
       connection.terminate();
       return;
     }
     missed += 1;
-    connection.ping();
+    connection.send(JSON.stringify({ type: 'stillThere', data: {} }));
   }, PULSE_MS);
-  return () => clearInterval(timer);
+  return {
+    answered: () => {
+      answers = true;
+      missed = 0;
+    },
+    stop: () => clearInterval(timer),
+  };
 }
 
 server.register(async (fastify) => {
   fastify.get('/*', { websocket: true, exposeHeadRoute: false }, (connection /* WebSocket */) => {
     let currentChannel: string | null = null;
-    const stopPulse = keepPulse(connection);
+    const pulse = keepPulse(connection);
     let currentClientId: string | null = null;
     let resumeInProgress = false;
     let pendingResume: { token: string; phoneClientId: string } | undefined;
@@ -578,6 +583,10 @@ server.register(async (fastify) => {
         parsedMessage = JSON.parse(message.toString());
       } catch {
         server.log.warn({ channel: currentChannel }, 'ws: ignoring malformed message');
+        return;
+      }
+      if (parsedMessage.type === 'stillHere') {
+        pulse.answered();
         return;
       }
       if (resumeInProgress || (pendingResume && parsedMessage.type !== 'pairReady')) return;
@@ -949,7 +958,7 @@ server.register(async (fastify) => {
     });
 
     connection.on('close', () => {
-      stopPulse();
+      pulse.stop();
       if (currentChannel && channels[currentChannel]) {
         notifyPairLoss(currentChannel, socket);
         channels[currentChannel].delete(socket);

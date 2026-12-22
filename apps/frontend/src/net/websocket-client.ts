@@ -138,6 +138,9 @@ export function createWebSocketClient(wsUrl: string): WebSocketClient {
       case 'squadPins':
         if (data.pins) handlers.onSquadPins?.(data.pins, data.pinnedBy);
         break;
+      case 'stillThere':
+        sendInternal('stillHere', {});
+        break;
       case 'joinGame':
         handlers.onJoinGame?.({ role: data.role, username: data.username });
         break;

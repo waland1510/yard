@@ -200,7 +200,10 @@ export type MessageType =
   | 'pinStop'
   | 'squadPins'
   // Starts a game whose friends haven't all come: the AI takes every seat nobody sits in.
-  | 'fillSeats';
+  | 'fillSeats'
+  // The server asks whether a connection is still alive, and the client answers.
+  | 'stillThere'
+  | 'stillHere';
 
 export interface CallSignal {
   description?: { type: 'offer' | 'answer' | 'pranswer' | 'rollback'; sdp?: string };

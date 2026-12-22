@@ -183,3 +183,13 @@ describe('companion WebSocket resume', () => {
     expect(onPairing).toHaveBeenCalledWith('pairError', { reason: 'unpaired' });
   });
 });
+
+it('websocketClient_whenTheServerAsksIfItIsStillThere_answers', () => {
+  vi.stubGlobal('WebSocket', SocketStub);
+  const client = createWebSocketClient('ws://test');
+  client.connect({ channel: 'game-a', role: 'detective1', name: 'Ada' });
+  const socket = SocketStub.instances.at(-1) as SocketStub;
+  socket.open();
+  socket.receive('stillThere', {});
+  expect(socket.sent.at(-1)).toMatchObject({ type: 'stillHere', channel: 'game-a' });
+});
