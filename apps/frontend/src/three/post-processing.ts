@@ -1,30 +1,23 @@
-// FPV post-processing stack (#3). Wraps the renderer in an EffectComposer so the street
-// scene gets a polished, video-game look on top of the existing ACES tone mapping:
-//   - MSAA scene render (the composer's own target, so edges stay antialiased off-screen)
-//   - GTAO contact shadows (high tier only — the heaviest pass)
-//   - bloom on bright emissives (signage, tube glow, lamps)
-//   - OutputPass applies tone mapping + sRGB at the end of the chain
+// The street is drawn multisampled into a linear HDR picture. Contact shadows and bloom are
+// worked out at lower resolution, and one last full-size pass adds them, applies tone
+// mapping and sRGB, and darkens the edges.
 //
-// Two quality tiers: `low` (single-sample render + output) and `high` (MSAA render + GTAO +
-// bloom + output). The composer is rebuilt when the tier changes so a device on `low`
-// never pays for multisampling, AO or bloom.
+// Full-size passes are what a sharp screen can't afford, so there is only one of them.
+// The `low` tier skips multisampling, contact shadows and bloom.
 
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import type { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { StreetBloom } from './street-bloom';
 
 export type QualityTier = 'low' | 'high';
 
 export interface PostProcessing {
   render: () => void;
-  setSize: (w: number, h: number) => void;
+  /** Match the renderer's size. `sharpness` is its share of the full pixel ratio, so the glow keeps its reach. */
+  resize: (sharpness?: number) => void;
+  /** Needs a `resize` afterwards. */
   setQuality: (tier: QualityTier) => void;
-  tier: () => QualityTier;
   dispose: () => void;
 }
 
@@ -36,27 +29,6 @@ const MSAA_SAMPLES: Record<QualityTier, number> = { low: 0, high: 4 };
 const BLOOM_STRENGTH = 0.3;
 const BLOOM_RADIUS = 0.4;
 const BLOOM_THRESHOLD = 2.4;
-
-// Gentle edge darkening after tone mapping — pulls the eye to the crosshair.
-const VIGNETTE_SHADER = {
-  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, strength: { value: 0.24 } },
-  vertexShader: `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }`,
-  fragmentShader: `
-    uniform sampler2D tDiffuse;
-    uniform float strength;
-    varying vec2 vUv;
-    void main() {
-      vec4 c = texture2D(tDiffuse, vUv);
-      float d = length(vUv - 0.5) * 1.35;
-      float v = 1.0 - smoothstep(0.35, 1.0, d) * strength;
-      gl_FragColor = vec4(c.rgb * v, c.a);
-    }`,
-};
 
 // The street is built at human scale (metres, eye height 1.7). GTAO's radius/thickness
 // are view-space metres, so keep them sub-metre or every kerb smears a dark halo.
@@ -79,6 +51,44 @@ const GTAO_DENOISE_PARAMS = {
   samples: 16,
 };
 const GTAO_BLEND_INTENSITY = 0.85;
+/** Enough for a full-size pass on an ordinary 1440x900 screen, and half size on a Retina one. */
+const GTAO_MAX_PIXELS = 1_300_000;
+
+const VIGNETTE_STRENGTH = 0.24;
+
+const FINISH_SHADER = {
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = vec4(position.xy, 0.0, 1.0);
+    }`,
+  fragmentShader: `
+    uniform sampler2D picture;
+    #ifdef EFFECTS
+      uniform sampler2D contact;
+      uniform sampler2D bloom;
+    #endif
+    varying vec2 vUv;
+    void main() {
+      vec3 colour = texture2D(picture, vUv).rgb;
+      #ifdef EFFECTS
+        colour *= mix(1.0, texture2D(contact, vUv).r, ${GTAO_BLEND_INTENSITY.toFixed(2)});
+        colour += texture2D(bloom, vUv).rgb;
+      #endif
+      gl_FragColor = vec4(colour, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      float edge = length(vUv - 0.5) * 1.35;
+      gl_FragColor.rgb *= 1.0 - smoothstep(0.35, 1.0, edge) * ${VIGNETTE_STRENGTH.toFixed(2)};
+    }`,
+};
+
+interface Pipeline {
+  picture: THREE.WebGLRenderTarget;
+  finish: THREE.ShaderMaterial;
+  effects: { contact: GTAOPass; bloom: StreetBloom } | null;
+}
 
 export function createPostProcessing(
   renderer: THREE.WebGLRenderer,
@@ -86,80 +96,84 @@ export function createPostProcessing(
   camera: THREE.PerspectiveCamera,
   initialTier: QualityTier = 'high'
 ): PostProcessing {
+  const quad = new FullScreenQuad();
   const size = new THREE.Vector2();
-  renderer.getSize(size);
-  let w = size.x;
-  let h = size.y;
-  let composer: EffectComposer | null = null;
-  let currentTier: QualityTier = initialTier;
-  let owned: Pass[] = [];
+  let tier = initialTier;
+  let pipeline = build();
 
-  function disposeComposer() {
-    for (const p of owned) {
-      (p as { dispose?: () => void }).dispose?.();
-    }
-    owned = [];
-    composer?.renderTarget1.dispose();
-    composer?.renderTarget2.dispose();
-    composer?.dispose();
-    composer = null;
-  }
-
-  function build(tier: QualityTier) {
-    disposeComposer();
-    const pixelRatio = renderer.getPixelRatio();
-    const target = new THREE.WebGLRenderTarget(w * pixelRatio, h * pixelRatio, {
-      type: THREE.HalfFloatType,
-      samples: MSAA_SAMPLES[tier],
+  function build(): Pipeline {
+    const samples = MSAA_SAMPLES[tier];
+    const picture = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples });
+    const finish = new THREE.ShaderMaterial({
+      ...FINISH_SHADER,
+      uniforms: { picture: { value: picture.texture } },
+      depthTest: false,
+      depthWrite: false,
     });
-    composer = new EffectComposer(renderer, target);
-    composer.setPixelRatio(pixelRatio);
+    if (tier === 'low') return { picture, finish, effects: null };
 
-    const render = new RenderPass(scene, camera);
-    composer.addPass(render);
-    owned.push(render);
-
-    if (tier === 'high') {
-      const gtao = new GTAOPass(scene, camera, w, h);
-      gtao.updateGtaoMaterial(GTAO_PARAMS);
-      gtao.updatePdMaterial(GTAO_DENOISE_PARAMS);
-      gtao.blendIntensity = GTAO_BLEND_INTENSITY;
-      composer.addPass(gtao);
-      owned.push(gtao);
-    }
-
-    if (tier === 'high') {
-      const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), BLOOM_STRENGTH, BLOOM_RADIUS, BLOOM_THRESHOLD);
-      composer.addPass(bloom);
-      owned.push(bloom);
-    }
-
-    const output = new OutputPass();
-    composer.addPass(output);
-    owned.push(output);
-
-    const vignette = new ShaderPass(VIGNETTE_SHADER);
-    composer.addPass(vignette);
-    owned.push(vignette);
-
-    composer.setSize(w, h);
-    currentTier = tier;
+    // Normals rebuilt from the picture's depth would save this pass a trip over the scene, but they mottle distant walls.
+    const contact = new GTAOPass(scene, camera, 1, 1);
+    contact.output = GTAOPass.OUTPUT.Off;
+    contact.updateGtaoMaterial(GTAO_PARAMS);
+    contact.updatePdMaterial(GTAO_DENOISE_PARAMS);
+    const bloom = new StreetBloom(new THREE.Vector2(1, 1), BLOOM_STRENGTH, BLOOM_RADIUS, BLOOM_THRESHOLD);
+    finish.defines.EFFECTS = '';
+    finish.uniforms.contact = { value: contact.gtaoMap };
+    finish.uniforms.bloom = { value: bloom.texture };
+    return { picture, finish, effects: { contact, bloom } };
   }
 
-  build(initialTier);
+  function resize(sharpness = 1) {
+    const { picture, effects } = pipeline;
+    renderer.getDrawingBufferSize(size);
+    const { x: width, y: height } = size;
+    picture.setSize(width, height);
+    // Shaders are compiled for whichever target is bound, and `compileAsync` callers mean this one.
+    renderer.setRenderTarget(picture);
+    if (!effects) return;
+    const contactScale = Math.min(1, Math.sqrt(GTAO_MAX_PIXELS / (width * height)));
+    effects.contact.setSize(Math.round(width * contactScale), Math.round(height * contactScale));
+    effects.bloom.setSize(width / sharpness, height / sharpness);
+  }
+
+  function release() {
+    const { picture, finish, effects } = pipeline;
+    picture.dispose();
+    finish.dispose();
+    effects?.contact.dispose();
+    effects?.bloom.dispose();
+  }
 
   return {
-    render: () => composer?.render(),
-    setSize: (width, height) => {
-      w = width;
-      h = height;
-      composer?.setSize(width, height);
+    render() {
+      const { picture, finish, effects } = pipeline;
+      renderer.setRenderTarget(picture);
+      renderer.render(scene, camera);
+      if (effects) {
+        // The contact pass draws the scene again; its shadow map and matrices are still this frame's.
+        renderer.shadowMap.autoUpdate = false;
+        scene.matrixWorldAutoUpdate = false;
+        effects.contact.render(renderer, picture, picture, 0, false);
+        renderer.shadowMap.autoUpdate = true;
+        scene.matrixWorldAutoUpdate = true;
+        effects.bloom.glow(renderer, quad, picture.texture);
+      }
+      quad.material = finish;
+      renderer.setRenderTarget(null);
+      quad.render(renderer);
+      renderer.setRenderTarget(picture);
     },
-    setQuality: (tier) => {
-      if (tier === currentTier) return;
-      build(tier);
+    resize,
+    setQuality(next) {
+      if (next === tier) return;
+      release();
+      tier = next;
+      pipeline = build();
     },
-    tier: () => currentTier,
-    dispose: disposeComposer,
+    dispose() {
+      release();
+      quad.dispose();
+    },
   };
 }
