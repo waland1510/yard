@@ -1,4 +1,4 @@
-import { dailyCase, possibleHideouts, RAIDS } from '../core/daily-case';
+import { dailyCase, PRACTICE_FROM, possibleHideouts, RAIDS } from '../core/daily-case';
 import { useDailyStore } from './daily-store';
 
 const store = () => useDailyStore.getState();
@@ -69,5 +69,73 @@ describe('dailyStore', () => {
     window.localStorage.setItem('yard-daily-mr-x', '{oops');
     store().open(1, true);
     expect(store()).toMatchObject({ raids: [], played: 0 });
+  });
+
+  it('dailyStore_closedCases_areFiledWithTheirRaids', () => {
+    play(1, 1);
+    play(2, RAIDS);
+    expect(store().files).toEqual({
+      1: { caught: true, raids: [missesOf(1)[0], dailyCase(1).hideout], late: false },
+      2: { caught: false, raids: missesOf(2).slice(0, RAIDS), late: false },
+    });
+  });
+
+  it('dailyStore_lateArrest_isFiledWithoutTouchingTheStreak', () => {
+    play(3, 0);
+    const before = window.localStorage.getItem('yard-daily-mr-x');
+    play(2, 0, false);
+    expect(store().files[2]).toMatchObject({ caught: true, late: true });
+    expect(window.localStorage.getItem('yard-daily-mr-x')).toBe(before);
+    store().open(4, true);
+    expect(store()).toMatchObject({ played: 1, streak: 1, bestStreak: 1 });
+  });
+
+  it('dailyStore_filedCaseReopened_staysClosedAndKeepsItsFirstResult', () => {
+    play(1, RAIDS);
+    store().open(1, false);
+    expect(store().raids).toHaveLength(RAIDS);
+    store().raid(dailyCase(1), dailyCase(1).hideout);
+    expect(store().files[1].caught).toBe(false);
+  });
+
+  it('dailyStore_practiceCase_isNeverFiled', () => {
+    play(PRACTICE_FROM + 3, 0, false);
+    expect(store().files).toEqual({});
+  });
+
+  it('dailyStore_olderSave_keepsItsStreakAndIsFiledBeforeTheNextCaseReplacesIt', () => {
+    const record = {
+      caseNumber: 2,
+      raids: [dailyCase(2).hideout],
+      played: 2,
+      caught: 2,
+      streak: 2,
+      bestStreak: 2,
+      lastCaught: 2,
+      spread: [2, 0, 0],
+    };
+    window.localStorage.setItem('yard-daily-mr-x', JSON.stringify(record));
+    play(3, 1);
+    expect(store()).toMatchObject({ played: 3, caught: 3, streak: 3, bestStreak: 3, spread: [2, 1, 0] });
+    expect(store().files[1]).toEqual({ caught: true, raids: null, late: false });
+    expect(store().files[2]).toEqual({ caught: true, raids: record.raids, late: false });
+  });
+
+  it('dailyStore_corruptCasebook_leavesTheStreakAlone', () => {
+    play(1, 0);
+    play(2, 0);
+    window.localStorage.setItem('yard-daily-casebook', '{oops');
+    play(3, 0);
+    expect(store()).toMatchObject({ played: 3, streak: 3 });
+    expect(Object.keys(store().files)).toEqual(['1', '2', '3']);
+  });
+
+  it('dailyStore_partlyDamagedSave_keepsWhatCanStillBeRead', () => {
+    window.localStorage.setItem(
+      'yard-daily-mr-x',
+      JSON.stringify({ caseNumber: 4, raids: 'gone', played: 9, caught: 8, streak: 5, bestStreak: 6, lastCaught: 4 })
+    );
+    store().open(5, true);
+    expect(store()).toMatchObject({ played: 9, streak: 5, bestStreak: 6, spread: [0, 0, 0] });
   });
 });

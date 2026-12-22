@@ -1,60 +1,53 @@
 import { create } from 'zustand';
-import { type DailyCase, RAIDS } from '../core/daily-case';
+import { type Casebook, type DailyRecord, readCasebook, readRecord } from '../core/casebook';
+import { type DailyCase, PRACTICE_FROM, RAIDS } from '../core/daily-case';
 
 const STORAGE_KEY = 'yard-daily-mr-x';
+// Kept apart from the streak, so that neither can take the other down with it.
+const CASEBOOK_KEY = 'yard-daily-casebook';
 
-interface DailyRecord {
-  /** The last ranked case opened, and the raids made on it so far. */
-  caseNumber: number;
-  raids: number[];
-  played: number;
-  caught: number;
-  streak: number;
-  bestStreak: number;
-  lastCaught: number;
-  /** Cases caught on the first raid, the second, and so on. */
-  spread: number[];
-}
-
-interface DailyStore extends DailyRecord {
+interface DailyStore extends DailyRecord, Casebook {
   /** False for a case from the archive: playable, but it counts for nothing. */
   ranked: boolean;
   open: (caseNumber: number, ranked: boolean) => void;
   raid: (dailyCase: DailyCase, node: number) => void;
 }
 
-const FRESH: DailyRecord = {
-  caseNumber: 0,
-  raids: [],
-  played: 0,
-  caught: 0,
-  streak: 0,
-  bestStreak: 0,
-  lastCaught: 0,
-  spread: Array.from({ length: RAIDS }, () => 0),
-};
-
-function load(): DailyRecord {
+function read(key: string): unknown {
   try {
-    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<DailyRecord>;
-    const record = { ...FRESH, ...saved };
-    if (!Array.isArray(record.spread) || !Array.isArray(record.raids)) return FRESH;
-    // Records from launch day counted five raids.
-    return { ...record, spread: FRESH.spread.map((_, i) => record.spread[i] ?? 0) };
+    return JSON.parse(window.localStorage.getItem(key) ?? 'null');
   } catch {
-    return FRESH;
+    return null;
   }
 }
 
-function save({ caseNumber, raids, played, caught, streak, bestStreak, lastCaught, spread }: DailyRecord) {
+function write(key: string, value: unknown) {
   try {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ caseNumber, raids, played, caught, streak, bestStreak, lastCaught, spread })
-    );
+    window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Private browsing: the case still plays, it just isn't remembered.
   }
+}
+
+const load = (): DailyRecord & Casebook => {
+  const saved = read(STORAGE_KEY);
+  return { ...readRecord(saved), ...readCasebook(read(CASEBOOK_KEY), saved) };
+};
+
+function save({ caseNumber, raids, played, caught, streak, bestStreak, lastCaught, spread }: DailyRecord) {
+  write(STORAGE_KEY, { caseNumber, raids, played, caught, streak, bestStreak, lastCaught, spread });
+}
+
+function saveCasebook({ files, unfiledTo }: Casebook) {
+  write(CASEBOOK_KEY, { files, unfiledTo });
+}
+
+/** The first result stands: playing a case again never rewrites it. */
+function fileCase({ number, hideout }: DailyCase, raids: readonly number[], late: boolean): Casebook {
+  const { files, unfiledTo } = load();
+  const casebook = { files: { [number]: { caught: raids.includes(hideout), raids, late }, ...files }, unfiledTo };
+  saveCasebook(casebook);
+  return casebook;
 }
 
 export function isClosed(dailyCase: DailyCase, raids: readonly number[]): boolean {
@@ -69,11 +62,12 @@ export const useDailyStore = create<DailyStore>((set, get) => ({
 
   open(caseNumber, ranked) {
     const saved = load();
+    saveCasebook(saved);
     set({
       ...saved,
       ranked,
       caseNumber,
-      raids: ranked && saved.caseNumber === caseNumber ? saved.raids : [],
+      raids: ranked && saved.caseNumber === caseNumber ? saved.raids : [...(saved.files[caseNumber]?.raids ?? [])],
       // A day missed or a case lost ends the run, even before today's is played.
       streak: saved.lastCaught >= caseNumber - 1 || !ranked ? saved.streak : 0,
     });
@@ -85,11 +79,13 @@ export const useDailyStore = create<DailyStore>((set, get) => ({
       return;
     }
     const raids = [...before.raids, node];
+    const filed =
+      isClosed(dailyCase, raids) && dailyCase.number < PRACTICE_FROM ? fileCase(dailyCase, raids, !before.ranked) : {};
     if (!before.ranked) {
-      set({ raids });
+      set({ raids, ...filed });
       return;
     }
-    const next: DailyRecord = { ...before, raids };
+    const next = { ...before, ...filed, raids };
     if (node === dailyCase.hideout) {
       next.played += 1;
       next.caught += 1;

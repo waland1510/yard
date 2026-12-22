@@ -1,7 +1,8 @@
 import './daily-page.css';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { play, setMuted as setAudioMuted } from '../core/audio-bus';
+import { totalsOf } from '../core/casebook';
 import { placeOf } from '../core/chase-story';
 import {
   caseNumberOn,
@@ -16,10 +17,13 @@ import {
   stopsBetween,
   type Ticket,
 } from '../core/daily-case';
-import { shareText } from '../core/daily-share';
+import { evidenceCopy, shareText } from '../core/daily-share';
+import { verdictLine } from '../core/daily-verdict';
 import { nodeDisplayName } from '../core/map-data';
 import { isClosed, useDailyStore } from '../stores/daily-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { CasebookPage } from './casebook-page';
+import { EvidenceCard } from './evidence-card';
 import { LampMap } from './lamp-map';
 
 const loadFilm = () => import('../hud/sighting-film');
@@ -28,6 +32,7 @@ const SightingFilm = lazy(async () => ({ default: (await loadFilm()).SightingFil
 const TICKET_NAME: Record<Ticket, string> = { taxi: 'Taxi', bus: 'Bus', underground: 'Tube', secret: 'Secret' };
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five'];
 const randomCase = () => `/daily?practice=${Math.floor(Math.random() * PRACTICE_CASES)}`;
+const casebookAt = (number: number) => `/daily?casebook${number < PRACTICE_FROM ? `=${number}` : ''}`;
 const places = (count: number) => (count === 1 ? '1 place' : `${count} places`);
 function narrowed(before: number, after: number): string {
   if (after === 1) return 'Only one lamp still burning. Go and get him.';
@@ -63,6 +68,7 @@ export function DailyPage() {
   const asked = Number(params.get('case'));
   const latest = import.meta.env.DEV ? Number.POSITIVE_INFINITY : today;
   const daily = Number.isInteger(asked) && asked >= 1 && asked <= latest ? asked : Math.max(1, today);
+  const reading = params.has('casebook');
   const practice = params.get('practice');
   const number = practice && /^\d{1,5}$/.test(practice) ? PRACTICE_FROM + Number(practice) : daily;
   const muted = useRunnerStore((s) => s.muted);
@@ -77,11 +83,12 @@ export function DailyPage() {
   }, [open, number, today]);
   useEffect(() => {
     const before = document.title;
-    document.title = number >= PRACTICE_FROM ? 'Mr. X practice case' : `Daily Mr. X No. ${number}`;
+    if (reading) document.title = 'Your casebook: Daily Mr. X';
+    else document.title = number >= PRACTICE_FROM ? 'Mr. X practice case' : `Daily Mr. X No. ${number}`;
     return () => {
       document.title = before;
     };
-  }, [number]);
+  }, [number, reading]);
 
   const file = useMemo(() => dailyCase(number), [number]);
   return (
@@ -90,11 +97,19 @@ export function DailyPage() {
         <Link to="/" className="daily-home">
           Scotland Yard
         </Link>
-        <button type="button" onClick={() => setMuted(!muted)} aria-pressed={!muted}>
-          Sound {muted ? 'off' : 'on'}
-        </button>
+        <nav className="daily-nav">
+          {reading ? <Link to="/daily">Today’s case</Link> : <Link to={casebookAt(number)}>Casebook</Link>}
+          <button type="button" onClick={() => setMuted(!muted)} aria-pressed={!muted}>
+            Sound {muted ? 'off' : 'on'}
+          </button>
+        </nav>
       </header>
-      {opened === number && <CaseFile key={number} file={file} />}
+      {opened === number &&
+        (reading ? (
+          <CasebookPage today={today} returnTo={Number(params.get('casebook'))} />
+        ) : (
+          <CaseFile key={number} file={file} />
+        ))}
     </div>
   );
 }
@@ -174,6 +189,10 @@ function CaseFile({ file }: { file: DailyCase }) {
     [shownStep, areas, file]
   );
   const revealed = closed && !filming;
+  const fileRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (revealed && fileRef.current) fileRef.current.scrollTop = 0;
+  }, [revealed]);
   return (
     <main className="daily-case">
       <div className="daily-map">
@@ -189,7 +208,7 @@ function CaseFile({ file }: { file: DailyCase }) {
         />
       </div>
 
-      <section className="daily-file" aria-label="Case file">
+      <section ref={fileRef} className="daily-file" aria-label="Case file">
         <p className="daily-number">
           {practising ? 'Practice case' : `Case No. ${file.number}`}
           <span>
@@ -373,7 +392,10 @@ function untilMidnight(): string {
 }
 
 function Verdict({ file, caught, onFilm }: { file: DailyCase; caught: boolean; onFilm: () => void }) {
-  const { raids, ranked, played, caught: wins, streak, bestStreak, spread } = useDailyStore();
+  const store = useDailyStore();
+  const { raids, ranked } = store;
+  const { played, solved, streak, bestStreak, spread } = totalsOf(store);
+  const onTheDay = !ranked && store.files[file.number]?.late === false;
   const [shared, setShared] = useState('');
   const [next, setNext] = useState(untilMidnight);
   useEffect(() => {
@@ -383,10 +405,12 @@ function Verdict({ file, caught, onFilm }: { file: DailyCase; caught: boolean; o
 
   const navigate = useNavigate();
   const practising = file.number >= PRACTICE_FROM;
+  const link = practising ? `?practice=${file.number - PRACTICE_FROM}` : `?case=${file.number}`;
+  const url = `${window.location.origin}/daily${ranked ? '' : link}`;
+  const run = ranked ? streak : 0;
+  const text = shareText(file, raids, run, url);
+  const evidence = useMemo(() => evidenceCopy(file, raids, run, url), [file, raids, run, url]);
   const share = async () => {
-    const link = practising ? `?practice=${file.number - PRACTICE_FROM}` : `?case=${file.number}`;
-    const url = `${window.location.origin}/daily${ranked ? '' : link}`;
-    const text = shareText(file, raids, ranked ? streak : 0, url);
     if (window.matchMedia('(pointer: coarse)').matches && navigator.share) {
       try {
         await navigator.share({ text });
@@ -408,11 +432,22 @@ function Verdict({ file, caught, onFilm }: { file: DailyCase; caught: boolean; o
   return (
     <div className="daily-verdict">
       <h1>{caught ? `Got him in ${raids.length}` : 'He got away'}</h1>
+      <p className="daily-wit">{verdictLine(file.number, caught, raids.length)}</p>
       <p>He was hiding at {where(file.hideout)}.</p>
-      <div className="daily-buttons">
+      <EvidenceCard
+        copy={evidence}
+        fileName={practising ? 'mr-x-practice-case.png' : `daily-mr-x-${file.number}.png`}
+        text={text}
+        onNews={setShared}
+      >
         <button type="button" className="daily-raid" onClick={share}>
           Share your result
         </button>
+      </EvidenceCard>
+      <p className="daily-shared" role="status">
+        {shared}
+      </p>
+      <div className="daily-buttons">
         <button type="button" className="daily-plain" onClick={() => navigate(randomCase())}>
           Play another case
         </button>
@@ -420,9 +455,6 @@ function Verdict({ file, caught, onFilm }: { file: DailyCase; caught: boolean; o
           {caught ? 'Watch the arrest' : 'Watch the tape'}
         </button>
       </div>
-      <p className="daily-shared" role="status">
-        {shared}
-      </p>
       {ranked ? (
         <>
           <dl className="daily-record">
@@ -432,7 +464,7 @@ function Verdict({ file, caught, onFilm }: { file: DailyCase; caught: boolean; o
             </div>
             <div>
               <dt>Caught</dt>
-              <dd>{played ? Math.round((wins / played) * 100) : 0}%</dd>
+              <dd>{played ? Math.round((solved / played) * 100) : 0}%</dd>
             </div>
             <div>
               <dt>Streak</dt>
@@ -456,11 +488,14 @@ function Verdict({ file, caught, onFilm }: { file: DailyCase; caught: boolean; o
         </>
       ) : (
         <p className="daily-next">
-          {practising ? 'A practice case' : 'An old case'}, so it doesn’t count towards your streak.{' '}
+          {onTheDay
+            ? 'Already in your casebook, exactly as you left it.'
+            : `${practising ? 'A practice case' : 'An old case'}, so it doesn’t count towards your streak.`}{' '}
           <Link to="/daily">Today’s case</Link>
         </p>
       )}
       <p className="daily-more">
+        <Link to={casebookAt(file.number)}>Open your casebook</Link>
         <Link to="/">Chase him for real in the full game</Link>
         {!practising && file.number > 1 && (
           <Link to={`/daily?case=${file.number - 1}`}>Open the case before this one</Link>
