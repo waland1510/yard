@@ -23,6 +23,7 @@ import { CompanionResumeRegistry } from './app/helpers/companion-resume-registry
 import { addMove, hasActiveGame, updateGame } from './app/helpers/db-operations';
 import { ENV } from './app/helpers/env';
 import { hasLegalMove } from './app/helpers/move-candidates';
+import { SquadPinRegistry } from './app/helpers/squad-pin-registry';
 
 const host = ENV.HOST;
 const port = ENV.PORT;
@@ -86,6 +87,7 @@ const pairing = new PairingRegistry();
 const companionResumes = new CompanionResumeRegistry();
 const gameRevisions = new Map<string, number>();
 const callingCards = new CallingCardRegistry();
+const squadPins = new SquadPinRegistry();
 const AI_TAUNT_CHANCE = 0.25;
 
 function findByClientId(channel: string, clientId: string): WebSocket | null {
@@ -178,6 +180,25 @@ function announceCards(channel: string, role: RoleType, node: number): void {
   for (const foundCard of callingCards.pickUp(channel, node, role)) {
     broadcast(channel, { type: 'cardFound', data: { foundCard } });
   }
+}
+
+function squadRole(channel: string, socket: WebSocket): RoleType | null {
+  const role = channelMembers[channel]?.get(socket)?.role;
+  return role?.startsWith('detective') ? (role as RoleType) : null;
+}
+
+function sendPins(channel: string, socket: WebSocket, pinnedBy?: RoleType): void {
+  if (!squadRole(channel, socket) || socket.readyState !== socket.OPEN) return;
+  socket.send(JSON.stringify({ type: 'squadPins', data: { pins: squadPins.pins(channel), pinnedBy } }));
+}
+
+function sharePins(channel: string, pinnedBy?: RoleType): void {
+  for (const client of channels[channel] ?? []) sendPins(channel, client, pinnedBy);
+}
+
+/** Once Mr. X has moved on, every guess is out of date. */
+function retirePins(channel: string, mover: RoleType): void {
+  if (mover === 'culprit' && squadPins.clear(channel)) sharePins(channel);
 }
 
 function aiTaunt(game: GameState): string | null {
@@ -350,6 +371,7 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
         },
       });
       announceCards(currentChannel, aiMove.role, aiMove.position);
+      retirePins(currentChannel, aiMove.role);
 
       if (!nextTurn) {
         await endGameAllStranded(currentChannel, game.id);
@@ -429,6 +451,7 @@ server.register(async (fastify) => {
       const proposal = proposals.current(channel);
       if (proposal) connection.send(JSON.stringify({ type: 'aiProposal', data: { proposal } }));
       dealCards(channel, socket);
+      sendPins(channel, socket);
       broadcastPresence(channel);
     }
 
@@ -492,6 +515,7 @@ server.register(async (fastify) => {
           }
 
           dealCards(currentChannel, socket);
+          sendPins(currentChannel, socket);
           const openProposal = proposals.current(currentChannel);
           if (openProposal) {
             connection.send(JSON.stringify({ type: 'aiProposal', data: { proposal: openProposal } }));
@@ -755,6 +779,7 @@ server.register(async (fastify) => {
               },
             });
             announceCards(currentChannel, role, position);
+            retirePins(currentChannel, role);
 
             if (!currentTurn) {
               await endGameAllStranded(currentChannel, updatedGame.id);
@@ -764,6 +789,15 @@ server.register(async (fastify) => {
             await handleAIMove(currentTurn, currentChannel);
           }
           break;
+
+        case 'pinStop': {
+          const role = currentChannel && squadRole(currentChannel, socket);
+          if (!currentChannel || !role) break;
+          if (squadPins.place(currentChannel, role, parsedMessage.data.position, Date.now())) {
+            sharePins(currentChannel, role);
+          }
+          break;
+        }
 
         case 'aiChoice':
           if (currentChannel) {

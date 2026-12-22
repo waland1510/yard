@@ -2,6 +2,7 @@
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { Player, RoleType } from '@yard/shared-utils';
+import { ALL_NODE_IDS } from '../game/london-coords';
 import { installMatchMedia } from '../test/match-media';
 
 vi.mock('@googlemaps/js-api-loader', () => ({
@@ -127,6 +128,47 @@ describe('MapSurface', () => {
     useRunnerStore.getState().setDeviceType(deviceType);
     await renderMap('detective1');
     expect(night() !== null).toBe(expected);
+  });
+
+  it('squadPins_onTheGoogleMap_areDrawnAndPlacedByTappingAStop', async () => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', 'key');
+    const drawn: { title?: string; cursor?: string; map: unknown; tap?: () => void }[] = [];
+    class Marker {
+      private readonly self: (typeof drawn)[number];
+      constructor(options: (typeof drawn)[number]) {
+        this.self = { ...options };
+        drawn.push(this.self);
+      }
+      addListener(event: string, tap: () => void) {
+        if (event === 'click') this.self.tap = tap;
+        return { remove: vi.fn() };
+      }
+      setMap(map: unknown) {
+        this.self.map = map;
+      }
+      setIcon = vi.fn();
+    }
+    const rest = anything() as Record<string, unknown>;
+    const maps = new Proxy(rest, { get: (target, key) => (key === 'Marker' ? Marker : Reflect.get(target, key)) });
+    vi.stubGlobal('google', { maps });
+    const { importLibrary } = await import('@googlemaps/js-api-loader');
+    vi.mocked(importLibrary).mockResolvedValue(rest as never);
+    const { useSquadPinStore } = await import('../stores/squad-pin-store');
+    const { useRunnerStore } = await import('../stores/runner-store');
+    useRunnerStore.getState().setIdentity('detective1', 'Ada');
+    useSquadPinStore.getState().share([{ role: 'detective2', node: 46 }]);
+    await renderMap('detective1');
+    await act(async () => void (await vi.advanceTimersByTimeAsync(100)));
+    const showing = () => drawn.filter(({ map }) => map);
+    expect(showing().filter(({ title }) => title?.includes("thinks Mr. X is at King's Cross"))).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Pin a stop/ }));
+    const targets = showing().filter(({ cursor }) => cursor === 'crosshair');
+    expect(targets).toHaveLength(ALL_NODE_IDS.length);
+    act(() => targets[ALL_NODE_IDS.indexOf(67)].tap?.());
+    expect(useSquadPinStore.getState().pins).toContainEqual({ role: 'detective1', node: 67 });
+    expect(showing().filter(({ cursor }) => cursor === 'crosshair')).toHaveLength(0);
+    expect(showing().filter(({ title }) => title?.includes('thinks'))).toHaveLength(2);
   });
 
   it('suspectLamps_whenADetectiveAsks_lightEveryPossibleStop', async () => {

@@ -3702,5 +3702,82 @@
       "timestamp": "2026-12-22T14:16:21.695Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.9,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "shared-utils/src/lib/squad-pins.ts",
+        "action": "created",
+        "summary": "A detective's pin, and the rule that each has one. New message types pinStop and squadPins."
+      },
+      {
+        "file": "apps/backend/src/app/helpers/squad-pin-registry.ts",
+        "action": "created",
+        "summary": "Keeps each game's pins in memory and checks the stop exists."
+      },
+      {
+        "file": "apps/backend/src/main.ts",
+        "action": "modified",
+        "summary": "Shares pins with detectives only, on joining and on every change, and takes them down when Mr. X moves."
+      },
+      {
+        "file": "apps/frontend/src/hud/squad-pins.tsx",
+        "action": "created",
+        "summary": "The Pin a stop button and the pins on the night map."
+      },
+      {
+        "file": "apps/frontend/src/hud/google-pins.ts",
+        "action": "created",
+        "summary": "The same pins, and tappable targets, on the Google map."
+      },
+      {
+        "file": "apps/frontend/src/hud/toasts.tsx",
+        "action": "modified",
+        "summary": "Toasts fade and let taps through while a pin is being placed."
+      },
+      {
+        "file": "apps/frontend/src/hud/night-map.tsx",
+        "action": "modified",
+        "summary": "Placing a pin takes priority over moving. Buckingham Palace is named above its stop."
+      },
+      {
+        "file": "apps/frontend/src/core/squad-pin-demo.ts",
+        "action": "created",
+        "summary": "The mock-squad-pins demo, with two teammates who pin."
+      }
+    ],
+    "issues": [
+      "Additive WebSocket messages: an older server ignores pins and the button stays hidden.",
+      "Pins are lost if the server restarts."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Repository checks",
+        "method": "Biome, Bun type check, Vitest and builds",
+        "passed": true,
+        "evidence": "419 frontend and 80 backend tests, all type checks and both builds passed."
+      },
+      {
+        "check": "Mr. X never hears of a pin",
+        "method": "Socket test against the real server module",
+        "passed": true,
+        "evidence": "No squadPins message reached his connection, and his own pinStop was ignored."
+      },
+      {
+        "check": "Placing and removing",
+        "method": "Chrome at desktop and phone sizes",
+        "passed": true,
+        "evidence": "Pins were placed and removed without moving the player; an ordinary tap still moved."
+      }
+    ],
+    "audit": {
+      "intent_ref": "shared-squad-pins",
+      "timestamp": "2026-12-22T15:30:46.000Z",
+      "agent_version": "1.0"
+    }
   }
 ]

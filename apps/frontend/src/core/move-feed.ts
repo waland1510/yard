@@ -1,7 +1,9 @@
 // Turns another player's move or join into a short feed line. Mr. X's position only
 // appears on reveal rounds, and a secret ticket hides which transport was used.
 
-import type { Move, RoleType } from '@yard/shared-utils';
+import type { Move, Player, RoleType, SquadPin } from '@yard/shared-utils';
+import { placeOf } from './chase-story';
+import { castName } from './front-page-copy';
 import { isRevealRound, landmarkScene, nodeDisplayName } from './map-data';
 import { culpritMoveCount } from './move-validator';
 import type { NotificationKind } from './notification-service';
@@ -37,4 +39,10 @@ export function describeJoin(role: RoleType, username: string | undefined, theme
   const character = characterFor(theme, role).name;
   const name = username?.trim();
   return { kind: 'info', message: name ? `${name} joined as ${character}` : `${character} joined` };
+}
+
+export function pinLine({ role, node }: SquadPin, players: readonly Player[], theme: Theme): string {
+  const { name, exact } = placeOf(node);
+  const place = exact ? `at ${name}` : `near ${name} (stop ${node})`;
+  return `${castName(role, players, theme)} thinks ${characterFor(theme, 'culprit').name} is ${place}`;
 }

@@ -15,6 +15,7 @@ import type {
   Move,
   PresenceMember,
   RoleType,
+  SquadPin,
 } from '@yard/shared-utils';
 import { clearCompanionResume, saveCompanionResume } from './companion-resume-storage';
 
@@ -41,6 +42,8 @@ export interface WSHandlers {
   /** How many calling cards Mr. X has left. Sent to him alone. */
   onCardHand?: (cardsLeft: number) => void;
   onCardFound?: (card: FoundCard) => void;
+  /** Sent to detectives alone. */
+  onSquadPins?: (pins: readonly SquadPin[], pinnedBy?: RoleType) => void;
   onJoinGame?: (payload: { role?: RoleType; username?: string }) => void;
   onImpersonate?: (payload: { role?: RoleType }) => void;
   onPresence?: (payload: { members: PresenceMember[] }) => void;
@@ -131,6 +134,9 @@ export function createWebSocketClient(wsUrl: string): WebSocketClient {
         break;
       case 'cardFound':
         if (data.foundCard) handlers.onCardFound?.(data.foundCard);
+        break;
+      case 'squadPins':
+        if (data.pins) handlers.onSquadPins?.(data.pins, data.pinnedBy);
         break;
       case 'joinGame':
         handlers.onJoinGame?.({ role: data.role, username: data.username });

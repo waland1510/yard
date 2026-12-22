@@ -24,10 +24,12 @@ import { characterFor, getTheme } from '../core/theme-registry';
 import type { Connection, TransportKind } from '../game/connections';
 import { ALL_NODE_IDS, coordsForNode } from '../game/london-coords';
 import { useGameStateStore } from '../stores/game-state-store';
+import { useGooglePins } from './google-pins';
 import { boardDash, drawEdge, KIND_COLOR, mountBoardEdges, stopServices } from './map-edges';
 import { type EffectHandle, spawnPulse, spawnSpotlight, spawnTrailDot } from './map-effects';
 import { MapLegend } from './map-legend';
 import { MapCorner, MapSwitch, mapPill } from './map-switch';
+import { PinButton, useSquadPins } from './squad-pins';
 import { SCREEN_MARGIN } from './tokens';
 import { useNarrowViewport, useTouchPrimary } from './use-viewport';
 import { visiblePlayers } from './visible-players';
@@ -46,8 +48,7 @@ export interface MapViewProps {
   culpritMoveCount: number;
   tickets: MoveTicketInventory;
   secretArmed: boolean;
-  /** Post-game replay (#11); the map only needs `interactive` to be false. Accepted for
-   *  prop parity with <MapSurface/>. */
+  /** Post-game replay (#11). */
   isReplay?: boolean;
   onConnectionClick: (conn: Connection) => void;
   /** Google Maps is missing, refused us, or never arrived. */
@@ -266,6 +267,7 @@ export function MapView({
   culpritMoveCount,
   tickets,
   secretArmed,
+  isReplay = false,
   onConnectionClick,
   onUnavailable,
 }: MapViewProps) {
@@ -359,6 +361,8 @@ export function MapView({
   };
 
   const isCulpritOnRevealRound = isRevealRound(culpritMoveCount);
+  const pins = useSquadPins(viewerRole, isReplay);
+  useGooglePins(mapRef, mapReady, pins, players, ROLE_COLOR);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the map is created once, centred on the node at mount
   useEffect(() => {
@@ -910,6 +914,7 @@ export function MapView({
             </button>
           </div>
         </div>
+        {pins && <PinButton />}
       </MapCorner>
       <MapLegend note={touch ? undefined : 'Right-click any node for Street View'} />
       {streetViewLocation &&

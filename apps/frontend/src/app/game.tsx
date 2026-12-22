@@ -42,6 +42,7 @@ import { connectCallMesh } from '../stores/call-store';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
+import { useSquadPinStore } from '../stores/squad-pin-store';
 import { createPovControls, type PovControls } from '../three/controls';
 import {
   BUILDING_LINE,
@@ -60,6 +61,7 @@ import { createVehicle } from '../three/vehicle-factory';
 import { addEveningDetails, STATION_FOOTPRINT, type VehicleHandle, type VehicleKind } from '../three/vehicles';
 import { createWorld, type World } from '../three/world';
 import { initializeMockSession } from './mock-session';
+import { hearPins } from './squad-pins';
 import { parseUrlSession } from './url-params';
 import { useManhuntStreet } from './use-manhunt-street';
 
@@ -350,6 +352,7 @@ export function Game() {
         });
       };
       useCallingCardStore.getState().enter(urlSession.channel);
+      useSquadPinStore.getState().enter(urlSession.channel);
       client.setHandlers({
         onConnectionStatus: (status) => {
           useGameStateStore.getState().setConnection(status);
@@ -412,6 +415,7 @@ export function Game() {
         },
         onCardHand: (cardsLeft) => useCallingCardStore.getState().deal(cardsLeft),
         onCardFound: (card) => useCallingCardStore.getState().discover(card),
+        onSquadPins: hearPins,
         onEndGame: (payload) => {
           const s = useGameStateStore.getState();
           s.setFinished(deriveWinner(payload.winner, s.players, s.moves));

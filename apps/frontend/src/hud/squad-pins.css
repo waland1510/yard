@@ -1,0 +1,29 @@
+.squad-pin {
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+  animation: squad-pin-drop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes squad-pin-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-70px);
+  }
+}
+
+.night-map[data-placing="true"],
+.night-map[data-placing="true"] .night-stop {
+  cursor: crosshair;
+}
+
+.night-map[data-placing="true"] .city-stop,
+.night-map[data-placing="true"] .night-disc {
+  stroke: #e8b64c;
+  stroke-width: 2.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .squad-pin {
+    animation: none;
+  }
+}

@@ -4,6 +4,7 @@
 import './station-sighting.css';
 import { useSyncExternalStore } from 'react';
 import { type NotificationKind, notifications } from '../core/notification-service';
+import { useSquadPinStore } from '../stores/squad-pin-store';
 import { COLOR, centeredX, FONT, RADIUS, SHADOW } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 
@@ -30,6 +31,7 @@ const ICON: Record<NotificationKind, string> = {
 export function Toasts() {
   const queue = useSyncExternalStore(notifications.subscribe, notifications.list);
   const narrow = useNarrowViewport();
+  const pinning = useSquadPinStore((s) => s.placing);
   if (queue.length === 0) return null;
   return (
     <div style={narrow ? stackNarrow : stack} role="status" aria-live="polite">
@@ -38,7 +40,12 @@ export function Toasts() {
           key={n.id}
           className={n.kind === 'station-sighting' ? 'station-sighting' : undefined}
           type="button"
-          style={{ ...toast, borderLeft: `3px solid ${ACCENT[n.kind]}` }}
+          style={{
+            ...toast,
+            borderLeft: `3px solid ${ACCENT[n.kind]}`,
+            pointerEvents: pinning ? 'none' : 'auto',
+            opacity: pinning ? 0.35 : 1,
+          }}
           onClick={() => notifications.dismiss(n.id)}
           title="Dismiss"
         >
@@ -73,7 +80,6 @@ const stack: React.CSSProperties = {
 const stackNarrow: React.CSSProperties = { ...stack, top: STACK_TOP_NARROW };
 
 const toast: React.CSSProperties = {
-  pointerEvents: 'auto',
   display: 'flex',
   alignItems: 'center',
   gap: 10,

@@ -2,7 +2,7 @@
 // backend or no URL session. The mock fills the same stores the real WS handlers would —
 // downstream UI doesn't branch on mode.
 
-import { CARDS_PER_GAME, type FoundCard, type Player, type RoleType, tauntsFor } from '@yard/shared-utils';
+import { CARDS_PER_GAME, type FoundCard, type Player, placePin, type RoleType, tauntsFor } from '@yard/shared-utils';
 import { CARD_DEMO_CHANNEL, cardDemoState, demoCard } from '../core/calling-card-demo';
 import { GETAWAY_DEMO_CHANNEL, getawayDemoState } from '../core/getaway-demo';
 import { MANHUNT_DEMO_CHANNEL, manhuntDemoState, nextPursuit } from '../core/manhunt-demo';
@@ -33,8 +33,11 @@ import {
 } from '../core/map-data';
 import { culpritMoveCount } from '../core/move-validator';
 import { REVEAL_DEMO_CHANNEL, revealDemos } from '../core/reveal-demo';
+import { demoPins, PIN_DEMO_CHANNEL, pinDemoState } from '../core/squad-pin-demo';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
+import { useSquadPinStore } from '../stores/squad-pin-store';
+import { hearPins } from './squad-pins';
 
 const PREVIEW_NODES = new Map([
   ['mock-hyde-park', HYDE_PARK],
@@ -150,10 +153,36 @@ function playCardDemo(viewer: RoleType) {
   });
 }
 
+const PIN_SPACING_MS = 3000;
+const AGREE_DELAY_MS = 2200;
+
+/** Two teammates pin a stop each; then whoever pinned last comes round to whatever you pin. */
+function playPinDemo(viewer: RoleType) {
+  const here = () => useGameStateStore.getState().channel === PIN_DEMO_CHANNEL;
+  const place = (role: RoleType, node: number) => {
+    const pins = useSquadPinStore.getState().pins ?? [];
+    // Strict mode starts the demo twice.
+    if (!here() || pins.some((pin) => pin.role === role && pin.node === node)) return;
+    hearPins(placePin(pins, role, node), role);
+  };
+  const guesses = demoPins(viewer);
+  guesses.forEach(({ role, node }, i) => {
+    window.setTimeout(() => place(role, node), (i + 1) * PIN_SPACING_MS);
+  });
+  const stop = useSquadPinStore.subscribe(({ channel, pins }, before) => {
+    if (channel !== PIN_DEMO_CHANNEL) return stop();
+    const node = pins?.find(({ role }) => role === viewer)?.node;
+    if (!node || node === before.pins?.find(({ role }) => role === viewer)?.node) return;
+    window.setTimeout(() => place(guesses[1].role, node), AGREE_DELAY_MS);
+  });
+}
+
 export function initializeMockSession(localRole: RoleType = 'detective1', localName = 'Player', channel = 'mock') {
   const preview = PREVIEW_NODES.get(channel);
   const startNode = preview ?? pickDemoStartingNode();
   useCallingCardStore.getState().enter(channel);
+  useSquadPinStore.getState().enter(channel);
+  if (localRole !== 'culprit') useSquadPinStore.getState().share([]);
 
   if (channel === GETAWAY_DEMO_CHANNEL) {
     useGameStateStore.getState().applyServerState(getawayDemoState());
@@ -168,6 +197,12 @@ export function initializeMockSession(localRole: RoleType = 'detective1', localN
   if (channel === CARD_DEMO_CHANNEL) {
     useGameStateStore.getState().applyServerState(cardDemoState(localRole));
     playCardDemo(localRole);
+    return { localRole, localName, startNode };
+  }
+
+  if (channel === PIN_DEMO_CHANNEL) {
+    useGameStateStore.getState().applyServerState(pinDemoState(localRole));
+    if (localRole !== 'culprit') playPinDemo(localRole);
     return { localRole, localName, startNode };
   }
 

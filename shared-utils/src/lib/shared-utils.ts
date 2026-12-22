@@ -195,7 +195,10 @@ export type MessageType =
   | 'callSignal'
   // Calling cards: Mr. X hears how many he has left; everyone hears when one is found.
   | 'cardHand'
-  | 'cardFound';
+  | 'cardFound'
+  // Squad pins: a detective marks a stop, and the other detectives hear of it. Mr. X never does.
+  | 'pinStop'
+  | 'squadPins';
 
 export interface CallSignal {
   description?: { type: 'offer' | 'answer' | 'pranswer' | 'rollback'; sdp?: string };
@@ -266,6 +269,9 @@ export interface Message {
     taunt?: string;
     cardsLeft?: number;
     foundCard?: import('./calling-cards').FoundCard;
+    pins?: readonly import('./squad-pins').SquadPin[];
+    /** Whose pin has just changed; absent when a player is only catching up. */
+    pinnedBy?: RoleType;
   };
 }
 
@@ -302,3 +308,4 @@ export interface PredictedCulpritMove {
 export * from './calling-cards';
 export * from './companion';
 export * from './grid-map';
+export * from './squad-pins';

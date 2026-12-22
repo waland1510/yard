@@ -4,7 +4,7 @@ import { type CSSProperties, useEffect, useMemo, useRef } from 'react';
 import { City } from '../board/city';
 import { at, frameOf } from '../board/geometry';
 import { useMapView } from '../board/use-map-view';
-import { COVENT_GARDEN, isRevealRound, LANDMARK_NAMES, nodeDisplayName } from '../core/map-data';
+import { BUCKINGHAM_PALACE, COVENT_GARDEN, isRevealRound, LANDMARK_NAMES, nodeDisplayName } from '../core/map-data';
 import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { whereabouts } from '../core/whereabouts';
@@ -12,8 +12,10 @@ import type { Connection, TransportKind } from '../game/connections';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { useSquadPinStore } from '../stores/squad-pin-store';
 import { MapLegend } from './map-legend';
 import { MapCorner, MapSwitch } from './map-switch';
+import { NightPins, PinButton, pinStop, useSquadPins } from './squad-pins';
 import { SuspectLamps, SuspectSearch } from './suspect-lamps';
 import { PLAYER_COLOR } from './tokens';
 import { useNarrowViewport } from './use-viewport';
@@ -42,8 +44,8 @@ const PROPOSAL_CLOSEST = 480;
 const ROUTE_ORDER: readonly TransportKind[] = ['underground', 'river', 'bus', 'taxi'];
 const NAMED_STOPS = Object.entries(LANDMARK_NAMES).map(([id, name]) => ({ id: Number(id), name }));
 
-/** Stops whose neighbour's name would run into theirs. */
-const NAMED_ABOVE: ReadonlySet<number> = new Set([COVENT_GARDEN]);
+/** Stops whose neighbour, or whoever stands there, would run into their name. */
+const NAMED_ABOVE: ReadonlySet<number> = new Set([COVENT_GARDEN, BUCKINGHAM_PALACE]);
 
 const place = (node: number): CSSProperties => ({ transform: `translate(${at(node).x}px, ${at(node).y}px)` });
 
@@ -84,6 +86,8 @@ export function NightMap({
   const hunting = playing && !isReplay && viewerRole !== null && viewerRole !== 'culprit';
   const possible = useMemo(() => (hunting ? whereabouts(moves, players) : null), [hunting, moves, players]);
   const lit = searching && possible?.size ? possible : null;
+  const pins = useSquadPins(viewerRole, isReplay);
+  const placing = useSquadPinStore((s) => s.placing) && pins !== null;
 
   const targets = connections.map(({ targetNodeId }) => targetNodeId).join();
   const proposer = players.find(({ role }) => role === aiProposal?.role)?.position;
@@ -100,6 +104,12 @@ export function NightMap({
   const tapRef = useRef<(x: number, y: number, unitsPerPixel: number) => void>(() => undefined);
   useEffect(() => {
     tapRef.current = (x, y, unitsPerPixel) => {
+      if (placing) {
+        const away = (node: number) => Math.hypot(at(node).x - x, at(node).y - y);
+        const nearest = ALL_NODE_IDS.reduce((a, b) => (away(b) < away(a) ? b : a));
+        if (away(nearest) < TAP_REACH_PX * unitsPerPixel) pinStop(nearest);
+        return;
+      }
       const near = stops
         .map((stop) => ({ ...stop, away: Math.hypot(at(stop.node).x - x, at(stop.node).y - y) }))
         .filter(({ best, away }) => best && away < TAP_REACH_PX * unitsPerPixel)
@@ -113,7 +123,7 @@ export function NightMap({
   const culprit = shown.find(({ role }) => role === 'culprit');
   return (
     <>
-      <div ref={surfaceRef} className="night-map" data-searching={lit !== null}>
+      <div ref={surfaceRef} className="night-map" data-searching={lit !== null} data-placing={placing}>
         <div className="night-frame">
           <svg ref={svgRef} className="lamp-map" role="img" aria-label="Map of London at night">
             <defs>
@@ -191,6 +201,7 @@ export function NightMap({
                 </g>
               </g>
             ))}
+            <NightPins pins={pins} players={players} />
           </svg>
         </div>
       </div>
@@ -199,6 +210,7 @@ export function NightMap({
         {possible && possible.size > 0 && (
           <SuspectSearch name={characterFor(theme, 'culprit').name} possible={possible} />
         )}
+        {pins && <PinButton />}
       </MapCorner>
       <MapLegend
         foldedAs="Map key"
