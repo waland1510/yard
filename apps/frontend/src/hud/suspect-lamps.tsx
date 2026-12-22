@@ -3,6 +3,7 @@ import { at } from '../board/geometry';
 import { nodeDisplayName } from '../core/map-data';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { useRunnerStore } from '../stores/runner-store';
+import { IconLabel } from './icons';
 import { mapPill } from './map-switch';
 
 const GUTTER_SPREAD_S = 1.1;
@@ -54,7 +55,8 @@ export function SuspectSearch({ name, possible }: { name: string; possible: Read
       title={`Light every stop ${name} could be at`}
       onClick={() => setOn(!on)}
     >
-      🔦 Where is {name}?{on && <span style={answer}>{found}</span>}
+      <IconLabel icon="torch">Where is {name}?</IconLabel>
+      {on && <span style={answer}>{found}</span>}
     </button>
   );
 }
