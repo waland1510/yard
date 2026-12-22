@@ -340,6 +340,26 @@ const HOLBORN_NIGHT: Atmosphere = {
   ],
 };
 
+const PORTOBELLO_SPRING: Atmosphere = {
+  weather: 'none',
+  fogRange: [26, 92],
+  zenith: 0x3d73bc,
+  horizon: 0xffe2cb,
+  ground: 0x886d68,
+  sunColor: 0xffe5b5,
+  sunIntensity: 2.34,
+  sunPosition: [-31, 29, -24],
+  hemiSky: 0xc6e9ff,
+  hemiGround: 0xffbc98,
+  hemiIntensity: 1.18,
+  environment: 0.31,
+  sky: [
+    [0.29, '#65acd7'],
+    [0.39, '#b7e2ee'],
+    [0.47, '#ffe6d3'],
+  ],
+};
+
 const MUSEUM_AFTERNOON: Atmosphere = {
   weather: 'none',
   fogRange: [21, 98],
@@ -573,6 +593,7 @@ const MARYLEBONE_DUSK: Atmosphere = {
 
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
   'tower-bridge': TOWER_BRIDGE_NIGHT,
+  'notting-hill': PORTOBELLO_SPRING,
   'natural-history-museum': MUSEUM_AFTERNOON,
   chinatown: LANTERN_NIGHT,
   'hyde-park': SERPENTINE_DAWN,

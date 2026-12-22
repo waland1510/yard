@@ -22,6 +22,7 @@ import {
   MARYLEBONE,
   MILE_END,
   NATURAL_HISTORY_MUSEUM,
+  NOTTING_HILL,
   OXFORD_CIRCUS,
   PICCADILLY_CIRCUS,
   pickDemoStartingNode,
@@ -42,6 +43,7 @@ import { useSquadPinStore } from '../stores/squad-pin-store';
 import { hearPins } from './squad-pins';
 
 const PREVIEW_NODES = new Map([
+  ['mock-notting-hill', NOTTING_HILL],
   ['mock-natural-history-museum', NATURAL_HISTORY_MUSEUM],
   ['mock-chinatown', CHINATOWN],
   ['mock-hyde-park', HYDE_PARK],

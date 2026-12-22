@@ -16,6 +16,7 @@ import { buildLiverpoolStreet, LIVERPOOL_YAW } from './liverpool-street';
 import { buildMarylebone } from './marylebone';
 import { buildMileEnd, CANAL_YAW } from './mile-end';
 import { buildNaturalHistoryMuseum } from './natural-history-museum';
+import { buildNottingHill } from './notting-hill';
 import { buildOxfordCircus, OXFORD_YAW } from './oxford-circus';
 import { buildPiccadillyCircus, PICCADILLY_YAW } from './piccadilly-circus';
 import { buildRegentsPark } from './regents-park';
@@ -63,6 +64,14 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     riverfront: 'west',
     stopShift: { west: 8.45 },
     plate: 'SE1 • 118',
+  },
+  'notting-hill': {
+    build: buildNottingHill,
+    view: { yaw: -Math.PI / 2, pitch: 0.173, height: 1.46 },
+    corners: ['NE', 'SE'],
+    terracesFrom: null,
+    hidesBeacons: true,
+    stopShift: { north: 10, south: 10 },
   },
   'natural-history-museum': {
     build: buildNaturalHistoryMuseum,

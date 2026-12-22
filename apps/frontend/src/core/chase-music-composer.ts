@@ -38,6 +38,7 @@ export const MUSICAL_LANDMARKS: ReadonlySet<LandmarkScene> = new Set<LandmarkSce
   'covent-garden',
   'marylebone',
   'natural-history-museum',
+  'notting-hill',
 ]);
 
 export const BEATS_PER_BAR = 4;

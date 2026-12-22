@@ -9,6 +9,7 @@ import { DANCE_LENGTH, lionDrums } from './lion-drums';
 import type { LandmarkScene } from './map-data';
 import { hallScore, SCORE_LENGTH } from './museum-score';
 import { piazzaWaltz, WALTZ_LENGTH } from './piazza-waltz';
+import { MARKET_LOOP, portobelloWaltz } from './portobello-waltz';
 import { premiereTiming } from './premiere-timing';
 import { ARRIVAL_INTERVAL, BRAKE_SECONDS } from './rail-timing';
 import { MIDNIGHT, TOLL_INTERVAL, TOLLS } from './westminster-time';
@@ -928,6 +929,7 @@ function cafeWaltz(audio: AudioContext) {
 }
 
 const AMBIENCE: Record<LandmarkScene, (elapsed: number) => (() => void) | undefined> = {
+  'notting-hill': (elapsed) => startMusicAmbience(portobelloWaltz, elapsed % MARKET_LOOP),
   'natural-history-museum': (elapsed) => startMusicAmbience(hallScore, elapsed % SCORE_LENGTH),
   chinatown: (elapsed) => startMusicAmbience(lionDrums, elapsed % DANCE_LENGTH),
   'buckingham-palace': (elapsed) => startMusicAmbience(guardMarch, elapsed % PARADE_LENGTH),
