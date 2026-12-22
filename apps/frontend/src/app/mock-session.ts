@@ -3,6 +3,7 @@
 // downstream UI doesn't branch on mode.
 
 import type { Player, RoleType } from '@yard/shared-utils';
+import { GETAWAY_DEMO_CHANNEL, getawayDemoState } from '../core/getaway-demo';
 import {
   BAKER_STREET,
   BANK,
@@ -49,6 +50,11 @@ const MOCK_TICKETS = {
 export function initializeMockSession(localRole: RoleType = 'detective1', localName = 'Player', channel = 'mock') {
   const preview = PREVIEW_NODES.get(channel);
   const startNode = preview ?? pickDemoStartingNode();
+
+  if (channel === GETAWAY_DEMO_CHANNEL) {
+    useGameStateStore.getState().applyServerState(getawayDemoState());
+    return { localRole, localName, startNode };
+  }
 
   // Build a 6-player roster. The local player starts at startNode; others scattered
   // deterministically so they don't overlap.

@@ -1,0 +1,98 @@
+.endgame {
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+  overflow: auto;
+  color: #fff;
+  background: radial-gradient(ellipse at 50% 35%, #3a2a1f, #120d0b 75%);
+}
+
+.endgame-desk {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(24px, 5vw, 80px);
+  padding: 24px;
+}
+
+.endgame-page {
+  height: min(94vh, 118vw);
+  aspect-ratio: 4 / 5;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7);
+  transform: rotate(-1.4deg);
+  animation: endgame-slam 0.62s cubic-bezier(0.15, 0.85, 0.3, 1) both;
+}
+
+@keyframes endgame-slam {
+  from {
+    opacity: 0;
+    transform: rotate(-200deg) scale(3);
+  }
+}
+
+.endgame-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 240px;
+}
+
+.endgame-verdict {
+  margin-bottom: 8px;
+  font:
+    900 40px / 1.05 Georgia,
+    "Times New Roman",
+    serif;
+}
+
+.endgame-button {
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font: 600 16px var(--font-ui);
+  cursor: pointer;
+}
+
+.endgame-button--primary {
+  border-color: transparent;
+  background: #efe6d0;
+  color: #1d1915;
+}
+
+.endgame-status {
+  min-height: 20px;
+  font-size: 14px;
+  color: #ffdca8;
+}
+
+.endgame-confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.endgame-confetti span {
+  position: absolute;
+  top: -20px;
+  border-radius: 2px;
+  animation: sy-confetti-fall ease-in forwards;
+}
+
+@media (max-width: 760px) {
+  .endgame-desk {
+    flex-direction: column;
+  }
+  .endgame-page {
+    height: auto;
+    width: min(92vw, 62vh);
+  }
+  .endgame-side {
+    width: min(92vw, 340px);
+  }
+}

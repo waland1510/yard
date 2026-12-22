@@ -209,6 +209,11 @@ export function Game() {
     worldRef.current?.setQuality(resolveQualityTier(graphicsQuality, deviceType));
   }, [graphicsQuality, deviceType]);
 
+  // The getaway film covers the street and needs the GPU to itself.
+  useEffect(() => {
+    worldRef.current?.setPaused(gameStatus === 'finished');
+  }, [gameStatus]);
+
   // Session init — re-runs when URL changes (e.g., JoinOverlay updates ?role=).
   useEffect(() => {
     // Wait for the joiner to pick a role before connecting to anything

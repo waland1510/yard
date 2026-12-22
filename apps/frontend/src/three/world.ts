@@ -15,6 +15,8 @@ export interface World {
   setQuality: (tier: QualityTier) => void;
   /** Apply a theme's sky, fog and lighting. */
   setAtmosphere: (themeId: string) => void;
+  /** Hold the last frame on screen without simulating or drawing. */
+  setPaused: (paused: boolean) => void;
   destroy: () => void;
 }
 
@@ -551,17 +553,19 @@ export function createWorld(canvas: HTMLCanvasElement): World {
 
   const tickFns: ((dt: number, t: number) => void)[] = [];
   let raf = 0;
+  let paused = false;
   let last = performance.now();
   const startTime = last;
 
   function loop(now: number) {
+    raf = requestAnimationFrame(loop);
+    if (paused) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     const t = (now - startTime) / 1000;
     for (const fn of tickFns) fn(dt, t);
     weather.tick(dt, t);
     post.render();
-    raf = requestAnimationFrame(loop);
   }
   raf = requestAnimationFrame(loop);
 
@@ -601,6 +605,9 @@ export function createWorld(canvas: HTMLCanvasElement): World {
       hemi.color.setHex(a.hemiSky);
       hemi.groundColor.setHex(a.hemiGround);
       hemi.intensity = a.hemiIntensity;
+    },
+    setPaused(v) {
+      paused = v;
     },
     setQuality(tier) {
       const settings = TIER_SETTINGS[tier];

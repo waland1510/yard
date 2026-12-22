@@ -1,185 +1,192 @@
-// Full-screen game-end overlay. Themed confetti, winner announcement and a new-game
-// button. Mounts only when game-state-store.status === 'finished'.
-
+import './victory-overlay.css';
 import type { RoleType } from '@yard/shared-utils';
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import type { ChaseScore } from '../core/chase-score';
+import { buildChaseStory, type ChaseStory } from '../core/chase-story';
+import { resolveQualityTier } from '../core/device-surface';
+import { type FrontPageCopy, writeFrontPage } from '../core/front-page-copy';
 import { deriveWinner } from '../core/move-validator';
+import { notifications } from '../core/notification-service';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
-import { PLAYER_COLOR } from './tokens';
+import { paintFrontPage } from './front-page';
+import { GetawayFilm } from './getaway-film';
+
+const MIN_LEGS_FOR_FILM = 2;
+const SCORE_TAIL_MS = 9000;
 
 export function VictoryOverlay() {
-  const status = useGameStateStore((s) => s.status);
-  const currentTurn = useGameStateStore((s) => s.currentTurn);
-  const storedWinner = useGameStateStore((s) => s.winner);
-  const players = useGameStateStore((s) => s.players);
-  const moves = useGameStateStore((s) => s.moves);
-  const themeId = useGameStateStore((s) => s.theme);
+  const finished = useGameStateStore((s) => s.status === 'finished');
+  return finished ? <Endgame /> : null;
+}
+
+function Endgame() {
+  // Hold the final board: a late reconnect sync must not restart the film.
+  const [{ players, moves, currentTurn, theme: themeId, winner: storedWinner }] = useState(() =>
+    useGameStateStore.getState()
+  );
   const myRole = useRunnerStore((s) => s.myRole);
-  const navigate = useNavigate();
+  const graphicsQuality = useRunnerStore((s) => s.graphicsQuality);
+  const deviceType = useRunnerStore((s) => s.deviceType);
   const theme = getTheme(themeId);
-
-  // Generate confetti once
-  const confetti = useMemo(() => {
-    return Array.from({ length: 80 }, (_, i) => ({
-      id: i,
-      left: (i * 53 + 17) % 100,
-      delay: ((i * 31) % 500) / 1000,
-      duration: 2 + ((i * 19) % 200) / 100,
-      size: 6 + ((i * 7) % 9),
-      color: theme.palette.confetti[i % theme.palette.confetti.length],
-      drift: (((i * 41) % 400) - 200) / 10,
-      rotation: ((i * 73) % 720) - 360,
-    }));
-  }, [theme]);
-
-  if (status !== 'finished') return null;
-
   const winner: RoleType = storedWinner ?? deriveWinner(undefined, players, moves) ?? currentTurn;
-  const winnerIsCulprit = winner === 'culprit';
-  const youWon =
-    winner === myRole || (!winnerIsCulprit && myRole !== 'culprit') || (winnerIsCulprit && myRole === 'culprit');
-  const character = characterFor(theme, winner);
+
+  const story = useMemo(() => buildChaseStory(moves, players, winner), [moves, players, winner]);
+  const copy = useMemo(() => (story ? writeFrontPage(story, players, theme) : null), [story, players, theme]);
+  const filmable = !!story && story.legs.length >= MIN_LEGS_FOR_FILM;
+  const [showing, setShowing] = useState<'film' | 'page'>(() =>
+    filmable && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'film' : 'page'
+  );
+  const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
+  const scoreRef = useRef<ChaseScore | null>(null);
+
+  useEffect(() => {
+    if (document.pointerLockElement) document.exitPointerLock();
+    notifications.clear();
+    return () => scoreRef.current?.stop();
+  }, []);
+
+  const endFilm = useCallback((still: HTMLCanvasElement | null, score: ChaseScore | null) => {
+    scoreRef.current?.stop();
+    scoreRef.current = score;
+    score?.setMood('finale');
+    score?.slam();
+    window.setTimeout(() => score?.stop(), SCORE_TAIL_MS);
+    setPhoto((previous) => still ?? previous);
+    setShowing('page');
+  }, []);
+
+  if (!story || !copy) return null;
+  const youWon = (winner === 'culprit') === (myRole === 'culprit');
 
   return (
-    <div style={backdrop}>
-      <div style={confettiLayer}>
-        {confetti.map((c) => (
-          <div
-            key={c.id}
-            style={{
-              position: 'absolute',
-              top: -20,
-              left: `${c.left}%`,
-              width: c.size,
-              height: c.size * 1.6,
-              background: c.color,
-              animation: `sy-confetti-fall ${c.duration}s ${c.delay}s ease-in forwards`,
-              transform: `translateX(${c.drift}vw) rotate(${c.rotation}deg)`,
-              borderRadius: 2,
-            }}
-          />
-        ))}
-      </div>
-
-      <div style={card}>
-        <div style={{ ...resultLabel, color: youWon ? theme.palette.accent : 'rgba(255,255,255,0.55)' }}>
-          {youWon ? 'VICTORY' : 'DEFEAT'}
-        </div>
-
-        <img
-          src={character.image}
-          alt={character.name}
-          style={{
-            ...avatar,
-            borderColor: PLAYER_COLOR[winner] ?? theme.palette.accent,
-          }}
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).style.visibility = 'hidden';
-          }}
+    <div className="endgame" role="dialog" aria-modal="true" aria-label={copy.headline}>
+      {showing === 'film' ? (
+        <GetawayFilm
+          story={story}
+          players={players}
+          theme={theme}
+          quality={resolveQualityTier(graphicsQuality, deviceType)}
+          onEnd={endFilm}
         />
+      ) : (
+        <>
+          {youWon && <Confetti colors={theme.palette.confetti} />}
+          <FrontPage
+            copy={copy}
+            story={story}
+            photo={photo}
+            verdict={youWon ? 'Victory' : `${characterFor(theme, winner).name} wins`}
+            onReplay={
+              filmable
+                ? () => {
+                    scoreRef.current?.stop();
+                    setShowing('film');
+                  }
+                : undefined
+            }
+          />
+        </>
+      )}
+    </div>
+  );
+}
 
-        <div style={winnerLine}>{character.name} wins</div>
-        <div style={subtitle}>
-          {winnerIsCulprit ? `${character.name} escaped the city` : 'The detectives caught Mr. X'}
-        </div>
+interface FrontPageProps {
+  copy: FrontPageCopy;
+  story: ChaseStory;
+  photo: HTMLCanvasElement | null;
+  verdict: string;
+  onReplay?: () => void;
+}
 
-        <div style={buttonRow}>
-          <button type="button" style={primaryButton(theme.palette.accent)} onClick={() => navigate('/')}>
-            New game
+function FrontPage({ copy, story, photo, verdict, onReplay }: FrontPageProps) {
+  const pageRef = useRef<HTMLCanvasElement>(null);
+  const shareRef = useRef<HTMLButtonElement>(null);
+  const navigate = useNavigate();
+  const [status, setStatus] = useState('');
+
+  useEffect(() => {
+    if (pageRef.current) paintFrontPage(pageRef.current, copy, story, photo, new Date());
+  }, [copy, story, photo]);
+  useEffect(() => shareRef.current?.focus(), []);
+
+  const share = async () => {
+    const blob = await new Promise<Blob | null>((resolve) => {
+      if (pageRef.current) pageRef.current.toBlob(resolve, 'image/png');
+      else resolve(null);
+    });
+    if (!blob) {
+      setStatus('Could not print the front page');
+      return;
+    }
+    const file = new File([blob], 'the-getaway.png', { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: copy.masthead, text: copy.headline });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = file.name;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    setStatus('Front page saved');
+  };
+
+  return (
+    <div className="endgame-desk">
+      <canvas
+        ref={pageRef}
+        className="endgame-page"
+        role="img"
+        aria-label={`${copy.masthead}. ${copy.headline}. ${copy.standfirst}. ${copy.article.join(' ')}`}
+      />
+      <div className="endgame-side">
+        <p className="endgame-verdict">{verdict}</p>
+        <button ref={shareRef} type="button" className="endgame-button endgame-button--primary" onClick={share}>
+          Share the front page
+        </button>
+        {onReplay && (
+          <button type="button" className="endgame-button" onClick={onReplay}>
+            Watch the getaway
           </button>
-        </div>
+        )}
+        <button type="button" className="endgame-button" onClick={() => navigate('/')}>
+          New game
+        </button>
+        <p className="endgame-status" role="status">
+          {status}
+        </p>
       </div>
     </div>
   );
 }
 
-const backdrop: React.CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  background: 'rgba(5, 6, 10, 0.85)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 30,
-  color: '#fff',
-  fontFamily: 'var(--font-ui)',
-  backdropFilter: 'blur(6px)',
-  overflow: 'hidden',
-};
-
-const confettiLayer: React.CSSProperties = {
-  position: 'absolute',
-  inset: 0,
-  pointerEvents: 'none',
-  overflow: 'hidden',
-};
-
-const card: React.CSSProperties = {
-  position: 'relative',
-  zIndex: 1,
-  padding: '40px 60px',
-  background: 'rgba(15, 18, 24, 0.92)',
-  border: '1px solid rgba(255,255,255,0.15)',
-  borderRadius: 16,
-  textAlign: 'center',
-  boxShadow: '0 20px 80px rgba(0,0,0,0.7)',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  gap: 12,
-  minWidth: 360,
-};
-
-const resultLabel: React.CSSProperties = {
-  fontSize: 48,
-  fontWeight: 900,
-  letterSpacing: 8,
-  textShadow: '0 4px 24px rgba(0,0,0,0.6)',
-};
-
-const avatar: React.CSSProperties = {
-  width: 96,
-  height: 96,
-  borderRadius: '50%',
-  border: '3px solid',
-  objectFit: 'cover',
-  background: '#1a1a1a',
-  marginTop: 12,
-};
-
-const winnerLine: React.CSSProperties = {
-  fontSize: 22,
-  fontWeight: 700,
-  marginTop: 8,
-};
-
-const subtitle: React.CSSProperties = {
-  fontSize: 14,
-  color: 'rgba(255,255,255,0.6)',
-  fontStyle: 'italic',
-};
-
-const buttonRow: React.CSSProperties = {
-  display: 'flex',
-  gap: 12,
-  marginTop: 24,
-};
-
-function primaryButton(accent: string): React.CSSProperties {
-  return {
-    padding: '12px 28px',
-    background: accent,
-    border: 'none',
-    borderRadius: 8,
-    color: '#0a0a0a',
-    fontSize: 14,
-    fontWeight: 700,
-    letterSpacing: 2,
-    cursor: 'pointer',
-    textTransform: 'uppercase',
-    fontFamily: 'inherit',
-  };
+function Confetti({ colors }: { colors: readonly string[] }) {
+  const pieces = useMemo(
+    () =>
+      Array.from({ length: 80 }, (_, i) => ({
+        id: i,
+        left: `${(i * 53 + 17) % 100}%`,
+        width: 6 + ((i * 7) % 9),
+        height: (6 + ((i * 7) % 9)) * 1.6,
+        background: colors[i % colors.length],
+        animationDelay: `${((i * 31) % 900) / 1000}s`,
+        animationDuration: `${2.4 + ((i * 19) % 200) / 100}s`,
+      })),
+    [colors]
+  );
+  return (
+    <div className="endgame-confetti" aria-hidden="true">
+      {pieces.map(({ id, ...style }) => (
+        <span key={id} style={style} />
+      ))}
+    </div>
+  );
 }
