@@ -5,6 +5,7 @@ export const LANDMARK_NAMES: Record<number, string> = {
   1: "Regent's Park",
   3: 'Marylebone',
   13: 'Baker Street',
+  14: 'Camden Market',
   46: "King's Cross",
   67: 'Oxford Circus',
   79: 'Piccadilly Circus',

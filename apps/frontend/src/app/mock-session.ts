@@ -8,6 +8,7 @@ import {
   BAKER_STREET,
   BANK,
   BOND_STREET,
+  CAMDEN_MARKET,
   HOLBORN,
   KINGS_CROSS,
   LEICESTER_SQUARE,
@@ -28,6 +29,7 @@ import { REVEAL_DEMO_CHANNEL, revealDemos } from '../core/reveal-demo';
 import { useGameStateStore } from '../stores/game-state-store';
 
 const PREVIEW_NODES = new Map([
+  ['mock-camden-market', CAMDEN_MARKET],
   ['mock-westminster', WESTMINSTER],
   ['mock-mile-end', MILE_END],
   ['mock-marylebone', MARYLEBONE],
@@ -92,7 +94,8 @@ export function initializeMockSession(localRole: RoleType = 'detective1', localN
   // Build a 6-player roster. The local player starts at startNode; others scattered
   // deterministically so they don't overlap.
   // Leave Baker Street open for previews with a direct return journey.
-  const reserveBaker = preview === BAKER_STREET || preview === OXFORD_CIRCUS || preview === LEICESTER_SQUARE;
+  const reserveBaker =
+    preview === CAMDEN_MARKET || preview === BAKER_STREET || preview === OXFORD_CIRCUS || preview === LEICESTER_SQUARE;
   const detectiveStarts = [reserveBaker ? 8 : BAKER_STREET, 26, 29, 34, 50, 53];
   const players: Player[] = [];
 

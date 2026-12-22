@@ -65,6 +65,7 @@ export function compassFromDelta(dx: number, dy: number): Direction {
 export const REGENTS_PARK = 1;
 export const MARYLEBONE = 3;
 export const BAKER_STREET = 13;
+export const CAMDEN_MARKET = 14;
 export const KINGS_CROSS = 46;
 export const OXFORD_CIRCUS = 67;
 export const PICCADILLY_CIRCUS = 79;
@@ -81,6 +82,7 @@ export const BOND_STREET = 185;
 export const HOLBORN = 199;
 
 export type LandmarkScene =
+  | 'camden-market'
   | 'westminster'
   | 'mile-end'
   | 'marylebone'
@@ -101,6 +103,7 @@ export type LandmarkScene =
 
 export function landmarkScene(nodeId: number | null, theme: string): LandmarkScene | null {
   if (theme !== 'classic') return null;
+  if (nodeId === CAMDEN_MARKET) return 'camden-market';
   if (nodeId === WESTMINSTER) return 'westminster';
   if (nodeId === MILE_END) return 'mile-end';
   if (nodeId === MARYLEBONE) return 'marylebone';
@@ -126,6 +129,7 @@ export const LANDMARK_NAMES: Record<number, string> = {
   [REGENTS_PARK]: "Regent's Park",
   [MARYLEBONE]: 'Marylebone',
   [BAKER_STREET]: 'Baker Street',
+  [CAMDEN_MARKET]: 'Camden Market',
   [KINGS_CROSS]: "King's Cross",
   [OXFORD_CIRCUS]: 'Oxford Circus',
   [PICCADILLY_CIRCUS]: 'Piccadilly Circus',

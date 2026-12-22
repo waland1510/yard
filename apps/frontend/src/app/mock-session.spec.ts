@@ -278,3 +278,25 @@ it.each(['detective1', 'detective2', 'culprit'] as const)(
     expect(rides.every((ride) => players.every((player) => player.position !== ride.targetNodeId))).toBe(true);
   }
 );
+
+it.each(['detective1', 'detective2', 'culprit'] as const)(
+  'mockSession_camdenMarket_%s_keepsTheMarketClearAndAllFiveRidesAvailable',
+  (role) => {
+    const { startNode } = initializeMockSession(role, 'Player', 'mock-camden-market');
+    expect(startNode).toBe(14);
+    const others = useGameStateStore
+      .getState()
+      .players.filter((player) => player.role !== role)
+      .map((player) => player.position);
+    const rides = getConnections(startNode, true);
+    expect(rides).toHaveLength(5);
+    expect(others).not.toContain(startNode);
+    expect(rides.some((ride) => ride.direction === 'north' || others.includes(ride.targetNodeId))).toBe(false);
+    expect(
+      rides
+        .filter((ride) => ride.targetNodeId === 13)
+        .map((ride) => ride.kind)
+        .sort()
+    ).toEqual(['bus', 'taxi']);
+  }
+);

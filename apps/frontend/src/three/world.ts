@@ -338,6 +338,27 @@ const HOLBORN_NIGHT: Atmosphere = {
   ],
 };
 
+const CAMDEN_NIGHT: Atmosphere = {
+  weather: 'none',
+  fogRange: [16, 56],
+  zenith: 0x09051e,
+  horizon: 0x73375e,
+  ground: 0x16102c,
+  sunColor: 0xffcaaf,
+  sunIntensity: 1.45,
+  sunPosition: [12, 24, 35],
+  hemiSky: 0x929bff,
+  hemiGround: 0xf25c94,
+  hemiIntensity: 0.87,
+  environment: 0.19,
+  sky: [
+    [0.26, '#100c32'],
+    [0.36, '#30225f'],
+    [0.427, '#782863'],
+    [0.484, '#ef616f'],
+  ],
+};
+
 const TOWER_BRIDGE_NIGHT: Atmosphere = {
   weather: 'none',
   fogRange: [49, 93],
@@ -424,6 +445,7 @@ const MARYLEBONE_DUSK: Atmosphere = {
 
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
   'tower-bridge': TOWER_BRIDGE_NIGHT,
+  'camden-market': CAMDEN_NIGHT,
   westminster: WESTMINSTER_MIDNIGHT,
   'mile-end': CANAL_DUSK,
   marylebone: MARYLEBONE_DUSK,

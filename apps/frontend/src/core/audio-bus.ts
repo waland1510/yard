@@ -3,6 +3,7 @@
 // available (server-side render, locked-down browser, etc).
 
 import { HORN_AT, LIFT_PERIOD } from './bridge-timing';
+import { camdenSet, SET_LENGTH } from './camden-set';
 import type { LandmarkScene } from './map-data';
 import { premiereTiming } from './premiere-timing';
 import { ARRIVAL_INTERVAL, BRAKE_SECONDS } from './rail-timing';
@@ -839,7 +840,7 @@ function salonMusic(audio: AudioContext) {
   return loop;
 }
 
-function startMusicAmbience(buffer: (audio: AudioContext) => AudioBuffer) {
+function startMusicAmbience(buffer: (audio: AudioContext) => AudioBuffer, offset = 0) {
   const audio = muted ? null : getContext();
   if (!audio) return;
   const mix = fadeIn(audio, 1.4);
@@ -847,7 +848,7 @@ function startMusicAmbience(buffer: (audio: AudioContext) => AudioBuffer) {
   music.buffer = buffer(audio);
   music.loop = true;
   music.connect(mix);
-  music.start();
+  music.start(0, offset);
   const crowd = crowdNoise(audio, mix);
   return () => fadeOut(audio, mix, music, crowd);
 }
@@ -885,6 +886,7 @@ function cafeWaltz(audio: AudioContext) {
 }
 
 const AMBIENCE: Record<LandmarkScene, (elapsed: number) => (() => void) | undefined> = {
+  'camden-market': (elapsed) => startMusicAmbience(camdenSet, elapsed % SET_LENGTH),
   westminster: startWestminster,
   marylebone: () => startMusicAmbience(cafeWaltz),
   'bond-street': () => startMusicAmbience(salonMusic),

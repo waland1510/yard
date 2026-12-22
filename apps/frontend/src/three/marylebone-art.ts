@@ -104,7 +104,7 @@ export function chalkboard() {
   });
 }
 
-export function cafeAir(group: THREE.Group) {
+export function steamPlumes(group: THREE.Group) {
   const time = { value: 0 };
   const vapour = new THREE.ShaderMaterial({
     uniforms: { time },
@@ -140,6 +140,11 @@ export function cafeAir(group: THREE.Group) {
     plume.scale.set(w, h, 1);
     group.add(plume);
   }
+  return { steam, time };
+}
+
+export function cafeAir(group: THREE.Group) {
+  const { steam, time } = steamPlumes(group);
   const wet = new THREE.Mesh(
     new THREE.PlaneGeometry(42, 18),
     new THREE.ShaderMaterial({
