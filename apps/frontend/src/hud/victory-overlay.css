@@ -32,9 +32,11 @@
 }
 
 .endgame-side {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  flex: none;
   width: 240px;
 }
 
@@ -88,9 +90,22 @@
   animation: sy-confetti-fall ease-in forwards;
 }
 
+@media (min-width: 1000px) {
+  .endgame-side {
+    width: 310px;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 999px) {
+  .endgame-page {
+    height: min(94vh, 125vw - 425px);
+  }
+}
+
 @media (max-width: 760px) {
   .endgame-desk {
     flex-direction: column;
+    gap: 18px;
   }
   .endgame-page {
     height: auto;
@@ -98,5 +113,8 @@
   }
   .endgame-side {
     width: min(92vw, 340px);
+  }
+  .endgame-side[data-promoted="true"] .endgame-medals {
+    order: 1;
   }
 }

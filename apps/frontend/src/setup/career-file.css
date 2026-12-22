@@ -1,0 +1,52 @@
+.career-sides {
+  display: grid;
+  gap: 28px;
+  margin-top: 22px;
+  padding: 0 6px;
+}
+
+.career-sides section {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 18px;
+}
+
+.career-sides .warrant {
+  align-content: center;
+}
+
+.career-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 20px;
+  margin: 26px 0 0;
+  padding: 18px 0;
+  border-block: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.career-facts div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.career-facts dt {
+  color: #c3c8d4;
+  font-size: 13px;
+}
+
+.career-facts dd {
+  margin: 0;
+  font: 700 21px / 1.2 var(--font-ui);
+}
+
+@media (min-width: 640px) {
+  .career-sides {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .career-facts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

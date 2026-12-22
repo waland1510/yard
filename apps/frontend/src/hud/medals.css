@@ -72,6 +72,20 @@
   animation-delay: 1.2s;
 }
 
+.endgame-medals:has(> :nth-child(4)) {
+  gap: 8px;
+}
+
+.endgame-medals:has(> :nth-child(4)) .medal-face {
+  width: 34px;
+  height: 34px;
+  font-size: 16px;
+}
+
+.endgame-medals:has(> :nth-child(4)) .medal-text > span {
+  display: none;
+}
+
 @keyframes medal-pin {
   from {
     opacity: 0;
@@ -80,7 +94,7 @@
 }
 
 .cabinet {
-  width: min(720px, calc(100vw - 24px));
+  width: min(760px, calc(100vw - 24px));
   max-height: min(86vh, 780px);
   margin: auto;
   padding: 24px;
@@ -109,7 +123,12 @@
 }
 
 .cabinet h3 {
-  margin: 24px 0 12px;
+  margin: 30px 0 0;
+  font-size: 19px;
+}
+
+.cabinet h4 {
+  margin: 16px 0 12px;
   color: #e5b23f;
   font-size: 15px;
 }

@@ -3,6 +3,7 @@ import { MEDALS, type MedalSide, medalsForDaily } from '../core/medals';
 import { MedalCard } from '../hud/medal-card';
 import { useDailyStore } from '../stores/daily-store';
 import { useMedalStore } from '../stores/medal-store';
+import { CareerFile } from './career-file';
 
 const SHELVES: readonly { side: MedalSide; title: string }[] = [
   { side: 'fugitive', title: 'On the run' },
@@ -22,7 +23,7 @@ export function MedalCabinet() {
   return (
     <>
       <button type="button" className="setup-ghostBtn" onClick={() => setOpen(true)}>
-        🏅 Medals {won.size}/{MEDALS.length}
+        Your file
       </button>
       {open && <Cabinet won={won} onClose={() => setOpen(false)} />}
     </>
@@ -35,16 +36,23 @@ function Cabinet({ won, onClose }: { won: ReadonlySet<string>; onClose: () => vo
   return (
     <dialog ref={ref} className="cabinet" aria-labelledby="cabinet-title" onClose={onClose}>
       <header>
-        <h2 id="cabinet-title">
-          Your medals: {won.size} of {MEDALS.length}
-        </h2>
-        <button type="button" className="cabinet-close" aria-label="Close medals" onClick={() => ref.current?.close()}>
+        <h2 id="cabinet-title">Your file</h2>
+        <button
+          type="button"
+          className="cabinet-close"
+          aria-label="Close your file"
+          onClick={() => ref.current?.close()}
+        >
           ✕
         </button>
       </header>
+      <CareerFile />
+      <h3>
+        Medals: {won.size} of {MEDALS.length}
+      </h3>
       {SHELVES.map(({ side, title }) => (
         <section key={side}>
-          <h3>{title}</h3>
+          <h4>{title}</h4>
           <ul className="medal-list">
             {MEDALS.filter((medal) => medal.side === side).map((medal) => (
               <MedalCard key={medal.id} medal={medal} won={won.has(medal.id)} />

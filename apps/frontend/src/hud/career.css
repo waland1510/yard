@@ -1,0 +1,307 @@
+.career-progress {
+  display: grid;
+  gap: 6px;
+  color: #c3c8d4;
+  font: 400 13px / 1.35 var(--font-ui);
+}
+
+.career-progress strong {
+  color: #fff;
+  font:
+    700 17px / 1.2 Georgia,
+    "Times New Roman",
+    serif;
+}
+
+.career-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.career-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #6f9fe0;
+  transform: scaleX(var(--to));
+  transform-origin: left;
+}
+
+.career-progress[data-side="fugitive"] .career-bar span {
+  background: #e0593f;
+}
+
+.career-points {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.career-points b {
+  color: #fff;
+  font-weight: 600;
+}
+
+.career-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.warrant,
+.wanted {
+  position: relative;
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px;
+  text-align: left;
+}
+
+.warrant {
+  border-radius: 10px;
+  background: linear-gradient(160deg, #f4efe0, #ddd5bf);
+  box-shadow:
+    0 0 0 6px #16213a,
+    0 12px 34px 4px rgba(0, 0, 0, 0.55);
+  color: #1b2440;
+}
+
+.warrant-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #1b2440;
+  font: 400 12px / 1.25 var(--font-ui);
+}
+
+.warrant-head b {
+  display: block;
+  font-size: 13px;
+}
+
+.warrant-head svg {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  fill: #b98a2c;
+}
+
+.warrant-head circle {
+  fill: #1b2440;
+  stroke: #f4efe0;
+  stroke-width: 1.5;
+}
+
+.warrant img,
+.wanted img {
+  width: 76px;
+  height: 88px;
+  object-fit: cover;
+  object-position: 50% 15%;
+}
+
+.warrant img {
+  border: 3px solid #fff;
+  background: #c9d2e2;
+  box-shadow: 0 1px 4px rgba(20, 25, 45, 0.45);
+}
+
+.warrant-text,
+.wanted-text {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  min-width: 0;
+  font: 400 13px / 1.3 var(--font-ui);
+}
+
+.warrant-text strong,
+.wanted-text strong {
+  font:
+    700 20px / 1.08 Georgia,
+    "Times New Roman",
+    serif;
+}
+
+.warrant-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.warrant-stamp {
+  position: absolute;
+  top: 17px;
+  right: 12px;
+  padding: 3px 9px;
+  border: 3px solid #c02a1d;
+  border-radius: 5px;
+  color: #c02a1d;
+  font: 800 21px / 1 var(--font-ui);
+  text-transform: uppercase;
+  mix-blend-mode: multiply;
+  opacity: 0.86;
+  transform: rotate(6deg);
+}
+
+.wanted {
+  gap: 8px 14px;
+  background: radial-gradient(ellipse at 50% 40%, #ecdcb4, #cfb27a 88%, #a98549);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+  color: #2c1a0d;
+  transform: rotate(1.2deg);
+}
+
+.wanted::before,
+.wanted::after {
+  position: absolute;
+  top: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #d9d9d9, #4a4a4a 70%);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+  content: "";
+}
+
+.wanted::before {
+  left: 7px;
+}
+
+.wanted::after {
+  right: 7px;
+}
+
+.wanted-head {
+  grid-column: 1 / -1;
+  font:
+    900 39px / 0.9 Georgia,
+    "Times New Roman",
+    serif;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.wanted img {
+  border: 2px solid #2c1a0d;
+  background: #b99a62;
+  filter: grayscale(1) sepia(0.55) contrast(1.1);
+}
+
+.wanted-alias {
+  font-weight: 600;
+}
+
+.wanted-reward {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 7px;
+  border-top: 2px solid #2c1a0d;
+  font:
+    700 16px / 1 Georgia,
+    "Times New Roman",
+    serif;
+}
+
+.wanted-reward b {
+  color: #a11d12;
+  font-size: 27px;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+.wanted-reward b[data-long="true"] {
+  font-size: 20px;
+}
+
+.promotion {
+  display: grid;
+  gap: 16px;
+}
+
+.promotion .warrant,
+.promotion .wanted {
+  animation: career-deal 0.55s 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.promotion .warrant-stamp {
+  animation: career-stamp 0.26s 1.28s cubic-bezier(0.6, 0, 0.9, 0.4) both;
+}
+
+.promotion .warrant-text {
+  animation: career-jolt 0.2s 1.52s ease-out;
+}
+
+.promotion .wanted-reward b[data-raised="true"] {
+  animation: career-pay 0.4s 2.8s ease-out;
+}
+
+.endgame .career-bar span {
+  animation: career-fill 0.9s 1.1s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+
+@keyframes career-deal {
+  from {
+    opacity: 0;
+    transform: translateY(60px) rotate(7deg);
+  }
+}
+
+@keyframes career-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(16deg) scale(3.2);
+  }
+}
+
+@keyframes career-jolt {
+  from {
+    transform: translate(2px, 4px);
+  }
+}
+
+@keyframes career-pay {
+  40% {
+    transform: scale(1.22);
+  }
+}
+
+@keyframes career-fill {
+  from {
+    transform: scaleX(var(--from));
+  }
+}
+
+@media (min-width: 761px) and (max-width: 999px) {
+  .warrant-stamp {
+    top: 14px;
+    padding: 2px 6px;
+    border-width: 2px;
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .promotion .warrant,
+  .promotion .wanted,
+  .promotion .warrant-stamp,
+  .promotion .warrant-text,
+  .promotion .wanted-reward b[data-raised="true"],
+  .endgame .career-bar span {
+    animation: none;
+  }
+}

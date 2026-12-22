@@ -2,6 +2,7 @@ import './victory-overlay.css';
 import type { RoleType } from '@yard/shared-utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { appraise, type CaseOutcome, closeCase } from '../core/career';
 import type { ChaseScore } from '../core/chase-score';
 import { buildChaseStory, type ChaseStory } from '../core/chase-story';
 import { resolveQualityTier } from '../core/device-surface';
@@ -9,10 +10,12 @@ import { type FrontPageCopy, writeFrontPage } from '../core/front-page-copy';
 import { type Medal, medalsForGame } from '../core/medals';
 import { deriveWinner } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
-import { characterFor, getTheme } from '../core/theme-registry';
+import { characterFor, getTheme, type ThemeName } from '../core/theme-registry';
+import { loadCareer, useCareerStore } from '../stores/career-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useMedalStore } from '../stores/medal-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { CareerNews } from './career-card';
 import { paintFrontPage } from './front-page';
 import { GetawayFilm } from './getaway-film';
 import { MedalCard } from './medal-card';
@@ -43,6 +46,12 @@ function Endgame() {
   useEffect(() => {
     if (!channel.startsWith('mock')) useMedalStore.getState().award(medals.map(({ id }) => id));
   }, [channel, medals]);
+  const closed = useMemo(() => (story && myRole ? closeCase(channel, story, myRole) : null), [channel, story, myRole]);
+  const [careerBefore] = useState(loadCareer);
+  const outcome = useMemo(() => (closed ? appraise(careerBefore, closed) : null), [careerBefore, closed]);
+  useEffect(() => {
+    if (closed) useCareerStore.getState().file(closed);
+  }, [closed]);
   const filmable = !!story && story.legs.length >= MIN_LEGS_FOR_FILM;
   const [showing, setShowing] = useState<'film' | 'page'>(() =>
     filmable && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'film' : 'page'
@@ -88,6 +97,9 @@ function Endgame() {
             photo={photo}
             medals={medals}
             wonBefore={wonBefore}
+            outcome={outcome}
+            role={myRole}
+            theme={themeId}
             verdict={youWon ? 'Victory' : `${characterFor(theme, winner).name} wins`}
             onReplay={
               filmable
@@ -110,11 +122,15 @@ interface FrontPageProps {
   photo: HTMLCanvasElement | null;
   medals: readonly Medal[];
   wonBefore: ReadonlySet<string>;
+  outcome: CaseOutcome | null;
+  role: RoleType | null;
+  theme: ThemeName;
   verdict: string;
   onReplay?: () => void;
 }
 
-function FrontPage({ copy, story, photo, medals, wonBefore, verdict, onReplay }: FrontPageProps) {
+function FrontPage({ copy, story, photo, medals, wonBefore, outcome, role, theme, verdict, onReplay }: FrontPageProps) {
+  const myName = useRunnerStore((s) => s.myName);
   const pageRef = useRef<HTMLCanvasElement>(null);
   const shareRef = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
@@ -123,7 +139,7 @@ function FrontPage({ copy, story, photo, medals, wonBefore, verdict, onReplay }:
   useEffect(() => {
     if (pageRef.current) paintFrontPage(pageRef.current, copy, story, photo, new Date());
   }, [copy, story, photo]);
-  useEffect(() => shareRef.current?.focus(), []);
+  useEffect(() => shareRef.current?.focus({ preventScroll: true }), []);
 
   const share = async () => {
     const blob = await new Promise<Blob | null>((resolve) => {
@@ -159,8 +175,9 @@ function FrontPage({ copy, story, photo, medals, wonBefore, verdict, onReplay }:
         role="img"
         aria-label={`${copy.masthead}. ${copy.headline}. ${copy.standfirst}. ${copy.article.join(' ')}`}
       />
-      <div className="endgame-side">
+      <div className="endgame-side" data-promoted={outcome?.promoted ?? false}>
         <p className="endgame-verdict">{verdict}</p>
+        {outcome && role && <CareerNews outcome={outcome} seat={role} name={myName} theme={theme} />}
         {medals.length > 0 && (
           <ul className="medal-list endgame-medals" aria-label="Medals earned">
             {medals.map((medal) => (
