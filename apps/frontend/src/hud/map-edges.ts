@@ -15,6 +15,8 @@ export const KIND_COLOR: Record<TransportKind, string> = {
 
 const CASING_COLOR = '#23302a';
 const REFERENCE_ZOOM = 14;
+const ROUTE_OPACITY = 0.92;
+const DIMMED_OPACITY = 0.5;
 
 interface EdgeStyle {
   weight: number;
@@ -132,11 +134,16 @@ interface BoardEdge {
   stroke: google.maps.Polyline;
 }
 
+export interface BoardEdges {
+  dim(on: boolean): void;
+  dispose(): void;
+}
+
 /** Draws every graph edge as a board-style route and keeps stroke widths scaled to
- *  the map zoom so the network stays legible both zoomed-out and street-level.
- *  Returns a dispose function. */
-export function mountBoardEdges(map: google.maps.Map): () => void {
+ *  the map zoom so the network stays legible both zoomed-out and street-level. */
+export function mountBoardEdges(map: google.maps.Map): BoardEdges {
   const edges: BoardEdge[] = [];
+  let opacity = ROUTE_OPACITY;
   const scale = scaleForZoom(map.getZoom() ?? REFERENCE_ZOOM);
 
   for (const edge of ALL_EDGES) {
@@ -145,7 +152,7 @@ export function mountBoardEdges(map: google.maps.Map): () => void {
     const zIndex = KIND_Z[edge.kind] * 2 + 1;
     const lines = drawEdge(map, edge.kind, path, {
       weight: style.weight * scale,
-      opacity: 0.92,
+      opacity,
       zIndex,
       casingColor: style.casing > 0 ? CASING_COLOR : undefined,
       casingExtra: style.casing,
@@ -155,23 +162,32 @@ export function mountBoardEdges(map: google.maps.Map): () => void {
     edges.push({ kind: edge.kind, casing: lines.length > 1 ? lines[0] : null, stroke });
   }
 
-  const zoomListener = map.addListener('zoom_changed', () => {
+  const restyle = () => {
     const s = scaleForZoom(map.getZoom() ?? REFERENCE_ZOOM);
     for (const { kind, casing, stroke } of edges) {
       const style = BOARD_STYLE[kind];
       const weight = style.weight * s;
-      casing?.setOptions({ strokeWeight: weight + style.casing });
-      stroke.setOptions(strokeOptions(kind, weight, 0.92, scaledDash(style.dash, s)));
+      casing?.setOptions({ strokeWeight: weight + style.casing, strokeOpacity: opacity });
+      stroke.setOptions(strokeOptions(kind, weight, opacity, scaledDash(style.dash, s)));
     }
-  });
+  };
+  const zoomListener = map.addListener('zoom_changed', restyle);
 
-  return () => {
-    zoomListener.remove();
-    for (const { casing, stroke } of edges) {
-      casing?.setMap(null);
-      stroke.setMap(null);
-    }
-    edges.length = 0;
+  return {
+    dim(on) {
+      const next = on ? DIMMED_OPACITY : ROUTE_OPACITY;
+      if (next === opacity) return;
+      opacity = next;
+      restyle();
+    },
+    dispose() {
+      zoomListener.remove();
+      for (const { casing, stroke } of edges) {
+        casing?.setMap(null);
+        stroke.setMap(null);
+      }
+      edges.length = 0;
+    },
   };
 }
 

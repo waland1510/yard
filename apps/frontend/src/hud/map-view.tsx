@@ -16,21 +16,27 @@
 
 import { importLibrary, setOptions } from '@googlemaps/js-api-loader';
 import type { Player, RoleType } from '@yard/shared-utils';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { lastSeen } from '../core/last-seen';
 import { isRevealRound, nodeDisplayName } from '../core/map-data';
 import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
 import { characterFor, getTheme } from '../core/theme-registry';
+import { whereabouts } from '../core/whereabouts';
 import type { Connection, TransportKind } from '../game/connections';
 import { ALL_NODE_IDS, coordsForNode } from '../game/london-coords';
 import { useGameStateStore } from '../stores/game-state-store';
+import { useRunnerStore } from '../stores/runner-store';
+import { dockWidth, GoogleLamps, GoogleLastSeen, useCoveredByRide } from './google-lamps';
 import { useGooglePins } from './google-pins';
 import { Icon, IconLabel } from './icons';
-import { boardDash, drawEdge, KIND_COLOR, mountBoardEdges, stopServices } from './map-edges';
+import { type BoardEdges, boardDash, drawEdge, KIND_COLOR, mountBoardEdges, stopServices } from './map-edges';
 import { type EffectHandle, spawnPulse, spawnSpotlight, spawnTrailDot } from './map-effects';
 import { MapLegend } from './map-legend';
 import { MapCorner, MapSwitch, mapPill } from './map-switch';
+import { NetCaption, useNetClosing } from './net-closing';
 import { PinButton, useSquadPins } from './squad-pins';
+import { SuspectSearch } from './suspect-lamps';
 import { SCREEN_MARGIN } from './tokens';
 import { useNarrowViewport, useTouchPrimary } from './use-viewport';
 import { visiblePlayers } from './visible-players';
@@ -109,15 +115,27 @@ const LOAD_PATIENCE_MS = 8000;
 const TOP_HUD_CLEARANCE = 96;
 const BOTTOM_HUD_CLEARANCE = 72;
 
-function dockWidth(): number {
-  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dock-w')) || 0;
-}
+const CLOSEST_SPAN = { lat: 0.02, lng: 0.04 };
+const STOP_ROOM_PX = 22;
+const CLOSE_UP_TOP_CLEARANCE = 285;
 
-/** Frames every node in the viewport area not covered by the dock and HUD pills. */
-function fitBoard(map: google.maps.Map) {
+/** Frames these stops, or the whole board, in the viewport area not covered by the dock and HUD pills. */
+function fitStops(map: google.maps.Map, stops: readonly number[] | null) {
   const bounds = new google.maps.LatLngBounds();
-  for (const id of ALL_NODE_IDS) bounds.extend(coordsForNode(id));
+  for (const id of stops ?? ALL_NODE_IDS) bounds.extend(coordsForNode(id));
   const { clientWidth, clientHeight } = map.getDiv();
+  if (stops) {
+    const { lat, lng } = bounds.getCenter().toJSON();
+    bounds.extend({ lat: lat - CLOSEST_SPAN.lat / 2, lng: lng - CLOSEST_SPAN.lng / 2 });
+    bounds.extend({ lat: lat + CLOSEST_SPAN.lat / 2, lng: lng + CLOSEST_SPAN.lng / 2 });
+    map.fitBounds(bounds, {
+      left: Math.min(dockWidth() + SCREEN_MARGIN, clientWidth / 3) + STOP_ROOM_PX,
+      right: STOP_ROOM_PX,
+      top: Math.min(CLOSE_UP_TOP_CLEARANCE, clientHeight / 3) + STOP_ROOM_PX,
+      bottom: Math.min(BOTTOM_HUD_CLEARANCE, clientHeight / 4) + STOP_ROOM_PX,
+    });
+    return;
+  }
   map.fitBounds(bounds, {
     left: Math.min(dockWidth() + SCREEN_MARGIN * 2, clientWidth / 3),
     right: SCREEN_MARGIN,
@@ -125,6 +143,12 @@ function fitBoard(map: google.maps.Map) {
     bottom: Math.min(BOTTOM_HUD_CLEARANCE, clientHeight / 4),
   });
 }
+
+/** Beside the stop's disc rather than on top of it. */
+const portraitAt = (node: number) => {
+  const { lat, lng } = coordsForNode(node);
+  return { lat: lat + 0.0003, lng: lng + 0.0003 };
+};
 
 let mapsApiPromise: Promise<{
   maps: google.maps.MapsLibrary;
@@ -275,12 +299,13 @@ export function MapView({
   const narrow = useNarrowViewport();
   const touch = useTouchPrimary();
   const containerRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
   const streetViewContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const streetViewRef = useRef<google.maps.StreetViewPanorama | null>(null);
 
   const baseNodeMarkersRef = useRef<google.maps.Marker[]>([]);
-  const disposeBaseEdgesRef = useRef<(() => void) | null>(null);
+  const boardEdgesRef = useRef<BoardEdges | null>(null);
   const highlightMarkersRef = useRef<google.maps.Marker[]>([]);
   const highlightEdgesRef = useRef<google.maps.Polyline[]>([]);
   const currentMarkerRef = useRef<google.maps.Marker | null>(null);
@@ -365,6 +390,28 @@ export function MapView({
   const pins = useSquadPins(viewerRole, isReplay);
   useGooglePins(mapRef, mapReady, pins, players, ROLE_COLOR);
 
+  const moves = useGameStateStore((s) => s.moves);
+  const searching = useRunnerStore((s) => s.heatmapEnabled);
+  const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
+  const closeUp = narrow || onPhone;
+  const hunting = status === 'active' && !isReplay && viewerRole !== null && viewerRole !== 'culprit';
+  const possible = useMemo(() => (hunting ? whereabouts(moves, players) : null), [hunting, moves, players]);
+  const lit = searching && possible?.size ? possible : null;
+  const seen = useMemo(() => (lit ? lastSeen(moves) : null), [lit, moves]);
+  const closing = useNetClosing(lit, moves, useCoveredByRide(containerRef));
+  const culpritName = characterFor(getTheme(themeId), 'culprit').name;
+
+  const inReach = useMemo(
+    () => [...new Set([currentNodeId, ...connections.map(({ targetNodeId }) => targetNodeId)])],
+    [currentNodeId, connections]
+  );
+  // The whole board is unreadable on a phone, so start with the stops in reach.
+  const framed = closeUp && !isReplay ? [...inReach, ...(lit ?? []), ...(seen ? [seen.node] : [])].join() : '';
+  const fitRef = useRef<(map: google.maps.Map) => void>(() => undefined);
+  useEffect(() => {
+    fitRef.current = (map) => fitStops(map, framed ? framed.split(',').map(Number) : null);
+  }, [framed]);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: the map is created once, centred on the node at mount
   useEffect(() => {
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -394,7 +441,7 @@ export function MapView({
           backgroundColor: '#eee',
         });
         google.maps.event.trigger(mapRef.current, 'resize');
-        fitBoard(mapRef.current);
+        fitRef.current(mapRef.current);
         setMapReady(true);
       })
       .catch((err) => {
@@ -416,7 +463,7 @@ export function MapView({
     const map = mapRef.current;
     if (!map || !mapReady) return;
 
-    disposeBaseEdgesRef.current = mountBoardEdges(map);
+    boardEdgesRef.current = mountBoardEdges(map);
 
     for (const id of ALL_NODE_IDS) {
       const pos = coordsForNode(id);
@@ -436,8 +483,8 @@ export function MapView({
     return () => {
       for (const m of baseNodeMarkersRef.current) m?.setMap(null);
       baseNodeMarkersRef.current = [];
-      disposeBaseEdgesRef.current?.();
-      disposeBaseEdgesRef.current = null;
+      boardEdgesRef.current?.dispose();
+      boardEdgesRef.current = null;
     };
   }, [mapReady]);
 
@@ -541,11 +588,7 @@ export function MapView({
 
     for (const p of visiblePlayers(players, viewerRole, culpritMoveCount)) {
       seen.add(p.role);
-      const pos = coordsForNode(p.position);
-      // Tiny lat/lng offset so the avatar sits beside the node circle rather
-      // than directly on top of it
-      const toLat = pos.lat + 0.0003;
-      const toLng = pos.lng + 0.0003;
+      const { lat: toLat, lng: toLng } = portraitAt(p.position);
 
       const existing = playerMarkersRef.current.get(p.role);
       if (!existing) {
@@ -665,7 +708,7 @@ export function MapView({
     if (!map || !mapReady) return;
     if (lastTurnZoomRef.current === currentTurnRole) return;
     lastTurnZoomRef.current = currentTurnRole;
-    if (isMyTurn || currentTurnRole === 'culprit') fitBoard(map);
+    if (isMyTurn || currentTurnRole === 'culprit') fitRef.current(map);
   }, [mapReady, currentTurnRole, isMyTurn]);
 
   useEffect(() => {
@@ -675,7 +718,7 @@ export function MapView({
     let frame = 0;
     const refit = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => fitBoard(map));
+      frame = requestAnimationFrame(() => fitRef.current(map));
     };
     const dockObserver = new MutationObserver(() => {
       const w = dockWidth();
@@ -750,6 +793,16 @@ export function MapView({
 
     return clear;
   }, [mapReady, aiProposal, players]);
+
+  const choosing = aiProposal !== null;
+  useEffect(() => {
+    if (mapReady && mapRef.current && framed && !choosing) fitRef.current(mapRef.current);
+  }, [mapReady, framed, choosing]);
+
+  const dimmed = lit !== null;
+  useEffect(() => {
+    if (mapReady) boardEdgesRef.current?.dim(dimmed);
+  }, [mapReady, dimmed]);
 
   // Capture-zone (#11): a faint reach radius around each detective so coverage — and
   // Mr. X being surrounded — reads at a glance. Rebuilt as detectives move.
@@ -876,48 +929,69 @@ export function MapView({
           background: '#1a1a1a',
         }}
       />
-      <MapCorner>
-        <div style={cornerRow}>
-          {!narrow && <MapSwitch to="night" />}
-          <button
-            type="button"
-            onClick={() =>
-              setStreetViewLocation({
-                lat: here.lat,
-                lng: here.lng,
-                label: nodeDisplayName(currentNodeId),
-              })
-            }
-            style={mapPill}
-            title="Right-click any node to look there"
-          >
-            <IconLabel icon="eye">Look around</IconLabel>
-          </button>
-        </div>
-        <div style={cornerRow}>
-          {narrow && <MapSwitch to="night" />}
-          <div style={tourButtonGroup}>
+      {mapReady && lit && <GoogleLamps mapRef={mapRef} lit={lit} closing={closing} />}
+      {mapReady && seen && (
+        <GoogleLastSeen
+          mapRef={mapRef}
+          sighting={seen}
+          inReach={inReach}
+          standing={visiblePlayers(players, viewerRole, culpritMoveCount)}
+          portraitAt={portraitAt}
+          pins={pins}
+          controlsRef={controlsRef}
+        />
+      )}
+      <div className="google-caption">
+        <NetCaption closing={closing} lit={lit} name={culpritName} />
+      </div>
+      <div ref={controlsRef}>
+        <MapCorner>
+          <div style={cornerRow}>
+            {!narrow && <MapSwitch to="night" />}
             <button
               type="button"
-              onClick={() => goToTourNode(0)}
-              style={tourBtn}
-              title="Cycle through all 217 game nodes"
+              onClick={() =>
+                setStreetViewLocation({
+                  lat: here.lat,
+                  lng: here.lng,
+                  label: nodeDisplayName(currentNodeId),
+                })
+              }
+              style={mapPill}
+              title="Right-click any node to look there"
             >
-              <IconLabel icon="stops">Nodes</IconLabel>
-            </button>
-            <button
-              type="button"
-              onClick={startPubTour}
-              style={{ ...tourBtn, borderLeft: '1px solid rgba(255,255,255,0.15)' }}
-              title="Street view tour of 815 London pubs"
-            >
-              <IconLabel icon="pint">Pubs</IconLabel>
+              <IconLabel icon="eye">Look around</IconLabel>
             </button>
           </div>
-        </div>
-        {pins && <PinButton />}
-      </MapCorner>
-      <MapLegend note={touch ? undefined : 'Right-click any node for Street View'} />
+          <div style={cornerRow}>
+            {narrow && <MapSwitch to="night" />}
+            <div style={tourButtonGroup}>
+              <button
+                type="button"
+                onClick={() => goToTourNode(0)}
+                style={tourBtn}
+                title="Cycle through all 217 game nodes"
+              >
+                <IconLabel icon="stops">Nodes</IconLabel>
+              </button>
+              <button
+                type="button"
+                onClick={startPubTour}
+                style={{ ...tourBtn, borderLeft: '1px solid rgba(255,255,255,0.15)' }}
+                title="Street view tour of 815 London pubs"
+              >
+                <IconLabel icon="pint">Pubs</IconLabel>
+              </button>
+            </div>
+          </div>
+          {possible && possible.size > 0 && <SuspectSearch name={culpritName} possible={possible} />}
+          {pins && <PinButton />}
+        </MapCorner>
+        <MapLegend
+          foldedAs={closeUp ? 'Map key' : undefined}
+          note={touch ? undefined : 'Right-click any node for Street View'}
+        />
+      </div>
       {streetViewLocation &&
         createPortal(
           <div style={streetViewOverlay}>

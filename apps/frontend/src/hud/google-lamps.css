@@ -1,0 +1,115 @@
+.google-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.google-lights {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+}
+
+.google-lights .suspect-lamp {
+  transform: scale(var(--lamp-across, 1), var(--lamp-down, 1));
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.google-lights .suspect-lamp[data-lit="true"] {
+  animation: google-lamp-warm 0.9s ease-out;
+}
+
+@keyframes google-lamp-warm {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Deeper than on the night map, where the dark does half the work. */
+.google-lights #suspect-glow stop {
+  stop-color: #e0002f;
+}
+
+.google-lights .net-dark {
+  opacity: 0.55;
+}
+
+.google-seen {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.google-seen svg {
+  position: absolute;
+  top: -32px;
+  left: -32px;
+  width: 64px;
+  height: 64px;
+  overflow: visible;
+  fill: none;
+  stroke: #fff3d6;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: google-seen-focus 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.google-seen path + path {
+  stroke: #14162f;
+  stroke-width: 3.5;
+}
+
+.google-seen .google-seen-tether {
+  stroke-width: 2;
+}
+
+@keyframes google-seen-focus {
+  from {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+.google-seen-label {
+  position: absolute;
+  padding: 2px 9px 3px;
+  color: #fff3d6;
+  font:
+    italic 14px / 1.2 Georgia,
+    "Times New Roman",
+    serif;
+  white-space: nowrap;
+  background: #14162f;
+  border: 1px solid rgba(255, 216, 148, 0.45);
+  border-radius: 5px;
+  box-shadow: 0 3px 12px rgba(5, 6, 26, 0.45);
+}
+
+.google-caption {
+  position: relative;
+  z-index: 4;
+}
+
+.google-caption .net-words {
+  padding: 8px 26px 10px;
+  background: rgba(10, 11, 32, 0.93);
+  border-radius: 12px;
+  box-shadow: 0 6px 30px rgba(5, 6, 26, 0.5);
+}
+
+@media (max-width: 600px) {
+  .google-caption .net-words {
+    padding: 7px 16px 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .google-lights .suspect-lamp[data-lit="true"],
+  .google-seen svg {
+    animation: none;
+  }
+}
