@@ -2726,5 +2726,81 @@
       "timestamp": "2026-12-22T02:27:09.205Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.88,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/core/daily-case.ts",
+        "action": "created",
+        "summary": "Seeded daily case: last sighting, tickets, hideout and true witness statements. Its landmark list is frozen so new landmarks cannot change published cases."
+      },
+      {
+        "file": "apps/frontend/src/core/daily-share.ts",
+        "action": "created",
+        "summary": "Spoiler-free emoji result."
+      },
+      {
+        "file": "apps/frontend/src/stores/daily-store.ts",
+        "action": "created",
+        "summary": "Today's raids, streak and record in localStorage; archive cases do not count."
+      },
+      {
+        "file": "apps/frontend/src/daily/",
+        "action": "created",
+        "summary": "The /daily page: case file, lamp map with pan and zoom, verdict and sharing."
+      },
+      {
+        "file": "apps/frontend/src/hud/sighting-film.tsx",
+        "action": "created",
+        "summary": "CCTV film moved out of reveal-sequence.tsx so the daily ending can reuse it."
+      },
+      {
+        "file": "apps/frontend/src/hud/reveal-sequence.tsx",
+        "action": "modified",
+        "summary": "Uses SightingFilm."
+      },
+      {
+        "file": "apps/frontend/src/main.tsx",
+        "action": "modified",
+        "summary": "Adds /daily and loads the game and daily pages on demand."
+      },
+      {
+        "file": "apps/frontend/src/setup/setup-flow.tsx",
+        "action": "modified",
+        "summary": "Adds Today's case to the welcome screen."
+      }
+    ],
+    "issues": [
+      "Sound, a physical phone and the native share sheet are untested."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Frontend tests, typecheck and Biome",
+        "method": "vitest, bun nx typecheck frontend, bun run check",
+        "passed": true,
+        "evidence": "300 tests in 41 files pass; no type or lint errors"
+      },
+      {
+        "check": "Cases are fair",
+        "method": "700 simulated cases",
+        "passed": true,
+        "evidence": "Players ignoring witnesses win 93-99%; players using them win about 100%, in fewer raids"
+      },
+      {
+        "check": "Win, loss, reload and share",
+        "method": "Headless Chrome at 1280x760 and 390x844",
+        "passed": true,
+        "evidence": "Each reached the right verdict; a finished case survives a reload"
+      }
+    ],
+    "audit": {
+      "intent_ref": "daily-mr-x",
+      "timestamp": "2026-12-22T02:33:58Z",
+      "agent_version": "1.0"
+    }
   }
 ]

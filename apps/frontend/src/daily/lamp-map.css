@@ -1,0 +1,246 @@
+.lamp-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse at 60% 35%, #252a5a, #171a3c 62%, #11132d);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lamp-map:active {
+  cursor: grabbing;
+}
+
+.lamp-map text {
+  font: 600 12.5px var(--font-ui);
+  fill: #c9cbe6;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #171a3c;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.lamp-river,
+.lamp-river-light {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.lamp-river {
+  stroke: #31508c;
+  stroke-width: 46;
+}
+
+.lamp-river-light {
+  stroke: #4a70b0;
+  stroke-width: 24;
+  opacity: 0.35;
+}
+
+.lamp-map .lamp-river-name {
+  font:
+    italic 400 19px Georgia,
+    "Times New Roman",
+    serif;
+  fill: #a9c4f0;
+  stroke: none;
+  letter-spacing: 0.08em;
+  dominant-baseline: middle;
+}
+
+.lamp-road {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.lamp-road--taxi {
+  stroke: #6d6f9c;
+  stroke-width: 1.6;
+}
+
+.lamp-road--bus {
+  stroke: #3f8f6d;
+  stroke-width: 3.4;
+  opacity: 0.62;
+}
+
+.lamp-road--underground {
+  stroke: #c2483f;
+  stroke-width: 5;
+  stroke-dasharray: 9 8;
+  opacity: 0.58;
+}
+
+.lamp-stop {
+  fill: #8386b3;
+}
+
+.lamp-busstop {
+  fill: #171a3c;
+  stroke: #4fae86;
+  stroke-width: 2.2;
+}
+
+.lamp-station {
+  fill: #171a3c;
+  stroke: #e05a4e;
+  stroke-width: 2.8;
+}
+
+.lamp {
+  opacity: 0;
+  transition: opacity 0.7s ease-out;
+  pointer-events: none;
+}
+
+.lamp[data-lit="true"] {
+  opacity: 1;
+}
+
+.lamp-flame {
+  fill: #fff0cc;
+}
+
+.lamp-glow {
+  animation: lamp-flicker 4.2s calc(var(--flicker) * -0.1s) ease-in-out infinite;
+}
+
+.lamp-trail {
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: lamp-draw 0.75s ease-out both;
+}
+
+.lamp-trail--taxi {
+  stroke: #ffcf57;
+}
+
+.lamp-trail--bus {
+  stroke: #6fe0ae;
+}
+
+.lamp-trail--underground {
+  stroke: #ff7466;
+}
+
+.lamp-trail--river {
+  stroke: #9cc6ff;
+}
+
+.lamp-map .lamp-name[data-start="true"] {
+  font-size: 16px;
+  font-weight: 700;
+  fill: #fff;
+}
+
+.lamp-start circle {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+}
+
+.lamp-map .lamp-start text {
+  font-size: 11px;
+  fill: #fff;
+}
+
+.lamp-raid circle {
+  stroke: #11132d;
+  stroke-width: 2;
+}
+
+.lamp-map .lamp-raid text {
+  font-size: 16px;
+  font-weight: 800;
+  fill: #14162e;
+  stroke: none;
+  dominant-baseline: central;
+}
+
+.lamp-raid[data-heat="1"] circle {
+  fill: #7ddb8d;
+}
+
+.lamp-raid[data-heat="2"] circle {
+  fill: #ffe066;
+}
+
+.lamp-raid[data-heat="3"] circle {
+  fill: #ffad5c;
+}
+
+.lamp-raid[data-heat="4"] circle {
+  fill: #ff7d6e;
+}
+
+.lamp-selected circle,
+.lamp-selected path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+.lamp-map .lamp-selected text {
+  font-size: 15px;
+  font-weight: 700;
+  fill: #fff;
+}
+
+.lamp-route {
+  fill: none;
+  stroke: #ff4a38;
+  stroke-width: 6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: lamp-draw 2.6s 0.3s ease-in-out both;
+}
+
+.lamp-found circle {
+  fill: #ff4a38;
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+
+.lamp-found path {
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+@keyframes lamp-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes lamp-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.78;
+  }
+  60% {
+    opacity: 0.94;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp,
+  .lamp-glow,
+  .lamp-trail,
+  .lamp-route {
+    animation: none;
+    transition: none;
+  }
+}

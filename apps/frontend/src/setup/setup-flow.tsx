@@ -127,6 +127,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
             greeting={greeting}
             onContinue={goNext}
             onResume={resumePath ? () => navigate(resumePath) : undefined}
+            onDaily={() => navigate('/daily')}
           />
         )}
         {step === 'theme' && <ThemePicker selected={theme} onSelect={setTheme} onNext={goNext} onBack={goBack} />}
@@ -160,11 +161,13 @@ function Welcome({
   greeting,
   onContinue,
   onResume,
+  onDaily,
 }: {
   name: string;
   greeting: string | null;
   onContinue: () => void;
   onResume?: () => void;
+  onDaily: () => void;
 }) {
   const display = name ? `Hey ${name}` : 'Welcome, detective';
   return (
@@ -188,6 +191,9 @@ function Welcome({
         )}
         <button type="button" className={onResume ? 'setup-ghostBtn' : 'setup-primaryBtn'} onClick={onContinue}>
           {onResume ? 'New game' : 'Start a new game'} <span aria-hidden="true">→</span>
+        </button>
+        <button type="button" className="setup-ghostBtn" onClick={onDaily}>
+          Today’s case
         </button>
       </div>
     </>

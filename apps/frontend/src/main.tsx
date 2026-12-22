@@ -1,10 +1,13 @@
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { ErrorBoundary } from './app/error-boundary';
-import { Game } from './app/game';
 import { SetupFlow } from './setup/setup-flow';
 import './styles.css';
+
+// A shared daily case opens on a phone in seconds: it must not wait for the 3D city.
+const Game = lazy(async () => ({ default: (await import('./app/game')).Game }));
+const DailyPage = lazy(async () => ({ default: (await import('./daily/daily-page')).DailyPage }));
 
 function SetupRoute() {
   const navigate = useNavigate();
@@ -25,11 +28,14 @@ root.render(
   <StrictMode>
     <ErrorBoundary>
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<SetupRoute />} />
-          <Route path="/game/:channel" element={<Game />} />
-          <Route path="*" element={<SetupRoute />} />
-        </Routes>
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/" element={<SetupRoute />} />
+            <Route path="/daily" element={<DailyPage />} />
+            <Route path="/game/:channel" element={<Game />} />
+            <Route path="*" element={<SetupRoute />} />
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </ErrorBoundary>
   </StrictMode>
