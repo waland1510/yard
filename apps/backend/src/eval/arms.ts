@@ -1,11 +1,12 @@
 import type { DeductionOptions, GameState, Move, Player } from '@yard/shared-utils';
 import { deductionFor } from '../app/helpers/ai-decision-arbiter';
 import { AIPlayerService, calculateDetectiveMove } from '../app/helpers/ai-player';
+import { decideCraftyMove } from '../app/helpers/crafty-culprit';
 import { HeuristicDetectivePolicy } from '../app/helpers/heuristic-detective-policy';
 import { jevEnabled } from '../app/helpers/jev-client';
 import { JevDetectivePolicy } from '../app/helpers/jev-detective-policy';
 import { buildTacticalPicture } from '../app/helpers/move-candidates';
-import type { CulpritDecider, DetectiveDecider } from './simulate-game';
+import { type CulpritDecider, type DetectiveDecider, makeRng } from './simulate-game';
 
 export type ArmName = 'legacy' | 'heuristic' | 'jev';
 export const ALL_ARMS: ArmName[] = ['legacy', 'heuristic', 'jev'];
@@ -28,8 +29,14 @@ export interface Arm {
 
 const culpritService = new AIPlayerService();
 
-/** Mr. X is always the existing culprit heuristic, so arms differ only in detective play. */
-export const decideCulprit: CulpritDecider = (gameState, culprit) => culpritService.calculateMove(gameState, culprit);
+/** Mr. X always plays the same way, so arms differ only in detective play. His whims are seeded
+ *  by the position, which keeps every run repeatable. */
+export const decideCulprit: CulpritDecider = async (gameState, culprit) => {
+  const seed = [...gameState.channel].reduce((h, c) => Math.imul(h, 31) + c.charCodeAt(0), gameState.moves.length);
+  return (
+    decideCraftyMove(gameState, culprit, makeRng(seed)) ?? (await culpritService.calculateMove(gameState, culprit))
+  );
+};
 
 function pictureFor(gameState: GameState, detective: Player, options: DeductionOptions) {
   const { possible, weights } = deductionFor(gameState, options);

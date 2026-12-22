@@ -67,7 +67,8 @@ render in the Ctrl+D debug overlay. Never log the API key.
 
 `apps/backend/src/eval/` plays full games in memory with no database or socket.
 Every arm gets the same seeded starting positions, so results are paired per seed.
-Mr. X is always the existing culprit heuristic; arms differ only in detective play.
+Mr. X is always the crafty culprit (`crafty-culprit.ts`), with his whims seeded by the position so
+runs repeat; arms differ only in detective play.
 
 ```bash
 bun nx eval backend --args="--games 30 --arms legacy,heuristic,jev --out apps/backend/eval-results/run.json"

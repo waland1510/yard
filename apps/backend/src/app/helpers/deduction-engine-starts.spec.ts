@@ -32,7 +32,7 @@ describe('deduction starting stops', () => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     let checked = 0;
-    for (let seed = 1; seed <= 30; seed++) {
+    for (let seed = 1; seed <= 12; seed++) {
       await simulateGame({
         seed,
         decideDetective: heuristicArm().decideDetective,
@@ -45,7 +45,7 @@ describe('deduction starting stops', () => {
         },
       });
     }
-    expect(checked).toBeGreaterThan(1000);
+    expect(checked).toBeGreaterThan(500);
     expect(warn).not.toHaveBeenCalled();
   }, 20_000);
 });

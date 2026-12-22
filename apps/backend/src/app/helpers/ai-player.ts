@@ -12,6 +12,7 @@ import {
   VALID_STARTING_NODES,
 } from '@yard/shared-utils';
 import { type DetectiveDecision, DetectiveDecisionArbiter } from './ai-decision-arbiter';
+import { decideCraftyMove } from './crafty-culprit';
 import { decideLocalMove } from './local-move-decision';
 
 type NodeConnections = {
@@ -205,45 +206,9 @@ export function calculateDetectiveMove(gameState: GameState, detective: Player):
   return decideLocalMove(gameState, detective);
 }
 
-/**
- * Culprit AI: maximize distance from all detectives, prefer high-connectivity nodes.
- */
+/** With every way out blocked, he can only walk into a detective. */
 function calculateCulpritMove(gameState: GameState, culprit: Player): Move {
-  const detectives = gameState.players.filter((p) => p.role !== 'culprit');
-  const reachable = getReachableNodes(culprit);
-
-  if (reachable.length === 0) {
-    return decideLocalMove(gameState, culprit);
-  }
-
-  const scored = reachable.map((move) => {
-    const minDetDist = Math.min(...detectives.map((d) => bfsHopDistance(_sharedMap, move.position, d.position)));
-    const node = GAME_GRAPH.get(move.position);
-    const exits = (node?.taxi?.length ?? 0) + (node?.bus?.length ?? 0) + (node?.underground?.length ?? 0);
-
-    return { move, score: minDetDist * 10 + exits };
-  });
-
-  scored.sort((a, b) => b.score - a.score);
-  const best = scored[0].move;
-
-  const useSecret = shouldUseSecret(culprit, best.position, detectives);
-  const useDouble = shouldUseDouble(culprit, best.position, detectives);
-
-  console.log(`[Culprit AI] → ${best.position} (${best.type}), secret=${useSecret}, double=${useDouble}`);
-  return { type: best.type, position: best.position, secret: useSecret, double: useDouble, role: culprit.role };
-}
-
-function shouldUseSecret(culprit: Player, targetPosition: number, detectives: Player[]): boolean {
-  if (!culprit.secretTickets || culprit.secretTickets <= 0) return false;
-  const minDist = Math.min(...detectives.map((d) => bfsHopDistance(_sharedMap, targetPosition, d.position)));
-  return minDist <= 2;
-}
-
-function shouldUseDouble(culprit: Player, targetPosition: number, detectives: Player[]): boolean {
-  if (!culprit.doubleTickets || culprit.doubleTickets <= 0) return false;
-  const minDist = Math.min(...detectives.map((d) => bfsHopDistance(_sharedMap, targetPosition, d.position)));
-  return minDist <= 2;
+  return decideCraftyMove(gameState, culprit) ?? decideLocalMove(gameState, culprit);
 }
 
 export class AIPlayerService {
