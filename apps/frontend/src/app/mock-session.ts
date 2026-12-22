@@ -21,10 +21,12 @@ import {
   ST_PAULS,
   TOWER_HILL,
   WATERLOO,
+  WESTMINSTER,
 } from '../core/map-data';
 import { useGameStateStore } from '../stores/game-state-store';
 
 const PREVIEW_NODES = new Map([
+  ['mock-westminster', WESTMINSTER],
   ['mock-mile-end', MILE_END],
   ['mock-marylebone', MARYLEBONE],
   ['mock-holborn', HOLBORN],
@@ -67,7 +69,7 @@ export function initializeMockSession(localRole: RoleType = 'detective1', localN
     id: 1,
     role: 'culprit',
     // Stop 132 is a taxi destination from the cathedral.
-    position: preview === ST_PAULS ? 115 : 132,
+    position: preview === ST_PAULS ? WESTMINSTER : 132,
     taxiTickets: MOCK_TICKETS.culprit.taxi,
     busTickets: MOCK_TICKETS.culprit.bus,
     undergroundTickets: MOCK_TICKETS.culprit.underground,
@@ -91,7 +93,7 @@ export function initializeMockSession(localRole: RoleType = 'detective1', localN
   // If local is culprit, place them at a river-connected node so the ferry vehicle is
   // immediately reachable in the demo. The 4 river nodes are 115, 118, 157, 194.
   if (localRole === 'culprit') {
-    culprit.position = preview ?? 115;
+    culprit.position = preview ?? WESTMINSTER;
   }
 
   useGameStateStore.getState().applyServerState({

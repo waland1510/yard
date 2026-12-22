@@ -203,8 +203,12 @@ function buildStreetScene(scene: THREE.Scene, beat: StreetScene['beat'], leg: Ch
   let vehicle: VehicleHandle | null = null;
   if (leg.transport === 'taxi' || leg.transport === 'bus') {
     vehicle = createVehicle(leg.transport, leg.to, themeId);
-    vehicle.group.position.copy(at(distance + (leg.transport === 'bus' ? 7 : 4.5), distance * 0.34)).setY(0);
-    vehicle.group.rotation.y = Math.atan2(ahead.x, ahead.z);
+    // At a quay, keep the getaway car parallel to the bank and clear of the runner.
+    const position = staging.riverfront
+      ? at(distance - 1.4, 6)
+      : at(distance + (leg.transport === 'bus' ? 7 : 4.5), distance * 0.34);
+    vehicle.group.position.copy(position).setY(0);
+    vehicle.group.rotation.y = staging.riverfront ? yaw + Math.PI / 2 : Math.atan2(ahead.x, ahead.z);
     if (staging.plate) addEveningDetails(vehicle, staging.plate);
     set.group.add(vehicle.group);
   }

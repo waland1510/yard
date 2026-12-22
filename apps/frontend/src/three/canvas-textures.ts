@@ -155,7 +155,7 @@ export function makePierSignTexture(name: string): THREE.CanvasTexture {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = `700 64px "Times New Roman", serif`;
-  ctx.fillText(name, w / 2, h * 0.4);
+  ctx.fillText(name, w / 2, h * 0.4, w - 32);
   // Wavy blue band
   ctx.fillStyle = '#0019a8';
   const baseY = h * 0.78;

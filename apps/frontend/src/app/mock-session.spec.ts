@@ -240,3 +240,21 @@ it.each(['detective1', 'detective2', 'culprit'] as const)(
     expect(rides.every((ride) => players.every((player) => player.position !== ride.targetNodeId))).toBe(true);
   }
 );
+
+it.each(['detective1', 'detective2', 'culprit'] as const)(
+  'mockSession_westminster_%s_keepsFerriesExclusiveToMrX',
+  (role) => {
+    const { startNode } = initializeMockSession(role, 'Player', 'mock-westminster');
+    expect(startNode).toBe(115);
+    const rides = getConnections(startNode, role === 'culprit');
+    expect(rides.filter((ride) => ride.kind === 'taxi')).toHaveLength(4);
+    expect(
+      rides
+        .filter((ride) => ride.kind === 'river')
+        .map((ride) => ride.targetNodeId)
+        .sort((a, b) => a - b)
+    ).toEqual(role === 'culprit' ? [118, 157] : []);
+    const { players } = useGameStateStore.getState();
+    expect(rides.every((ride) => players.every((player) => player.position !== ride.targetNodeId))).toBe(true);
+  }
+);

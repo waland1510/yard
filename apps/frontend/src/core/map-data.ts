@@ -70,6 +70,7 @@ export const OXFORD_CIRCUS = 67;
 export const PICCADILLY_CIRCUS = 79;
 export const LEICESTER_SQUARE = 89;
 export const MILE_END = 111;
+export const WESTMINSTER = 115;
 export const TOWER_HILL = 128;
 export const ST_PAULS = 140;
 export const BANK = 153;
@@ -79,6 +80,7 @@ export const BOND_STREET = 185;
 export const HOLBORN = 199;
 
 export type LandmarkScene =
+  | 'westminster'
   | 'mile-end'
   | 'marylebone'
   | 'holborn'
@@ -97,6 +99,7 @@ export type LandmarkScene =
 
 export function landmarkScene(nodeId: number | null, theme: string): LandmarkScene | null {
   if (theme !== 'classic') return null;
+  if (nodeId === WESTMINSTER) return 'westminster';
   if (nodeId === MILE_END) return 'mile-end';
   if (nodeId === MARYLEBONE) return 'marylebone';
   if (nodeId === HOLBORN) return 'holborn';
@@ -115,7 +118,7 @@ export function landmarkScene(nodeId: number | null, theme: string): LandmarkSce
   return null;
 }
 
-// Named landmarks for ~15 recognizable London nodes. Everything else falls back to "Junction #N".
+// Named London landmarks. Everything else falls back to "Junction #N".
 export const LANDMARK_NAMES: Record<number, string> = {
   [REGENTS_PARK]: "Regent's Park",
   [MARYLEBONE]: 'Marylebone',
@@ -125,6 +128,7 @@ export const LANDMARK_NAMES: Record<number, string> = {
   [PICCADILLY_CIRCUS]: 'Piccadilly Circus',
   [LEICESTER_SQUARE]: 'Leicester Square',
   [MILE_END]: 'Mile End',
+  [WESTMINSTER]: 'Westminster',
   [TOWER_HILL]: 'Tower Hill',
   [ST_PAULS]: "St. Paul's",
   [BANK]: 'Bank',

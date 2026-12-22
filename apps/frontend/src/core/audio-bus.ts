@@ -5,6 +5,7 @@
 import type { LandmarkScene } from './map-data';
 import { premiereTiming } from './premiere-timing';
 import { ARRIVAL_INTERVAL, BRAKE_SECONDS } from './rail-timing';
+import { MIDNIGHT, TOLL_INTERVAL, TOLLS } from './westminster-time';
 
 export type SfxName =
   | 'ticket-spent'
@@ -481,6 +482,83 @@ function startTowerAmbience() {
   return () => fadeOut(audio, mix, wind, [swell, ...strings]);
 }
 
+// Cache one strike, including a delayed return from the opposite bank. Overlap
+// the tails without allocating a minute of audio or relying on JS timers.
+let greatBell: AudioBuffer | null = null;
+function bigBenStrike(audio: AudioContext) {
+  if (greatBell) return greatBell;
+  const rate = Math.min(audio.sampleRate, 16000);
+  const buffer = audio.createBuffer(1, rate * 8, rate);
+  const samples = buffer.getChannelData(0);
+  const partials = [
+    [82.4, 0.064, 2.04],
+    [164.8, 0.105, 1.62],
+    [165.45, 0.034, 1.53],
+    [196, 0.041, 1.3],
+    [247.2, 0.026, 1.05],
+    [331, 0.048, 1.02],
+    [441, 0.019, 0.84],
+    [657, 0.018, 0.42],
+    [937, 0.014, 0.14],
+  ];
+  const echo = Math.round(0.43 * rate);
+  for (let i = 0; i < samples.length - echo; i++) {
+    const t = i / rate;
+    let amplitude = 0;
+    for (const [hz, volume, decay] of partials) {
+      amplitude += volume * Math.sin(2 * Math.PI * hz * t) * Math.exp(-t / decay);
+    }
+    const sample = amplitude * Math.min(1, t * 85) * Math.min(1, (samples.length - echo - i) / rate);
+    samples[i] += sample;
+    samples[i + echo] += 0.22 * sample;
+  }
+  greatBell = buffer;
+  return buffer;
+}
+
+function startWestminster(elapsed: number) {
+  const audio = muted ? null : getContext();
+  if (!audio) return;
+  const mix = fadeIn(audio, 0.7);
+  const wind = loopingNoise(audio, 4);
+  const breeze = audio.createBiquadFilter();
+  breeze.type = 'bandpass';
+  breeze.frequency.value = 355;
+  const volume = audio.createGain();
+  volume.gain.value = 0.06;
+  wind.connect(breeze).connect(volume).connect(mix);
+  wind.start();
+
+  const bells: AudioScheduledSourceNode[] = [];
+  const start = audio.currentTime - elapsed;
+  // The closing phrase gives the eye time to follow the minute hand to XII.
+  for (const [i, hz] of [415.3, 370, 329.63, 246.94].entries()) {
+    const offset = 0.78 + i * 1.04;
+    if (offset < elapsed) continue;
+    const at = start + offset;
+    const note = audio.createOscillator();
+    note.frequency.value = hz;
+    const level = audio.createGain();
+    level.gain.setValueAtTime(0, at);
+    level.gain.linearRampToValueAtTime(0.074, at + 0.018);
+    level.gain.exponentialRampToValueAtTime(0.0001, at + 3.7);
+    note.connect(level).connect(mix);
+    note.start(at);
+    note.stop(at + 3.72);
+    bells.push(note);
+  }
+  for (let i = 0; i < TOLLS; i++) {
+    const offset = MIDNIGHT + i * TOLL_INTERVAL;
+    if (offset < elapsed) continue;
+    const bell = audio.createBufferSource();
+    bell.buffer = bigBenStrike(audio);
+    bell.connect(mix);
+    bell.start(start + offset);
+    bells.push(bell);
+  }
+  return () => fadeOut(audio, mix, wind, bells);
+}
+
 // A low draught between the houses and the strikes of a distant clock.
 // The partials decay independently, leaving a faint metallic tail.
 function startClockAmbience(strikes: readonly [number, ...number[]], pitch: number) {
@@ -773,7 +851,8 @@ function cafeWaltz(audio: AudioContext) {
   return loop;
 }
 
-const AMBIENCE: Record<LandmarkScene, () => (() => void) | undefined> = {
+const AMBIENCE: Record<LandmarkScene, (elapsed: number) => (() => void) | undefined> = {
+  westminster: startWestminster,
   marylebone: () => startMusicAmbience(cafeWaltz),
   'bond-street': () => startMusicAmbience(salonMusic),
   waterloo: () => startWaterAmbience('thames'),
@@ -791,6 +870,6 @@ const AMBIENCE: Record<LandmarkScene, () => (() => void) | undefined> = {
   'kings-cross': startStationAmbience,
 };
 
-export function startLandmarkAmbience(landmark: LandmarkScene) {
-  return AMBIENCE[landmark]();
+export function startLandmarkAmbience(landmark: LandmarkScene, elapsed = 0) {
+  return AMBIENCE[landmark](elapsed);
 }

@@ -29,7 +29,7 @@ import { buildBelishaBeacon, buildPhoneBox, buildTrafficLightPole } from './stre
 export interface IntersectionBuild {
   group: THREE.Group;
   exitAnchors: Record<Direction, THREE.Vector3>;
-  tick?: (t: number) => void;
+  tick?: (t: number, visitSeconds?: number) => void;
   dispose: () => void;
 }
 
@@ -498,7 +498,7 @@ export function buildIntersection(
   for (const dir of ALL_DIRS) {
     if (!active.has(dir)) continue;
     if (rivers.has(dir)) {
-      group.add(buildRiverArm(dir));
+      if (staging?.riverfront !== dir) group.add(buildRiverArm(dir));
     } else {
       group.add(buildRoadArm(dir));
     }

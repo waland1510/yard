@@ -16,10 +16,11 @@ import { buildRegentsPark } from './regents-park';
 import { buildStPauls, ST_PAULS_YAW } from './st-pauls';
 import { buildTowerHill, TOWER_HILL_YAW } from './tower-hill';
 import { buildWaterloo, WATERLOO_YAW } from './waterloo';
+import { buildWestminster, WESTMINSTER_YAW } from './westminster';
 
 export interface LandmarkScenery {
   group: THREE.Group;
-  tick: (t: number) => void;
+  tick: (t: number, visitSeconds?: number) => void;
   dispose: () => void;
 }
 
@@ -30,6 +31,8 @@ export interface LandmarkStaging {
   corners: readonly Quadrant[];
   /** Where terraces resume along an arm beside the scene. `null` leaves that side open. */
   terracesFrom?: number | null;
+  /** A landmark with its own waterfront supplies the water and quay for this ferry. */
+  riverfront?: Direction;
   wetRoads?: boolean;
   hidesBeacons?: boolean;
   /** Keep station houses on one side of an arm to leave the opposite bank clear. */
@@ -42,6 +45,17 @@ export interface LandmarkStaging {
 }
 
 export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
+  westminster: {
+    build: buildWestminster,
+    view: { yaw: WESTMINSTER_YAW, pitch: 0.216, height: 5.25 },
+    corners: ['NE', 'SE'],
+    terracesFrom: null,
+    wetRoads: true,
+    hidesBeacons: true,
+    riverfront: 'east',
+    stopShift: { east: 8.45 },
+    plate: 'SW1 • 115',
+  },
   'mile-end': {
     build: buildMileEnd,
     view: { yaw: CANAL_YAW, pitch: 0.045, height: 5.4 },

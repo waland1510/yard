@@ -73,6 +73,7 @@ it.each<LandmarkScene>([
   'baker-street',
   'oxford-circus',
   'piccadilly-circus',
+  'westminster',
   'mile-end',
   'marylebone',
   'holborn',
@@ -130,6 +131,7 @@ it('audioBus_stationAndBakerAmbience_shareOneNoiseBuffer', async () => {
 it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   const bus = await loadBus();
   bus.setMuted(true);
+  expect(bus.startLandmarkAmbience('westminster')).toBeUndefined();
   expect(bus.startLandmarkAmbience('mile-end')).toBeUndefined();
   expect(bus.startLandmarkAmbience('marylebone')).toBeUndefined();
   expect(bus.startLandmarkAmbience('holborn')).toBeUndefined();
@@ -197,4 +199,26 @@ it('audioBus_liverpoolStreet_rejoinsTheCurrentTrainWhenUnmuted', async () => {
   } finally {
     clock.mockRestore();
   }
+});
+
+it('audioBus_westminster_schedulesTwelveStrokesAndSkipsElapsedChimesOnUnmute', async () => {
+  const bus = await loadBus();
+  const stop = bus.startLandmarkAmbience('westminster');
+  const audio = FakeContext.last;
+  const strikes = () => audio.nodes.filter((node) => node.buffer && !node.loop);
+  const scheduled = strikes();
+  expect(scheduled).toHaveLength(12);
+  scheduled.forEach((source, i) => {
+    expect(source.start).toHaveBeenCalledWith(NOW + 6 + i * 3.6);
+    expect(source.buffer).toBe(scheduled[0].buffer);
+  });
+  const samples = (scheduled[0].buffer as AudioBuffer).getChannelData(0);
+  expect(samples.some((sample) => Math.abs(sample) > 0.05)).toBe(true);
+  stop?.();
+  for (const source of scheduled) expect(source.stop).toHaveBeenCalledWith(FADE_END);
+  const resume = bus.startLandmarkAmbience('westminster', 10);
+  const rest = strikes().slice(12);
+  expect(rest).toHaveLength(10);
+  expect(rest[0].start.mock.calls[0][0]).toBeCloseTo(NOW + 3.2);
+  resume?.();
 });

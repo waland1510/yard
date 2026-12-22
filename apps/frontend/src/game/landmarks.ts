@@ -10,6 +10,7 @@ export const LANDMARK_NAMES: Record<number, string> = {
   79: 'Piccadilly Circus',
   89: 'Leicester Square',
   111: 'Mile End',
+  115: 'Westminster',
   128: 'Tower Hill',
   140: 'St. Paul’s',
   153: 'Bank',

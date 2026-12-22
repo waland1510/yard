@@ -185,6 +185,7 @@ export function Game() {
   isMyTurnRef.current = isMyTurn;
   const ticketsRef = useRef(tickets);
   ticketsRef.current = tickets;
+  const visitStart = useRef<number | null>(null);
   const ridingRef = useRef(false);
   ridingRef.current = riding;
 
@@ -560,7 +561,10 @@ export function Game() {
       resolveQualityTier(useRunnerStore.getState().graphicsQuality, useRunnerStore.getState().deviceType)
     );
     let currentIntersection: IntersectionBuild | null = null;
-    const stopTick = world.addTick((_, t) => currentIntersection?.tick?.(t));
+    const stopTick = world.addTick((_, t) => {
+      const start = visitStart.current;
+      currentIntersection?.tick?.(t, start === null ? 0 : (performance.now() - start) / 1000);
+    });
     let vehicles: VehicleHandle[] = [];
     let lastBuiltForNode: number | null = null;
     let lastBuiltTheme: string | null = null;
@@ -983,10 +987,16 @@ export function Game() {
   const isFpv = activeSurface === 'fpv';
   const muted = useRunnerStore((s) => s.muted);
   const landmark = isFpv ? landmarkScene(myPosition, theme) : null;
+  // Keep the hands and the remaining chimes on one timeline across mute toggles.
+  const activeLandmark = !showIntro && !riding && gameStatus === 'active' ? landmark : null;
   useEffect(() => {
-    if (!landmark || showIntro || muted || riding || gameStatus !== 'active') return;
-    return startLandmarkAmbience(landmark);
-  }, [landmark, showIntro, muted, riding, gameStatus]);
+    visitStart.current = activeLandmark ? performance.now() : null;
+  }, [activeLandmark]);
+  useEffect(() => {
+    const start = visitStart.current;
+    if (!activeLandmark || muted || start === null) return;
+    return startLandmarkAmbience(activeLandmark, (performance.now() - start) / 1000);
+  }, [activeLandmark, muted]);
   // FPV is "engaged" (show crosshair-less HUD, tappable labels) when the player is
   // actually playing it: pointer-locked on desktop, or past the intro on touch.
   const fpvEngaged = touchMode ? !showIntro : pointerLocked;

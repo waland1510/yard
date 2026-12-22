@@ -338,6 +338,27 @@ const HOLBORN_NIGHT: Atmosphere = {
   ],
 };
 
+const WESTMINSTER_MIDNIGHT: Atmosphere = {
+  weather: 'none',
+  fogRange: [36, 105],
+  zenith: 0x02051b,
+  horizon: 0x385374,
+  ground: 0x070f20,
+  sunColor: 0x9acfff,
+  sunIntensity: 1.15,
+  sunPosition: [-16, 34, -19],
+  hemiSky: 0x80a6ed,
+  hemiGround: 0x815743,
+  hemiIntensity: 0.44,
+  environment: 0.095,
+  sky: [
+    [0.27, '#04081e'],
+    [0.376, '#0a1d3d'],
+    [0.46, '#255178'],
+    [0.507, '#557893'],
+  ],
+};
+
 const CANAL_DUSK: Atmosphere = {
   weather: 'none',
   fogRange: [24, 78],
@@ -380,6 +401,7 @@ const MARYLEBONE_DUSK: Atmosphere = {
 };
 
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
+  westminster: WESTMINSTER_MIDNIGHT,
   'mile-end': CANAL_DUSK,
   marylebone: MARYLEBONE_DUSK,
   holborn: HOLBORN_NIGHT,
