@@ -570,7 +570,7 @@ const TIER_SETTINGS: Record<QualityTier, TierSettings> = {
   high: { maxPixelRatio: 2, shadowMapSize: 4096, rain: true },
 };
 
-export function createWorld(canvas: HTMLCanvasElement): World {
+export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = {}): World {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, TIER_SETTINGS.high.maxPixelRatio));
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -602,7 +602,10 @@ export function createWorld(canvas: HTMLCanvasElement): World {
   scene.environmentIntensity = 0.3;
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
-  new RGBELoader().load('/skybox/canary_wharf_2k.hdr', (hdr) => {
+  let destroyed = false;
+  const reflect = (hdr: THREE.DataTexture) => {
+    // Vehicles share one reflection map, so a street that has closed must not replace the open one's.
+    if (destroyed) return hdr.dispose();
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     const envRT = pmrem.fromEquirectangular(hdr);
     scene.environment = envRT.texture;
@@ -610,7 +613,8 @@ export function createWorld(canvas: HTMLCanvasElement): World {
     // sunlit diffuse past 1.0 and washes the street out. Keep it for reflections only.
     setVehicleEnvironment(envRT.texture, scene);
     hdr.dispose();
-  });
+  };
+  if (reflections) new RGBELoader().load('/skybox/canary_wharf_2k.hdr', reflect);
 
   const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.05, 400);
   camera.position.set(0, 1.7, 0);
@@ -719,6 +723,7 @@ export function createWorld(canvas: HTMLCanvasElement): World {
       weather.setEnabled(settings.rain);
     },
     destroy() {
+      destroyed = true;
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
       weather.dispose();

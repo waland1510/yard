@@ -9,7 +9,9 @@ import { RulesButton } from '../hud/rules-panel';
 import { PLAYER_COLOR } from '../hud/tokens';
 import { createGame, getGame, getGeo, makeMockChannel, recordVisit, updatePlayer } from '../net/rest-client';
 import { useRunnerStore } from '../stores/runner-store';
+import { TitleBackdrop } from './title-backdrop';
 import './setup-flow.css';
+import './title.css';
 
 type Step = 'welcome' | 'theme' | 'name' | 'role' | 'options' | 'launching';
 
@@ -96,8 +98,9 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   }, [step]);
 
   return (
-    <div className={`setup setup--${theme}`} style={{ '--setup-accent': accent } as CSSProperties}>
+    <div className={`setup setup--${theme}`} data-step={step} style={{ '--setup-accent': accent } as CSSProperties}>
       <div className="setup-grid" aria-hidden="true" />
+      <TitleBackdrop playing={step === 'welcome'} />
 
       <header className="setup-topBar">
         <div className="setup-brand">
@@ -118,9 +121,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
       </header>
 
       <main className="setup-main" ref={mainRef} tabIndex={-1} aria-label="Game setup">
-        <div className="setup-eyebrow">
-          {step === 'welcome' ? 'One fugitive. Five detectives. All of London.' : 'Prepare for the pursuit'}
-        </div>
+        {step !== 'welcome' && <div className="setup-eyebrow">Prepare for the pursuit</div>}
         {step === 'welcome' && (
           <Welcome
             name={lastUsername}
@@ -169,20 +170,17 @@ function Welcome({
   onResume?: () => void;
   onDaily: () => void;
 }) {
-  const display = name ? `Hey ${name}` : 'Welcome, detective';
+  const welcome = name ? `Welcome back, ${name}` : 'Welcome, detective';
   return (
-    <>
-      <p className="setup-subtitle">{display}</p>
-      <h1 className="setup-hero">
-        The city is yours.
-        <br />
-        <span>The chase is on.</span>
-      </h1>
-      {greeting && <div className="setup-subtitle">{greeting}</div>}
-      <p className="setup-blurb">
-        A turn-based detective game in first-person London. You'll deduce, pursue, or evade across the streets of
-        London.
+    <div className="title">
+      <p className="title-welcome">
+        {welcome}
+        {greeting && ` ${greeting}`}
       </p>
+      <h1 className="title-name">
+        Scotland <span>Yard</span>
+      </h1>
+      <p className="title-line">One fugitive. Five detectives. All of London.</p>
       <div className="setup-welcomeActions">
         {onResume && (
           <button type="button" className="setup-primaryBtn" onClick={onResume}>
@@ -196,7 +194,7 @@ function Welcome({
           Today’s case
         </button>
       </div>
-    </>
+    </div>
   );
 }
 

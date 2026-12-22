@@ -5,6 +5,8 @@ export interface Fugitive {
   /** Chest height, for framing and tracking. */
   chest: THREE.Vector3;
   walk: (t: number) => void;
+  /** Stand still and raise a hand to the hat brim, 0 to 1. */
+  tipHat: (amount: number) => void;
   dispose: () => void;
 }
 
@@ -48,6 +50,10 @@ export function buildFugitive(): Fugitive {
   };
   const legs = [limb(-0.105, 0.72, 0.6, 0.068), limb(0.105, 0.72, 0.6, 0.068)];
   const arms = [limb(-0.285, 1.39, 0.52, 0.062), limb(0.285, 1.39, 0.52, 0.062)];
+  const handToBrim = new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0, -1, 0),
+    new THREE.Vector3(0.16, 0.4, 0.24).normalize()
+  );
   const briefcase = add(new THREE.BoxGeometry(0.1, 0.28, 0.42), leather, arms[1]);
   briefcase.position.y = -0.74;
 
@@ -61,6 +67,10 @@ export function buildFugitive(): Fugitive {
       arms[0].rotation.x = -stride * 0.34;
       arms[1].rotation.x = stride * 0.16;
       group.position.y = Math.abs(Math.cos(t * 7.2)) * 0.03;
+    },
+    tipHat: (amount) => {
+      for (const limb of [...legs, arms[1]]) limb.rotation.x = 0;
+      arms[0].quaternion.identity().slerp(handToBrim, amount);
     },
     dispose: () => {
       group.traverse((obj) => {

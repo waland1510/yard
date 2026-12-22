@@ -132,3 +132,14 @@ describe('SetupFlow progress', () => {
     expect(screen.getByRole('listitem', { name: 'Briefing, done' })).toBeTruthy();
   });
 });
+
+describe('SetupFlow title screen', () => {
+  it('setupFlow_withoutWebGl_stillShowsTheTitleAndAWorkingMenu', async () => {
+    await renderFlow();
+    expect(heading()).toBe('Scotland Yard');
+    expect(document.querySelector('.title-backdrop')?.getAttribute('data-ready')).toBe('false');
+    fireEvent.click(button(/start a new game/i));
+    expect(heading()).toBe('Choose your world');
+    expect(document.querySelector('.title-backdrop')?.getAttribute('data-playing')).toBe('false');
+  });
+});
