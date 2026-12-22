@@ -4251,5 +4251,65 @@
       "timestamp": "2026-12-22T18:45:36.000Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/natural-history-museum.ts",
+        "action": "created",
+        "summary": "Classic junction 93 opens into a museum hall with moving pools of light, drifting dust and visitors."
+      },
+      {
+        "file": "apps/frontend/src/three/hintze-hall.ts",
+        "action": "created",
+        "summary": "Terracotta galleries, a glass roof, stained glass and illustrated ammonite banners frame the exhibit."
+      },
+      {
+        "file": "apps/frontend/src/three/blue-whale.ts",
+        "action": "created",
+        "summary": "A suspended whale skeleton turns toward the camera in portrait views."
+      },
+      {
+        "file": "apps/frontend/src/three/museum-projection.ts",
+        "action": "created",
+        "summary": "A projected shoal crosses beneath the whale in time with the score."
+      },
+      {
+        "file": "apps/frontend/src/core/museum-score.ts",
+        "action": "created",
+        "summary": "An original theme for celesta and low strings takes over from the chase music in the hall."
+      },
+      {
+        "file": "apps/frontend/src/app/mock-session.ts",
+        "action": "modified",
+        "summary": "The museum preview preserves all four exits, including the Underground to Piccadilly Circus."
+      }
+    ],
+    "issues": [
+      "Google Maps rejected the local referrer. The night map fallback and street view worked."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Repository checks",
+        "method": "Biome and Nx",
+        "passed": true,
+        "evidence": "Biome check and CI, both type checks and builds, 742 frontend tests and 101 backend tests passed."
+      },
+      {
+        "check": "Museum projection and travel",
+        "method": "Chrome mock sessions and Vitest",
+        "passed": true,
+        "evidence": "Checked desktop and phone-sized views, the fallback night map, reduced motion, audio, responsive framing and cleanup. The Underground to Piccadilly Circus used one ticket."
+      }
+    ],
+    "audit": {
+      "intent_ref": "cinematic-natural-history-museum",
+      "timestamp": "2026-12-22T19:04:48.061Z",
+      "agent_version": "1.0"
+    }
   }
 ]

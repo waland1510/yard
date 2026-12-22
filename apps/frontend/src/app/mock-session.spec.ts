@@ -393,3 +393,21 @@ it.each(['detective1', 'detective2', 'culprit'] as const)(
     expect(rides).toContainEqual(expect.objectContaining({ targetNodeId: 87, kind: 'taxi' }));
   }
 );
+
+it.each(['detective1', 'detective2', 'culprit'] as const)(
+  'mockSession_museum_%s_keepsTheHallClearAndAllFourRidesOpen',
+  (role) => {
+    const { startNode } = initializeMockSession(role, 'Player', 'mock-natural-history-museum');
+    expect(startNode).toBe(93);
+    const occupied = useGameStateStore
+      .getState()
+      .players.filter((player) => player.role !== role)
+      .map((player) => player.position);
+    const rides = getConnections(startNode, true);
+    expect(occupied).not.toContain(startNode);
+    expect(rides).toHaveLength(4);
+    expect(rides.every((ride) => ride.direction !== 'north' && !occupied.includes(ride.targetNodeId))).toBe(true);
+    expect(rides).toContainEqual(expect.objectContaining({ targetNodeId: 79, kind: 'underground' }));
+    expect(rides).toContainEqual(expect.objectContaining({ targetNodeId: 94, kind: 'bus' }));
+  }
+);

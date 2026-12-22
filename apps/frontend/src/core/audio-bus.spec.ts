@@ -69,6 +69,7 @@ afterEach(() => vi.useRealTimers());
 
 it.each<LandmarkScene>([
   'kings-cross',
+  'natural-history-museum',
   'chinatown',
   'hyde-park',
   'regents-park',
@@ -140,6 +141,7 @@ it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   bus.setMuted(true);
   expect(bus.startLandmarkAmbience('westminster')).toBeUndefined();
   expect(bus.startLandmarkAmbience('mile-end')).toBeUndefined();
+  expect(bus.startLandmarkAmbience('natural-history-museum')).toBeUndefined();
   expect(bus.startLandmarkAmbience('chinatown')).toBeUndefined();
   expect(bus.startLandmarkAmbience('hyde-park')).toBeUndefined();
   expect(bus.startLandmarkAmbience('buckingham-palace')).toBeUndefined();
@@ -320,5 +322,18 @@ it('chinatown_unmute_rejoinsTheDrumsAtTheDanceOffset', async () => {
   expect(data).toHaveLength(audio.sampleRate * 16);
   expect(data.every((sample) => Math.abs(sample) < 1)).toBe(true);
   expect(data.some((sample) => Math.abs(sample) > 0.05)).toBe(true);
+  stop?.();
+});
+
+it('museum_unmute_resumesTheHallScoreAtTheVisitOffset', async () => {
+  const bus = await loadBus();
+  const stop = bus.startLandmarkAmbience('natural-history-museum', 23.5);
+  const audio = FakeContext.last;
+  const [music] = audio.nodes.filter((node) => node.buffer);
+  expect(music.start).toHaveBeenCalledWith(0, 3.5);
+  const data = (music.buffer as AudioBuffer).getChannelData(0);
+  expect(data).toHaveLength(audio.sampleRate * 20);
+  expect(data.every((sample) => Math.abs(sample) < 1)).toBe(true);
+  expect(data.some((sample) => Math.abs(sample) > 0.03)).toBe(true);
   stop?.();
 });

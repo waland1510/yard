@@ -15,6 +15,7 @@ import { buildLeicesterSquare, LEICESTER_YAW } from './leicester-square';
 import { buildLiverpoolStreet, LIVERPOOL_YAW } from './liverpool-street';
 import { buildMarylebone } from './marylebone';
 import { buildMileEnd, CANAL_YAW } from './mile-end';
+import { buildNaturalHistoryMuseum } from './natural-history-museum';
 import { buildOxfordCircus, OXFORD_YAW } from './oxford-circus';
 import { buildPiccadillyCircus, PICCADILLY_YAW } from './piccadilly-circus';
 import { buildRegentsPark } from './regents-park';
@@ -62,6 +63,15 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     riverfront: 'west',
     stopShift: { west: 8.45 },
     plate: 'SE1 • 118',
+  },
+  'natural-history-museum': {
+    build: buildNaturalHistoryMuseum,
+    view: { yaw: 0, pitch: 0.235, height: 1.83 },
+    corners: ['NW', 'NE'],
+    terracesFrom: null,
+    hidesBeacons: true,
+    stopShift: { east: 12, west: 12 },
+    stationSides: { west: 1 },
   },
   chinatown: {
     build: buildChinatown,

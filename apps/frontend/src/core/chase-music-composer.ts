@@ -37,6 +37,7 @@ export const MUSICAL_LANDMARKS: ReadonlySet<LandmarkScene> = new Set<LandmarkSce
   'chinatown',
   'covent-garden',
   'marylebone',
+  'natural-history-museum',
 ]);
 
 export const BEATS_PER_BAR = 4;
