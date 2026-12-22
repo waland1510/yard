@@ -69,6 +69,7 @@ afterEach(() => vi.useRealTimers());
 
 it.each<LandmarkScene>([
   'kings-cross',
+  'somerset-house',
   'battersea',
   'notting-hill',
   'natural-history-museum',
@@ -143,6 +144,7 @@ it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   bus.setMuted(true);
   expect(bus.startLandmarkAmbience('westminster')).toBeUndefined();
   expect(bus.startLandmarkAmbience('mile-end')).toBeUndefined();
+  expect(bus.startLandmarkAmbience('somerset-house')).toBeUndefined();
   expect(bus.startLandmarkAmbience('battersea')).toBeUndefined();
   expect(bus.startLandmarkAmbience('notting-hill')).toBeUndefined();
   expect(bus.startLandmarkAmbience('natural-history-museum')).toBeUndefined();
@@ -365,5 +367,18 @@ it('battersea_unmute_resumesTheScoreInTimeWithTheStacks', async () => {
   expect(samples).toHaveLength(audio.sampleRate * 20);
   expect(samples.every((value) => Math.abs(value) < 1)).toBe(true);
   expect(samples.some((value) => Math.abs(value) > 0.06)).toBe(true);
+  stop?.();
+});
+
+it('somersetHouse_unmute_resumesTheWaltzAtTheSkatersVisitTime', async () => {
+  const bus = await loadBus();
+  const stop = bus.startLandmarkAmbience('somerset-house', 21);
+  const audio = FakeContext.last;
+  const [music] = audio.nodes.filter((node) => node.buffer);
+  expect(music.start).toHaveBeenCalledWith(0, 3);
+  const samples = (music.buffer as AudioBuffer).getChannelData(0);
+  expect(samples).toHaveLength(audio.sampleRate * 18);
+  expect(samples.every((value) => Math.abs(value) < 1)).toBe(true);
+  expect(samples.some((value) => Math.abs(value) > 0.04)).toBe(true);
   stop?.();
 });

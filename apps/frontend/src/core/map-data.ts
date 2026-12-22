@@ -77,6 +77,7 @@ export const COVENT_GARDEN = 88;
 export const LEICESTER_SQUARE = 89;
 export const NATURAL_HISTORY_MUSEUM = 93;
 export const BUCKINGHAM_PALACE = 102;
+export const SOMERSET_HOUSE = 104;
 export const MILE_END = 111;
 export const WESTMINSTER = 115;
 export const TOWER_BRIDGE = 118;
@@ -90,6 +91,7 @@ export const BATTERSEA = 192;
 export const HOLBORN = 199;
 
 export type LandmarkScene =
+  | 'somerset-house'
   | 'battersea'
   | 'notting-hill'
   | 'natural-history-museum'
@@ -119,6 +121,7 @@ export type LandmarkScene =
 
 export function landmarkScene(nodeId: number | null, theme: string): LandmarkScene | null {
   if (theme !== 'classic') return null;
+  if (nodeId === SOMERSET_HOUSE) return 'somerset-house';
   if (nodeId === BATTERSEA) return 'battersea';
   if (nodeId === NOTTING_HILL) return 'notting-hill';
   if (nodeId === NATURAL_HISTORY_MUSEUM) return 'natural-history-museum';
@@ -165,6 +168,7 @@ export const LANDMARK_NAMES: Record<number, string> = {
   [LEICESTER_SQUARE]: 'Leicester Square',
   [NATURAL_HISTORY_MUSEUM]: 'Natural History Museum',
   [BUCKINGHAM_PALACE]: 'Buckingham Palace',
+  [SOMERSET_HOUSE]: 'Somerset House',
   [MILE_END]: 'Mile End',
   [WESTMINSTER]: 'Westminster',
   [TOWER_BRIDGE]: 'Tower Bridge',

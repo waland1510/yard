@@ -340,6 +340,27 @@ const HOLBORN_NIGHT: Atmosphere = {
   ],
 };
 
+const SOMERSET_WINTER: Atmosphere = {
+  weather: 'none',
+  fogRange: [32, 104],
+  zenith: 0x090f30,
+  horizon: 0x97659b,
+  ground: 0x3c4176,
+  sunColor: 0xffded2,
+  sunPosition: [-30, 33, -18],
+  sunIntensity: 1.37,
+  hemiSky: 0xcdeaff,
+  hemiGround: 0x8499de,
+  hemiIntensity: 1.1,
+  environment: 0.32,
+  sky: [
+    [0.243, '#101a49'],
+    [0.35, '#2d3773'],
+    [0.46, '#a5649e'],
+    [0.51, '#ffad91'],
+  ],
+};
+
 const BATTERSEA_BLUE_HOUR: Atmosphere = {
   weather: 'none',
   fogRange: [68, 157],
@@ -615,6 +636,7 @@ const MARYLEBONE_DUSK: Atmosphere = {
 
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
   'tower-bridge': TOWER_BRIDGE_NIGHT,
+  'somerset-house': SOMERSET_WINTER,
   battersea: BATTERSEA_BLUE_HOUR,
   'notting-hill': PORTOBELLO_SPRING,
   'natural-history-museum': MUSEUM_AFTERNOON,

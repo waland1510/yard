@@ -444,3 +444,19 @@ it.each(['detective1', 'detective2', 'culprit'] as const)('mockSession_battersea
   expect(routes).toContainEqual(expect.objectContaining({ kind: 'taxi', targetNodeId: 191, direction: 'west' }));
   expect(routes).toContainEqual(expect.objectContaining({ kind: 'taxi', targetNodeId: 194, direction: 'east' }));
 });
+
+it.each(['detective1', 'detective2', 'culprit'] as const)(
+  'mockSession_somersetHouse_%s_keepsTheCourtAndThreeTaxiExitsClear',
+  (role) => {
+    const { startNode } = initializeMockSession(role, 'Player', 'mock-somerset-house');
+    expect(startNode).toBe(104);
+    const occupied = useGameStateStore
+      .getState()
+      .players.filter((player) => player.role !== role)
+      .map((player) => player.position);
+    expect([86, 88, 104, 116].every((node) => !occupied.includes(node))).toBe(true);
+    const routes = getConnections(startNode, true);
+    expect(routes.map((route) => route.targetNodeId).sort((a, b) => a - b)).toEqual([86, 88, 116]);
+    expect(routes.every((route) => route.kind === 'taxi' && route.direction !== 'west')).toBe(true);
+  }
+);

@@ -21,6 +21,7 @@ import { buildNottingHill } from './notting-hill';
 import { buildOxfordCircus, OXFORD_YAW } from './oxford-circus';
 import { buildPiccadillyCircus, PICCADILLY_YAW } from './piccadilly-circus';
 import { buildRegentsPark } from './regents-park';
+import { buildSomersetHouse } from './somerset-house';
 import { buildStPauls, ST_PAULS_YAW } from './st-pauls';
 import { BRIDGE_YAW, buildTowerBridge } from './tower-bridge';
 import { buildTowerHill, TOWER_HILL_YAW } from './tower-hill';
@@ -65,6 +66,15 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     riverfront: 'west',
     stopShift: { west: 8.45 },
     plate: 'SE1 • 118',
+  },
+  'somerset-house': {
+    build: buildSomersetHouse,
+    view: { yaw: Math.PI / 2, pitch: 0.124, height: 2.79 },
+    corners: ['NW', 'SW'],
+    terracesFrom: null,
+    hidesBeacons: true,
+    stopShift: { north: 10, south: 10 },
+    plate: 'WC2 • 104',
   },
   battersea: {
     build: buildBattersea,

@@ -4511,5 +4511,65 @@
       "timestamp": "2026-12-22T20:19:55.224Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/somerset-house.ts",
+        "action": "created",
+        "summary": "The classic board opens onto a snowy winter ice rink at junction 104."
+      },
+      {
+        "file": "apps/frontend/src/three/somerset-court.ts",
+        "action": "created",
+        "summary": "An illuminated courtyard with arched galleries and a clock lantern surrounds the rink."
+      },
+      {
+        "file": "apps/frontend/src/three/somerset-tree.ts",
+        "action": "created",
+        "summary": "Snow-dusted fir boughs, baubles and festoon lights frame a star above the tree."
+      },
+      {
+        "file": "apps/frontend/src/three/ice-skaters.ts",
+        "action": "created",
+        "summary": "A pair spins hand in hand while other skaters circle the rink. The path narrows for portrait views."
+      },
+      {
+        "file": "apps/frontend/src/core/skating-waltz.ts",
+        "action": "created",
+        "summary": "The original music-box waltz and the skaters share a clock."
+      },
+      {
+        "file": "apps/frontend/src/app/mock-session.ts",
+        "action": "modified",
+        "summary": "The Somerset House preview keeps all three taxi routes clear."
+      }
+    ],
+    "issues": [
+      "Google Maps rejected the local referrer. The built-in night map and street view worked."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Repository checks",
+        "method": "Biome and Nx",
+        "passed": true,
+        "evidence": "Biome check and CI, both type checks and builds, 796 frontend tests and 103 backend tests passed."
+      },
+      {
+        "check": "Somerset House ice rink and travel",
+        "method": "Chrome mock sessions and Vitest",
+        "passed": true,
+        "evidence": "Checked desktop and phone-sized views, the night map, reduced motion, music timing, skater framing and cleanup. The taxi to Covent Garden used one ticket."
+      }
+    ],
+    "audit": {
+      "intent_ref": "cinematic-somerset-house",
+      "timestamp": "2026-12-22T21:13:45.857Z",
+      "agent_version": "1.0"
+    }
   }
 ]

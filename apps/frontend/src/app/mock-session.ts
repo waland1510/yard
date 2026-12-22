@@ -28,6 +28,7 @@ import {
   PICCADILLY_CIRCUS,
   pickDemoStartingNode,
   REGENTS_PARK,
+  SOMERSET_HOUSE,
   ST_PAULS,
   TOWER_BRIDGE,
   TOWER_HILL,
@@ -44,6 +45,7 @@ import { useSquadPinStore } from '../stores/squad-pin-store';
 import { hearPins } from './squad-pins';
 
 const PREVIEW_NODES = new Map([
+  ['mock-somerset-house', SOMERSET_HOUSE],
   ['mock-battersea', BATTERSEA],
   ['mock-notting-hill', NOTTING_HILL],
   ['mock-natural-history-museum', NATURAL_HISTORY_MUSEUM],

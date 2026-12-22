@@ -13,6 +13,7 @@ import { piazzaWaltz, WALTZ_LENGTH } from './piazza-waltz';
 import { MARKET_LOOP, portobelloWaltz } from './portobello-waltz';
 import { premiereTiming } from './premiere-timing';
 import { ARRIVAL_INTERVAL, BRAKE_SECONDS } from './rail-timing';
+import { SKATE_LOOP, skatingWaltz } from './skating-waltz';
 import { MIDNIGHT, TOLL_INTERVAL, TOLLS } from './westminster-time';
 
 export type SfxName =
@@ -930,6 +931,7 @@ function cafeWaltz(audio: AudioContext) {
 }
 
 const AMBIENCE: Record<LandmarkScene, (elapsed: number) => (() => void) | undefined> = {
+  'somerset-house': (elapsed) => startMusicAmbience(skatingWaltz, elapsed % SKATE_LOOP),
   battersea: (elapsed) => startMusicAmbience(batterseaScore, elapsed % POWER_LOOP),
   'notting-hill': (elapsed) => startMusicAmbience(portobelloWaltz, elapsed % MARKET_LOOP),
   'natural-history-museum': (elapsed) => startMusicAmbience(hallScore, elapsed % SCORE_LENGTH),
