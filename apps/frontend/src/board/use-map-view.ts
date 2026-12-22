@@ -49,7 +49,7 @@ export function useMapView(
       const to = { x: frame.x, y: frame.y, scale: scaleToFit(frame) };
       const start = performance.now();
       const glide = (now: number) => {
-        const t = first || still ? 1 : Math.min(1, (now - start) / GLIDE_MS);
+        const t = first || still ? 1 : Math.min(1, Math.max(0, now - start) / GLIDE_MS);
         const ease = 1 - (1 - t) ** 3;
         view.x = from.x + (to.x - from.x) * ease;
         view.y = from.y + (to.y - from.y) * ease;
