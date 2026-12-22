@@ -86,9 +86,11 @@ export const BANK = 153;
 export const LIVERPOOL_STREET = 159;
 export const WATERLOO = 165;
 export const BOND_STREET = 185;
+export const BATTERSEA = 192;
 export const HOLBORN = 199;
 
 export type LandmarkScene =
+  | 'battersea'
   | 'notting-hill'
   | 'natural-history-museum'
   | 'chinatown'
@@ -117,6 +119,7 @@ export type LandmarkScene =
 
 export function landmarkScene(nodeId: number | null, theme: string): LandmarkScene | null {
   if (theme !== 'classic') return null;
+  if (nodeId === BATTERSEA) return 'battersea';
   if (nodeId === NOTTING_HILL) return 'notting-hill';
   if (nodeId === NATURAL_HISTORY_MUSEUM) return 'natural-history-museum';
   if (nodeId === CHINATOWN) return 'chinatown';
@@ -171,6 +174,7 @@ export const LANDMARK_NAMES: Record<number, string> = {
   [LIVERPOOL_STREET]: 'Liverpool Street',
   [WATERLOO]: 'Waterloo',
   [BOND_STREET]: 'Bond Street',
+  [BATTERSEA]: 'Battersea',
   [HOLBORN]: 'Holborn',
 };
 

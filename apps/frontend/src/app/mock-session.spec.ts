@@ -430,3 +430,17 @@ it.each(['detective1', 'detective2', 'culprit'] as const)(
     expect(rides.map((ride) => ride.targetNodeId)).toEqual(expect.arrayContaining([45, 58, 75, 76]));
   }
 );
+
+it.each(['detective1', 'detective2', 'culprit'] as const)('mockSession_battersea_%s_keepsBothTaxisClear', (role) => {
+  const { startNode } = initializeMockSession(role, 'Player', 'mock-battersea');
+  expect(startNode).toBe(192);
+  const occupied = useGameStateStore
+    .getState()
+    .players.filter((player) => player.role !== role)
+    .map((player) => player.position);
+  expect([191, 192, 194].every((node) => !occupied.includes(node))).toBe(true);
+  const routes = getConnections(startNode, true);
+  expect(routes).toHaveLength(2);
+  expect(routes).toContainEqual(expect.objectContaining({ kind: 'taxi', targetNodeId: 191, direction: 'west' }));
+  expect(routes).toContainEqual(expect.objectContaining({ kind: 'taxi', targetNodeId: 194, direction: 'east' }));
+});

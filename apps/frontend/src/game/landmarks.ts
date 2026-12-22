@@ -26,6 +26,7 @@ export const LANDMARK_NAMES: Record<number, string> = {
   159: 'Liverpool Street',
   165: 'Waterloo',
   185: 'Bond Street',
+  192: 'Battersea',
   199: 'Holborn',
 };
 

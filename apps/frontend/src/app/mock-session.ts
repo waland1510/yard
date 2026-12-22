@@ -9,6 +9,7 @@ import { MANHUNT_DEMO_CHANNEL, manhuntDemoState, nextPursuit } from '../core/man
 import {
   BAKER_STREET,
   BANK,
+  BATTERSEA,
   BOND_STREET,
   BUCKINGHAM_PALACE,
   CAMDEN_MARKET,
@@ -43,6 +44,7 @@ import { useSquadPinStore } from '../stores/squad-pin-store';
 import { hearPins } from './squad-pins';
 
 const PREVIEW_NODES = new Map([
+  ['mock-battersea', BATTERSEA],
   ['mock-notting-hill', NOTTING_HILL],
   ['mock-natural-history-museum', NATURAL_HISTORY_MUSEUM],
   ['mock-chinatown', CHINATOWN],

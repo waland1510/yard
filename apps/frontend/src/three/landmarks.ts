@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { Direction, LandmarkScene } from '../core/map-data';
 import { BAKER_YAW, buildBakerStreet } from './baker-street';
 import { BANK_YAW, buildBank } from './bank';
+import { buildBattersea } from './battersea';
 import { BOND_YAW, buildBondStreet } from './bond-street';
 import { buildBuckinghamPalace } from './buckingham-palace';
 import { buildCamdenMarket } from './camden-market';
@@ -64,6 +65,16 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     riverfront: 'west',
     stopShift: { west: 8.45 },
     plate: 'SE1 • 118',
+  },
+  battersea: {
+    build: buildBattersea,
+    view: { yaw: 0, pitch: 0.105, height: 4.9 },
+    corners: ['NW', 'NE'],
+    terracesFrom: null,
+    hidesBeacons: true,
+    stopShift: { west: 11, east: 11 },
+    wetRoads: true,
+    plate: 'SW11 • 192',
   },
   'notting-hill': {
     build: buildNottingHill,

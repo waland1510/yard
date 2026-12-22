@@ -2,6 +2,7 @@
 // files needed. Respects the mute flag from runner-store. Calls are no-ops if audio isn't
 // available (server-side render, locked-down browser, etc).
 
+import { batterseaScore, POWER_LOOP } from './battersea-score';
 import { HORN_AT, LIFT_PERIOD } from './bridge-timing';
 import { camdenSet, SET_LENGTH } from './camden-set';
 import { guardMarch, PARADE_LENGTH } from './guard-march';
@@ -929,6 +930,7 @@ function cafeWaltz(audio: AudioContext) {
 }
 
 const AMBIENCE: Record<LandmarkScene, (elapsed: number) => (() => void) | undefined> = {
+  battersea: (elapsed) => startMusicAmbience(batterseaScore, elapsed % POWER_LOOP),
   'notting-hill': (elapsed) => startMusicAmbience(portobelloWaltz, elapsed % MARKET_LOOP),
   'natural-history-museum': (elapsed) => startMusicAmbience(hallScore, elapsed % SCORE_LENGTH),
   chinatown: (elapsed) => startMusicAmbience(lionDrums, elapsed % DANCE_LENGTH),
