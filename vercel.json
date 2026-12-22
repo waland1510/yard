@@ -4,6 +4,10 @@
   "outputDirectory": "dist/apps/frontend",
   "rewrites": [
     {
+      "source": "/daily",
+      "destination": "/daily.html"
+    },
+    {
       "source": "/game/:path*",
       "destination": "/index.html"
     },
