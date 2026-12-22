@@ -69,6 +69,7 @@ afterEach(() => vi.useRealTimers());
 
 it.each<LandmarkScene>([
   'kings-cross',
+  'hyde-park',
   'regents-park',
   'baker-street',
   'oxford-circus',
@@ -138,6 +139,7 @@ it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   bus.setMuted(true);
   expect(bus.startLandmarkAmbience('westminster')).toBeUndefined();
   expect(bus.startLandmarkAmbience('mile-end')).toBeUndefined();
+  expect(bus.startLandmarkAmbience('hyde-park')).toBeUndefined();
   expect(bus.startLandmarkAmbience('buckingham-palace')).toBeUndefined();
   expect(bus.startLandmarkAmbience('trafalgar-square')).toBeUndefined();
   expect(bus.startLandmarkAmbience('covent-garden')).toBeUndefined();

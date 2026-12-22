@@ -3647,5 +3647,60 @@
       "timestamp": "2026-12-22T14:08:17Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/hyde-park.ts",
+        "action": "created",
+        "summary": "Classic junction 62 looks past autumn willows to Serpentine Bridge at sunrise."
+      },
+      {
+        "file": "apps/frontend/src/three/park-boat.ts",
+        "action": "created",
+        "summary": "An articulated rower works two oars around their rowlocks."
+      },
+      {
+        "file": "apps/frontend/src/three/park-swans.ts",
+        "action": "created",
+        "summary": "A swan leads three cygnets around the near end of the lake."
+      },
+      {
+        "file": "apps/frontend/src/three/serpentine.ts",
+        "action": "created",
+        "summary": "The water reflects the sunrise and follows the moving boat and birds."
+      },
+      {
+        "file": "apps/frontend/src/app/mock-session.ts",
+        "action": "modified",
+        "summary": "The mock-hyde-park preview leaves all four taxis available."
+      }
+    ],
+    "issues": [
+      "Google Maps rejected the local referrer. The night map fallback and street view worked."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Repository checks",
+        "method": "Biome and Nx",
+        "passed": true,
+        "evidence": "Biome check and CI, both type checks and builds, 408 frontend tests and 79 backend tests passed."
+      },
+      {
+        "check": "Serpentine animation and travel",
+        "method": "Chrome mock sessions and Vitest",
+        "passed": true,
+        "evidence": "Checked desktop and phone-sized views, the fallback night map, reduced motion, audio, reflection alignment and cleanup. A taxi to Piccadilly Circus used one ticket."
+      }
+    ],
+    "audit": {
+      "intent_ref": "cinematic-hyde-park",
+      "timestamp": "2026-12-22T14:16:21.695Z",
+      "agent_version": "1.0"
+    }
   }
 ]

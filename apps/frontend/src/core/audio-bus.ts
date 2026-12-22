@@ -318,7 +318,7 @@ function startStationAmbience() {
 
 // A broad, soft wash of water and two distant birds calling across the garden.
 // Only schedule a single phrase at a time so leaving the park stops it immediately.
-function startParkAmbience() {
+function startParkAmbience(lake = false) {
   const audio = muted ? null : getContext();
   if (!audio) return;
   const output = fadeIn(audio, 1.5);
@@ -327,7 +327,16 @@ function startParkAmbience() {
   filter.type = 'lowpass';
   filter.frequency.value = 1350;
   const volume = audio.createGain();
-  volume.gain.value = 0.085;
+  volume.gain.value = lake ? 0.064 : 0.085;
+  const swell = lake ? audio.createOscillator() : null;
+  if (swell) {
+    const depth = audio.createGain();
+    depth.gain.value = 0.033;
+    swell.frequency.value = 0.31;
+    swell.connect(depth);
+    depth.connect(volume.gain);
+    swell.start();
+  }
   water.connect(filter).connect(volume).connect(output);
   water.start();
 
@@ -359,7 +368,7 @@ function startParkAmbience() {
   call(audio);
   return () => {
     window.clearTimeout(timer);
-    fadeOut(audio, output, water);
+    fadeOut(audio, output, water, swell ? [swell] : []);
   };
 }
 
@@ -936,7 +945,8 @@ const AMBIENCE: Record<LandmarkScene, (elapsed: number) => (() => void) | undefi
   'oxford-circus': startOxfordAmbience,
   holborn: () => startClockAmbience([0.85, 4.05, 7.25], 0.75),
   'baker-street': () => startClockAmbience([1.25, 4.45], 1),
-  'regents-park': startParkAmbience,
+  'hyde-park': () => startParkAmbience(true),
+  'regents-park': () => startParkAmbience(),
   'kings-cross': startStationAmbience,
 };
 

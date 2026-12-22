@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+import * as THREE from 'three';
+import { HYDE_PARK, landmarkScene } from '../core/map-data';
+import { installMatchMedia } from '../test/match-media';
+import { buildHydePark } from './hyde-park';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it('landmarkScene_hydePark_onlyAppearsInClassic', () => {
+  expect(landmarkScene(HYDE_PARK, 'classic')).toBe('hyde-park');
+  expect(landmarkScene(HYDE_PARK, 'barbie')).toBeNull();
+  expect(landmarkScene(HYDE_PARK, 'harry-potter')).toBeNull();
+});
+
+it.each([true, false])('hydePark_waterAndRowing_respectReducedMotion=%s', (reduced) => {
+  installMatchMedia(reduced);
+  const scene = buildHydePark();
+  const boat = scene.group.getObjectByName('rowing-boat') as THREE.Group;
+  const oars = boat.getObjectsByProperty('name', 'rowlock');
+  const swan = scene.group.getObjectByName('swan') as THREE.Group;
+  const lake = scene.group.getObjectByName('serpentine') as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  const { time, flock, boat: reflection } = lake.material.uniforms;
+  const dispose = vi.spyOn(lake.material, 'dispose');
+  expect(scene.group.getObjectsByProperty('name', 'cygnet')).toHaveLength(3);
+  expect(oars).toHaveLength(2);
+  const original = oars[0].rotation.y;
+  const first = swan.position.x;
+  scene.tick(88, 1);
+  expect(time.value).toBe(reduced ? 0 : 1);
+  expect(oars[0].rotation.y).toBeCloseTo(-oars[1].rotation.y);
+  expect(oars[0].rotation.y === original).toBe(reduced);
+  expect(swan.position.x === first).toBe(reduced);
+  expect(flock.value[0]).toEqual(new THREE.Vector2(swan.position.x, -swan.position.z));
+  expect(reflection.value).toEqual(new THREE.Vector2(boat.position.x, -boat.position.z));
+  scene.dispose();
+  expect(dispose).toHaveBeenCalledTimes(1);
+});
+
+it.each([390, 1280])('hydePark_flockAndBoat_stayInSeparateLanesAtWidth%s', (width) => {
+  vi.stubGlobal('innerWidth', width);
+  vi.stubGlobal('innerHeight', 844);
+  installMatchMedia(false);
+  const scene = buildHydePark();
+  const boat = scene.group.getObjectByName('rowing-boat') as THREE.Group;
+  const flock = scene.group.children.filter((child) => child.name === 'swan' || child.name === 'cygnet');
+  for (let step = 0; step < 120; step++) {
+    scene.tick(step * 0.5);
+    for (const bird of flock) {
+      if (width === 390) expect(Math.abs(bird.position.x)).toBeLessThan(2.53);
+      expect(bird.position.z).toBeLessThan(-8.4);
+      expect(bird.position.z - boat.position.z).toBeGreaterThan(3);
+    }
+  }
+  scene.dispose();
+});

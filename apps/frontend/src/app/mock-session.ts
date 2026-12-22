@@ -14,6 +14,7 @@ import {
   CAMDEN_MARKET,
   COVENT_GARDEN,
   HOLBORN,
+  HYDE_PARK,
   KINGS_CROSS,
   LEICESTER_SQUARE,
   LIVERPOOL_STREET,
@@ -36,6 +37,7 @@ import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
 
 const PREVIEW_NODES = new Map([
+  ['mock-hyde-park', HYDE_PARK],
   ['mock-buckingham-palace', BUCKINGHAM_PALACE],
   ['mock-trafalgar-square', TRAFALGAR_SQUARE],
   ['mock-covent-garden', COVENT_GARDEN],

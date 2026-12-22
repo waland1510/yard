@@ -7,6 +7,7 @@ import { buildBuckinghamPalace } from './buckingham-palace';
 import { buildCamdenMarket } from './camden-market';
 import { buildCoventGarden } from './covent-garden';
 import { buildHolborn } from './holborn';
+import { buildHydePark } from './hyde-park';
 import type { Quadrant } from './intersection';
 import { buildKingsCross, KINGS_CROSS_YAW } from './kings-cross';
 import { buildLeicesterSquare, LEICESTER_YAW } from './leicester-square';
@@ -60,6 +61,14 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     riverfront: 'west',
     stopShift: { west: 8.45 },
     plate: 'SE1 • 118',
+  },
+  'hyde-park': {
+    build: buildHydePark,
+    view: { yaw: -Math.PI / 2, pitch: 0.021, height: 3.16 },
+    corners: ['NE', 'SE'],
+    terracesFrom: null,
+    hidesBeacons: true,
+    stopShift: { north: 10, south: 10 },
   },
   'buckingham-palace': {
     build: buildBuckinghamPalace,
