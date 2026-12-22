@@ -61,6 +61,15 @@ describe('ChaseMusic', () => {
     expect(bands).toHaveLength(1);
   });
 
+  it('chaseMusic_whereTheStreetHasATune_givesWay', () => {
+    const { rerender } = render(<ChaseMusic givingWay />);
+    expect(createChaseMusic).not.toHaveBeenCalled();
+    rerender(<ChaseMusic />);
+    expect(lastCall(lastBand().setPlaying)).toBe(true);
+    rerender(<ChaseMusic givingWay />);
+    expect(lastCall(lastBand().setPlaying)).toBe(false);
+  });
+
   it('chaseMusic_mutedFromTheStart_opensNoAudio', () => {
     useRunnerStore.setState({ muted: true });
     render(<ChaseMusic />);

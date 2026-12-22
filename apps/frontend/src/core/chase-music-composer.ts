@@ -1,4 +1,4 @@
-import { movesUntilReveal } from './map-data';
+import { type LandmarkScene, movesUntilReveal } from './map-data';
 import { TOTAL_ROUNDS } from './move-validator';
 
 export type Voice =
@@ -28,6 +28,16 @@ interface Chord {
   root: number;
   keys: readonly number[];
 }
+
+/** Places with a tune of their own, in another key. Two bands at once is a racket. */
+export const MUSICAL_LANDMARKS: ReadonlySet<LandmarkScene> = new Set<LandmarkScene>([
+  'bond-street',
+  'buckingham-palace',
+  'camden-market',
+  'chinatown',
+  'covent-garden',
+  'marylebone',
+]);
 
 export const BEATS_PER_BAR = 4;
 export const PHRASE_BARS = 4;

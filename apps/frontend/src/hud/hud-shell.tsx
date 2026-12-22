@@ -22,7 +22,7 @@ import { TopPills } from './top-pills';
 import { TurnBanner } from './turn-banner';
 import { VictoryOverlay } from './victory-overlay';
 
-export function HudShell() {
+export function HudShell({ streetTune = false }: { streetTune?: boolean }) {
   // The squad roster + Mr. X trail belong on the strategic map (where you study the whole
   // picture), not over the immersive FPV. The dock renders only when the map surface is
   // active; while unmounted it resets `--hud-shift` so overlays centre on the window.
@@ -36,7 +36,7 @@ export function HudShell() {
       <TurnBanner />
       <AiChoicePanel />
       <Manhunt />
-      <ChaseMusic />
+      <ChaseMusic givingWay={streetTune} />
       <CallingCard />
       <RevealSequence />
       <VictoryOverlay />

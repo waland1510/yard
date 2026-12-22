@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import * as THREE from 'three';
 import { play as playSfx, setMuted as setAudioMuted, startLandmarkAmbience } from '../core/audio-bus';
+import { MUSICAL_LANDMARKS } from '../core/chase-music-composer';
 import type { SurfaceRole } from '../core/device-surface';
 import { detectDeviceProfile, deviceTypeFromProfile, isTouchPrimary, resolveQualityTier } from '../core/device-surface';
 import { compassFromDelta, isRevealRound, landmarkScene, nodeDisplayName } from '../core/map-data';
@@ -1139,7 +1140,7 @@ export function Game() {
             : 'Connecting to the desktop…'}
         </div>
       )}
-      <HudShell />
+      <HudShell streetTune={activeLandmark !== null && MUSICAL_LANDMARKS.has(activeLandmark)} />
       <div
         ref={fadeRef}
         style={{

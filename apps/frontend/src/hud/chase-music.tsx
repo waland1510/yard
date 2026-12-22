@@ -9,22 +9,23 @@ const UNLOCKING_EVENTS = ['click', 'keydown', 'touchend'] as const;
 
 /**
  * The score behind the hunt. It follows the public scoreboard and nothing else: other players
- * can hear it through this one's microphone, so it must never know where Mr. X is.
+ * can hear it through this one's microphone, so it must never know where Mr. X is. Giving way to
+ * a tune in the street is safe, because the microphone picks that tune up anyway.
  */
-export function ChaseMusic() {
+export function ChaseMusic({ givingWay = false }: { givingWay?: boolean }) {
   const active = useGameStateStore((s) => s.status === 'active' && s.players.length > 0);
   // A paired phone lies beside the desktop, which already plays the music.
   const seated = useRunnerStore((s) => s.myRole !== null && s.pairingRole !== 'controller');
-  return active && seated ? <Score /> : null;
+  return active && seated ? <Score givingWay={givingWay} /> : null;
 }
 
-function Score() {
+function Score({ givingWay }: { givingWay: boolean }) {
   const bandRef = useRef<Band | null>(null);
   const rounds = useGameStateStore((s) => culpritMoveCount(s.moves));
   const turn = useGameStateStore((s) => s.currentTurn);
   const quiet = useRunnerStore((s) => s.muted || s.revealing);
   const hidden = useTabHidden();
-  const playing = !quiet && !hidden;
+  const playing = !quiet && !hidden && !givingWay;
 
   useEffect(() => {
     if (playing) bandRef.current ??= createChaseMusic(cueAfter(rounds));
