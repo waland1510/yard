@@ -12,6 +12,7 @@ import {
   BOND_STREET,
   BUCKINGHAM_PALACE,
   CAMDEN_MARKET,
+  CHINATOWN,
   COVENT_GARDEN,
   HOLBORN,
   HYDE_PARK,
@@ -40,6 +41,7 @@ import { useSquadPinStore } from '../stores/squad-pin-store';
 import { hearPins } from './squad-pins';
 
 const PREVIEW_NODES = new Map([
+  ['mock-chinatown', CHINATOWN],
   ['mock-hyde-park', HYDE_PARK],
   ['mock-buckingham-palace', BUCKINGHAM_PALACE],
   ['mock-trafalgar-square', TRAFALGAR_SQUARE],

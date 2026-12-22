@@ -5,6 +5,7 @@ import { BANK_YAW, buildBank } from './bank';
 import { BOND_YAW, buildBondStreet } from './bond-street';
 import { buildBuckinghamPalace } from './buckingham-palace';
 import { buildCamdenMarket } from './camden-market';
+import { buildChinatown } from './chinatown';
 import { buildCoventGarden } from './covent-garden';
 import { buildHolborn } from './holborn';
 import { buildHydePark } from './hyde-park';
@@ -61,6 +62,16 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     riverfront: 'west',
     stopShift: { west: 8.45 },
     plate: 'SE1 • 118',
+  },
+  chinatown: {
+    build: buildChinatown,
+    view: { yaw: Math.PI / 2, pitch: 0.196, height: 1.55 },
+    corners: ['NW', 'SW'],
+    terracesFrom: null,
+    wetRoads: true,
+    hidesBeacons: true,
+    stopShift: { north: 10, south: 10 },
+    plate: 'W1 • 70',
   },
   'hyde-park': {
     build: buildHydePark,

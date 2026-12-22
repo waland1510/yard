@@ -4,7 +4,14 @@ import { type CSSProperties, useEffect, useMemo, useRef } from 'react';
 import { City } from '../board/city';
 import { at, frameOf } from '../board/geometry';
 import { useMapView } from '../board/use-map-view';
-import { BUCKINGHAM_PALACE, COVENT_GARDEN, isRevealRound, LANDMARK_NAMES, nodeDisplayName } from '../core/map-data';
+import {
+  BUCKINGHAM_PALACE,
+  CHINATOWN,
+  COVENT_GARDEN,
+  isRevealRound,
+  LANDMARK_NAMES,
+  nodeDisplayName,
+} from '../core/map-data';
 import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { whereabouts } from '../core/whereabouts';
@@ -150,7 +157,12 @@ export function NightMap({
               />
             ))}
             {NAMED_STOPS.map(({ id, name }) => (
-              <text key={id} className="night-name" x={at(id).x} y={at(id).y + (NAMED_ABOVE.has(id) ? -20 : 29)}>
+              <text
+                key={id}
+                className="night-name"
+                x={at(id).x - (id === CHINATOWN ? 28 : 0)}
+                y={at(id).y + (NAMED_ABOVE.has(id) ? -20 : 29)}
+              >
                 {name}
               </text>
             ))}

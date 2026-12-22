@@ -374,3 +374,22 @@ it.each(['detective1', 'detective2', 'culprit'] as const)(
     expect(rides).toContainEqual(expect.objectContaining({ targetNodeId: 79, kind: 'taxi' }));
   }
 );
+
+it.each(['detective1', 'detective2', 'culprit'] as const)(
+  'mockSession_chinatown_%s_leavesTheGatewayAndAllThreeTaxisClear',
+  (role) => {
+    const { startNode } = initializeMockSession(role, 'Player', 'mock-chinatown');
+    expect(startNode).toBe(70);
+    const occupied = useGameStateStore
+      .getState()
+      .players.filter((player) => player.role !== role)
+      .map((player) => player.position);
+    const rides = getConnections(startNode, true);
+    expect(occupied).not.toContain(startNode);
+    expect(rides).toHaveLength(3);
+    expect(
+      rides.every((ride) => ride.kind === 'taxi' && ride.direction !== 'west' && !occupied.includes(ride.targetNodeId))
+    ).toBe(true);
+    expect(rides).toContainEqual(expect.objectContaining({ targetNodeId: 87, kind: 'taxi' }));
+  }
+);

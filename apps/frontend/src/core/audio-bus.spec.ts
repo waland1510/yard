@@ -69,6 +69,7 @@ afterEach(() => vi.useRealTimers());
 
 it.each<LandmarkScene>([
   'kings-cross',
+  'chinatown',
   'hyde-park',
   'regents-park',
   'baker-street',
@@ -139,6 +140,7 @@ it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   bus.setMuted(true);
   expect(bus.startLandmarkAmbience('westminster')).toBeUndefined();
   expect(bus.startLandmarkAmbience('mile-end')).toBeUndefined();
+  expect(bus.startLandmarkAmbience('chinatown')).toBeUndefined();
   expect(bus.startLandmarkAmbience('hyde-park')).toBeUndefined();
   expect(bus.startLandmarkAmbience('buckingham-palace')).toBeUndefined();
   expect(bus.startLandmarkAmbience('trafalgar-square')).toBeUndefined();
@@ -304,5 +306,19 @@ it('buckinghamPalace_unmute_resumesTheMarchOnTheParadeClock', async () => {
   expect(samples).toHaveLength(audio.sampleRate * 24);
   expect(samples.every((sample) => Math.abs(sample) < 1)).toBe(true);
   expect(samples.some((sample) => Math.abs(sample) > 0.05)).toBe(true);
+  stop?.();
+});
+
+it('chinatown_unmute_rejoinsTheDrumsAtTheDanceOffset', async () => {
+  const bus = await loadBus();
+  const stop = bus.startLandmarkAmbience('chinatown', 20.25);
+  const audio = FakeContext.last;
+  const music = audio.nodes.find((node) => node.buffer);
+  if (!music) throw new Error('Missing lion drums');
+  expect(music.start).toHaveBeenCalledWith(0, 4.25);
+  const data = (music.buffer as AudioBuffer).getChannelData(0);
+  expect(data).toHaveLength(audio.sampleRate * 16);
+  expect(data.every((sample) => Math.abs(sample) < 1)).toBe(true);
+  expect(data.some((sample) => Math.abs(sample) > 0.05)).toBe(true);
   stop?.();
 });

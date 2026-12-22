@@ -340,6 +340,26 @@ const HOLBORN_NIGHT: Atmosphere = {
   ],
 };
 
+const LANTERN_NIGHT: Atmosphere = {
+  weather: 'none',
+  fogRange: [15, 58],
+  zenith: 0x090923,
+  horizon: 0x89214f,
+  ground: 0x241439,
+  sunColor: 0xa69bff,
+  sunIntensity: 1.1,
+  sunPosition: [24, 31, -14],
+  hemiSky: 0xd2bbff,
+  hemiGround: 0xff774c,
+  hemiIntensity: 0.68,
+  environment: 0.24,
+  sky: [
+    [0.27, '#100e31'],
+    [0.36, '#352463'],
+    [0.45, '#9b3155'],
+  ],
+};
+
 const SERPENTINE_DAWN: Atmosphere = {
   weather: 'none',
   fogRange: [19, 94],
@@ -534,6 +554,7 @@ const MARYLEBONE_DUSK: Atmosphere = {
 
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
   'tower-bridge': TOWER_BRIDGE_NIGHT,
+  chinatown: LANTERN_NIGHT,
   'hyde-park': SERPENTINE_DAWN,
   'buckingham-palace': PALACE_EVENING,
   'trafalgar-square': TRAFALGAR_TWILIGHT,
