@@ -47,6 +47,7 @@ import { useGameStateStore } from '../stores/game-state-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
 import { createPovControls, type PovControls } from '../three/controls';
+import { atmosphereFor } from '../three/districts';
 import {
   BUILDING_LINE,
   buildIntersection,
@@ -58,6 +59,8 @@ import {
   quadrantAt,
 } from '../three/intersection';
 import { LANDMARKS, type LandmarkStaging } from '../three/landmarks';
+import { mergeStatic } from '../three/merge-static';
+import { skipContactShadows } from '../three/mesh-flags';
 import { type ArrivalAnchor, playRide } from '../three/ride';
 import { createTouchControls } from '../three/touch-controls';
 import { createVehicle } from '../three/vehicle-factory';
@@ -596,6 +599,7 @@ export function Game() {
     let vehicles: VehicleHandle[] = [];
     let lastBuiltForNode: number | null = null;
     let lastBuiltTheme: string | null = null;
+    let lastAtmosphere: string | null = null;
 
     function rebuildScene(nodeId: number) {
       if (currentIntersection) currentIntersection.dispose();
@@ -649,13 +653,19 @@ export function Game() {
         stopsByDirection,
         stationQuadrants,
         buildingPalette(themeId),
-        landmark
+        landmark,
+        {
+          theme: themeId,
+          quality: resolveQualityTier(runner.graphicsQuality, runner.deviceType),
+          life: true,
+          parked: connections.length,
+        }
       );
       currentIntersection = built;
 
-      if (themeId !== lastBuiltTheme || landmark !== landmarkScene(lastBuiltForNode, themeId)) {
-        world.setAtmosphere(landmark ?? themeId);
-      }
+      const atmosphere = atmosphereFor(nodeId, themeId);
+      if (themeId !== lastBuiltTheme || atmosphere !== lastAtmosphere) world.setAtmosphere(atmosphere);
+      lastAtmosphere = atmosphere;
       lastBuiltTheme = themeId;
       for (const conn of connections) {
         const v = createVehicle(conn.kind, conn.targetNodeId, themeId);
@@ -669,6 +679,12 @@ export function Game() {
           if (staging?.plate) {
             if (v.kind === 'bus') v.group.position.addScaledVector(DIRECTION_FORWARD[conn.direction], 3);
             addEveningDetails(v, staging.plate);
+          }
+        }
+        const animated = themeId === 'harry-potter' && conn.kind !== 'bus';
+        if (!animated) {
+          for (const part of mergeStatic(v.group, (mesh) => mesh === v.hitMesh)) {
+            if (!landmark && !part.castShadow) skipContactShadows(part);
           }
         }
         world.scene.add(v.group);

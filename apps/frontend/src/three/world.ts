@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import type { LandmarkScene } from '../core/map-data';
+import { DISTRICT_SKIES } from './district-skies';
 import { FOG_TINT } from './palette';
 import { createPostProcessing, type QualityTier } from './post-processing';
 import { setVehicleEnvironment } from './vehicles';
@@ -667,6 +668,7 @@ const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
 const ATMOSPHERES: Record<string, Atmosphere> = {
   classic: LONDON_DAY,
   ...LANDMARK_ATMOSPHERES,
+  ...DISTRICT_SKIES,
   'harry-potter': WIZARDING_DUSK,
   barbie: DREAM_DAY,
 };
