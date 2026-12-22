@@ -5,6 +5,7 @@ import {
   type DeductionOptions,
   GAME_GRAPH,
   type GameState,
+  knownDetectiveStarts,
   type Move,
   type Player,
   type RoleType,
@@ -40,7 +41,7 @@ export function deductionFor(gameState: GameState, options: DeductionOptions = {
   const culpritMoves = gameState.moves.filter((m) => m.role === 'culprit');
   if (culpritMoves.length === 0) return uniformOverStartingNodes();
 
-  const detectiveStartPositions = new Set(gameState.players.filter((p) => p.role !== 'culprit').map((p) => p.position));
+  const detectiveStartPositions = knownDetectiveStarts(gameState.moves, gameState.players);
   const detectivesByTurn = buildDetectivesByTurn(gameState.moves, gameState.players);
 
   try {

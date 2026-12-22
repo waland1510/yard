@@ -6,6 +6,7 @@ import {
   buildDetectivesByTurn,
   computePossiblePositions,
   GAME_GRAPH,
+  knownDetectiveStarts,
   type Move,
   type Player,
   type PossibleState,
@@ -27,7 +28,7 @@ export interface DeductionResult {
  */
 export function runDeduction(moves: Move[], players: Player[]): DeductionResult | null {
   const culpritMoves = moves.filter((m) => m.role === 'culprit');
-  const detectiveStarts = new Set(players.filter((p) => p.role !== 'culprit').map((p) => p.position));
+  const detectiveStarts = knownDetectiveStarts(moves, players);
   const detectivesByTurn = buildDetectivesByTurn(moves, players);
 
   let state: PossibleState;

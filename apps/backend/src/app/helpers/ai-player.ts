@@ -4,6 +4,7 @@ import {
   computePossiblePositions,
   GAME_GRAPH,
   type GameState,
+  knownDetectiveStarts,
   type Move,
   type MoveType,
   mapData,
@@ -148,9 +149,7 @@ export function calculateDetectiveMove(gameState: GameState, detective: Player):
       `[Detective AI] ${detective.role} deciding: pos=${detective.position}, no culprit moves yet, targeting all ${targets.length} starting nodes`
     );
   } else {
-    const detectiveStartPositions = new Set(
-      gameState.players.filter((p) => p.role !== 'culprit').map((p) => p.position)
-    );
+    const detectiveStartPositions = knownDetectiveStarts(gameState.moves, gameState.players);
     const detectivesByTurn = buildDetectivesByTurn(gameState.moves, gameState.players);
     const { possible, weights: w } = computePossiblePositions(
       culpritMoves,

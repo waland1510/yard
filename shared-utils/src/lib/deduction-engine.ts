@@ -33,15 +33,26 @@ export function prune(possible: Set<number>, detectivePositions: Set<number>): S
   return new Set([...possible].filter((n) => !detectivePositions.has(n)));
 }
 
+/** Detectives whose starting stop is known. The log holds only destinations, so once a
+ *  detective has moved, `players` no longer says where they set out from. */
+function yetToMove(allMoves: readonly Move[], players: readonly Player[]): Player[] {
+  const moved = new Set(allMoves.map(({ role }) => role));
+  return players.filter(({ role }) => role !== 'culprit' && !moved.has(role));
+}
+
+/** The starting stops Mr. X certainly did not have, given players as they stand now. */
+export function knownDetectiveStarts(allMoves: readonly Move[], players: readonly Player[]): Set<number> {
+  return new Set(yetToMove(allMoves, players).map(({ position }) => position));
+}
+
 /**
  * Reconstructs detective positions at the end of each culprit turn from the full move log.
  * Key: culprit turn index (0-based). Value: detective positions after all detectives moved that round.
+ * `players` are as they stand now, not as they started.
  */
-export function buildDetectivesByTurn(allMoves: Move[], initialPlayers: Player[]): Map<number, Set<number>> {
+export function buildDetectivesByTurn(allMoves: readonly Move[], players: readonly Player[]): Map<number, Set<number>> {
   const result = new Map<number, Set<number>>();
-  const positions = new Map<string, number>(
-    initialPlayers.filter((p) => p.role !== 'culprit').map((p) => [p.role, p.position])
-  );
+  const positions = new Map<string, number>(yetToMove(allMoves, players).map((p) => [p.role, p.position]));
 
   let culpritTurn = -1;
 
@@ -120,7 +131,7 @@ function fleeFactor(distance: number | undefined, prior: FleePrior): number {
  * @param culpritMoves      - moves where role === 'culprit', in order
  * @param graph             - node adjacency map (use GAME_GRAPH)
  * @param detectivesByTurn  - from buildDetectivesByTurn()
- * @param detectiveStartPositions - starting positions of detectives (pruned from initial set)
+ * @param detectiveStartPositions - from knownDetectiveStarts() (pruned from initial set)
  */
 export function computePossiblePositions(
   culpritMoves: Move[],

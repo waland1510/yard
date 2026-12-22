@@ -3885,5 +3885,60 @@
       "timestamp": "2026-12-22T15:41:39.000Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.95,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "shared-utils/src/lib/deduction-engine.ts",
+        "action": "modified",
+        "summary": "A detective's starting stop is used only until they move, because the log does not record where they set out from. Adds knownDetectiveStarts."
+      },
+      {
+        "file": "apps/backend/src/app/helpers/ai-decision-arbiter.ts",
+        "action": "modified",
+        "summary": "Uses knownDetectiveStarts."
+      },
+      {
+        "file": "apps/backend/src/app/helpers/ai-player.ts",
+        "action": "modified",
+        "summary": "Uses knownDetectiveStarts."
+      },
+      {
+        "file": "apps/frontend/src/core/deduction-engine.ts",
+        "action": "modified",
+        "summary": "Uses knownDetectiveStarts."
+      },
+      {
+        "file": "apps/backend/src/app/helpers/deduction-engine-starts.spec.ts",
+        "action": "created",
+        "summary": "Covers the starting stops and 30 whole games."
+      }
+    ],
+    "issues": [
+      "Deduction engine change: the human owner approved it before it was made."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Tracking never fails",
+        "method": "300 paired simulated games",
+        "passed": true,
+        "evidence": "Games where deduction gave up went from 72 to 0; turns with the real stop ruled out from 5.0% to 0."
+      },
+      {
+        "check": "Balance stays fair",
+        "method": "Same 300 seeds",
+        "passed": true,
+        "evidence": "Detective wins went from 83% to 85%, within the noise."
+      }
+    ],
+    "audit": {
+      "intent_ref": "deduction-starting-stops",
+      "timestamp": "2026-12-22T15:50:18.000Z",
+      "agent_version": "1.0"
+    }
   }
 ]
