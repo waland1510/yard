@@ -1,0 +1,394 @@
+import * as THREE from 'three';
+import type { District } from './districts';
+import type { QualityTier } from './post-processing';
+import { makeRng, pickFloat, pickFrom, pickInt } from './rng';
+import { Animal, BREEDS } from './street-animals';
+import { dressed, WARDROBES, type Wardrobe } from './street-cast';
+import { Cyclist } from './street-cyclist';
+import { Flock } from './street-flock';
+import { type Carriage, type Outfit, Person } from './street-person';
+import { armSideQuadrant, quadrantSign } from './street-plan';
+import { type Piece, Puppets, type Vec } from './street-puppets';
+import { Traffic } from './street-traffic';
+import {
+  type Act,
+  armSpot,
+  footing,
+  loiter,
+  type Moment,
+  newMoment,
+  type Outing,
+  openCorners,
+  ride,
+  SIGNAL,
+  type StreetPlan,
+  type StrollOptions,
+  stroll,
+} from './street-walks';
+
+export interface StreetLifeOptions {
+  nodeId: number;
+  scene: District | 'harry-potter' | 'barbie';
+  plan: StreetPlan;
+  quality: QualityTier;
+  parked: number;
+  wet: boolean;
+}
+
+interface StreetLife {
+  group: THREE.Group;
+  tick: (t: number) => void;
+  dispose: () => void;
+}
+
+type Actor = (t: number) => void;
+type Rng = () => number;
+
+const TABLEAU = 8;
+const HAND: Vec = [0.2, 1.02, 0.27];
+
+class Casting {
+  readonly actors: Actor[] = [];
+  readonly bicycles: Outing[] = [];
+  private readonly company: Outing[] = [];
+  private readonly moment = newMoment();
+
+  constructor(
+    readonly puppets: Puppets,
+    readonly plan: StreetPlan,
+    readonly rng: Rng,
+    readonly wardrobe: Wardrobe
+  ) {}
+
+  private follow(outing: Outing, play: (m: Moment, t: number, ground: number) => void) {
+    this.actors.push((t) => {
+      const m = outing.at(t, this.moment);
+      play(m, t, footing(this.plan, m.x, m.z));
+    });
+  }
+
+  person(outing: Outing, change: Partial<Outfit> = {}, carriage: Carriage = 'plain', beside = 0) {
+    const person = new Person(this.puppets, dressed(this.rng, this.wardrobe, change), carriage, this.rng() * 6);
+    this.follow(outing, (m, t, ground) => person.pose(m, t, ground, beside));
+  }
+
+  walk(options: Partial<StrollOptions> = {}): Outing | null {
+    let best: Outing | null = null;
+    let fewest = Infinity;
+    for (let i = 0; i < 8 && fewest > 0; i++) {
+      const crossings = this.rng() < 0.55 ? 1 : pickInt(this.rng, 0, 3);
+      const outing = stroll(this.plan, this.rng, { speed: pickFloat(this.rng, 1.05, 1.5), crossings, ...options });
+      if (!outing) continue;
+      const bumps = this.company.reduce((sum, other) => sum + outing.bumps(other), 0);
+      if (bumps >= fewest) continue;
+      fewest = bumps;
+      best = outing;
+    }
+    if (best) this.company.push(best);
+    return best;
+  }
+
+  private standing(x: number, z: number, yaw: number, act: Act) {
+    const outing = loiter(x, z, yaw, act);
+    this.company.push(outing);
+    return outing;
+  }
+
+  walker() {
+    const outing = this.walk();
+    if (outing) this.person(outing);
+  }
+
+  couple() {
+    const outing = this.walk({ speed: 1.05 });
+    if (!outing) return;
+    const { umbrellas, accents, coats } = this.wardrobe;
+    const shared = this.rng() < umbrellas ? pickFrom(this.rng, [...accents, ...coats]) : undefined;
+    const bare = { bag: undefined, phone: false };
+    this.person(outing, { ...bare, umbrella: undefined, hat: undefined }, 'linkLeft', -0.23);
+    this.person(outing, { ...bare, umbrella: shared, scale: 0.94 }, 'linkRight', 0.23);
+  }
+
+  family() {
+    const outing = this.walk({ speed: 1.05 });
+    if (!outing) return;
+    const colour = pickFrom(this.rng, [0xff4f5e, 0xffc52e, 0x35a7ff, 0xff7ab8]);
+    this.person(outing, { umbrella: undefined, phone: false }, 'plain', 0.24);
+    this.person(
+      outing,
+      { scale: 0.62, cut: 'coat', beard: false, umbrella: undefined, bag: undefined, phone: false, balloon: colour },
+      'plain',
+      -0.27
+    );
+  }
+
+  dogWalker(breed: keyof typeof BREEDS) {
+    const outing = this.walk({ speed: 1.2 });
+    if (!outing) return;
+    this.person(outing, { bag: undefined, phone: false }, 'lead');
+    const collar = pickFrom(this.rng, this.wardrobe.accents);
+    const dog = new Animal(this.puppets, BREEDS[breed], this.rng() * 6, { collar, led: true });
+    this.follow(outing, (m, t, ground) => dog.pose(m, t, ground, { beside: 0.2, ahead: 1.05, hand: HAND }));
+  }
+
+  lateForTheBus() {
+    const dir = this.plan.roads.find((road) => this.plan.stops[road] === 'bus');
+    if (!dir || this.plan.stations.has(armSideQuadrant(dir, 1))) return;
+    const pause = { along: 10.6, seconds: 9, yaw: -Math.PI / 2, act: 'puffed', after: 1.25 } as const;
+    const outing =
+      this.walk({ speed: 3.2, crossings: 0, towards: { dir, side: 1 }, pause }) ??
+      this.walk({ speed: 3.2, crossings: 1, towards: { dir, side: 1 }, pause });
+    if (outing)
+      this.person(outing, { bag: { kind: 'case', colour: 0x6b4428 }, umbrella: undefined, phone: false }, 'hail');
+  }
+
+  queue() {
+    for (const dir of this.plan.roads) {
+      if (this.plan.stops[dir] !== 'bus') continue;
+      for (const [i, along] of [11.6, 12.4].entries()) {
+        const [x, z] = armSpot(dir, 5.75 + i * 0.12, along);
+        const [rx, rz] = armSpot(dir, 0, along - 3);
+        this.person(this.standing(x, z, Math.atan2(rx - x, rz - z), 'queue'), { phone: i === 1, umbrella: undefined });
+      }
+      return;
+    }
+  }
+
+  gossips() {
+    const corners = this.plan.sideStreets ? openCorners(this.plan) : [];
+    if (corners.length === 0) return;
+    const { sx, sz } = quadrantSign(pickFrom(this.rng, corners));
+    for (const side of [-1, 1]) {
+      const [x, z] = [sx * (7.85 + side * 0.36), sz * (7.85 - side * 0.36)];
+      const yaw = Math.atan2(-side * sx, side * sz) - side * sx * sz * 0.35;
+      this.person(this.standing(x, z, yaw, 'chat'), { umbrella: undefined, phone: false, balloon: undefined });
+    }
+  }
+
+  cyclist(books = false) {
+    const outing = ride(this.plan, this.rng, books ? 3.9 : pickFloat(this.rng, 4.6, 5.6));
+    if (!outing) return;
+    const tower = books
+      ? [
+          0xb23a4a, 0x2f7f86, 0xe2b63e, 0x3f5fa8, 0xefe4d2, 0x6a3f7a, 0x4f7a4a, 0xd9643a, 0x274b7a, 0xf2c14e, 0x8a3f4a,
+          0x5fb0a5,
+        ]
+      : [];
+    const outfit = dressed(this.rng, this.wardrobe, { umbrella: undefined });
+    const cyclist = new Cyclist(this.puppets, outfit, pickFrom(this.rng, this.wardrobe.accents), tower);
+    this.bicycles.push(outing);
+    this.follow(outing, (m, t, ground) => cyclist.pose(m, t, ground));
+  }
+
+  hatChase() {
+    const outing = this.walk({ speed: 2.5, crossings: 0 });
+    if (!outing) return;
+    this.person(
+      outing,
+      {
+        coat: 0x23262f,
+        legs: 0x2a2d38,
+        cut: 'coat',
+        hairstyle: 'short',
+        hat: undefined,
+        umbrella: undefined,
+        bag: undefined,
+        phone: false,
+        scarf: 0xc8372f,
+      },
+      'reach'
+    );
+    const hat = this.puppets.piece('bowler', 0x1c1d24);
+    const spot = newMoment();
+    this.actors.push((t) => {
+      const lead = 0.62 + 0.3 * Math.sin(t * 0.9);
+      const m = outing.at(t, spot, lead);
+      if (outing.at(t, this.moment).size === 0 || m.size === 0) {
+        this.puppets.hide(hat);
+        return;
+      }
+      const hop = Math.abs(Math.sin(t * 3.4));
+      this.puppets.frame(m.x + 0.12 * Math.sin(t * 2.3), footing(this.plan, m.x, m.z), m.z, m.yaw);
+      this.puppets.put(hat, 0, 0.12 + 0.55 * hop, 0, 1.1, t * 6.5, t * 0.7, 0.4 * Math.sin(t * 2.1));
+    });
+  }
+
+  majesty() {
+    const outing = this.walk({ speed: 0.95, crossings: 1 });
+    if (!outing) return;
+    this.person(
+      outing,
+      {
+        coat: 0xf08bb4,
+        cut: 'coat',
+        hat: { kind: 'brim', colour: 0xf08bb4 },
+        hair: 0xf1ede6,
+        hairstyle: 'bob',
+        beard: false,
+        legs: 0xead2c2,
+        scale: 0.95,
+        bag: undefined,
+        phone: false,
+        scarf: undefined,
+      },
+      'lead'
+    );
+    for (const [i, [beside, ahead]] of (
+      [
+        [-0.34, 1.15],
+        [0.1, 1.5],
+        [0.5, 1.1],
+      ] as const
+    ).entries()) {
+      const corgi = new Animal(this.puppets, BREEDS.corgi, i * 2.1, { collar: 0x2458a0, crowned: i === 1, led: true });
+      this.follow(outing, (m, t, ground) => corgi.pose(m, t, ground, { beside, ahead, hand: HAND }));
+    }
+  }
+
+  skater() {
+    const outing = this.walk({ speed: 2.3, crossings: 0 });
+    if (!outing) return;
+    const { puppets } = this;
+    const dog = new Animal(puppets, BREEDS.bulldog, 1, { collar: 0xff4f5e });
+    const deck = puppets.piece('box', 0xff8a3d);
+    const wheels: Piece[] = [0, 1, 2, 3].map(() => puppets.piece('ball', 0xfff4d8));
+    const parts = [deck, ...wheels];
+    this.follow(outing, (m, t, ground) => {
+      dog.pose(m, t, ground, { lift: 0.145, still: true });
+      if (m.size === 0) {
+        for (const part of parts) puppets.hide(part);
+        return;
+      }
+      puppets.frame(m.x, ground, m.z, m.yaw);
+      puppets.put(deck, 0, 0.13, 0, [0.24, 0.028, 0.82], 0, 0, 0.05 * Math.sin(t * 2.6));
+      wheels.forEach((wheel, i) => {
+        puppets.put(wheel, i % 2 ? 0.09 : -0.09, 0.06, i < 2 ? 0.27 : -0.27, 0.05);
+      });
+    });
+  }
+
+  prowler(breed: 'fox' | 'cat') {
+    const outing = this.walk({ speed: breed === 'fox' ? 1.7 : 1.1, crossings: 1, greet: { seconds: 9, act: 'sit' } });
+    if (!outing) return;
+    const animal = new Animal(this.puppets, BREEDS[breed], 2);
+    this.follow(outing, (m, t, ground) => animal.pose(m, t, ground));
+  }
+
+  drift({ colours }: NonNullable<Wardrobe['drifting']>, count: number) {
+    const leaves = Array.from({ length: count }, () => {
+      const angle = this.rng() * Math.PI * 2;
+      const reach = pickFloat(this.rng, 4.5, 24);
+      return {
+        piece: this.puppets.piece('leaf', pickFrom(this.rng, colours), 'thin'),
+        x: Math.cos(angle) * reach,
+        z: Math.sin(angle) * reach,
+        fall: pickFloat(this.rng, 0.45, 0.85),
+        from: pickFloat(this.rng, 5, 9),
+        quirk: this.rng() * 20,
+      };
+    });
+    this.actors.push((t) => {
+      for (const { piece, x, z, fall, from, quirk } of leaves) {
+        const life = ((t + quirk) * fall) % (from + 1.5);
+        const y = Math.max(0.07, from - life);
+        const loose = y > 0.07 ? 1 : 0;
+        const size = 0.085 * Math.min(1, life * 2, Math.max(0, (from + 1.5 - life) * 1.2));
+        this.puppets.frame(x + 0.6 * Math.sin(y * 1.1 + quirk), y, z + 0.5 * Math.cos(y * 0.9 + quirk), quirk);
+        this.puppets.put(
+          piece,
+          0,
+          0,
+          0,
+          size,
+          loose * Math.sin(t * 2 + quirk) + 1.5,
+          loose * t * 1.3,
+          loose * Math.cos(t * 1.7 + quirk)
+        );
+      }
+    });
+  }
+}
+
+const DOGS: Record<StreetLifeOptions['scene'], readonly (keyof typeof BREEDS)[]> = {
+  city: ['terrier'],
+  soho: ['terrier', 'bulldog'],
+  kensington: ['labrador'],
+  east: ['terrier', 'bulldog', 'labrador'],
+  southbank: ['labrador', 'terrier'],
+  north: ['labrador', 'terrier'],
+  bloomsbury: ['terrier', 'corgi'],
+  'harry-potter': ['terrier'],
+  barbie: ['poodle'],
+};
+
+const SIGNATURES: Record<StreetLifeOptions['scene'], (cast: Casting) => void> = {
+  city: (cast) => cast.hatChase(),
+  soho: (cast) => cast.couple(),
+  kensington: (cast) => cast.majesty(),
+  east: (cast) => cast.family(),
+  southbank: (cast) => cast.skater(),
+  north: (cast) => cast.prowler('fox'),
+  bloomsbury: (cast) => cast.cyclist(true),
+  'harry-potter': (cast) => cast.prowler('cat'),
+  barbie: (cast) => cast.dogWalker('poodle'),
+};
+
+export function buildStreetLife({ nodeId, scene, plan, quality, parked, wet }: StreetLifeOptions): StreetLife {
+  const group = new THREE.Group();
+  group.name = 'street-life';
+  const rng = makeRng(nodeId * 6151 + 47);
+  const puppets = new Puppets();
+  const wardrobe = WARDROBES[scene];
+  const cast = new Casting(puppets, plan, rng, wardrobe);
+  const busy = quality === 'high';
+
+  const walkers = busy ? 12 - 2 * Math.max(0, parked - 7) : 4;
+
+  if (busy) {
+    cast.queue();
+    cast.gossips();
+  }
+  SIGNATURES[scene](cast);
+  cast.lateForTheBus();
+  cast.couple();
+  cast.dogWalker(pickFrom(rng, DOGS[scene]));
+  if (scene !== 'harry-potter') cast.cyclist();
+  if (busy) {
+    cast.family();
+    if (scene !== 'harry-potter') cast.cyclist();
+  }
+  for (let i = 0; i < walkers; i++) cast.walker();
+  if (wardrobe.drifting) cast.drift(wardrobe.drifting, busy ? 46 : 16);
+
+  const { actors, bicycles } = cast;
+  const corners = openCorners(plan);
+  if (corners.length > 0) {
+    const flock = new Flock(puppets, rng, busy ? 9 : 5, quadrantSign(pickFrom(rng, corners)), bicycles);
+    actors.push((t) => flock.tick(t));
+  }
+  const traffic = plan.sideStreets ? new Traffic(rng, plan.roads, bicycles) : null;
+  if (traffic) group.add(traffic.group);
+  puppets.raise(group, wet);
+
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let posed = false;
+  const tick = (time: number) => {
+    if (still && posed) return;
+    posed = true;
+    const t = still ? TABLEAU + SIGNAL : time;
+    for (const act of actors) act(t);
+    traffic?.tick(t);
+    puppets.commit();
+  };
+  tick(0);
+  posed = still;
+
+  return {
+    group,
+    tick,
+    dispose: () => {
+      puppets.dispose();
+      traffic?.dispose();
+    },
+  };
+}

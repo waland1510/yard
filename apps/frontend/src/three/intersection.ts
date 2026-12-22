@@ -20,10 +20,29 @@ import * as THREE from 'three';
 import type { LandmarkScene } from '../core/map-data';
 import { makeAsphaltTexture, makeFacadeTexture, makeGrassTexture, makePavingTexture } from './canvas-textures';
 import { DIRECTION_FORWARD, type Direction } from './directions';
+import { LOOKS } from './district-looks';
+import { buildDistrictStreet } from './district-street';
+import { districtFor } from './districts';
 import { LANDMARKS } from './landmarks';
 import { buildStop, type StopKind } from './london-stops';
-import { BRICK_WARM, CREAM, FOG_TINT, IRON_GREEN, STONE_KERB, TAXI_BLACK, TFL_RED } from './palette';
+import { mergeStatic, shareShadow } from './merge-static';
+import { BRICK_WARM, CREAM, IRON_GREEN, STONE_KERB, TAXI_BLACK } from './palette';
+import type { QualityTier } from './post-processing';
 import { makeRng, pickFloat, pickFrom, pickInt } from './rng';
+import { buildStreetLife } from './street-life';
+import {
+  ALL_DIRS,
+  ARM_LENGTH,
+  armSideQuadrant,
+  QUADRANTS,
+  type Quadrant,
+  quadrantAt,
+  quadrantDirs,
+  quadrantSign,
+  ROAD_HALF,
+  rotYForDirection,
+  SIDEWALK,
+} from './street-plan';
 import { buildBelishaBeacon, buildPhoneBox, buildTrafficLightPole } from './streetscape';
 
 export interface IntersectionBuild {
@@ -34,10 +53,8 @@ export interface IntersectionBuild {
 }
 
 export { DIRECTION_FORWARD, type Direction } from './directions';
+export { BUILDING_LINE, type Quadrant, quadrantAt } from './street-plan';
 
-const ROAD_HALF = 5;
-const SIDEWALK = 2.5;
-const ARM_LENGTH = 90;
 const GROUND_HALF = ARM_LENGTH + 12;
 const LANE_DASH_LENGTH = 2.2;
 const LANE_GAP = 2;
@@ -46,8 +63,6 @@ const CROSSWALK_STRIPE_WIDTH = 0.5;
 const CROSSWALK_STRIPE_GAP = 0.45;
 const CURB_HEIGHT = 0.18;
 const SIDEWALK_Y = 0.05;
-
-const ALL_DIRS: readonly Direction[] = ['north', 'south', 'east', 'west'];
 
 const LONDON_BUILDINGS = [0x8a6b54, 0x9b8a72, 0xa39684, BRICK_WARM, 0x6f5a4a, 0xb09b80];
 
@@ -60,53 +75,13 @@ export function buildingPalette(themeId: string): readonly number[] {
   return BUILDING_PALETTES[themeId] ?? LONDON_BUILDINGS;
 }
 
-function rotYForDirection(dir: Direction): number {
-  const fwd = DIRECTION_FORWARD[dir];
-  return Math.atan2(fwd.x, fwd.z);
-}
-
-// Quadrant key built from two perpendicular directions (e.g. 'north'+'east').
-export type Quadrant = 'NE' | 'NW' | 'SE' | 'SW';
-const QUADRANTS: readonly Quadrant[] = ['NE', 'NW', 'SE', 'SW'];
-
-/** Distance from a road's centreline to the back of its pavement, where frontages start. */
-export const BUILDING_LINE = ROAD_HALF + SIDEWALK;
-
-export function quadrantAt(x: number, z: number): Quadrant {
-  if (z < 0) return x < 0 ? 'NW' : 'NE';
-  return x < 0 ? 'SW' : 'SE';
-}
-
-function quadrantSign(q: Quadrant): { sx: 1 | -1; sz: 1 | -1 } {
-  // +X east, -Z north. So NE => +x, -z.
-  switch (q) {
-    case 'NE':
-      return { sx: 1, sz: -1 };
-    case 'NW':
-      return { sx: -1, sz: -1 };
-    case 'SE':
-      return { sx: 1, sz: 1 };
-    case 'SW':
-      return { sx: -1, sz: 1 };
-  }
-}
-
-function quadrantDirs(q: Quadrant): [Direction, Direction] {
-  switch (q) {
-    case 'NE':
-      return ['north', 'east'];
-    case 'NW':
-      return ['north', 'west'];
-    case 'SE':
-      return ['south', 'east'];
-    case 'SW':
-      return ['south', 'west'];
-  }
-}
-
-function armSideQuadrant(dir: Direction, side: 1 | -1): Quadrant {
-  const yaw = rotYForDirection(dir);
-  return quadrantAt(side * Math.cos(yaw) + Math.sin(yaw), Math.cos(yaw) - side * Math.sin(yaw));
+export interface StreetOptions {
+  theme?: string;
+  quality?: QualityTier;
+  /** How many vehicles are parked here: the fuller the road, the fewer people. */
+  parked?: number;
+  /** Fill the pavements. Left off for the cameras that stage a scene of their own. */
+  life?: boolean;
 }
 
 export function buildIntersection(
@@ -118,7 +93,8 @@ export function buildIntersection(
   /** Quadrants holding a station house; their generic corner buildings are left out. */
   stationQuadrants?: ReadonlySet<Quadrant>,
   buildingColors: readonly number[] = LONDON_BUILDINGS,
-  landmark: LandmarkScene | null = null
+  landmark: LandmarkScene | null = null,
+  { theme = 'classic', quality = 'high', life = false, parked = 0 }: StreetOptions = {}
 ): IntersectionBuild {
   const group = new THREE.Group();
   group.name = `intersection-${nodeId}`;
@@ -140,10 +116,6 @@ export function buildIntersection(
     materials.push(m);
     return m;
   };
-  const addTex = <T extends THREE.Texture>(t: T) => {
-    textures.push(t);
-    return t;
-  };
   // Surface textures tile in metres; PlaneGeometry UVs span 0..1, so stretch them to the
   // plane's size divided by the tile size.
   const scaleUv = <T extends THREE.BufferGeometry>(g: T, sx: number, sy: number): T => {
@@ -157,6 +129,39 @@ export function buildIntersection(
   const rivers: ReadonlySet<Direction> = riverDirections ?? new Set<Direction>();
 
   const rng = makeRng(nodeId * 5417 + 911);
+  const riverArms = ALL_DIRS.filter((dir) => active.has(dir) && rivers.has(dir));
+  const roadArms = ALL_DIRS.filter((dir) => active.has(dir) && !rivers.has(dir));
+
+  const district = landmark ? null : districtFor(nodeId, theme);
+  const street = district
+    ? buildDistrictStreet({
+        nodeId,
+        district,
+        roads: roadArms,
+        rivers: new Set(riverArms),
+        stations: stationQuadrants ?? new Set(),
+        quality,
+      })
+    : null;
+  if (street) group.add(street.group);
+  const crowd =
+    life && !landmark
+      ? buildStreetLife({
+          nodeId,
+          scene: district ?? (theme === 'barbie' ? 'barbie' : 'harry-potter'),
+          plan: {
+            roads: roadArms,
+            rivers: new Set(riverArms),
+            stations: stationQuadrants ?? new Set(),
+            stops: stopsByDirection ?? {},
+            sideStreets: district !== null,
+          },
+          quality,
+          parked,
+          wet: quality === 'high' && district !== null && LOOKS[district].wet !== undefined,
+        })
+      : null;
+  if (crowd) group.add(crowd.group);
 
   // ---------------------------------------------------------------------------
   // GROUND DISK — wide soft-gray base. Slightly darker than sidewalks so the
@@ -176,7 +181,7 @@ export function buildIntersection(
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = 0;
   ground.receiveShadow = true;
-  group.add(ground);
+  if (!street) group.add(ground);
 
   // Shared materials for repeated props ---------------------------------------
   const tarmacMat = addMat(new THREE.MeshStandardMaterial({ map: makeAsphaltTexture(), roughness: 0.95 }));
@@ -240,6 +245,15 @@ export function buildIntersection(
   const FLOOR_H = 3.0;
   const WINDOW_SPACING = 1.8;
 
+  const facades = new Map<THREE.Texture, THREE.MeshStandardMaterial>();
+  function facadeMat(map: THREE.Texture) {
+    const known = facades.get(map);
+    if (known) return known;
+    const made = addMat(new THREE.MeshStandardMaterial({ map, roughness: 0.9 }));
+    facades.set(map, made);
+    return made;
+  }
+
   function makeBuilding(width: number, depth: number, height: number, color: number): THREE.Group {
     const g = new THREE.Group();
     const floors = Math.max(1, Math.round((height - GROUND_FLOOR_H) / FLOOR_H));
@@ -248,12 +262,8 @@ export function buildIntersection(
     const colsD = Math.max(1, Math.round(depth / WINDOW_SPACING));
     const wallHex = `#${color.toString(16).padStart(6, '0')}`;
     const variant = pickInt(rng, 0, 5);
-    const faceW = addMat(
-      new THREE.MeshStandardMaterial({ map: makeFacadeTexture(colsW, floors, wallHex, variant), roughness: 0.9 })
-    );
-    const faceD = addMat(
-      new THREE.MeshStandardMaterial({ map: makeFacadeTexture(colsD, floors, wallHex, variant), roughness: 0.9 })
-    );
+    const faceW = facadeMat(makeFacadeTexture(colsW, floors, wallHex, variant));
+    const faceD = facadeMat(makeFacadeTexture(colsD, floors, wallHex, variant));
     const body = new THREE.Mesh(addGeo(new THREE.BoxGeometry(width, h, depth)), [
       faceD,
       faceD,
@@ -499,7 +509,7 @@ export function buildIntersection(
     if (!active.has(dir)) continue;
     if (rivers.has(dir)) {
       if (staging?.riverfront !== dir) group.add(buildRiverArm(dir));
-    } else {
+    } else if (!street) {
       group.add(buildRoadArm(dir));
     }
   }
@@ -589,7 +599,7 @@ export function buildIntersection(
 
     group.add(armGroup);
   }
-  for (const dir of ALL_DIRS) {
+  for (const dir of street ? [] : ALL_DIRS) {
     // A scene across both corners of an arm stands in for that arm's dead end.
     if (QUADRANTS.every((q) => !quadrantDirs(q).includes(dir) || sceneCorners.has(q))) continue;
     if (!active.has(dir)) placeDeadEnd(dir);
@@ -669,7 +679,7 @@ export function buildIntersection(
     }
   }
 
-  for (const q of QUADRANTS) {
+  for (const q of street ? [] : QUADRANTS) {
     const [d1, d2] = quadrantDirs(q);
     const adjacentToRiver = rivers.has(d1) || rivers.has(d2);
     if (adjacentToRiver) {
@@ -685,9 +695,7 @@ export function buildIntersection(
   // ---------------------------------------------------------------------------
   // STREET LAMPS at every curb corner of an active non-river arm.
   // ---------------------------------------------------------------------------
-  for (const dir of ALL_DIRS) {
-    if (!active.has(dir)) continue;
-    if (rivers.has(dir)) continue;
+  for (const dir of street ? [] : roadArms) {
     const fwd = DIRECTION_FORWARD[dir];
     // Right vector (when looking along fwd) for placing on left/right curbs
     const right = new THREE.Vector3(0, 1, 0).cross(fwd).normalize();
@@ -708,10 +716,8 @@ export function buildIntersection(
   // non-river crosswalk, when the stop is not 'underground' (underground gets
   // its own arch entrance instead).
   // ---------------------------------------------------------------------------
-  if (stopsByDirection) {
-    for (const dir of ALL_DIRS) {
-      if (!active.has(dir)) continue;
-      if (rivers.has(dir)) continue;
+  if (stopsByDirection && !street) {
+    for (const dir of roadArms) {
       const kind = stopsByDirection[dir];
       if (kind === 'underground') continue;
       const fwd = DIRECTION_FORWARD[dir];
@@ -733,7 +739,7 @@ export function buildIntersection(
   // TRAFFIC LIGHT POLE at 3+ way junctions — placed at one corner that has the
   // most adjacent active arms.
   // ---------------------------------------------------------------------------
-  if (active.size >= 3) {
+  if (active.size >= 3 && !street) {
     // First corner between two active road arms, preferring one without a station house.
     const cornerQ: Quadrant = (() => {
       const roadCorners = QUADRANTS.filter((q) => {
@@ -755,7 +761,7 @@ export function buildIntersection(
   // OCCASIONAL PHONE BOX — one per node max, ~25% chance, placed at a random
   // built quadrant's sidewalk.
   // ---------------------------------------------------------------------------
-  if (!scenery && rng() < 0.4) {
+  if (!scenery && !street && rng() < 0.4) {
     const landQuads = QUADRANTS.filter((q) => {
       const [d1, d2] = quadrantDirs(q);
       return !(rivers.has(d1) || rivers.has(d2));
@@ -766,7 +772,9 @@ export function buildIntersection(
       const q = pickFrom(rng, builtQuads);
       const { sx, sz } = quadrantSign(q);
       const box = buildPhoneBox(addGeo, addMat, textures);
-      box.position.set(sx * (ROAD_HALF + 0.3 + SIDEWALK * 0.45), 0, sz * (ROAD_HALF + 0.3 + SIDEWALK * 0.45));
+      const [across, along] = [ROAD_HALF + 1.95, ROAD_HALF + 5.5];
+      if (sx === sz) box.position.set(sx * along, 0, sz * across);
+      else box.position.set(sx * across, 0, sz * along);
       box.rotation.y = pickFloat(rng, 0, Math.PI * 2);
       group.add(box);
     }
@@ -798,21 +806,33 @@ export function buildIntersection(
     west: new THREE.Vector3(-ROAD_HALF - 2, 0, -2.4),
   };
 
-  // Touch FOG_TINT / TFL_RED so unused-import lints don't fire when palette
-  // colors are referenced only in conditional branches above. (No-op at runtime.)
-  void FOG_TINT;
-  void TFL_RED;
-  void addTex;
-
+  const merged = mergeStatic(
+    group,
+    (part) => part === scenery?.group || part === street?.group || part === crowd?.group
+  );
+  const caster = landmark || street ? null : shareShadow(merged);
+  if (caster) {
+    group.add(caster);
+    addMat(caster.material);
+    addGeo(caster.geometry);
+  }
+  disposables.push(...merged.map(({ geometry }) => geometry));
   scene.add(group);
 
   return {
     group,
     exitAnchors,
-    tick: scenery?.tick,
+    tick:
+      scenery?.tick ??
+      ((t) => {
+        street?.tick(t);
+        crowd?.tick(t);
+      }),
     dispose: () => {
       scene.remove(group);
       scenery?.dispose();
+      street?.dispose();
+      crowd?.dispose();
       for (const g of disposables) g.dispose();
       for (const m of materials) m.dispose();
       for (const t of textures) t.dispose();
