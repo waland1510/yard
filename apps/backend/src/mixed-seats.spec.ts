@@ -88,7 +88,13 @@ async function join(role: Player['role'], username: string) {
     socket.send(JSON.stringify({ type, channel: at, data }));
   send('joinGame', { role, clientId: username, username });
   await vi.waitFor(() => expect(heard.some(({ type }) => type === 'presence')).toBe(true));
-  return { send, heard, leave: () => socket.terminate() };
+  let inRange = true;
+  // Unlike a browser, an injected socket doesn't answer pings by itself.
+  socket.on('ping', () => inRange && socket.pong());
+  const loseSignal = () => {
+    inRange = false;
+  };
+  return { send, heard, loseSignal, leave: () => socket.terminate() };
 }
 
 beforeAll(async () => {
@@ -236,4 +242,24 @@ it('mixedSeats_whenSomeoneElseLeavesSoonAfter_theyAreCoveredToo', async () => {
   expect(isAI('detective1')).toBe(false);
   expect(isAI('detective2')).toBe(true);
   expect(movers()).toContain('detective2');
+});
+
+it('mixedSeats_whenAPhoneLosesItsSignal_theAiStillCovers', async () => {
+  deal(['detective2', 'detective3', 'detective4', 'detective5'], [{ role: 'culprit', type: 'taxi', position: 60 }]);
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+  await join('culprit', 'Val');
+  const ada = await join('detective1', 'Ada');
+  const pass = async (ms: number) => {
+    await vi.advanceTimersByTimeAsync(ms);
+    await settle();
+  };
+  for (let i = 0; i < 8; i++) await pass(15_000);
+  expect(isAI('detective1')).toBe(false);
+
+  ada.loseSignal();
+  await pass(15_000);
+  await pass(15_000);
+  await pass(21_000);
+  expect(isAI('detective1')).toBe(true);
+  expect(isAI('culprit')).toBe(false);
 });

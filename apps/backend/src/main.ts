@@ -1,6 +1,6 @@
 import { setTimeout } from 'node:timers/promises';
 import cors from '@fastify/cors';
-import ws from '@fastify/websocket';
+import ws, { type WebSocket as WebSocketConnection } from '@fastify/websocket';
 import {
   type AiProposal,
   type CompanionDevice,
@@ -483,9 +483,32 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
   }
 }
 
+const PULSE_MS = 15_000;
+
+/** A phone that loses its signal never says goodbye, and would hold its seat for good. */
+function keepPulse(connection: Pick<WebSocketConnection, 'on' | 'ping' | 'terminate'>): () => void {
+  let missed = 0;
+  // A proxy that swallows pings must not cost everyone their connection.
+  let answers = false;
+  connection.on('pong', () => {
+    answers = true;
+    missed = 0;
+  });
+  const timer = setInterval(() => {
+    if (answers && missed > 0) {
+      connection.terminate();
+      return;
+    }
+    missed += 1;
+    connection.ping();
+  }, PULSE_MS);
+  return () => clearInterval(timer);
+}
+
 server.register(async (fastify) => {
   fastify.get('/*', { websocket: true, exposeHeadRoute: false }, (connection /* WebSocket */) => {
     let currentChannel: string | null = null;
+    const stopPulse = keepPulse(connection);
     let currentClientId: string | null = null;
     let resumeInProgress = false;
     let pendingResume: { token: string; phoneClientId: string } | undefined;
@@ -926,6 +949,7 @@ server.register(async (fastify) => {
     });
 
     connection.on('close', () => {
+      stopPulse();
       if (currentChannel && channels[currentChannel]) {
         notifyPairLoss(currentChannel, socket);
         channels[currentChannel].delete(socket);
