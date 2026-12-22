@@ -102,6 +102,7 @@ export async function playRide(
   const restPos = camera.position.clone();
   const restQuat = camera.quaternion.clone();
 
+  await world.prepare();
   await wait(DARK_MS);
   overlay.setPhase('arriving');
 

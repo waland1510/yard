@@ -21,6 +21,8 @@ export interface World {
   setPaused: (paused: boolean) => void;
   /** Something opaque lies over the street: draw it only when it has been rebuilt. */
   setCovered: (covered: boolean) => void;
+  /** Ready a street that has just been built, holding the last frame, so its first one doesn't freeze. */
+  prepare: () => Promise<void>;
   /** Keep the sharpness as it is, so a cinematic never changes halfway. */
   holdDetail: (held: boolean) => void;
   /** How fast the street runs: 1 is normal, lower is slow motion. */
@@ -768,6 +770,8 @@ function unloadTextures(root: THREE.Object3D) {
   });
 }
 
+const LONGEST_PREPARE_MS = 1500;
+
 export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = {}): World {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false });
   renderer.shadowMap.enabled = true;
@@ -775,6 +779,7 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
 
   const scene = new THREE.Scene();
 
@@ -849,6 +854,7 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
   let raf = 0;
   let paused = false;
   let covered = false;
+  let preparing = false;
   let detailHeld = false;
   let maxPixelRatio = TIER_SETTINGS.high.maxPixelRatio;
   let fullPixelRatio = 1;
@@ -883,7 +889,7 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
 
   function loop(now: number) {
     raf = requestAnimationFrame(loop);
-    if (paused || (covered && framesOwed === 0)) return;
+    if (paused || preparing || (covered && framesOwed === 0)) return;
     framesOwed = Math.max(0, framesOwed - 1);
     if (!covered && !detailHeld && governor.frame(now - last)) applyDetail();
     const elapsed = ((now - last) / 1000) * pace;
@@ -944,6 +950,19 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
       covered = v;
       framesOwed = 2;
       governor.settle();
+    },
+    async prepare() {
+      preparing = true;
+      try {
+        await Promise.race([
+          renderer.compileAsync(scene, camera),
+          new Promise((resolve) => setTimeout(resolve, LONGEST_PREPARE_MS)),
+        ]);
+      } finally {
+        preparing = false;
+        framesOwed = 2;
+        governor.settle();
+      }
     },
     holdDetail(v) {
       detailHeld = v;
