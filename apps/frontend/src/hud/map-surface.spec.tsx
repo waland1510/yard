@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { Player, RoleType } from '@yard/shared-utils';
 import { installMatchMedia } from '../test/match-media';
 
@@ -47,6 +47,7 @@ describe('MapSurface', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    window.localStorage.clear();
     installMatchMedia();
     vi.stubGlobal(
       'ResizeObserver',
@@ -68,6 +69,7 @@ describe('MapSurface', () => {
     vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', '');
     await renderMap('detective1');
     expect(night()).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Google map' })).toBeNull();
   });
 
   it('mapSurface_whenGoogleRefusesTheKey_switchesToTheNightMap', async () => {
@@ -87,7 +89,7 @@ describe('MapSurface', () => {
     expect(night()).toBeTruthy();
   });
 
-  it('mapSurface_whenGoogleLoads_staysOnGoogle', async () => {
+  it('mapSurface_whenGoogleLoads_staysUntilThePlayerSwitches', async () => {
     vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', 'key');
     const maps = anything() as typeof google.maps;
     vi.stubGlobal('google', { maps });
@@ -98,6 +100,14 @@ describe('MapSurface', () => {
     expect(importLibrary).toHaveBeenCalledWith('maps');
     expect(night()).toBeNull();
     expect(screen.getByText('Transport')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Night map' }));
+    expect(night()).toBeTruthy();
+    expect(screen.queryByText(/isn’t loading/)).toBeNull();
+    expect(window.localStorage.getItem('yard-fpv-runner-prefs')).toContain('"nightMap":true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Google map' }));
+    expect(night()).toBeNull();
   });
 
   it.each([

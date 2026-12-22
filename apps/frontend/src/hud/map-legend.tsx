@@ -43,7 +43,7 @@ export function MapLegend({ note, foldedAs }: MapLegendProps) {
   );
   if (foldedAs) {
     return (
-      <details style={{ ...box, display: 'block', pointerEvents: 'auto' }}>
+      <details style={narrow ? legendFoldNarrow : legendFold}>
         <summary style={legendSummary}>{foldedAs}</summary>
         <div style={legendFolded}>{key}</div>
       </details>
@@ -124,4 +124,18 @@ const legendFolded: React.CSSProperties = {
   flexDirection: 'column',
   gap: 6,
   marginTop: 10,
+};
+
+const legendFold: React.CSSProperties = {
+  ...legendBox,
+  display: 'block',
+  pointerEvents: 'auto',
+};
+
+/** Clears both rows of Mr. X's special-move buttons. */
+const legendFoldNarrow: React.CSSProperties = {
+  ...legendBoxNarrow,
+  display: 'block',
+  pointerEvents: 'auto',
+  bottom: 170,
 };

@@ -5,6 +5,7 @@ import type { Player, RoleType } from '@yard/shared-utils';
 import { useCallback, useState } from 'react';
 import type { MoveTicketInventory } from '../core/move-validator';
 import type { Connection } from '../game/connections';
+import { useRunnerStore } from '../stores/runner-store';
 import { MapView } from './map-view';
 import { NightMap } from './night-map';
 
@@ -42,12 +43,13 @@ export function MapSurface({
   isReplay = false,
   onConnectionClick,
 }: MapSurfaceProps) {
-  const [night, setNight] = useState(googleFailed);
-  const switchToNight = useCallback(() => {
+  const [failed, setFailed] = useState(googleFailed);
+  const nightMap = useRunnerStore((s) => s.nightMap);
+  const giveUpOnGoogle = useCallback(() => {
     googleFailed = true;
-    setNight(true);
+    setFailed(true);
   }, []);
-  if (night) {
+  if (failed || nightMap) {
     return (
       <div style={hidden ? hostHidden : host}>
         <NightMap
@@ -60,6 +62,7 @@ export function MapSurface({
           tickets={tickets}
           secretArmed={secretArmed}
           isReplay={isReplay}
+          googleFailed={failed}
           onConnectionClick={onConnectionClick}
         />
       </div>
@@ -80,7 +83,7 @@ export function MapSurface({
         secretArmed={secretArmed}
         isReplay={isReplay}
         onConnectionClick={onConnectionClick}
-        onUnavailable={switchToNight}
+        onUnavailable={giveUpOnGoogle}
       />
     </div>
   );

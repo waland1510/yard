@@ -27,6 +27,7 @@ import { useGameStateStore } from '../stores/game-state-store';
 import { boardDash, drawEdge, KIND_COLOR, mountBoardEdges, stopServices } from './map-edges';
 import { type EffectHandle, spawnPulse, spawnSpotlight, spawnTrailDot } from './map-effects';
 import { MapLegend } from './map-legend';
+import { MapCorner, MapSwitch, mapPill } from './map-switch';
 import { SCREEN_MARGIN } from './tokens';
 import { useNarrowViewport, useTouchPrimary } from './use-viewport';
 import { visiblePlayers } from './visible-players';
@@ -870,40 +871,46 @@ export function MapView({
           background: '#1a1a1a',
         }}
       />
-      <div style={narrow ? topRightButtonsNarrow : topRightButtons}>
-        <button
-          type="button"
-          onClick={() =>
-            setStreetViewLocation({
-              lat: here.lat,
-              lng: here.lng,
-              label: nodeDisplayName(currentNodeId),
-            })
-          }
-          style={lookHereBtn}
-          title="Right-click any node to look there"
-        >
-          👁️ Look around
-        </button>
-        <div style={tourButtonGroup}>
+      <MapCorner>
+        <div style={cornerRow}>
+          {!narrow && <MapSwitch to="night" />}
           <button
             type="button"
-            onClick={() => goToTourNode(0)}
-            style={tourBtn}
-            title="Cycle through all 217 game nodes"
+            onClick={() =>
+              setStreetViewLocation({
+                lat: here.lat,
+                lng: here.lng,
+                label: nodeDisplayName(currentNodeId),
+              })
+            }
+            style={mapPill}
+            title="Right-click any node to look there"
           >
-            🗺️ Nodes
-          </button>
-          <button
-            type="button"
-            onClick={startPubTour}
-            style={{ ...tourBtn, borderLeft: '1px solid rgba(255,255,255,0.15)' }}
-            title="Street view tour of 815 London pubs"
-          >
-            🍺 Pubs
+            👁️ Look around
           </button>
         </div>
-      </div>
+        <div style={cornerRow}>
+          {narrow && <MapSwitch to="night" />}
+          <div style={tourButtonGroup}>
+            <button
+              type="button"
+              onClick={() => goToTourNode(0)}
+              style={tourBtn}
+              title="Cycle through all 217 game nodes"
+            >
+              🗺️ Nodes
+            </button>
+            <button
+              type="button"
+              onClick={startPubTour}
+              style={{ ...tourBtn, borderLeft: '1px solid rgba(255,255,255,0.15)' }}
+              title="Street view tour of 815 London pubs"
+            >
+              🍺 Pubs
+            </button>
+          </div>
+        </div>
+      </MapCorner>
       <MapLegend note={touch ? undefined : 'Right-click any node for Street View'} />
       {streetViewLocation &&
         createPortal(
@@ -967,35 +974,9 @@ export function MapView({
   );
 }
 
-const topRightButtons: React.CSSProperties = {
-  position: 'fixed',
-  top: 62,
-  right: 16,
-  zIndex: 5,
+const cornerRow: React.CSSProperties = {
   display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'flex-end',
   gap: 8,
-};
-
-// Phone: the centred turn/reveal pills span the top row, so this column starts beneath them.
-const topRightButtonsNarrow: React.CSSProperties = {
-  ...topRightButtons,
-  top: 112,
-};
-
-const lookHereBtn: React.CSSProperties = {
-  padding: '8px 14px',
-  background: '#2b2e36',
-  border: 0,
-  borderRadius: 999,
-  color: '#fff',
-  fontFamily: 'var(--font-ui)',
-  fontSize: 12,
-  fontWeight: 600,
-  letterSpacing: '0.3px',
-  cursor: 'pointer',
-  boxShadow: '0 6px 22px rgba(0,0,0,0.45)',
 };
 
 const tourButtonGroup: React.CSSProperties = {

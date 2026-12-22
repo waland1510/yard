@@ -11,6 +11,7 @@ import type { Connection, TransportKind } from '../game/connections';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { useGameStateStore } from '../stores/game-state-store';
 import { MapLegend } from './map-legend';
+import { MapCorner, MapSwitch } from './map-switch';
 import { PLAYER_COLOR } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 import { visiblePlayers } from './visible-players';
@@ -25,6 +26,8 @@ interface NightMapProps {
   tickets: MoveTicketInventory;
   secretArmed: boolean;
   isReplay: boolean;
+  /** Here because there was no choice, rather than by the player's own. */
+  googleFailed: boolean;
   onConnectionClick: (conn: Connection) => void;
 }
 
@@ -41,7 +44,7 @@ const NAMED_ABOVE: ReadonlySet<number> = new Set([COVENT_GARDEN]);
 
 const place = (node: number): CSSProperties => ({ transform: `translate(${at(node).x}px, ${at(node).y}px)` });
 
-/** The strategic map when Google Maps can't be had: the daily case's London, drawn for play. */
+/** The strategic map without Google, by choice or because it can't be had: the daily case's London, drawn for play. */
 export function NightMap({
   currentNodeId,
   connections,
@@ -52,6 +55,7 @@ export function NightMap({
   tickets,
   secretArmed,
   isReplay,
+  googleFailed,
   onConnectionClick,
 }: NightMapProps) {
   const theme = getTheme(useGameStateStore((s) => s.theme));
@@ -177,7 +181,15 @@ export function NightMap({
           </svg>
         </div>
       </div>
-      <MapLegend foldedAs="Map key" note="Google Maps isn’t loading, so this is the night map" />
+      {!googleFailed && (
+        <MapCorner>
+          <MapSwitch to="google" />
+        </MapCorner>
+      )}
+      <MapLegend
+        foldedAs="Map key"
+        note={googleFailed ? 'Google Maps isn’t loading, so this is the night map' : undefined}
+      />
     </>
   );
 }

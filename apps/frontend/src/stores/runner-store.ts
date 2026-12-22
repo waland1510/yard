@@ -27,6 +27,8 @@ interface PersistedPrefs {
   lastGamePath: string;
   viewMode: ViewMode;
   graphicsQuality: GraphicsQuality;
+  /** Plays on the drawn night map instead of Google's. */
+  nightMap: boolean;
 }
 
 const DEFAULT_PREFS: PersistedPrefs = {
@@ -37,6 +39,7 @@ const DEFAULT_PREFS: PersistedPrefs = {
   lastGamePath: '',
   viewMode: 'auto',
   graphicsQuality: 'auto',
+  nightMap: false,
 };
 
 export interface PendingMove {
@@ -96,6 +99,7 @@ export interface RunnerStore {
   debugEnabled: boolean;
   lastUsername: string;
   lastGamePath: string;
+  nightMap: boolean;
 
   /** Actions */
   setLastGamePath(path: string): void;
@@ -121,6 +125,7 @@ export interface RunnerStore {
   setLanguage(lang: string): void;
   setMuted(v: boolean): void;
   setDebugEnabled(v: boolean): void;
+  setNightMap(v: boolean): void;
   reset(): void;
 }
 
@@ -171,6 +176,7 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
   debugEnabled: persisted.debugEnabled,
   lastUsername: persisted.lastUsername,
   lastGamePath: persisted.lastGamePath,
+  nightMap: persisted.nightMap,
 
   setLastGamePath(path) {
     if (get().lastGamePath === path) return;
@@ -277,6 +283,11 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
     savePrefs({ ...currentPrefs(get), debugEnabled: v });
   },
 
+  setNightMap(v) {
+    set({ nightMap: v });
+    savePrefs({ ...currentPrefs(get), nightMap: v });
+  },
+
   reset() {
     set({
       myRole: null,
@@ -315,5 +326,6 @@ function currentPrefs(get: () => RunnerStore): PersistedPrefs {
     lastGamePath: s.lastGamePath,
     viewMode: s.viewMode,
     graphicsQuality: s.graphicsQuality,
+    nightMap: s.nightMap,
   };
 }
