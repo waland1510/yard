@@ -340,6 +340,28 @@ const HOLBORN_NIGHT: Atmosphere = {
   ],
 };
 
+const PALACE_EVENING: Atmosphere = {
+  weather: 'none',
+  fogRange: [39, 113],
+  zenith: 0x101232,
+  horizon: 0x945573,
+  ground: 0x211832,
+  sunColor: 0xffcf98,
+  sunIntensity: 1.26,
+  sunPosition: [25, 27, 38],
+  hemiSky: 0xbcc9ff,
+  hemiGround: 0xc78789,
+  hemiIntensity: 0.78,
+  environment: 0.27,
+  sky: [
+    [0.225, '#0b1543'],
+    [0.307, '#232d68'],
+    [0.377, '#514280'],
+    [0.414, '#be5877'],
+    [0.46, '#f99e67'],
+  ],
+};
+
 const TRAFALGAR_TWILIGHT: Atmosphere = {
   weather: 'none',
   fogRange: [39, 114],
@@ -491,6 +513,7 @@ const MARYLEBONE_DUSK: Atmosphere = {
 
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
   'tower-bridge': TOWER_BRIDGE_NIGHT,
+  'buckingham-palace': PALACE_EVENING,
   'trafalgar-square': TRAFALGAR_TWILIGHT,
   'covent-garden': PIAZZA_DUSK,
   'camden-market': CAMDEN_NIGHT,

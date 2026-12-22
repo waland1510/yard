@@ -12,6 +12,7 @@ export const LANDMARK_NAMES: Record<number, string> = {
   87: 'Trafalgar Square',
   88: 'Covent Garden',
   89: 'Leicester Square',
+  102: 'Buckingham Palace',
   111: 'Mile End',
   115: 'Westminster',
   118: 'Tower Bridge',

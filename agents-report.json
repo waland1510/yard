@@ -3536,5 +3536,55 @@
       "timestamp": "2026-12-22T14:02:44Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/buckingham-palace.ts",
+        "action": "created",
+        "summary": "Classic junction 102 frames the palace with illuminated gates and a twilight sky."
+      },
+      {
+        "file": "apps/frontend/src/three/palace-guards.ts",
+        "action": "created",
+        "summary": "Two sentries salute while ten guards march across the courtyard."
+      },
+      {
+        "file": "apps/frontend/src/core/guard-march.ts",
+        "action": "created",
+        "summary": "An original brass and drum march keeps time with the guards and gates."
+      },
+      {
+        "file": "apps/frontend/src/app/mock-session.ts",
+        "action": "modified",
+        "summary": "The mock-buckingham-palace preview leaves all six travel options open."
+      }
+    ],
+    "issues": [
+      "Google Maps rejected the local referrer. The night map fallback and street view worked."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Repository checks",
+        "method": "Biome and Nx",
+        "passed": true,
+        "evidence": "Biome check and CI, both type checks and builds, 390 frontend tests and 79 backend tests passed."
+      },
+      {
+        "check": "Palace ceremony and travel",
+        "method": "Chrome mock sessions and Vitest",
+        "passed": true,
+        "evidence": "Checked desktop and phone-sized views, the fallback night map, reduced motion, audio, the gate and guard choreography and cleanup. A taxi to Westminster used one ticket."
+      }
+    ],
+    "audit": {
+      "intent_ref": "cinematic-buckingham-palace",
+      "timestamp": "2026-12-22T14:06:13.766Z",
+      "agent_version": "1.0"
+    }
   }
 ]

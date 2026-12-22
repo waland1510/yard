@@ -10,6 +10,7 @@ import {
   BAKER_STREET,
   BANK,
   BOND_STREET,
+  BUCKINGHAM_PALACE,
   CAMDEN_MARKET,
   COVENT_GARDEN,
   HOLBORN,
@@ -35,6 +36,7 @@ import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
 
 const PREVIEW_NODES = new Map([
+  ['mock-buckingham-palace', BUCKINGHAM_PALACE],
   ['mock-trafalgar-square', TRAFALGAR_SQUARE],
   ['mock-covent-garden', COVENT_GARDEN],
   ['mock-camden-market', CAMDEN_MARKET],

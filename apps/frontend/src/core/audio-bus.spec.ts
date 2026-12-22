@@ -75,6 +75,7 @@ it.each<LandmarkScene>([
   'piccadilly-circus',
   'westminster',
   'mile-end',
+  'buckingham-palace',
   'trafalgar-square',
   'covent-garden',
   'camden-market',
@@ -137,6 +138,7 @@ it('audioBus_ambienceWhileMuted_startsNothing', async () => {
   bus.setMuted(true);
   expect(bus.startLandmarkAmbience('westminster')).toBeUndefined();
   expect(bus.startLandmarkAmbience('mile-end')).toBeUndefined();
+  expect(bus.startLandmarkAmbience('buckingham-palace')).toBeUndefined();
   expect(bus.startLandmarkAmbience('trafalgar-square')).toBeUndefined();
   expect(bus.startLandmarkAmbience('covent-garden')).toBeUndefined();
   expect(bus.startLandmarkAmbience('camden-market')).toBeUndefined();
@@ -287,5 +289,18 @@ it('audioBus_trafalgarFountains_panTheSpraysToOppositeSides', async () => {
   });
   expect(sides[0]).toBeLessThan(0);
   expect(sides[1]).toBe(-sides[0]);
+  stop?.();
+});
+
+it('buckinghamPalace_unmute_resumesTheMarchOnTheParadeClock', async () => {
+  const bus = await loadBus();
+  const stop = bus.startLandmarkAmbience('buckingham-palace', 36.5);
+  const audio = FakeContext.last;
+  const [music] = audio.nodes.filter((node) => node.buffer);
+  expect(music.start).toHaveBeenCalledWith(0, 12.5);
+  const samples = (music.buffer as AudioBuffer).getChannelData(0);
+  expect(samples).toHaveLength(audio.sampleRate * 24);
+  expect(samples.every((sample) => Math.abs(sample) < 1)).toBe(true);
+  expect(samples.some((sample) => Math.abs(sample) > 0.05)).toBe(true);
   stop?.();
 });

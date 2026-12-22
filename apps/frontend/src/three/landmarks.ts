@@ -3,6 +3,7 @@ import type { Direction, LandmarkScene } from '../core/map-data';
 import { BAKER_YAW, buildBakerStreet } from './baker-street';
 import { BANK_YAW, buildBank } from './bank';
 import { BOND_YAW, buildBondStreet } from './bond-street';
+import { buildBuckinghamPalace } from './buckingham-palace';
 import { buildCamdenMarket } from './camden-market';
 import { buildCoventGarden } from './covent-garden';
 import { buildHolborn } from './holborn';
@@ -59,6 +60,16 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     riverfront: 'west',
     stopShift: { west: 8.45 },
     plate: 'SE1 • 118',
+  },
+  'buckingham-palace': {
+    build: buildBuckinghamPalace,
+    view: { yaw: Math.PI / 2, pitch: 0.192, height: 1.83 },
+    corners: ['NW', 'SW'],
+    terracesFrom: null,
+    wetRoads: true,
+    hidesBeacons: true,
+    stopShift: { north: 11, south: 11 },
+    plate: 'SW1 • 102',
   },
   'trafalgar-square': {
     build: buildTrafalgarSquare,

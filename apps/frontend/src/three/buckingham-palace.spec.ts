@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+import * as THREE from 'three';
+import { BUCKINGHAM_PALACE, landmarkScene } from '../core/map-data';
+import { installMatchMedia } from '../test/match-media';
+import { buildBuckinghamPalace } from './buckingham-palace';
+
+beforeEach(() => {
+  const draw = () => undefined;
+  const gradient = () => ({ addColorStop: draw });
+  const context: unknown = new Proxy(
+    {},
+    {
+      get: (_, name) => {
+        if (name === 'measureText') return () => ({ width: 220 });
+        if (name === 'createLinearGradient' || name === 'createRadialGradient') return gradient;
+        return draw;
+      },
+      set: () => true,
+    }
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as CanvasRenderingContext2D);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it('landmarkScene_buckinghamPalace_onlyAppearsInClassic', () => {
+  expect(landmarkScene(BUCKINGHAM_PALACE, 'classic')).toBe('buckingham-palace');
+  expect(landmarkScene(BUCKINGHAM_PALACE, 'barbie')).toBeNull();
+  expect(landmarkScene(BUCKINGHAM_PALACE, 'harry-potter')).toBeNull();
+});
+
+it.each([true, false])('buckinghamPalace_ceremony_respectsReducedMotion=%s', (reduced) => {
+  installMatchMedia(reduced);
+  const scene = buildBuckinghamPalace();
+  const gates = scene.group.getObjectsByProperty('name', 'palace-gate');
+  const marchers = scene.group.getObjectsByProperty('name', 'marching-guard');
+  const banner = scene.group.getObjectByName('palace-flag') as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  const flag = banner.geometry.getAttribute('position');
+  const gloves = scene.group.getObjectByName('guard-gloves') as THREE.InstancedMesh;
+  const pose = new THREE.Matrix4();
+  const lower = vi.spyOn(banner.material.map as THREE.Texture, 'dispose');
+  const release = vi.spyOn(gloves, 'dispose');
+  const start = flag.array.slice();
+  expect(gates).toHaveLength(2);
+  expect(marchers).toHaveLength(10);
+  expect(scene.group.getObjectsByProperty('name', 'palace-sentry')).toHaveLength(2);
+  expect(gates[0].rotation.y).toBe(0);
+  const first = marchers[0].position.x;
+  scene.tick(62, 2.75);
+  gloves.getMatrixAt(0, pose);
+  expect(pose.elements[13] > 1.7).toBe(!reduced);
+  expect(gates[0].rotation.y).toBe(0);
+  scene.tick(71, 12);
+  expect(gates[0].rotation.y > 1).toBe(!reduced);
+  expect(gates[0].rotation.y).toBeCloseTo(-gates[1].rotation.y);
+  expect(marchers[0].position.x > first).toBe(!reduced);
+  expect(flag.array.every((value, i) => value === start[i])).toBe(reduced);
+  scene.tick(79, 20);
+  gloves.getMatrixAt(0, pose);
+  expect(pose.elements[13]).toBeLessThan(1);
+  expect(gates[0].rotation.y).toBe(0);
+  scene.dispose();
+  expect(lower).toHaveBeenCalledTimes(1);
+  expect(release).toHaveBeenCalledTimes(1);
+});
+
+it('buckinghamPalace_march_keepsTheSupportingFootPlantedBetweenBeats', () => {
+  installMatchMedia(false);
+  const scene = buildBuckinghamPalace();
+  const boots = scene.group.getObjectByName('guard-boots') as THREE.InstancedMesh;
+  const matrix = new THREE.Matrix4();
+  const bootAt = (index: number, time: number) => {
+    scene.tick(time);
+    boots.getMatrixAt(index, matrix);
+    return new THREE.Vector3().setFromMatrixPosition(matrix);
+  };
+  const planted = bootAt(4, 12);
+  const raised = bootAt(5, 12.25);
+  expect(bootAt(4, 12.25).distanceTo(planted)).toBeCloseTo(0);
+  expect(raised.y).toBeGreaterThan(planted.y);
+  expect(bootAt(5, 12.5).y).toBeCloseTo(planted.y);
+  scene.dispose();
+});
