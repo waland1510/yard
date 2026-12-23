@@ -2,7 +2,7 @@
 // whole viewport. The surface button in TopPills switches back to street view.
 
 import type { Player, RoleType } from '@yard/shared-utils';
-import type { MoveTicketInventory } from '../core/move-validator';
+import type { BlockedStops, MoveTicketInventory } from '../core/move-validator';
 import type { Connection } from '../game/connections';
 import { selectNightMap, useRunnerStore } from '../stores/runner-store';
 import { MapView } from './map-view';
@@ -17,6 +17,7 @@ interface MapSurfaceProps {
   players: readonly Player[];
   culpritMoveCount: number;
   tickets: MoveTicketInventory;
+  blocked: BlockedStops;
   secretArmed: boolean;
   /** Hide the map (keeping it mounted) so the FPV ride cinematic shows through. */
   hidden?: boolean;
@@ -34,6 +35,7 @@ export function MapSurface({
   players,
   culpritMoveCount,
   tickets,
+  blocked,
   secretArmed,
   hidden = false,
   isReplay = false,
@@ -54,6 +56,7 @@ export function MapSurface({
           players={players}
           culpritMoveCount={culpritMoveCount}
           tickets={tickets}
+          blocked={blocked}
           secretArmed={secretArmed}
           isReplay={isReplay}
           hidden={hidden}
@@ -75,6 +78,7 @@ export function MapSurface({
         players={players}
         culpritMoveCount={culpritMoveCount}
         tickets={tickets}
+        blocked={blocked}
         secretArmed={secretArmed}
         isReplay={isReplay}
         onConnectionClick={onConnectionClick}

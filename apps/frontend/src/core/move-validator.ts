@@ -56,6 +56,15 @@ export function spendsSecretTicket(transport: MoveType, secret: boolean | undefi
   return moveTicketKind(transport, secret) === 'secret';
 }
 
+export type BlockedStops = ReadonlyMap<number, RoleType>;
+
+/** Stops where `role` may not end a move, each with the detective standing there. */
+export function blockedStops(role: RoleType, players: readonly Player[]): BlockedStops {
+  return new Map(
+    players.filter((p) => p.role !== 'culprit' && p.role !== role).map((p) => [p.position, p.role] as const)
+  );
+}
+
 export function validateMove(move: ProposedMove, ctx: ValidationContext): ValidationVerdict {
   // 1. Turn ownership
   if (move.role !== ctx.currentTurn) {
@@ -99,10 +108,7 @@ export function validateMove(move: ProposedMove, ctx: ValidationContext): Valida
   // 6. Nobody may end a move on a detective's node. For a detective that is the
   //    locked PRD collision rule; for Mr. X it is what stops him walking into a
   //    detective and having the server score it as a capture.
-  const detectivePositions = ctx.players
-    .filter((p) => p.role !== 'culprit' && p.role !== move.role)
-    .map((p) => p.position);
-  if (detectivePositions.includes(move.targetNodeId)) {
+  if (blockedStops(move.role, ctx.players).has(move.targetNodeId)) {
     return { ok: false, reason: isCulprit ? 'node-occupied' : 'detective-collision' };
   }
 
@@ -161,8 +167,8 @@ export function legalDestinations(role: RoleType, transport: MoveType | 'secret'
     candidates = node[transport] ?? [];
   }
 
-  const others = new Set(ctx.players.filter((p) => p.role !== 'culprit' && p.role !== role).map((p) => p.position));
-  return candidates.filter((n) => !others.has(n));
+  const blocked = blockedStops(role, ctx.players);
+  return candidates.filter((n) => !blocked.has(n));
 }
 
 export function culpritMoveCount(moves: readonly Move[]): number {

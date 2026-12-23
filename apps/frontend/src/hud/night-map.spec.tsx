@@ -2,6 +2,7 @@
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { Move, Player, RoleType } from '@yard/shared-utils';
+import { at } from '../board/geometry';
 import type { Connection } from '../game/connections';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
@@ -18,7 +19,12 @@ const onConnectionClick = vi.fn();
 const culpritMoves = (path: readonly number[]) =>
   path.map((position) => ({ role: 'culprit', position, type: 'taxi' })) as unknown as Move[];
 
-function board({ hiding = 150, tickets = { taxi: 3, bus: 1, underground: 0, secret: 0 }, moveCount = 4 } = {}) {
+function board({
+  hiding = 150,
+  tickets = { taxi: 3, bus: 1, underground: 0, secret: 0 },
+  moveCount = 4,
+  guards = [] as [number, RoleType][],
+} = {}) {
   return (
     <NightMap
       currentNodeId={13}
@@ -28,6 +34,7 @@ function board({ hiding = 150, tickets = { taxi: 3, bus: 1, underground: 0, secr
       players={[player('culprit', hiding), player('detective1', 13)]}
       culpritMoveCount={moveCount}
       tickets={tickets}
+      blocked={new Map(guards)}
       secretArmed={false}
       isReplay={false}
       googleFailed
@@ -150,6 +157,23 @@ describe('NightMap', () => {
     fireEvent.pointerUp(surface, { pointerId: 1, clientX: 130, clientY: 100 });
     slid = 30;
     const tap = { pointerId: 2, clientX: onScreen.x + 30, clientY: onScreen.y };
+    fireEvent.pointerDown(surface, tap);
+    fireEvent.pointerUp(surface, tap);
+    expect(onConnectionClick).toHaveBeenCalledWith(CONNECTIONS[0]);
+  });
+
+  it('nightMap_whereADetectiveStands_isBarredAndATapStillAsksForIt', () => {
+    render(board({ guards: [[23, 'detective4']] }));
+    const stop = stopNamed(/Taxi, blocked/);
+    expect(stop.getAttribute('data-blocked')).toBe('true');
+    expect(stop.getAttribute('data-open')).toBe('false');
+
+    const svg = screen.getByRole('img', { name: 'Map of London at night' });
+    vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 600, height: 450 } as DOMRect);
+    const [left, top, width] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
+    const { x, y } = at(23);
+    const tap = { pointerId: 1, clientX: ((x - left) / width) * 600, clientY: ((y - top) / width) * 600 };
+    const surface = document.querySelector('.night-map') as Element;
     fireEvent.pointerDown(surface, tap);
     fireEvent.pointerUp(surface, tap);
     expect(onConnectionClick).toHaveBeenCalledWith(CONNECTIONS[0]);

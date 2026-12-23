@@ -4,11 +4,12 @@
 
 import { useEffect, useId, useMemo, useRef } from 'react';
 import { nodeDisplayName } from '../core/map-data';
-import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
-import { getTheme } from '../core/theme-registry';
+import { type BlockedStops, type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
+import { characterFor, getTheme } from '../core/theme-registry';
 import type { Connection, TransportKind } from '../game/connections';
 import { useGameStateStore } from '../stores/game-state-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
+import { GuardBadge } from './guard-badge';
 import { Icon, ticketIcon } from './icons';
 import { COLOR, FONT, RADIUS, SHADOW, TAP, TRANSPORT_CHIP } from './tokens';
 import { isNarrowViewport, useNarrowViewport } from './use-viewport';
@@ -17,6 +18,7 @@ import './destination-list.css';
 interface DestinationListProps {
   connections: readonly Connection[];
   tickets: MoveTicketInventory;
+  blocked: BlockedStops;
   secretArmed?: boolean;
   /** False while it is someone else's turn; moves stay listed but cannot be played. */
   canMove: boolean;
@@ -46,6 +48,7 @@ export function foldMobileMoves() {
 export function DestinationList({
   connections,
   tickets,
+  blocked,
   secretArmed = false,
   canMove,
   surface,
@@ -114,7 +117,9 @@ export function DestinationList({
 
   if (sorted.length === 0) return null;
 
-  const affordable = sorted.filter((connection) => tickets[moveTicketKind(connection.kind, secretArmed)] > 0).length;
+  const playable = sorted.filter(
+    ({ kind, targetNodeId }) => tickets[moveTicketKind(kind, secretArmed)] > 0 && !blocked.has(targetNodeId)
+  ).length;
 
   return (
     <nav
@@ -134,13 +139,13 @@ export function DestinationList({
         ref={toggleRef}
         type="button"
         style={iconOnly ? { ...header, padding: '0 10px', gap: 6 } : header}
-        aria-label={iconOnly ? `Moves: ${affordable}` : undefined}
+        aria-label={iconOnly ? `Moves: ${playable}` : undefined}
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         onClick={() => setMovesPanel(surface, !open)}
       >
         {iconOnly ? <Icon name="stops" size={18} /> : <span>Moves</span>}
-        <span style={headerCount}>{affordable}</span>
+        <span style={headerCount}>{playable}</span>
         {!touch && !iconOnly && <kbd style={kbd}>M</kbd>}
         {!iconOnly && (
           <span style={{ ...chevron, marginLeft: touch || narrow ? 'auto' : undefined }}>
@@ -156,6 +161,8 @@ export function DestinationList({
               const ticketKind = moveTicketKind(c.kind, secretArmed);
               const remaining = tickets[ticketKind];
               const noTicket = remaining <= 0;
+              const guard = blocked.get(c.targetNodeId);
+              const guardName = guard && characterFor(theme, guard).name;
               const tone = TRANSPORT_CHIP[c.kind];
               const transport = theme.transportation[c.kind];
               const ticketName = theme.transportation[ticketKind];
@@ -166,8 +173,8 @@ export function DestinationList({
                     type="button"
                     data-move
                     className="hud-move"
-                    style={{ ...item, opacity: noTicket ? 0.6 : 1 }}
-                    disabled={!canMove || noTicket}
+                    style={{ ...item, opacity: noTicket && !guard ? 0.6 : 1 }}
+                    disabled={!canMove || noTicket || guard !== undefined}
                     onClick={() => onPick(c)}
                     onFocus={() => onHighlight?.(c)}
                     onBlur={() => onHighlight?.(null)}
@@ -176,24 +183,34 @@ export function DestinationList({
                       if (event.currentTarget !== document.activeElement) onHighlight?.(null);
                     }}
                     aria-label={
-                      noTicket
-                        ? `${transport} to ${name}, stop ${c.targetNodeId} — no ${ticketName} ticket`
-                        : `${transport} to ${name}, stop ${c.targetNodeId} — ${remaining} ${ticketName} ticket${remaining === 1 ? '' : 's'} left`
+                      guardName
+                        ? `${transport} to ${name}, stop ${c.targetNodeId} — blocked, ${guardName} is standing there`
+                        : noTicket
+                          ? `${transport} to ${name}, stop ${c.targetNodeId} — no ${ticketName} ticket`
+                          : `${transport} to ${name}, stop ${c.targetNodeId} — ${remaining} ${ticketName} ticket${remaining === 1 ? '' : 's'} left`
                     }
                   >
-                    <span style={{ color: tone.color }}>
+                    <span style={{ color: tone.color, opacity: guard && 0.5 }}>
                       <Icon name={ticketIcon(c.kind, themeId)} size={24} />
                     </span>
                     <span style={itemBody}>
-                      <span style={itemName}>
+                      <span style={{ ...itemName, opacity: guard && 0.5 }}>
                         <span style={itemTitle}>{name}</span>
                         <span style={itemId}>#{c.targetNodeId}</span>
                       </span>
-                      <span style={{ ...itemMeta, color: tone.color }}>{theme.transportationShort[c.kind]}</span>
+                      {guardName ? (
+                        <span style={itemGuard}>{guardName} is there</span>
+                      ) : (
+                        <span style={{ ...itemMeta, color: tone.color }}>{theme.transportationShort[c.kind]}</span>
+                      )}
                     </span>
-                    <span style={{ ...itemCount, color: noTicket ? COLOR.redTint : COLOR.fg2 }}>
-                      {noTicket ? 'no ticket' : `×${remaining}`}
-                    </span>
+                    {guard ? (
+                      <GuardBadge role={guard} theme={theme} />
+                    ) : (
+                      <span style={{ ...itemCount, color: noTicket ? COLOR.redTint : COLOR.fg2 }}>
+                        {noTicket ? 'no ticket' : `×${remaining}`}
+                      </span>
+                    )}
                   </button>
                 </li>
               );
@@ -319,6 +336,14 @@ const itemMeta: React.CSSProperties = {
   font: `600 10px ${FONT.mono}`,
   letterSpacing: '.06em',
   textTransform: 'uppercase',
+};
+
+const itemGuard: React.CSSProperties = {
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  font: `500 11.5px ${FONT.ui}`,
+  color: COLOR.redTint,
 };
 
 const itemCount: React.CSSProperties = {

@@ -20,6 +20,7 @@ function renderList(overrides: Partial<Parameters<typeof DestinationList>[0]> = 
     <DestinationList
       connections={CONNECTIONS}
       tickets={TICKETS}
+      blocked={new Map()}
       canMove
       surface="map"
       touch={false}
@@ -56,6 +57,14 @@ describe('DestinationList', () => {
     expect(taxi.disabled).toBe(false);
     expect(bus.disabled).toBe(false);
     expect(tube.disabled).toBe(true);
+  });
+
+  it('destinationList_whereADetectiveStands_isShutAndNamesTheDetective', () => {
+    renderList({ blocked: new Map([[9, 'detective4']]) });
+    const taxi = screen.getByRole('button', { name: /^Taxi to .*stop 9 — blocked, Detective 4 is standing there$/ });
+    expect(taxi).toHaveProperty('disabled', true);
+    expect(screen.getByText('Detective 4 is there')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Moves/ }).textContent).toContain('1');
   });
 
   it('destinationList_whenSecretIsArmed_canUseAnEmptyTransportAndNamesTheSecretTicket', () => {
@@ -176,7 +185,15 @@ describe('DestinationList', () => {
 
   it('destinationList_withNoConnections_rendersNothing', () => {
     const { container } = render(
-      <DestinationList connections={[]} tickets={TICKETS} canMove surface="fpv" touch onPick={vi.fn()} />
+      <DestinationList
+        connections={[]}
+        tickets={TICKETS}
+        blocked={new Map()}
+        canMove
+        surface="fpv"
+        touch
+        onPick={vi.fn()}
+      />
     );
     expect(container.firstChild).toBeNull();
   });

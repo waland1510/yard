@@ -195,3 +195,28 @@
     animation: none;
   }
 }
+
+.night-stop[data-blocked="true"] {
+  cursor: not-allowed;
+}
+
+.night-stop[data-blocked="true"] .night-disc {
+  fill: #6d7086;
+  stroke: #a9acc0;
+  stroke-width: 2;
+}
+
+.lamp-map .night-stop[data-blocked="true"] .city-number {
+  font-size: 12px;
+  fill: #e4e5ee;
+}
+
+.night-no-entry circle {
+  fill: #d5342b;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.night-no-entry rect {
+  fill: #fff;
+}

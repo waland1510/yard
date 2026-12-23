@@ -26,6 +26,7 @@ import { JourneyView } from '../hud/journey-view';
 import { MapSurface } from '../hud/map-surface';
 import { ServerWait } from '../hud/server-wait';
 import { SquadLobby } from '../hud/squad-lobby';
+import { useBlockedStops } from '../hud/use-blocked-stops';
 import { useLandmarkAudio } from '../hud/use-landmark-audio';
 import { VehicleLabels } from '../hud/vehicle-labels';
 import { CallMesh } from '../net/call-mesh';
@@ -179,6 +180,7 @@ export function Game() {
     const includeRiver = viewerRole === 'culprit';
     return getConnections(myPosition, includeRiver);
   }, [myPosition, viewerRole]);
+  const blocked = useBlockedStops(viewerRole, players, mapConnections);
 
   // Keep refs to avoid stale closures in the long-lived useEffect
   const myRoleRef = useRef(myRole);
@@ -1088,6 +1090,7 @@ export function Game() {
             getVehicles={getVehicles}
             hidden={riding || !fpvEngaged}
             tickets={tickets}
+            blocked={blocked}
             secretArmed={secretArmed}
             specials={myRole === 'culprit'}
             onVehicleClick={
@@ -1120,6 +1123,7 @@ export function Game() {
           players={mapPlayers}
           culpritMoveCount={mapCulpritMoveCount}
           tickets={tickets}
+          blocked={blocked}
           secretArmed={secretArmed}
           hidden={riding}
           isReplay={replayView.isActive}
@@ -1136,6 +1140,7 @@ export function Game() {
             key={activeSurface}
             connections={mapConnections}
             tickets={tickets}
+            blocked={blocked}
             secretArmed={secretArmed}
             canMove={isMyTurn && !awaitingPhonePair}
             surface={isFpv ? 'fpv' : 'map'}

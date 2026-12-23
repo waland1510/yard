@@ -11,7 +11,7 @@ import { useMapView } from '../board/use-map-view';
 import { stopLabel } from '../core/chase-story';
 import { lastSeen } from '../core/last-seen';
 import { isRevealRound, LANDMARK_NAMES, nodeDisplayName } from '../core/map-data';
-import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
+import { type BlockedStops, type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
 import { sightings } from '../core/sightings';
 import { characterFor, getTheme, type ThemeName } from '../core/theme-registry';
 import { whereabouts } from '../core/whereabouts';
@@ -37,6 +37,7 @@ interface NightMapProps {
   players: readonly Player[];
   culpritMoveCount: number;
   tickets: MoveTicketInventory;
+  blocked: BlockedStops;
   secretArmed: boolean;
   isReplay: boolean;
   hidden?: boolean;
@@ -72,6 +73,7 @@ export function NightMap({
   players,
   culpritMoveCount,
   tickets,
+  blocked,
   secretArmed,
   isReplay,
   hidden = false,
@@ -92,7 +94,7 @@ export function NightMap({
   const routes = ROUTE_ORDER.flatMap((kind) => connections.filter((conn) => conn.kind === kind)).map((conn) => ({
     conn,
     ticket: moveTicketKind(conn.kind, secretArmed),
-    open: interactive && tickets[moveTicketKind(conn.kind, secretArmed)] > 0,
+    open: interactive && tickets[moveTicketKind(conn.kind, secretArmed)] > 0 && !blocked.has(conn.targetNodeId),
   }));
   const stops = [...new Set(routes.map(({ conn }) => conn.targetNodeId))].map((node) => {
     const ways = routes.filter(({ conn }) => conn.targetNodeId === node);
@@ -138,9 +140,12 @@ export function NightMap({
       }
       const near = stops
         .map((stop) => ({ ...stop, away: Math.hypot(at(stop.node).x - x, at(stop.node).y - y) }))
-        .filter(({ best, away }) => best && away < TAP_REACH_PX * unitsPerPixel)
+        .filter(
+          ({ node, best, away }) => (best || (interactive && blocked.has(node))) && away < TAP_REACH_PX * unitsPerPixel
+        )
         .sort((a, b) => a.away - b.away)[0];
-      if (near?.best) onConnectionClick(near.best.conn);
+      const taken = near?.best ?? near?.ways[0];
+      if (taken) onConnectionClick(taken.conn);
     };
   });
   useMapView(svgRef, frame, tapRef, surfaceRef, stageRef);
@@ -223,6 +228,7 @@ export function NightMap({
                   key={node}
                   className="night-stop"
                   data-open={best !== undefined}
+                  data-blocked={blocked.has(node)}
                   style={place(node)}
                   onPointerEnter={() => setPointedAt(node)}
                   onPointerLeave={() => setPointedAt((now) => (now === node ? null : now))}
@@ -231,15 +237,23 @@ export function NightMap({
                     {[
                       stopLabel(node, theme.id),
                       ...ways.map(({ conn, ticket }) =>
-                        tickets[ticket] > 0
-                          ? `${theme.transportation[conn.kind]}, ${tickets[ticket] - 1} left after`
-                          : `${theme.transportation[conn.kind]}, no ticket`
+                        blocked.has(node)
+                          ? `${theme.transportation[conn.kind]}, blocked`
+                          : tickets[ticket] > 0
+                            ? `${theme.transportation[conn.kind]}, ${tickets[ticket] - 1} left after`
+                            : `${theme.transportation[conn.kind]}, no ticket`
                       ),
                     ].join('\n')}
                   </title>
                   {best && <circle className="lamp-glow" r={40} fill="url(#night-glow)" />}
                   <circle className="night-disc" r={14} />
                   <text className="city-number">{node}</text>
+                  {blocked.has(node) && (
+                    <g className="night-no-entry" transform="translate(-13 12)">
+                      <circle r={8} />
+                      <rect x={-5} y={-1.6} width={10} height={3.2} rx={0.8} />
+                    </g>
+                  )}
                 </g>
               ))}
               {street !== null && (

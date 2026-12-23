@@ -1,0 +1,50 @@
+.no-entry {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #d5342b;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+
+.no-entry::after {
+  content: "";
+  position: absolute;
+  inset: 6px 3px;
+  border-radius: 1px;
+  background: #fff;
+}
+
+.hud-guard {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #fff;
+  font: 700 12px var(--font-ui);
+  background: var(--guard);
+}
+
+.hud-guard img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.hud-guard .no-entry {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  width: 13px;
+  height: 13px;
+}
+
+.hud-guard .no-entry::after {
+  inset: 5px 2.5px;
+}

@@ -1,6 +1,13 @@
 import { FULL_GAME, type Move, type Player } from '@yard/shared-utils';
 import { corneredGame } from '../test/cornered-game';
-import { culpritEscaped, deriveWinner, legalDestinations, spendsSecretTicket, validateMove } from './move-validator';
+import {
+  blockedStops,
+  culpritEscaped,
+  deriveWinner,
+  legalDestinations,
+  spendsSecretTicket,
+  validateMove,
+} from './move-validator';
 
 // Node 115 has river edges (to 108 and 157) plus taxi edges; 108 is also taxi-reachable
 // from 115. Node 1 is taxi-linked to 8 and 9.
@@ -35,6 +42,15 @@ describe('validateMove', () => {
       { currentTurn: 'culprit', players: [culprit] }
     );
     expect(verdict).toEqual({ ok: true });
+  });
+
+  it('blockedStops_whoeverAsks_listsTheOtherDetectivesAndNeverMrX', () => {
+    const players = [player('culprit', 9), player('detective1', 8), player('detective2', 18)];
+    expect([...blockedStops('culprit', players)]).toEqual([
+      [8, 'detective1'],
+      [18, 'detective2'],
+    ]);
+    expect([...blockedStops('detective1', players)]).toEqual([[18, 'detective2']]);
   });
 
   it('validateMove_culpritOntoDetectiveNode_returnsNodeOccupied', () => {

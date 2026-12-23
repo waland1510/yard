@@ -21,7 +21,7 @@ import { createPortal } from 'react-dom';
 import { stopLabel } from '../core/chase-story';
 import { lastSeen } from '../core/last-seen';
 import { isRevealRound } from '../core/map-data';
-import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
+import { type BlockedStops, type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { whereabouts } from '../core/whereabouts';
 import type { Connection, TransportKind } from '../game/connections';
@@ -55,6 +55,7 @@ export interface MapViewProps {
   /** Move count for the culprit so we can reveal Mr. X when he surfaces. */
   culpritMoveCount: number;
   tickets: MoveTicketInventory;
+  blocked: BlockedStops;
   secretArmed: boolean;
   /** Post-game replay (#11). */
   isReplay?: boolean;
@@ -163,6 +164,10 @@ function loadMapsApi(apiKey: string) {
   return mapsApiPromise;
 }
 
+const noEntrySign = (x: number, y: number, r: number) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="#d5342b" stroke="#fff" stroke-width="${r * 0.18}"/>
+   <rect x="${x - r * 0.6}" y="${y - r * 0.2}" width="${r * 1.2}" height="${r * 0.4}" fill="#fff"/>`;
+
 /** Builds an SVG-as-data-URI stop icon for a classic Marker, drawn like the printed
  *  board: a numbered disc (dashed outline at ferry piers) inside a green ring for bus
  *  stops and an outer red ring for tube stations. `size` is the disc diameter; the
@@ -172,11 +177,12 @@ function makeNodeIcon(
   ringColor: string,
   size: number,
   fontSize: number,
-  fillColor = '#fff'
+  fillColor = '#fff',
+  noEntry = false
 ): google.maps.Icon {
   const { bus, underground, river } = stopServices(nodeId);
   const u = size / 32;
-  const extent = (underground ? 24 : bus ? 20 : 16) * u;
+  const extent = (underground ? 24 : bus || noEntry ? 21 : 16) * u;
   const px = Math.ceil(extent * 2);
   const c = px / 2;
   const ring = (r: number, color: string) =>
@@ -187,6 +193,7 @@ function makeNodeIcon(
     ${bus ? ring(18, KIND_COLOR.bus) : ''}
     <circle cx="${c}" cy="${c}" r="${14 * u}" fill="${fillColor}" stroke="${ringColor}" stroke-width="${4 * u}"${dash}/>
     <text x="${c}" y="${c + fontSize * 0.36}" text-anchor="middle" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="${fontSize}" font-weight="700" fill="#111">${nodeId}</text>
+    ${noEntry ? noEntrySign(c - 11 * u, c + 11 * u, 9 * u) : ''}
   </svg>`;
   return {
     url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
@@ -289,6 +296,7 @@ export function MapView({
   players,
   culpritMoveCount,
   tickets,
+  blocked,
   secretArmed,
   isReplay = false,
   onConnectionClick,
@@ -528,12 +536,14 @@ export function MapView({
       const ticketKind = moveTicketKind(conn.kind, secretArmed);
       const remaining = tickets[ticketKind];
       const empty = remaining <= 0;
-      const ringColor = empty ? '#999' : KIND_COLOR[conn.kind];
+      const guard = blocked.get(conn.targetNodeId);
+      const shut = empty || guard !== undefined;
+      const ringColor = shut ? '#999' : KIND_COLOR[conn.kind];
 
       highlightEdgesRef.current.push(
         ...drawEdge(map, conn.kind, [here, target], {
           weight: HIGHLIGHT_WEIGHT[conn.kind],
-          opacity: 1,
+          opacity: guard ? 0.35 : 1,
           zIndex: 50,
           casingColor: '#fff',
           casingExtra: 5,
@@ -544,16 +554,18 @@ export function MapView({
       const dest = new google.maps.Marker({
         position: target,
         map,
-        icon: makeNodeIcon(conn.targetNodeId, ringColor, 30, 12),
+        icon: makeNodeIcon(conn.targetNodeId, ringColor, 30, 12, guard ? '#d3d5dc' : '#fff', guard !== undefined),
         zIndex: 100,
         title: `${stopLabel(conn.targetNodeId, themeId)} — ${
-          empty
-            ? `no ${transportLabels[ticketKind]} ticket`
-            : `${transportLabels[conn.kind]} · ${transportLabels[ticketKind]} ticket · ${remaining - 1} left after`
+          guard
+            ? `${characterFor(getTheme(themeId), guard).name} is standing there`
+            : empty
+              ? `no ${transportLabels[ticketKind]} ticket`
+              : `${transportLabels[conn.kind]} · ${transportLabels[ticketKind]} ticket · ${remaining - 1} left after`
         }`,
-        cursor: empty || !interactive ? 'not-allowed' : 'pointer',
+        cursor: shut || !interactive ? 'not-allowed' : 'pointer',
       });
-      if (!empty && interactive) {
+      if (interactive && (guard || !empty)) {
         const listener = dest.addListener('click', () => onConnectionClick(conn));
         connectionClickListeners.current.push(listener);
       }
@@ -569,7 +581,7 @@ export function MapView({
 
       // Valid-move pulse (#4): looping aura under each affordable destination. A low
       // ticket count (1–2) warms the colour as a soft scarcity warning.
-      if (!empty && interactive) {
+      if (!shut && interactive) {
         const lowTicket = remaining <= 2;
         pulseHandlesRef.current.push(spawnPulse(map, target, lowTicket ? '#ff9f43' : KIND_COLOR[conn.kind]));
       }
@@ -580,6 +592,7 @@ export function MapView({
     connections,
     interactive,
     tickets,
+    blocked,
     secretArmed,
     onConnectionClick,
     transportLabels,

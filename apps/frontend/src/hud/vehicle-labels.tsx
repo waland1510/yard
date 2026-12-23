@@ -2,12 +2,13 @@
 // to screen coords every frame; renders a small pill near (but slightly above) the vehicle.
 // The one being looked at grows to show what the ride costs, and the rest step back.
 
+import './no-entry.css';
 import './vehicle-labels.css';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { nodeDisplayName } from '../core/map-data';
-import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
-import { getTheme } from '../core/theme-registry';
+import { type BlockedStops, type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
+import { characterFor, getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
 import type { VehicleHandle, VehicleKind } from '../three/vehicles';
 import type { World } from '../three/world';
@@ -25,6 +26,7 @@ interface VehicleLabelsProps {
   /** Whether to hide labels entirely (during ride / map open). */
   hidden: boolean;
   tickets: MoveTicketInventory;
+  blocked: BlockedStops;
   secretArmed: boolean;
   /** Mr. X has a row of special moves above his tickets, which labels must stay clear of. */
   specials: boolean;
@@ -63,6 +65,7 @@ export function VehicleLabels({
   getVehicles,
   hidden,
   tickets,
+  blocked,
   secretArmed,
   specials,
   onVehicleClick,
@@ -82,7 +85,11 @@ export function VehicleLabels({
       const remaining = tickets[ticketKind];
       const ticketName = theme.transportation[ticketKind];
       const empty = remaining <= 0;
-      const clickable = !!onVehicleClick && !empty;
+      const guard = blocked.get(vehicle.targetNodeId);
+      const refusal = guard
+        ? `${characterFor(theme, guard).name} is standing there`
+        : empty && `No ${ticketName} ticket`;
+      const clickable = !!onVehicleClick && !refusal;
       const name = nodeDisplayName(vehicle.targetNodeId, themeId);
 
       // Keyboard users reach the same moves through <DestinationList/>; these float with
@@ -92,9 +99,9 @@ export function VehicleLabels({
       el.tabIndex = -1;
       el.disabled = !clickable;
       el.className = 'vehicle-label';
-      el.dataset.empty = String(empty);
+      el.dataset.empty = String(!!refusal);
       el.style.setProperty('--tone', TRANSPORT_CHIP[vehicle.kind].color);
-      const cost = empty ? `no ${ticketName} ticket` : `1 ${ticketName} ticket, ${remaining - 1} left after`;
+      const cost = refusal || `1 ${ticketName} ticket, ${remaining - 1} left after`;
       el.setAttribute(
         'aria-label',
         `${theme.transportation[vehicle.kind]} to ${name}, stop ${vehicle.targetNodeId}. ${cost}`
@@ -112,13 +119,14 @@ export function VehicleLabels({
       const title = span('vehicle-label-name');
       const icon = iconsRef.current?.children[KINDS.indexOf(vehicle.kind)]?.cloneNode(true);
       if (icon) title.append(icon);
+      if (guard) title.append(span('no-entry'));
       title.append(span('', name), span('vehicle-label-stop', `#${vehicle.targetNodeId}`));
 
       const price = span('vehicle-label-cost');
       const line = span('');
       line.append(
-        ...(empty
-          ? [span('', `No ${ticketName} ticket`)]
+        ...(refusal
+          ? [span('', refusal)]
           : [span('', `1 ${ticketName} ticket`), span('vehicle-label-left', `${remaining - 1} left after`)])
       );
       price.append(line);
@@ -191,7 +199,19 @@ export function VehicleLabels({
       stop();
       for (const { el } of labels) el.remove();
     };
-  }, [world, sceneVersion, getVehicles, hidden, tickets, secretArmed, specials, onVehicleClick, themeId, narrow]);
+  }, [
+    world,
+    sceneVersion,
+    getVehicles,
+    hidden,
+    tickets,
+    blocked,
+    secretArmed,
+    specials,
+    onVehicleClick,
+    themeId,
+    narrow,
+  ]);
 
   return (
     <>

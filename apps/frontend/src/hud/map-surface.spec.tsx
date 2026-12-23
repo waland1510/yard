@@ -38,6 +38,7 @@ async function renderMap(viewerRole: RoleType, culpritMoveCount = 1) {
       players={PLAYERS}
       culpritMoveCount={culpritMoveCount}
       tickets={{ taxi: 1, bus: 1, underground: 1, secret: 0 }}
+      blocked={new Map()}
       secretArmed={false}
       onConnectionClick={vi.fn()}
     />

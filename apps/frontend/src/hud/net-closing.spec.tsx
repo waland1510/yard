@@ -34,6 +34,7 @@ function Board({ viewer = 'detective1', hidden = false }: { viewer?: RoleType; h
       players={PLAYERS}
       culpritMoveCount={moves.filter(({ role }) => role === 'culprit').length}
       tickets={{ taxi: 1, bus: 1, underground: 1, secret: 0 }}
+      blocked={new Map()}
       secretArmed={false}
       isReplay={false}
       hidden={hidden}

@@ -4919,5 +4919,54 @@
       "timestamp": "2026-12-23T01:36:44Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.95,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/core/move-validator.ts",
+        "action": "modified",
+        "summary": "blockedStops: one rule for where a detective is in the way, used by the move check and by everything drawn"
+      },
+      {
+        "file": "apps/frontend/src/hud/destination-list.tsx",
+        "action": "modified",
+        "summary": "Blocked stops are greyed out and show who is standing there"
+      },
+      {
+        "file": "apps/frontend/src/hud/night-map.tsx",
+        "action": "modified",
+        "summary": "No-entry signs on the night map; the Google map and the street signs match"
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Tests",
+        "method": "vitest run in both apps",
+        "passed": true,
+        "evidence": "All pass; new tests cover the rule, the list and a tap on a blocked stop"
+      },
+      {
+        "check": "Secrecy",
+        "method": "Unit test",
+        "passed": true,
+        "evidence": "The rule never names Mr. X, so a detective learns nothing from it"
+      },
+      {
+        "check": "Looks",
+        "method": "Chrome at desktop and phone sizes, three themes",
+        "passed": true,
+        "evidence": "List, night map and street signs checked; Google map marker checked on its own"
+      }
+    ],
+    "audit": {
+      "intent_ref": "blocked-stops",
+      "timestamp": "2026-12-23T01:48:42Z",
+      "agent_version": "1.0"
+    }
   }
 ]
