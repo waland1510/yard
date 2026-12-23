@@ -1,0 +1,308 @@
+/* Moving things are HTML between two still SVGs: browsers can slide a small HTML layer without redrawing the board. */
+.map-stage,
+.map-overlay {
+  position: absolute;
+}
+
+.map-stage {
+  inset: 0;
+  will-change: transform;
+}
+
+.map-stage > .lamp-map {
+  position: absolute;
+  inset: 0;
+  will-change: auto;
+}
+
+.map-overlay {
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.traffic-ride,
+.route-ride,
+.route-spark {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.ride-window {
+  position: absolute;
+  top: calc(-20px * var(--u));
+  left: calc(-40px * var(--u));
+  width: calc(80px * var(--u));
+  height: calc(40px * var(--u));
+}
+
+.traffic-ride {
+  animation: traffic-ride var(--ride-s) cubic-bezier(0.35, 0, 0.65, 1) both;
+}
+
+.traffic-ride[data-joined="true"] {
+  animation:
+    traffic-ride var(--ride-s) cubic-bezier(0.35, 0, 0.65, 1) both,
+    traffic-join 1.2s ease-out;
+}
+
+@keyframes traffic-ride {
+  0%,
+  6% {
+    transform: translate(calc(var(--x1) * var(--u) * 1px), calc(var(--y1) * var(--u) * 1px));
+  }
+  94%,
+  100% {
+    transform: translate(calc(var(--x2) * var(--u) * 1px), calc(var(--y2) * var(--u) * 1px));
+  }
+}
+
+@keyframes traffic-join {
+  from {
+    opacity: 0;
+  }
+}
+
+.ride-body {
+  fill: var(--ride);
+  stroke: #10122c;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.ride-cabin {
+  fill: #dfe7ff;
+  stroke: #10122c;
+  stroke-width: 0.8;
+}
+
+.ride-glass,
+.ride-sign {
+  fill: #fff3cf;
+}
+
+.ride-glass {
+  stroke: #10122c;
+  stroke-width: 0.4;
+}
+
+.ride-wheels {
+  fill: #10122c;
+  stroke: #aeb4df;
+  stroke-width: 0.7;
+}
+
+.ride-trim,
+.ride-wake {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.8;
+  opacity: 0.6;
+}
+
+.ride-beam {
+  fill: #ffe9b0;
+  opacity: 0.2;
+}
+
+.ride--taxi {
+  --ride: #eab93f;
+}
+
+.ride--bus {
+  --ride: #3fa97b;
+}
+
+.ride--underground {
+  --ride: #d9564b;
+}
+
+.ride--river {
+  --ride: #6c9ee0;
+}
+
+.ride-broom {
+  display: none;
+  stroke: #e9c37a;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ride-bristles {
+  fill: #b98a45;
+}
+
+.ride-cloak {
+  fill: #4a3a6e;
+}
+
+[data-theme="harry-potter"] .ride-broom {
+  display: inline;
+}
+
+[data-theme="harry-potter"] .ride-broom ~ * {
+  display: none;
+}
+
+[data-theme="harry-potter"] .ride--bus {
+  --ride: #7a4bb5;
+}
+
+[data-theme="barbie"] .ride--taxi {
+  --ride: #ff6fb5;
+}
+
+.route-spark {
+  top: calc(-2.6px * var(--u));
+  left: calc(-2.6px * var(--u));
+  width: calc(5.2px * var(--u));
+  height: calc(5.2px * var(--u));
+  border: calc(1px * var(--u)) solid;
+  border-radius: 50%;
+  opacity: 0;
+  animation: route-spark 4.8s ease-in infinite;
+}
+
+@keyframes route-spark {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--x1) * var(--u) * 1px), calc(var(--y1) * var(--u) * 1px));
+  }
+  6%,
+  24% {
+    opacity: 1;
+  }
+  30%,
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x2) * var(--u) * 1px), calc(var(--y2) * var(--u) * 1px));
+  }
+}
+
+.route-spark--taxi {
+  color: #ffcf57;
+  background: #fff6d8;
+}
+
+.route-spark--bus {
+  color: #6fe0ae;
+  background: #e2fff1;
+}
+
+.route-spark--underground {
+  color: #ff7466;
+  background: #ffe9e5;
+}
+
+.route-spark--river {
+  color: #9cc6ff;
+  background: #edf5ff;
+}
+
+.route-glow {
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.route-glow--taxi {
+  stroke: #ffcf57;
+}
+
+.route-glow--bus {
+  stroke: #6fe0ae;
+}
+
+.route-glow--underground {
+  stroke: #ff7466;
+}
+
+.route-glow--river {
+  stroke: #9cc6ff;
+}
+
+.route-ride {
+  animation: route-ride 1.7s cubic-bezier(0.4, 0, 0.5, 1) infinite;
+}
+
+@keyframes route-ride {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--x1) * var(--u) * 1px), calc(var(--y1) * var(--u) * 1px));
+  }
+  14%,
+  84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x2) * var(--u) * 1px), calc(var(--y2) * var(--u) * 1px));
+  }
+}
+
+:is([data-moving="true"], [data-asleep="true"])
+  :is(.traffic-ride, .route-spark, .route-ride, .river-glint, .eye-place, .escape-trail, .last-seen-glow, .lamp-glow) {
+  animation-play-state: paused;
+}
+
+[data-zoom="far"] .route-spark,
+[data-zoom="far"] .case-tag {
+  display: none;
+}
+
+.case-string {
+  pointer-events: none;
+}
+
+.case-thread {
+  fill: none;
+  stroke: var(--string);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.case-thread--shadow {
+  stroke: #05061a;
+  stroke-width: 2.6;
+  opacity: 0.4;
+}
+
+.case-paper {
+  fill: var(--paper);
+}
+
+.case-paper--shadow {
+  fill: #05061a;
+  opacity: 0.45;
+}
+
+.lamp-map .case-tag text {
+  font:
+    italic 700 9.5px Georgia,
+    "Times New Roman",
+    serif;
+  fill: var(--paper-ink);
+  stroke: none;
+  dominant-baseline: central;
+}
+
+.case-pin {
+  fill: var(--string);
+  stroke: #05061a;
+  stroke-width: 0.8;
+}
+
+.case-pin-light {
+  fill: #fff;
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-spark,
+  .route-ride {
+    display: none;
+  }
+}

@@ -31,6 +31,7 @@ import { CareerNews } from './career-card';
 import { paintFrontPage } from './front-page';
 import { GetawayFilm } from './getaway-film';
 import { MedalCard } from './medal-card';
+import { OrderComplete, type OrderNews, useOrderNews, useOrderWatch } from './order-complete';
 
 const MIN_LEGS_FOR_FILM = 2;
 const SCORE_TAIL_MS = 9000;
@@ -42,6 +43,7 @@ export function VictoryOverlay() {
   useEffect(() => {
     if (starts && !channel.startsWith('mock')) noteGame(channel, { starts: starts.split('-').map(Number) });
   }, [channel, starts]);
+  useOrderWatch();
   return finished ? <Endgame /> : null;
 }
 
@@ -77,6 +79,14 @@ function Endgame() {
   useEffect(() => {
     if (closed) useCareerStore.getState().file(closed);
   }, [closed]);
+  const orders = useOrderNews({
+    channel,
+    story,
+    moves,
+    role: myRole,
+    theme: themeId,
+    seenBefore: careerBefore.some((game) => game.channel === channel),
+  });
   const filmable = !!story && story.legs.length >= MIN_LEGS_FOR_FILM;
   const [showing, setShowing] = useState<'film' | 'page'>(() =>
     filmable && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'film' : 'page'
@@ -124,6 +134,7 @@ function Endgame() {
             medals={medals}
             wonBefore={wonBefore}
             outcome={outcome}
+            orders={orders}
             role={myRole}
             theme={themeId}
             duel={rival && { line: duelLine(rival, rounds, rules), outcome: settleDuel(rival, rounds) }}
@@ -151,6 +162,7 @@ interface FrontPageProps {
   medals: readonly Medal[];
   wonBefore: ReadonlySet<string>;
   outcome: CaseOutcome | null;
+  orders: OrderNews | null;
   role: RoleType | null;
   theme: ThemeName;
   verdict: string;
@@ -167,6 +179,7 @@ function FrontPage({
   medals,
   wonBefore,
   outcome,
+  orders,
   role,
   theme,
   verdict,
@@ -248,6 +261,7 @@ function FrontPage({
           </p>
         )}
         {outcome && role && <CareerNews outcome={outcome} seat={role} name={myName} theme={theme} />}
+        {orders && <OrderComplete news={orders} />}
         {medals.length > 0 && (
           <ul className="medal-list endgame-medals" aria-label="Medals earned">
             {medals.map((medal) => (

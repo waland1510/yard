@@ -441,7 +441,7 @@ function DebugEndGame() {
   const status = useGameStateStore((s) => s.status);
   const setFinished = useGameStateStore((s) => s.setFinished);
   const isMock = channel === 'mock' || channel.startsWith('mock-');
-  if (!isMock || status !== 'active') return null;
+  if (!import.meta.env.DEV || !isMock || status !== 'active') return null;
   return (
     <button
       type="button"

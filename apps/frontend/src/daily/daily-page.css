@@ -70,6 +70,7 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  background: #0f1129;
 }
 
 .daily-file {

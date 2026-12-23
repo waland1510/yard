@@ -236,14 +236,25 @@ export function makeStationLintelTexture(name: string): THREE.CanvasTexture {
 // ---------------------------------------------------------------------------
 
 const surfaceCache = new Map<string, THREE.CanvasTexture>();
+// Comfortably more than two streets' worth. A facade still on screen when it leaves the cache is uploaded again.
+const MAX_SURFACES = 60;
 
 function cachedSurface(key: string, make: () => HTMLCanvasElement, anisotropy = 8): THREE.CanvasTexture {
   const hit = surfaceCache.get(key);
-  if (hit) return hit;
+  if (hit) {
+    surfaceCache.delete(key);
+    surfaceCache.set(key, hit);
+    return hit;
+  }
   const tex = finalize(make(), anisotropy);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   surfaceCache.set(key, tex);
+  for (const [oldest, surface] of surfaceCache) {
+    if (surfaceCache.size <= MAX_SURFACES) break;
+    surfaceCache.delete(oldest);
+    surface.dispose();
+  }
   return tex;
 }
 

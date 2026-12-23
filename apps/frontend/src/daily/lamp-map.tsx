@@ -1,6 +1,6 @@
 import './lamp-map.css';
 import { type CSSProperties, useEffect, useMemo, useRef } from 'react';
-import { City } from '../board/city';
+import { CityGround, CityRoads, CityStops } from '../board/city';
 import { at, frameOf } from '../board/geometry';
 import { useMapView } from '../board/use-map-view';
 import { LANDMARKS, stopsBetween, type Ticket } from '../core/daily-case';
@@ -72,7 +72,13 @@ export function LampMap({ start, lit, leg, raids, hideout, selected, route, onPi
   useMapView(svgRef, frame, pickRef);
 
   return (
-    <svg ref={svgRef} className="lamp-map" role="img" aria-label={`Map of London with ${lit.size} lamps lit`}>
+    <svg
+      ref={svgRef}
+      className="lamp-map"
+      data-lamplit
+      role="img"
+      aria-label={`Map of London with ${lit.size} lamps lit`}
+    >
       <defs>
         <radialGradient id="lamp-glow">
           <stop offset="0" stopColor="#ffd894" stopOpacity="0.85" />
@@ -80,7 +86,9 @@ export function LampMap({ start, lit, leg, raids, hideout, selected, route, onPi
           <stop offset="1" stopColor="#ff9d3c" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <City />
+      <CityGround />
+      <CityRoads />
+      <CityStops />
       {leg && <Trail from={leg.from} to={lit} ticket={leg.ticket} />}
       {ALL_NODE_IDS.map((node) => (
         <g key={node} className="lamp" data-lit={lit.has(node)} transform={`translate(${at(node).x} ${at(node).y})`}>

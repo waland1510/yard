@@ -76,7 +76,8 @@ function buildShot({ node, landmark, themeId, vehicle: kind }: CctvOptions) {
     undefined,
     undefined,
     buildingPalette(themeId),
-    landmark
+    landmark,
+    { theme: themeId, quality: 'low' }
   );
   scene.add(new THREE.HemisphereLight(0xaebbd6, 0x4a4238, 1.1));
   const lamp = new THREE.DirectionalLight(0xfff0d8, 1.7);

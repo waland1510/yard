@@ -44,7 +44,7 @@ const POOL_FRAGMENT = /* glsl */ `
   varying vec2 at;
   void main() {
     float reach = pow(pow(abs(at.x), 3.0) + pow(abs(at.y), 3.0), 1.0 / 3.0);
-    float light = smoothstep(1.0, 0.35, reach);
+    float light = 1.0 - smoothstep(0.35, 1.0, reach);
     gl_FragColor = vec4(color, light * light * strength * 0.85);
   }
 `;

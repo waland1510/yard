@@ -2,7 +2,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: radial-gradient(ellipse at 60% 35%, #252a5a, #171a3c 62%, #11132d);
+  background: #0f1129;
   touch-action: none;
   cursor: grab;
 }
@@ -21,8 +21,6 @@
 }
 
 .night-map .lamp-map {
-  overflow: visible;
-  background: none;
   cursor: inherit;
 }
 

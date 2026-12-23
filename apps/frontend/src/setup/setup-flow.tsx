@@ -15,6 +15,7 @@ import { useRunnerStore } from '../stores/runner-store';
 import { useWaitingRoom, WaitingRoom } from '../tour/waiting-room';
 import { FirstCaseLink } from '../training/first-case-link';
 import { MedalCabinet } from './medal-cabinet';
+import { SealedOrders } from './sealed-orders';
 import { TitleBackdrop } from './title-backdrop';
 import { useTitleSound } from './use-title-sound';
 import './setup-flow.css';
@@ -124,14 +125,10 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   const handleStart = () => {
     if (role && name.trim()) void launch({ role, name: name.trim(), theme, withAI, length });
   };
-  const playNow = (length: GameLength) =>
-    void launch({
-      role: Math.random() < 0.5 ? 'culprit' : 'detective1',
-      name: lastUsername.trim() || NEW_PLAYER,
-      theme: 'classic',
-      withAI: true,
-      length,
-    });
+  const startLength = lastLength ?? 'quick';
+  const playAs = (role: RoleType, theme: ThemeName = 'classic', length: GameLength = startLength) =>
+    void launch({ role, name: lastUsername.trim() || NEW_PLAYER, theme, withAI: true, length });
+  const playNow = (length: GameLength) => playAs(Math.random() < 0.5 ? 'culprit' : 'detective1', 'classic', length);
 
   const { audible, toggle: toggleSound, playSound } = useTitleSound(step !== 'welcome');
 
@@ -161,7 +158,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
             </button>
             <RulesButton
               themeId={theme}
-              length={step === 'welcome' ? (lastLength ?? 'quick') : length}
+              length={step === 'welcome' ? startLength : length}
               renderTrigger={(open) => (
                 <button type="button" className="setup-rulesLink" onClick={open}>
                   How to play
@@ -179,8 +176,9 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
           <Welcome
             name={lastUsername}
             greeting={greeting}
-            length={lastLength ?? 'quick'}
+            length={startLength}
             onPlayNow={playNow}
+            onPlayAs={playAs}
             onNewGame={goNext}
             onResume={resumePath ? () => navigate(resumePath) : undefined}
             onDaily={() => navigate('/daily')}
@@ -233,6 +231,7 @@ function Welcome({
   greeting,
   length,
   onPlayNow,
+  onPlayAs,
   onNewGame,
   onResume,
   onDaily,
@@ -243,6 +242,7 @@ function Welcome({
   greeting: string | null;
   length: GameLength;
   onPlayNow: (length: GameLength) => void;
+  onPlayAs: (role: RoleType, theme?: ThemeName) => void;
   onNewGame: () => void;
   onResume?: () => void;
   onDaily: () => void;
@@ -257,9 +257,12 @@ function Welcome({
         {welcome}
         {greeting && ` ${greeting}`}
       </p>
-      <h1 className="title-name">
-        Scotland <span>Yard</span>
-      </h1>
+      <div className="title-masthead">
+        <h1 className="title-name">
+          Scotland <span>Yard</span>
+        </h1>
+        <SealedOrders onPlay={onPlayAs} />
+      </div>
       <p className="title-line">One fugitive. Five detectives. All of London.</p>
       <div className="setup-welcomeActions">
         {onResume && (

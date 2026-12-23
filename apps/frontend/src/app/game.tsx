@@ -23,6 +23,8 @@ import { Hud } from '../hud/hud';
 import { HudShell } from '../hud/hud-shell';
 import { Intro } from '../hud/intro';
 import { JoinOverlay } from '../hud/join-overlay';
+import { StreetSounds } from '../hud/journey-street';
+import { JourneyView } from '../hud/journey-view';
 import { MapSurface } from '../hud/map-surface';
 import { ServerWait } from '../hud/server-wait';
 import { SquadLobby } from '../hud/squad-lobby';
@@ -39,9 +41,11 @@ import { getWebSocketClient } from '../net/websocket-singleton';
 import { connectCallMesh } from '../stores/call-store';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
+import { useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, selectEffectsLevel, useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
 import { createPovControls, type PovControls } from '../three/controls';
+import { atmosphereFor } from '../three/districts';
 import {
   BUILDING_LINE,
   buildIntersection,
@@ -53,6 +57,8 @@ import {
   quadrantAt,
 } from '../three/intersection';
 import { LANDMARKS, type LandmarkStaging } from '../three/landmarks';
+import { mergeStatic } from '../three/merge-static';
+import { skipContactShadows } from '../three/mesh-flags';
 import { type ArrivalAnchor, playRide } from '../three/ride';
 import { createTouchControls } from '../three/touch-controls';
 import { createVehicle } from '../three/vehicle-factory';
@@ -576,6 +582,7 @@ export function Game() {
     let vehicles: VehicleHandle[] = [];
     let lastBuiltForNode: number | null = null;
     let lastBuiltTheme: string | null = null;
+    let lastAtmosphere: string | null = null;
 
     function rebuildScene(nodeId: number) {
       if (currentIntersection) currentIntersection.dispose();
@@ -629,13 +636,19 @@ export function Game() {
         stopsByDirection,
         stationQuadrants,
         buildingPalette(themeId),
-        landmark
+        landmark,
+        {
+          theme: themeId,
+          quality: resolveQualityTier(runner.graphicsQuality, runner.deviceType),
+          life: true,
+          parked: connections.length,
+        }
       );
       currentIntersection = built;
 
-      if (themeId !== lastBuiltTheme || landmark !== landmarkScene(lastBuiltForNode, themeId)) {
-        world.setAtmosphere(landmark ?? themeId);
-      }
+      const atmosphere = atmosphereFor(nodeId, themeId);
+      if (themeId !== lastBuiltTheme || atmosphere !== lastAtmosphere) world.setAtmosphere(atmosphere);
+      lastAtmosphere = atmosphere;
       lastBuiltTheme = themeId;
       for (const conn of connections) {
         const v = createVehicle(conn.kind, conn.targetNodeId, themeId);
@@ -649,6 +662,12 @@ export function Game() {
           if (staging?.plate) {
             if (v.kind === 'bus') v.group.position.addScaledVector(DIRECTION_FORWARD[conn.direction], 3);
             addEveningDetails(v, staging.plate);
+          }
+        }
+        const animated = themeId === 'harry-potter' && conn.kind !== 'bus';
+        if (!animated) {
+          for (const part of mergeStatic(v.group, (mesh) => mesh === v.hitMesh)) {
+            if (!landmark && !part.castShadow) skipContactShadows(part);
           }
         }
         world.scene.add(v.group);
@@ -758,7 +777,7 @@ export function Game() {
 
       setRiding(true);
       controls?.disable();
-      playSfx('ride-start');
+      useJourneyStore.getState().board({ ride: v.kind, role, destination: v.targetNodeId, secret: useSecret });
       const overlay = makeRideOverlay(fadeEl);
       const target = v.targetNodeId;
       const kind = v.kind as MoveType;
@@ -867,6 +886,7 @@ export function Game() {
           replay.record(snapshot, rules);
         }
       } finally {
+        useJourneyStore.getState().finish();
         setRiding(false);
         controls?.enable();
       }
@@ -966,6 +986,11 @@ export function Game() {
       world.destroy();
     };
   }, []);
+
+  useEffect(() => {
+    worldRef.current?.setCovered(activeSurface !== 'fpv' && myPosition !== null && !riding);
+    worldRef.current?.holdDetail(riding);
+  }, [activeSurface, myPosition, riding]);
 
   // Bridge a map-click into the existing three.js vehicle-click pipeline by matching
   // the connection's (kind, targetNodeId) to the live VehicleHandle. All move logic
@@ -1113,6 +1138,8 @@ export function Game() {
         </div>
       )}
       <HudShell streetTune={activeLandmark !== null && MUSICAL_LANDMARKS.has(activeLandmark)} />
+      <StreetSounds node={isFpv && !showIntro && !riding && gameStatus === 'active' && !landmark ? myPosition : null} />
+      <JourneyView />
       <div
         ref={fadeRef}
         style={{
@@ -1305,12 +1332,7 @@ function makeRideOverlay(el: HTMLDivElement) {
       el.style.transition = 'none';
       el.style.background = `rgba(8, 6, 4, ${alpha})`;
     },
-    setBlur(px: number) {
-      el.style.backdropFilter = px > 0 ? `blur(${px}px)` : 'none';
-    },
-    setLabel() {
-      // not yet wired
-    },
+    setPhase: useJourneyStore.getState().setPhase,
   };
 }
 

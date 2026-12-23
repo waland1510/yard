@@ -12,29 +12,76 @@ const GLIDE_MS = 700;
 const TAP_SLOP_PX = 8;
 const MIN_WIDTH = 220;
 const MAX_WIDTH = 2200;
+const SETTLE_MS = 160;
+const STRETCH = 1.6;
 
-/** Drag, pinch and wheel for an SVG board. A new `frame` glides the view to it. */
+export type Zoom = 'far' | 'mid' | 'near';
+export function zoomOf(unitsPerPixel: number): Zoom {
+  if (unitsPerPixel > 1.7) return 'far';
+  return unitsPerPixel < 0.62 ? 'near' : 'mid';
+}
+
+/**
+ * Drag, pinch and wheel for an SVG board. A new `frame` glides the view to it. While it moves, the drawn picture
+ * is only slid and stretched. A stretched board is drawn afresh when it settles: `data-moving` marks the time between.
+ */
 export function useMapView(
   svgRef: RefObject<SVGSVGElement | null>,
   frame: MapView,
   tapRef: RefObject<(x: number, y: number, unitsPerPixel: number) => void>,
   /** What to drag, when the picture reaches beyond the SVG's own box. */
-  surfaceRef: RefObject<HTMLElement | SVGSVGElement | null> = svgRef
+  surfaceRef: RefObject<HTMLElement | SVGSVGElement | null> = svgRef,
+  /** What to move, when the picture is a stack: SVGs with an overlay of HTML between them, placed by `--u`. */
+  stageRef: RefObject<HTMLElement | SVGSVGElement | null> = svgRef
 ) {
   const frameToRef = useRef<((frame: MapView) => void) | null>(null);
 
   useEffect(() => {
     const svg = svgRef.current;
     const surface = surfaceRef.current as HTMLElement | null;
-    if (!svg || !surface) return;
+    const stage = stageRef.current;
+    if (!svg || !surface || !stage) return;
+    const sheets = stage === svg ? [svg] : [...stage.querySelectorAll<SVGSVGElement>(':scope > svg')];
+    const overlay = stage.querySelector<HTMLElement>(':scope > .map-overlay');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const view = { x: 600, y: 425, scale: 1 };
+    let drawn = { ...view };
     let framed: MapView | null = null;
     let raf = 0;
+    let settling = 0;
+    let slid = { x: 0, y: 0 };
 
-    const show = () => {
+    const draw = () => {
+      window.clearTimeout(settling);
+      drawn = { ...view };
+      slid = { x: 0, y: 0 };
       const [w, h] = [svg.clientWidth * view.scale, svg.clientHeight * view.scale];
-      svg.setAttribute('viewBox', `${view.x - w / 2} ${view.y - h / 2} ${w} ${h}`);
+      const viewBox = `${view.x - w / 2} ${view.y - h / 2} ${w} ${h}`;
+      for (const sheet of sheets) sheet.setAttribute('viewBox', viewBox);
+      if (overlay) {
+        overlay.style.setProperty('--u', String(1 / view.scale));
+        overlay.style.transform = `translate(${-view.x / view.scale}px, ${-view.y / view.scale}px)`;
+      }
+      stage.style.transform = '';
+      stage.dataset.zoom = zoomOf(view.scale);
+      delete stage.dataset.moving;
+    };
+    const show = () => {
+      const stretch = drawn.scale / view.scale;
+      if (stretch > STRETCH || stretch < 1 / STRETCH) draw();
+      stage.dataset.moving = 'true';
+      slid = { x: (drawn.x - view.x) / view.scale, y: (drawn.y - view.y) / view.scale };
+      stage.style.transform = `translate(${slid.x}px, ${slid.y}px) scale(${drawn.scale / view.scale})`;
+      window.clearTimeout(settling);
+      settling = window.setTimeout(settle, SETTLE_MS);
+    };
+    /** A picture that was only slid is still sharp, once it lies on whole pixels again. */
+    const settle = () => {
+      if (view.scale !== drawn.scale) return draw();
+      slid = { x: Math.round(slid.x), y: Math.round(slid.y) };
+      [view.x, view.y] = [drawn.x - slid.x * view.scale, drawn.y - slid.y * view.scale];
+      stage.style.transform = `translate(${slid.x}px, ${slid.y}px)`;
+      delete stage.dataset.moving;
     };
     const scaleToFit = (frame: MapView) =>
       Math.max(frame.width / Math.max(1, svg.clientWidth), frame.height / Math.max(1, svg.clientHeight));
@@ -54,27 +101,25 @@ export function useMapView(
         view.x = from.x + (to.x - from.x) * ease;
         view.y = from.y + (to.y - from.y) * ease;
         view.scale = from.scale + (to.scale - from.scale) * ease;
-        show();
-        if (t < 1) raf = requestAnimationFrame(glide);
+        if (t < 1) {
+          show();
+          raf = requestAnimationFrame(glide);
+        } else draw();
       };
       glide(start);
     };
 
-    const locate = (px: number, py: number) => {
+    const fromMiddle = (px: number, py: number) => {
       const box = svg.getBoundingClientRect();
-      return {
-        x: view.x + (px - box.left - box.width / 2) * view.scale,
-        y: view.y + (py - box.top - box.height / 2) * view.scale,
-      };
+      return { x: px - box.left - box.width / 2 + slid.x, y: py - box.top - box.height / 2 + slid.y };
     };
     const zoomAt = (px: number, py: number, factor: number) => {
       cancelAnimationFrame(raf);
-      const before = locate(px, py);
+      const { x, y } = fromMiddle(px, py);
+      const before = view.scale;
       view.scale = clampScale(view.scale * factor);
-      const after = locate(px, py);
-      view.x += before.x - after.x;
-      view.y += before.y - after.y;
-      show();
+      view.x += x * (before - view.scale);
+      view.y += y * (before - view.scale);
     };
 
     const fingers = new Map<number, { x: number; y: number }>();
@@ -109,19 +154,20 @@ export function useMapView(
     };
     const onUp = (event: PointerEvent) => {
       if (!fingers.delete(event.pointerId) || event.type !== 'pointerup' || travelled >= TAP_SLOP_PX) return;
-      const { x, y } = locate(event.clientX, event.clientY);
-      tapRef.current(x, y, view.scale);
+      const { x, y } = fromMiddle(event.clientX, event.clientY);
+      tapRef.current(view.x + x * view.scale, view.y + y * view.scale, view.scale);
     };
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       zoomAt(event.clientX, event.clientY, Math.exp(event.deltaY * 0.0016));
+      show();
     };
 
     const resize = new ResizeObserver(() => {
       if (!framed) return;
       view.scale = scaleToFit(framed);
       [view.x, view.y] = [framed.x, framed.y];
-      show();
+      draw();
     });
     resize.observe(svg);
     surface.addEventListener('pointerdown', onDown);
@@ -131,6 +177,7 @@ export function useMapView(
     surface.addEventListener('wheel', onWheel, { passive: false });
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(settling);
       resize.disconnect();
       surface.removeEventListener('pointerdown', onDown);
       surface.removeEventListener('pointermove', onMove);
@@ -138,7 +185,7 @@ export function useMapView(
       surface.removeEventListener('pointercancel', onUp);
       surface.removeEventListener('wheel', onWheel);
     };
-  }, [svgRef, tapRef, surfaceRef]);
+  }, [svgRef, tapRef, surfaceRef, stageRef]);
 
   useEffect(() => frameToRef.current?.(frame), [frame]);
 }
