@@ -1,0 +1,127 @@
+.medal-view {
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 28px 28px 26px;
+  overflow: hidden auto;
+  border: 1px solid #b98b35;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 30%, #57203a, #2a0f24 62%, #190a18);
+  box-shadow:
+    inset 0 0 0 5px #210c1c,
+    inset 0 0 0 6px rgba(240, 192, 74, 0.45),
+    0 30px 80px rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-family: var(--font-ui);
+  text-align: center;
+}
+
+.medal-view::backdrop {
+  background: rgba(5, 4, 12, 0.82);
+}
+
+.medal-view-close {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  right: 14px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #f4dfb4;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.medal-view-stage {
+  padding: 8px 0 20px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.medal-view-stage .medal-lean {
+  width: min(232px, 60vw, 38dvh);
+  margin: auto;
+}
+
+.medal-view-stage .medal-art {
+  transform-origin: 50% 0;
+  filter: drop-shadow(0 12px 14px rgba(8, 2, 10, 0.6));
+  animation: medal-hang 1s ease-out both;
+}
+
+.medal-view-stage:not([data-leaning="true"]) .medal-sheen {
+  animation: medal-glint 1.1s 0.45s ease-in-out both;
+}
+
+.medal-view h2 {
+  margin: 0;
+  color: #ffe6a8;
+  font:
+    700 28px / 1.15 Georgia,
+    "Times New Roman",
+    serif;
+}
+
+.medal-view-story {
+  margin: 10px auto 0;
+  max-width: 30ch;
+  font:
+    italic 400 17px / 1.4 Georgia,
+    "Times New Roman",
+    serif;
+  text-wrap: balance;
+}
+
+.medal-view-how {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(240, 192, 74, 0.35);
+  color: #e6d3dc;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.medal-view-how span {
+  display: block;
+  color: #e9b956;
+  font-size: 13px;
+}
+
+@keyframes medal-hang {
+  0% {
+    transform: rotate(-13deg);
+  }
+  30% {
+    transform: rotate(9deg);
+  }
+  55% {
+    transform: rotate(-5deg);
+  }
+  78% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes medal-glint {
+  0% {
+    opacity: 0;
+    transform: translateX(-90px) rotate(24deg);
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(90px) rotate(24deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .medal-view-stage .medal-art,
+  .medal-view-stage:not([data-leaning="true"]) .medal-sheen {
+    animation: none;
+  }
+}

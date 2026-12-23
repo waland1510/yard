@@ -1,0 +1,48 @@
+.medal-art {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgba(4, 4, 12, 0.55));
+}
+
+.medal-sheen {
+  opacity: 0;
+  transform: translateX(calc(var(--lean-x, 0) * 62px)) rotate(24deg);
+  transform-origin: 50px 50px;
+  transition: opacity 0.2s;
+}
+
+.medal-lean {
+  transform: perspective(520px) rotateY(calc(var(--lean-x, 0) * 26deg)) rotateX(calc(var(--lean-y, 0) * -20deg));
+  transition: transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+[data-leaning="true"] .medal-lean {
+  transition-duration: 0.08s;
+}
+
+[data-leaning="true"] .medal-sheen {
+  opacity: 1;
+}
+
+.medal-art--locked {
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.16)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.7));
+}
+
+.medal-art--locked :not(g) {
+  fill: var(--medal-press, #1b1f2a);
+  stroke: #4c5367;
+  stroke-width: 1.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .medal-lean,
+  .medal-sheen {
+    transform: none;
+    transition: none;
+  }
+
+  [data-leaning="true"] .medal-sheen {
+    opacity: 0;
+  }
+}
