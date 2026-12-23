@@ -1,6 +1,8 @@
+import { CASE_REVIEW_DEMO_CHANNEL } from '../core/case-review-demo';
+import { culpritMoveCount } from '../core/move-validator';
 import { getConnections } from '../game/connections';
 import { useGameStateStore } from '../stores/game-state-store';
-import { initializeMockSession } from './mock-session';
+import { initializeMockSession, isShowcase } from './mock-session';
 
 afterEach(() => useGameStateStore.getState().reset());
 
@@ -12,6 +14,23 @@ it('mockSession_stationPreview_startsAtThePlayableHub', () => {
     'detective1',
   ]);
   expect(getConnections(startNode)).toHaveLength(12);
+});
+
+it.each(['detective3', 'culprit'] as const)('mockSession_caseReviewDemo_%s_opensOnTheFinishedGame', (role) => {
+  initializeMockSession(role, 'Val', CASE_REVIEW_DEMO_CHANNEL);
+  const { status, channel, winner, moves } = useGameStateStore.getState();
+  expect({ status, channel, winner }).toEqual({
+    status: 'finished',
+    channel: CASE_REVIEW_DEMO_CHANNEL,
+    winner: 'culprit',
+  });
+  expect(culpritMoveCount(moves)).toBe(24);
+  expect(moves).toHaveLength(126);
+});
+
+it('mockSession_caseReviewDemo_staysOpenOutsideDevelopment', () => {
+  expect(isShowcase(CASE_REVIEW_DEMO_CHANNEL)).toBe(true);
+  expect(isShowcase('mock-case-review-2')).toBe(false);
 });
 
 it('mockSession_regularDemo_keepsItsUsualStart', () => {

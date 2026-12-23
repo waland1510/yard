@@ -1,5 +1,5 @@
-import type { Move, MoveType, RoleType } from '@yard/shared-utils';
-import { SEATS } from '../core/challenge';
+import type { RoleType } from '@yard/shared-utils';
+import { decodeLog } from '../core/case-review-demo';
 import type { ThemeName } from '../core/theme-registry';
 import type { CardTally } from '../core/weekly-orders';
 
@@ -14,20 +14,8 @@ interface PlayedGame {
   log: string;
 }
 
-const TRANSPORT: Record<string, MoveType> = { t: 'taxi', b: 'bus', u: 'underground', r: 'river' };
-
 export function decodeGame({ log, ...game }: PlayedGame) {
-  const moves: Move[] = log
-    .trim()
-    .split(/\s+/)
-    .map((step) => ({
-      role: SEATS[Number(step[0])],
-      type: TRANSPORT[step[1]],
-      position: Number.parseInt(step.slice(2), 10),
-      secret: step.includes('*'),
-      double: step.endsWith('+'),
-    }));
-  return { ...game, moves };
+  return { ...game, moves: decodeLog(log) };
 }
 
 /** Whole games against the real AI, played in the backend's simulator by a player trying to carry out the orders. */

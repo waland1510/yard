@@ -1,6 +1,16 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import type { RoleType } from '@yard/shared-utils';
+import { type GameState, type RoleType, rulesFor } from '@yard/shared-utils';
+import { buildCaseReview } from '../core/case-review';
+import { writeReviewCopy } from '../core/case-review-copy';
+import {
+  CASE_REVIEW_DEMO,
+  CASE_REVIEW_DEMO_CHANNEL,
+  caseReviewDemoState,
+  finishedState,
+  type RecordedGame,
+} from '../core/case-review-demo';
 import { SEATS } from '../core/challenge';
+import { type ChaseScore, createChaseScore } from '../core/chase-score';
 import { getawayDemoState } from '../core/getaway-demo';
 import type { ThemeName } from '../core/theme-registry';
 import { useCareerStore } from '../stores/career-store';
@@ -9,12 +19,27 @@ import { useGameStateStore } from '../stores/game-state-store';
 import { useMedalStore } from '../stores/medal-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { corneredGame } from '../test/cornered-game';
+import { installDialog } from '../test/dialog';
 import { installMatchMedia } from '../test/match-media';
+import { FULL_ARREST, FULL_STRANDED, QUICK_ARREST, QUICK_CORNERED, QUICK_ESCAPE } from '../test/recorded-games';
+import { paintFrontPage } from './front-page';
 import { VictoryOverlay } from './victory-overlay';
 
 const navigate = vi.fn();
 vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }));
 vi.mock('./front-page', () => ({ paintFrontPage: vi.fn() }));
+vi.mock('../core/chase-score', () => ({ createChaseScore: vi.fn() }));
+vi.mock('../three/getaway-film', () => ({
+  createGetawayFilm: vi.fn(() => ({ still: () => null, dispose: vi.fn() })),
+}));
+vi.mock('../core/case-review', async (original) => {
+  const actual = await original<typeof import('../core/case-review')>();
+  return { ...actual, buildCaseReview: vi.fn(actual.buildCaseReview) };
+});
+vi.mock('../core/case-review-copy', async (original) => {
+  const actual = await original<typeof import('../core/case-review-copy')>();
+  return { ...actual, writeReviewCopy: vi.fn(actual.writeReviewCopy) };
+});
 
 const savedGames = () => JSON.parse(window.localStorage.getItem('yard-career') ?? '[]');
 
@@ -66,6 +91,19 @@ describe('VictoryOverlay career', () => {
     finish('real1', 'culprit');
     expect(screen.getByText('Fare Dodger')).toBeTruthy();
     expect(savedGames()).toEqual(once);
+  });
+
+  it('victoryOverlay_onTheCaseReviewDemoAsMrX_knowsTheStartsAndSavesNothing', () => {
+    act(() => {
+      useGameStateStore.getState().reset();
+      useGameStateStore.getState().applyServerState(caseReviewDemoState());
+      useRunnerStore.setState({ myRole: 'culprit', myName: 'Val' });
+    });
+    render(<VictoryOverlay />);
+    expect(screen.getByRole('dialog', { name: /^Mr\. X vanishes/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Challenge a friend' })).toBeTruthy();
+    expect(window.localStorage.getItem('yard-career')).toBeNull();
+    expect(window.localStorage.getItem('yard-challenges')).toBeNull();
   });
 
   it('victoryOverlay_onADemoGame_showsTheResultButSavesNothing', () => {
@@ -183,5 +221,474 @@ describe('VictoryOverlay challenge', () => {
     if (known) noteGame('real1', { starts: STARTS });
     finish('real1', role);
     expect(screen.queryByRole('button', { name: 'Challenge a friend' })).toBeNull();
+  });
+});
+
+describe('VictoryOverlay reconstruction', () => {
+  const ACTIONS = [
+    'Share the front page',
+    'Challenge a friend',
+    'Reconstruct the chase',
+    'Watch the getaway',
+    'New game',
+  ];
+  const WITHOUT_A_CHALLENGE = ACTIONS.filter((name) => name !== 'Challenge a friend');
+  const DEMO_HOOK = 'Round 20: there for the taking';
+  const LINE_UP = [26, 29, 50, 53, 91, 94];
+  const CAUGHT_IN_ROUND_ONE = '0t15 1b15';
+  const CAUGHT_IN_ROUND_TWO = '0t15 1t16 2t37 3t69 4t105 5t93 0t5 1t5';
+  const SET_OUT = 'set out from ';
+  const WIDE_STAGE = { width: 1000, height: 700 };
+  const PHONE_STAGE = { width: 360, height: 300 };
+  const WHOLE_BOARD = { width: 1230, height: 880 };
+  const CLOSE_UP = 0.95;
+  const scores: ChaseScore[] = [];
+  const stage = { ...WIDE_STAGE };
+  const watchers = new Set<StageWatcher>();
+
+  class StageWatcher implements ResizeObserver {
+    constructor(private readonly changed: ResizeObserverCallback) {}
+    observe() {
+      watchers.add(this);
+    }
+    unobserve() {
+      watchers.delete(this);
+    }
+    disconnect() {
+      watchers.delete(this);
+    }
+    report() {
+      this.changed([], this);
+    }
+  }
+  const resizeStage = (to: typeof stage) => {
+    Object.assign(stage, to);
+    act(() => {
+      for (const watcher of [...watchers]) watcher.report();
+    });
+  };
+  const unitsPerPixel = (map: HTMLElement) => Number(map.getAttribute('viewBox')?.split(' ')[2]) / stage.width;
+  const wholeBoardOn = ({ width, height }: typeof stage) =>
+    Math.max(WHOLE_BOARD.width / width, WHOLE_BOARD.height / height);
+
+  const show = (game: GameState, role: RoleType, theme: ThemeName = 'classic') => {
+    act(() => {
+      useGameStateStore.getState().reset();
+      useGameStateStore.getState().applyServerState({ ...game, theme });
+      useRunnerStore.setState({ myRole: role, myName: 'Val' });
+    });
+    return render(<VictoryOverlay />);
+  };
+  const reviewOf = ({ moves, players, channel }: GameState) => buildCaseReview(moves, players, rulesFor(channel));
+  const rewritten = (game: RecordedGame, ride: string, as: string): RecordedGame => ({
+    ...game,
+    log: game.log.replace(ride, as),
+  });
+  const calledOffAfter = (rounds: number, game: RecordedGame): RecordedGame => ({
+    ...game,
+    log: game.log.trim().split('\n').slice(0, rounds).join('\n'),
+  });
+  const actions = () =>
+    screen
+      .getAllByRole('button', { name: new RegExp(`^(${ACTIONS.join('|')})$`) })
+      .map(({ textContent }) => ACTIONS.find((name) => textContent?.startsWith(name)));
+  const opener = () => screen.getByRole('button', { name: 'Reconstruct the chase' });
+  const hook = () => within(opener()).getByText(/^Round \d+: \S/).textContent ?? '';
+  const reconstruction = () => screen.queryByRole('dialog', { name: 'The Reconstruction' });
+  const slider = () => screen.getByRole('slider', { name: 'Round' });
+  const reading = () => slider().getAttribute('aria-valuetext');
+  const turningPoints = (which?: { current: true }) =>
+    within(screen.getByRole('region', { name: 'Turning points' })).getAllByRole('button', which);
+  const strong = (part: HTMLElement) => within(part).getByRole('strong').textContent;
+  const openFile = () => {
+    const promised = hook();
+    fireEvent.click(opener());
+    const pieces = within(screen.getByRole('img', { name: 'Map of the chase' }))
+      .getAllByText(/^[^,]+, \S/)
+      .map(({ textContent }) => (textContent ?? '').split(', '));
+    return {
+      hook: promised,
+      titles: turningPoints().map(strong),
+      credited: within(screen.getByRole('region', { name: 'For the record' }))
+        .getAllByRole('listitem')
+        .map(strong),
+      onTheMap: pieces.filter(([, where]) => !where.startsWith(SET_OUT)).map(([name]) => name),
+      setOut: pieces.filter(([, where]) => where.startsWith(SET_OUT)).map(([name]) => name),
+      text: screen.getByRole('dialog', { name: 'The Reconstruction' }).textContent,
+    };
+  };
+  const fileRead = (role: RoleType, theme: ThemeName, game = caseReviewDemoState()) => {
+    const { unmount } = show(game, role, theme);
+    const file = openFile();
+    unmount();
+    return file;
+  };
+  const skipTheFilm = () => fireEvent.click(screen.getByRole('button', { name: 'Skip to the front page' }));
+  const leaveByBack = () => fireEvent.click(screen.getByRole('button', { name: 'Back to the front page' }));
+  // jsdom does not close a dialog on Escape: a browser sends `cancel` unless the key was handled, then closes.
+  const leaveByEscape = () => {
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog', { name: 'The Reconstruction' });
+    const unhandled = fireEvent.keyDown(document.activeElement ?? dialog, { key: 'Escape' });
+    if (unhandled && fireEvent(dialog, new Event('cancel', { cancelable: true }))) act(() => dialog.close());
+  };
+
+  beforeEach(() => {
+    installMatchMedia(true);
+    installDialog();
+    window.localStorage.clear();
+    useCareerStore.setState({ games: [] });
+    useMedalStore.setState({ won: [] });
+    navigate.mockClear();
+    vi.mocked(paintFrontPage).mockClear();
+    scores.length = 0;
+    vi.mocked(createChaseScore).mockImplementation(() => {
+      const score = { setMood: vi.fn(), setTension: vi.fn(), shutter: vi.fn(), slam: vi.fn(), stop: vi.fn() };
+      scores.push(score);
+      return score;
+    });
+    vi.mocked(buildCaseReview).mockReset();
+    vi.mocked(writeReviewCopy).mockReset();
+    Object.assign(stage, WIDE_STAGE);
+    watchers.clear();
+    vi.stubGlobal('ResizeObserver', StageWatcher);
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => stage.width);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => stage.height);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['culprit', ACTIONS],
+    ['detective2', WITHOUT_A_CHALLENGE],
+  ] as const)('victoryOverlay_for %s_offersTheReconstructionAfterSharingAndBeforeTheFilm', (role, offered) => {
+    show(caseReviewDemoState(), role);
+    expect(actions()).toEqual(offered);
+    expect(screen.getByRole('button', { name: 'Reconstruct the chase', description: DEMO_HOOK })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Share the front page' }));
+    expect(reconstruction()).toBeNull();
+  });
+
+  it.each([
+    ['theDemoEscape', CASE_REVIEW_DEMO, CASE_REVIEW_DEMO_CHANNEL, 'detective1'],
+    ['aQuickArrest', QUICK_ARREST, 'quick-1', 'detective3'],
+    ['aQuickEscape', QUICK_ESCAPE, 'quick-2', 'culprit'],
+    ['aQuickCorner', QUICK_CORNERED, 'quick-3', 'culprit'],
+    ['aStrandedSquad', FULL_STRANDED, 'real1', 'detective4'],
+    ['aLateArrest', FULL_ARREST, 'real2', 'detective5'],
+  ] as const)('victoryOverlay_after %s_opensOnTheRoundAndTurningPointItsHookNames', (_name, game, channel, role) => {
+    show(finishedState(game, channel), role);
+    const promised = hook();
+    const [, round, title] = /^Round (\d+): (.+)$/.exec(promised) ?? [];
+    expect(screen.getByRole('button', { name: 'Reconstruct the chase', description: promised })).toBeTruthy();
+    fireEvent.click(opener());
+    expect(reading()).toMatch(new RegExp(`^Round ${round} of \\d+[.,]`));
+    expect(turningPoints({ current: true }).map((point) => strong(point)?.toLowerCase())).toContain(
+      title.toLowerCase()
+    );
+  });
+
+  it('victoryOverlay_afterAChaseTooShortToFilm_offersNoReconstructionOfIt', () => {
+    const game = finishedState({ length: 'full', starts: LINE_UP, log: CAUGHT_IN_ROUND_ONE }, 'real1');
+    expect(reviewOf(game)).not.toBeNull();
+    show(game, 'detective1');
+    expect(actions()).toEqual(['Share the front page', 'New game']);
+  });
+
+  it.each([
+    ['withTheFilmSwitchedOff', true],
+    ['withFilmsAllowed', false],
+  ] as const)('victoryOverlay_afterAChaseTooShortToFilm %s_neverBuildsTheReview', (_name, still) => {
+    installMatchMedia(still);
+    show(finishedState({ length: 'full', starts: LINE_UP, log: CAUGHT_IN_ROUND_ONE }, 'real1'), 'detective1');
+    expect(actions()).toEqual(['Share the front page', 'New game']);
+    expect(buildCaseReview).not.toHaveBeenCalled();
+    expect(writeReviewCopy).not.toHaveBeenCalled();
+  });
+
+  it('victoryOverlay_afterAChaseOfTwoRounds_offersTheReconstructionWithTheFilm', () => {
+    show(finishedState({ length: 'full', starts: LINE_UP, log: CAUGHT_IN_ROUND_TWO }, 'real1'), 'detective1');
+    expect(actions()).toEqual(WITHOUT_A_CHALLENGE);
+  });
+
+  it.each([
+    ['aChaseCalledOffAfterFiveRounds', calledOffAfter(5, CASE_REVIEW_DEMO), 'real1'],
+    ['aFirstRideFromNoStartingStop', rewritten(QUICK_ESCAPE, '0t154', '0u154'), 'quick-1'],
+    ['aHiddenRideTheLampsCannotFollow', rewritten(QUICK_ESCAPE, '0t168', '0b168'), 'quick-1'],
+  ] as const)('victoryOverlay_after %s_offersTheFilmButNoReconstruction', (_name, played, channel) => {
+    const game = finishedState(played, channel);
+    expect(reviewOf(game)).toBeNull();
+    show(game, 'detective1');
+    expect(actions()).toEqual(['Share the front page', 'Watch the getaway', 'New game']);
+  });
+
+  it('victoryOverlay_whileTheChaseIsStillOn_offersNoReconstructionUntilItIsOver', () => {
+    const over = caseReviewDemoState();
+    show({ ...over, moves: over.moves.slice(0, -1), status: 'active' }, 'culprit');
+    expect(screen.queryByRole('button', { name: 'Reconstruct the chase' })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    act(() => useGameStateStore.getState().applyServerState(over));
+    expect(opener()).toBeTruthy();
+  });
+
+  it('victoryOverlay_openingTheReconstruction_showsAModalDialogOverTheFrontPageWithTheSliderInFocus', () => {
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
+    show(caseReviewDemoState(), 'detective2');
+    const share = screen.getByRole('button', { name: 'Share the front page' });
+    fireEvent.click(opener());
+    const dialog = screen.getByRole('dialog', { name: 'The Reconstruction' });
+    expect(showModal).toHaveBeenCalledOnce();
+    expect(showModal.mock.contexts[0]).toBe(dialog);
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(document.activeElement).toBe(slider());
+    expect(screen.getByRole('button', { name: 'Share the front page' })).toBe(share);
+    expect(paintFrontPage).toHaveBeenCalledOnce();
+  });
+
+  it('victoryOverlay_openingTheReconstructionWhileTheFilmScorePlaysOut_stopsTheScore', () => {
+    installMatchMedia(false);
+    show(caseReviewDemoState(), 'detective2');
+    fireEvent.click(screen.getByRole('button', { name: 'Skip to the front page' }));
+    expect(scores).toHaveLength(1);
+    expect(scores[0].stop).not.toHaveBeenCalled();
+    fireEvent.click(opener());
+    expect(scores[0].stop).toHaveBeenCalledOnce();
+    expect(reconstruction()).toBeTruthy();
+  });
+
+  it.each([
+    ['itsBackButton', leaveByBack],
+    ['theEscapeKey', leaveByEscape],
+  ] as const)('victoryOverlay_leavingTheReconstructionBy %s_returnsToTheButtonThatOpenedIt', (_way, leave) => {
+    show(caseReviewDemoState(), 'detective2');
+    const button = opener();
+    fireEvent.click(button);
+    leave();
+    expect(reconstruction()).toBeNull();
+    expect(screen.queryByRole('slider')).toBeNull();
+    expect(document.activeElement).toBe(button);
+    expect(paintFrontPage).toHaveBeenCalledOnce();
+  });
+
+  it('victoryOverlay_openedAgainAfterScrubbingAway_opensOnTheRoundItsHookNames', () => {
+    show(caseReviewDemoState(), 'culprit');
+    fireEvent.click(opener());
+    const openedOn = reading();
+    fireEvent.change(slider(), { target: { value: '3' } });
+    expect(reading()).toMatch(/^Round 3 of 24/);
+    leaveByBack();
+    fireEvent.click(opener());
+    expect(reading()).toBe(openedOn);
+    expect(openedOn).toMatch(/^Round 20 of 24\./);
+    expect(document.activeElement).toBe(slider());
+  });
+
+  it('victoryOverlay_whenTheNextGameGoesLiveUnderTheOpenReconstruction_takesItAway', () => {
+    show(caseReviewDemoState(), 'detective2');
+    fireEvent.click(opener());
+    expect(screen.getByRole('img', { name: 'Map of the chase' })).toBeTruthy();
+    act(() => {
+      useGameStateStore.getState().reset();
+      useGameStateStore
+        .getState()
+        .applyServerState({ ...caseReviewDemoState(), channel: 'real2', moves: [], status: 'active' });
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('slider')).toBeNull();
+    expect(screen.queryByRole('img', { name: 'Map of the chase' })).toBeNull();
+  });
+
+  it('victoryOverlay_onALateSyncOfTheSameFinishedGame_keepsTheReconstructionOnTheRoundBeingRead', () => {
+    show(caseReviewDemoState(), 'detective2');
+    fireEvent.click(opener());
+    const held = slider();
+    fireEvent.change(held, { target: { value: '0' } });
+    act(() => {
+      useGameStateStore.getState().applyServerState(caseReviewDemoState());
+      useGameStateStore.getState().applyServerState({ ...caseReviewDemoState(), status: 'active' });
+    });
+    expect(slider()).toBe(held);
+    expect(reading()).toMatch(/^The line-up\./);
+    expect(document.activeElement).toBe(held);
+    expect(paintFrontPage).toHaveBeenCalledOnce();
+  });
+
+  it('victoryOverlay_whenTheStageShrinksToAPhoneUnderTheOpenReconstruction_keepsTheRoundBeingRead', () => {
+    show(caseReviewDemoState(), 'detective2');
+    fireEvent.click(opener());
+    const held = slider();
+    fireEvent.change(held, { target: { value: '14' } });
+    const read = reading();
+    const map = screen.getByRole('img', { name: 'Map of the chase' });
+    expect(unitsPerPixel(map)).toBeCloseTo(wholeBoardOn(WIDE_STAGE));
+
+    resizeStage(PHONE_STAGE);
+    expect(slider()).toBe(held);
+    expect(reading()).toBe(read);
+    expect(read).toMatch(/^Round 14 of 24/);
+    expect(document.activeElement).toBe(held);
+    expect(screen.getByRole('img', { name: 'Map of the chase' })).toBe(map);
+    expect(unitsPerPixel(map)).toBeCloseTo(CLOSE_UP);
+    expect(CLOSE_UP).toBeLessThan(0.7 * wholeBoardOn(PHONE_STAGE));
+
+    resizeStage(WIDE_STAGE);
+    expect(slider()).toBe(held);
+    expect(reading()).toBe(read);
+    expect(document.activeElement).toBe(held);
+    expect(unitsPerPixel(map)).toBeCloseTo(wholeBoardOn(WIDE_STAGE));
+    expect(paintFrontPage).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['classic', 'Mr. X'],
+    ['harry-potter', 'Bellatrix'],
+    ['barbie', 'Barbie'],
+  ] as const)('victoryOverlay_theReconstructionIn %s_readsTheSameToMrXAndToADetective', (theme, fugitive) => {
+    const toMrX = fileRead('culprit', theme);
+    expect(fileRead('detective3', theme)).toEqual(toMrX);
+    expect(toMrX.hook).toBe(DEMO_HOOK);
+    expect(toMrX.titles.length).toBeGreaterThanOrEqual(3);
+    expect(toMrX.titles.length).toBeLessThanOrEqual(5);
+    expect(toMrX.credited).toEqual([fugitive, ...(CASE_REVIEW_DEMO.squad ?? [])]);
+    expect(toMrX.onTheMap).toHaveLength(toMrX.credited.length);
+    expect(toMrX.onTheMap).toEqual(expect.arrayContaining(toMrX.credited));
+    expect(toMrX.setOut).toEqual(['Ada']);
+  });
+
+  it('victoryOverlay_inAThemedGame_tellsTheSameTurningPointsWithItsOwnCast', () => {
+    const classic = fileRead('detective4', 'classic', getawayDemoState());
+    const themed = fileRead('detective4', 'harry-potter', getawayDemoState());
+    expect(themed.titles).toEqual(classic.titles);
+    expect(classic.credited).toEqual([
+      'Mr. X',
+      'Detective 1',
+      'Detective 2',
+      'Detective 3',
+      'Detective 4',
+      'Detective 5',
+    ]);
+    expect(themed.credited).toEqual(['Bellatrix', 'Harry', 'Hermione', 'Ron', 'Mad-Eye', 'Tonks']);
+    expect(themed.onTheMap).toEqual(expect.arrayContaining(themed.credited));
+    expect(themed.onTheMap).toHaveLength(themed.credited.length);
+    expect(classic.setOut).toEqual(['Detective 2']);
+    expect(themed.setOut).toEqual(['Hermione']);
+    expect(themed.text).not.toMatch(/Mr\. X|Detective \d/);
+  });
+
+  it('victoryOverlay_theSameChaseUnderAnotherGameCode_keepsItsTurningPointsButNotItsWording', () => {
+    const one = fileRead('detective1', 'classic', finishedState(QUICK_ESCAPE, 'quick-1'));
+    const other = fileRead('detective1', 'classic', finishedState(QUICK_ESCAPE, 'quick-2'));
+    expect(other.hook).toBe(one.hook);
+    expect(other.titles).toEqual(one.titles);
+    expect(other.text).not.toBe(one.text);
+  });
+
+  it('victoryOverlay_watchingTheGetawayAgain_putsTheReconstructionAwayUntilTheFilmEnds', () => {
+    show(caseReviewDemoState(), 'detective2');
+    fireEvent.click(screen.getByRole('button', { name: 'Watch the getaway' }));
+    expect(screen.getByRole('region', { name: 'The getaway film' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reconstruct the chase' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip to the front page' }));
+    expect(actions()).toEqual(WITHOUT_A_CHALLENGE);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Share the front page' }));
+    expect(reconstruction()).toBeNull();
+  });
+
+  it('victoryOverlay_whileTheFirstFilmIsStillPlaying_buildsNoReviewUntilThePageIsReached', () => {
+    installMatchMedia(false);
+    show(caseReviewDemoState(), 'detective2');
+    expect(screen.getByRole('region', { name: 'The getaway film' })).toBeTruthy();
+    expect(buildCaseReview).not.toHaveBeenCalled();
+    expect(writeReviewCopy).not.toHaveBeenCalled();
+    skipTheFilm();
+    expect(buildCaseReview).toHaveBeenCalledOnce();
+    expect(writeReviewCopy).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Reconstruct the chase', description: DEMO_HOOK })).toBeTruthy();
+  });
+
+  it.each([
+    ['afterTheFirstFilm', false],
+    ['onAScreenThatOpenedOnThePage', true],
+  ] as const)('victoryOverlay_watchingTheGetawayAgain %s_keepsTheReviewItBuiltOnce', (_name, still) => {
+    installMatchMedia(still);
+    show(caseReviewDemoState(), 'detective2');
+    if (!still) skipTheFilm();
+    const before = openFile();
+    leaveByBack();
+    expect(buildCaseReview).toHaveBeenCalledOnce();
+    expect(writeReviewCopy).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Watch the getaway' }));
+    expect(screen.getByRole('region', { name: 'The getaway film' })).toBeTruthy();
+    skipTheFilm();
+    expect(screen.getByRole('button', { name: 'Reconstruct the chase', description: before.hook })).toBeTruthy();
+    expect(openFile()).toEqual(before);
+    expect(before.hook).toBe(DEMO_HOOK);
+    expect(buildCaseReview).toHaveBeenCalledOnce();
+    expect(writeReviewCopy).toHaveBeenCalledOnce();
+    expect(vi.mocked(writeReviewCopy).mock.calls[0][0]).toBe(vi.mocked(buildCaseReview).mock.results[0].value);
+  });
+
+  it.each([
+    ['theReviewCannotBeBuiltOnThePage', vi.mocked(buildCaseReview), true],
+    ['theReviewCannotBeBuiltAfterTheFilm', vi.mocked(buildCaseReview), false],
+    ['itsWordsCannotBeWrittenOnThePage', vi.mocked(writeReviewCopy), true],
+    ['itsWordsCannotBeWrittenAfterTheFilm', vi.mocked(writeReviewCopy), false],
+  ] as const)('victoryOverlay_when %s_stillShowsTheFrontPageAndFilesTheCareerAndMedals', (_name, broken, still) => {
+    installMatchMedia(still);
+    const game = finishedState(CASE_REVIEW_DEMO, 'real1');
+    show(game, 'culprit').unmount();
+    const sound = { career: savedGames(), medals: useMedalStore.getState().won };
+    expect(sound.career).toMatchObject([{ channel: 'real1', side: 'fugitive', won: true, rounds: 24 }]);
+    expect(sound.medals.length).toBeGreaterThan(0);
+    window.localStorage.clear();
+    useCareerStore.setState({ games: [] });
+    useMedalStore.setState({ won: [] });
+    vi.mocked(buildCaseReview).mockClear();
+    vi.mocked(writeReviewCopy).mockClear();
+    broken.mockImplementation(() => {
+      throw new Error('no reconstruction');
+    });
+
+    show(game, 'culprit');
+    if (!still) skipTheFilm();
+    expect(broken.mock.results.map(({ type }) => type)).toEqual(['throw']);
+    expect(screen.getByRole('dialog', { name: /^Mr\. X vanishes/ })).toBeTruthy();
+    expect(actions()).toEqual(['Share the front page', 'Watch the getaway', 'New game']);
+    expect(reconstruction()).toBeNull();
+    expect(savedGames()).toEqual(sound.career);
+    expect(useCareerStore.getState().games).toEqual(sound.career);
+    expect(useMedalStore.getState().won).toEqual(sound.medals);
+  });
+
+  it('victoryOverlay_backFromTheReconstruction_sharesThePageThatWasPainted', async () => {
+    const toBlob = vi
+      .spyOn(HTMLCanvasElement.prototype, 'toBlob')
+      .mockImplementation((done) => done(new Blob(['page'], { type: 'image/png' })));
+    const share = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...window.navigator, canShare: () => true, share });
+    show(caseReviewDemoState(), 'detective2');
+    fireEvent.click(opener());
+    leaveByBack();
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Share the front page' })));
+    expect(paintFrontPage).toHaveBeenCalledOnce();
+    expect(toBlob.mock.contexts[0]).toBe(vi.mocked(paintFrontPage).mock.calls[0][0]);
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ files: [expect.any(File)] }));
+  });
+
+  it('victoryOverlay_backFromTheReconstruction_stillChallengesAFriendAndStartsANewGame', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...window.navigator, share: undefined, clipboard: { writeText } });
+    show(caseReviewDemoState(), 'culprit');
+    fireEvent.click(opener());
+    leaveByBack();
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Challenge a friend' })));
+    expect(writeText.mock.calls[0][0]).toMatch(
+      new RegExp(`/challenge\\?from=Val&rounds=24&at=${CASE_REVIEW_DEMO.starts.join('-')}$`)
+    );
+    expect(screen.getByRole('status').textContent).toContain('copied');
+    fireEvent.click(screen.getByRole('button', { name: 'New game' }));
+    expect(navigate).toHaveBeenCalledWith('/', { state: { length: 'full' } });
   });
 });

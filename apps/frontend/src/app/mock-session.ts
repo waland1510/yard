@@ -4,6 +4,7 @@
 
 import { CARDS_PER_GAME, type FoundCard, type Player, placePin, type RoleType, tauntsFor } from '@yard/shared-utils';
 import { CARD_DEMO_CHANNEL, cardDemoState, demoCard } from '../core/calling-card-demo';
+import { CASE_REVIEW_DEMO_CHANNEL, caseReviewDemoState } from '../core/case-review-demo';
 import { GETAWAY_DEMO_CHANNEL, getawayDemoState } from '../core/getaway-demo';
 import { MANHUNT_DEMO_CHANNEL, manhuntDemoState, nextPursuit } from '../core/manhunt-demo';
 import {
@@ -77,6 +78,7 @@ const PREVIEW_NODES = new Map([
 const DEMO_CHANNELS: ReadonlySet<string> = new Set([
   ...PREVIEW_NODES.keys(),
   CARD_DEMO_CHANNEL,
+  CASE_REVIEW_DEMO_CHANNEL,
   GETAWAY_DEMO_CHANNEL,
   MANHUNT_DEMO_CHANNEL,
   PIN_DEMO_CHANNEL,
@@ -208,6 +210,11 @@ export function initializeMockSession(localRole: RoleType = 'detective1', localN
 
   if (channel === GETAWAY_DEMO_CHANNEL) {
     useGameStateStore.getState().applyServerState(getawayDemoState());
+    return { localRole, localName, startNode };
+  }
+
+  if (channel === CASE_REVIEW_DEMO_CHANNEL) {
+    useGameStateStore.getState().applyServerState(caseReviewDemoState());
     return { localRole, localName, startNode };
   }
 

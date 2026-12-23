@@ -55,7 +55,7 @@ export type Beat =
 const MAX_CUTAWAYS = 3;
 const EARTH_RADIUS_MILES = 3958.8;
 
-function milesBetween(a: number, b: number): number {
+export function milesBetween(a: number, b: number): number {
   const from = coordsForNode(a);
   const to = coordsForNode(b);
   const rad = Math.PI / 180;

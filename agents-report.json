@@ -5095,5 +5095,117 @@
       "timestamp": "2026-12-23T02:36:22Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.9,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/core/case-review.ts",
+        "action": "created",
+        "summary": "Rebuilds a finished game move by move: where Mr. X really was, which lamps the squad had lit, who stood nearest, and the three to five moments the chase turned on"
+      },
+      {
+        "file": "apps/frontend/src/core/case-review-copy.ts",
+        "action": "created",
+        "summary": "The words: a card for each turning point, one credit for each player, and the whole timeline in a paragraph for a reader who cannot see the chart"
+      },
+      {
+        "file": "apps/frontend/src/core/case-review-demo.ts",
+        "action": "created",
+        "summary": "A recorded 24-round escape, played at /game/mock-case-review"
+      },
+      {
+        "file": "apps/frontend/src/hud/case-review.tsx",
+        "action": "created",
+        "summary": "The Reconstruction dialog: map, timeline, play and step controls, turning points and credits"
+      },
+      {
+        "file": "apps/frontend/src/hud/case-review-map.tsx",
+        "action": "created",
+        "summary": "The night map with his true stop against the lamps, his trail, and the ride a detective did not take"
+      },
+      {
+        "file": "apps/frontend/src/hud/case-review-timeline.tsx",
+        "action": "created",
+        "summary": "Lamps lit and the nearest detective for every round, drawn as a chart that is also the slider"
+      },
+      {
+        "file": "apps/frontend/src/hud/case-review-layout.ts",
+        "action": "created",
+        "summary": "Which part of the board each round shows, worked out from the size of the stage"
+      },
+      {
+        "file": "apps/frontend/src/hud/case-review.css",
+        "action": "created",
+        "summary": "The dialog in all three themes, from a 320px phone to a desktop"
+      },
+      {
+        "file": "apps/frontend/src/hud/victory-overlay.tsx",
+        "action": "modified",
+        "summary": "Reconstruct the chase on the end screen, worked out once the front page is showing. A chase it cannot be made from goes without the button and keeps its end screen"
+      },
+      {
+        "file": "apps/frontend/src/app/mock-session.ts",
+        "action": "modified",
+        "summary": "Adds the mock-case-review demo"
+      },
+      {
+        "file": "apps/frontend/src/core/chase-story.ts",
+        "action": "modified",
+        "summary": "Exports milesBetween for the tie between two detectives as near by road"
+      },
+      {
+        "file": "apps/frontend/src/test/reviewed-games.ts",
+        "action": "created",
+        "summary": "Eight simulated games kept as fixtures, beside the five already recorded"
+      }
+    ],
+    "issues": [
+      "Frontend only. No change to shared-utils, the socket messages or the server",
+      "The front page, the film and the Close Shave medal count the ferry as a ride, so in a rare game they name another closest call than the Reconstruction does",
+      "A page whose move log disagrees with the board gets no button. One that lost a detective’s very first move can still show that detective setting out from the wrong stop",
+      "On a phone the list of turning points shifts by 28px as the round changes, and on a 320px phone a card is a little taller than its panel",
+      "getaway-demo.ts starts two detectives on stops their first rides do not leave from. Not touched here, so that demo has no Reconstruction"
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Tests",
+        "method": "bun nx test frontend",
+        "passed": true,
+        "evidence": "139 files, 3,595 tests pass; 2,285 of them are new, on the analysis, the words, the screen and the end screen"
+      },
+      {
+        "check": "The tests catch the faults",
+        "method": "Each fix undone in turn, 25 in all",
+        "passed": true,
+        "evidence": "24 failed at least one test; the other was a redundant guard, since removed"
+      },
+      {
+        "check": "Lint, types and build",
+        "method": "bun run check, bun nx typecheck frontend, bun nx build frontend",
+        "passed": true,
+        "evidence": "Biome clean on 694 files, no type errors, production build succeeds"
+      },
+      {
+        "check": "React Doctor",
+        "method": "react-doctor --scope changed --base main, telemetry off",
+        "passed": true,
+        "evidence": "No issues in the changed files"
+      },
+      {
+        "check": "Looks",
+        "method": "Chrome at twelve sizes from 320x568 to 1920x950, in the three themes",
+        "passed": true,
+        "evidence": "The card on show is in view, every button is at least 44px, the legend covers no stop, focus returns to the slider after a press on the map, and Re-centre the map appears only while the map is off its frame"
+      }
+    ],
+    "audit": {
+      "intent_ref": "case-review",
+      "timestamp": "2026-12-23T15:27:44Z",
+      "agent_version": "1.0"
+    }
   }
 ]
