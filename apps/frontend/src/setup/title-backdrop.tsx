@@ -12,17 +12,19 @@ function wantsLessData(): boolean {
   return connection?.saveData === true;
 }
 
-/** London at dusk behind the menu. The menu never waits for it, and works without it. */
-export function TitleBackdrop({
-  playing: wanted,
-  onSound,
-}: {
+interface TitleBackdropProps {
   playing: boolean;
   onSound: (sound: TitleSound) => void;
-}) {
+}
+
+/** London at dusk behind the menu. The menu never waits for it, and works without it. */
+export function TitleBackdrop(props: TitleBackdropProps) {
   const browsing = useWardrobeStore((s) => s.browsing);
-  const outfit = useWardrobeStore((s) => s.worn.outfits.classic);
-  const playing = wanted && !browsing;
+  // A phone can't afford two 3D pictures at once, so this one makes room for the wardrobe's.
+  return browsing ? <div className="title-backdrop" aria-hidden="true" /> : <London {...props} />;
+}
+
+function London({ playing, onSound }: TitleBackdropProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<TitleScene | null>(null);
   const playingRef = useRef(playing);
@@ -32,8 +34,6 @@ export function TitleBackdrop({
     playingRef.current = playing;
     sceneRef.current?.setPlaying(playing);
   }, [playing]);
-
-  useEffect(() => sceneRef.current?.setOutfit(outfit), [outfit]);
 
   useEffect(() => {
     if (!('WebGL2RenderingContext' in window) || wantsLessData()) return;

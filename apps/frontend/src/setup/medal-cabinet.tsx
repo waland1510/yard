@@ -29,7 +29,7 @@ export function MedalCabinet() {
         Your file
       </button>
       {open && <Cabinet won={won} onDress={() => setDressing(true)} onClose={() => setOpen(false)} />}
-      {dressing && <Wardrobe won={won} onClose={() => setDressing(false)} />}
+      {dressing && <Wardrobe onClose={() => setDressing(false)} />}
     </>
   );
 }

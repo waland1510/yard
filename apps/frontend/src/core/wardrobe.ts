@@ -257,6 +257,14 @@ export function putOn(item: WardrobeItem, { outfits, vehicles }: Wardrobe): Ward
     : { outfits, vehicles: { ...vehicles, [item.kind]: item.id } };
 }
 
+/** Swaps anything not earned for the ordinary one, so an edited or half-lost save can't dress him up. */
+export function onlyEarned(wardrobe: Wardrobe, progress: Progress): Wardrobe {
+  return ITEMS.filter((item) => isWorn(item, wardrobe) && isEarned(item, progress)).reduce(
+    (kept, item) => putOn(item, kept),
+    STANDARD_WARDROBE
+  );
+}
+
 /** Whatever a damaged or older save holds, every choice that still makes sense survives. */
 export function readWardrobe(saved: unknown): Wardrobe {
   const field = (from: unknown, key: string): unknown =>

@@ -24,7 +24,6 @@ export interface TitleSceneOptions {
 
 export interface TitleScene {
   setPlaying: (playing: boolean) => void;
-  setOutfit: (outfit: OutfitId) => void;
   dispose: () => void;
 }
 
@@ -135,9 +134,7 @@ export function createTitleScene({ canvas, quality, outfit, still, onReady, onSo
   const bus = createBus(WESTMINSTER);
   addEveningDetails(bus, 'SW1 24');
   bus.group.rotation.y = Math.PI;
-  let wanted = outfit;
-  let worn = outfit;
-  let him = buildFugitive(outfit);
+  const him = buildFugitive(outfit);
   const kerbLight = new THREE.SpotLight(0xffe2b8, 300, 20, 0.5, 0.8, 1.6);
   kerbLight.position.set(-3.2, 7.4, 0.4);
   kerbLight.target.position.set(1, 0.9, 1);
@@ -180,16 +177,6 @@ export function createTitleScene({ canvas, quality, outfit, still, onReady, onSo
     him.group.rotation.y = THREE.MathUtils.lerp(towardsCab, -Math.PI / 2, cue.look);
   }
 
-  function change() {
-    if (worn === wanted) return;
-    worn = wanted;
-    him.group.removeFromParent();
-    him.dispose();
-    him = buildFugitive(worn);
-    scene.add(him.group);
-    pose(clock);
-  }
-
   let settleTimer = 0;
   let disposed = false;
   let playing = true;
@@ -228,7 +215,6 @@ export function createTitleScene({ canvas, quality, outfit, still, onReady, onSo
     .finally(() => {
       compiling = false;
       if (disposed) return release();
-      change();
       sync();
       onReady();
     });
@@ -237,10 +223,6 @@ export function createTitleScene({ canvas, quality, outfit, still, onReady, onSo
     setPlaying: (next) => {
       playing = next;
       if (!compiling && !disposed) sync();
-    },
-    setOutfit: (next) => {
-      wanted = next;
-      if (!compiling && !disposed) change();
     },
     dispose: () => {
       disposed = true;

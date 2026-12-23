@@ -268,6 +268,19 @@ function pinstripes(): THREE.CanvasTexture {
   return texture;
 }
 
+function pinkPaper(): THREE.CanvasTexture {
+  return paintTexture(256, 160, (ctx) => {
+    ctx.fillStyle = '#f7c3a8';
+    ctx.fillRect(0, 0, 256, 160);
+    ctx.fillStyle = '#2a1c18';
+    ctx.textAlign = 'center';
+    ctx.font = '700 32px Georgia, "Times New Roman", serif';
+    ctx.fillText('SHARES IN MR. X', 128, 38, 236);
+    ctx.fillRect(10, 50, 236, 3);
+    for (let y = 64; y < 152; y += 9) for (const x of [10, 92, 174]) ctx.fillRect(x, y, 72, 3);
+  });
+}
+
 export function gent(wearer: Wearer): Gesture {
   const { torso, head, hat, arms, gait, paint, put, skin, dressLegs, dressArms } = wearer;
   const suit = paint(0xffffff, { picture: pinstripes(), roughness: 0.75, bothSides: true });
@@ -276,7 +289,7 @@ export function gent(wearer: Wearer): Gesture {
   const felt = paint(0x101014, { roughness: 0.55 });
   const shoe = paint(0x08080a, { roughness: 0.15 });
   const wood = paint(0x7a4a22, { roughness: 0.4 });
-  const pink = paint(0xf3b9a0);
+  const newsprint = paint(0xffffff, { picture: pinkPaper(), roughness: 0.95 });
   const tache = paint(0x3b2415, { roughness: 0.9 });
   const jacket = [
     [0.265, 0.74],
@@ -301,9 +314,9 @@ export function gent(wearer: Wearer): Gesture {
   put(torso, new THREE.CylinderGeometry(0.076, 0.09, 0.09, 18), shirt, { at: [0, 1.565, 0] });
   put(torso, new THREE.SphereGeometry(0.026, 10, 8), tie, { at: [-0.13, 1.4, 0.158] });
   for (const y of [1.0, 1.1]) put(torso, new THREE.SphereGeometry(0.013, 8, 6), felt, { at: [0, y, 0.158] });
-  put(torso, new THREE.CylinderGeometry(0.042, 0.042, 0.44, 14), pink, {
-    at: [0.235, 1.12, 0.07],
-    turn: [1.25, 0, 0.1],
+  put(torso, new THREE.BoxGeometry(0.05, 0.24, 0.42), newsprint, {
+    at: [0.262, 1.14, 0.08],
+    turn: [0.3, 0.06, -0.08],
   });
 
   addFace(wearer, skin);

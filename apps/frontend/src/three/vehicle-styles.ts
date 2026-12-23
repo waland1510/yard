@@ -313,6 +313,7 @@ function steamStation(target: number): VehicleHandle {
     emissiveMap: enamel,
     emissiveIntensity: 0.8,
   });
+  put(station, new THREE.BoxGeometry(3.86, 0.76, 0.2), iron, [0, 3.75, 0.11]);
   put(station, new THREE.PlaneGeometry(3.84, 0.72), sign, [0, 3.75, 0.215]);
   const opened = cachedTexture('steam-age-date', () =>
     makeTextTexture('EST. 1863', {

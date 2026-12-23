@@ -51,7 +51,9 @@ function News({ item }: { item: WardrobeItem }) {
           {item.name}
           <em className="medal-new">New {outfit ? 'disguise' : 'vehicle'}</em>
         </strong>
-        <span>{changed && outfit ? 'Now watch the getaway again.' : item.line}</span>
+        <span>
+          {changed ? (outfit ? 'Now watch the getaway again.' : 'Yours the next time you’re Mr. X.') : item.line}
+        </span>
       </span>
       {kept && (
         <button

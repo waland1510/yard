@@ -30,7 +30,7 @@ const outfitWorn = (world: ThemeName, worn: Worn): WardrobeItem => {
   return outfits.find((outfit) => isWorn(outfit, worn)) ?? outfits[0];
 };
 
-export function Wardrobe({ won, onClose }: { won: ReadonlySet<string>; onClose: () => void }) {
+export function Wardrobe({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [stage, setStage] = useState<WardrobeStage | null>(null);
@@ -41,7 +41,7 @@ export function Wardrobe({ won, onClose }: { won: ReadonlySet<string>; onClose: 
   const [shown, setShown] = useState<WardrobeItem>(() => outfitWorn('classic', worn));
   const games = useCareerStore((s) => s.games);
   const medals = useMedalStore((s) => s.won);
-  const progress = useMemo(() => progressFrom(games, [...medals, ...won]), [games, medals, won]);
+  const progress = useMemo(() => progressFrom(games, medals), [games, medals]);
 
   useEffect(() => {
     dialogRef.current?.showModal();
@@ -134,7 +134,7 @@ export function Wardrobe({ won, onClose }: { won: ReadonlySet<string>; onClose: 
         </section>
         {world === 'classic' && (
           <section aria-label="Vehicles">
-            <h3>Vehicles on your streets</h3>
+            <h3>Your getaway fleet</h3>
             <div className="wardrobe-garage">
               {GARAGE.map(({ kind, title }) => (
                 <div key={kind}>
@@ -143,6 +143,9 @@ export function Wardrobe({ won, onClose }: { won: ReadonlySet<string>; onClose: 
                 </div>
               ))}
             </div>
+            <p className="wardrobe-secret">
+              They’re on the streets whenever you play as Mr. X. Detectives get plain ones.
+            </p>
           </section>
         )}
       </div>

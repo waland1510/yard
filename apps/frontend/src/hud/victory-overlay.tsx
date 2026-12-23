@@ -241,12 +241,15 @@ function FrontPage({
 
   return (
     <div className="endgame-desk">
-      <canvas
-        ref={pageRef}
-        className="endgame-page"
-        role="img"
-        aria-label={`${copy.masthead}. ${copy.headline}. ${copy.standfirst}. ${copy.article.join(' ')}`}
-      />
+      <div className="endgame-sheet">
+        <canvas
+          ref={pageRef}
+          className="endgame-page"
+          role="img"
+          aria-label={`${copy.masthead}. ${copy.headline}. ${copy.standfirst}. ${copy.article.join(' ')}`}
+        />
+        <WardrobeNews outcome={outcome} medals={medals} wonBefore={wonBefore} />
+      </div>
       <div className="endgame-side" data-promoted={outcome?.promoted ?? false}>
         <p className="endgame-verdict">{verdict}</p>
         {duel && (
@@ -263,7 +266,6 @@ function FrontPage({
             ))}
           </ul>
         )}
-        <WardrobeNews outcome={outcome} medals={medals} wonBefore={wonBefore} />
         <button ref={shareRef} type="button" className="endgame-button endgame-button--primary" onClick={share}>
           Share the front page
         </button>
