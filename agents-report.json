@@ -5068,5 +5068,32 @@
       "timestamp": "2026-12-23T02:31:15Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/hud/map-legend.tsx",
+        "action": "modified",
+        "summary": "The map key starts folded on the Google map too, so it no longer hides the stops around Holborn"
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Tests",
+        "method": "vitest run in both apps",
+        "passed": true,
+        "evidence": "All pass; a new test opens the key on narrow and wide screens"
+      }
+    ],
+    "audit": {
+      "intent_ref": "fold-map-key",
+      "timestamp": "2026-12-23T02:36:22Z",
+      "agent_version": "1.0"
+    }
   }
 ]

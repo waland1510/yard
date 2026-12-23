@@ -7,48 +7,31 @@ import { useNarrowViewport } from './use-viewport';
 
 const LEGEND_KINDS: readonly TransportKind[] = ['taxi', 'bus', 'underground', 'river'];
 
-interface MapLegendProps {
-  note?: string;
-  /** Start folded away behind this label, for a map whose stops run beneath the legend. */
-  foldedAs?: string;
-}
-
-export function MapLegend({ note, foldedAs }: MapLegendProps) {
+/** What each line on the map means. It starts folded, because the stops run beneath it. */
+export function MapLegend({ note }: { note?: string }) {
   const narrow = useNarrowViewport();
   const themeId = useGameStateStore((s) => s.theme);
   const transportLabels = getTheme(themeId).transportation;
-  const box = narrow ? legendBoxNarrow : legendBox;
-  const key = (
-    <>
-      {LEGEND_KINDS.map((k) => (
-        <div key={k} style={legendRow}>
-          <span
-            style={{
-              ...legendSwatch,
-              background: boardDash(k) ? 'transparent' : KIND_COLOR[k],
-              borderTop: boardDash(k) ? `3px dashed ${KIND_COLOR[k]}` : 'none',
-            }}
-          />
-          <Icon name={ticketIcon(k, themeId)} size={18} />
-          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.85)' }}>{transportLabels[k]}</span>
-        </div>
-      ))}
-      {note && <div style={legendHint}>{note}</div>}
-    </>
-  );
-  if (foldedAs) {
-    return (
-      <details style={narrow ? legendFoldNarrow : legendFold}>
-        <summary style={legendSummary}>{foldedAs}</summary>
-        <div style={legendFolded}>{key}</div>
-      </details>
-    );
-  }
   return (
-    <div style={box}>
-      <div style={legendTitle}>Transport</div>
-      {key}
-    </div>
+    <details style={narrow ? legendBoxNarrow : legendBox}>
+      <summary style={legendSummary}>Map key</summary>
+      <div style={legendRows}>
+        {LEGEND_KINDS.map((k) => (
+          <div key={k} style={legendRow}>
+            <span
+              style={{
+                ...legendSwatch,
+                background: boardDash(k) ? 'transparent' : KIND_COLOR[k],
+                borderTop: boardDash(k) ? `3px dashed ${KIND_COLOR[k]}` : 'none',
+              }}
+            />
+            <Icon name={ticketIcon(k, themeId)} size={18} />
+            <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.85)' }}>{transportLabels[k]}</span>
+          </div>
+        ))}
+        {note && <div style={legendHint}>{note}</div>}
+      </div>
+    </details>
   );
 }
 
@@ -63,25 +46,13 @@ const legendBox: React.CSSProperties = {
   borderRadius: 12,
   color: '#fff',
   fontFamily: 'var(--font-ui)',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 6,
   boxShadow: '0 6px 22px rgba(0,0,0,0.45)',
-  pointerEvents: 'none',
 };
 
-// Phone: clears the Secret / Double pills, which share the bottom row at this width.
+/** Clears both rows of Mr. X's special-move buttons. */
 const legendBoxNarrow: React.CSSProperties = {
   ...legendBox,
-  bottom: 116,
-};
-
-const legendTitle: React.CSSProperties = {
-  fontSize: 9,
-  letterSpacing: 1.5,
-  color: 'rgba(255,255,255,0.5)',
-  textTransform: 'uppercase',
-  fontWeight: 700,
+  bottom: 170,
 };
 
 const legendRow: React.CSSProperties = {
@@ -114,23 +85,9 @@ const legendSummary: React.CSSProperties = {
   cursor: 'pointer',
 };
 
-const legendFolded: React.CSSProperties = {
+const legendRows: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: 6,
   marginTop: 10,
-};
-
-const legendFold: React.CSSProperties = {
-  ...legendBox,
-  display: 'block',
-  pointerEvents: 'auto',
-};
-
-/** Clears both rows of Mr. X's special-move buttons. */
-const legendFoldNarrow: React.CSSProperties = {
-  ...legendBoxNarrow,
-  display: 'block',
-  pointerEvents: 'auto',
-  bottom: 170,
 };

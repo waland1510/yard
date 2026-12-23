@@ -946,10 +946,7 @@ export function MapView({
           {possible && possible.size > 0 && <SuspectSearch name={culpritName} possible={possible} />}
           {pins && <PinButton />}
         </MapCorner>
-        <MapLegend
-          foldedAs={closeUp ? 'Map key' : undefined}
-          note={touch ? undefined : 'Right-click any node for Street View'}
-        />
+        <MapLegend note={touch ? undefined : 'Right-click any node for Street View'} />
       </div>
       {streetViewLocation &&
         createPortal(

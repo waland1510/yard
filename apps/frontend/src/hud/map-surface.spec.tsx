@@ -104,7 +104,7 @@ describe('MapSurface', () => {
     await act(async () => void (await vi.advanceTimersByTimeAsync(20_000)));
     expect(importLibrary).toHaveBeenCalledWith('maps');
     expect(night()).toBeNull();
-    expect(screen.getByText('Transport')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Look around' })).toBeTruthy();
 
     const { setMapChoice } = await runner();
     act(() => setMapChoice('night'));

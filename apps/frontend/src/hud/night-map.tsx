@@ -299,10 +299,7 @@ export function NightMap({
         )}
         {pins && <PinButton />}
       </MapCorner>
-      <MapLegend
-        foldedAs="Map key"
-        note={googleFailed ? 'Google Maps isn’t loading, so this is the night map' : undefined}
-      />
+      <MapLegend note={googleFailed ? 'Google Maps isn’t loading, so this is the night map' : undefined} />
     </>
   );
 }

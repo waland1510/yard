@@ -312,11 +312,10 @@ describe('googleMapFraming', () => {
     expect(framed()).toEqual(expect.arrayContaining([...reach, ...wanted]));
   });
 
-  it('googleMap_onADesktop_opensOnTheWholeBoardWithTheKeyOpen', async () => {
+  it('googleMap_onADesktop_opensOnTheWholeBoardWithTheKeyFolded', async () => {
     await open();
     expect(framed()).toHaveLength(ALL_NODE_IDS.length);
-    expect(screen.queryByText('Map key')).toBeNull();
-    expect(screen.getByText('Transport')).toBeTruthy();
+    expect(screen.getByText('Map key').closest('details')?.open).toBe(false);
   });
 });
 
