@@ -66,9 +66,9 @@ export function readChallenge(query: URLSearchParams): Challenge | null {
   return { from, rounds, starts, theme, length };
 }
 
-/** A last-gasp arrest must not read as an escape. */
+/** A last-gasp arrest must not read as an escape, nor an early escape, with every detective out of tickets, as an arrest. */
 export function roundsSurvived(moves: number, caught: boolean, rules: GameRules): number {
-  return caught ? Math.min(moves, rules.rounds - 1) : moves;
+  return caught ? Math.min(moves, rules.rounds - 1) : rules.rounds;
 }
 
 export const gotAway = (rounds: number, rules: GameRules) => rounds >= rules.rounds;

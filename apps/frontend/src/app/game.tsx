@@ -1,4 +1,4 @@
-import type { Move, MoveType } from '@yard/shared-utils';
+import { corneredBy, type Move, type MoveType, nextStep, rulesFor } from '@yard/shared-utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
@@ -14,7 +14,6 @@ import { notifications } from '../core/notification-service';
 import { replay, useReplay } from '../core/replay-singleton';
 import { routeEffects } from '../core/sound-levels';
 import { getTheme } from '../core/theme-registry';
-import { deriveCurrentTurn } from '../core/turn-order';
 import { type Connection, getActiveDirections, getConnections, getNode, getRiverDirections } from '../game/connections';
 import { useCalmStreet } from '../hud/calm';
 import { Crosshair } from '../hud/crosshair';
@@ -212,6 +211,14 @@ export function Game() {
 
   useManhuntStreet(worldRef, myPosition, theme);
 
+  // A demo has no server to notice that he has been cornered.
+  useEffect(() => {
+    if (!seatChannel.startsWith('mock') || gameStatus !== 'active' || currentTurn !== 'culprit') return;
+    const { players, moves, setFinished } = useGameStateStore.getState();
+    const [closer] = corneredBy(players, moves);
+    if (closer) setFinished(closer);
+  }, [seatChannel, gameStatus, currentTurn]);
+
   // Session init — re-runs when URL changes (e.g., JoinOverlay updates ?role=).
   useEffect(() => {
     // Wait for the joiner to pick a role before connecting to anything
@@ -342,7 +349,8 @@ export function Game() {
         const moves = game.moves ?? [];
         useGameStateStore.getState().applyServerState({
           ...game,
-          currentTurn: deriveCurrentTurn(moves),
+          // The stored turn can lag behind the move log.
+          currentTurn: nextStep({ players: game.players, moves }, rulesFor(game.channel)).turn ?? 'culprit',
           isDoubleMove: !!moves[moves.length - 1]?.double,
         });
       };
@@ -403,10 +411,7 @@ export function Game() {
           const line = describeMove(m, after.moves, getTheme(after.theme), selectRules(after));
           notifications.push(line.kind, line.message, line.kind === 'info' ? 2800 : undefined);
           if (m.currentTurn) store.setCurrentTurn(m.currentTurn);
-          if (
-            m.role === 'culprit' &&
-            deriveWinner(undefined, after.players, after.moves, selectRules(after)) === 'culprit'
-          ) {
+          if (m.role === 'culprit' && culpritEscaped(after.moves, selectRules(after))) {
             useGameStateStore.getState().setFinished('culprit');
             notifications.push('capture', 'Mr. X escaped the city');
           }
@@ -1365,6 +1370,8 @@ function reasonLabel(reason: string): string {
       return 'A detective is standing there';
     case 'no-double-tickets':
       return 'No double tickets';
+    case 'no-second-half':
+      return 'No second move from there. Keep your double.';
     case 'river-not-allowed':
       return 'Detectives cannot use the river';
     case 'secret-not-allowed':

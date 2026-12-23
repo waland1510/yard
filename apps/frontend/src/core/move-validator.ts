@@ -4,7 +4,15 @@
 // Locked decision from PRD: detective-detective collision is enforced here, client-side.
 // (Per the trust-the-client posture, this is the authoritative rule check at the client level.)
 
-import type { GameRules, Move, MoveType, Player, RoleType } from '@yard/shared-utils';
+import {
+  canMove,
+  type GameRules,
+  type Move,
+  type MoveType,
+  nextStep,
+  type Player,
+  type RoleType,
+} from '@yard/shared-utils';
 import { getNode } from './map-data';
 
 export type ValidationVerdict = { ok: true } | { ok: false; reason: ValidationReason };
@@ -20,6 +28,7 @@ export type ValidationReason =
   | 'secret-not-allowed'
   | 'double-not-allowed'
   | 'no-double-tickets'
+  | 'no-second-half'
   | 'no-secret-tickets';
 
 export interface ValidationContext {
@@ -111,6 +120,17 @@ export function validateMove(move: ProposedMove, ctx: ValidationContext): Valida
   // 8. Double-move resource
   if (move.double) {
     if ((me.doubleTickets ?? 0) <= 0) return { ok: false, reason: 'no-double-tickets' };
+    const paid = moveTicketKind(move.transport, move.secret);
+    const landed: Player = {
+      ...me,
+      position: move.targetNodeId,
+      taxiTickets: me.taxiTickets - (paid === 'taxi' ? 1 : 0),
+      busTickets: me.busTickets - (paid === 'bus' ? 1 : 0),
+      undergroundTickets: me.undergroundTickets - (paid === 'underground' ? 1 : 0),
+      secretTickets: (me.secretTickets ?? 0) - (paid === 'secret' ? 1 : 0),
+    };
+    // Stuck between the two halves, he would have cornered himself.
+    if (!canMove(landed, ctx.players)) return { ok: false, reason: 'no-second-half' };
   }
 
   return { ok: true };
@@ -155,9 +175,8 @@ export function culpritEscaped(moves: readonly Move[], { rounds }: GameRules): b
 }
 
 /**
- * Resolve who won a finished game. The server only ever says "detectives" or
- * "culprit"; we turn that into the concrete role for the victory card by finding the
- * detective standing on Mr. X. With no hint, fall back to the board state.
+ * Who won a finished game. The server names the role, or says "detectives" when one of them stands
+ * on Mr. X. Without a hint, or with that one, the board tells.
  */
 export function deriveWinner(
   hint: string | undefined,
@@ -165,14 +184,9 @@ export function deriveWinner(
   moves: readonly Move[],
   rules: GameRules
 ): RoleType | null {
-  const culprit = players.find((p) => p.role === 'culprit');
-  const captor = culprit ? players.find((p) => p.role !== 'culprit' && p.position === culprit.position) : undefined;
-  if (hint === 'culprit') return 'culprit';
-  if (hint === 'detectives') return captor?.role ?? null;
-  if (hint && players.some((p) => p.role === hint)) return hint as RoleType;
-  if (captor) return captor.role;
-  if (culpritEscaped(moves, rules)) return 'culprit';
-  return null;
+  if (hint === 'culprit' || players.some((p) => p.role === hint)) return hint as RoleType;
+  const { winner = null } = nextStep({ players, moves }, rules);
+  return hint === 'detectives' && winner === 'culprit' ? null : winner;
 }
 
 /**

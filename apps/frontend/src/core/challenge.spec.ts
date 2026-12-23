@@ -96,4 +96,10 @@ describe('challenge', () => {
       'I got clean away as Mr. X. Can you?'
     );
   });
+
+  it('roundsSurvived_whenTheDetectivesRunOutOfTicketsEarly_isAnEscape', () => {
+    const rounds = roundsSurvived(19, false, FULL_GAME);
+    expect(challengeText(rounds, 'Mr. X', FULL_GAME)).toBe('I got clean away as Mr. X. Can you?');
+    expect(duelHeadline(ada, 'Val', rounds, FULL_GAME)).toMatch(/Val still at large\.$/);
+  });
 });

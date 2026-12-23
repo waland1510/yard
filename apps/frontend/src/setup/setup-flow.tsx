@@ -242,7 +242,7 @@ function Welcome({
   greeting: string | null;
   length: GameLength;
   onPlayNow: (length: GameLength) => void;
-  onPlayAs: (role: RoleType, theme?: ThemeName) => void;
+  onPlayAs: (role: RoleType, theme?: ThemeName, length?: GameLength) => void;
   onNewGame: () => void;
   onResume?: () => void;
   onDaily: () => void;

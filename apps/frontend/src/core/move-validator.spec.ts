@@ -1,4 +1,5 @@
 import { FULL_GAME, type Move, type Player } from '@yard/shared-utils';
+import { corneredGame } from '../test/cornered-game';
 import { culpritEscaped, deriveWinner, legalDestinations, spendsSecretTicket, validateMove } from './move-validator';
 
 // Node 115 has river edges (to 108 and 157) plus taxi edges; 108 is also taxi-reachable
@@ -70,6 +71,27 @@ describe('legalDestinations', () => {
   });
 });
 
+describe('a double move', () => {
+  const him = (tickets: Partial<Player>): Player => ({
+    ...player('culprit', 91),
+    secretTickets: 0,
+    doubleTickets: 1,
+    ...tickets,
+  });
+  const intoTheDeadEnd = (players: Player[]) =>
+    validateMove(
+      { role: 'culprit', targetNodeId: 56, transport: 'taxi', double: true },
+      { currentTurn: 'culprit', players }
+    );
+
+  it('validateMove_doubleWithNowhereToGoNext_isRefused', () => {
+    const guard = player('detective1', 42);
+    expect(intoTheDeadEnd([him({ taxiTickets: 1 }), guard])).toEqual({ ok: false, reason: 'no-second-half' });
+    expect(intoTheDeadEnd([him({ taxiTickets: 2 }), guard])).toEqual({ ok: true });
+    expect(intoTheDeadEnd([him({ taxiTickets: 1, secretTickets: 1 }), guard])).toEqual({ ok: true });
+  });
+});
+
 describe('spendsSecretTicket', () => {
   it('spendsSecretTicket_river_returnsTrue', () => {
     expect(spendsSecretTicket('river', false)).toBe(true);
@@ -121,6 +143,14 @@ describe('deriveWinner', () => {
       position: 8,
     }));
     expect(deriveWinner(undefined, players, moves, FULL_GAME)).toBe('culprit');
+  });
+
+  it('deriveWinner_whenHeIsCornered_creditsWhoeverShutTheLastWayOut', () => {
+    const { players, moves } = corneredGame();
+    for (const hint of [undefined, 'detectives', 'detective4']) {
+      expect(deriveWinner(hint, players, moves, FULL_GAME)).toBe('detective4');
+    }
+    expect(deriveWinner(undefined, players, moves.slice(0, -1), FULL_GAME)).toBeNull();
   });
 
   it('deriveWinner_noHintNoCaptureNoEscape_returnsNull', () => {

@@ -1,9 +1,11 @@
 import {
+  corneredBy,
   distanceToNearest,
   GAME_GRAPH,
   type GameRules,
   type Move,
   type MoveType,
+  nextStep,
   type Player,
   type RoleType,
 } from '@yard/shared-utils';
@@ -30,7 +32,10 @@ export interface ChaseLeg {
 
 export interface ChaseStory {
   legs: readonly ChaseLeg[];
+  /** Who made the arrest, or closed the last way out. Null when he got away. */
   captor: RoleType | null;
+  /** Everyone who stood in his way when he had nowhere left to go, the last to arrive first. */
+  cornered: readonly RoleType[] | null;
   /** Index of the leg where a detective came nearest without catching him. */
   closeCall: number | null;
   miles: number;
@@ -121,9 +126,11 @@ export function buildChaseStory(
   }
 
   const last = legs.at(-1);
+  const boxedIn = captor !== null && nextStep({ players, moves }, rules).ending === 'cornered';
+  const cornered = boxedIn ? corneredBy(players, moves) : null;
   // The server announces a capture instead of broadcasting the move that made it, so
   // everyone but the captor is missing the final step.
-  if (last && captor) last.after = new Map(last.after).set(captor, last.to);
+  if (last && captor && !cornered) last.after = new Map(last.after).set(captor, last.to);
 
   let closeCall: number | null = null;
   let closest: Threat | null = null;
@@ -132,7 +139,8 @@ export function buildChaseStory(
     if (!threat) continue;
     leg.gap = threat.gap;
     leg.hunter = threat.hunter;
-    if (threat.gap === 0 || !isNearer(threat, closest)) continue;
+    const arrest = threat.gap === 0 || (cornered !== null && leg === last);
+    if (arrest || !isNearer(threat, closest)) continue;
     closest = threat;
     closeCall = i;
   }
@@ -140,6 +148,7 @@ export function buildChaseStory(
   return {
     legs,
     captor,
+    cornered,
     closeCall,
     miles: legs.reduce((sum, leg) => sum + (leg.from === null ? 0 : milesBetween(leg.from, leg.to)), 0),
     secretTickets: legs.filter((leg) => leg.secret).length,

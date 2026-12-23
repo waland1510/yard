@@ -1,6 +1,6 @@
 import { GAME_GRAPH } from './deduction-engine';
 import type { GameRules } from './game-rules';
-import { type GameState, getNextRole, type Move, type MoveType, type Player, type RoleType } from './shared-utils';
+import { getNextRole, type Move, type MoveType, type Player, type RoleType } from './shared-utils';
 
 const GROUND = ['taxi', 'bus', 'underground'] as const satisfies readonly MoveType[];
 
@@ -51,7 +51,7 @@ export function corneredBy(players: readonly Player[], moves: readonly Move[]): 
  * `passed` is a player whose turn is over without a move.
  */
 export function nextStep(
-  { players, moves }: Pick<GameState, 'players' | 'moves'>,
+  { players, moves }: { players: readonly Player[]; moves: readonly Move[] },
   { rounds }: GameRules,
   passed?: RoleType
 ): NextStep {

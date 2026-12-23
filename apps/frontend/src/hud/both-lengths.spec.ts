@@ -16,6 +16,7 @@ import { culpritEscaped, culpritMoveCount } from '../core/move-validator';
 import { watchNet } from '../core/net-closing';
 import { remarkAfter } from '../core/radio-banter';
 import { freshSighting, writeRevealReport } from '../core/reveal-report';
+import { sightings } from '../core/sightings';
 import { getTheme } from '../core/theme-registry';
 import { whereabouts } from '../core/whereabouts';
 import { visiblePlayers } from './visible-players';
@@ -63,6 +64,7 @@ describe.each([FULL_GAME, QUICK_GAME])('what the detectives learn in a $length g
     expect(drawn).toEqual(rules.reveals);
     expect(roundsWhere((log) => lastSeen(log, rules)?.roundsAgo === 0)).toEqual(rules.reveals);
     expect(roundsWhere((log) => freshSighting(log.slice(0, -1), log, rules) !== null)).toEqual(rules.reveals);
+    expect(roundsWhere((log, round) => sightings(log, round, rules).at(-1)?.round === round)).toEqual(rules.reveals);
     expect(roundsWhere((_, round) => movesUntilReveal(round - 1, rules) === 1)).toEqual(rules.reveals);
     const story = buildChaseStory(moves, players, 'culprit', rules);
     expect(story?.legs.filter(({ revealed }) => revealed).map(({ round }) => round)).toEqual(rules.reveals);

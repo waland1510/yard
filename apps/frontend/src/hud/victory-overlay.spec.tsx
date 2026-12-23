@@ -8,6 +8,7 @@ import { gameNote, noteGame } from '../stores/challenge-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useMedalStore } from '../stores/medal-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { corneredGame } from '../test/cornered-game';
 import { installMatchMedia } from '../test/match-media';
 import { VictoryOverlay } from './victory-overlay';
 
@@ -86,6 +87,37 @@ describe('VictoryOverlay career', () => {
     finish('real1', 'culprit', 'harry-potter');
     expect(screen.getByText('Broom Thief')).toBeTruthy();
     expect(screen.getAllByText('50 Galleons').length).toBeGreaterThan(0);
+  });
+});
+
+describe('VictoryOverlay when Mr. X is cornered', () => {
+  const corner = (channel: string, role: RoleType, still = true) => {
+    installMatchMedia(still);
+    window.localStorage.clear();
+    useCareerStore.setState({ games: [] });
+    useMedalStore.setState({ won: [] });
+    act(() => {
+      useGameStateStore.getState().reset();
+      const demo = getawayDemoState();
+      const game = corneredGame({ detective4: 'Ada', detective2: 'Bram' });
+      useGameStateStore.getState().applyServerState({ ...demo, ...game, channel, currentTurn: 'culprit' });
+      useRunnerStore.setState({ myRole: role, myName: 'Val' });
+    });
+    return render(<VictoryOverlay />);
+  };
+
+  it.each(['real1', 'quick-1'])('victoryOverlay_forMrXIn %s _isALossWithItsOwnHeadline', (channel) => {
+    corner(channel, 'culprit');
+    expect(screen.getByRole('dialog', { name: 'Cornered! Mr. X has nowhere to run' })).toBeTruthy();
+    expect(screen.getByText('Cornered!')).toBeTruthy();
+    expect(savedGames()).toMatchObject([{ side: 'fugitive', won: false, rounds: 2 }]);
+  });
+
+  it('victoryOverlay_forAnyDetective_isAnArrest', () => {
+    corner('real1', 'detective5');
+    expect(savedGames()).toMatchObject([{ side: 'detective', won: true, rounds: 2 }]);
+    expect(useMedalStore.getState().won).toContain('team-effort');
+    expect(useMedalStore.getState().won).not.toContain('gotcha');
   });
 });
 

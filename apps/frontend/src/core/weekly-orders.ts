@@ -14,6 +14,8 @@ export interface Order {
   praise: string;
   /** The world to play it in, when Classic London won't do. */
   world?: ThemeName;
+  /** The game to play it in, when a quick one doesn't deal enough tickets. */
+  length?: 'full';
 }
 
 export interface Ride {
@@ -135,7 +137,8 @@ const FUGITIVE: readonly CheckedOrder[] = [
     id: 'who-goes-there',
     side: 'fugitive',
     name: 'Who Goes There?',
-    task: 'Use secret tickets three moves running, and get away.',
+    task: 'In a full game, use secret tickets three moves running, and get away.',
+    length: 'full',
     praise: 'Three secret tickets in a row. My map is now one large question mark.',
     done: ({ won, story }) =>
       won && runsOf(story.legs, SECRETS_RUNNING).some((run) => run.every(({ secret }) => secret)),

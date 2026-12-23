@@ -1,4 +1,5 @@
 import { FULL_GAME, type Move, type MoveType, type Player, QUICK_GAME, type RoleType } from '@yard/shared-utils';
+import { corneredGame } from '../test/cornered-game';
 import { buildChaseStory } from './chase-story';
 import { getawayDemoState } from './getaway-demo';
 import { MEDALS, medalsForDaily, medalsForGame } from './medals';
@@ -49,10 +50,21 @@ describe('medals', () => {
 
   it('medalsForGame_onAnArrest_tellsTheCaptorFromTheSquad', () => {
     const log = moves.slice(0, 12);
-    expect(names('detective2', 'detective2', log)).toEqual(expect.arrayContaining(['gotcha', 'quick-work']));
-    expect(names('detective1', 'detective2', log)).toContain('team-effort');
-    expect(names('detective1', 'detective2', log)).not.toContain('gotcha');
+    const players = getawayDemoState().players.map((player) => ({ ...player, taxiTickets: 9 }));
+    expect(names('detective2', 'detective2', log, players)).toEqual(expect.arrayContaining(['gotcha', 'quick-work']));
+    expect(names('detective1', 'detective2', log, players)).toContain('team-effort');
+    expect(names('detective1', 'detective2', log, players)).not.toContain('gotcha');
     expect(names('detective2', 'detective2')).toContain('eleventh-hour');
+  });
+
+  it('medalsForGame_whenHeIsCornered_sharesTheArrestAcrossTheSquad', () => {
+    const { players: squad, moves: log } = corneredGame();
+    for (const role of ['detective4', 'detective2', 'detective1'] as const) {
+      const won = names(role, 'detective4', log, squad);
+      expect(won).toEqual(expect.arrayContaining(['team-effort', 'quick-work']));
+      expect(won).not.toContain('gotcha');
+    }
+    expect(names('culprit', 'detective4', log, squad)).toEqual([]);
   });
 
   it.each([

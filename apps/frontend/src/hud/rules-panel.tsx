@@ -53,7 +53,7 @@ export function RulesModal({ themeId, length, onClose }: RulesModalProps) {
       title: 'Goal',
       items: [
         `${x} hides somewhere in London; up to five detectives hunt them down.`,
-        `Detectives win by landing on ${x}'s junction.`,
+        `Detectives win by landing on ${x}'s junction, or by cornering ${x}: no move left on ${x}'s turn.`,
         `${x} wins by staying free for all ${rounds} rounds, or if every detective is stuck with no legal move.`,
       ],
     },

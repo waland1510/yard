@@ -47,6 +47,14 @@ describe('simulateGame', () => {
     expect(next.moves[0].secret).toBe(false);
   });
 
+  it('applyMove_withASecretTicket_spendsOnlyTheSecretOne', () => {
+    const state = initialGameState(1);
+    const next = applyMove(state, { role: Role.culprit, type: 'taxi', position: 1, secret: true });
+    const tickets = ({ players }: typeof state) => players.find((p) => p.role === Role.culprit);
+    expect(tickets(next)?.taxiTickets).toBe(tickets(state)?.taxiTickets);
+    expect(tickets(next)?.secretTickets).toBe(4);
+  });
+
   it('applyMove_doubleMove_keepsTurnWithCulprit', () => {
     const state = initialGameState(1);
     const culprit = defined(

@@ -1,4 +1,5 @@
-import { FULL_GAME, type Player } from '@yard/shared-utils';
+import { FULL_GAME, type Player, QUICK_GAME } from '@yard/shared-utils';
+import { corneredGame } from '../test/cornered-game';
 import { decodeGame, PLAYED_GAMES } from '../test/played-games';
 import { SEATS } from './challenge';
 import { buildChaseStory } from './chase-story';
@@ -90,6 +91,26 @@ describe('ORDERS', () => {
       const wrong = ORDERS.filter(({ id, side }) => side === other && DONE[i].has(id));
       expect(wrong).toEqual([]);
     });
+  });
+});
+
+describe('orders in a quick game', () => {
+  it('orders_thatNeedMoreTicketsThanAQuickGameDeals_openAFullOne', () => {
+    const { secretTickets, doubleTickets } = QUICK_GAME.tickets.culprit;
+    expect([secretTickets, doubleTickets]).toEqual([2, 1]);
+    expect(ORDERS.filter(({ length }) => length === 'full').map(({ id }) => id)).toEqual(['who-goes-there']);
+  });
+
+  it('caseworkFor_whenMrXIsCornered_isAWinForTheSquadAlone', () => {
+    const { players, moves } = corneredGame();
+    const story = buildChaseStory(moves, players, 'detective4', QUICK_GAME);
+    if (!story) throw new Error('no story');
+    const casework = (role: Player['role']) => caseworkFor(story, moves, role, 'classic', { played: 0, found: 0 });
+    expect(casework('culprit').won).toBe(false);
+    expect(casework('detective1').won).toBe(true);
+    expect(everDone(casework('culprit'))).toEqual(new Set());
+    expect(everDone(casework('detective4'))).toContain('no-third-photograph');
+    expect(everDone(casework('detective4'))).toContain('nowhere-to-run');
   });
 });
 

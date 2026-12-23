@@ -86,9 +86,9 @@ export function initialGameState(seed: number, rules = FULL_GAME): GameState {
 
 function spendTicket(player: Player, type: MoveType, secret: boolean, double: boolean): Player {
   const next = { ...player };
-  if (type === 'taxi') next.taxiTickets = Math.max(0, player.taxiTickets - 1);
-  if (type === 'bus') next.busTickets = Math.max(0, player.busTickets - 1);
-  if (type === 'underground') next.undergroundTickets = Math.max(0, player.undergroundTickets - 1);
+  if (!secret && type === 'taxi') next.taxiTickets = Math.max(0, player.taxiTickets - 1);
+  if (!secret && type === 'bus') next.busTickets = Math.max(0, player.busTickets - 1);
+  if (!secret && type === 'underground') next.undergroundTickets = Math.max(0, player.undergroundTickets - 1);
   if (secret) next.secretTickets = Math.max(0, (player.secretTickets ?? 0) - 1);
   if (double) next.doubleTickets = Math.max(0, (player.doubleTickets ?? 0) - 1);
   return next;

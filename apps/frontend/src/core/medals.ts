@@ -32,6 +32,8 @@ const QUICK_ROUNDS: Record<GameLength, number> = { full: 8, quick: 6 };
 const LATE_ROUND: Record<GameLength, number> = { full: 20, quick: 11 };
 const HEELS = 3;
 
+/** Boxing him in takes two or more, so nobody did it alone. */
+const together = ({ cornered }: ChaseStory) => cornered !== null && cornered.length > 1;
 const escaped = ({ captor }: ChaseStory) => captor === null;
 const gaps = ({ legs }: ChaseStory) => legs.flatMap(({ gap }) => (gap === null ? [] : [gap]));
 
@@ -97,15 +99,15 @@ const DETECTIVE: readonly GameMedal[] = [
     name: 'Gotcha!',
     how: 'Make the arrest yourself',
     side: 'detective',
-    earned: ({ captor }, role) => captor === role,
+    earned: (story, role) => story.captor === role && !together(story),
   },
   {
     id: 'team-effort',
     icon: '🤝',
     name: 'Team Effort',
-    how: 'Be on the squad when a teammate makes the arrest',
+    how: 'Be on the squad when a teammate makes the arrest, or when you corner the fugitive together',
     side: 'detective',
-    earned: ({ captor }, role) => captor !== null && captor !== role,
+    earned: (story, role) => story.captor !== null && (story.captor !== role || together(story)),
   },
   {
     id: 'quick-work',

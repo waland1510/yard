@@ -1,4 +1,5 @@
 import { FULL_GAME, type Move, type Player, type RoleType } from '@yard/shared-utils';
+import { corneredGame } from '../test/cornered-game';
 import { buildChaseStory, buildStoryboard, describePlace, placeOf } from './chase-story';
 import { getawayDemoState } from './getaway-demo';
 import { BANK, getNode, TOWER_HILL } from './map-data';
@@ -45,6 +46,16 @@ describe('buildChaseStory', () => {
     expect(story?.captor).toBe('detective1');
     expect(story?.legs[0].after.get('detective1')).toBe(9);
     expect(story?.closeCall).toBeNull();
+    expect(story?.cornered).toBeNull();
+  });
+
+  it('buildChaseStory_cornered_namesTheWallAndLeavesEveryoneWhereTheyStood', () => {
+    const { players, moves } = corneredGame();
+    const story = buildChaseStory(moves, players, 'detective4', FULL_GAME);
+    expect(story).toMatchObject({ captor: 'detective4', cornered: ['detective4', 'detective2'], finalNode: 56 });
+    expect(story?.legs[1].after.get('detective4')).toBe(91);
+    expect(story?.closeCall).toBe(0);
+    expect(buildChaseStory(moves, players, 'culprit', FULL_GAME)?.cornered).toBeNull();
   });
 
   it('buildChaseStory_equalGaps_picksThePhysicallyNearestDetective', () => {

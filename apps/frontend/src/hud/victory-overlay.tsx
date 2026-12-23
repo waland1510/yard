@@ -139,7 +139,7 @@ function Endgame() {
             theme={themeId}
             duel={rival && { line: duelLine(rival, rounds, rules), outcome: settleDuel(rival, rounds) }}
             dare={myRole === 'culprit' && note.starts ? { rounds, starts: note.starts } : undefined}
-            verdict={youWon ? 'Victory' : `${characterFor(theme, winner).name} wins`}
+            verdict={story.cornered ? 'Cornered!' : youWon ? 'Victory' : `${characterFor(theme, winner).name} wins`}
             onReplay={
               filmable
                 ? () => {
