@@ -1,4 +1,4 @@
-import type { Move, MoveType, Player, RoleType } from '@yard/shared-utils';
+import type { GameRules, Move, MoveType, Player, RoleType } from '@yard/shared-utils';
 import { closestDetective, type Place, placeOf } from './chase-story';
 import { castName } from './front-page-copy';
 import { isRevealRound, movesUntilReveal, nodeDisplayName } from './map-data';
@@ -31,9 +31,9 @@ const HAILS: Record<ThemeName, string> = {
  * The sighting `after` adds to `before`, if any. A log that grew by more than one Mr. X move
  * is a player joining or reconnecting, and old news is not replayed to them.
  */
-export function freshSighting(before: readonly Move[], after: readonly Move[]): number | null {
+export function freshSighting(before: readonly Move[], after: readonly Move[], rules: GameRules): number | null {
   const round = culpritMoveCount(after);
-  return round === culpritMoveCount(before) + 1 && isRevealRound(round) ? round : null;
+  return round === culpritMoveCount(before) + 1 && isRevealRound(round, rules) ? round : null;
 }
 
 function rangeCall(stops: number): string {
@@ -44,7 +44,8 @@ function rangeCall(stops: number): string {
 export function writeRevealReport(
   moves: readonly Move[],
   players: readonly Player[],
-  theme: Theme
+  theme: Theme,
+  rules: GameRules
 ): RevealReport | null {
   const move = moves.filter((m) => m.role === 'culprit').at(-1);
   if (!move) return null;
@@ -65,7 +66,7 @@ export function writeRevealReport(
     transport: hidden ? null : move.type,
     arrival: transportLabel(theme, hidden ? 'secret' : move.type),
     nearest: threat && { role: threat.hunter, name: castName(threat.hunter, players, theme), stops: threat.gap },
-    nextIn: movesUntilReveal(round),
+    nextIn: movesUntilReveal(round, rules),
     dispatch: [
       HAILS[theme.id],
       `${suspect} spotted ${place.exact ? 'at' : 'near'} ${place.name}.`,

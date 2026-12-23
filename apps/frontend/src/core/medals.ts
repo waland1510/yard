@@ -1,4 +1,4 @@
-import type { RoleType } from '@yard/shared-utils';
+import type { GameLength, RoleType } from '@yard/shared-utils';
 import { type ChaseStory, closestDetective } from './chase-story';
 import { LANDMARK_NAMES } from './map-data';
 
@@ -26,9 +26,10 @@ interface DailyMedal extends Medal {
   earned: (tally: DailyTally) => boolean;
 }
 
-const TOUR_STOPS = 5;
-const QUICK_ROUNDS = 8;
-const LATE_ROUND = 20;
+// Set in simulated games, so that a medal is about as rare in either length.
+const TOUR_STOPS: Record<GameLength, number> = { full: 5, quick: 3 };
+const QUICK_ROUNDS: Record<GameLength, number> = { full: 8, quick: 6 };
+const LATE_ROUND: Record<GameLength, number> = { full: 20, quick: 11 };
 const HEELS = 3;
 
 const escaped = ({ captor }: ChaseStory) => captor === null;
@@ -63,9 +64,12 @@ const FUGITIVE: readonly GameMedal[] = [
     id: 'double-trouble',
     icon: '⏱️',
     name: 'Double Trouble',
-    how: 'Use both double moves in one game',
+    how: 'Use both double moves in one game, or use a quick game’s only one and get away',
     side: 'fugitive',
-    earned: ({ legs }) => legs.filter(({ double }) => double).length >= 2,
+    earned: (story) => {
+      const doubles = story.legs.filter(({ double }) => double).length;
+      return doubles >= 2 || (story.rules.length === 'quick' && doubles === 1 && escaped(story));
+    },
   },
   {
     id: 'river-rat',
@@ -79,9 +83,10 @@ const FUGITIVE: readonly GameMedal[] = [
     id: 'grand-tour',
     icon: '🎡',
     name: 'The Grand Tour',
-    how: `Visit ${TOUR_STOPS} famous places in one game`,
+    how: `Visit ${TOUR_STOPS.full} famous places in one game, or ${TOUR_STOPS.quick} in a quick one`,
     side: 'fugitive',
-    earned: ({ legs }) => new Set(legs.map(({ to }) => to).filter((to) => LANDMARK_NAMES[to])).size >= TOUR_STOPS,
+    earned: ({ legs, rules }) =>
+      new Set(legs.map(({ to }) => to).filter((to) => LANDMARK_NAMES[to])).size >= TOUR_STOPS[rules.length],
   },
 ];
 
@@ -106,17 +111,17 @@ const DETECTIVE: readonly GameMedal[] = [
     id: 'quick-work',
     icon: '⚡',
     name: 'Quick Work',
-    how: `Catch the fugitive within ${QUICK_ROUNDS} rounds`,
+    how: `Catch the fugitive within ${QUICK_ROUNDS.full} rounds, or ${QUICK_ROUNDS.quick} in a quick game`,
     side: 'detective',
-    earned: ({ captor, legs }) => captor !== null && legs.length <= QUICK_ROUNDS,
+    earned: ({ captor, legs, rules }) => captor !== null && legs.length <= QUICK_ROUNDS[rules.length],
   },
   {
     id: 'eleventh-hour',
     icon: '⏰',
     name: 'The Eleventh Hour',
-    how: `Catch the fugitive in round ${LATE_ROUND} or later`,
+    how: `Catch the fugitive in round ${LATE_ROUND.full} or later, or ${LATE_ROUND.quick} in a quick game`,
     side: 'detective',
-    earned: ({ captor, legs }) => captor !== null && legs.length >= LATE_ROUND,
+    earned: ({ captor, legs, rules }) => captor !== null && legs.length >= LATE_ROUND[rules.length],
   },
   {
     id: 'hot-on-the-trail',

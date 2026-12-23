@@ -1,4 +1,4 @@
-import { type GameState, type Move, mapData, type Player, showCulpritAtMoves } from '@yard/shared-utils';
+import { type GameState, type Move, mapData, type Player, rulesFor } from '@yard/shared-utils';
 
 /**
  * Smarter fallback move: move toward the last known culprit position
@@ -46,7 +46,8 @@ export function decideLocalMove(gameState: GameState, player: Player): Move {
   } else {
     // Detective: move toward last known or predicted culprit position
     const culpritMoves = gameState.moves.filter((m) => m.role === 'culprit');
-    const lastRevealedIdx = [...culpritMoves.keys()].reverse().find((i) => showCulpritAtMoves.includes(i + 1));
+    const { reveals } = rulesFor(gameState.channel);
+    const lastRevealedIdx = [...culpritMoves.keys()].reverse().find((i) => reveals.includes(i + 1));
     const targetPosition = lastRevealedIdx !== undefined ? culpritMoves[lastRevealedIdx].position : null;
 
     if (targetPosition !== null) {

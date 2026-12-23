@@ -11,7 +11,8 @@ import { useRunnerStore } from '../stores/runner-store';
 import { installMatchMedia } from '../test/match-media';
 import { VictoryOverlay } from './victory-overlay';
 
-vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }));
+const navigate = vi.fn();
+vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }));
 vi.mock('./front-page', () => ({ paintFrontPage: vi.fn() }));
 
 const savedGames = () => JSON.parse(window.localStorage.getItem('yard-career') ?? '[]');
@@ -118,6 +119,22 @@ describe('VictoryOverlay challenge', () => {
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Challenge a friend' })));
     expect(writeText.mock.calls[0][0]).toMatch(/got clean away.*\/challenge\?from=Val&rounds=24&at=13-26-29-34-50-53$/);
     expect(screen.getByRole('status').textContent).toContain('copied');
+  });
+
+  it('victoryOverlay_afterAQuickGame_keepsTheLengthInTheLinkAndTheNextGame', async () => {
+    const demo = getawayDemoState();
+    noteGame('quick-1', { starts: STARTS });
+    act(() => {
+      useGameStateStore.getState().reset();
+      const moves = demo.moves.slice(0, 11 * 6 + 1);
+      useGameStateStore.getState().applyServerState({ ...demo, moves, channel: 'quick-1' });
+      useRunnerStore.setState({ myRole: 'culprit', myName: 'Val' });
+    });
+    render(<VictoryOverlay />);
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Challenge a friend' })));
+    expect(writeText.mock.calls[0][0]).toMatch(/clean away.*rounds=12&at=13-26-29-34-50-53&length=quick$/);
+    fireEvent.click(screen.getByRole('button', { name: 'New game' }));
+    expect(navigate).toHaveBeenCalledWith('/', { state: { length: 'quick' } });
   });
 
   it('victoryOverlay_afterAChallenge_comparesBothEscapes', () => {

@@ -1,4 +1,4 @@
-import type { Move, RoleType } from '@yard/shared-utils';
+import { FULL_GAME, type Move, type RoleType } from '@yard/shared-utils';
 import { BANK, HOLBORN, KINGS_CROSS } from './map-data';
 import { type NetWatch, netLine, watchNet } from './net-closing';
 
@@ -17,7 +17,7 @@ describe('watchNet', () => {
     ['hisTicket', HIS_MOVE],
     ['aDetective', OUR_MOVE],
   ])('watchNet_whenStopsDropAfter%s_closesTheNet', (_, moves) => {
-    const { closing } = watchNet(watching(31), stops(9), moves);
+    const { closing } = watchNet(watching(31), stops(9), moves, FULL_GAME);
     expect(closing).toMatchObject({ from: 31, to: 9, over: false });
     expect(closing?.dying.size).toBe(22);
     expect(Math.min(...(closing?.dying.values() ?? []))).toBe(0);
@@ -28,40 +28,40 @@ describe('watchNet', () => {
     ['staysTheSame', stops(9)],
     ['isSwitchedOff', null],
   ])('watchNet_whenTheCount%s_staysQuiet', (_, lit) => {
-    expect(watchNet(watching(9), lit, HIS_MOVE).closing).toBeNull();
+    expect(watchNet(watching(9), lit, HIS_MOVE, FULL_GAME).closing).toBeNull();
   });
 
   it('watchNet_whenTheLampsComeOn_staysQuiet', () => {
-    expect(watchNet({ ...watching(9), lit: null }, stops(3), OUR_MOVE).closing).toBeNull();
+    expect(watchNet({ ...watching(9), lit: null }, stops(3), OUR_MOVE, FULL_GAME).closing).toBeNull();
   });
 
   it('watchNet_whenHeSurfaces_leavesItToTheReveal', () => {
     const before = watching(31, by('culprit', 'culprit'));
-    expect(watchNet(before, stops(1), by('culprit', 'culprit', 'culprit')).closing).toBeNull();
+    expect(watchNet(before, stops(1), by('culprit', 'culprit', 'culprit'), FULL_GAME).closing).toBeNull();
   });
 
   it('watchNet_whenAnotherGameLoads_staysQuiet', () => {
-    expect(watchNet(watching(31, OUR_MOVE), stops(9), by('culprit')).closing).toBeNull();
+    expect(watchNet(watching(31, OUR_MOVE), stops(9), by('culprit'), FULL_GAME).closing).toBeNull();
   });
 
   it('watchNet_whileACaptionIsUp_countsFromWhereTheRunBegan', () => {
-    const first = watchNet(watching(31), stops(9), HIS_MOVE);
-    const second = watchNet(first, stops(8), [...HIS_MOVE, ...by('detective1')]);
+    const first = watchNet(watching(31), stops(9), HIS_MOVE, FULL_GAME);
+    const second = watchNet(first, stops(8), [...HIS_MOVE, ...by('detective1')], FULL_GAME);
     expect(second.closing).toMatchObject({ runId: first.closing?.runId, from: 31, to: 8 });
     expect(second.closing?.dying.size).toBe(23);
   });
 
   it('watchNet_onceTheCaptionIsOver_startsAfresh', () => {
-    const first = watchNet(watching(31), stops(9), HIS_MOVE);
+    const first = watchNet(watching(31), stops(9), HIS_MOVE, FULL_GAME);
     const over = { ...first, closing: first.closing && { ...first.closing, over: true } };
-    const second = watchNet(over, stops(8), [...HIS_MOVE, ...by('detective1')]);
+    const second = watchNet(over, stops(8), [...HIS_MOVE, ...by('detective1')], FULL_GAME);
     expect(second.closing).toMatchObject({ from: 9, to: 8 });
   });
 });
 
 describe('netLine', () => {
   const lineFor = (from: number, lit: ReadonlySet<number>) => {
-    const closing = watchNet(watching(from), lit, OUR_MOVE).closing;
+    const closing = watchNet(watching(from), lit, OUR_MOVE, FULL_GAME).closing;
     return closing && netLine(closing, lit, 'Bellatrix');
   };
 

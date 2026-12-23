@@ -2,20 +2,21 @@
 // Handles connect, reconnect, JSON framing, and dispatch via typed callbacks.
 // Does NOT know about Zustand or game state — callers wire the events.
 
-import type {
-  AiDecisionComparison,
-  AiProposal,
-  CallSignal,
-  CompanionDevice,
-  CompanionResumeCredential,
-  FoundCard,
-  GameState,
-  Message,
-  MessageType,
-  Move,
-  PresenceMember,
-  RoleType,
-  SquadPin,
+import {
+  type AiDecisionComparison,
+  type AiProposal,
+  type CallSignal,
+  type CompanionDevice,
+  type CompanionResumeCredential,
+  type FoundCard,
+  type GameState,
+  type Message,
+  type MessageType,
+  type Move,
+  type PresenceMember,
+  type RoleType,
+  rulesFor,
+  type SquadPin,
 } from '@yard/shared-utils';
 import { clearCompanionResume, saveCompanionResume } from './companion-resume-storage';
 
@@ -313,6 +314,7 @@ export function createWebSocketClient(wsUrl: string): WebSocketClient {
         channel: j.channel,
         username: j.name,
         role: j.role,
+        rounds: rulesFor(j.channel).rounds,
         clientId: j.clientId,
         deviceType: j.deviceType,
       });

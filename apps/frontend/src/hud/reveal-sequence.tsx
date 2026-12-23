@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { warmUpRadioVoice } from '../core/radio-voice';
 import { freshSighting, type RevealReport, writeRevealReport } from '../core/reveal-report';
 import { getTheme, type Theme } from '../core/theme-registry';
-import { useGameStateStore } from '../stores/game-state-store';
+import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { SightingFilm } from './sighting-film';
 
@@ -15,9 +15,10 @@ export function RevealSequence() {
     warmUpRadioVoice();
     return useGameStateStore.subscribe((state, previous) => {
       if (state.moves === previous.moves || state.channel !== previous.channel) return;
-      if (freshSighting(previous.moves, state.moves) === null) return;
+      const rules = selectRules(state);
+      if (freshSighting(previous.moves, state.moves, rules) === null) return;
       const theme = getTheme(state.theme);
-      const sighting = writeRevealReport(state.moves, state.players, theme);
+      const sighting = writeRevealReport(state.moves, state.players, theme, rules);
       if (sighting) setReport({ sighting, theme });
     });
   }, []);

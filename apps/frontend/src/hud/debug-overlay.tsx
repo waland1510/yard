@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { runDeduction } from '../core/deduction-engine';
 import { nodeDisplayName } from '../core/map-data';
-import { useGameStateStore } from '../stores/game-state-store';
+import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 
 export function DebugOverlay() {
@@ -15,6 +15,7 @@ export function DebugOverlay() {
   const currentTurn = useGameStateStore((s) => s.currentTurn);
   const status = useGameStateStore((s) => s.status);
   const channel = useGameStateStore((s) => s.channel);
+  const rules = useGameStateStore(selectRules);
   const theme = useGameStateStore((s) => s.theme);
   const isDoubleMove = useGameStateStore((s) => s.isDoubleMove);
   const connection = useGameStateStore((s) => s.connection);
@@ -37,8 +38,8 @@ export function DebugOverlay() {
   const culpritMoves = useMemo(() => moves.filter((m) => m.role === 'culprit'), [moves]);
   const deduction = useMemo(() => {
     if (players.length === 0) return null;
-    return runDeduction(moves, players);
-  }, [moves, players]);
+    return runDeduction(moves, players, rules);
+  }, [moves, players, rules]);
 
   const aiAgreement = useMemo(() => {
     const compared = aiDecisions.filter((d) => d.jev !== null);

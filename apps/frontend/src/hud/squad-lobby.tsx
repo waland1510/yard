@@ -1,8 +1,9 @@
 import './squad-lobby.css';
 import { useEffect, useState } from 'react';
+import { describeLength, LENGTH_NAMES } from '../core/game-length';
 import { inviteUrl, sendInvite } from '../core/invite';
 import { characterFor, getTheme } from '../core/theme-registry';
-import { type GameStateStore, useGameStateStore } from '../stores/game-state-store';
+import { type GameStateStore, selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { Icon } from './icons';
 import { PLAYER_COLOR } from './tokens';
@@ -21,6 +22,7 @@ export function SquadLobby({ onStart }: { onStart: () => boolean }) {
   const players = useGameStateStore((s) => s.players);
   const seated = useGameStateStore((s) => s.occupiedRoles);
   const channel = useGameStateStore((s) => s.channel);
+  const { length } = useGameStateStore(selectRules);
   const theme = getTheme(useGameStateStore((s) => s.theme));
   const myRole = useRunnerStore((s) => s.myRole);
   const [copied, setCopied] = useState(false);
@@ -38,6 +40,9 @@ export function SquadLobby({ onStart }: { onStart: () => boolean }) {
     <div className="squad-lobby">
       <section aria-labelledby="squad-lobby-title">
         <h2 id="squad-lobby-title">Who’s coming?</h2>
+        <p>
+          {LENGTH_NAMES[length]}: {describeLength(length)}.
+        </p>
         <p>Send your friends the link. The AI plays any seat nobody takes, and hands it over if they turn up later.</p>
         <ul>
           {players.map(({ role, username, isAI }) => {

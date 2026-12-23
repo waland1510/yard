@@ -25,7 +25,7 @@ import { characterFor, getTheme } from '../core/theme-registry';
 import { whereabouts } from '../core/whereabouts';
 import type { Connection, TransportKind } from '../game/connections';
 import { ALL_NODE_IDS, coordsForNode } from '../game/london-coords';
-import { useGameStateStore } from '../stores/game-state-store';
+import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { dockWidth, GoogleLamps, GoogleLastSeen, useCoveredByRide } from './google-lamps';
 import { useGooglePins } from './google-pins';
@@ -51,7 +51,7 @@ export interface MapViewProps {
   viewerRole: RoleType | null;
   /** All players in the game, used to render position dots. */
   players: readonly Player[];
-  /** Move count for the culprit so we can reveal Mr. X on rounds 3/8/13/18/24. */
+  /** Move count for the culprit so we can reveal Mr. X when he surfaces. */
   culpritMoveCount: number;
   tickets: MoveTicketInventory;
   secretArmed: boolean;
@@ -386,7 +386,8 @@ export function MapView({
       .catch(() => console.error('Could not load london-pubs.json'));
   };
 
-  const isCulpritOnRevealRound = isRevealRound(culpritMoveCount);
+  const rules = useGameStateStore(selectRules);
+  const isCulpritOnRevealRound = isRevealRound(culpritMoveCount, rules);
   const pins = useSquadPins(viewerRole, isReplay);
   useGooglePins(mapRef, mapReady, pins, players, ROLE_COLOR);
 
@@ -395,10 +396,13 @@ export function MapView({
   const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
   const closeUp = narrow || onPhone;
   const hunting = status === 'active' && !isReplay && viewerRole !== null && viewerRole !== 'culprit';
-  const possible = useMemo(() => (hunting ? whereabouts(moves, players) : null), [hunting, moves, players]);
+  const possible = useMemo(
+    () => (hunting ? whereabouts(moves, players, rules) : null),
+    [hunting, moves, players, rules]
+  );
   const lit = searching && possible?.size ? possible : null;
-  const seen = useMemo(() => (lit ? lastSeen(moves) : null), [lit, moves]);
-  const closing = useNetClosing(lit, moves, useCoveredByRide(containerRef));
+  const seen = useMemo(() => (lit ? lastSeen(moves, rules) : null), [lit, moves, rules]);
+  const closing = useNetClosing(lit, moves, rules, useCoveredByRide(containerRef));
   const culpritName = characterFor(getTheme(themeId), 'culprit').name;
 
   const inReach = useMemo(
@@ -586,7 +590,7 @@ export function MapView({
     if (!map || !mapReady) return;
     const seen = new Set<string>();
 
-    for (const p of visiblePlayers(players, viewerRole, culpritMoveCount)) {
+    for (const p of visiblePlayers(players, viewerRole, culpritMoveCount, rules)) {
       seen.add(p.role);
       const { lat: toLat, lng: toLng } = portraitAt(p.position);
 
@@ -646,7 +650,7 @@ export function MapView({
         playerMarkersRef.current.delete(role);
       }
     }
-  }, [mapReady, players, viewerRole, culpritMoveCount, themeId]);
+  }, [mapReady, players, viewerRole, culpritMoveCount, rules, themeId]);
 
   // Animation tick — runs every frame while the map is mounted. Lerps each
   // marker from its `from` to its `to` lat/lng over `animDuration` ms with a
@@ -935,7 +939,7 @@ export function MapView({
           mapRef={mapRef}
           sighting={seen}
           inReach={inReach}
-          standing={visiblePlayers(players, viewerRole, culpritMoveCount)}
+          standing={visiblePlayers(players, viewerRole, culpritMoveCount, rules)}
           portraitAt={portraitAt}
           pins={pins}
           controlsRef={controlsRef}

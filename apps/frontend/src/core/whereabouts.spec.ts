@@ -1,4 +1,5 @@
 import {
+  FULL_GAME,
   GAME_GRAPH,
   type Move,
   type MoveType,
@@ -62,7 +63,7 @@ describe('whereabouts', () => {
     for (let seed = 1; seed <= 60; seed++) {
       play(seed, (moves, players, truth) => {
         checked++;
-        const lit = whereabouts(moves, players);
+        const lit = whereabouts(moves, players, FULL_GAME);
         if (!lit.has(truth)) throw new Error(`game ${seed}, move ${moves.length}: ${truth} is dark`);
         for (const { role, position } of players) if (role !== 'culprit') expect(lit.has(position)).toBe(false);
       });
@@ -74,15 +75,15 @@ describe('whereabouts', () => {
     play(3, (moves, players) => {
       let round = 0;
       const masked = moves.map((move) =>
-        move.role === 'culprit' && !isRevealRound(++round) ? { ...move, position: -1 } : move
+        move.role === 'culprit' && !isRevealRound(++round, FULL_GAME) ? { ...move, position: -1 } : move
       );
       const hidden = players.map((p) => (p.role === 'culprit' ? { ...p, position: -1 } : p));
-      expect(whereabouts(masked, hidden)).toEqual(whereabouts(moves, players));
+      expect(whereabouts(masked, hidden, FULL_GAME)).toEqual(whereabouts(moves, players, FULL_GAME));
     });
   });
 
   it('whereabouts_beforeAnyMove_lightsTheStartsNobodyTook', () => {
-    const lit = whereabouts([], [player('culprit', 13), player('detective1', 26)]);
+    const lit = whereabouts([], [player('culprit', 13), player('detective1', 26)], FULL_GAME);
     expect(lit).toEqual(new Set(VALID_STARTING_NODES.filter((n) => n !== 26)));
   });
 });

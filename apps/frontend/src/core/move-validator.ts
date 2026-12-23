@@ -4,11 +4,8 @@
 // Locked decision from PRD: detective-detective collision is enforced here, client-side.
 // (Per the trust-the-client posture, this is the authoritative rule check at the client level.)
 
-import type { Move, MoveType, Player, RoleType } from '@yard/shared-utils';
+import type { GameRules, Move, MoveType, Player, RoleType } from '@yard/shared-utils';
 import { getNode } from './map-data';
-
-/** Mr. X escapes once he has completed this many moves without being caught. */
-export const TOTAL_ROUNDS = 24;
 
 export type ValidationVerdict = { ok: true } | { ok: false; reason: ValidationReason };
 
@@ -152,9 +149,9 @@ export function culpritMoveCount(moves: readonly Move[]): number {
   return moves.filter((m) => m.role === 'culprit').length;
 }
 
-/** Mr. X wins by surviving TOTAL_ROUNDS moves. */
-export function culpritEscaped(moves: readonly Move[]): boolean {
-  return culpritMoveCount(moves) >= TOTAL_ROUNDS;
+/** Mr. X wins by surviving every round. */
+export function culpritEscaped(moves: readonly Move[], { rounds }: GameRules): boolean {
+  return culpritMoveCount(moves) >= rounds;
 }
 
 /**
@@ -165,7 +162,8 @@ export function culpritEscaped(moves: readonly Move[]): boolean {
 export function deriveWinner(
   hint: string | undefined,
   players: readonly Player[],
-  moves: readonly Move[]
+  moves: readonly Move[],
+  rules: GameRules
 ): RoleType | null {
   const culprit = players.find((p) => p.role === 'culprit');
   const captor = culprit ? players.find((p) => p.role !== 'culprit' && p.position === culprit.position) : undefined;
@@ -173,7 +171,7 @@ export function deriveWinner(
   if (hint === 'detectives') return captor?.role ?? null;
   if (hint && players.some((p) => p.role === hint)) return hint as RoleType;
   if (captor) return captor.role;
-  if (culpritEscaped(moves)) return 'culprit';
+  if (culpritEscaped(moves, rules)) return 'culprit';
   return null;
 }
 

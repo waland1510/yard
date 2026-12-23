@@ -126,7 +126,7 @@ describe('TrainingPage', () => {
     open();
     playTo([...ANSWERS, /to King's Cross/]);
     await act(async () => click(choice));
-    expect(createGame).toHaveBeenCalledWith({ theme: 'classic', withAI: true });
+    expect(createGame).toHaveBeenCalledWith({ theme: 'classic', withAI: true, length: 'quick' });
     expect(updatePlayer).toHaveBeenCalledTimes(1);
     expect(updatePlayer).toHaveBeenCalledWith(ai, expect.objectContaining({ isAI: true }));
     expect(navigate).toHaveBeenCalledWith(expect.stringContaining(`/game/abc123?role=${role}`));

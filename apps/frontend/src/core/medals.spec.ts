@@ -1,11 +1,11 @@
-import type { Move, MoveType, Player, RoleType } from '@yard/shared-utils';
+import { FULL_GAME, type Move, type MoveType, type Player, QUICK_GAME, type RoleType } from '@yard/shared-utils';
 import { buildChaseStory } from './chase-story';
 import { getawayDemoState } from './getaway-demo';
 import { MEDALS, medalsForDaily, medalsForGame } from './medals';
 
 const { moves, players } = getawayDemoState();
-const names = (role: RoleType, winner: RoleType, log: Move[] = moves, cast: Player[] = players) => {
-  const story = buildChaseStory(log, cast, winner);
+const names = (role: RoleType, winner: RoleType, log: Move[] = moves, cast: Player[] = players, rules = FULL_GAME) => {
+  const story = buildChaseStory(log, cast, winner, rules);
   return story ? medalsForGame(story, role).map(({ id }) => id) : [];
 };
 const run = (steps: readonly (readonly [RoleType, number, Partial<Move>?])[]) =>
@@ -53,6 +53,29 @@ describe('medals', () => {
     expect(names('detective1', 'detective2', log)).toContain('team-effort');
     expect(names('detective1', 'detective2', log)).not.toContain('gotcha');
     expect(names('detective2', 'detective2')).toContain('eleventh-hour');
+  });
+
+  it.each([
+    [FULL_GAME, 'quick-work', 8, 9],
+    [QUICK_GAME, 'quick-work', 6, 7],
+    [FULL_GAME, 'eleventh-hour', 20, 19],
+    [QUICK_GAME, 'eleventh-hour', 11, 10],
+  ])('medalsForGame_forAnArrest_setsTheHourByTheLength', (rules, medal, earns, misses) => {
+    const his = moves.flatMap(({ role }, i) => (role === 'culprit' ? [i] : []));
+    const caughtIn = (rounds: number) =>
+      names('detective1', 'detective1', moves.slice(0, his[rounds - 1] + 1), players, rules).includes(medal);
+    expect(caughtIn(earns)).toBe(true);
+    expect(caughtIn(misses)).toBe(false);
+  });
+
+  it('medalsForGame_inAQuickGame_asksHimToEscapeWithHisOnlyDouble', () => {
+    const log = run([
+      ['culprit', 102, { double: true }],
+      ['culprit', 103],
+    ]);
+    expect(names('culprit', 'culprit', log, cast(103, 13), QUICK_GAME)).toContain('double-trouble');
+    expect(names('culprit', 'detective1', log, cast(103, 13), QUICK_GAME)).not.toContain('double-trouble');
+    expect(names('culprit', 'culprit', log, cast(103, 13))).not.toContain('double-trouble');
   });
 
   it('medalsForGame_whenMrXEscapes_givesDetectivesNoArrestMedals', () => {

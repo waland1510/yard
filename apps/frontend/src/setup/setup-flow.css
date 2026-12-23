@@ -477,3 +477,18 @@
     transform: none;
   }
 }
+.setup-lengths {
+  flex-direction: row;
+  gap: 10px;
+  margin-top: 10px;
+}
+.setup-lengths .setup-optionRow {
+  flex: 1;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.setup-lengths .setup-optionDesc {
+  margin-top: 2px;
+  line-height: 1.4;
+  text-wrap: balance;
+}

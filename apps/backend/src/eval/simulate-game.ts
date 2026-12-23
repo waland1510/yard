@@ -1,4 +1,7 @@
 import {
+  channelFor,
+  FULL_GAME,
+  type GameRules,
   type GameState,
   getNextRole,
   initialPlayers,
@@ -9,14 +12,12 @@ import {
   VALID_STARTING_NODES,
 } from '@yard/shared-utils';
 
-/** Mr. X escapes after this many of his own moves (mirrors the client's TOTAL_ROUNDS). */
-export const TOTAL_ROUNDS = 24;
-
 export type DetectiveDecider = (gameState: GameState, detective: Player) => Promise<Move | null>;
 export type CulpritDecider = (gameState: GameState, culprit: Player) => Promise<Move>;
 
 export interface SimulationOptions {
   seed: number;
+  rules?: GameRules;
   decideDetective: DetectiveDecider;
   decideCulprit: CulpritDecider;
   /** Called after each committed move; use it to collect per-turn metrics. */
@@ -61,12 +62,13 @@ export function seededStartingPositions(seed: number): Record<RoleType, number> 
   };
 }
 
-export function initialGameState(seed: number): GameState {
+export function initialGameState(seed: number, rules = FULL_GAME): GameState {
   const starts = seededStartingPositions(seed);
   return {
-    channel: `eval-${seed}`,
+    channel: channelFor(`eval-${seed}`, rules),
     players: initialPlayers.map((p) => ({
       ...p,
+      ...rules.tickets[p.role === 'culprit' ? 'culprit' : 'detective'],
       position: starts[p.role],
       previousPosition: starts[p.role],
       isAI: true,
@@ -118,11 +120,12 @@ export function culpritMoveCount(gameState: GameState): number {
 
 export async function simulateGame({
   seed,
+  rules = FULL_GAME,
   decideDetective,
   decideCulprit,
   onMove,
 }: SimulationOptions): Promise<SimulationResult> {
-  let state = initialGameState(seed);
+  let state = initialGameState(seed, rules);
   const startingPositions = Object.fromEntries(state.players.map((p) => [p.role, p.position]));
   const roleCount = state.players.length;
   // A full cycle of passes with no committed move means nobody can act; stop rather than spin.
@@ -140,7 +143,7 @@ export async function simulateGame({
         captor: captor.role,
       };
     }
-    if (culpritMoveCount(state) >= TOTAL_ROUNDS || consecutivePasses >= roleCount) {
+    if (culpritMoveCount(state) >= rules.rounds || consecutivePasses >= roleCount) {
       return {
         seed,
         winner: 'culprit',

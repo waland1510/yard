@@ -8,10 +8,12 @@ import {
   type CompanionSurface,
   type GameState,
   getNextRole,
+  knowsTheRules,
   type Message,
   PairingRegistry,
   type Player,
   type RoleType,
+  rulesFor,
   tauntsFor,
 } from '@yard/shared-utils';
 import { fastify } from 'fastify';
@@ -237,11 +239,14 @@ function turnFromMoves(game: Pick<GameState, 'players' | 'moves'>): RoleType | n
   return resolveTurn(game.players, getNextRole(last.role as RoleType, !!last.double));
 }
 
-async function endGameAllStranded(channel: string, gameId: number) {
-  broadcast(channel, {
-    type: 'endGame',
-    data: { winner: 'culprit', reason: 'No detective can move' },
-  });
+const STRANDED = 'No detective can move';
+const ESCAPED = 'Mr. X escaped';
+
+const hasEscaped = ({ channel, moves }: Pick<GameState, 'channel' | 'moves'>) =>
+  moves.filter(({ role }) => role === 'culprit').length >= rulesFor(channel).rounds;
+
+async function letMrXGo(channel: string, gameId: number, reason: string) {
+  broadcast(channel, { type: 'endGame', data: { winner: 'culprit', reason } });
   await updateGame(gameId, { status: 'finished' });
 }
 
@@ -330,7 +335,7 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
   aiMoveInProgress.add(lockKey);
 
   let game = await hasActiveGame(currentChannel);
-  if (!game) {
+  if (game?.status !== 'active') {
     aiMoveInProgress.delete(lockKey);
     return;
   }
@@ -358,7 +363,7 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
         if (!game.id) return;
         const passedTo = resolveTurn(game.players as Player[], getNextRole(currentTurn, false));
         if (!passedTo) {
-          await endGameAllStranded(currentChannel, game.id);
+          await letMrXGo(currentChannel, game.id, STRANDED);
           return;
         }
         await updateGame(game.id, { currentTurn: passedTo });
@@ -434,18 +439,6 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
       const detectives = game.players.filter((p) => p.role !== 'culprit');
       const caughtDetective = detectives.find((d) => d.position === culprit?.position);
 
-      if (caughtDetective && culprit) {
-        broadcast(currentChannel, {
-          type: 'endGame',
-          data: {
-            winner: 'detectives',
-            reason: 'Culprit caught!',
-          },
-        });
-        await updateGame(game.id, { status: 'finished' });
-        return;
-      }
-
       const nextTurn = resolveTurn(
         game.players as Player[],
         getNextRole(aiMove.role as RoleType, aiMove.double || false)
@@ -459,12 +452,29 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
           ...(decision.comparison ? { aiDecision: decision.comparison } : {}),
         },
       });
+
+      if (caughtDetective && culprit) {
+        broadcast(currentChannel, {
+          type: 'endGame',
+          data: {
+            winner: 'detectives',
+            reason: 'Culprit caught!',
+          },
+        });
+        await updateGame(game.id, { status: 'finished' });
+        return;
+      }
+
       announceCards(currentChannel, aiMove.role, aiMove.position);
       retirePins(currentChannel, aiMove.role);
       pinForAI(currentChannel, game as GameState, aiMove.role);
 
+      if (hasEscaped(game)) {
+        await letMrXGo(currentChannel, game.id, ESCAPED);
+        return;
+      }
       if (!nextTurn) {
-        await endGameAllStranded(currentChannel, game.id);
+        await letMrXGo(currentChannel, game.id, STRANDED);
         return;
       }
 
@@ -605,6 +615,11 @@ server.register(async (fastify) => {
         case 'joinGame': {
           currentChannel = parsedMessage.channel ?? null;
           if (!currentChannel) break;
+          if (!knowsTheRules(currentChannel, parsedMessage.data.rounds)) {
+            currentChannel = null;
+            connection.send(JSON.stringify({ type: 'error', data: 'This page is older than the game. Reload it.' }));
+            break;
+          }
 
           const game = await hasActiveGame(currentChannel);
           if (!channels[currentChannel]) {
@@ -660,7 +675,7 @@ server.register(async (fastify) => {
               // Also resumes a turn that stalled mid-game (e.g. a server restart).
               const turn = turnFromMoves(game as GameState);
               if (!turn) {
-                await endGameAllStranded(currentChannel, game.id);
+                await letMrXGo(currentChannel, game.id, STRANDED);
                 break;
               }
               if (turn !== game.currentTurn) {
@@ -876,18 +891,6 @@ server.register(async (fastify) => {
             const detectives = updatedGame.players.filter((p) => p.role !== 'culprit');
             const caughtDetective = detectives.find((d) => d.position === culprit?.position);
 
-            if (caughtDetective && culprit) {
-              broadcast(currentChannel, {
-                type: 'endGame',
-                data: {
-                  winner: 'detectives',
-                  reason: 'Culprit caught!',
-                },
-              });
-              await updateGame(updatedGame.id, { status: 'finished' });
-              break;
-            }
-
             const currentTurn = resolveTurn(
               updatedGame.players as Player[],
               getNextRole(role as RoleType, double || false)
@@ -900,11 +903,28 @@ server.register(async (fastify) => {
                 currentTurn: currentTurn ?? 'culprit',
               },
             });
+
+            if (caughtDetective && culprit) {
+              broadcast(currentChannel, {
+                type: 'endGame',
+                data: {
+                  winner: 'detectives',
+                  reason: 'Culprit caught!',
+                },
+              });
+              await updateGame(updatedGame.id, { status: 'finished' });
+              break;
+            }
+
             announceCards(currentChannel, role, position);
             retirePins(currentChannel, role);
 
+            if (hasEscaped(updatedGame)) {
+              await letMrXGo(currentChannel, updatedGame.id, ESCAPED);
+              break;
+            }
             if (!currentTurn) {
-              await endGameAllStranded(currentChannel, updatedGame.id);
+              await letMrXGo(currentChannel, updatedGame.id, STRANDED);
               break;
             }
             await updateGame(updatedGame.id, { currentTurn });

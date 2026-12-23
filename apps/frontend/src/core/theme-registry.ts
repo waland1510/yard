@@ -13,7 +13,7 @@ export interface ThemeCharacter {
 export interface ThemePalette {
   /** Primary UI accent (buttons, focus rings). */
   accent: string;
-  /** Reveal spotlight color (rounds 3, 8, 13, 18, 24). */
+  /** Reveal spotlight color. */
   reveal: string;
   /** Victory-overlay confetti colors. */
   confetti: string[];

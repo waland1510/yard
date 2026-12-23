@@ -56,8 +56,8 @@ const ROLES = ['culprit', 'detective1', 'detective2', 'detective3', 'detective4'
 let round = 0;
 let channel = '';
 
-const deal = (ai: readonly Player['role'][], moves: Move[] = []) => {
-  channel = `seats-${++round}`;
+const deal = (ai: readonly Player['role'][], moves: Move[] = [], code = 'seats') => {
+  channel = `${code}-${++round}`;
   game = {
     id: round,
     channel,
@@ -79,15 +79,15 @@ const deal = (ai: readonly Player['role'][], moves: Move[] = []) => {
 const movers = () => game.moves.map(({ role }) => role);
 const isAI = (role: Player['role']) => game.players.find((p) => p.role === role)?.isAI;
 
-async function join(role: Player['role'], username: string) {
+async function join(role: Player['role'], username: string, rounds?: number) {
   const at = channel;
   const socket = await server.injectWS('/ws');
   const heard: Message[] = [];
   socket.on('message', (raw) => heard.push(JSON.parse(raw.toString()) as Message));
   const send = (type: MessageType, data: Message['data'] = {}) =>
     socket.send(JSON.stringify({ type, channel: at, data }));
-  send('joinGame', { role, clientId: username, username });
-  await vi.waitFor(() => expect(heard.some(({ type }) => type === 'presence')).toBe(true));
+  send('joinGame', { role, clientId: username, username, rounds });
+  await vi.waitFor(() => expect(heard.length).toBeGreaterThan(0));
   let inRange = true;
   socket.on('message', (raw: Buffer) => {
     if (inRange && JSON.parse(raw.toString()).type === 'stillThere') send('stillHere', {});
@@ -277,4 +277,64 @@ it('mixedSeats_whenAPageNeverAnswersTheCheck_keepsItsConnection', async () => {
   }
   expect(ada.heard.filter(({ type }) => (type as string) === 'stillThere').length).toBe(10);
   expect(isAI('detective1')).toBe(false);
+});
+
+const played = (rounds: number): Move[] =>
+  Array.from({ length: rounds }, (_, i) => [
+    { role: 'culprit' as const, type: 'taxi' as const, position: 60 + i },
+    { role: 'detective1' as const, type: 'taxi' as const, position: 20 + i },
+  ]).flat();
+const AI_SQUAD = ['detective2', 'detective3', 'detective4', 'detective5'] as const;
+
+it.each([
+  ['quick', 12],
+  ['seats', 24],
+] as const)('lastRound_ofA %s Game_endsItForEveryoneAndStopsTheAi', async (code, rounds) => {
+  const roundOver: Move = { role: 'detective5', type: 'taxi', position: 90 };
+  deal(AI_SQUAD, [...played(rounds - 2), roundOver], code);
+  const mrX = await join('culprit', 'Val', rounds);
+  await join('detective1', 'Ada', rounds);
+  mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 150 });
+  await vi.waitFor(() => expect(game.moves).toHaveLength(2 * rounds - 2));
+  await settle();
+  expect(game.status).toBe('active');
+
+  game.moves.push(roundOver);
+  mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 151 });
+  await vi.waitFor(() => expect(game.status).toBe('finished'));
+  await settle();
+  expect(movers().at(-1)).toBe('culprit');
+  expect(mrX.heard.filter(({ type }) => type === 'endGame').map(({ data }) => data.winner)).toEqual(['culprit']);
+});
+
+it('lastRound_whenTheAiIsMrX_endsTheGameToo', async () => {
+  deal(['culprit', ...AI_SQUAD], [...played(11), { role: 'detective5', type: 'taxi', position: 90 }], 'quick');
+  const ada = await join('detective1', 'Ada', 12);
+  await vi.waitFor(() => expect(game.status).toBe('finished'));
+  await settle();
+  expect(movers().filter((role) => role === 'culprit')).toHaveLength(12);
+  expect(ada.heard.slice(-2).map(({ type }) => type)).toEqual(['makeMove', 'endGame']);
+});
+
+it('joinGame_fromAPageThatDoesNotKnowQuickGames_isTurnedAway', async () => {
+  deal(['culprit', ...AI_SQUAD], [], 'quick');
+  const old = await join('detective1', 'Ada');
+  await settle();
+  expect(old.heard.map(({ type }) => type as string)).toEqual(['error']);
+  old.send('makeMove', { role: 'detective1', type: 'taxi', position: 60 });
+  old.send('endGame', { winner: 'culprit' });
+  await settle();
+  expect(game).toMatchObject({ moves: [], status: 'active' });
+});
+
+it('capture_byTheAi_tellsEveryPageTheLastMoveBeforeTheEnding', async () => {
+  deal(AI_SQUAD, [{ role: 'detective1', type: 'taxi', position: 60 }], 'quick');
+  for (const player of game.players) if (player.role === 'culprit') player.position = 101;
+  const mrX = await join('culprit', 'Val', 12);
+  await vi.waitFor(() => expect(game.status).toBe('finished'));
+  await settle();
+  const last = mrX.heard.filter(({ type }) => type === 'makeMove' || type === 'endGame').slice(-2);
+  expect(last.map(({ type }) => type)).toEqual(['makeMove', 'endGame']);
+  expect(last[0].data).toMatchObject({ role: movers().at(-1), position: 101 });
+  expect(last[1].data.winner).toBe('detectives');
 });

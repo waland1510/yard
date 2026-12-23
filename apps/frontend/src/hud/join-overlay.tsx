@@ -3,9 +3,10 @@
 // On confirm, navigates to /game/:channel?role=...&name=...&theme=... so the URL is
 // shareable from that point on.
 
-import type { RoleType } from '@yard/shared-utils';
+import { type RoleType, rulesFor } from '@yard/shared-utils';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { describeLength, LENGTH_NAMES } from '../core/game-length';
 import { getTheme, THEME_NAMES } from '../core/theme-registry';
 import { recordVisit } from '../net/rest-client';
 import { type Seats, watchSeats } from '../net/watch-seats';
@@ -28,6 +29,7 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
   const [seats, setSeats] = useState<Seats | null>(null);
   const navigate = useNavigate();
   const theme = getTheme(themeId);
+  const { length } = rulesFor(channel);
 
   // Fetch presence from the backend so taken seats are visibly disabled.
   useEffect(() => {
@@ -56,8 +58,11 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
       <div style={card}>
         <div style={kicker}>You were invited to channel</div>
         <div style={channelTag}>{channel}</div>
+        <div style={lengthLine}>
+          {LENGTH_NAMES[length]}: {describeLength(length)}
+        </div>
 
-        <div style={{ marginTop: 28, marginBottom: 12, fontSize: 14, color: 'rgba(255,255,255,0.65)' }}>
+        <div style={{ marginTop: 20, marginBottom: 12, fontSize: 14, color: 'rgba(255,255,255,0.65)' }}>
           {seats && free.length === 0
             ? 'Every seat is taken. One opens up here if somebody leaves.'
             : 'Pick a free seat. If the AI is playing it, it hands over to you.'}
@@ -123,6 +128,8 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
     </div>
   );
 }
+
+const lengthLine: React.CSSProperties = { marginTop: 8, fontSize: 14 };
 
 const backdrop: React.CSSProperties = {
   position: 'fixed',

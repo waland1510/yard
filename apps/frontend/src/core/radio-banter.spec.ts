@@ -1,4 +1,4 @@
-import type { Move, MoveType, Player, RoleType } from '@yard/shared-utils';
+import { FULL_GAME, type Move, type MoveType, type Player, type RoleType } from '@yard/shared-utils';
 import { getConnections } from '../game/connections';
 import { BAKER_STREET, BANK, COVENT_GARDEN, isRevealRound, movesUntilReveal } from './map-data';
 import { automatedSeats, type Channel, type Remark, remarkAfter } from './radio-banter';
@@ -111,7 +111,7 @@ describe('remarkAfter over whole games', () => {
   it('remarkAfter_overWholeGames_leavesSilenceBetweenRemarks', () => {
     for (const { moves, remarks } of games) {
       const surfaced = ({ id }: Remark) =>
-        moves[id - 1].role === 'culprit' && isRevealRound(roundsIn(moves.slice(0, id)));
+        moves[id - 1].role === 'culprit' && isRevealRound(roundsIn(moves.slice(0, id)), FULL_GAME);
       remarks.slice(1).forEach((remark, i) => {
         if (surfaced(remark)) return;
         expect(remark.id - remarks[i].id).toBeGreaterThanOrEqual(surfaced(remarks[i]) ? 9 : 5);
@@ -124,7 +124,7 @@ describe('remarkAfter over whole games', () => {
       for (const { id } of remarks) {
         const { role, double } = moves[id - 1];
         expect(double).not.toBe(true);
-        if (role !== 'culprit') expect(movesUntilReveal(roundsIn(moves.slice(0, id)))).not.toBe(1);
+        if (role !== 'culprit') expect(movesUntilReveal(roundsIn(moves.slice(0, id)), FULL_GAME)).not.toBe(1);
       }
     }
   });
@@ -152,7 +152,7 @@ describe('remarkAfter secrecy', () => {
       const moves = wholeGame(seed);
       let round = 0;
       const elsewhere = moves.map((move) => {
-        if (move.role !== 'culprit' || isRevealRound(++round)) return move;
+        if (move.role !== 'culprit' || isRevealRound(++round, FULL_GAME)) return move;
         return { ...move, position: [BANK, COVENT_GARDEN, BAKER_STREET][round % 3] };
       });
       expect(elsewhere).not.toEqual(moves);

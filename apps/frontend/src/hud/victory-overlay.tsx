@@ -24,7 +24,7 @@ import { notifications } from '../core/notification-service';
 import { characterFor, getTheme, type ThemeName } from '../core/theme-registry';
 import { loadCareer, useCareerStore } from '../stores/career-store';
 import { gameNote, noteGame } from '../stores/challenge-store';
-import { useGameStateStore } from '../stores/game-state-store';
+import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useMedalStore } from '../stores/medal-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { CareerNews } from './career-card';
@@ -54,9 +54,10 @@ function Endgame() {
   const graphicsQuality = useRunnerStore((s) => s.graphicsQuality);
   const deviceType = useRunnerStore((s) => s.deviceType);
   const theme = getTheme(themeId);
-  const winner: RoleType = storedWinner ?? deriveWinner(undefined, players, moves) ?? currentTurn;
+  const rules = selectRules({ channel });
+  const winner: RoleType = storedWinner ?? deriveWinner(undefined, players, moves, rules) ?? currentTurn;
 
-  const story = useMemo(() => buildChaseStory(moves, players, winner), [moves, players, winner]);
+  const story = useMemo(() => buildChaseStory(moves, players, winner, rules), [moves, players, winner, rules]);
   const [note] = useState(() =>
     channel === GETAWAY_DEMO_CHANNEL ? { channel, starts: GETAWAY_DEMO_STARTS } : gameNote(channel)
   );
@@ -101,7 +102,7 @@ function Endgame() {
 
   if (!story || !copy) return null;
   const youWon = (winner === 'culprit') === (myRole === 'culprit');
-  const rounds = roundsSurvived(story.legs.length, story.captor !== null);
+  const rounds = roundsSurvived(story.legs.length, story.captor !== null, rules);
 
   return (
     <div className="endgame" role="dialog" aria-modal="true" aria-label={copy.headline}>
@@ -125,7 +126,7 @@ function Endgame() {
             outcome={outcome}
             role={myRole}
             theme={themeId}
-            duel={rival && { line: duelLine(rival, rounds), outcome: settleDuel(rival, rounds) }}
+            duel={rival && { line: duelLine(rival, rounds, rules), outcome: settleDuel(rival, rounds) }}
             dare={myRole === 'culprit' && note.starts ? { rounds, starts: note.starts } : undefined}
             verdict={youWon ? 'Victory' : `${characterFor(theme, winner).name} wins`}
             onReplay={
@@ -212,8 +213,14 @@ function FrontPage({
 
   const challenge = async ({ rounds, starts }: Pick<Challenge, 'rounds' | 'starts'>) => {
     const fugitive = characterFor(getTheme(theme), 'culprit').name;
-    const text = challengeText(rounds, fugitive);
-    const url = challengeUrl(window.location.origin, { from: myName.trim() || fugitive, rounds, starts, theme });
+    const text = challengeText(rounds, fugitive, story.rules);
+    const url = challengeUrl(window.location.origin, {
+      from: myName.trim() || fugitive,
+      rounds,
+      starts,
+      theme,
+      length: story.rules.length,
+    });
     try {
       if (navigator.share) await navigator.share({ text, url });
       else {
@@ -262,7 +269,11 @@ function FrontPage({
               Watch the getaway
             </button>
           )}
-          <button type="button" className="endgame-button" onClick={() => navigate('/')}>
+          <button
+            type="button"
+            className="endgame-button"
+            onClick={() => navigate('/', { state: { length: story.rules.length } })}
+          >
             New game
           </button>
         </div>

@@ -52,7 +52,8 @@ export function writeFrontPage(
       ? `The closest call came in round ${near.round}, when ${castName(near.hunter, players, theme)} was ${stops(near.gap)} away near ${placeOf(near.to).name}.`
       : 'Not one detective came close enough to see the colour of the coat.';
 
-  const duel = rival && duelHeadline(rival, alias, roundsSurvived(rounds, story.captor !== null));
+  const duel =
+    rival && duelHeadline(rival, alias, roundsSurvived(rounds, story.captor !== null, story.rules), story.rules);
 
   const facts = [
     { label: 'Rounds on the run', value: String(rounds) },

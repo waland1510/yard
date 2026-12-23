@@ -1,4 +1,12 @@
-import { expand, GAME_GRAPH, type Move, type Player, prune, VALID_STARTING_NODES } from '@yard/shared-utils';
+import {
+  expand,
+  GAME_GRAPH,
+  type GameRules,
+  type Move,
+  type Player,
+  prune,
+  VALID_STARTING_NODES,
+} from '@yard/shared-utils';
 import { isRevealRound } from './map-data';
 
 /**
@@ -6,7 +14,7 @@ import { isRevealRound } from './map-data';
  * surfaced, and the stops they have stood on. Never reads his position in between, even
  * though the move log carries it.
  */
-export function whereabouts(moves: readonly Move[], players: readonly Player[]): Set<number> {
+export function whereabouts(moves: readonly Move[], players: readonly Player[], rules: GameRules): Set<number> {
   const moved = new Set(moves.map(({ role }) => role));
   // The log holds only destinations, so where a detective set out from is unknown once they have moved.
   const detectives = new Map(
@@ -17,7 +25,7 @@ export function whereabouts(moves: readonly Move[], players: readonly Player[]):
   for (const { role, type, secret, position } of moves) {
     if (role === 'culprit') {
       round++;
-      possible = isRevealRound(round)
+      possible = isRevealRound(round, rules)
         ? new Set([position])
         : prune(expand(possible, secret ? 'secret' : type, GAME_GRAPH), new Set(detectives.values()));
     } else if (role) {

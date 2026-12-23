@@ -1,5 +1,6 @@
-import type { Player } from '@yard/shared-utils';
+import { type GameState, type Player, QUICK_GAME, rulesFor } from '@yard/shared-utils';
 import fastify from 'fastify';
+import { hasActiveGame } from '../helpers/db-operations';
 import games from './games';
 
 vi.mock('../helpers/db-operations', () => ({ hasActiveGame: vi.fn(), updateGame: vi.fn() }));
@@ -41,11 +42,43 @@ describe('POST /games', () => {
     expect(new Set(stops.values()).size).toBe(6);
   });
 
+  it('createGame_quick_marksTheCodeAndDealsFewerTickets', async () => {
+    const response = await app.inject({ method: 'POST', url: '/games', payload: { length: 'quick' } });
+    const { channel, players } = response.json().createdGame as { channel: string; players: Player[] };
+    expect(rulesFor(channel)).toBe(QUICK_GAME);
+    expect(players[0]).toMatchObject(QUICK_GAME.tickets.detective);
+    expect(players[5]).toMatchObject({ role: 'culprit', ...QUICK_GAME.tickets.culprit });
+  });
+
+  it('createGame_fromAPageThatNamesNoLength_dealsAFullGame', async () => {
+    const response = await app.inject({ method: 'POST', url: '/games', payload: { theme: 'classic' } });
+    const { channel, players } = response.json().createdGame as { channel: string; players: Player[] };
+    expect(rulesFor(channel).length).toBe('full');
+    expect(players[5]).toMatchObject({ taxiTickets: 24, secretTickets: 5, doubleTickets: 2 });
+  });
+
+  it('createGame_withALengthNobodyOffers_isRefused', async () => {
+    expect((await create({ length: 'endless' })).status).toBe(400);
+  });
+
   it.each([
     ['a stop twice', [13, 13, 29, 34, 50, 53]],
     ['a stop nobody starts from', [13, 26, 29, 34, 50, 54]],
     ['too few', [13, 26]],
   ])('createGame_with %s_isRefused', async (_, starts) => {
     expect((await create({ starts })).status).toBe(400);
+  });
+});
+
+describe('GET /games/:channel', () => {
+  it.each([
+    ['quick-ab12c', '', 409],
+    ['quick-ab12c', '?rounds=24', 409],
+    ['quick-ab12c', '?rounds=12', 200],
+    ['ab12c', '', 200],
+    ['ab12c', '?rounds=24', 200],
+  ])('getGame_%s%s_answers %i', async (channel, query, status) => {
+    vi.mocked(hasActiveGame).mockResolvedValue({ channel } as GameState);
+    expect((await app.inject(`/games/${channel}${query}`)).statusCode).toBe(status);
   });
 });

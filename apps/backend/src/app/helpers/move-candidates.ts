@@ -5,7 +5,7 @@ import {
   type MoveType,
   type Node,
   type Player,
-  showCulpritAtMoves,
+  rulesFor,
 } from '@yard/shared-utils';
 import { candidateKey, type MoveCandidate, type TacticalPicture } from './detective-policy';
 
@@ -183,8 +183,9 @@ export function buildTacticalPicture({ gameState, detective, possible, weights }
   const culpritMoves = gameState.moves.filter((m) => m.role === 'culprit');
   const round = culpritMoves.length;
 
-  const upcomingReveal = showCulpritAtMoves.find((r) => r > round);
-  const lastRevealIndex = [...culpritMoves.keys()].reverse().find((i) => showCulpritAtMoves.includes(i + 1));
+  const { reveals } = rulesFor(gameState.channel);
+  const upcomingReveal = reveals.find((r) => r > round);
+  const lastRevealIndex = [...culpritMoves.keys()].reverse().find((i) => reveals.includes(i + 1));
 
   return {
     round,

@@ -1,5 +1,5 @@
 import './training.css';
-import type { RoleType } from '@yard/shared-utils';
+import { FULL_GAME, type RoleType } from '@yard/shared-utils';
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { play } from '../core/audio-bus';
@@ -368,7 +368,7 @@ function Trail({ file }: { file: FirstCase }) {
         {ROUNDS.map(({ lesson }, i) => {
           const spent = his[i];
           const kind: TicketKind | null = spent ? (spent.secret ? 'secret' : (spent.type as Ride)) : null;
-          const surfaces = isRevealRound(i + 1);
+          const surfaces = isRevealRound(i + 1, FULL_GAME);
           return (
             <li key={lesson} className={kind ? `training-ticket training-ticket--${kind}` : 'training-ticket'}>
               {kind ? (

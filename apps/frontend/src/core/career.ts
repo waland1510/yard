@@ -1,7 +1,6 @@
-import type { RoleType } from '@yard/shared-utils';
+import { FULL_GAME, type RoleType } from '@yard/shared-utils';
 import type { ChaseStory } from './chase-story';
 import { medalsForGame } from './medals';
-import { TOTAL_ROUNDS } from './move-validator';
 
 export type CareerSide = 'detective' | 'fugitive';
 
@@ -50,17 +49,19 @@ export function countsTowardsCareer(channel: string): boolean {
   return channel !== '' && !channel.startsWith('mock');
 }
 
+/** A shorter game pays in proportion, so length is never the quick way to a promotion. */
 export function closeCase(channel: string, story: ChaseStory, role: RoleType): CaseRecord {
   const side: CareerSide = role === 'culprit' ? 'fugitive' : 'detective';
   const won = (story.captor === null) === (side === 'fugitive');
   const rounds = story.legs.length;
+  const share = story.rules.rounds / FULL_GAME.rounds;
   const medals = medalsForGame(story, role).length * PER_MEDAL;
-  const base = won ? WIN : LOSS;
+  const base = Math.round(((won ? WIN : LOSS) + medals) * share);
   if (side === 'fugitive') {
-    return { channel, side, won, rounds, points: base + medals + rounds * (won ? PER_ROUND : 1) };
+    return { channel, side, won, rounds, points: base + rounds * (won ? PER_ROUND : 1) };
   }
-  const roundsSaved = won ? Math.max(0, TOTAL_ROUNDS - rounds) : 0;
-  return { channel, side, won, rounds, points: base + medals + roundsSaved * PER_ROUND };
+  const roundsSaved = won ? Math.max(0, story.rules.rounds - rounds) : 0;
+  return { channel, side, won, rounds, points: base + roundsSaved * PER_ROUND };
 }
 
 export function standingFor(points: number): Standing {

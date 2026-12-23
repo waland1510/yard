@@ -1,3 +1,4 @@
+import { FULL_GAME } from '@yard/shared-utils';
 import { buildChaseStory } from './chase-story';
 import { castName, writeFrontPage } from './front-page-copy';
 import { getawayDemoState } from './getaway-demo';
@@ -7,7 +8,7 @@ const demo = getawayDemoState();
 const classic = getTheme('classic');
 
 function storyFor(winner: 'culprit' | 'detective2') {
-  const story = buildChaseStory(demo.moves, demo.players, winner);
+  const story = buildChaseStory(demo.moves, demo.players, winner, FULL_GAME);
   if (!story) throw new Error('no story');
   return story;
 }

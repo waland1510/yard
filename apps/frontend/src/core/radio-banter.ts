@@ -1,7 +1,6 @@
-import { initialPlayers, type Move, type MoveType, type Player, type RoleType } from '@yard/shared-utils';
+import { type GameRules, type Move, type MoveType, type Player, type RoleType, rulesFor } from '@yard/shared-utils';
 import { placeOf } from './chase-story';
 import { isRevealRound, LANDMARK_NAMES, movesUntilReveal } from './map-data';
-import { TOTAL_ROUNDS } from './move-validator';
 import { CASTING, type Cue, PLACE_LINES, SHARED_SCRIPT, TEMPERAMENT, THEME_SCRIPTS, type Voice } from './radio-lines';
 import { characterFor, type Theme, type ThemeName } from './theme-registry';
 
@@ -16,6 +15,7 @@ export interface Remark {
 }
 
 export interface Channel {
+  /** The game's code. */
   name: string;
   theme: Theme;
   /** The seats nobody is sitting in. Only they may talk. */
@@ -64,7 +64,7 @@ const PROMPT_CHANCE = 0.7;
 const IDLE_CHANCE = 0.2;
 const STREAK = 3;
 const QUIET_ROUNDS = 3;
-const LATE_ROUND = 19;
+const LATE = 19 / 24;
 
 interface Table {
   channel: string;
@@ -84,7 +84,7 @@ export function automatedSeats(players: readonly Player[], { channel, viewer, hu
   return new Set(automated.map(({ role }) => role));
 }
 
-function publicLog(moves: readonly Move[]): PublicMove[] {
+function publicLog(moves: readonly Move[], rules: GameRules): PublicMove[] {
   let round = 0;
   return moves.flatMap(({ role, type, secret, double, position }) => {
     if (!role) return [];
@@ -93,7 +93,7 @@ function publicLog(moves: readonly Move[]): PublicMove[] {
       role,
       ride: secret || type === 'river' ? null : type,
       double: !!double,
-      node: role !== 'culprit' || isRevealRound(round) ? position : null,
+      node: role !== 'culprit' || isRevealRound(round, rules) ? position : null,
       round,
     };
   });
@@ -130,8 +130,8 @@ function voiceOf(role: RoleType, theme: Theme): Voice {
   return role === 'culprit' ? 'fugitive' : CASTING[theme.id][DETECTIVES.indexOf(role)];
 }
 
-function ticketsLeft(log: readonly PublicMove[], role: RoleType, ride: Ride): number {
-  const dealt = initialPlayers.find((player) => player.role === role)?.[`${ride}Tickets`] ?? 0;
+function ticketsLeft(log: readonly PublicMove[], role: RoleType, ride: Ride, { tickets }: GameRules): number {
+  const dealt = tickets[role === 'culprit' ? 'culprit' : 'detective'][`${ride}Tickets`];
   return dealt - log.filter((move) => move.role === role && move.ride === ride).length;
 }
 
@@ -142,7 +142,8 @@ function runOf(trail: readonly PublicMove[], test: (move: PublicMove) => boolean
   return run;
 }
 
-function fugitiveMoments(log: readonly PublicMove[], { theme, automated }: Channel): Moment[] {
+function fugitiveMoments(log: readonly PublicMove[], { name: code, theme, automated }: Channel): Moment[] {
+  const rules = rulesFor(code);
   const trail = log.filter(({ role }) => role === 'culprit');
   const { ride, node, round } = trail[trail.length - 1];
   const speakers = [...automated];
@@ -163,21 +164,25 @@ function fugitiveMoments(log: readonly PublicMove[], { theme, automated }: Chann
   }
   const unseen = runOf(trail, (move) => move.node === null);
   if (unseen >= QUIET_ROUNDS) moments.push({ cue: 'quiet', weight: 2, words: { n: NUMBERS[unseen] }, speakers });
-  if (movesUntilReveal(round) === 1) moments.push({ cue: 'soon', weight: 3, speakers });
-  if (round >= LATE_ROUND) {
-    const left = TOTAL_ROUNDS - round;
+  if (movesUntilReveal(round, rules) === 1) moments.push({ cue: 'soon', weight: 3, speakers });
+  if (round >= rules.rounds * LATE) {
+    const left = rules.rounds - round;
     const words = { rounds: `${NUMBERS[left]} ${left === 1 ? 'round' : 'rounds'}` };
     moments.push({ cue: 'late', weight: 4, words, speakers });
   }
   return moments;
 }
 
-function detectiveMoments(log: readonly PublicMove[], { theme, automated }: Channel, idle: boolean): Moment[] {
+function detectiveMoments(
+  log: readonly PublicMove[],
+  { name: code, theme, automated }: Channel,
+  idle: boolean
+): Moment[] {
   const { role, ride, node } = log[log.length - 1];
   const itself = automated.has(role) ? [role] : [];
   const squad = [...automated].filter((seat) => seat !== 'culprit');
   const moments: Moment[] = idle ? [{ cue: 'idle', weight: 2, speakers: squad }] : [];
-  const left = ride && ticketsLeft(log, role, ride);
+  const left = ride && ticketsLeft(log, role, ride, rulesFor(code));
   if (ride && (left === 0 || left === 1)) {
     const cue = left ? 'last-ticket' : 'out-of-tickets';
     moments.push({ cue, weight: 4, words: { ride: rideWord(theme, ride) }, speakers: itself });
@@ -199,7 +204,7 @@ function momentsAt(log: readonly PublicMove[], channel: Channel, spokeAt: number
   const rested = since >= REST.least + Math.floor(chance(seed, spokeAt, 'rest') * REST.spread);
   if (role !== 'culprit') {
     // The air stays clear before a sighting, so nothing is cut off by it.
-    if (!rested || movesUntilReveal(round) === 1) return [];
+    if (!rested || movesUntilReveal(round, rulesFor(seed)) === 1) return [];
     return detectiveMoments(log, channel, chance(seed, log.length, 'idle') < IDLE_CHANCE);
   }
   const moments = fugitiveMoments(log, channel);
@@ -217,7 +222,7 @@ export function remarkAfter(moves: readonly Move[], channel: Channel): Remark | 
   if (automated.size === 0) return null;
   // The roster may arrive in another order on another device.
   const seats = [...DETECTIVES, 'culprit' as const].filter((role) => automated.has(role));
-  const log = publicLog(moves);
+  const log = publicLog(moves, rulesFor(seed));
   const said = new Set<string>();
   const words: Words = { ...PRONOUNS[theme.id], x: characterFor(theme, 'culprit').name };
   let recent: RoleType[] = [];

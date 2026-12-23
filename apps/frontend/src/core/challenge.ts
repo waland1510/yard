@@ -1,5 +1,12 @@
-import { type Move, type Player, type RoleType, VALID_STARTING_NODES } from '@yard/shared-utils';
-import { TOTAL_ROUNDS } from './move-validator';
+import {
+  type GameLength,
+  type GameRules,
+  type Move,
+  type Player,
+  type RoleType,
+  RULES,
+  VALID_STARTING_NODES,
+} from '@yard/shared-utils';
 import { THEME_NAMES, type ThemeName } from './theme-registry';
 
 /** The order the starting stops travel in: in the link, and to the server. */
@@ -19,6 +26,7 @@ export interface Challenge {
   rounds: number;
   starts: readonly number[];
   theme: ThemeName;
+  length: GameLength;
 }
 
 export type Rival = Pick<Challenge, 'from' | 'rounds'>;
@@ -39,9 +47,10 @@ export function readStarts(players: readonly Player[], moves: readonly Move[]): 
   return areStarts(stops) ? stops : null;
 }
 
-export function challengeUrl(origin: string, { from, rounds, starts, theme }: Challenge): string {
+export function challengeUrl(origin: string, { from, rounds, starts, theme, length }: Challenge): string {
   const query = new URLSearchParams({ from, rounds: String(rounds), at: starts.join('-') });
   if (theme !== 'classic') query.set('theme', theme);
+  if (length !== 'full') query.set('length', length);
   return `${origin}/challenge?${query}`;
 }
 
@@ -50,20 +59,23 @@ export function readChallenge(query: URLSearchParams): Challenge | null {
   const rounds = Number(query.get('rounds'));
   const starts = (query.get('at') ?? '').split('-').map(Number);
   const theme = THEME_NAMES.find((name) => name === query.get('theme')) ?? 'classic';
-  if (!from || !Number.isInteger(rounds) || rounds < 1 || rounds > TOTAL_ROUNDS || !areStarts(starts)) return null;
-  return { from, rounds, starts, theme };
+  // Links from before quick games existed don't say, and were all for full ones.
+  const length = query.get('length') === 'quick' ? 'quick' : 'full';
+  if (!from || !Number.isInteger(rounds) || rounds < 1 || rounds > RULES[length].rounds || !areStarts(starts))
+    return null;
+  return { from, rounds, starts, theme, length };
 }
 
 /** A last-gasp arrest must not read as an escape. */
-export function roundsSurvived(moves: number, caught: boolean): number {
-  return caught ? Math.min(moves, TOTAL_ROUNDS - 1) : moves;
+export function roundsSurvived(moves: number, caught: boolean, rules: GameRules): number {
+  return caught ? Math.min(moves, rules.rounds - 1) : moves;
 }
 
-const gotAway = (rounds: number) => rounds >= TOTAL_ROUNDS;
+export const gotAway = (rounds: number, rules: GameRules) => rounds >= rules.rounds;
 const count = (rounds: number) => `${rounds} ${rounds === 1 ? 'round' : 'rounds'}`;
 
-export function challengeText(rounds: number, fugitive: string): string {
-  return gotAway(rounds)
+export function challengeText(rounds: number, fugitive: string, rules: GameRules): string {
+  return gotAway(rounds, rules)
     ? `I got clean away as ${fugitive}. Can you?`
     : `I lasted ${count(rounds)} as ${fugitive}. Can you beat that?`;
 }
@@ -73,18 +85,18 @@ export function settleDuel(rival: Rival, rounds: number): Duel {
   return rounds > rival.rounds ? 'won' : 'lost';
 }
 
-export function duelLine(rival: Rival, rounds: number): string {
+export function duelLine(rival: Rival, rounds: number, rules: GameRules): string {
   const gap = count(Math.abs(rounds - rival.rounds));
   const outcome = settleDuel(rival, rounds);
   if (outcome === 'won') return `You outlasted ${rival.from} by ${gap}`;
   if (outcome === 'lost') return `${rival.from} outlasted you by ${gap}`;
-  return gotAway(rounds) ? `You and ${rival.from} both got away` : `A dead heat with ${rival.from}`;
+  return gotAway(rounds, rules) ? `You and ${rival.from} both got away` : `A dead heat with ${rival.from}`;
 }
 
 /** The newspaper's version, which names both players because it gets shared. */
-export function duelHeadline(rival: Rival, name: string, rounds: number): string {
+export function duelHeadline(rival: Rival, name: string, rounds: number, rules: GameRules): string {
   const other = rival.from === name ? `The other ${name}` : rival.from;
   const fate = (who: string, lasted: number) =>
-    gotAway(lasted) ? `${who} still at large` : `${who} caught in round ${lasted}`;
+    gotAway(lasted, rules) ? `${who} still at large` : `${who} caught in round ${lasted}`;
   return `${fate(other, rival.rounds)}. ${fate(name, rounds)}.`;
 }

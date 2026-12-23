@@ -1,6 +1,6 @@
 import './system-bar.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useGameStateStore } from '../stores/game-state-store';
+import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { Icon } from './icons';
 import { InviteButton, useInviteOpen } from './invite-button';
@@ -25,6 +25,7 @@ export function SystemBar() {
   const setMuted = useRunnerStore((s) => s.setMuted);
   const surface = useRunnerStore(selectActiveSurface);
   const themeId = useGameStateStore((s) => s.theme);
+  const { length } = useGameStateStore(selectRules);
   const [panel, setPanel] = useState<'settings' | 'rules' | null>(null);
   const settingsRef = useRef<HTMLButtonElement>(null);
 
@@ -79,7 +80,7 @@ export function SystemBar() {
         </button>
       </div>
       {panel === 'settings' && <SettingsPanel onClose={close} onRules={openRules} />}
-      {panel === 'rules' && <RulesModal themeId={themeId} onClose={close} />}
+      {panel === 'rules' && <RulesModal themeId={themeId} length={length} onClose={close} />}
     </>
   );
 }

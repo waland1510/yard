@@ -1,13 +1,6 @@
-import { GAME_GRAPH, type Move, type Player, Role } from '@yard/shared-utils';
+import { FULL_GAME, GAME_GRAPH, type Move, type Player, QUICK_GAME, Role } from '@yard/shared-utils';
 import { defined } from '../test-utils/defined';
-import {
-  applyMove,
-  findCaptor,
-  initialGameState,
-  seededStartingPositions,
-  simulateGame,
-  TOTAL_ROUNDS,
-} from './simulate-game';
+import { applyMove, findCaptor, initialGameState, seededStartingPositions, simulateGame } from './simulate-game';
 
 function firstTaxi(player: Player): Move | null {
   const node = GAME_GRAPH.get(player.position);
@@ -88,9 +81,10 @@ describe('simulateGame', () => {
     expect(findCaptor(withCapture)?.role).toBe(Role.detective2);
   });
 
-  it('simulateGame_detectivesNeverMove_culpritEscapesAfterTotalRounds', async () => {
+  it.each([FULL_GAME, QUICK_GAME])('simulateGame_detectivesNeverMove_culpritEscapesAfterEveryRound', async (rules) => {
     const result = await simulateGame({
       seed: 3,
+      rules,
       decideDetective: async () => null,
       decideCulprit: async (_state, culprit) => {
         const move = firstTaxi(culprit);
@@ -100,7 +94,7 @@ describe('simulateGame', () => {
     });
 
     expect(result.winner).toBe('culprit');
-    expect(result.rounds).toBe(TOTAL_ROUNDS);
+    expect(result.rounds).toBe(rules.rounds);
     expect(result.captor).toBeNull();
   });
 

@@ -6,7 +6,7 @@ import { useRunnerStore } from '../stores/runner-store';
 /** Opens a real game against the AI, as Quick play does, and returns its address. Null if it couldn't. */
 export async function startGame(role: RoleType, signal?: AbortSignal): Promise<string | null> {
   const name = useRunnerStore.getState().lastUsername.trim() || 'Rookie';
-  const created = await openGame({ theme: 'classic', withAI: true }, role, signal);
+  const created = await openGame({ theme: 'classic', withAI: true, length: 'quick' }, role, signal);
   if (!created) return null;
   recordVisit(name);
   const seat = new URLSearchParams({ role, name, theme: 'classic' });

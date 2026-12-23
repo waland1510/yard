@@ -1,7 +1,7 @@
 // Turns another player's move or join into a short feed line. Mr. X's position only
 // appears on reveal rounds, and a secret ticket hides which transport was used.
 
-import type { Move, Player, RoleType, SquadPin } from '@yard/shared-utils';
+import type { GameRules, Move, Player, RoleType, SquadPin } from '@yard/shared-utils';
 import { placeOf } from './chase-story';
 import { castName } from './front-page-copy';
 import { isRevealRound, landmarkScene, nodeDisplayName } from './map-data';
@@ -17,7 +17,8 @@ export interface FeedLine {
 export function describeMove(
   move: Pick<Move, 'type' | 'position' | 'secret' | 'double'> & { role: RoleType },
   movesIncludingThis: readonly Move[],
-  theme: Theme
+  theme: Theme,
+  rules: GameRules
 ): FeedLine {
   const who = characterFor(theme, move.role).name;
   const transport = move.secret ? transportLabel(theme, 'secret') : transportLabel(theme, move.type);
@@ -25,7 +26,7 @@ export function describeMove(
     return { kind: 'info', message: `${who} took the ${transport} to ${nodeDisplayName(move.position)}` };
   }
   const round = culpritMoveCount(movesIncludingThis);
-  if (isRevealRound(round)) {
+  if (isRevealRound(round, rules)) {
     if (landmarkScene(move.position, theme.id) === 'kings-cross') {
       return { kind: 'station-sighting', message: `${who} spotted at King’s Cross · Round ${round}` };
     }

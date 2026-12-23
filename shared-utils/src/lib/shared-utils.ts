@@ -257,6 +257,8 @@ export interface Message {
     // Companion pairing (#1)
     code?: string;
     clientId?: string;
+    /** Sent with `joinGame`: how long the page believes this game is. */
+    rounds?: number;
     deviceType?: import('./companion').CompanionDevice;
     surface?: import('./companion').CompanionSurface;
     peerClientId?: string;
@@ -279,8 +281,6 @@ export interface Message {
     pinnedBy?: RoleType;
   };
 }
-
-export const showCulpritAtMoves = [3, 8, 13, 18, 24];
 
 export function getNextRole(currentRole: RoleType, isDouble: boolean): RoleType {
   if (isDouble) {
@@ -312,5 +312,6 @@ export interface PredictedCulpritMove {
 
 export * from './calling-cards';
 export * from './companion';
+export * from './game-rules';
 export * from './grid-map';
 export * from './squad-pins';

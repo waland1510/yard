@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { Move, Player, RoleType } from '@yard/shared-utils';
+import { FULL_GAME, type Move, type Player, type RoleType } from '@yard/shared-utils';
 import { isRevealRound } from '../core/map-data';
 import { whereabouts } from '../core/whereabouts';
 import { getConnections } from '../game/connections';
@@ -188,7 +188,7 @@ describe('googleLamps', () => {
 
     fireEvent.click(ask());
     await settle();
-    const possible = whereabouts(ONE_ON, PLAYERS).size;
+    const possible = whereabouts(ONE_ON, PLAYERS, FULL_GAME).size;
     expect(possible).toBeGreaterThan(1);
     expect(lamps()).toBe(possible);
     expect(ask().textContent).toContain(`${possible} stops`);
@@ -257,7 +257,7 @@ describe('googleLamps', () => {
     let round = 0;
     const moves = [...ONE_ON, ours(200), his(173), ours(160)];
     const masked = moves.map((move) =>
-      move.role === 'culprit' && !isRevealRound(++round) ? { ...move, position: 77 } : move
+      move.role === 'culprit' && !isRevealRound(++round, FULL_GAME) ? { ...move, position: 77 } : move
     );
     expect(masked).not.toEqual(moves);
     const picture = await draw(moves);
@@ -307,7 +307,7 @@ describe('googleMapFraming', () => {
     await open();
     fireEvent.click(ask());
     await settle();
-    const wanted = [...whereabouts(ONE_ON, PLAYERS), 199].map(coordsForNode);
+    const wanted = [...whereabouts(ONE_ON, PLAYERS, FULL_GAME), 199].map(coordsForNode);
     expect(framed()).toEqual(expect.arrayContaining([...reach, ...wanted]));
   });
 

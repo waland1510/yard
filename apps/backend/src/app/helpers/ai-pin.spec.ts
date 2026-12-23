@@ -1,6 +1,16 @@
-import { type GameState, placePin, type RoleType, type SquadPin, showCulpritAtMoves } from '@yard/shared-utils';
+import {
+  FULL_GAME,
+  type GameRules,
+  type GameState,
+  placePin,
+  QUICK_GAME,
+  type RoleType,
+  rulesFor,
+  type SquadPin,
+} from '@yard/shared-utils';
 import { decideCulprit, heuristicArm } from '../../eval/arms';
 import { culpritMoveCount, simulateGame } from '../../eval/simulate-game';
+import { deductionFor } from './ai-decision-arbiter';
 import { aiPin } from './ai-pin';
 
 const position = (game: GameState, role: RoleType) => game.players.find((p) => p.role === role)?.position;
@@ -12,16 +22,19 @@ function masked(game: GameState): GameState {
     ...game,
     players: game.players.map((p) => (p.role === 'culprit' ? { ...p, position: -1 } : p)),
     moves: game.moves.map((move) =>
-      move.role === 'culprit' && !showCulpritAtMoves.includes(++round) ? { ...move, position: -1 } : move
+      move.role === 'culprit' && !rulesFor(game.channel).reveals.includes(++round) ? { ...move, position: -1 } : move
     ),
   };
 }
 
-async function playGames(count: number, onTurn: (game: GameState, role: RoleType, pins: SquadPin[]) => number | null) {
+type OnTurn = (game: GameState, role: RoleType, pins: SquadPin[]) => number | null;
+
+async function playGames(count: number, onTurn: OnTurn, rules?: GameRules) {
   for (let seed = 1; seed <= count; seed++) {
     let pins: SquadPin[] = [];
     await simulateGame({
       seed,
+      rules,
       decideDetective: heuristicArm().decideDetective,
       decideCulprit,
       onMove: (game, { role }) => {
@@ -50,7 +63,7 @@ describe('aiPin', () => {
       if (node === position(game, 'culprit')) right++;
       expect(pins.length).toBeLessThan(2);
       expect(pins.map((pin) => pin.node)).not.toContain(node);
-      expect(showCulpritAtMoves).not.toContain(culpritMoveCount(game));
+      expect(FULL_GAME.reveals).not.toContain(culpritMoveCount(game));
       return node;
     });
     expect(placed).toBeGreaterThan(60);
@@ -58,12 +71,28 @@ describe('aiPin', () => {
     expect(right / placed).toBeLessThan(0.7);
   }, 20_000);
 
-  it('aiPin_whenHiddenPositionsAreWiped_guessesTheSame', async () => {
-    await playGames(3, (game, role, pins) => {
+  it.each([FULL_GAME, QUICK_GAME])('aiPin_whenHiddenPositionsAreWiped_guessesTheSame', async (rules) => {
+    const guess: OnTurn = (game, role, pins) => {
       const node = aiPin(game, role, pins);
       expect(aiPin(masked(game), role, pins)).toBe(node);
       return node;
-    });
+    };
+    await playGames(3, guess, rules);
+  });
+
+  it.each([FULL_GAME, QUICK_GAME])('deductionFor_inEitherLength_learnsWhereHeIsOnSightingRoundsOnly', async (rules) => {
+    const sightings = new Set<number>();
+    const learn: OnTurn = (game, role) => {
+      expect(deductionFor(masked(game))).toEqual(deductionFor(game));
+      const round = culpritMoveCount(game);
+      if (role !== 'culprit' || !rules.reveals.includes(round)) return null;
+      expect([...deductionFor(game).possible]).toEqual([position(game, 'culprit')]);
+      sightings.add(round);
+      return null;
+    };
+    await playGames(4, learn, rules);
+    expect([...sightings].sort((a, b) => a - b)).toEqual(rules.reveals);
+    expect(console.warn).not.toHaveBeenCalled();
   });
 
   it('aiPin_forMrXOrAHumanSeat_staysQuiet', async () => {

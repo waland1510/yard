@@ -5,7 +5,8 @@ import { installDialog } from '../test/dialog';
 import { installMatchMedia } from '../test/match-media';
 import { SetupFlow } from './setup-flow';
 
-vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }));
+let arrivedWith: { length: 'quick' | 'full' } | null = null;
+vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn(), useLocation: () => ({ state: arrivedWith }) }));
 
 vi.mock('../net/rest-client', () => ({
   isServerAwake: vi.fn().mockResolvedValue(true),
@@ -165,8 +166,45 @@ describe('SetupFlow quick play', () => {
     await act(async () => {
       fireEvent.click(button('Quick play'));
     });
-    expect(createGame).toHaveBeenLastCalledWith({ theme: 'classic', withAI: true });
+    expect(createGame).toHaveBeenLastCalledWith({ theme: 'classic', withAI: true, length: 'quick' });
     expect(onStart).toHaveBeenCalledWith({ channel: 'abc123', role, name: 'Rookie', theme: 'classic' });
+  });
+
+  it('setupFlow_onTheTitle_tellsHowLongItTakesAndOffersTheFullGame', async () => {
+    await renderFlow();
+    expect(screen.getByText(/^Quick play: 12 rounds, about \d+ minutes/)).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(button(/Play the full 24 rounds/));
+    });
+    expect(createGame).toHaveBeenLastCalledWith({ theme: 'classic', withAI: true, length: 'full' });
+  });
+
+  it.each(['quick', 'full'] as const)('setupFlow_afterA %s Game_offersTheSameLengthAgain', async (length) => {
+    arrivedWith = { length };
+    try {
+      await renderFlow();
+      expect(button(length === 'quick' ? 'Quick play' : 'Full game')).toBeTruthy();
+      await advanceToRoleStep();
+      fireEvent.click(button(/Detective 2/));
+      fireEvent.click(button('Next'));
+      const offered = button(new RegExp(`^.?${length} game`, 'i'));
+      expect(offered.getAttribute('aria-pressed')).toBe('true');
+    } finally {
+      arrivedWith = null;
+    }
+  });
+
+  it('setupFlow_choosingAQuickGameWithFriends_opensOne', async () => {
+    await renderFlow();
+    await advanceToRoleStep();
+    fireEvent.click(button(/Detective 2/));
+    fireEvent.click(button('Next'));
+    fireEvent.click(button(/Gather friends first/));
+    fireEvent.click(button(/Quick game/));
+    await act(async () => {
+      fireEvent.click(button('Start Game'));
+    });
+    expect(createGame).toHaveBeenLastCalledWith({ theme: 'classic', withAI: false, length: 'quick' });
   });
 
   it('setupFlow_whileTheServerSleeps_waitsThenOpensTheRealGame', async () => {

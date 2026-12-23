@@ -1,4 +1,4 @@
-import type { Move, Player, RoleType } from '@yard/shared-utils';
+import { FULL_GAME, type Move, type Player, type RoleType } from '@yard/shared-utils';
 import { buildChaseStory, buildStoryboard, describePlace, placeOf } from './chase-story';
 import { getawayDemoState } from './getaway-demo';
 import { BANK, getNode, TOWER_HILL } from './map-data';
@@ -11,18 +11,18 @@ const taxi = (role: RoleType, position: number): Move => ({ role, type: 'taxi', 
 
 describe('buildChaseStory', () => {
   it('buildChaseStory_withoutCulprit_returnsNull', () => {
-    expect(buildChaseStory([], [player('detective1', 8)], null)).toBeNull();
+    expect(buildChaseStory([], [player('detective1', 8)], null, FULL_GAME)).toBeNull();
   });
 
   it('buildChaseStory_beforeAnyMove_hasNoLegsAndUsesCurrentPosition', () => {
-    const story = buildChaseStory([], [player('culprit', 1)], 'detective1');
+    const story = buildChaseStory([], [player('culprit', 1)], 'detective1', FULL_GAME);
     expect(story?.legs).toHaveLength(0);
     expect(story?.finalNode).toBe(1);
   });
 
   it('buildChaseStory_tracksDetectivesAroundEachLeg', () => {
     const moves = [taxi('culprit', 9), taxi('detective1', 20), taxi('culprit', 1)];
-    const story = buildChaseStory(moves, [player('culprit', 1), player('detective1', 20)], 'culprit');
+    const story = buildChaseStory(moves, [player('culprit', 1), player('detective1', 20)], 'culprit', FULL_GAME);
     expect(story?.legs[0].from).toBeNull();
     expect(story?.legs[0].before.size).toBe(0);
     expect(story?.legs[0].after.get('detective1')).toBe(20);
@@ -30,13 +30,18 @@ describe('buildChaseStory', () => {
   });
 
   it('buildChaseStory_detectiveWhoNeverMoved_staysOnTheBoard', () => {
-    const story = buildChaseStory([taxi('culprit', 9)], [player('culprit', 9), player('detective3', 50)], 'culprit');
+    const story = buildChaseStory(
+      [taxi('culprit', 9)],
+      [player('culprit', 9), player('detective3', 50)],
+      'culprit',
+      FULL_GAME
+    );
     expect(story?.legs[0].after.get('detective3')).toBe(50);
   });
 
   it('buildChaseStory_captureMoveMissingFromLog_putsCaptorOnMrX', () => {
     const moves = [taxi('culprit', 9), taxi('detective1', 20)];
-    const story = buildChaseStory(moves, [player('culprit', 9), player('detective1', 20)], 'detective1');
+    const story = buildChaseStory(moves, [player('culprit', 9), player('detective1', 20)], 'detective1', FULL_GAME);
     expect(story?.captor).toBe('detective1');
     expect(story?.legs[0].after.get('detective1')).toBe(9);
     expect(story?.closeCall).toBeNull();
@@ -49,12 +54,15 @@ describe('buildChaseStory', () => {
       { role: 'detective2', type: 'taxi', position: 8 },
     ];
     const players = [player('culprit', 1), player('detective1', 46), player('detective2', 8)];
-    expect(buildChaseStory(moves, players, 'culprit')?.legs[0]).toMatchObject({ gap: 1, hunter: 'detective2' });
+    expect(buildChaseStory(moves, players, 'culprit', FULL_GAME)?.legs[0]).toMatchObject({
+      gap: 1,
+      hunter: 'detective2',
+    });
   });
 
   it('buildChaseStory_ferry_countsAsSecretTicket', () => {
     const moves: Move[] = [{ role: 'culprit', type: 'river', position: 115 }];
-    expect(buildChaseStory(moves, [player('culprit', 115)], 'culprit')?.secretTickets).toBe(1);
+    expect(buildChaseStory(moves, [player('culprit', 115)], 'culprit', FULL_GAME)?.secretTickets).toBe(1);
   });
 });
 
@@ -73,7 +81,7 @@ describe('getaway demo', () => {
   });
 
   it('buildStoryboard_fullGame_showsEveryRoundAndThreeCutaways', () => {
-    const story = buildChaseStory(demo.moves, demo.players, 'culprit');
+    const story = buildChaseStory(demo.moves, demo.players, 'culprit', FULL_GAME);
     if (!story) throw new Error('no story');
     const beats = buildStoryboard(story, 'classic');
     expect(beats[0].kind).toBe('title');
@@ -85,7 +93,7 @@ describe('getaway demo', () => {
   });
 
   it('buildStoryboard_otherThemes_haveNoLandmarkCutaways', () => {
-    const story = buildChaseStory(demo.moves, demo.players, 'culprit');
+    const story = buildChaseStory(demo.moves, demo.players, 'culprit', FULL_GAME);
     if (!story) throw new Error('no story');
     expect(buildStoryboard(story, 'barbie').some((b) => b.kind === 'cutaway')).toBe(false);
   });

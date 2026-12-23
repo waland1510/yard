@@ -38,7 +38,7 @@ import { getGame, updatePlayer } from '../net/rest-client';
 import { getWebSocketClient } from '../net/websocket-singleton';
 import { connectCallMesh } from '../stores/call-store';
 import { useCallingCardStore } from '../stores/calling-card-store';
-import { useGameStateStore } from '../stores/game-state-store';
+import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { selectActiveSurface, selectEffectsLevel, useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
 import { createPovControls, type PovControls } from '../three/controls';
@@ -394,10 +394,13 @@ export function Game() {
           store.setPosition(m.role, m.position);
           store.decrementTickets(m.role, m.type, m.secret, m.double);
           const after = useGameStateStore.getState();
-          const line = describeMove(m, after.moves, getTheme(after.theme));
+          const line = describeMove(m, after.moves, getTheme(after.theme), selectRules(after));
           notifications.push(line.kind, line.message, line.kind === 'info' ? 2800 : undefined);
           if (m.currentTurn) store.setCurrentTurn(m.currentTurn);
-          if (m.role === 'culprit' && culpritEscaped(useGameStateStore.getState().moves)) {
+          if (
+            m.role === 'culprit' &&
+            deriveWinner(undefined, after.players, after.moves, selectRules(after)) === 'culprit'
+          ) {
             useGameStateStore.getState().setFinished('culprit');
             notifications.push('capture', 'Mr. X escaped the city');
           }
@@ -410,7 +413,7 @@ export function Game() {
         onSquadPins: hearPins,
         onEndGame: (payload) => {
           const s = useGameStateStore.getState();
-          s.setFinished(deriveWinner(payload.winner, s.players, s.moves));
+          s.setFinished(deriveWinner(payload.winner, s.players, s.moves, selectRules(s)));
           notifications.push('capture', payload.winner ? `${payload.winner} wins` : 'Game over');
         },
         onJoinGame: ({ role, username }) => {
@@ -813,8 +816,9 @@ export function Game() {
         }
 
         const movesNow = useGameStateStore.getState().moves;
-        if (role === 'culprit' && isRevealRound(culpritMoveCount(movesNow))) {
-          const report = describeMove(move, movesNow, getTheme(store.theme));
+        const rules = selectRules(store);
+        if (role === 'culprit' && isRevealRound(culpritMoveCount(movesNow), rules)) {
+          const report = describeMove(move, movesNow, getTheme(store.theme), rules);
           notifications.push(report.kind, report.message);
         }
 
@@ -827,7 +831,7 @@ export function Game() {
           store.setFinished(role);
           playSfx('capture');
           notifications.push('capture', 'Mr. X captured!');
-        } else if (role === 'culprit' && culpritEscaped(movesNow)) {
+        } else if (role === 'culprit' && culpritEscaped(movesNow, rules)) {
           store.setFinished('culprit');
           wsClient?.send('endGame', { winner: 'culprit' });
           notifications.push('capture', 'Mr. X escaped the city');
@@ -854,12 +858,13 @@ export function Game() {
         // Mr. X's *actual* position (only fully known to the culprit & post-game).
         if (role === 'culprit') {
           const s = useGameStateStore.getState();
-          replay.record({
+          const snapshot = {
             turnIndex: s.moves.filter((m) => m.role === 'culprit').length - 1,
             moves: s.moves.map((m) => ({ ...m })),
             players: s.players.map((p) => ({ ...p })),
             culpritActualPosition: target,
-          });
+          };
+          replay.record(snapshot, rules);
         }
       } finally {
         setRiding(false);

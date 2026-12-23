@@ -1,6 +1,7 @@
 import {
   distanceToNearest,
   GAME_GRAPH,
+  type GameRules,
   type Move,
   type MoveType,
   type Player,
@@ -35,6 +36,7 @@ export interface ChaseStory {
   miles: number;
   secretTickets: number;
   finalNode: number;
+  rules: GameRules;
 }
 
 export type Beat =
@@ -81,7 +83,8 @@ export function closestDetective(node: number, detectives: DetectivePositions): 
 export function buildChaseStory(
   moves: readonly Move[],
   players: readonly Player[],
-  winner: RoleType | null
+  winner: RoleType | null,
+  rules: GameRules
 ): ChaseStory | null {
   const culprit = players.find((p) => p.role === 'culprit');
   if (!culprit) return null;
@@ -109,7 +112,7 @@ export function buildChaseStory(
       transport: move.type,
       secret: !!move.secret || move.type === 'river',
       double: !!move.double,
-      revealed: isRevealRound(round),
+      revealed: isRevealRound(round, rules),
       before: new Map(positions),
       after: new Map(positions),
       gap: null,
@@ -141,6 +144,7 @@ export function buildChaseStory(
     miles: legs.reduce((sum, leg) => sum + (leg.from === null ? 0 : milesBetween(leg.from, leg.to)), 0),
     secretTickets: legs.filter((leg) => leg.secret).length,
     finalNode: last?.to ?? culprit.position,
+    rules,
   };
 }
 
