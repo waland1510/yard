@@ -1,8 +1,11 @@
 import './victory-overlay.css';
-import type { RoleType } from '@yard/shared-utils';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { GameRules, Move, Player, RoleType } from '@yard/shared-utils';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { appraise, type CaseOutcome, closeCase } from '../core/career';
+import { buildCaseReview } from '../core/case-review';
+import { REVIEW, writeReviewCopy } from '../core/case-review-copy';
+import { CASE_REVIEW_DEMO, CASE_REVIEW_DEMO_CHANNEL } from '../core/case-review-demo';
 import {
   type Challenge,
   challengeText,
@@ -21,13 +24,14 @@ import { GETAWAY_DEMO_CHANNEL, GETAWAY_DEMO_STARTS } from '../core/getaway-demo'
 import { type Medal, medalsForGame } from '../core/medals';
 import { deriveWinner } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
-import { characterFor, getTheme, type ThemeName } from '../core/theme-registry';
+import { characterFor, getTheme, type Theme, type ThemeName } from '../core/theme-registry';
 import { loadCareer, useCareerStore } from '../stores/career-store';
 import { gameNote, noteGame } from '../stores/challenge-store';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useMedalStore } from '../stores/medal-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { CareerNews } from './career-card';
+import { CaseReviewDialog } from './case-review';
 import { paintFrontPage } from './front-page';
 import { GetawayFilm } from './getaway-film';
 import { MedalCard } from './medal-card';
@@ -36,6 +40,20 @@ import { WardrobeNews } from './wardrobe-news';
 
 const MIN_LEGS_FOR_FILM = 2;
 const SCORE_TAIL_MS = 9000;
+const DEMO_STARTS: ReadonlyMap<string, readonly number[]> = new Map([
+  [GETAWAY_DEMO_CHANNEL, GETAWAY_DEMO_STARTS],
+  [CASE_REVIEW_DEMO_CHANNEL, CASE_REVIEW_DEMO.starts],
+]);
+
+/** The reconstruction is an extra: a chase it cannot be made from goes without the button, and keeps its end screen. */
+function caseFile(moves: readonly Move[], players: readonly Player[], rules: GameRules, channel: string, theme: Theme) {
+  try {
+    const review = buildCaseReview(moves, players, rules);
+    return review && { review, copy: writeReviewCopy(review, { channel, players, theme }) };
+  } catch {
+    return null;
+  }
+}
 
 export function VictoryOverlay() {
   const finished = useGameStateStore((s) => s.status === 'finished');
@@ -61,9 +79,10 @@ function Endgame() {
   const winner: RoleType = storedWinner ?? deriveWinner(undefined, players, moves, rules) ?? currentTurn;
 
   const story = useMemo(() => buildChaseStory(moves, players, winner, rules), [moves, players, winner, rules]);
-  const [note] = useState(() =>
-    channel === GETAWAY_DEMO_CHANNEL ? { channel, starts: GETAWAY_DEMO_STARTS } : gameNote(channel)
-  );
+  const [note] = useState(() => {
+    const starts = DEMO_STARTS.get(channel);
+    return starts ? { channel, starts } : gameNote(channel);
+  });
   const rival = myRole === 'culprit' ? note.rival : undefined;
   const copy = useMemo(
     () => (story ? writeFrontPage(story, players, theme, rival) : null),
@@ -92,6 +111,7 @@ function Endgame() {
   const [showing, setShowing] = useState<'film' | 'page'>(() =>
     filmable && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'film' : 'page'
   );
+  const [onPageYet, setOnPageYet] = useState(showing === 'page');
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
   const scoreRef = useRef<ChaseScore | null>(null);
 
@@ -109,7 +129,19 @@ function Endgame() {
     window.setTimeout(() => score?.stop(), SCORE_TAIL_MS);
     setPhoto((previous) => still ?? previous);
     setShowing('page');
+    setOnPageYet(true);
   }, []);
+
+  const file = useMemo(
+    () => (filmable && onPageYet ? caseFile(moves, players, rules, channel, theme) : null),
+    [filmable, onPageYet, moves, players, rules, channel, theme]
+  );
+  const [reviewing, setReviewing] = useState(false);
+  const openReview = useCallback(() => {
+    scoreRef.current?.stop();
+    setReviewing(true);
+  }, []);
+  const closeReview = useCallback(() => setReviewing(false), []);
 
   if (!story || !copy) return null;
   const youWon = (winner === 'culprit') === (myRole === 'culprit');
@@ -149,7 +181,17 @@ function Endgame() {
                   }
                 : undefined
             }
+            review={file ? { hook: file.copy.hook, open: openReview } : undefined}
           />
+          {reviewing && file && (
+            <CaseReviewDialog
+              review={file.review}
+              copy={file.copy}
+              players={players}
+              theme={theme}
+              onClose={closeReview}
+            />
+          )}
         </>
       )}
     </div>
@@ -171,6 +213,8 @@ interface FrontPageProps {
   /** What a friend needs to try the same escape. Missing when this device never saw the start. */
   dare?: Pick<Challenge, 'rounds' | 'starts'>;
   onReplay?: () => void;
+  /** Missing when the chase was too short to reconstruct, or cannot be reconstructed honestly. */
+  review?: { hook: string; open: () => void };
 }
 
 function FrontPage({
@@ -187,8 +231,11 @@ function FrontPage({
   duel,
   dare,
   onReplay,
+  review,
 }: FrontPageProps) {
   const myName = useRunnerStore((s) => s.myName);
+  const reviewLabel = useId();
+  const reviewHook = useId();
   const pageRef = useRef<HTMLCanvasElement>(null);
   const shareRef = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
@@ -279,6 +326,21 @@ function FrontPage({
         {dare && (
           <button type="button" className="endgame-button endgame-button--dare" onClick={() => void challenge(dare)}>
             Challenge a friend
+          </button>
+        )}
+        {review && (
+          <button
+            type="button"
+            className="endgame-button endgame-button--review"
+            aria-labelledby={reviewLabel}
+            aria-describedby={review.hook ? reviewHook : undefined}
+            onClick={({ currentTarget }) => {
+              currentTarget.focus({ preventScroll: true });
+              review.open();
+            }}
+          >
+            <span id={reviewLabel}>{REVIEW.open}</span>
+            {review.hook && <small id={reviewHook}>{review.hook}</small>}
           </button>
         )}
         <div className="endgame-more">
