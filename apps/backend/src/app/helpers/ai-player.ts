@@ -9,6 +9,7 @@ import {
   type MoveType,
   mapData,
   type Player,
+  rulesFor,
   VALID_STARTING_NODES,
 } from '@yard/shared-utils';
 import { type DetectiveDecision, DetectiveDecisionArbiter } from './ai-decision-arbiter';
@@ -156,7 +157,8 @@ export function calculateDetectiveMove(gameState: GameState, detective: Player):
       culpritMoves,
       GAME_GRAPH,
       detectivesByTurn,
-      detectiveStartPositions
+      detectiveStartPositions,
+      { reveals: rulesFor(gameState.channel).reveals }
     );
     targets = [...possible];
     weights = w;
@@ -208,7 +210,8 @@ export function calculateDetectiveMove(gameState: GameState, detective: Player):
 
 /** With every way out blocked, he can only walk into a detective. */
 function calculateCulpritMove(gameState: GameState, culprit: Player): Move {
-  return decideCraftyMove(gameState, culprit) ?? decideLocalMove(gameState, culprit);
+  const surrender = () => ({ ...decideLocalMove(gameState, culprit), role: culprit.role });
+  return decideCraftyMove(gameState, culprit) ?? surrender();
 }
 
 export class AIPlayerService {

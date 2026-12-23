@@ -64,6 +64,8 @@ export async function addMove(
   secret = false,
   double = false
 ) {
+  // A secret ticket pays instead of the ordinary one, not as well.
+  const paidOpenly = !secret;
   try {
     await db.transaction(async (trx) => {
       await trx
@@ -81,9 +83,9 @@ export async function addMove(
       await trx
         .update(playersTable)
         .set({
-          taxiTickets: sql`${playersTable.taxiTickets} - ${type === 'taxi' ? 1 : 0}`,
-          busTickets: sql`${playersTable.busTickets} - ${type === 'bus' ? 1 : 0}`,
-          undergroundTickets: sql`${playersTable.undergroundTickets} - ${type === 'underground' ? 1 : 0}`,
+          taxiTickets: sql`${playersTable.taxiTickets} - ${paidOpenly && type === 'taxi' ? 1 : 0}`,
+          busTickets: sql`${playersTable.busTickets} - ${paidOpenly && type === 'bus' ? 1 : 0}`,
+          undergroundTickets: sql`${playersTable.undergroundTickets} - ${paidOpenly && type === 'underground' ? 1 : 0}`,
           secretTickets: sql`${playersTable.secretTickets} - ${secret ? 1 : 0}`,
           doubleTickets: sql`${playersTable.doubleTickets} - ${double ? 1 : 0}`,
           position,

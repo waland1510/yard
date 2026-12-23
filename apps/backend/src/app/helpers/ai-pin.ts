@@ -1,4 +1,4 @@
-import { type GameState, type RoleType, type SquadPin, showCulpritAtMoves } from '@yard/shared-utils';
+import { type GameState, type RoleType, rulesFor, type SquadPin } from '@yard/shared-utils';
 import { deductionFor } from './ai-decision-arbiter';
 import { hopDistance } from './move-candidates';
 
@@ -12,7 +12,7 @@ export function aiPin(game: GameState, role: RoleType, pins: readonly SquadPin[]
   const squad = game.players.filter((p) => p.isAI && p.role !== 'culprit').map((p) => p.role);
   const seat = squad.indexOf(role);
   const round = game.moves.filter((move) => move.role === 'culprit').length;
-  if (seat < 0 || round === 0 || showCulpritAtMoves.includes(round)) return null;
+  if (seat < 0 || round === 0 || rulesFor(game.channel).reveals.includes(round)) return null;
   if ((seat + round) % squad.length >= SPEAKERS_PER_ROUND) return null;
 
   const { possible, weights } = deductionFor(game);

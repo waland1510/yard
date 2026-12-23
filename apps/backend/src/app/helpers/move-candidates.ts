@@ -5,7 +5,7 @@ import {
   type MoveType,
   type Node,
   type Player,
-  showCulpritAtMoves,
+  rulesFor,
 } from '@yard/shared-utils';
 import { candidateKey, type MoveCandidate, type TacticalPicture } from './detective-policy';
 
@@ -35,18 +35,6 @@ function neighborsVia(nodeId: number, types: readonly MoveType[]): number[] {
   const out: number[] = [];
   for (const type of types) for (const n of neighbors(node, type)) out.push(n);
   return out;
-}
-
-/** Whether a detective can make any move: an affordable transport leading to a node no
- *  other detective occupies. A detective without one is stranded and skipped. */
-export function hasLegalMove(detective: Player, players: readonly Player[]): boolean {
-  const occupied = new Set(
-    players.filter((p) => p.role !== 'culprit' && p.role !== detective.role).map((p) => p.position)
-  );
-  const node = GAME_GRAPH.get(detective.position);
-  return TRANSPORTS.some(
-    (type) => ticketsFor(detective, type) > 0 && neighbors(node, type).some((n) => !occupied.has(n))
-  );
 }
 
 function degree(nodeId: number, types: readonly MoveType[]): number {
@@ -183,8 +171,9 @@ export function buildTacticalPicture({ gameState, detective, possible, weights }
   const culpritMoves = gameState.moves.filter((m) => m.role === 'culprit');
   const round = culpritMoves.length;
 
-  const upcomingReveal = showCulpritAtMoves.find((r) => r > round);
-  const lastRevealIndex = [...culpritMoves.keys()].reverse().find((i) => showCulpritAtMoves.includes(i + 1));
+  const { reveals } = rulesFor(gameState.channel);
+  const upcomingReveal = reveals.find((r) => r > round);
+  const lastRevealIndex = [...culpritMoves.keys()].reverse().find((i) => reveals.includes(i + 1));
 
   return {
     round,

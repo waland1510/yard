@@ -9,6 +9,7 @@ import {
   type Move,
   type Player,
   type RoleType,
+  rulesFor,
   VALID_STARTING_NODES,
 } from '@yard/shared-utils';
 import type { PolicyResult, TacticalPicture } from './detective-policy';
@@ -45,7 +46,10 @@ export function deductionFor(gameState: GameState, options: DeductionOptions = {
   const detectivesByTurn = buildDetectivesByTurn(gameState.moves, gameState.players);
 
   try {
-    return computePossiblePositions(culpritMoves, GAME_GRAPH, detectivesByTurn, detectiveStartPositions, options);
+    return computePossiblePositions(culpritMoves, GAME_GRAPH, detectivesByTurn, detectiveStartPositions, {
+      ...options,
+      reveals: rulesFor(gameState.channel).reveals,
+    });
   } catch (error) {
     console.warn(`[Deduction] falling back to uniform prior: ${(error as Error).message}`);
     return uniformOverStartingNodes();

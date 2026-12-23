@@ -5,11 +5,10 @@ import {
   type Move,
   type MoveType,
   type Player,
-  showCulpritAtMoves,
+  rulesFor,
 } from '@yard/shared-utils';
 import { deductionFor } from './ai-decision-arbiter';
 
-const TOTAL_ROUNDS = 24;
 const TRANSPORTS = ['taxi', 'bus', 'underground', 'river'] as const;
 const FAR_ENOUGH = 5;
 const ENOUGH_EXITS = 5;
@@ -102,13 +101,14 @@ export function decideCraftyMove(
   const covered = new Set(reaches.flatMap((reach) => [...reach]));
   const distance = distanceToNearest(taken, GAME_GRAPH);
   const played = roundsPlayed(game.moves);
+  const { rounds, reveals } = rulesFor(game.channel);
   const onSecondLeg = game.moves.at(-1)?.role === 'culprit' && game.moves.at(-1)?.double === true;
 
   const beliefs = new Map<string, Map<number, number>>();
   const beliefAfter = (legs: readonly Move[]) => {
     const key = legs
       .map(({ type, secret, position }, i) => {
-        const seen = showCulpritAtMoves.includes(played + i + 1);
+        const seen = reveals.includes(played + i + 1);
         return `${secret ? 'secret' : type}${seen ? position : ''}`;
       })
       .join('>');
@@ -131,7 +131,7 @@ export function decideCraftyMove(
       }, 1);
     const mystery = [...belief.values()].reduce((bits, w) => (w > 0 ? bits - w * Math.log2(w) : bits), 0);
     const wayOut = exitsFrom(node).filter((exit) => !covered.has(exit)).length;
-    const left = Math.max(0, TOTAL_ROUNDS - played) / TOTAL_ROUNDS;
+    const left = Math.max(0, rounds - played) / rounds;
     const spent =
       legs.filter(({ secret }) => secret).length * cunning.secretPrice + (legs.length > 1 ? cunning.doublePrice : 0);
     return {
@@ -150,12 +150,12 @@ export function decideCraftyMove(
   const options = legsFrom(culprit.position, culprit, taken, secrets);
   const openly = new Set(options.filter(({ secret }) => !secret).map(({ position }) => position));
   // A secret ticket is wasted on a move that shows him anyway.
-  const surfacing = showCulpritAtMoves.includes(played + 1);
+  const surfacing = reveals.includes(played + 1);
   const first = options.filter(({ secret, position }) => !(surfacing && secret && openly.has(position)));
   const plans = first.map((leg) => judge([leg]));
   const favourite = plans.reduce<Plan | null>((a, b) => (a && a.score >= b.score ? a : b), null);
   const cornered = !favourite || favourite.survival < SAFE;
-  if (cornered && !onSecondLeg && (culprit.doubleTickets ?? 0) > 0 && played + 2 <= TOTAL_ROUNDS) {
+  if (cornered && !onSecondLeg && (culprit.doubleTickets ?? 0) > 0 && played + 2 <= rounds) {
     for (const leg of first) {
       const opening = { ...leg, double: true };
       for (const next of legsFrom(leg.position, culprit, taken, secrets - (leg.secret ? 1 : 0))) {

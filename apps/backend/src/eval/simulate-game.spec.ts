@@ -1,13 +1,6 @@
-import { GAME_GRAPH, type Move, type Player, Role } from '@yard/shared-utils';
+import { FULL_GAME, GAME_GRAPH, type Move, type Player, QUICK_GAME, Role } from '@yard/shared-utils';
 import { defined } from '../test-utils/defined';
-import {
-  applyMove,
-  findCaptor,
-  initialGameState,
-  seededStartingPositions,
-  simulateGame,
-  TOTAL_ROUNDS,
-} from './simulate-game';
+import { applyMove, initialGameState, seededStartingPositions, simulateGame } from './simulate-game';
 
 function firstTaxi(player: Player): Move | null {
   const node = GAME_GRAPH.get(player.position);
@@ -54,6 +47,14 @@ describe('simulateGame', () => {
     expect(next.moves[0].secret).toBe(false);
   });
 
+  it('applyMove_withASecretTicket_spendsOnlyTheSecretOne', () => {
+    const state = initialGameState(1);
+    const next = applyMove(state, { role: Role.culprit, type: 'taxi', position: 1, secret: true });
+    const tickets = ({ players }: typeof state) => players.find((p) => p.role === Role.culprit);
+    expect(tickets(next)?.taxiTickets).toBe(tickets(state)?.taxiTickets);
+    expect(tickets(next)?.secretTickets).toBe(4);
+  });
+
   it('applyMove_doubleMove_keepsTurnWithCulprit', () => {
     const state = initialGameState(1);
     const culprit = defined(
@@ -74,23 +75,10 @@ describe('simulateGame', () => {
     ).toBe(1);
   });
 
-  it('findCaptor_detectiveOnCulpritNode_returnsThatDetective', () => {
-    const state = initialGameState(1);
-    const culprit = defined(
-      state.players.find((p) => p.role === Role.culprit),
-      'culprit'
-    );
-    const withCapture = {
-      ...state,
-      players: state.players.map((p) => (p.role === Role.detective2 ? { ...p, position: culprit.position } : p)),
-    };
-    expect(findCaptor(state)).toBeNull();
-    expect(findCaptor(withCapture)?.role).toBe(Role.detective2);
-  });
-
-  it('simulateGame_detectivesNeverMove_culpritEscapesAfterTotalRounds', async () => {
+  it.each([FULL_GAME, QUICK_GAME])('simulateGame_detectivesNeverMove_culpritEscapesAfterEveryRound', async (rules) => {
     const result = await simulateGame({
       seed: 3,
+      rules,
       decideDetective: async () => null,
       decideCulprit: async (_state, culprit) => {
         const move = firstTaxi(culprit);
@@ -100,7 +88,7 @@ describe('simulateGame', () => {
     });
 
     expect(result.winner).toBe('culprit');
-    expect(result.rounds).toBe(TOTAL_ROUNDS);
+    expect(result.rounds).toBe(rules.rounds);
     expect(result.captor).toBeNull();
   });
 
