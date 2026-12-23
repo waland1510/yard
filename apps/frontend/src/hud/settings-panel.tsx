@@ -2,6 +2,7 @@ import './settings-panel.css';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { type GraphicsQuality, resolveQualityTier } from '../core/device-surface';
+import type { JourneyMode } from '../core/journey-timing';
 import { selectCallAvailable, selectCallJoined, selectOthersInCall, useCallStore } from '../stores/call-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { type MapChoice, selectActiveSurface, selectNightMap, useRunnerStore } from '../stores/runner-store';
@@ -15,6 +16,12 @@ interface SettingsPanelProps {
   onClose: () => void;
   onRules: () => void;
 }
+
+const JOURNEYS: readonly { value: JourneyMode; name: string; says: string }[] = [
+  { value: 'cinematic', name: 'Cinematic', says: 'Enjoy the full ride. Skip whenever you like.' },
+  { value: 'quick', name: 'Quick', says: 'A brief fade between stops.' },
+  { value: 'instant', name: 'Instant', says: 'Go straight to the next stop.' },
+];
 
 const PICTURES: readonly { value: GraphicsQuality; name: string; says: string }[] = [
   { value: 'auto', name: 'Automatic', says: 'Picks for you' },
@@ -30,6 +37,7 @@ const MAPS: readonly { value: Exclude<MapChoice, 'auto'>; name: string; says: st
 const KEYS: readonly [string, string][] = [
   ['Tab', 'Open the map from the street'],
   ['M', 'List your moves'],
+  ['Space', 'Skip this ride'],
   ['S', 'Sound on or off'],
   ['O', 'These settings'],
   ['Esc', 'Let go of the mouse'],
@@ -79,6 +87,7 @@ export function SettingsPanel({ onClose, onRules }: SettingsPanelProps) {
         ) : (
           <>
             <SoundSettings />
+            <JourneySettings />
             <PictureSettings />
             <TableSettings onPair={() => setView('pair')} onClose={close} />
             <Help onRules={onRules} />
@@ -111,6 +120,26 @@ function Choice({
       <strong>{name}</strong>
       <small>{says}</small>
     </label>
+  );
+}
+
+function JourneySettings() {
+  const mode = useRunnerStore((s) => s.journeyMode);
+  const setMode = useRunnerStore((s) => s.setJourneyMode);
+  return (
+    <fieldset>
+      <legend>Journeys</legend>
+      {JOURNEYS.map(({ value, name, says }) => (
+        <Choice
+          key={value}
+          group="journey"
+          name={name}
+          says={says}
+          checked={mode === value}
+          onPick={() => setMode(value)}
+        />
+      ))}
+    </fieldset>
   );
 }
 

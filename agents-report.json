@@ -4813,5 +4813,61 @@
       "timestamp": "2026-12-23T01:18:59Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/hud/settings-panel.tsx",
+        "action": "modified",
+        "summary": "Choose Cinematic, Quick or Instant for journeys on this device."
+      },
+      {
+        "file": "apps/frontend/src/hud/top-pills.tsx",
+        "action": "modified",
+        "summary": "Skip a single cinematic ride by button or Space."
+      },
+      {
+        "file": "apps/frontend/src/three/ride.ts",
+        "action": "modified",
+        "summary": "Share destination handling across full rides, short fades and immediate arrivals."
+      },
+      {
+        "file": "apps/frontend/src/three/ride.spec.ts",
+        "action": "created",
+        "summary": "Cover each mode and skipping during each ride phase."
+      }
+    ],
+    "issues": [
+      "Browser checks used local mock games in Chrome with mobile emulation and desktop viewports. No live multiplayer test."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Frontend tests, type checking and production build",
+        "method": "bun nx run-many -t test typecheck build -p frontend",
+        "passed": true,
+        "evidence": "1,302 tests passed in 127 files. Type checks and build passed."
+      },
+      {
+        "check": "Journey selection and move accounting",
+        "method": "Chrome on the Somerset House demo",
+        "passed": true,
+        "evidence": "Button and Space skips, Quick and Instant reached stop 116 with one ticket spent. Quick survived a reload. An Instant double move returned to 104 in two legs, then passed the turn."
+      },
+      {
+        "check": "React changes",
+        "method": "React Doctor",
+        "passed": true,
+        "evidence": "No issues found in changed files."
+      }
+    ],
+    "audit": {
+      "intent_ref": "skippable-journeys",
+      "timestamp": "2026-12-23T01:35:44Z",
+      "agent_version": "1.0"
+    }
   }
 ]

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useGameStateStore } from '../stores/game-state-store';
+import { useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { TopPills } from './top-pills';
 
@@ -12,6 +13,20 @@ function seed(currentTurn: 'detective1' | 'detective2') {
 }
 
 describe('TopPills', () => {
+  it.each(['click', 'space'])('topPills_skipBy%s_onlySkipsTheCurrentRide', (method) => {
+    seed('detective1');
+    const ride = new AbortController();
+    useJourneyStore.getState().board({ role: 'detective1', destination: 9, ride: 'taxi', secret: false }, ride);
+    render(<TopPills />);
+    const skip = screen.getByRole('button', { name: 'Skip ride' });
+    if (method === 'click') fireEvent.click(skip);
+    else fireEvent.keyDown(window, { key: ' ' });
+    expect(ride.signal.aborted).toBe(true);
+    act(() => useJourneyStore.getState().finish());
+    expect(screen.getByRole('button', { name: 'Switch to street view' })).toBeTruthy();
+    expect(useRunnerStore.getState().journeyMode).toBe('cinematic');
+  });
+
   it('topPills_onMyTurn_announcesYourTurn', () => {
     seed('detective1');
     render(<TopPills />);

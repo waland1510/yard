@@ -15,6 +15,7 @@ import {
   type SurfaceRole,
   type ViewMode,
 } from '../core/device-surface';
+import type { JourneyMode } from '../core/journey-timing';
 import {
   type ChannelSetting,
   DEFAULT_MIX,
@@ -39,6 +40,7 @@ interface PersistedPrefs {
   lastGamePath: string;
   viewMode: ViewMode;
   graphicsQuality: GraphicsQuality;
+  journeyMode: JourneyMode;
   /** Which strategic map to play on. `auto` picks the night map on phones, Google's elsewhere. */
   mapChoice: MapChoice;
   /** The squad's chatter over the police radio. */
@@ -53,6 +55,7 @@ const DEFAULT_PREFS: PersistedPrefs = {
   lastGamePath: '',
   viewMode: 'auto',
   graphicsQuality: 'auto',
+  journeyMode: 'cinematic',
   mapChoice: 'auto',
   radioOn: true,
 };
@@ -82,6 +85,7 @@ export interface RunnerStore {
   pairingRole: SurfaceRole | null;
   /** FPV graphics fidelity preference (#3). `auto` resolves from device class. Persisted. */
   graphicsQuality: GraphicsQuality;
+  journeyMode: JourneyMode;
   /** Companion peer connected (heartbeat alive); false when unpaired or dropped (#12). */
   peerConnected: boolean;
   /** The move the paired peer is lining up, relayed for preview on this surface (#6). */
@@ -131,6 +135,7 @@ export interface RunnerStore {
   setPeerConnected(v: boolean): void;
   setPeerPendingMove(m: PendingMove | null): void;
   setGraphicsQuality(q: GraphicsQuality): void;
+  setJourneyMode(mode: JourneyMode): void;
   /** Flip the active surface, persisting it as an explicit override. */
   toggleSurface(): void;
   setViewingAs(role: RoleType | null): void;
@@ -159,7 +164,15 @@ function loadPrefs(): PersistedPrefs {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PREFS;
     const { nightMap, ...parsed } = JSON.parse(raw) as Partial<PersistedPrefs> & { nightMap?: boolean };
-    return { ...DEFAULT_PREFS, ...(nightMap && { mapChoice: 'night' }), ...parsed, mix: readMix(parsed.mix) };
+    const journeyMode =
+      parsed.journeyMode === 'quick' || parsed.journeyMode === 'instant' ? parsed.journeyMode : 'cinematic';
+    return {
+      ...DEFAULT_PREFS,
+      ...(nightMap && { mapChoice: 'night' }),
+      ...parsed,
+      journeyMode,
+      mix: readMix(parsed.mix),
+    };
   } catch {
     return DEFAULT_PREFS;
   }
@@ -184,6 +197,7 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
   viewMode: persisted.viewMode,
   pairingRole: null,
   graphicsQuality: persisted.graphicsQuality,
+  journeyMode: persisted.journeyMode,
   peerConnected: false,
   peerPendingMove: null,
   pendingMove: null,
@@ -236,6 +250,11 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
 
   setPeerPendingMove(m) {
     set({ peerPendingMove: m });
+  },
+
+  setJourneyMode(journeyMode) {
+    set({ journeyMode });
+    savePrefs(currentPrefs(get));
   },
 
   setGraphicsQuality(q) {
@@ -389,6 +408,7 @@ function currentPrefs(get: () => RunnerStore): PersistedPrefs {
     lastGamePath: s.lastGamePath,
     viewMode: s.viewMode,
     graphicsQuality: s.graphicsQuality,
+    journeyMode: s.journeyMode,
     mapChoice: s.mapChoice,
     radioOn: s.radioOn,
   };

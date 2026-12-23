@@ -1,5 +1,6 @@
 import type { TransportKind } from './map-data';
 
+export type JourneyMode = 'cinematic' | 'quick' | 'instant';
 export type JourneyPhase = 'boarding' | 'riding' | 'arriving' | 'alighting';
 
 export interface JourneyTiming {

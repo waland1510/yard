@@ -22,7 +22,7 @@ export interface World {
   /** Something opaque lies over the street: draw it only when it has been rebuilt. */
   setCovered: (covered: boolean) => void;
   /** Ready a street that has just been built, holding the last frame, so its first one doesn't freeze. */
-  prepare: () => Promise<void>;
+  prepare: (signal?: AbortSignal) => Promise<void>;
   /** Keep the sharpness as it is, so a cinematic never changes halfway. */
   holdDetail: (held: boolean) => void;
   /** How fast the street runs: 1 is normal, lower is slow motion. */
@@ -951,14 +951,17 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
       framesOwed = 2;
       governor.settle();
     },
-    async prepare() {
+    async prepare(signal) {
       preparing = true;
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      const stopWaiting = new Promise<void>((resolve) => {
+        timeout = setTimeout(resolve, LONGEST_PREPARE_MS);
+        signal?.addEventListener('abort', () => resolve(), { once: true });
+      });
       try {
-        await Promise.race([
-          renderer.compileAsync(scene, camera),
-          new Promise((resolve) => setTimeout(resolve, LONGEST_PREPARE_MS)),
-        ]);
+        await Promise.race([renderer.compileAsync(scene, camera), stopWaiting]);
       } finally {
+        clearTimeout(timeout);
         preparing = false;
         framesOwed = 2;
         governor.settle();

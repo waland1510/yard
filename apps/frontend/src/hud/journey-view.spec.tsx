@@ -158,6 +158,16 @@ describe('JourneyView', () => {
     expect(container.innerHTML).toBe('');
   });
 
+  it.each([false, true])('journeyView_skippedRide_cancelsSpeechEvenIfStarted%s', (started) => {
+    render(<JourneyView />);
+    board('detective1');
+    if (started) speechTime();
+    act(() => useJourneyStore.getState().journey?.controller.abort());
+    speechTime();
+    expect(speakOnRadio).toHaveBeenCalledTimes(started ? 1 : 0);
+    if (started) expect(hush).toHaveBeenCalledOnce();
+  });
+
   it('journeyView_lastWordAfterArrival_isStillCutOffByACall', () => {
     render(<JourneyView />);
     board('culprit');

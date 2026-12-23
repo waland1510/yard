@@ -30,6 +30,7 @@ describe('SystemBar', () => {
       mix: DEFAULT_MIX,
       googleFailed: false,
       mapChoice: 'auto',
+      journeyMode: 'cinematic',
       deviceType: 'desktop',
     });
   });
@@ -67,6 +68,19 @@ describe('SystemBar', () => {
     click('Settings');
     fireEvent.keyDown(window, { key: 's' });
     expect(runner().muted).toBe(false);
+  });
+
+  it('settings_journeyChoices_selectOnePaceAtATime', () => {
+    show('mock-bank');
+    click('Settings');
+    const choices = within(screen.getByRole('group', { name: 'Journeys' }));
+    expect(choices.getByRole('radio', { name: /^Cinematic/ })).toHaveProperty('checked', true);
+    for (const mode of ['Quick', 'Instant', 'Cinematic']) {
+      const choice = choices.getByRole('radio', { name: new RegExp(`^${mode}`) });
+      fireEvent.click(choice);
+      expect(runner().journeyMode).toBe(mode.toLowerCase());
+      expect(choices.getByRole('radio', { checked: true })).toBe(choice);
+    }
   });
 
   it('settings_musicSwitch_turnsOnlyTheMusicOff', () => {

@@ -29,16 +29,25 @@ export function JourneyView() {
 function useSpeech(journey: Journey | null, quiet: boolean) {
   const hush = useRef<() => void>(() => undefined);
   const line = journey && journey.theme === 'classic' && !journey.hushed ? journey.line : null;
+  const signal = journey?.controller.signal;
 
   useEffect(() => warmUpRadioVoice(), []);
 
   useEffect(() => {
-    if (!line || quiet) return;
+    if (!line || quiet || !signal || signal.aborted) return;
     const timer = window.setTimeout(() => {
       hush.current = speakOnRadio(line.text);
     }, SPEECH_LEAD_MS);
-    return () => window.clearTimeout(timer);
-  }, [line, quiet]);
+    const skip = () => {
+      window.clearTimeout(timer);
+      hush.current();
+    };
+    signal.addEventListener('abort', skip);
+    return () => {
+      window.clearTimeout(timer);
+      signal.removeEventListener('abort', skip);
+    };
+  }, [line, quiet, signal]);
 
   useEffect(() => {
     if (quiet) hush.current();
