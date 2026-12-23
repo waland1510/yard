@@ -1,0 +1,55 @@
+.keepsake {
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: #fff;
+}
+
+.keepsake[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.keepsake::backdrop {
+  background: rgba(8, 6, 14, 0.86);
+}
+
+.keepsake > svg {
+  display: block;
+  width: min(92vw, calc((100dvh - 130px) * 0.8));
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  animation: keepsake-open 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.keepsake-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.keepsake-buttons .endgame-status:empty {
+  display: none;
+}
+
+@keyframes keepsake-open {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keepsake > svg {
+    animation: none;
+  }
+}

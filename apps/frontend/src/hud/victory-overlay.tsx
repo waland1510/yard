@@ -21,10 +21,11 @@ import { buildChaseStory, type ChaseStory } from '../core/chase-story';
 import { resolveQualityTier } from '../core/device-surface';
 import { type FrontPageCopy, writeFrontPage } from '../core/front-page-copy';
 import { GETAWAY_DEMO_CHANNEL, GETAWAY_DEMO_STARTS } from '../core/getaway-demo';
+import { type KeepsakeKind, keepsakeFor } from '../core/keepsake';
 import { type Medal, medalsForGame } from '../core/medals';
 import { deriveWinner } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
-import { characterFor, getTheme, type Theme, type ThemeName } from '../core/theme-registry';
+import { type ConfettiCut, characterFor, getTheme, type Theme, type ThemeName } from '../core/theme-registry';
 import { loadCareer, useCareerStore } from '../stores/career-store';
 import { gameNote, noteGame } from '../stores/challenge-store';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
@@ -34,8 +35,10 @@ import { CareerNews } from './career-card';
 import { CaseReviewDialog } from './case-review';
 import { paintFrontPage } from './front-page';
 import { GetawayFilm } from './getaway-film';
+import { KEEPSAKE_COPY, KeepsakeDialog } from './keepsake';
 import { MedalCard } from './medal-card';
 import { OrderComplete, type OrderNews, useOrderNews, useOrderWatch } from './order-complete';
+import { savePicture } from './save-picture';
 import { WardrobeNews } from './wardrobe-news';
 
 const MIN_LEGS_FOR_FILM = 2;
@@ -142,6 +145,9 @@ function Endgame() {
     setReviewing(true);
   }, []);
   const closeReview = useCallback(() => setReviewing(false), []);
+  const keepsake = keepsakeFor(theme.id);
+  const [admiring, setAdmiring] = useState(false);
+  const closeKeepsake = useCallback(() => setAdmiring(false), []);
 
   if (!story || !copy) return null;
   const youWon = (winner === 'culprit') === (myRole === 'culprit');
@@ -159,7 +165,7 @@ function Endgame() {
         />
       ) : (
         <>
-          {youWon && <Confetti colors={theme.palette.confetti} />}
+          {youWon && <Confetti colors={theme.palette.confetti} cuts={theme.palette.confettiCuts} />}
           <FrontPage
             copy={copy}
             story={story}
@@ -182,7 +188,11 @@ function Endgame() {
                 : undefined
             }
             review={file ? { hook: file.copy.hook, open: openReview } : undefined}
+            keepsake={keepsake && story.legs.length > 0 ? { kind: keepsake, open: () => setAdmiring(true) } : undefined}
           />
+          {keepsake && admiring && (
+            <KeepsakeDialog kind={keepsake} story={story} players={players} theme={theme} onClose={closeKeepsake} />
+          )}
           {reviewing && file && (
             <CaseReviewDialog
               review={file.review}
@@ -215,6 +225,8 @@ interface FrontPageProps {
   onReplay?: () => void;
   /** Missing when the chase was too short to reconstruct, or cannot be reconstructed honestly. */
   review?: { hook: string; open: () => void };
+  /** Only the worlds that make one. */
+  keepsake?: { kind: KeepsakeKind; open: () => void };
 }
 
 function FrontPage({
@@ -232,6 +244,7 @@ function FrontPage({
   dare,
   onReplay,
   review,
+  keepsake,
 }: FrontPageProps) {
   const myName = useRunnerStore((s) => s.myName);
   const reviewLabel = useId();
@@ -255,21 +268,8 @@ function FrontPage({
       setStatus('Could not print the front page');
       return;
     }
-    const file = new File([blob], 'the-getaway.png', { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: copy.masthead, text: copy.headline });
-        return;
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return;
-      }
-    }
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = file.name;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-    setStatus('Front page saved');
+    const outcome = await savePicture(blob, 'the-getaway.png', { title: copy.masthead, text: copy.headline });
+    if (outcome === 'saved') setStatus('Front page saved');
   };
 
   const challenge = async ({ rounds, starts }: Pick<Challenge, 'rounds' | 'starts'>) => {
@@ -343,6 +343,18 @@ function FrontPage({
             {review.hook && <small id={reviewHook}>{review.hook}</small>}
           </button>
         )}
+        {keepsake && (
+          <button
+            type="button"
+            className="endgame-button endgame-button--keepsake"
+            onClick={({ currentTarget }) => {
+              currentTarget.focus({ preventScroll: true });
+              keepsake.open();
+            }}
+          >
+            {KEEPSAKE_COPY[keepsake.kind].open}
+          </button>
+        )}
         <div className="endgame-more">
           {onReplay && (
             <button type="button" className="endgame-button" onClick={onReplay}>
@@ -365,24 +377,25 @@ function FrontPage({
   );
 }
 
-function Confetti({ colors }: { colors: readonly string[] }) {
+function Confetti({ colors, cuts }: { colors: readonly string[]; cuts: readonly ConfettiCut[] }) {
   const pieces = useMemo(
     () =>
       Array.from({ length: 80 }, (_, i) => ({
         id: i,
+        cut: cuts[i % cuts.length],
         left: `${(i * 53 + 17) % 100}%`,
         width: 6 + ((i * 7) % 9),
-        height: (6 + ((i * 7) % 9)) * 1.6,
+        ...(cuts[i % cuts.length] === 'paper' && { height: (6 + ((i * 7) % 9)) * 1.6 }),
         background: colors[i % colors.length],
         animationDelay: `${((i * 31) % 900) / 1000}s`,
         animationDuration: `${2.4 + ((i * 19) % 200) / 100}s`,
       })),
-    [colors]
+    [colors, cuts]
   );
   return (
     <div className="endgame-confetti" aria-hidden="true">
-      {pieces.map(({ id, ...style }) => (
-        <span key={id} style={style} />
+      {pieces.map(({ id, cut, ...style }) => (
+        <span key={id} data-cut={cut} style={style} />
       ))}
     </div>
   );

@@ -1,0 +1,51 @@
+.star-chart,
+.sticker-trail {
+  pointer-events: none;
+}
+
+.star-line {
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1 6;
+}
+
+.star-line--halo {
+  stroke-width: 11;
+  stroke-dasharray: none;
+  opacity: 0.26;
+}
+
+.star-point {
+  fill: #fff6d8;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.star-new,
+.sticker-new {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: trail-arrive 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+@keyframes trail-arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.1) rotate(-90deg);
+  }
+}
+
+.sticker-back {
+  fill: #fff;
+  stroke: rgba(60, 10, 60, 0.35);
+  stroke-width: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-new,
+  .sticker-new {
+    animation: none;
+  }
+}

@@ -10,6 +10,8 @@ export interface ThemeCharacter {
   image: string;
 }
 
+export type ConfettiCut = 'paper' | 'star' | 'heart' | 'sequin';
+
 export interface ThemePalette {
   /** Primary UI accent (buttons, focus rings). */
   accent: string;
@@ -17,6 +19,8 @@ export interface ThemePalette {
   reveal: string;
   /** Victory-overlay confetti colors. */
   confetti: string[];
+  /** What the confetti is cut into. */
+  confettiCuts: readonly ConfettiCut[];
   /** River color in the paper map. */
   river: string;
 }
@@ -85,6 +89,7 @@ export const THEMES: Record<ThemeName, Theme> = {
       accent: '#ff6b35',
       reveal: '#ff6b35',
       confetti: ['#ff6b35', '#f7c948', '#e25555', '#5a8dde', '#10b981'],
+      confettiCuts: ['paper'],
       river: '#6cb8d6',
     },
     sfx: {
@@ -98,13 +103,13 @@ export const THEMES: Record<ThemeName, Theme> = {
     id: 'harry-potter',
     name: 'Harry Potter',
     characters: {
-      culprit: { name: 'Bellatrix', image: '/images/harry-potter/bellatrix.png' },
+      culprit: { name: 'Bellatrix', image: '/images/harry-potter/bellatrix.webp' },
       detectives: [
-        { name: 'Harry', image: '/images/harry.png' },
-        { name: 'Hermione', image: '/images/harry-potter/hermione.png' },
-        { name: 'Ron', image: '/images/harry-potter/ron.png' },
-        { name: 'Mad-Eye', image: '/images/harry-potter/mad-eye.png' },
-        { name: 'Tonks', image: '/images/harry-potter/tonks.png' },
+        { name: 'Harry', image: '/images/harry-potter/harry.webp' },
+        { name: 'Hermione', image: '/images/harry-potter/hermione.webp' },
+        { name: 'Ron', image: '/images/harry-potter/ron.webp' },
+        { name: 'Mad-Eye', image: '/images/harry-potter/mad-eye.webp' },
+        { name: 'Tonks', image: '/images/harry-potter/tonks.webp' },
       ],
     },
     transportation: {
@@ -127,6 +132,7 @@ export const THEMES: Record<ThemeName, Theme> = {
       accent: '#ffd700',
       reveal: '#ffd700',
       confetti: ['#7c5cf3', '#ffd700', '#b81f25', '#3a8a52', '#dcd5b8'],
+      confettiCuts: ['star'],
       river: '#ffb733',
     },
     sfx: {
@@ -140,13 +146,13 @@ export const THEMES: Record<ThemeName, Theme> = {
     id: 'barbie',
     name: 'Barbie World',
     characters: {
-      culprit: { name: 'Barbie', image: '/images/barbie/barbie.svg' },
+      culprit: { name: 'Dazzle', image: '/images/barbie/dazzle.svg' },
       detectives: [
-        { name: 'Ken', image: '/images/barbie/ken.svg' },
-        { name: 'Skipper', image: '/images/barbie/skipper.svg' },
-        { name: 'Teresa', image: '/images/barbie/teresa.svg' },
-        { name: 'Midge', image: '/images/barbie/midge.svg' },
-        { name: 'Allan', image: '/images/barbie/allan.svg' },
+        { name: 'Marlo', image: '/images/barbie/marlo.svg' },
+        { name: 'Juno', image: '/images/barbie/juno.svg' },
+        { name: 'Priya', image: '/images/barbie/priya.svg' },
+        { name: 'Beau', image: '/images/barbie/beau.svg' },
+        { name: 'Odette', image: '/images/barbie/odette.svg' },
       ],
     },
     transportation: {
@@ -169,6 +175,7 @@ export const THEMES: Record<ThemeName, Theme> = {
       accent: '#ff3fa4',
       reveal: '#ff3fa4',
       confetti: ['#ff3fa4', '#ffd1e8', '#5ec8f2', '#ffe066', '#b388ff'],
+      confettiCuts: ['heart', 'sequin'],
       river: '#5ec8f2',
     },
     sfx: {

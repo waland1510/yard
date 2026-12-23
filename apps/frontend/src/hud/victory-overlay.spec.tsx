@@ -543,7 +543,7 @@ describe('VictoryOverlay reconstruction', () => {
   it.each([
     ['classic', 'Mr. X'],
     ['harry-potter', 'Bellatrix'],
-    ['barbie', 'Barbie'],
+    ['barbie', 'Dazzle'],
   ] as const)('victoryOverlay_theReconstructionIn %s_readsTheSameToMrXAndToADetective', (theme, fugitive) => {
     const toMrX = fileRead('culprit', theme);
     expect(fileRead('detective3', theme)).toEqual(toMrX);
@@ -690,5 +690,41 @@ describe('VictoryOverlay reconstruction', () => {
     expect(screen.getByRole('status').textContent).toContain('copied');
     fireEvent.click(screen.getByRole('button', { name: 'New game' }));
     expect(navigate).toHaveBeenCalledWith('/', { state: { length: 'full' } });
+  });
+});
+
+describe('VictoryOverlay keepsakes', () => {
+  beforeEach(() => {
+    installMatchMedia(true);
+    installDialog();
+    window.localStorage.clear();
+  });
+
+  it.each([
+    ['harry-potter', 'See your star chart', 'Star chart'],
+    ['barbie', 'Open your sticker album', 'Sticker album'],
+  ] as const)('victoryOverlay_afterAGameIn %s_opensItsKeepsakeAndComesBack', (theme, label, title) => {
+    finish('real1', 'detective4', theme);
+    const opener = screen.getByRole('button', { name: label });
+    fireEvent.click(opener);
+    const keepsake = within(screen.getByRole('dialog', { name: title }));
+    fireEvent.click(keepsake.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: title })).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it('victoryOverlay_afterAGameInLondon_hasOnlyTheNewspaper', () => {
+    finish('real1', 'detective4');
+    expect(screen.queryByRole('button', { name: /star chart|sticker album/ })).toBeNull();
+  });
+
+  it.each([
+    ['classic', ['paper']],
+    ['harry-potter', ['star']],
+    ['barbie', ['heart', 'sequin']],
+  ] as const)('victoryOverlay_aWinIn %s_throwsItsOwnConfetti', (theme, cuts) => {
+    const { container } = finish('real1', 'culprit', theme);
+    const thrown = [...container.querySelectorAll<HTMLElement>('[data-cut]')].map(({ dataset }) => dataset.cut);
+    expect([...new Set(thrown)]).toEqual(cuts);
   });
 });

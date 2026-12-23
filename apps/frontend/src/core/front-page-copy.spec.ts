@@ -40,7 +40,7 @@ describe('writeFrontPage', () => {
   it('writeFrontPage_theme_changesPaperAndFugitive', () => {
     const copy = writeFrontPage(storyFor('culprit'), demo.players, getTheme('barbie'));
     expect(copy.masthead).toBe('The Dream Gazette');
-    expect(copy.headline).toContain('Barbie');
+    expect(copy.headline).toContain('Dazzle');
   });
 
   it('castName_aiSeat_usesTheCharacterName', () => {

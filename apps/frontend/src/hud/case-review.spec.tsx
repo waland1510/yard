@@ -980,7 +980,7 @@ describe('CaseReviewDialog', () => {
   describe('in another world', () => {
     it.each([
       ['aWizardingTheme', 'harry-potter', 'Apparition, Time-Turner', 'Invisibility Cloak', 'Bellatrix'],
-      ['aDollTheme', 'barbie', 'Pink Convertible, Glam Dash', 'Disguise', 'Barbie'],
+      ['aDollTheme', 'barbie', 'Pink Convertible, Glam Dash', 'Disguise', 'Dazzle'],
     ] as const)(
       'caseReviewDialog_%s_usesItsNamesForTicketsAndTheFugitive',
       (_name, theme, double, secret, fugitive) => {

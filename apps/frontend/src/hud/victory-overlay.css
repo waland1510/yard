@@ -85,6 +85,10 @@
   background: #a3180f;
 }
 
+.endgame-button--keepsake {
+  border-color: #e8b64c;
+}
+
 .endgame-button--review {
   display: flex;
   flex-direction: column;
@@ -129,6 +133,36 @@
   top: -20px;
   border-radius: 2px;
   animation: sy-confetti-fall ease-in forwards;
+}
+
+.endgame-confetti [data-cut]:not([data-cut="paper"]) {
+  aspect-ratio: 1;
+  scale: 1.5;
+}
+
+.endgame-confetti [data-cut="star"] {
+  clip-path: polygon(50% 0, 61% 36%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 36%);
+}
+
+.endgame-confetti [data-cut="heart"] {
+  clip-path: polygon(
+    50% 92%,
+    12% 54%,
+    3% 34%,
+    8% 16%,
+    24% 8%,
+    40% 13%,
+    50% 27%,
+    60% 13%,
+    76% 8%,
+    92% 16%,
+    97% 34%,
+    88% 54%
+  );
+}
+
+.endgame-confetti [data-cut="sequin"] {
+  border-radius: 50%;
 }
 
 @media (min-width: 1000px) {

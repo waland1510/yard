@@ -45,13 +45,13 @@ export const themes: Record<string, Theme> = {
   'harry-potter': {
     name: 'Harry Potter',
     characters: {
-      culprit: { name: 'Bellatrix', image: '/images/harry-potter/bellatrix.png' },
+      culprit: { name: 'Bellatrix', image: '/images/harry-potter/bellatrix.webp' },
       detectives: [
-        { name: 'Harry', image: '/images/harry.png' },
-        { name: 'Hermione', image: '/images/harry-potter/hermione.png' },
-        { name: 'Ron', image: '/images/harry-potter/ron.png' },
-        { name: 'Mad-Eye', image: '/images/harry-potter/mad-eye.png' },
-        { name: 'Tonks', image: '/images/harry-potter/tonks.png' },
+        { name: 'Harry', image: '/images/harry-potter/harry.webp' },
+        { name: 'Hermione', image: '/images/harry-potter/hermione.webp' },
+        { name: 'Ron', image: '/images/harry-potter/ron.webp' },
+        { name: 'Mad-Eye', image: '/images/harry-potter/mad-eye.webp' },
+        { name: 'Tonks', image: '/images/harry-potter/tonks.webp' },
       ],
     },
     transportation: {
@@ -66,13 +66,13 @@ export const themes: Record<string, Theme> = {
   barbie: {
     name: 'Barbie World',
     characters: {
-      culprit: { name: 'Barbie', image: '/images/barbie/barbie.svg' },
+      culprit: { name: 'Dazzle', image: '/images/barbie/dazzle.svg' },
       detectives: [
-        { name: 'Ken', image: '/images/barbie/ken.svg' },
-        { name: 'Skipper', image: '/images/barbie/skipper.svg' },
-        { name: 'Teresa', image: '/images/barbie/teresa.svg' },
-        { name: 'Midge', image: '/images/barbie/midge.svg' },
-        { name: 'Allan', image: '/images/barbie/allan.svg' },
+        { name: 'Marlo', image: '/images/barbie/marlo.svg' },
+        { name: 'Juno', image: '/images/barbie/juno.svg' },
+        { name: 'Priya', image: '/images/barbie/priya.svg' },
+        { name: 'Beau', image: '/images/barbie/beau.svg' },
+        { name: 'Odette', image: '/images/barbie/odette.svg' },
       ],
     },
     transportation: {
