@@ -424,8 +424,10 @@ export function Game() {
         onSquadPins: hearPins,
         onEndGame: (payload) => {
           const s = useGameStateStore.getState();
-          s.setFinished(deriveWinner(payload.winner, s.players, s.moves, selectRules(s)));
-          notifications.push('capture', payload.winner ? `${payload.winner} wins` : 'Game over');
+          const winner = deriveWinner(payload.winner, s.players, s.moves, selectRules(s));
+          s.setFinished(winner);
+          const escaped = winner === 'culprit';
+          notifications.push('capture', winner ? `Mr. X ${escaped ? 'escaped the city' : 'captured!'}` : 'Game over');
         },
         onJoinGame: ({ role, username }) => {
           const runner = useRunnerStore.getState();

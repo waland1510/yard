@@ -90,7 +90,7 @@ describe('aiPin', () => {
       sightings.add(round);
       return null;
     };
-    await playGames(4, learn, rules);
+    await playGames(10, learn, rules);
     expect([...sightings].sort((a, b) => a - b)).toEqual(rules.reveals);
     expect(console.warn).not.toHaveBeenCalled();
   });
