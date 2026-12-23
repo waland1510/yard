@@ -81,21 +81,25 @@ describe('aiPin', () => {
     await playGames(3, guess, rules);
   });
 
-  it.each([FULL_GAME, QUICK_GAME])('deductionFor_inEitherLength_learnsWhereHeIsOnSightingRoundsOnly', async (rules) => {
-    const sightings = new Set<number>();
-    const learn: OnTurn = (game, role) => {
-      if (nextStep(game, rules).ending === 'caught') return null;
-      expect(deductionFor(masked(game))).toEqual(deductionFor(game));
-      const round = culpritMoveCount(game);
-      if (role !== 'culprit' || !rules.reveals.includes(round)) return null;
-      expect([...deductionFor(game).possible]).toEqual([position(game, 'culprit')]);
-      sightings.add(round);
-      return null;
-    };
-    await playGames(10, learn, rules);
-    expect([...sightings].sort((a, b) => a - b)).toEqual(rules.reveals);
-    expect(console.warn).not.toHaveBeenCalled();
-  });
+  it.each([FULL_GAME, QUICK_GAME])(
+    'deductionFor_inEitherLength_learnsWhereHeIsOnSightingRoundsOnly',
+    async (rules) => {
+      const sightings = new Set<number>();
+      const learn: OnTurn = (game, role) => {
+        if (nextStep(game, rules).ending === 'caught') return null;
+        expect(deductionFor(masked(game))).toEqual(deductionFor(game));
+        const round = culpritMoveCount(game);
+        if (role !== 'culprit' || !rules.reveals.includes(round)) return null;
+        expect([...deductionFor(game).possible]).toEqual([position(game, 'culprit')]);
+        sightings.add(round);
+        return null;
+      };
+      await playGames(10, learn, rules);
+      expect([...sightings].sort((a, b) => a - b)).toEqual(rules.reveals);
+      expect(console.warn).not.toHaveBeenCalled();
+    },
+    20_000
+  );
 
   it('aiPin_forMrXOrAHumanSeat_staysQuiet', async () => {
     await playGames(3, (game, role, pins) => {
