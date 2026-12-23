@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { Move, Player } from '@yard/shared-utils';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
@@ -22,7 +22,13 @@ const MOVES = [
 describe('Dock', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    useGameStateStore.setState({ status: 'active', players: [PLAYER], moves: MOVES, theme: 'classic' });
+    useGameStateStore.setState({
+      status: 'active',
+      players: [PLAYER],
+      moves: MOVES,
+      theme: 'classic',
+      currentTurn: 'detective1',
+    });
     useRunnerStore.setState({ myRole: 'detective1', viewingAs: null });
   });
 
@@ -30,6 +36,15 @@ describe('Dock', () => {
     render(<Dock />);
     expect(screen.getAllByRole('img', { name: 'Taxi: 9' })).not.toHaveLength(0);
     expect(screen.getAllByRole('img', { name: 'Bus: 0' })).not.toHaveLength(0);
+  });
+
+  it('dock_whileTheDetectivesAnswer_agreesWithTheTopOfTheScreen', () => {
+    render(<Dock />);
+    expect(screen.getByText(/Round 2 of 24/)).toBeTruthy();
+    expect(screen.getByText('on his next move')).toBeTruthy();
+    act(() => useGameStateStore.setState({ currentTurn: 'culprit' }));
+    expect(screen.getByText(/Round 3 of 24/)).toBeTruthy();
+    expect(screen.getByText('this round')).toBeTruthy();
   });
 
   it('dock_trail_namesEachTicketAndHidesTheTransportOfASecretMove', () => {

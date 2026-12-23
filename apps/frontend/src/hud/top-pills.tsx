@@ -1,8 +1,8 @@
 import './top-pills.css';
-import { useEffect, useMemo } from 'react';
-import { isRevealRound, movesUntilReveal } from '../core/map-data';
+import { useEffect } from 'react';
 import { culpritMoveCount } from '../core/move-validator';
 import { useReplay } from '../core/replay-singleton';
+import { roundClock } from '../core/round-clock';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useJourneyStore } from '../stores/journey-store';
@@ -65,18 +65,15 @@ export function TopPills() {
   const isMyTurn = status === 'active' && viewer != null && currentTurn === viewer;
   const turnLabel = isMyTurn ? 'Your turn' : `${characterFor(theme, currentTurn).name}'s turn`;
 
-  const played = culpritMoveCount(moves);
-  const reveal = useMemo(() => {
-    if (isRevealRound(played, rules)) return { text: `Mr. X revealed · round ${played}`, hot: true };
-    const inN = movesUntilReveal(played, rules);
-    if (inN == null) return null;
-    return { text: `Mr. X reveals in ${inN} ${inN === 1 ? 'round' : 'rounds'}`, hot: inN <= 1 };
-  }, [played, rules]);
+  const { round, nextSighting, soon, seenNow } = roundClock(
+    { culpritMoves: culpritMoveCount(moves), currentTurn, finished: status === 'finished' },
+    rules
+  );
+  const sighting = seenNow ? `Mr. X revealed · round ${round}` : nextSighting && `Mr. X is revealed ${nextSighting}`;
 
   if (replayView.isActive) return null;
 
   const onStreet = activeSurface === 'fpv';
-  const round = Math.min(rules.rounds, Math.max(1, played + (status === 'finished' ? 0 : 1)));
 
   return (
     <div className="hud-top" data-surface={activeSurface}>
@@ -107,9 +104,9 @@ export function TopPills() {
         )}
       </div>
       <div className={onStreet ? 'hud-top-notes hud-quiet' : 'hud-top-notes'}>
-        {reveal && status === 'active' && (
-          <span className="hud-reveal" data-hot={reveal.hot}>
-            {reveal.text}
+        {sighting && status === 'active' && (
+          <span className="hud-reveal" data-hot={seenNow || soon}>
+            {sighting}
           </span>
         )}
         {demo && (

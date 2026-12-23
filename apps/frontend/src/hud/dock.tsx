@@ -6,8 +6,9 @@
 import type { GameRules, Move, Player, RoleType } from '@yard/shared-utils';
 import { useEffect, useMemo, useState } from 'react';
 import { stopLabel } from '../core/chase-story';
-import { isRevealRound, movesUntilReveal } from '../core/map-data';
+import { isRevealRound } from '../core/map-data';
 import { culpritMoveCount } from '../core/move-validator';
+import { type RoundClock, roundClock } from '../core/round-clock';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
@@ -91,10 +92,8 @@ export function Dock() {
   const viewer = players.find((p) => p.role === viewerRole);
 
   const culpritMoves = useMemo(() => moves.filter((m) => m.role === 'culprit'), [moves]);
-  const playedRounds = culpritMoves.length;
-  const round = Math.min(rules.rounds, Math.max(1, playedRounds + (status === 'finished' ? 0 : 1)));
-  const roundsToReveal = movesUntilReveal(playedRounds, rules);
-  const revealImminent = roundsToReveal === 1;
+  const clock = roundClock({ culpritMoves: culpritMoves.length, currentTurn, finished: status === 'finished' }, rules);
+  const { round, soon } = clock;
 
   useEffect(() => {
     publishShift(open);
@@ -142,9 +141,7 @@ export function Dock() {
 
       {open ? (
         <>
-          {status === 'active' && (
-            <Briefing culpritMoves={culpritMoves} roundsToReveal={roundsToReveal} viewer={viewer} />
-          )}
+          {status === 'active' && <Briefing culpritMoves={culpritMoves} clock={clock} viewer={viewer} />}
           <div style={tabs}>
             <button
               type="button"
@@ -161,9 +158,9 @@ export function Dock() {
               onClick={() => update({ tab: 'trail' })}
             >
               Trail
-              <span style={trailBadge(revealImminent)}>
+              <span style={trailBadge(soon)}>
                 R{round}
-                {revealImminent && <i style={trailBadgeDot} />}
+                {soon && <i style={trailBadgeDot} />}
               </span>
             </button>
           </div>
@@ -194,11 +191,11 @@ export function Dock() {
  *  he was last seen, and what the viewer can still spend. */
 function Briefing({
   culpritMoves,
-  roundsToReveal,
+  clock: { nextSighting, soon },
   viewer,
 }: {
   culpritMoves: Move[];
-  roundsToReveal: number | null;
+  clock: RoundClock;
   viewer: Player | undefined;
 }) {
   const rules = useGameStateStore(selectRules);
@@ -218,9 +215,7 @@ function Briefing({
   return (
     <dl style={briefing} aria-label="Turn briefing">
       <dt style={briefLabel}>Next reveal</dt>
-      <dd style={{ ...briefValue, color: roundsToReveal != null && roundsToReveal <= 1 ? COLOR.redTint : COLOR.fg }}>
-        {roundsToReveal == null ? 'none left' : `in ${roundsToReveal} ${roundsToReveal === 1 ? 'round' : 'rounds'}`}
-      </dd>
+      <dd style={{ ...briefValue, color: soon ? COLOR.redTint : COLOR.fg }}>{nextSighting ?? 'none left'}</dd>
 
       <dt style={briefLabel}>Last seen</dt>
       <dd style={briefValue}>

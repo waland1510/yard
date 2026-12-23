@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { RoleType } from '@yard/shared-utils';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { TopPills } from './top-pills';
 
-function seed(currentTurn: 'detective1' | 'detective2') {
+function seed(currentTurn: RoleType) {
   act(() => {
     useGameStateStore.setState({ status: 'active', currentTurn, moves: [], theme: 'classic' });
     useRunnerStore.setState({ myRole: 'detective1', viewingAs: null, viewMode: 'map' });
@@ -52,15 +53,17 @@ describe('TopPills', () => {
   });
 
   it('topPills_beforeFirstReveal_countsDownToIt', () => {
-    seed('detective1');
+    seed('culprit');
     render(<TopPills />);
-    expect(screen.getByText('Mr. X reveals in 3 rounds')).toBeTruthy();
+    expect(screen.getByText('Mr. X is revealed in 2 rounds')).toBeTruthy();
   });
 
-  it('topPills_afterMrXMoves_showsTheNextRound', () => {
+  it('topPills_afterMrXMoves_staysOnHisRoundUntilTheTurnComesBack', () => {
     seed('detective1');
     act(() => useGameStateStore.getState().appendMove({ role: 'culprit', type: 'taxi', position: 40 }));
     render(<TopPills />);
+    expect(screen.getByTitle('Round 1 of 24')).toBeTruthy();
+    act(() => useGameStateStore.getState().setCurrentTurn('culprit'));
     expect(screen.getByTitle('Round 2 of 24')).toBeTruthy();
   });
 
@@ -69,7 +72,7 @@ describe('TopPills', () => {
     act(() => useGameStateStore.setState({ channel: 'quick-ab12c' }));
     render(<TopPills />);
     expect(screen.getByTitle('Round 1 of 12').textContent).toContain('1/12');
-    expect(screen.getByText('Mr. X reveals in 2 rounds')).toBeTruthy();
+    expect(screen.getByText('Mr. X is revealed next round')).toBeTruthy();
     act(() => {
       useGameStateStore.getState().appendMove({ role: 'culprit', type: 'taxi', position: 40 });
       useGameStateStore.getState().appendMove({ role: 'culprit', type: 'taxi', position: 39 });
