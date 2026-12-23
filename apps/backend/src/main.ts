@@ -2,7 +2,6 @@ import { setTimeout } from 'node:timers/promises';
 import cors from '@fastify/cors';
 import ws, { type WebSocket as WebSocketConnection } from '@fastify/websocket';
 import {
-  type AiProposal,
   type CompanionDevice,
   type CompanionResumeCredential,
   type CompanionSurface,
@@ -21,7 +20,6 @@ import { fastify } from 'fastify';
 import { app } from './app/app';
 import { aiPin } from './app/helpers/ai-pin';
 import { AIPlayerService } from './app/helpers/ai-player';
-import { AiProposalRegistry } from './app/helpers/ai-proposal-registry';
 import { CallingCardRegistry } from './app/helpers/calling-card-registry';
 import { CompanionResumeRegistry } from './app/helpers/companion-resume-registry';
 import { addMove, hasActiveGame, setSeat, updateGame } from './app/helpers/db-operations';
@@ -38,7 +36,6 @@ const server = fastify({
   trustProxy: true,
 });
 const aiService = new AIPlayerService();
-const proposals = new AiProposalRegistry('heuristic');
 
 // FRONTEND_URL stays the canonical prod origin; the localhost dev origin is added so the
 // local frontend can talk to the backend without extra configuration.
@@ -363,33 +360,8 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
         return;
       }
 
-      let aiMove = decision.move;
+      const aiMove = decision.move;
       const comparison = decision.comparison;
-
-      // In `choose` mode a disagreement is offered to the humans instead of resolved by
-      // the arbiter. Agreement, or Jev absent, needs no one's input.
-      if (comparison && ENV.AI_DETECTIVE_POLICY === 'choose' && comparison.jev && !comparison.agree) {
-        const proposalId = proposals.nextId(currentChannel);
-        const proposal: AiProposal = {
-          id: proposalId,
-          role: comparison.role,
-          moveIndex: comparison.moveIndex,
-          options: [
-            { source: 'heuristic', move: comparison.heuristic.move },
-            { source: 'jev', move: comparison.jev.move, confidence: comparison.jev.confidence },
-          ],
-          expiresAt: Date.now() + ENV.AI_CHOICE_TIMEOUT_MS,
-          comparison,
-        };
-        const outcome = await Promise.all([
-          proposals.open(currentChannel, proposal, ENV.AI_CHOICE_TIMEOUT_MS),
-          Promise.resolve(broadcast(currentChannel, { type: 'aiProposal', data: { proposal } })),
-        ]).then(([o]) => o);
-
-        aiMove = outcome.source === 'jev' ? comparison.jev.move : comparison.heuristic.move;
-        comparison.chosen = outcome.source;
-        server.log.info({ role: comparison.role, chosen: outcome.source, by: outcome.chosenBy }, 'ai-choice');
-      }
 
       if (comparison) {
         server.log.info({ aiDecision: comparison }, 'ai-decision');
@@ -534,8 +506,6 @@ server.register(async (fastify) => {
           },
         })
       );
-      const proposal = proposals.current(channel);
-      if (proposal) connection.send(JSON.stringify({ type: 'aiProposal', data: { proposal } }));
       dealCards(channel, socket);
       sendPins(channel, socket);
       broadcastPresence(channel);
@@ -612,10 +582,6 @@ server.register(async (fastify) => {
 
           dealCards(currentChannel, socket);
           sendPins(currentChannel, socket);
-          const openProposal = proposals.current(currentChannel);
-          if (openProposal) {
-            connection.send(JSON.stringify({ type: 'aiProposal', data: { proposal: openProposal } }));
-          }
 
           broadcast(currentChannel, {
             type: 'joinGame',
@@ -873,13 +839,6 @@ server.register(async (fastify) => {
 
         case 'fillSeats':
           if (currentChannel && channelMembers[currentChannel]?.has(socket)) await fillSeats(currentChannel);
-          break;
-
-        case 'aiChoice':
-          if (currentChannel) {
-            const { proposalId, source } = parsedMessage.data;
-            if (proposalId && source) proposals.choose(currentChannel, proposalId, source);
-          }
           break;
 
         default:

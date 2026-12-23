@@ -4,7 +4,6 @@
 
 import {
   type AiDecisionComparison,
-  type AiProposal,
   type CallSignal,
   type CompanionDevice,
   type CompanionResumeCredential,
@@ -39,7 +38,6 @@ export interface WSHandlers {
   }) => void;
   onEndGame?: (payload: { winner?: string; reason?: string }) => void;
   /** Both AI deciders disagreed; the server wants a human to pick. */
-  onAiProposal?: (proposal: AiProposal) => void;
   /** How many calling cards Mr. X has left. Sent to him alone. */
   onCardHand?: (cardsLeft: number) => void;
   onCardFound?: (card: FoundCard) => void;
@@ -126,9 +124,6 @@ export function createWebSocketClient(wsUrl: string): WebSocketClient {
         break;
       case 'endGame':
         handlers.onEndGame?.({ winner: data.winner, reason: data.reason });
-        break;
-      case 'aiProposal':
-        if (data.proposal) handlers.onAiProposal?.(data.proposal);
         break;
       case 'cardHand':
         if (data.cardsLeft !== undefined) handlers.onCardHand?.(data.cardsLeft);

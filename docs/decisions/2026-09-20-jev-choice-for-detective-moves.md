@@ -1,7 +1,7 @@
 # Jev decides detective moves with a Choice primitive
 
 Date: 2026-09-20
-Status: accepted
+Status: accepted; switched off by default on 2026-12-22 (see the end)
 
 ## Context
 
@@ -43,3 +43,11 @@ Jev never sees the raw graph.
 - Whether Jev actually plays better is unmeasured. The overlay exists to answer
   that; if it does not, the honest outcome is to demote it to a tie-breaker over the
   heuristic's top candidates, or remove it.
+
+## Update, 2026-12-22
+
+When the two deciders disagreed, the server used to ask the humans to pick, and
+waited up to 30 seconds for an answer. It held up the game, and it showed a human
+Mr. X where the detectives meant to go. The question is gone, with its messages,
+panel and map marks. The heuristic now plays every AI detective. The Jev code stays,
+and `AI_DETECTIVE_POLICY=jev` turns it back on.

@@ -4,8 +4,7 @@ dotenv.config();
 
 export const ENV = {
   TYPESAFE_API_KEY: process.env.TYPESAFE_API_KEY || '',
-  AI_DETECTIVE_POLICY: (process.env.AI_DETECTIVE_POLICY || 'choose') as 'jev' | 'heuristic' | 'choose',
-  AI_CHOICE_TIMEOUT_MS: parseInt(process.env.AI_CHOICE_TIMEOUT_MS || '30000', 10),
+  AI_DETECTIVE_POLICY: process.env.AI_DETECTIVE_POLICY === 'jev' ? 'jev' : 'heuristic',
   JEV_MODEL: process.env.JEV_MODEL || 'jev-latest',
   JEV_TIMEOUT_MS: parseInt(process.env.JEV_TIMEOUT_MS || '4000', 10),
   JEV_MIN_CONFIDENCE: parseFloat(process.env.JEV_MIN_CONFIDENCE || '0'),

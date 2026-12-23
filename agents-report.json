@@ -4813,5 +4813,55 @@
       "timestamp": "2026-12-23T01:18:59Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.95,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/backend/src/main.ts",
+        "action": "modified",
+        "summary": "AI detectives play at once: the server no longer asks humans to pick between two moves"
+      },
+      {
+        "file": "apps/backend/src/app/helpers/env.ts",
+        "action": "modified",
+        "summary": "AI_DETECTIVE_POLICY is heuristic unless it says jev. The Jev code stays"
+      },
+      {
+        "file": "shared-utils/src/lib/shared-utils.ts",
+        "action": "modified",
+        "summary": "Removed the aiProposal and aiChoice messages. Requested by the user"
+      },
+      {
+        "file": "apps/frontend/src/hud/ai-choice-panel.tsx",
+        "action": "deleted",
+        "summary": "The panel that asked, and its marks on both maps"
+      }
+    ],
+    "issues": [
+      "Pages opened before this change still know the old messages, but the server no longer sends them"
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Tests",
+        "method": "vitest run in both apps",
+        "passed": true,
+        "evidence": "All pass; a new test covers every setting, including the retired one"
+      },
+      {
+        "check": "The pause",
+        "method": "Live quick game before the change",
+        "passed": true,
+        "evidence": "Four pauses of 32 seconds in three rounds, each one the question timing out"
+      }
+    ],
+    "audit": {
+      "intent_ref": "heuristic-detectives",
+      "timestamp": "2026-12-23T01:36:44Z",
+      "agent_version": "1.0"
+    }
   }
 ]

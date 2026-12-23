@@ -218,7 +218,7 @@ async function main() {
   const arms = requested.filter(armAvailable).map((name) => buildArm(name, deduction));
   const skipped = requested.filter((name) => !armAvailable(name));
   if (skipped.length) {
-    process.stderr.write(`skipping ${skipped.join(', ')}: TYPESAFE_API_KEY not set or AI_DETECTIVE_POLICY=heuristic\n`);
+    process.stderr.write(`skipping ${skipped.join(', ')}: needs TYPESAFE_API_KEY and AI_DETECTIVE_POLICY=jev\n`);
   }
 
   const perArm = new Map<ArmName, GameRecord[]>();

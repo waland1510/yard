@@ -25,9 +25,8 @@ function useAirBusy(): boolean {
   const hunted = useRunnerStore((s) => s.myRole === 'culprit');
   const closeCall = useManhuntStore((s) => s.closeCall !== null);
   const card = useCallingCardStore((s) => s.found.length > 0);
-  const choosing = useGameStateStore((s) => s.aiProposal !== null);
   const travelling = useJourneyStore(selectTravelling);
-  const crowded = narrow && (choosing || (movesOpen && hunted && surface === 'map'));
+  const crowded = narrow && movesOpen && hunted && surface === 'map';
   return revealing || travelling || closeCall || card || crowded;
 }
 

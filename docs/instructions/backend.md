@@ -34,9 +34,8 @@
 ```
 DATABASE_URL         PostgreSQL connection string (Neon)
 IPINFO_TOKEN         ipinfo.io token for /api/geo lookups (optional; unauthenticated is rate-limited)
-TYPESAFE_API_KEY     Jev decision model key. Absent → Jev disabled, heuristic only.
-AI_DETECTIVE_POLICY  choose | jev | heuristic (default: choose). `choose` offers disagreements to humans.
-AI_CHOICE_TIMEOUT_MS How long a proposal waits for a human pick before the heuristic plays (default: 30000)
+TYPESAFE_API_KEY     Jev decision model key. Only used when AI_DETECTIVE_POLICY is `jev`.
+AI_DETECTIVE_POLICY  heuristic | jev (default: heuristic). Anything other than `jev` means heuristic.
 JEV_MODEL            Jev model id (default: jev-latest)
 JEV_TIMEOUT_MS       Per-attempt timeout for a Jev call (default: 4000)
 JEV_MIN_CONFIDENCE   Below this Jev confidence, fall back to the heuristic (default: 0)
@@ -48,17 +47,12 @@ PORT                 Server port (default: 3000)
 
 ## Detective AI
 
-Two policies decide detective moves. The heuristic always runs. When
-`TYPESAFE_API_KEY` is set, a Jev policy runs concurrently. What happens next
-depends on `AI_DETECTIVE_POLICY`:
+`AI_DETECTIVE_POLICY` decides who plays the AI detectives. Nobody is ever asked to
+choose, so a turn never waits for a human.
 
-- `choose` (default): if the two disagree, the server broadcasts an `aiProposal`
-  with both moves and waits. Any human client answers with `aiChoice`; the first
-  valid answer wins. With no answer by `AI_CHOICE_TIMEOUT_MS` the heuristic plays.
-  Agreement, or Jev unavailable, commits automatically. A client joining
-  mid-proposal receives the open proposal.
-- `jev`: Jev's move is committed when it answers above `JEV_MIN_CONFIDENCE`.
-- `heuristic`: Jev never runs.
+- `heuristic` (default): Jev never runs.
+- `jev`: with a `TYPESAFE_API_KEY`, Jev runs beside the heuristic, and its move is
+  committed when it answers above `JEV_MIN_CONFIDENCE`. Otherwise the heuristic plays.
 
 Both picks travel to the client as `aiDecision` on the `makeMove` broadcast and
 render in the Ctrl+D debug overlay. Never log the API key.
@@ -77,7 +71,7 @@ bun --env-file=apps/backend/.env.development run apps/backend/src/eval/run-ai-ev
 ```
 
 Arms: `legacy` (pre-policy greedy BFS), `heuristic` (candidate scoring), `jev`
-(Jev with heuristic fallback; skipped without `TYPESAFE_API_KEY`). `--prior a,b,c`
+(Jev with heuristic fallback; skipped without `TYPESAFE_API_KEY` and `AI_DETECTIVE_POLICY=jev`). `--prior a,b,c`
 overrides the deduction engine's flee prior for the heuristic and jev arms (see
 `docs/decisions/2026-09-20-flee-prior-in-deduction-weights.md`). Reports win
 rate, mean capture round, mean possible-set size after detective moves, and for

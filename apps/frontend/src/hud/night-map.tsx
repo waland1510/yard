@@ -50,7 +50,6 @@ const WHOLE_BOARD = frameOf(ALL_NODE_IDS, 0);
 const PHONE_CLOSEST = 330;
 // Wider than this, a phone draws the stop numbers too small to read.
 const PHONE_WIDEST = 850;
-const PROPOSAL_CLOSEST = 480;
 const MAX_TEXT_SCALE = 1.7;
 /** Widest first, so a stop served by several shows them all. */
 const ROUTE_ORDER: readonly TransportKind[] = ['underground', 'river', 'bus', 'taxi'];
@@ -80,7 +79,6 @@ export function NightMap({
   onConnectionClick,
 }: NightMapProps) {
   const theme = getTheme(useGameStateStore((s) => s.theme));
-  const aiProposal = useGameStateStore((s) => s.aiProposal);
   const moves = useGameStateStore((s) => s.moves);
   const rules = useGameStateStore(selectRules);
   const playing = useGameStateStore((s) => s.status === 'active');
@@ -114,18 +112,14 @@ export function NightMap({
   const placing = useSquadPinStore((s) => s.placing) && pins !== null;
 
   const targets = connections.map(({ targetNodeId }) => targetNodeId).join();
-  const proposer = players.find(({ role }) => role === aiProposal?.role)?.position;
   const frame = useMemo(() => {
-    if (aiProposal && proposer) {
-      return frameOf([proposer, ...aiProposal.options.map(({ move }) => move.position)], PROPOSAL_CLOSEST);
-    }
     // The whole board is unreadable on a phone, so start with the stops in reach.
     if (!closeUp || isReplay) return WHOLE_BOARD;
     const inReach = targets.split(',').filter(Boolean).map(Number);
     const near = [currentNodeId, ...inReach];
     const whole = frameOf([...near, ...(lit ?? []), ...(seen ? [seen.node] : [])], PHONE_CLOSEST);
     return whole.width <= PHONE_WIDEST ? whole : frameOf(near, PHONE_CLOSEST);
-  }, [aiProposal, proposer, closeUp, isReplay, currentNodeId, targets, lit, seen]);
+  }, [closeUp, isReplay, currentNodeId, targets, lit, seen]);
 
   const [pointedAt, setPointedAt] = useState<number | null>(null);
   const openRoutes = routes.flatMap(({ conn, open }) => (open ? [{ kind: conn.kind, to: conn.targetNodeId }] : []));
@@ -259,11 +253,6 @@ export function NightMap({
                 <text className="city-number">{currentNodeId}</text>
               </g>
               <CasePins seen={surfaced} untagged={seen ? (surfaced.at(-1)?.round ?? null) : null} />
-              {aiProposal?.options.map(({ source, move }) => (
-                <g key={source} className="night-proposal" data-source={source} style={place(move.position)}>
-                  <circle r={24} />
-                </g>
-              ))}
               {culprit && isRevealRound(culpritMoveCount, rules) && (
                 <circle key={culpritMoveCount} className="night-ping" r={18} style={place(culprit.position)} />
               )}

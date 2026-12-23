@@ -4,7 +4,7 @@ import { ENV } from './env';
 let client: TypeSafeClient | null = null;
 
 export function jevEnabled(): boolean {
-  return ENV.TYPESAFE_API_KEY !== '' && ENV.AI_DETECTIVE_POLICY !== 'heuristic';
+  return ENV.TYPESAFE_API_KEY !== '' && ENV.AI_DETECTIVE_POLICY === 'jev';
 }
 
 export function getJevClient(): TypeSafeClient | null {

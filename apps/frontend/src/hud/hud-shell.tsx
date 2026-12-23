@@ -3,7 +3,6 @@
 
 import { lazy, Suspense } from 'react';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
-import { AiChoicePanel } from './ai-choice-panel';
 import { CallStrip } from './call-strip';
 import { CallingCard } from './calling-card';
 import { ChaseMusic } from './chase-music';
@@ -35,7 +34,6 @@ export function HudShell({ streetTune = false }: { streetTune?: boolean }) {
       <TopPills />
       <SpecialMoves />
       <TurnBanner />
-      <AiChoicePanel />
       <Manhunt />
       <ChaseMusic givingWay={streetTune} />
       <CallingCard />
