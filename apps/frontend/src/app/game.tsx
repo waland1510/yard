@@ -666,10 +666,9 @@ export function Game() {
         } else {
           const slot = staging?.swapLanes === conn.direction ? conn.slotIndex ^ 1 : conn.slotIndex;
           placeVehicle(v, built.exitAnchors[conn.direction], conn.direction, slot);
-          if (staging?.plate) {
-            if (v.kind === 'bus') v.group.position.addScaledVector(DIRECTION_FORWARD[conn.direction], 3);
-            addEveningDetails(v, staging.plate);
-          }
+          if (staging?.plate && v.kind === 'bus')
+            v.group.position.addScaledVector(DIRECTION_FORWARD[conn.direction], 3);
+          if (themeId === 'classic') addEveningDetails(v, staging?.plate);
         }
         const animated = themeId === 'harry-potter' && conn.kind !== 'bus';
         if (!animated) {

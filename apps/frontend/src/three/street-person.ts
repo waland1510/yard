@@ -142,7 +142,7 @@ export class Person {
     const lean = 0.05 * going + 0.22 * running + 0.75 * puffed + (carriage === 'reach' ? 0.3 * going : 0);
     const sway = 0.03 * going * Math.sin(phase) + (1 - going) * 0.025 * Math.sin(t * 0.6 + quirk * 3);
 
-    puppets.put(this.shade, 0, 0.012 - ground * 0.1, 0, [0.36, 1, 0.34]);
+    puppets.put(this.shade, 0, 0.012 - ground * 0.1, 0, [0.39, 1, 0.46 + 0.16 * Math.abs(Math.sin(phase)) * going]);
     puppets.put(this.torso, 0, hip - HIP * Math.cos(lean), -HIP * Math.sin(lean), 1, lean, 0, sway);
     const [up, fore] = [Math.cos(lean), Math.sin(lean)];
     const chest = (cx: number, cy: number, cz: number): Vec => [

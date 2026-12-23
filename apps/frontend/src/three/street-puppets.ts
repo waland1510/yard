@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { skipContactShadows } from './mesh-flags';
-import { SHAPES, type Shape } from './street-puppet-shapes';
+import { contactMaterial, SHAPES, type Shape } from './street-puppet-shapes';
 
 export type Look = 'cloth' | 'thin' | 'glow' | 'shade';
 
@@ -52,7 +52,7 @@ export class Puppets {
       cloth: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }),
       thin: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }),
       glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
-      shade: new THREE.MeshBasicMaterial({ color: 0x05060c, transparent: true, opacity: 0.34, depthWrite: false }),
+      shade: contactMaterial(),
     };
     this.materials.push(...Object.values(looks));
     const below = new THREE.Group();
@@ -65,6 +65,7 @@ export class Puppets {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.name = `life-${pool.shape}`;
       mesh.castShadow = pool.shadow && !(mirrored && DRY_CASTS.has(pool.shape));
+      mesh.receiveShadow = pool.look === 'cloth' || pool.look === 'thin';
       mesh.frustumCulled = false;
       if (pool.look === 'shade') mesh.renderOrder = 1;
       skipContactShadows(mesh);

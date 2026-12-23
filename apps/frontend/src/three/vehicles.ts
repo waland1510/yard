@@ -10,7 +10,6 @@ import {
   chromeMat,
   GLASS,
   GUNMETAL,
-  glassMat,
   hex,
   LAMP_RED,
   LAMP_WARM,
@@ -25,6 +24,7 @@ import {
   shadowed,
   type VehicleHandle,
 } from './vehicle-kit';
+import { londonWindows } from './vehicle-windows';
 
 export type { VehicleHandle, VehicleKind } from './vehicle-kit';
 export { setVehicleEnvironment } from './vehicle-kit';
@@ -67,7 +67,7 @@ export function createTaxi(
 
   const bodyMat = paintMat(body, 0.15);
   const darkMat = mat(TAXI_DARK, 0.6);
-  const glass = glassMat();
+  const pane = londonWindows(group, 'taxi');
   const trimMat = mat(GUNMETAL, 0.5, 0.4);
   const chrome = chromeMat();
   const tyreMat = mat(RUBBER, 0.95);
@@ -102,12 +102,12 @@ export function createTaxi(
   cabinShape.lineTo(-1.9, 1.0);
   group.add(shadowed(new THREE.Mesh(profileBody(cabinShape, 1.74, 0.12), bodyMat)));
 
-  addPane(group, 1.45, 0.58, new THREE.Vector3(0, 1.387, 0.73), 0, glass, -0.62);
-  addPane(group, 1.35, 0.46, new THREE.Vector3(0, 1.385, -1.75), Math.PI, glass, -0.53);
+  pane(1.45, 0.58, new THREE.Vector3(0, 1.387, 0.73), 0, -0.62);
+  pane(1.35, 0.46, new THREE.Vector3(0, 1.385, -1.75), Math.PI, -0.53);
   for (const side of [-1, 1] as const) {
     const rotY = (side * Math.PI) / 2;
-    addPane(group, 0.8, 0.44, new THREE.Vector3(side * 0.875, 1.36, 0.1), rotY, glass);
-    addPane(group, 1.0, 0.44, new THREE.Vector3(side * 0.875, 1.36, -0.975), rotY, glass);
+    pane(0.8, 0.44, new THREE.Vector3(side * 0.875, 1.36, 0.1), rotY);
+    pane(1.0, 0.44, new THREE.Vector3(side * 0.875, 1.36, -0.975), rotY);
     const mirror = new THREE.Mesh(rbox(0.08, 0.14, 0.2, 0.03), trimMat);
     mirror.position.set(side * 0.98, 1.18, 0.8);
     group.add(mirror);
@@ -203,7 +203,7 @@ export function createBus(
   const bodyMat = paintMat(body, 0.2);
   const trimMat = mat(trimColor, 0.7);
   const pillarMat = mat(pillarColor, 0.6);
-  const glass = glassMat();
+  const pane = londonWindows(group, 'bus');
   const darkMat = mat(GUNMETAL, 0.55, 0.4);
   const tyreMat = mat(RUBBER, 0.95);
   const hubMat = chromeMat(0xc9c2b4);
@@ -237,10 +237,10 @@ export function createBus(
   for (const side of [-1, 1] as const) {
     const rotY = (side * Math.PI) / 2;
     for (const z of lowerZ) {
-      addPane(group, 0.86, 0.6, new THREE.Vector3(side * 1.205, 1.47, z), rotY, glass);
+      pane(0.86, 0.6, new THREE.Vector3(side * 1.205, 1.47, z), rotY);
     }
     for (const z of upperZ) {
-      addPane(group, 0.86, 0.74, new THREE.Vector3(side * 1.205, 2.72, z - 0.12), rotY, glass);
+      pane(0.86, 0.74, new THREE.Vector3(side * 1.205, 2.72, z - 0.12), rotY);
     }
     const roundelTex = cachedTexture('bus-roundel', () =>
       makeRoundelTexture({ ringColor: hex(BUS_TRIM), barColor: hex(BUS_TRIM), barText: 'BUS', size: 256 })
@@ -262,10 +262,10 @@ export function createBus(
   }
 
   const UPPER_FRONT_TILT = -0.057;
-  addPane(group, 2.0, 0.78, new THREE.Vector3(0, 1.28, 3.83), 0, glass);
-  addPane(group, 0.98, 0.72, new THREE.Vector3(-0.56, 2.62, 3.593), 0, glass, UPPER_FRONT_TILT);
-  addPane(group, 0.98, 0.72, new THREE.Vector3(0.56, 2.62, 3.593), 0, glass, UPPER_FRONT_TILT);
-  addPane(group, 1.9, 0.72, new THREE.Vector3(0, 2.72, -3.81), Math.PI, glass);
+  pane(2.0, 0.78, new THREE.Vector3(0, 1.28, 3.83), 0);
+  pane(0.98, 0.72, new THREE.Vector3(-0.56, 2.62, 3.593), 0, UPPER_FRONT_TILT);
+  pane(0.98, 0.72, new THREE.Vector3(0.56, 2.62, 3.593), 0, UPPER_FRONT_TILT);
+  pane(1.9, 0.72, new THREE.Vector3(0, 2.72, -3.81), Math.PI);
 
   const platform = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.35, 0.06), mat(0x1a1114, 0.9));
   platform.position.set(0.62, 1.0, -3.83);
@@ -612,7 +612,10 @@ export function createFerry(
 
 // Backlit route and rear details face the player as they look across the square.
 // They share the vehicle's lifetime, including its visibility during a ride.
-export function addEveningDetails({ group, kind, targetNodeId }: VehicleHandle, plateText: string) {
+export function addEveningDetails(
+  { group, kind, targetNodeId }: VehicleHandle,
+  plateText = kind === 'bus' ? 'YRD 24B' : 'YRD 24C'
+) {
   if (kind !== 'bus' && kind !== 'taxi') return;
   const bus = kind === 'bus';
   const rear = bus ? -3.91 : -2.37;

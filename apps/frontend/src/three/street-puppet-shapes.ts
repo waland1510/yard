@@ -166,6 +166,29 @@ function wing() {
   return toned(geometry, 0.86);
 }
 
+// A soft contact patch without a texture or an extra screen pass on phones.
+function shade() {
+  const patch = new THREE.RingGeometry(0, 1, 16, 4);
+  const positions = patch.getAttribute('position');
+  const colours = new Float32Array(positions.count * 4).fill(1);
+  for (let i = 0; i < positions.count; i++) {
+    const radius = Math.hypot(positions.getX(i), positions.getY(i));
+    colours[i * 4 + 3] = 1 - THREE.MathUtils.smoothstep(radius, 0.08, 1);
+  }
+  patch.setAttribute('color', new THREE.BufferAttribute(colours, 4));
+  return patch.rotateX(-Math.PI / 2);
+}
+
+export function contactMaterial() {
+  return new THREE.MeshBasicMaterial({
+    color: 0x080a17,
+    vertexColors: true,
+    opacity: 0.58,
+    transparent: true,
+    depthWrite: false,
+  });
+}
+
 function leaf() {
   const geometry = new THREE.CircleGeometry(1, 5).scale(0.7, 1, 1);
   return toned(geometry);
@@ -363,7 +386,7 @@ export const SHAPES = {
   pigeon,
   wing,
   leaf,
-  shade: () => toned(new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2)),
+  shade,
 } satisfies Record<string, () => THREE.BufferGeometry>;
 
 export type Shape = keyof typeof SHAPES;

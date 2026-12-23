@@ -14,6 +14,7 @@ export type QualityTier = 'low' | 'high';
 
 export interface PostProcessing {
   render: () => void;
+  setLondonGrade: (strength: number) => void;
   /** Match the renderer's size. `sharpness` is its share of the full pixel ratio, so the glow keeps its reach. */
   resize: (sharpness?: number) => void;
   /** Needs a `resize` afterwards. */
@@ -65,6 +66,7 @@ const FINISH_SHADER = {
     }`,
   fragmentShader: `
     uniform sampler2D picture;
+    uniform float londonGrade;
     #ifdef EFFECTS
       uniform sampler2D contact;
       uniform sampler2D bloom;
@@ -78,6 +80,15 @@ const FINISH_SHADER = {
       #endif
       gl_FragColor = vec4(colour, 1.0);
       #include <tonemapping_fragment>
+      // Grade the tone-mapped linear picture. A hint of blue in the toe keeps
+      // dark coats legible, with warm paper whites on stone, windows and lamps.
+      vec3 film = gl_FragColor.rgb;
+      float luma = dot(film, vec3(0.2126, 0.7152, 0.0722));
+      float light = smoothstep(0.08, 0.82, luma);
+      vec3 tint = mix(vec3(0.93, 1.01, 1.09), vec3(1.035, 1.0, 0.925), light);
+      vec3 printColour = film * tint + (1.0 - light) * vec3(0.002, 0.003, 0.006);
+      printColour += (light - 0.44) * 0.18 * film * (1.0 - film);
+      gl_FragColor.rgb = mix(film, printColour, londonGrade);
       #include <colorspace_fragment>
       float edge = length(vUv - 0.5) * 1.35;
       gl_FragColor.rgb *= 1.0 - smoothstep(0.35, 1.0, edge) * ${VIGNETTE_STRENGTH.toFixed(2)};
@@ -98,6 +109,7 @@ export function createPostProcessing(
 ): PostProcessing {
   const quad = new FullScreenQuad();
   const size = new THREE.Vector2();
+  const londonGrade = { value: 0 };
   let tier = initialTier;
   let pipeline = build();
 
@@ -106,7 +118,7 @@ export function createPostProcessing(
     const picture = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples });
     const finish = new THREE.ShaderMaterial({
       ...FINISH_SHADER,
-      uniforms: { picture: { value: picture.texture } },
+      uniforms: { picture: { value: picture.texture }, londonGrade },
       depthTest: false,
       depthWrite: false,
     });
@@ -165,6 +177,9 @@ export function createPostProcessing(
       renderer.setRenderTarget(picture);
     },
     resize,
+    setLondonGrade(strength) {
+      londonGrade.value = strength;
+    },
     setQuality(next) {
       if (next === tier) return;
       release();

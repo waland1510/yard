@@ -4968,5 +4968,60 @@
       "timestamp": "2026-12-23T01:48:42Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/world.ts",
+        "action": "modified",
+        "summary": "Balance London fill lighting and directional shadows with the time of day and graphics quality."
+      },
+      {
+        "file": "apps/frontend/src/three/post-processing.ts",
+        "action": "modified",
+        "summary": "Apply the London colour grade in the existing final pass across both quality settings."
+      },
+      {
+        "file": "apps/frontend/src/three/street-crowd.ts",
+        "action": "modified",
+        "summary": "Share faces, clothing, umbrellas and soft pavement shadows with district pedestrians while retaining instancing."
+      },
+      {
+        "file": "apps/frontend/src/three/vehicle-windows.ts",
+        "action": "created",
+        "summary": "Reuse lit cabin textures across London buses and taxis."
+      },
+      {
+        "file": "apps/frontend/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Extend rear lamps, plates, route signs and contact shadows to ordinary London streets."
+      }
+    ],
+    "issues": [
+      "Phone checks used Chrome emulation. Performance on physical devices remains unmeasured."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Frontend tests, type checking and production build",
+        "method": "bun nx run-many -t test typecheck build -p frontend",
+        "passed": true,
+        "evidence": "1,308 tests passed in 130 files, including new tests for crowd batching, animation, contact shadows and window textures. Type checking and build passed."
+      },
+      {
+        "check": "Street and landmark visual consistency",
+        "method": "Local Chrome screenshots at 900 × 530 and 390 × 844",
+        "passed": true,
+        "evidence": "Rendered eight scenes on low and five on high. Verified the revised lighting removes a white reflection at Camden Market. Checked portrait views at Oxford Circus, Liverpool Street and Westminster."
+      }
+    ],
+    "audit": {
+      "intent_ref": "london-visual-consistency",
+      "timestamp": "2026-12-23T02:06:39Z",
+      "agent_version": "1.0"
+    }
   }
 ]

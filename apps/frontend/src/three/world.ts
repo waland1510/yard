@@ -839,6 +839,11 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
   sun.shadow.normalBias = 0.03;
   scene.add(sun);
 
+  // An unshadowed return from the opposite side catches the edges of coats,
+  // pitched roofs and vehicle paint. Keep the light count fixed across stops.
+  const bounce = new THREE.DirectionalLight(0xffffff, 0);
+  scene.add(bounce);
+
   // Cool sky fill kept low so sun shadows keep their contrast.
   const hemi = new THREE.HemisphereLight(0x9fbde0, 0x6a5a48, 0.65);
   scene.add(hemi);
@@ -935,6 +940,18 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
       sun.color.setHex(a.sunColor);
       sun.intensity = a.sunIntensity;
       sun.position.set(...a.sunPosition);
+      const london = a !== WIZARDING_DUSK && a !== DREAM_DAY;
+      const daylight = THREE.MathUtils.smoothstep(a.sunIntensity, 1.1, 2.6);
+      post.setLondonGrade(london ? 1 - 0.35 * daylight : 0);
+      if (london) {
+        // Keep tall casters in front of the shadow camera even at low sun angles.
+        sun.position.setLength(90);
+        const [x, , z] = a.sunPosition;
+        bounce.position.set(-x, Math.hypot(x, z) * 1.05, -z);
+        bounce.color.setHex(sun.color.r > sun.color.b ? 0xa3caff : 0xffbf85);
+      }
+      bounce.intensity = london ? 0.46 - daylight * 0.15 : 0;
+      sun.shadow.intensity = london ? 0.84 + 0.1 * daylight : 1;
       hemi.color.setHex(a.hemiSky);
       hemi.groundColor.setHex(a.hemiGround);
       hemi.intensity = a.hemiIntensity;
@@ -973,6 +990,8 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
     },
     setQuality(tier) {
       const settings = TIER_SETTINGS[tier];
+      // The two shadow maps span the same street, at four times the texel density on high.
+      sun.shadow.radius = tier === 'high' ? 3.2 : 1;
       if (sun.shadow.mapSize.x !== settings.shadowMapSize) {
         sun.shadow.mapSize.setScalar(settings.shadowMapSize);
         sun.shadow.map?.dispose();

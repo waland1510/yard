@@ -95,7 +95,7 @@ export function paintMat(color: number, metalness: number): THREE.MeshPhysicalMa
   );
 }
 
-export function glassMat(): Mat {
+export function glassMat(reflection = 1.6): Mat {
   return reflective(
     new THREE.MeshPhysicalMaterial({
       color: GLASS,
@@ -104,7 +104,7 @@ export function glassMat(): Mat {
       clearcoat: 1,
       clearcoatRoughness: 0.02,
     }),
-    1.6
+    reflection
   );
 }
 

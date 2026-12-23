@@ -217,7 +217,7 @@ function buildStreetScene(
       : at(distance + (leg.transport === 'bus' ? 7 : 4.5), distance * 0.34);
     vehicle.group.position.copy(position).setY(0);
     vehicle.group.rotation.y = staging.riverfront ? yaw + Math.PI / 2 : Math.atan2(ahead.x, ahead.z);
-    if (staging.plate) addEveningDetails(vehicle, staging.plate);
+    if (themeId === 'classic') addEveningDetails(vehicle, staging.plate);
     set.group.add(vehicle.group);
   }
   set.group.visible = false;
