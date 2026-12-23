@@ -9,8 +9,8 @@ const UNLOCKING_EVENTS = ['click', 'keydown', 'touchend'] as const;
 
 /**
  * The score behind the hunt. It follows the public scoreboard and nothing else: other players
- * can hear it through this one's microphone, so it must never know where Mr. X is. Giving way to
- * a tune in the street is safe, because the microphone picks that tune up anyway.
+ * can hear it through this one's microphone, so even pauses for landmark tunes must
+ * stay out of Mr. X's calls.
  */
 export function ChaseMusic({ givingWay = false }: { givingWay?: boolean }) {
   const active = useGameStateStore((s) => s.status === 'active' && s.players.length > 0);

@@ -4762,5 +4762,56 @@
       "timestamp": "2026-12-23T01:11:00Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/hud/use-landmark-audio.ts",
+        "action": "created",
+        "summary": "Keep Mr. X's location sounds and music changes out of calls while preserving the landmark clock."
+      },
+      {
+        "file": "apps/frontend/src/core/audio-bus.ts",
+        "action": "modified",
+        "summary": "Disconnect location sounds even during fades."
+      },
+      {
+        "file": "apps/frontend/src/hud/destination-list.tsx",
+        "action": "modified",
+        "summary": "Fold the active mobile Moves panel when a valid ride begins."
+      }
+    ],
+    "issues": [
+      "Call transitions simulated in Chrome. No live multi-device audio test."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Frontend tests, type checking and production build",
+        "method": "bun nx run-many -t test typecheck build -p frontend",
+        "passed": true,
+        "evidence": "1,284 tests passed in 126 files after rebasing on 4503f69. Type checks and build passed."
+      },
+      {
+        "check": "Landmark audio and mobile arrival",
+        "method": "Chrome, 390 × 844 viewport, simulated call state and Web Audio meter",
+        "passed": true,
+        "evidence": "Somerset House was silent while joining and connected, resumed after leaving, and the panel stayed folded at Triplicate Row."
+      },
+      {
+        "check": "React changes",
+        "method": "React Doctor",
+        "passed": true,
+        "evidence": "No issues found across the 15 changed frontend files."
+      }
+    ],
+    "audit": {
+      "intent_ref": "voice-call-location-privacy-and-mobile-moves",
+      "timestamp": "2026-12-23T01:18:59Z",
+      "agent_version": "1.0"
+    }
   }
 ]

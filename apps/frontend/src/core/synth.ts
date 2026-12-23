@@ -1,3 +1,4 @@
+import { trackLocationOutput } from './audio-bus';
 import { type SoundChannel, soundLevel } from './sound-levels';
 
 export interface ToneShape {
@@ -24,13 +25,18 @@ export interface Synth {
 export const midi = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
 /** A private audio context following the player's volume for its channel. Null where audio is unavailable. */
-export function createSynth(volume: number, channel: SoundChannel = 'effects'): Synth | null {
+export function createSynth(
+  volume: number,
+  channel: SoundChannel = 'effects',
+  privacy: 'public' | 'location' = 'public'
+): Synth | null {
   if (typeof AudioContext === 'undefined') return null;
   const audio = new AudioContext();
   void audio.resume().catch(() => undefined);
 
   const limiter = audio.createDynamicsCompressor();
   limiter.connect(audio.destination);
+  const untrack = privacy === 'location' ? trackLocationOutput(limiter) : undefined;
   const tracks: { gain: GainNode; channel: SoundChannel }[] = [];
   const track = (channel: SoundChannel) => {
     const gain = audio.createGain();
@@ -111,7 +117,10 @@ export function createSynth(volume: number, channel: SoundChannel = 'effects'): 
         gain.gain.cancelScheduledValues(audio.currentTime);
         gain.gain.setTargetAtTime(0, audio.currentTime, fadeSeconds / 4);
       }
-      window.setTimeout(() => void audio.close().catch(() => undefined), fadeSeconds * 1000);
+      window.setTimeout(() => {
+        untrack?.();
+        void audio.close().catch(() => undefined);
+      }, fadeSeconds * 1000);
     },
   };
 }

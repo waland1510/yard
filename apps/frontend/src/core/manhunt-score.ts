@@ -17,7 +17,7 @@ const SIREN_HIGH = 930;
 const SIREN_LOW = 720;
 
 export function createManhuntScore(): ManhuntScore | null {
-  const synth = createSynth(VOLUME);
+  const synth = createSynth(VOLUME, 'effects', 'location');
   if (!synth) return null;
   const { audio, master, tone, hiss, close } = synth;
 

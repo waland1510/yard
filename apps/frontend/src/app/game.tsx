@@ -2,8 +2,7 @@ import { corneredBy, type Move, type MoveType, nextStep, rulesFor } from '@yard/
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
-import { play as playSfx, startLandmarkAmbience } from '../core/audio-bus';
-import { MUSICAL_LANDMARKS } from '../core/chase-music-composer';
+import { play as playSfx } from '../core/audio-bus';
 import type { SurfaceRole } from '../core/device-surface';
 import { detectDeviceProfile, deviceTypeFromProfile, isTouchPrimary, resolveQualityTier } from '../core/device-surface';
 import { focusTick } from '../core/focus-tick';
@@ -17,7 +16,7 @@ import { getTheme } from '../core/theme-registry';
 import { type Connection, getActiveDirections, getConnections, getNode, getRiverDirections } from '../game/connections';
 import { useCalmStreet } from '../hud/calm';
 import { Crosshair } from '../hud/crosshair';
-import { DestinationList } from '../hud/destination-list';
+import { DestinationList, foldMobileMoves } from '../hud/destination-list';
 import { Hud } from '../hud/hud';
 import { HudShell } from '../hud/hud-shell';
 import { Intro } from '../hud/intro';
@@ -27,6 +26,7 @@ import { JourneyView } from '../hud/journey-view';
 import { MapSurface } from '../hud/map-surface';
 import { ServerWait } from '../hud/server-wait';
 import { SquadLobby } from '../hud/squad-lobby';
+import { useLandmarkAudio } from '../hud/use-landmark-audio';
 import { VehicleLabels } from '../hud/vehicle-labels';
 import { CallMesh } from '../net/call-mesh';
 import { CompanionRelay, setCompanionRelay } from '../net/companion-relay';
@@ -41,7 +41,7 @@ import { connectCallMesh } from '../stores/call-store';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useJourneyStore } from '../stores/journey-store';
-import { selectActiveSurface, selectEffectsLevel, useRunnerStore } from '../stores/runner-store';
+import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
 import { currentLook } from '../stores/wardrobe-store';
 import { createPovControls, type PovControls } from '../three/controls';
@@ -784,6 +784,7 @@ export function Game() {
         return;
       }
 
+      foldMobileMoves();
       setRiding(true);
       controls?.disable();
       useJourneyStore.getState().board({ ride: v.kind, role, destination: v.targetNodeId, secret: useSecret });
@@ -1025,18 +1026,9 @@ export function Game() {
   // viewport. During a ride the cinematic always plays on the FPV canvas, so the map
   // surface hides itself rather than unmounting (keeps Google Maps warm).
   const isFpv = activeSurface === 'fpv';
-  const silent = useRunnerStore((s) => selectEffectsLevel(s) === 0);
   const landmark = isFpv ? landmarkScene(myPosition, theme) : null;
-  // Keep the hands and the remaining chimes on one timeline across mute toggles.
   const activeLandmark = !showIntro && !riding && gameStatus === 'active' ? landmark : null;
-  useEffect(() => {
-    visitStart.current = activeLandmark ? performance.now() : null;
-  }, [activeLandmark]);
-  useEffect(() => {
-    const start = visitStart.current;
-    if (!activeLandmark || silent || revealing || start === null) return;
-    return startLandmarkAmbience(activeLandmark, (performance.now() - start) / 1000);
-  }, [activeLandmark, silent, revealing]);
+  const streetTune = useLandmarkAudio(activeLandmark, visitStart);
   // FPV is "engaged" (labels up) once past the intro. With the mouse released, they can be clicked.
   const fpvEngaged = pointerLocked || !showIntro;
   useCalmStreet(isFpv && fpvEngaged, riding);
@@ -1146,7 +1138,7 @@ export function Game() {
             : 'Connecting to the desktop…'}
         </div>
       )}
-      <HudShell streetTune={activeLandmark !== null && MUSICAL_LANDMARKS.has(activeLandmark)} />
+      <HudShell streetTune={streetTune} />
       <StreetSounds node={isFpv && !showIntro && !riding && gameStatus === 'active' && !landmark ? myPosition : null} />
       <JourneyView />
       <div

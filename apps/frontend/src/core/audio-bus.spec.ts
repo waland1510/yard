@@ -67,6 +67,19 @@ async function loadBus(): Promise<AudioBus> {
 
 afterEach(() => vi.useRealTimers());
 
+it('audioBus_callStarts_cutsActiveAndFadingLandmarksButKeepsPublicEffects', async () => {
+  const bus = await loadBus();
+  bus.startLandmarkAmbience('westminster')?.();
+  const stop = bus.startLandmarkAmbience('kings-cross');
+  bus.play('ticket-spent');
+  const [bells, station, ticket] = FakeContext.last.mix;
+  bus.silenceLocationAudio();
+  expect(bells.disconnect).toHaveBeenCalledOnce();
+  expect(station.disconnect).toHaveBeenCalledOnce();
+  expect(ticket.disconnect).not.toHaveBeenCalled();
+  stop?.();
+});
+
 it.each<LandmarkScene>([
   'kings-cross',
   'somerset-house',

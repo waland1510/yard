@@ -8,10 +8,10 @@ import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator
 import { getTheme } from '../core/theme-registry';
 import type { Connection, TransportKind } from '../game/connections';
 import { useGameStateStore } from '../stores/game-state-store';
-import { useRunnerStore } from '../stores/runner-store';
+import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { Icon, ticketIcon } from './icons';
 import { COLOR, FONT, RADIUS, SHADOW, TAP, TRANSPORT_CHIP } from './tokens';
-import { useNarrowViewport } from './use-viewport';
+import { isNarrowViewport, useNarrowViewport } from './use-viewport';
 import './destination-list.css';
 
 interface DestinationListProps {
@@ -32,6 +32,15 @@ const MOVE_SELECTOR = 'button[data-move]:not(:disabled)';
 
 function isTypingTarget(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && !!target.closest('input, textarea, select, [contenteditable="true"]');
+}
+
+/** Called after validation for every way to board, including vehicles and map markers. */
+export function foldMobileMoves() {
+  const runner = useRunnerStore.getState();
+  const surface = selectActiveSurface(runner);
+  if (runner.movesPanel[surface] && (runner.deviceType === 'phone' || isNarrowViewport())) {
+    runner.setMovesPanel(surface, false);
+  }
 }
 
 export function DestinationList({
@@ -159,10 +168,7 @@ export function DestinationList({
                     className="hud-move"
                     style={{ ...item, opacity: noTicket ? 0.6 : 1 }}
                     disabled={!canMove || noTicket}
-                    onClick={() => {
-                      if (narrow && surface === 'map') setMovesPanel(surface, false);
-                      onPick(c);
-                    }}
+                    onClick={() => onPick(c)}
                     onFocus={() => onHighlight?.(c)}
                     onBlur={() => onHighlight?.(null)}
                     onMouseEnter={() => onHighlight?.(c)}

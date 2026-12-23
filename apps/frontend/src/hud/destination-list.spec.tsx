@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { Connection } from '../game/connections';
 import { useRunnerStore } from '../stores/runner-store';
 import { installMatchMedia } from '../test/match-media';
-import { DestinationList } from './destination-list';
+import { DestinationList, foldMobileMoves } from './destination-list';
 
 const CONNECTIONS: Connection[] = [
   { kind: 'bus', targetNodeId: 23, direction: 'north', slotIndex: 0 },
@@ -38,7 +38,7 @@ function moveButtons(): HTMLButtonElement[] {
 describe('DestinationList', () => {
   beforeEach(() => {
     installMatchMedia(false);
-    useRunnerStore.setState({ movesPanel: {} });
+    useRunnerStore.setState({ movesPanel: {}, deviceType: 'desktop', viewMode: 'auto' });
   });
 
   it('destinationList_withConnections_listsEveryMoveAsNativeButtonGroupedByTransport', () => {
@@ -130,9 +130,9 @@ describe('DestinationList', () => {
     expect(document.activeElement).toBe(moveButtons()[0]);
   });
 
-  it.each([false, true])('destinationList_openedInStreetView_staysOpenAfterTheRide (narrow: %s)', (narrow) => {
-    installMatchMedia(narrow);
-    const { unmount } = renderList({ surface: 'fpv' });
+  it('destinationList_onDesktopStreet_staysOpenAfterTheRide', () => {
+    useRunnerStore.setState({ viewMode: 'fpv' });
+    const { unmount } = renderList({ surface: 'fpv', onPick: foldMobileMoves });
     fireEvent.click(screen.getByRole('button', { name: /moves/i }));
     fireEvent.click(moveButtons()[0]);
     unmount();
@@ -149,13 +149,22 @@ describe('DestinationList', () => {
     expect(moveButtons()).toHaveLength(0);
   });
 
-  it('destinationList_onNarrowMap_foldsAwayOnceAMoveIsPicked', () => {
-    installMatchMedia(true);
-    const { onPick } = renderList({ surface: 'map' });
-    fireEvent.click(screen.getByRole('button', { name: /moves/i }));
-    fireEvent.click(moveButtons()[0]);
-    expect(onPick).toHaveBeenCalledOnce();
+  it.each([
+    ['map', true, 'desktop'],
+    ['fpv', true, 'desktop'],
+    ['map', false, 'phone'],
+    ['fpv', false, 'phone'],
+  ] as const)('destinationList_%sNarrow%sOn%s_foldsOnlyTheActivePanelAfterBoarding', (surface, narrow, deviceType) => {
+    installMatchMedia(narrow);
+    useRunnerStore.setState({ deviceType, viewMode: surface, movesPanel: { map: true, fpv: true } });
+    const { unmount } = renderList({ surface, onPick: foldMobileMoves });
+    fireEvent.click(screen.getByRole('button', { name: /^Underground to/ }));
+    expect(moveButtons()).toHaveLength(CONNECTIONS.length);
+    fireEvent.click(screen.getByRole('button', { name: /^Taxi to/ }));
+    unmount();
+    renderList({ surface });
     expect(moveButtons()).toHaveLength(0);
+    expect(useRunnerStore.getState().movesPanel[surface === 'map' ? 'fpv' : 'map']).toBe(true);
   });
 
   it('destinationList_onNarrowViewport_startsCollapsed', () => {

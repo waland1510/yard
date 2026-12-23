@@ -2,10 +2,10 @@ import './manhunt.css';
 import { useEffect, useRef } from 'react';
 import { createManhuntScore, type ManhuntScore } from '../core/manhunt-score';
 import { compassFromDelta, getNode } from '../core/map-data';
-import { selectCallJoined, useCallStore } from '../stores/call-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useManhuntStore } from '../stores/manhunt-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
+import { useOverheard } from './use-overheard';
 
 const BEAT_MS: Record<number, number> = { 1: 540, 2: 800 };
 const STRENGTH: Record<number, number> = { 1: 1, 2: 0.5 };
@@ -30,7 +30,7 @@ export function Manhunt() {
   const hunted = useRunnerStore((s) => s.myRole === 'culprit');
   // On a call the detectives could hear these through his microphone. A paired phone lies beside
   // the desktop, which already makes the noise.
-  const onCall = useCallStore(selectCallJoined);
+  const onCall = useOverheard();
   const audible = useRunnerStore((s) => s.pairingRole !== 'controller') && !onCall && !revealing;
 
   useEffect(() => useManhuntStore.getState().follow(), []);

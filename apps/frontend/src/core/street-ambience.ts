@@ -217,7 +217,7 @@ const SOUNDS: Record<StreetSound, (corner: Corner, at: number, side: Side) => vo
 
 /** The quiet life of an ordinary street. Null where audio is unavailable. */
 export function startStreetAmbience(street: Street): StreetAmbience | null {
-  const synth = createSynth(VOLUME);
+  const synth = createSynth(VOLUME, 'effects', 'location');
   if (!synth) return null;
   const { audio, master } = synth;
   const random = seededRandom(street.node * 31 + 7);

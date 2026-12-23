@@ -415,7 +415,7 @@ const PIECES: Record<ThemeName, Record<TransportKind, readonly [Piece, number]>>
 /** One trip across town, heard from inside. Null where audio is unavailable. */
 export function createJourneyScore({ ride, theme, hushed }: JourneySound): JourneyScore | null {
   const [piece, trim] = PIECES[theme][ride];
-  const synth = createSynth(VOLUME * trim * (hushed ? HUSHED_SHARE : 1));
+  const synth = createSynth(VOLUME * trim * (hushed ? HUSHED_SHARE : 1), 'effects', 'location');
   if (!synth) return null;
   const { audio, master } = synth;
   const cabin = audio.createBiquadFilter();

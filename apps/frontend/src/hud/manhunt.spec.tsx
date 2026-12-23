@@ -4,11 +4,15 @@ import { act, render, screen } from '@testing-library/react';
 import type { RoleType } from '@yard/shared-utils';
 import { stopsByRoad } from '../core/manhunt';
 import { manhuntDemoState } from '../core/manhunt-demo';
+import { createManhuntScore } from '../core/manhunt-score';
+import { useCallStore } from '../stores/call-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useManhuntStore } from '../stores/manhunt-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { installMatchMedia } from '../test/match-media';
 import { Manhunt } from './manhunt';
+
+vi.mock('../core/manhunt-score', () => ({ createManhuntScore: vi.fn() }));
 
 const { players } = manhuntDemoState();
 const [{ position: hideout }, , { position: hunter }] = players;
@@ -27,6 +31,8 @@ describe('Manhunt', () => {
   afterEach(() => {
     act(() => {
       sit('detective1');
+      useRunnerStore.setState({ pairingRole: null });
+      useCallStore.setState({ othersInCall: 0 });
       useGameStateStore.getState().reset();
     });
   });
@@ -34,6 +40,17 @@ describe('Manhunt', () => {
   it('manhunt_asMrX_feelsTheNearestDetective', () => {
     sit('culprit');
     render(<Manhunt />);
+    expect(useManhuntStore.getState().danger).toMatchObject({ stops: 2, node: hunter });
+  });
+
+  it('manhunt_pairedPhoneJoinsCall_stopsProximitySoundsButKeepsTheVisualWarning', () => {
+    sit('culprit');
+    useRunnerStore.setState({ pairingRole: 'viewer' });
+    const stop = vi.fn();
+    vi.mocked(createManhuntScore).mockReturnValueOnce({ heartbeat: vi.fn(), siren: vi.fn(), closeCall: vi.fn(), stop });
+    render(<Manhunt />);
+    act(() => useCallStore.setState({ othersInCall: 1 }));
+    expect(stop).toHaveBeenCalledOnce();
     expect(useManhuntStore.getState().danger).toMatchObject({ stops: 2, node: hunter });
   });
 

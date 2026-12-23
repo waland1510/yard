@@ -9,13 +9,13 @@ function subscribeNarrow(onChange: () => void): () => void {
   return () => query.removeEventListener('change', onChange);
 }
 
+export function isNarrowViewport(): boolean {
+  return window.matchMedia(NARROW_QUERY).matches;
+}
+
 /** True at phone widths, where fixed HUD clusters have to stack instead of sharing a row. */
 export function useNarrowViewport(): boolean {
-  return useSyncExternalStore(
-    subscribeNarrow,
-    () => window.matchMedia(NARROW_QUERY).matches,
-    () => false
-  );
+  return useSyncExternalStore(subscribeNarrow, isNarrowViewport, () => false);
 }
 
 export function useTouchPrimary(): boolean {

@@ -230,11 +230,25 @@ function loopingNoise(audio: AudioContext, seconds: number) {
   return source;
 }
 
+// Keep fading outputs reachable until they actually stop. A call can start during a crossfade.
+const locationOutputs = new Set<AudioNode>();
+
+export function trackLocationOutput(output: AudioNode) {
+  locationOutputs.add(output);
+  return () => locationOutputs.delete(output);
+}
+
+export function silenceLocationAudio() {
+  for (const output of locationOutputs) output.disconnect();
+  locationOutputs.clear();
+}
+
 function fadeIn(audio: AudioContext, seconds: number) {
   const mix = audio.createGain();
   mix.gain.setValueAtTime(0, audio.currentTime);
   mix.gain.linearRampToValueAtTime(1, audio.currentTime + seconds);
   mix.connect(audio.destination);
+  trackLocationOutput(mix);
   return mix;
 }
 
@@ -250,7 +264,10 @@ function fadeOut(
   mix.gain.cancelScheduledValues(now);
   mix.gain.setValueAtTime(mix.gain.value, now);
   mix.gain.linearRampToValueAtTime(0, end);
-  bed.onended = () => mix.disconnect();
+  bed.onended = () => {
+    locationOutputs.delete(mix);
+    mix.disconnect();
+  };
   for (const source of [bed, ...others]) source.stop(end);
 }
 
