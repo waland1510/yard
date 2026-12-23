@@ -18,7 +18,7 @@ import { createBus, createFerry, createTaxi, createUnderground, STATION_FOOTPRIN
 
 type Tailor = (targetNodeId: number) => VehicleHandle;
 
-const TWINKLE = { slow: 1.7, low: 1.1, high: 4.2 };
+const TWINKLE = { slow: 1.7, low: 0.45, high: 1.7 };
 const SIDES = [-1, 1] as const;
 
 function put(
@@ -184,7 +184,7 @@ function fairyLight(color: number, turn: number): Mat {
 
 function christmasBus(target: number): VehicleHandle {
   const bus = createBus(target);
-  const bulbs = [0xff3a2a, 0x3dff7a, 0xffc34a].map(fairyLight);
+  const bulbs = [0xff1408, 0x08d83c, 0xff9a10].map(fairyLight);
   const pine = mat(0x1d5a34, 0.95);
   const snow = mat(0xf5f8ff, 0.9);
   const ribbon = mat(0xe3b341, 0.4, 0.4);
@@ -201,7 +201,7 @@ function christmasBus(target: number): VehicleHandle {
     for (let i = 0; i <= count; i++) {
       const point = at(i / count);
       const out = new THREE.Vector3(Math.sin(turn), 0, Math.cos(turn)).multiplyScalar(0.035);
-      put(bus, new THREE.SphereGeometry(0.052, 8, 6), bulbs[lit++ % 3], [
+      put(bus, new THREE.SphereGeometry(0.052, 6, 4), bulbs[lit++ % 3], [
         point.x + out.x,
         point.y - 0.02,
         point.z + out.z,
@@ -226,7 +226,7 @@ function christmasBus(target: number): VehicleHandle {
   }
   put(bus, new THREE.TorusGeometry(0.3, 0.085, 8, 26), pine, [0, 1.72, 3.87]);
   put(bus, rbox(0.2, 0.1, 0.05, 0.02), ribbon, [0, 1.42, 3.94]);
-  put(bus, new THREE.SphereGeometry(0.19, 16, 12), lampMat(0xff2418, 2.6, 0xff2418), [0, 0.8, 3.92]);
+  put(bus, new THREE.SphereGeometry(0.19, 16, 12), lampMat(0xe00c06, 1.1, 0xc00804), [0, 0.8, 3.92]);
   const antler = mat(0x7a5230, 0.9);
   for (const side of SIDES) {
     const horn = (x: number, y: number, length: number, lean: number) =>
@@ -269,7 +269,7 @@ function steamStation(target: number): VehicleHandle {
   const front = 0.03;
   for (const side of SIDES) {
     for (let i = 0; i < 9; i++) {
-      put(station, rbox(i % 2 ? 0.34 : 0.5, 0.3, 0.1, 0.02), stone, [
+      put(station, new THREE.BoxGeometry(i % 2 ? 0.34 : 0.5, 0.3, 0.1), stone, [
         side * (W / 2 - (i % 2 ? 0.17 : 0.25)),
         0.32 + i * 0.6,
         front,
