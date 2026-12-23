@@ -1,7 +1,8 @@
 import { type CSSProperties, memo } from 'react';
 import { at } from '../board/geometry';
-import { nodeDisplayName } from '../core/map-data';
+import { stopLabel } from '../core/chase-story';
 import { ALL_NODE_IDS } from '../game/london-coords';
+import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { IconLabel } from './icons';
 import { mapPill } from './map-switch';
@@ -45,8 +46,9 @@ export const SuspectLamps = memo(function SuspectLamps({ possible, dying }: Susp
 export function SuspectSearch({ name, possible }: { name: string; possible: ReadonlySet<number> }) {
   const on = useRunnerStore((s) => s.heatmapEnabled);
   const setOn = useRunnerStore((s) => s.setHeatmapEnabled);
+  const themeId = useGameStateStore((s) => s.theme);
   const [only] = possible;
-  const found = possible.size === 1 ? nodeDisplayName(only) : `${possible.size} stops`;
+  const found = possible.size === 1 ? stopLabel(only, themeId) : `${possible.size} stops`;
   return (
     <button
       type="button"

@@ -1,5 +1,5 @@
 import type { Move } from '@yard/shared-utils';
-import { nodeDisplayName } from './map-data';
+import { stopLabel } from './chase-story';
 import { describeJoin, describeMove } from './move-feed';
 import { getTheme } from './theme-registry';
 
@@ -14,7 +14,7 @@ describe('moveFeed', () => {
     const move = { role: 'culprit' as const, type: 'bus' as const, position: 123 };
     const line = describeMove(move, culpritMoves(2), classic);
     expect(line.kind).toBe('info');
-    expect(line.message).not.toContain(nodeDisplayName(123));
+    expect(line.message).not.toContain(stopLabel(123, 'classic'));
     expect(line.message).toContain(classic.transportation.bus);
   });
 
@@ -22,7 +22,7 @@ describe('moveFeed', () => {
     const move = { role: 'culprit' as const, type: 'taxi' as const, position: 123 };
     const line = describeMove(move, culpritMoves(3), classic);
     expect(line.kind).toBe('reveal');
-    expect(line.message).toContain(nodeDisplayName(123));
+    expect(line.message).toContain(stopLabel(123, 'classic'));
   });
 
   it('moveFeed_stationDispatch_requiresPublicClassicSighting', () => {
@@ -51,7 +51,7 @@ describe('moveFeed', () => {
     const line = describeMove(move, [], classic);
     expect(line.message).toContain(classic.characters.detectives[1].name);
     expect(line.message).toContain(classic.transportation.bus);
-    expect(line.message).toContain(nodeDisplayName(77));
+    expect(line.message).toContain(stopLabel(77, 'classic'));
   });
 
   it('moveFeed_joinWithUsername_includesNameAndCharacter', () => {

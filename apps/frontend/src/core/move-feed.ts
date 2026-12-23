@@ -2,9 +2,9 @@
 // appears on reveal rounds, and a secret ticket hides which transport was used.
 
 import type { Move, Player, RoleType, SquadPin } from '@yard/shared-utils';
-import { placeOf } from './chase-story';
+import { placeOf, stopLabel } from './chase-story';
 import { castName } from './front-page-copy';
-import { isRevealRound, landmarkScene, nodeDisplayName } from './map-data';
+import { isRevealRound, landmarkScene } from './map-data';
 import { culpritMoveCount } from './move-validator';
 import type { NotificationKind } from './notification-service';
 import { characterFor, type Theme, transportLabel } from './theme-registry';
@@ -22,14 +22,15 @@ export function describeMove(
   const who = characterFor(theme, move.role).name;
   const transport = move.secret ? transportLabel(theme, 'secret') : transportLabel(theme, move.type);
   if (move.role !== 'culprit') {
-    return { kind: 'info', message: `${who} took the ${transport} to ${nodeDisplayName(move.position)}` };
+    return { kind: 'info', message: `${who} took the ${transport} to ${stopLabel(move.position, theme.id)}` };
   }
   const round = culpritMoveCount(movesIncludingThis);
   if (isRevealRound(round)) {
     if (landmarkScene(move.position, theme.id) === 'kings-cross') {
       return { kind: 'station-sighting', message: `${who} spotted at King’s Cross · Round ${round}` };
     }
-    return { kind: 'reveal', message: `${who} surfaced at ${nodeDisplayName(move.position)} (round ${round})` };
+    const { at, label } = placeOf(move.position, theme.id);
+    return { kind: 'reveal', message: `${who} surfaced ${at} ${label} (round ${round})` };
   }
   const double = move.double ? ` and plays a ${transportLabel(theme, 'double')}` : '';
   return { kind: 'info', message: `${who} used the ${transport}${double}` };
@@ -53,7 +54,6 @@ export function describeCover(before: readonly Player[], after: readonly Player[
 }
 
 export function pinLine({ role, node }: SquadPin, players: readonly Player[], theme: Theme): string {
-  const { name, exact } = placeOf(node);
-  const place = exact ? `at ${name}` : `near ${name} (stop ${node})`;
-  return `${castName(role, players, theme)} thinks ${characterFor(theme, 'culprit').name} is ${place}`;
+  const { at, label } = placeOf(node, theme.id);
+  return `${castName(role, players, theme)} thinks ${characterFor(theme, 'culprit').name} is ${at} ${label}`;
 }

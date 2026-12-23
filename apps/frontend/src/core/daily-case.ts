@@ -160,7 +160,7 @@ const hasStop = (node: number, kind: 'bus' | 'underground') => (GAME_GRAPH.get(n
 /** Every true statement on file about this hideout. The one naming a landmark says most, so it comes last. */
 function statements(start: number, hideout: number, random: () => number): Witness[] {
   const from = at(start);
-  const name = nodeDisplayName(start);
+  const name = nodeDisplayName(start, 'classic');
   const [dx, dy] = [at(hideout).x - from.x, at(hideout).y - from.y];
   const filed: Witness[] = [];
   if (Math.abs(dy) >= 50) {
@@ -196,7 +196,7 @@ function statements(start: number, hideout: number, random: () => number): Witne
   }
   const landmark = nearestLandmark(hideout);
   filed.push({
-    says: `The nearest place you’d know is ${nodeDisplayName(landmark)}.`,
+    says: `The nearest place you’d know is ${nodeDisplayName(landmark, 'classic')}.`,
     fits: (n) => nearestLandmark(n) === landmark,
   });
   return filed;

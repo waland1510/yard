@@ -130,7 +130,7 @@ const DREAM: Record<TransportKind, Script> = {
     speaker: 'Car radio',
     lines: [
       'Top down, music up. {place}, here we come!',
-      "It's sunny in {place}, and so are you.",
+      "It's sunny at {place}, and so are you.",
       'Sunglasses on. This is a very bright chase.',
     ],
     hushed: ['Big hat, bigger sunglasses. Nobody knows a thing.'],
@@ -166,9 +166,6 @@ const SCRIPTS: Record<ThemeName, Record<TransportKind, Script>> = {
   barbie: DREAM,
 };
 
-/** The name as it is read out, so an unnamed stop has no number sign in it. */
-export const spokenPlace = (node: number) => nodeDisplayName(node).replace('#', '');
-
 export function linesFor({ ride, theme, role, hushed }: Omit<Trip, 'destination'>): readonly string[] {
   const script = SCRIPTS[theme][ride];
   // A ferry always costs a hidden ticket, so its own lines are already discreet.
@@ -190,5 +187,5 @@ export function journeyLine(trip: Trip, channel: string, moves: readonly Move[])
     (move) => move.role === role && move.type === ride && (ride === 'river' || !!move.secret === hushed)
   ).length;
   const line = lines[(startingPoint(`${channel}:${role}:${ride}`) + taken) % lines.length];
-  return { speaker: SCRIPTS[theme][ride].speaker, text: line.replace('{place}', spokenPlace(destination)) };
+  return { speaker: SCRIPTS[theme][ride].speaker, text: line.replace('{place}', nodeDisplayName(destination, theme)) };
 }

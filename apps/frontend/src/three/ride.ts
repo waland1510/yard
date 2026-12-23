@@ -260,7 +260,7 @@ async function playUndergroundRide(
   const { camera, scene } = world;
   const style = vehicle.tunnelStyle ?? TUBE_TUNNEL;
   const steady = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const destination = nodeDisplayName(vehicle.targetNodeId).replace('Junction ', '');
+  const destination = nodeDisplayName(vehicle.targetNodeId, 'classic');
   const rig = createTunnelRig(style, { start, forward, destination, steady });
   const { fog, background } = scene;
   const { far } = camera;

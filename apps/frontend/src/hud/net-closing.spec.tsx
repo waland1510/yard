@@ -86,7 +86,7 @@ describe('netClosing', () => {
     render(<Board />);
     expect(caption()).toBe('');
     play([...ONE_ON, ours(200)]);
-    expect(caption()).toBe('Nowhere left to hideMr. X must be at Junction #188');
+    expect(caption()).toBe('Nowhere left to hideMr. X must be at Lost Biscuit Row #188');
     const words = screen.getByText('Nowhere left to hide').parentElement;
     expect(words?.dataset.over).toBe('false');
     act(() => void vi.advanceTimersByTime(8000));

@@ -207,7 +207,9 @@ describe('remarkAfter speakers', () => {
 
   it('remarkAfter_atASighting_namesThePlace', () => {
     const sighting = chorus([hop('taxi'), hop('bus'), hop('taxi', BANK)], 'classic', SQUAD);
-    expect(sighting.every(({ text }) => /\b(at|near) Bank\b/i.test(text))).toBe(true);
+    expect(sighting.every(({ text }) => /\bat Bank\b/i.test(text))).toBe(true);
+    const street = chorus([hop('taxi'), hop('bus'), hop('taxi', 84)], 'classic', SQUAD);
+    expect(street.every(({ text }) => /\bon Pickpocket Lane\b/i.test(text))).toBe(true);
   });
 
   it('remarkAfter_inOtherThemes_usesTheirNamesAndPronouns', () => {

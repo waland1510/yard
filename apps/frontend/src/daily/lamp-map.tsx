@@ -113,7 +113,7 @@ export function LampMap({ start, lit, leg, raids, hideout, selected, route, onPi
         const last = id === start;
         return (
           <text key={id} className="lamp-name" data-start={last} x={x} y={y - 15}>
-            {nodeDisplayName(id)}
+            {nodeDisplayName(id, 'classic')}
           </text>
         );
       })}
@@ -141,7 +141,7 @@ export function LampMap({ start, lit, leg, raids, hideout, selected, route, onPi
         <g className="lamp-selected" transform={`translate(${at(selected).x} ${at(selected).y})`}>
           <circle r={17} />
           <path d="M-25 0H-12M12 0H25M0 -25V-12M0 12V25" />
-          {!LANDMARKS.includes(selected) && <text y={-29}>{nodeDisplayName(selected)}</text>}
+          {!LANDMARKS.includes(selected) && <text y={-29}>{nodeDisplayName(selected, 'classic')}</text>}
         </g>
       )}
       {route && (

@@ -48,11 +48,11 @@ const open = () => {
   click('Report for duty');
 };
 const ANSWERS = [
-  /^Taxi or Bus to Junction #23$/,
+  /^Taxi or Bus to Cliffhanger Hill #23$/,
   /^Piccadilly/,
   /to Oxford Circus/,
   /to Piccadilly/,
-  /to Junction #78/,
+  /to Doily Street #78/,
 ];
 const playTo = (answers: readonly RegExp[]) => {
   for (const answer of answers) {
@@ -97,9 +97,9 @@ describe('TrainingPage', () => {
 
   it('trainingPage_onWrongMoves_nudgesThenPointsToTheAnswerAndStaysPlayable', () => {
     open();
-    click(/to Junction #4$/);
+    click(/to Overdue Book Row #4$/);
     expect(says()).not.toContain('ring round');
-    click(/^Bus to Junction #52$/);
+    click(/^Bus to Encore Street #52$/);
     expect(says()).toContain('ring round stop 23');
     click(ANSWERS[0]);
     expect(says()).toBe(PRAISE.taxi);

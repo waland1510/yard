@@ -1,5 +1,7 @@
 import type { Move } from '@yard/shared-utils';
-import { getNode, isRevealRound, nodeDisplayName } from './map-data';
+import { placeOf } from './chase-story';
+import { getNode, isRevealRound } from './map-data';
+import { characterFor, type Theme } from './theme-registry';
 
 export interface Ring {
   x: number;
@@ -80,10 +82,12 @@ export function watchNet(before: NetWatch, lit: ReadonlySet<number> | null, move
   };
 }
 
-export function netLine({ from, to }: NetClosing, lit: ReadonlySet<number>, name: string): NetLine {
+export function netLine({ from, to }: NetClosing, lit: ReadonlySet<number>, theme: Theme): NetLine {
   if (to === 1) {
     const [only] = lit;
-    return { title: 'Nowhere left to hide', detail: `${name} must be at ${nodeDisplayName(only)}`, mood: 'cornered' };
+    const { at, label } = placeOf(only, theme.id);
+    const suspect = characterFor(theme, 'culprit').name;
+    return { title: 'Nowhere left to hide', detail: `${suspect} must be ${at} ${label}`, mood: 'cornered' };
   }
   if (to <= FEW) {
     return { title: `Only ${to} places left to hide`, detail: `The net closes: ${from} to ${to}`, mood: 'tight' };

@@ -1,5 +1,5 @@
 import type { Move, Player, RoleType } from '@yard/shared-utils';
-import { buildChaseStory, buildStoryboard, describePlace, placeOf } from './chase-story';
+import { buildChaseStory, buildStoryboard, placeOf, stopLabel } from './chase-story';
 import { getawayDemoState } from './getaway-demo';
 import { BANK, getNode, TOWER_HILL } from './map-data';
 
@@ -92,12 +92,18 @@ describe('getaway demo', () => {
 });
 
 describe('places', () => {
-  it('placeOf_landmark_isExact', () => {
-    expect(placeOf(BANK)).toEqual({ name: 'Bank', exact: true });
-    expect(describePlace(TOWER_HILL)).toBe('Tower Hill');
+  it('placeOf_landmark_needsNeitherNumberNorNeighbour', () => {
+    expect(placeOf(BANK, 'classic')).toEqual({ name: 'Bank', label: 'Bank', at: 'at', near: null });
+    expect(stopLabel(TOWER_HILL, 'barbie')).toBe('Tower Hill');
   });
 
-  it('describePlace_unnamedStop_usesNearestLandmark', () => {
-    expect(describePlace(127)).toMatch(/^Near /);
+  it('placeOf_street_keepsItsNumberAndTheNearestLandmark', () => {
+    expect(placeOf(84, 'classic')).toEqual({
+      name: 'Pickpocket Lane',
+      label: 'Pickpocket Lane #84',
+      at: 'on',
+      near: 'Oxford Circus',
+    });
+    expect(placeOf(184, 'classic')).toMatchObject({ at: 'at', label: 'Custard Row #184' });
   });
 });

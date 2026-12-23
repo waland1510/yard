@@ -270,7 +270,7 @@ describe('googleLamps', () => {
     await open();
     expect(caption()).toBe('');
     await play([...ONE_ON, ours(200)]);
-    expect(caption()).toBe('Nowhere left to hideMr. X must be at Junction #188');
+    expect(caption()).toBe('Nowhere left to hideMr. X must be at Lost Biscuit Row #188');
     expect(google_.panes.mapPane.querySelector('.net-ring')).toBeTruthy();
     await settle(8000);
     expect(google_.panes.mapPane.querySelector('.net-ring')).toBeNull();

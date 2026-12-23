@@ -49,7 +49,7 @@
 @media (max-width: 600px) {
   .hud-destinations {
     --moves-top: 74px;
-    --moves-width: 232px;
+    --moves-width: 248px;
     z-index: 31;
   }
   .hud-destinations[data-surface="map"] {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { landmarkScene, nodeDisplayName } from '../core/map-data';
 import { speakOnRadio } from '../core/radio-voice';
 import { createRevealScore } from '../core/reveal-score';
+import type { ThemeName } from '../core/theme-registry';
 import { useRunnerStore } from '../stores/runner-store';
 import { createCctv } from '../three/cctv';
 import { PLAYER_COLOR } from './tokens';
@@ -22,7 +23,7 @@ const SKIP_KEYS = new Set(['Enter', ' ', 'Escape']);
 export interface SightingFilmProps {
   /** Where the camera finds him. */
   node: number;
-  themeId: string;
+  themeId: ThemeName;
   transport: MoveType | null;
   /** Read out over the radio, one breath per line. */
   dispatch: readonly string[];
@@ -166,7 +167,7 @@ export function SightingFilm({
       <div className="reveal-camera" aria-hidden="true">
         <span className="reveal-rec">{phase === 'frozen' ? 'Still' : 'Live'}</span>
         <span>Cam {String(node).padStart(3, '0')}</span>
-        <span>{phase === 'live' || phase === 'frozen' ? nodeDisplayName(node) : 'Searching…'}</span>
+        <span>{phase === 'live' || phase === 'frozen' ? nodeDisplayName(node, themeId) : 'Searching…'}</span>
       </div>
       <p className="reveal-round" aria-hidden="true">
         {corner}

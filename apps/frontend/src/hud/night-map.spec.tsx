@@ -76,12 +76,22 @@ describe('NightMap', () => {
   it('nightMap_pointingAtAStopInReach_bringsItsRoadToLife', () => {
     render(board());
     expect(document.querySelectorAll('.route-spark')).toHaveLength(1);
-    const stop = stopNamed(/^Junction #23/);
+    const stop = stopNamed(/^Cliffhanger Hill #23/);
     fireEvent.pointerEnter(stop);
     expect(document.querySelector('.route-glow--taxi')).toBeTruthy();
     expect(document.querySelector('.route-ride .ride--taxi')).toBeTruthy();
     fireEvent.pointerLeave(stop);
     expect(document.querySelector('.route-glow')).toBeNull();
+  });
+
+  it('nightMap_pointingAtAStreet_namesOnlyThatOne', () => {
+    render(board());
+    expect(screen.queryByText('Cliffhanger Hill')).toBeNull();
+    const stop = stopNamed(/^Cliffhanger Hill #23/);
+    fireEvent.pointerEnter(stop);
+    expect(screen.getByText('Cliffhanger Hill')).toBeTruthy();
+    fireEvent.pointerLeave(stop);
+    expect(screen.queryByText('Cliffhanger Hill')).toBeNull();
   });
 
   it('nightMap_pointingAtAStopWithoutATicket_staysQuiet', () => {

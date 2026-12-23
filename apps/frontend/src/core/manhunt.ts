@@ -75,11 +75,11 @@ export function readCloseCall(before: readonly Player[], moves: readonly Move[],
 
   const left = moves.filter((m) => m.role === 'culprit').at(-2)?.position;
   if (move.position !== left || move.position === hideout) return null;
-  const place = placeOf(left);
+  const place = placeOf(left, theme.id);
   return {
     round,
     kicker: 'Right behind you',
-    headline: `${castName(move.role, before, theme)} is ${place.exact ? `at ${place.name}` : 'where you just stood'}`,
+    headline: `${castName(move.role, before, theme)} is ${place.at} ${place.name}`,
     line: 'You left there one move ago.',
   };
 }

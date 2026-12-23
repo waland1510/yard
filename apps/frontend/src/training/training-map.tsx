@@ -2,14 +2,8 @@ import { type CSSProperties, type KeyboardEvent, type RefObject, useEffect, useM
 import { CityGround, CityRoads, CityStops } from '../board/city';
 import { at, frameOf, has } from '../board/geometry';
 import { useMapView } from '../board/use-map-view';
-import {
-  BUCKINGHAM_PALACE,
-  CAMDEN_MARKET,
-  CHINATOWN,
-  COVENT_GARDEN,
-  LANDMARK_NAMES,
-  nodeDisplayName,
-} from '../core/map-data';
+import { stopLabel } from '../core/chase-story';
+import { BUCKINGHAM_PALACE, CAMDEN_MARKET, CHINATOWN, COVENT_GARDEN, LANDMARK_NAMES } from '../core/map-data';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { PLAYER_COLOR } from '../hud/tokens';
 import { COLLEAGUES } from './chief-lines';
@@ -81,7 +75,7 @@ export function TrainingMap({
   const open = destinations.filter(({ rides }) => isTaught(rides)).map(({ node }) => node);
   const named = new Set([here, ...open, ...lit, ...tips]);
   const label = (node: number, rides: readonly Ride[]) =>
-    `${rides.map((ride) => RIDE_NAME[ride]).join(' or ')} to ${nodeDisplayName(node)}${lit.has(node) ? ', lamp lit' : ''}`;
+    `${rides.map((ride) => RIDE_NAME[ride]).join(' or ')} to ${stopLabel(node, 'classic')}${lit.has(node) ? ', lamp lit' : ''}`;
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG drawing cannot be a fieldset
     <svg
@@ -90,7 +84,7 @@ export function TrainingMap({
       role="group"
       tabIndex={-1}
       onMouseDown={(event) => event.preventDefault()}
-      aria-label={`Map of London at night, ${lit.size} lamps lit. You are at ${nodeDisplayName(here)}`}
+      aria-label={`Map of London at night, ${lit.size} lamps lit. You are at ${stopLabel(here, 'classic')}`}
       data-lamps={lit.size > 0}
     >
       <defs>

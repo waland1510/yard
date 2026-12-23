@@ -1,7 +1,8 @@
 import type { RoleType } from '@yard/shared-utils';
 import { create } from 'zustand';
-import { type JourneyLine, journeyLine, spokenPlace, type Trip } from '../core/journey-lines';
+import { type JourneyLine, journeyLine, type Trip } from '../core/journey-lines';
 import type { JourneyPhase } from '../core/journey-timing';
+import { nodeDisplayName } from '../core/map-data';
 import { useGameStateStore } from './game-state-store';
 
 export interface Journey extends Trip {
@@ -31,7 +32,12 @@ export const useJourneyStore = create<JourneyStore>((set) => ({
     trips += 1;
     set({
       phase: 'boarding',
-      journey: { ...trip, id: trips, line: journeyLine(trip, channel, moves), place: spokenPlace(destination) },
+      journey: {
+        ...trip,
+        id: trips,
+        line: journeyLine(trip, channel, moves),
+        place: nodeDisplayName(destination, trip.theme),
+      },
     });
   },
   setPhase: (phase) => set({ phase }),

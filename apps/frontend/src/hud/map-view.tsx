@@ -18,8 +18,9 @@ import { importLibrary, setOptions } from '@googlemaps/js-api-loader';
 import type { Player, RoleType } from '@yard/shared-utils';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { stopLabel } from '../core/chase-story';
 import { lastSeen } from '../core/last-seen';
-import { isRevealRound, nodeDisplayName } from '../core/map-data';
+import { isRevealRound } from '../core/map-data';
 import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { whereabouts } from '../core/whereabouts';
@@ -472,10 +473,10 @@ export function MapView({
         map,
         icon: makeNodeIcon(id, '#111', 20, 9),
         zIndex: 20,
-        title: nodeDisplayName(id),
+        title: stopLabel(id, themeId),
       });
       marker.addListener('rightclick', () => {
-        setStreetViewLocation({ lat: pos.lat, lng: pos.lng, label: nodeDisplayName(id) });
+        setStreetViewLocation({ lat: pos.lat, lng: pos.lng, label: stopLabel(id, themeId) });
       });
       baseNodeMarkersRef.current.push(marker);
     }
@@ -486,7 +487,7 @@ export function MapView({
       boardEdgesRef.current?.dispose();
       boardEdgesRef.current = null;
     };
-  }, [mapReady]);
+  }, [mapReady, themeId]);
 
   // Highlight layer: current node ring, valid destinations, bold edges to them.
   // Rebuilt every time the player state shifts (current node, tickets, turn).
@@ -514,13 +515,13 @@ export function MapView({
       map,
       icon: makeNodeIcon(currentNodeId, '#ff6b35', 38, 13),
       zIndex: 200,
-      title: `YOU — ${nodeDisplayName(currentNodeId)}`,
+      title: `YOU — ${stopLabel(currentNodeId, themeId)}`,
     });
     currentMarkerRef.current.addListener('rightclick', () => {
       setStreetViewLocation({
         lat: here.lat,
         lng: here.lng,
-        label: nodeDisplayName(currentNodeId),
+        label: stopLabel(currentNodeId, themeId),
       });
     });
 
@@ -548,7 +549,7 @@ export function MapView({
         map,
         icon: makeNodeIcon(conn.targetNodeId, ringColor, 30, 12),
         zIndex: 100,
-        title: `${nodeDisplayName(conn.targetNodeId)} — ${
+        title: `${stopLabel(conn.targetNodeId, themeId)} — ${
           empty
             ? `no ${transportLabels[ticketKind]} ticket`
             : `${transportLabels[conn.kind]} · ${transportLabels[ticketKind]} ticket · ${remaining - 1} left after`
@@ -563,7 +564,7 @@ export function MapView({
         setStreetViewLocation({
           lat: target.lat,
           lng: target.lng,
-          label: nodeDisplayName(conn.targetNodeId),
+          label: stopLabel(conn.targetNodeId, themeId),
         });
       });
       connectionClickListeners.current.push(rcListener);
@@ -576,7 +577,17 @@ export function MapView({
         pulseHandlesRef.current.push(spawnPulse(map, target, lowTicket ? '#ff9f43' : KIND_COLOR[conn.kind]));
       }
     }
-  }, [mapReady, currentNodeId, connections, interactive, tickets, secretArmed, onConnectionClick, transportLabels]);
+  }, [
+    mapReady,
+    currentNodeId,
+    connections,
+    interactive,
+    tickets,
+    secretArmed,
+    onConnectionClick,
+    transportLabels,
+    themeId,
+  ]);
 
   // Player avatars (detectives always; Mr. X only on reveal rounds OR to himself).
   // Markers persist across re-renders so we can animate them smoothly when a
@@ -597,7 +608,7 @@ export function MapView({
           map,
           icon: makePlayerIcon(p.role),
           zIndex: 260,
-          title: `${ROLE_LABEL[p.role] ?? p.role} — ${nodeDisplayName(p.position)}`,
+          title: `${ROLE_LABEL[p.role] ?? p.role} — ${stopLabel(p.position, themeId)}`,
         });
         playerMarkersRef.current.set(p.role, {
           marker,
@@ -635,7 +646,7 @@ export function MapView({
         existing.animDuration = 1400;
         // Bump zIndex while moving so the avatar slides above other props
         existing.marker.setZIndex(280);
-        existing.marker.setTitle(`${ROLE_LABEL[p.role] ?? p.role} — ${nodeDisplayName(p.position)}`);
+        existing.marker.setTitle(`${ROLE_LABEL[p.role] ?? p.role} — ${stopLabel(p.position, themeId)}`);
       }
     }
 
@@ -785,14 +796,14 @@ export function MapView({
           map,
           icon: makeNodeIcon(option.move.position, color, 40, 13),
           zIndex: 210,
-          title: `${PROPOSAL_LABEL[option.source]} → ${nodeDisplayName(option.move.position)}`,
+          title: `${PROPOSAL_LABEL[option.source]} → ${stopLabel(option.move.position, themeId)}`,
         })
       );
       proposalPulsesRef.current.push(spawnPulse(map, target, color));
     }
 
     return clear;
-  }, [mapReady, aiProposal, players]);
+  }, [mapReady, aiProposal, players, themeId]);
 
   const choosing = aiProposal !== null;
   useEffect(() => {
@@ -942,7 +953,7 @@ export function MapView({
         />
       )}
       <div className="google-caption">
-        <NetCaption closing={closing} lit={lit} name={culpritName} />
+        <NetCaption closing={closing} lit={lit} />
       </div>
       <div ref={controlsRef}>
         <MapCorner>
@@ -953,7 +964,7 @@ export function MapView({
                 setStreetViewLocation({
                   lat: here.lat,
                   lng: here.lng,
-                  label: nodeDisplayName(currentNodeId),
+                  label: stopLabel(currentNodeId, themeId),
                 })
               }
               style={mapPill}

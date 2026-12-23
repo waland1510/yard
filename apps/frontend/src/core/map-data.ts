@@ -2,6 +2,8 @@
 // Pure: no React, no Three.js, no I/O.
 
 import { mapData, type Node } from '@yard/shared-utils';
+import { streetName } from './street-names';
+import type { ThemeName } from './theme-registry';
 
 export type { Node };
 export { mapData };
@@ -151,7 +153,7 @@ export function landmarkScene(nodeId: number | null, theme: string): LandmarkSce
   return null;
 }
 
-// Named London landmarks. Everything else falls back to "Junction #N".
+// Named London landmarks. Everything else gets an invented street from street-names.ts.
 export const LANDMARK_NAMES: Record<number, string> = {
   [REGENTS_PARK]: "Regent's Park",
   [MARYLEBONE]: 'Marylebone',
@@ -182,8 +184,8 @@ export const LANDMARK_NAMES: Record<number, string> = {
   [HOLBORN]: 'Holborn',
 };
 
-export function nodeDisplayName(nodeId: number): string {
-  return LANDMARK_NAMES[nodeId] ?? `Junction #${nodeId}`;
+export function nodeDisplayName(nodeId: number, theme: ThemeName): string {
+  return LANDMARK_NAMES[nodeId] ?? streetName(nodeId, theme);
 }
 
 /** Pick a starting node that has all three transport types available — for the prototype + tests. */

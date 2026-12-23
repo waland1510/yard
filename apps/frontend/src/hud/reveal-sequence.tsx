@@ -33,8 +33,8 @@ interface SightingProps {
   onDone: () => void;
 }
 
-function factsOf({ place, stop, transport, arrival, nearest, nextIn }: RevealReport): string[] {
-  const facts = place.exact ? [] : [stop];
+function factsOf({ node, place, transport, arrival, nearest, nextIn }: RevealReport): string[] {
+  const facts = place.near ? [`Stop ${node}, near ${place.near}`] : [];
   facts.push(transport ? `Arrived by ${arrival}` : 'Arrived on a hidden ticket');
   if (nearest) facts.push(`${nearest.name} is ${nearest.stops <= 1 ? 'one stop' : `${nearest.stops} stops`} away`);
   if (nextIn !== null) facts.push(`Next sighting in ${nextIn} rounds`);
@@ -61,7 +61,7 @@ function Sighting({ report, theme, onDone }: SightingProps) {
       band={hunted ? 'Police band, intercepted' : 'Police band'}
       corner={`Round ${round}`}
       kicker={hunted ? 'They’ve seen you' : `${suspect} sighted`}
-      headline={place.exact ? place.name : `Near ${place.name}`}
+      headline={place.name}
       facts={facts}
       units={units}
       onDone={onDone}

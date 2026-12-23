@@ -50,6 +50,11 @@ describe('writeRevealReport', () => {
     expect(report?.dispatch).toContain("Mr. X spotted at King's Cross.");
   });
 
+  it('writeRevealReport_onAStreet_addsTheNearestLandmark', () => {
+    const report = writeRevealReport(culpritMoves(3, { position: 84 }), [], classic);
+    expect(report?.dispatch).toContain('Mr. X spotted on Pickpocket Lane, near Oxford Circus.');
+  });
+
   it('writeRevealReport_secretTicket_hidesTransport', () => {
     const report = writeRevealReport(culpritMoves(3, { type: 'bus', secret: true }), [], classic);
     expect(report?.transport).toBeNull();
