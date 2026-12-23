@@ -43,7 +43,7 @@ describe('Wardrobe', () => {
     expect(disguises.getAllByRole('button')).toHaveLength(8);
     expect(disguises.getByRole('button', { name: 'The Trench Coat' }).getAttribute('aria-pressed')).toBe('true');
     expect(disguises.getByRole('button', { name: 'Lost Tourist' })).toBeTruthy();
-    expect(disguises.getByRole('button', { name: /^Beefeater Become Crown Jeweller/ })).toBeTruthy();
+    expect(disguises.getByRole('button', { name: /^Beefeater\s?Become Crown Jeweller/ })).toBeTruthy();
     expect(createWardrobeStage).toHaveBeenCalledOnce();
   });
 
@@ -71,7 +71,7 @@ describe('Wardrobe', () => {
     fireEvent.click(wardrobe().getByRole('button', { name: 'Chimney Sweep' }));
     expect(worn().outfits.classic).toBe('sweep');
     expect(wardrobe().getByRole('button', { name: 'Phone Box' })).toBeTruthy();
-    expect(wardrobe().getByRole('button', { name: /^Beefeater Become/ })).toBeTruthy();
+    expect(wardrobe().getByRole('button', { name: /^Beefeater\s?Become/ })).toBeTruthy();
   });
 
   it('wardrobe_inAnotherWorld_showsItsOwnPairAndNoVehicles', async () => {
@@ -90,6 +90,21 @@ describe('Wardrobe', () => {
     expect(screen.queryByRole('dialog', { name: 'Wardrobe' })).toBeNull();
     expect(screen.getByRole('dialog', { name: 'Your file' })).toBeTruthy();
     expect(stage.dispose).toHaveBeenCalledOnce();
+  });
+
+  it('wardrobe_onEscape_goesBackToTheFileAndLetsTheTitleSceneReturn', async () => {
+    await openWardrobe();
+    expect(useWardrobeStore.getState().browsing).toBe(true);
+    fireEvent(screen.getByRole('dialog', { name: 'Wardrobe' }), new Event('close'));
+    expect(screen.queryByRole('dialog', { name: 'Wardrobe' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Your file' })).toBeTruthy();
+    expect(useWardrobeStore.getState().browsing).toBe(false);
+  });
+
+  it('wardrobe_opened_isAModalDialogSoFocusStaysInside', async () => {
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
+    await openWardrobe();
+    expect(showModal.mock.contexts).toContain(screen.getByRole('dialog', { name: 'Wardrobe' }));
   });
 
   it('wardrobe_withoutWebGL_stillLetsHimChange', async () => {

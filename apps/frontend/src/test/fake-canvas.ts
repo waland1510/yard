@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 /** jsdom has no 2D canvas; this one accepts every drawing and shows nothing. */
 export function installFakeCanvas(): void {
   const nothing = () => undefined;

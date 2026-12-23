@@ -20,6 +20,8 @@ describe('RevealSequence', () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: false });
     useGameStateStore.getState().reset();
     useGameStateStore.getState().applyServerState(state);
+    useRunnerStore.setState({ myRole: null });
+    useWardrobeStore.setState({ worn: STANDARD_WARDROBE });
   });
   afterEach(() => vi.useRealTimers());
 
@@ -44,6 +46,7 @@ describe('RevealSequence', () => {
     [null, 'trench', 'standard'],
     ['culprit', 'pearly', 'jack'],
   ] as const)('revealSequence_watchedBy_%s_showsHimIn_%s', (myRole, outfit, taxi) => {
+    vi.useFakeTimers();
     vi.mocked(createCctv).mockClear();
     useRunnerStore.setState({ myRole });
     useWardrobeStore.setState({
@@ -54,6 +57,7 @@ describe('RevealSequence', () => {
     });
     render(<RevealSequence />);
     surface();
+    act(() => vi.advanceTimersByTime(100));
     expect(vi.mocked(createCctv).mock.calls[0][0].look).toMatchObject({ outfit, vehicles: { taxi } });
   });
 

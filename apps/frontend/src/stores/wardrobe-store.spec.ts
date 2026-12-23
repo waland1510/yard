@@ -1,5 +1,4 @@
 import { OUTFITS, STANDARD_LOOK, STANDARD_WARDROBE, VEHICLE_STYLES, type WardrobeItem } from '../core/wardrobe';
-import { useGameStateStore } from './game-state-store';
 
 const item = (id: string) => [...OUTFITS, ...VEHICLE_STYLES].find((each) => each.id === id) as WardrobeItem;
 const saved = () => JSON.parse(window.localStorage.getItem('yard-wardrobe') ?? 'null');
@@ -76,11 +75,36 @@ describe('wardrobeStore', () => {
     expect(currentLook('culprit', 'classic')).toMatchObject({ outfit: 'tourist', vehicles: { taxi: 'black' } });
   });
 
-  it('wardrobeStore_wear_leavesTheSharedGameAlone', async () => {
-    const { useWardrobeStore } = await start();
-    const before = JSON.stringify(useGameStateStore.getState());
-    useWardrobeStore.getState().wear(item('tourist'));
-    expect(JSON.stringify(useGameStateStore.getState())).toBe(before);
-    expect(before).not.toContain('outfit');
+  it('wardrobeStore_dressedMrX_joinsAndMovesWithoutAWordOfIt', async () => {
+    const { useWardrobeStore } = await start({ 'yard-medals': '["ghost","team-effort","river-rat"]' });
+    for (const id of ['phone-box', 'black', 'christmas', 'barge']) useWardrobeStore.getState().wear(item(id));
+    expect(saved().outfits.classic).toBe('phone-box');
+    const said: string[] = [];
+    let open: () => void = () => undefined;
+    class SocketStub {
+      static readonly OPEN = 1;
+      readyState = 1;
+      onopen?: () => void;
+      constructor(url: string) {
+        said.push(url);
+        open = () => this.onopen?.();
+      }
+      send(message: string) {
+        said.push(message);
+      }
+      close() {
+        this.readyState = 3;
+      }
+    }
+    vi.stubGlobal('WebSocket', SocketStub);
+    const { createWebSocketClient } = await import('../net/websocket-client');
+    const client = createWebSocketClient('ws://yard.test/ws');
+    client.connect({ channel: 'game-a', role: 'culprit', name: 'Val', clientId: 'val' });
+    open();
+    client.send('makeMove', { role: 'culprit', type: 'taxi', position: 8, secret: false, double: false });
+    expect(said.join()).toContain('makeMove');
+    expect(said.join()).not.toMatch(/outfit|wardrobe|phone-box|christmas|barge|"black"/);
+    client.disconnect();
+    vi.unstubAllGlobals();
   });
 });
