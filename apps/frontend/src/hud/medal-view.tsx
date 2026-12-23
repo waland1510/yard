@@ -30,7 +30,7 @@ export function MedalView({ medal, onClose }: { medal: Medal; onClose: () => voi
       <h2 id={title}>{medal.name}</h2>
       {lore && <p className="medal-view-story">{lore.story}</p>}
       <p className="medal-view-how">
-        <span>Earned for</span>
+        <span>How you earned it</span>
         {medal.how}
       </p>
     </dialog>

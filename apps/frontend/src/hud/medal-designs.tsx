@@ -150,7 +150,7 @@ const DESIGNS = new Map<string, MedalDesign>([
             strokeWidth="2"
             d="M48 44.5Q52 42.5 56 44.5M62 41.5Q66 37 71 40.5M55 62.5Q58 61 61 63"
           />
-          <path fill="#221d4d" d="M0 73H20V69H45V74H54V77H72V73H77V65H81V73H100V100H0Z" />
+          <path fill="#221d4d" d="M0 73H20V69H45V73H77V65H81V73H100V100H0Z" />
           <path fill="#ffd95c" {...BARE} d="M41 79h4v5h-4zM48 79h4v5h-4zM66 80h4v5h-4zM30 76h4v5h-4z" />
           <g transform="translate(3 0)">
             <path {...LINE} stroke={INK} strokeWidth="3" d="M29 58L24 67.5H20.5M33 58L37 63L36 68H32.5M29 48L20 53" />
@@ -210,8 +210,8 @@ const DESIGNS = new Map<string, MedalDesign>([
               d="M70 54C73 62 78.5 62 82 56C83 65 78 71 70.5 72.5L66.5 54Z"
             />
           </g>
-          <path fill="#c22f2a" d="M29 25Q50 14 72 24Q77 27 74 31Q71 33 67 31Q50 24 32 32Z" />
-          <path {...LINE} stroke="#ff9a86" strokeWidth="1.4" d="M37 24.5Q53 18.5 69 25.5" />
+          <path fill="#22336b" d="M28 25.5Q50 17 72 21L77 25L73 28.5Q51 24 31 32Z" />
+          <path {...LINE} stroke="#f3cf73" strokeWidth="2.4" d="M44 23.5h0.01M56 22.3h0.01M68 23.6h0.01" />
           <g transform="translate(30 28.5) rotate(37)">
             <path fill="#f3f8fb" stroke="#51657a" d="M-9-2L2-4H35Q39-4 39 1V7H7L2 2L-8 2Z" />
             <path {...LINE} stroke="#9db4c6" strokeWidth="1.5" d="M9 3.5H36" />
