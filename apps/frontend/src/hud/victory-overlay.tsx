@@ -32,6 +32,7 @@ import { paintFrontPage } from './front-page';
 import { GetawayFilm } from './getaway-film';
 import { MedalCard } from './medal-card';
 import { OrderComplete, type OrderNews, useOrderNews, useOrderWatch } from './order-complete';
+import { WardrobeNews } from './wardrobe-news';
 
 const MIN_LEGS_FOR_FILM = 2;
 const SCORE_TAIL_MS = 9000;
@@ -240,12 +241,15 @@ function FrontPage({
 
   return (
     <div className="endgame-desk">
-      <canvas
-        ref={pageRef}
-        className="endgame-page"
-        role="img"
-        aria-label={`${copy.masthead}. ${copy.headline}. ${copy.standfirst}. ${copy.article.join(' ')}`}
-      />
+      <div className="endgame-sheet">
+        <canvas
+          ref={pageRef}
+          className="endgame-page"
+          role="img"
+          aria-label={`${copy.masthead}. ${copy.headline}. ${copy.standfirst}. ${copy.article.join(' ')}`}
+        />
+        <WardrobeNews outcome={outcome} medals={medals} wonBefore={wonBefore} />
+      </div>
       <div className="endgame-side" data-promoted={outcome?.promoted ?? false}>
         <p className="endgame-verdict">{verdict}</p>
         {duel && (

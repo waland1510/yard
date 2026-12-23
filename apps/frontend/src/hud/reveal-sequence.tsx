@@ -4,6 +4,7 @@ import { freshSighting, type RevealReport, writeRevealReport } from '../core/rev
 import { getTheme, type Theme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { currentLook } from '../stores/wardrobe-store';
 import { SightingFilm } from './sighting-film';
 
 /** Cuts in whenever Mr. X surfaces: silence, the radio, then a camera finding him. */
@@ -43,6 +44,7 @@ function factsOf({ node, place, transport, arrival, nearest, nextIn }: RevealRep
 
 function Sighting({ report, theme, onDone }: SightingProps) {
   const hunted = useRunnerStore((s) => s.myRole === 'culprit');
+  const [look] = useState(() => currentLook(useRunnerStore.getState().myRole, theme.id));
   const { node, place, transport, dispatch, round, suspect } = report;
   const facts = useMemo(() => factsOf(report), [report]);
   // Detectives answer while this plays; the map shows where they stood when he was seen.
@@ -57,6 +59,7 @@ function Sighting({ report, theme, onDone }: SightingProps) {
       node={node}
       themeId={theme.id}
       transport={transport}
+      look={look}
       dispatch={dispatch}
       band={hunted ? 'Police band, intercepted' : 'Police band'}
       corner={`Round ${round}`}

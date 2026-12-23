@@ -34,14 +34,38 @@ const TAXI_DARK = 0x7a5e0e;
 const BUS_BODY = 0xc02f2f;
 const BUS_TRIM = 0xefe7d8;
 
+/** `hover` tints the bodywork while a player looks at it: dark paint needs a dim one to keep its colour. */
+export interface TaxiPaint {
+  body?: number;
+  hover?: number;
+}
+
+export interface BusPaint {
+  body?: number;
+  trim?: number;
+  pillar?: number;
+  hover?: number;
+}
+
+export interface FerryPaint {
+  hull?: number;
+  keel?: number;
+  cabin?: number;
+  roof?: number;
+  hover?: number;
+}
+
 // ---------------------------------------------------------------------------
 // TAXI — a yellow cab with a London silhouette: long bonnet, upright cabin, lit roof sign.
 // ---------------------------------------------------------------------------
-export function createTaxi(targetNodeId: number): VehicleHandle {
+export function createTaxi(
+  targetNodeId: number,
+  { body = TAXI_BODY, hover = 0xffb020 }: TaxiPaint = {}
+): VehicleHandle {
   const group = new THREE.Group();
   group.name = `taxi-${targetNodeId}`;
 
-  const bodyMat = paintMat(TAXI_BODY, 0.15);
+  const bodyMat = paintMat(body, 0.15);
   const darkMat = mat(TAXI_DARK, 0.6);
   const glass = glassMat();
   const trimMat = mat(GUNMETAL, 0.5, 0.4);
@@ -155,7 +179,7 @@ export function createTaxi(targetNodeId: number): VehicleHandle {
     targetNodeId,
     {
       tint: [bodyMat],
-      tintColor: 0xffb020,
+      tintColor: hover,
       glow: [roofSignGlow, headMat],
     },
     {
@@ -169,13 +193,16 @@ export function createTaxi(targetNodeId: number): VehicleHandle {
 // BUS — a Routemaster: rounded red decks, cream trim, individual window panes,
 // lit destination blind and a TfL roundel on each flank.
 // ---------------------------------------------------------------------------
-export function createBus(targetNodeId: number): VehicleHandle {
+export function createBus(
+  targetNodeId: number,
+  { body = BUS_BODY, trim: trimColor = BUS_TRIM, pillar: pillarColor = 0x8e1f1f, hover = 0xff5a4a }: BusPaint = {}
+): VehicleHandle {
   const group = new THREE.Group();
   group.name = `bus-${targetNodeId}`;
 
-  const bodyMat = paintMat(BUS_BODY, 0.2);
-  const trimMat = mat(BUS_TRIM, 0.7);
-  const pillarMat = mat(0x8e1f1f, 0.6);
+  const bodyMat = paintMat(body, 0.2);
+  const trimMat = mat(trimColor, 0.7);
+  const pillarMat = mat(pillarColor, 0.6);
   const glass = glassMat();
   const darkMat = mat(GUNMETAL, 0.55, 0.4);
   const tyreMat = mat(RUBBER, 0.95);
@@ -304,7 +331,7 @@ export function createBus(targetNodeId: number): VehicleHandle {
     targetNodeId,
     {
       tint: [bodyMat],
-      tintColor: 0xff5a4a,
+      tintColor: hover,
       glow: [blindMat, headMat],
     },
     {
@@ -320,8 +347,9 @@ export function createBus(targetNodeId: number): VehicleHandle {
 // ---------------------------------------------------------------------------
 /** Station house footprint; the origin is the middle of the front facade. */
 export const STATION_FOOTPRINT = { width: 6.4, depth: 4.6 } as const;
+export const STATION_WALLS = 'station-walls';
 
-export function createUnderground(targetNodeId: number): VehicleHandle {
+export function createUnderground(targetNodeId: number, { hover = 0x6fa8ff }: { hover?: number } = {}): VehicleHandle {
   const group = new THREE.Group();
   group.name = `underground-${targetNodeId}`;
 
@@ -332,6 +360,7 @@ export function createUnderground(targetNodeId: number): VehicleHandle {
   const OPEN_H = 3.0;
 
   const facadeMat = mat(0xd9cfbc, 0.85);
+  facadeMat.name = STATION_WALLS;
   const tileMat = mat(0xe9e2d2, 0.55);
   const stoneMat = mat(0x8c857a, 0.95);
   const stepMat = mat(0x55514a, 1);
@@ -458,7 +487,7 @@ export function createUnderground(targetNodeId: number): VehicleHandle {
     targetNodeId,
     {
       tint: [facadeMat, blueMat],
-      tintColor: 0x6fa8ff,
+      tintColor: hover,
       glow: [signMat, innerGlow.material as Mat],
     },
     {
@@ -472,14 +501,23 @@ export function createUnderground(targetNodeId: number): VehicleHandle {
 // ---------------------------------------------------------------------------
 // RIVER — a Thames clipper: rounded hull, cream cabin with panes, deck rails, life rings.
 // ---------------------------------------------------------------------------
-export function createFerry(targetNodeId: number): VehicleHandle {
+export function createFerry(
+  targetNodeId: number,
+  {
+    hull: hullColor = 0x1f3550,
+    keel = 0x121c2a,
+    cabin: cabinColor = 0xf2eadb,
+    roof: roofColor = BUS_BODY,
+    hover = 0x7fd0ff,
+  }: FerryPaint = {}
+): VehicleHandle {
   const group = new THREE.Group();
   group.name = `ferry-${targetNodeId}`;
 
-  const hullMat = mat(0x1f3550, 0.55, 0.1);
-  const hullDark = mat(0x121c2a, 0.7);
+  const hullMat = mat(hullColor, 0.55, 0.1);
+  const hullDark = mat(keel, 0.7);
   const deckMat = mat(0x8b6b3f, 0.8);
-  const cabinMat = mat(0xf2eadb, 0.5);
+  const cabinMat = mat(cabinColor, 0.5);
   const railMat = mat(CHROME, 0.35, 0.7);
   const windowMat = new THREE.MeshStandardMaterial({
     color: GLASS,
@@ -506,7 +544,7 @@ export function createFerry(targetNodeId: number): VehicleHandle {
   const cabin = shadowed(new THREE.Mesh(rbox(2.4, 1.2, 3.6, 0.14), cabinMat));
   cabin.position.set(0, 1.55, -0.6);
   group.add(cabin);
-  const roof = new THREE.Mesh(rbox(2.6, 0.16, 3.9, 0.06), mat(BUS_BODY, 0.7));
+  const roof = new THREE.Mesh(rbox(2.6, 0.16, 3.9, 0.06), mat(roofColor, 0.7));
   roof.position.set(0, 2.22, -0.6);
   group.add(roof);
   for (const side of [-1, 1] as const) {
@@ -562,7 +600,7 @@ export function createFerry(targetNodeId: number): VehicleHandle {
     targetNodeId,
     {
       tint: [cabinMat, hullMat],
-      tintColor: 0x7fd0ff,
+      tintColor: hover,
       glow: [windowMat, headlamp.material as Mat],
     },
     {

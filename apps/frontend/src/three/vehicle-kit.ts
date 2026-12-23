@@ -72,6 +72,16 @@ export function setVehicleEnvironment(env: THREE.Texture, scene: THREE.Object3D)
   });
 }
 
+// Vehicle paint reflects a texture owned by the street view's renderer, which another one can't read.
+export function dropBorrowedReflections(vehicle: Pick<VehicleHandle, 'group'>) {
+  vehicle.group.traverse((obj) => {
+    const materials = (obj as THREE.Mesh).material;
+    for (const m of Array.isArray(materials) ? materials : [materials]) {
+      if (m instanceof THREE.MeshStandardMaterial) m.envMap = null;
+    }
+  });
+}
+
 export function paintMat(color: number, metalness: number): THREE.MeshPhysicalMaterial {
   return reflective(
     new THREE.MeshPhysicalMaterial({

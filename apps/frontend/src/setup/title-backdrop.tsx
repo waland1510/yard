@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { detectDeviceProfile, deviceTypeFromProfile, resolveQualityTier } from '../core/device-surface';
 import type { TitleSound } from '../core/title-score';
 import { useRunnerStore } from '../stores/runner-store';
+import { useWardrobeStore } from '../stores/wardrobe-store';
 import type { TitleScene } from '../three/title-scene';
 
 const LOAD_DELAY_MS = 250;
@@ -11,8 +12,19 @@ function wantsLessData(): boolean {
   return connection?.saveData === true;
 }
 
+interface TitleBackdropProps {
+  playing: boolean;
+  onSound: (sound: TitleSound) => void;
+}
+
 /** London at dusk behind the menu. The menu never waits for it, and works without it. */
-export function TitleBackdrop({ playing, onSound }: { playing: boolean; onSound: (sound: TitleSound) => void }) {
+export function TitleBackdrop(props: TitleBackdropProps) {
+  const browsing = useWardrobeStore((s) => s.browsing);
+  // A phone can't afford two 3D pictures at once, so this one makes room for the wardrobe's.
+  return browsing ? <div className="title-backdrop" aria-hidden="true" /> : <London {...props} />;
+}
+
+function London({ playing, onSound }: TitleBackdropProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<TitleScene | null>(null);
   const playingRef = useRef(playing);
@@ -32,6 +44,7 @@ export function TitleBackdrop({ playing, onSound }: { playing: boolean; onSound:
         if (cancelled || !canvasRef.current) return;
         sceneRef.current = createTitleScene({
           canvas: canvasRef.current,
+          outfit: useWardrobeStore.getState().worn.outfits.classic,
           quality: resolveQualityTier(
             useRunnerStore.getState().graphicsQuality,
             deviceTypeFromProfile(detectDeviceProfile())

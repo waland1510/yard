@@ -5,6 +5,7 @@ import { landmarkScene, nodeDisplayName } from '../core/map-data';
 import { speakOnRadio } from '../core/radio-voice';
 import { createRevealScore } from '../core/reveal-score';
 import type { ThemeName } from '../core/theme-registry';
+import type { Look } from '../core/wardrobe';
 import { useRunnerStore } from '../stores/runner-store';
 import { createCctv } from '../three/cctv';
 import { PLAYER_COLOR } from './tokens';
@@ -25,6 +26,8 @@ export interface SightingFilmProps {
   node: number;
   themeId: ThemeName;
   transport: MoveType | null;
+  /** Left out when the viewer is hunting him: he looks ordinary. */
+  look?: Look;
   /** Read out over the radio, one breath per line. */
   dispatch: readonly string[];
   band: string;
@@ -41,6 +44,7 @@ export function SightingFilm({
   node,
   themeId,
   transport,
+  look,
   dispatch,
   band,
   corner,
@@ -101,6 +105,7 @@ export function SightingFilm({
           landmark: landmarkScene(node, themeId),
           themeId,
           vehicle: transport === 'taxi' || transport === 'bus' ? transport : null,
+          look,
           steady,
           onReady: () => after(Math.max(0, MIN_SEARCH_MS - (performance.now() - start)), () => settle(true)),
           onSuspect: ({ x, y }) => {
@@ -120,7 +125,7 @@ export function SightingFilm({
       score?.stop();
       setRevealing(false);
     };
-  }, [node, themeId, transport, dispatch, onDone]);
+  }, [node, themeId, transport, look, dispatch, onDone]);
 
   const tracking = phase !== 'dark';
   useEffect(() => {

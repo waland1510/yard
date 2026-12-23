@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { WESTMINSTER } from '../core/map-data';
 import type { TitleSound } from '../core/title-score';
+import type { OutfitId } from '../core/wardrobe';
 import { getActiveDirections } from '../game/connections';
 import { buildFugitive } from './fugitive';
 import { buildIntersection } from './intersection';
@@ -14,6 +15,7 @@ import { createWorld } from './world';
 export interface TitleSceneOptions {
   canvas: HTMLCanvasElement;
   quality: QualityTier;
+  outfit: OutfitId;
   /** Reduced motion: hold the frame where he looks at the camera. */
   still: boolean;
   onReady: () => void;
@@ -109,7 +111,7 @@ function releaseAll(root: THREE.Object3D) {
 }
 
 /** Dusk on the Embankment, with Mr. X catching a cab behind the menu. */
-export function createTitleScene({ canvas, quality, still, onReady, onSound }: TitleSceneOptions): TitleScene {
+export function createTitleScene({ canvas, quality, outfit, still, onReady, onSound }: TitleSceneOptions): TitleScene {
   const world = createWorld(canvas, { reflections: quality === 'high' });
   const { scene, camera } = world;
   world.setQuality(quality);
@@ -132,7 +134,7 @@ export function createTitleScene({ canvas, quality, still, onReady, onSound }: T
   const bus = createBus(WESTMINSTER);
   addEveningDetails(bus, 'SW1 24');
   bus.group.rotation.y = Math.PI;
-  const him = buildFugitive();
+  const him = buildFugitive(outfit);
   const kerbLight = new THREE.SpotLight(0xffe2b8, 300, 20, 0.5, 0.8, 1.6);
   kerbLight.position.set(-3.2, 7.4, 0.4);
   kerbLight.target.position.set(1, 0.9, 1);
@@ -198,6 +200,7 @@ export function createTitleScene({ canvas, quality, still, onReady, onSound }: T
 
   function release() {
     stopTick();
+    him.dispose();
     set.dispose();
     rain.dispose();
     releaseAll(scene);

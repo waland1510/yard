@@ -1,4 +1,6 @@
+import type { VehicleStyleId } from '../core/wardrobe';
 import { createConvertible, createDreamCamper, createDreamSlide, createPinkYacht } from './barbie-vehicles';
+import { VEHICLE_TAILORS } from './vehicle-styles';
 import {
   createBus,
   createFerry,
@@ -34,7 +36,14 @@ const VEHICLE_SETS: Record<string, VehicleSet> = {
   },
 };
 
-/** The street vehicle for a transport in the given theme's world. */
-export function createVehicle(kind: VehicleKind, targetNodeId: number, themeId: string): VehicleHandle {
-  return (VEHICLE_SETS[themeId] ?? LONDON)[kind](targetNodeId);
+/** The street vehicle for a transport in the given theme's world. Only London's own come in other styles. */
+export function createVehicle(
+  kind: VehicleKind,
+  targetNodeId: number,
+  themeId: string,
+  style: VehicleStyleId = 'standard'
+): VehicleHandle {
+  const set = VEHICLE_SETS[themeId] ?? LONDON;
+  const make = (set === LONDON && VEHICLE_TAILORS[kind][style]) || set[kind];
+  return make(targetNodeId);
 }

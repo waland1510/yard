@@ -39,3 +39,15 @@ export function playRewardRising(delayMs: number, lengthMs: number): () => void 
     tone('sine', midi(95), start + length + 0.08, { peak: 0.22, decay: 0.8 });
   });
 }
+
+/** A coat coming off its hanger: the rail rings, then the cloth settles. */
+export function playClothes(): () => void {
+  return perform(900, ({ tone, hiss }, now) => {
+    [91, 98].forEach((note, i) => {
+      tone('sine', midi(note), now + i * 0.05, { peak: 0.1, decay: 0.3 });
+    });
+    [0.09, 0.2, 0.27].forEach((at, i) => {
+      hiss(now + at, { peak: 0.17 - i * 0.04, decay: 0.12, cutoff: 2100 - i * 350 });
+    });
+  });
+}

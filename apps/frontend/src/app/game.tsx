@@ -44,6 +44,7 @@ import { useGameStateStore } from '../stores/game-state-store';
 import { useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, selectEffectsLevel, useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
+import { currentLook } from '../stores/wardrobe-store';
 import { createPovControls, type PovControls } from '../three/controls';
 import { atmosphereFor } from '../three/districts';
 import {
@@ -647,8 +648,9 @@ export function Game() {
       if (themeId !== lastBuiltTheme || atmosphere !== lastAtmosphere) world.setAtmosphere(atmosphere);
       lastAtmosphere = atmosphere;
       lastBuiltTheme = themeId;
+      const { vehicles: styles } = currentLook(runner.myRole, themeId);
       for (const conn of connections) {
-        const v = createVehicle(conn.kind, conn.targetNodeId, themeId);
+        const v = createVehicle(conn.kind, conn.targetNodeId, themeId, styles[conn.kind]);
         const station = stations.get(conn);
         if (station) {
           v.group.position.copy(station.position);

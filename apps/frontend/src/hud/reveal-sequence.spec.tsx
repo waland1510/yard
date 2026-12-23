@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { KINGS_CROSS } from '../core/map-data';
 import { revealDemos } from '../core/reveal-demo';
+import { STANDARD_WARDROBE } from '../core/wardrobe';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { useWardrobeStore } from '../stores/wardrobe-store';
 import { createCctv } from '../three/cctv';
 import { RevealSequence } from './reveal-sequence';
 
@@ -18,6 +20,8 @@ describe('RevealSequence', () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: false });
     useGameStateStore.getState().reset();
     useGameStateStore.getState().applyServerState(state);
+    useRunnerStore.setState({ myRole: null });
+    useWardrobeStore.setState({ worn: STANDARD_WARDROBE });
   });
   afterEach(() => vi.useRealTimers());
 
@@ -35,6 +39,26 @@ describe('RevealSequence', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
     expect(screen.queryByRole('region', { name: 'Sighting' })).toBeNull();
     expect(useRunnerStore.getState().revealing).toBe(false);
+  });
+
+  it.each([
+    ['detective1', 'trench', 'standard'],
+    [null, 'trench', 'standard'],
+    ['culprit', 'pearly', 'jack'],
+  ] as const)('revealSequence_watchedBy_%s_showsHimIn_%s', (myRole, outfit, taxi) => {
+    vi.useFakeTimers();
+    vi.mocked(createCctv).mockClear();
+    useRunnerStore.setState({ myRole });
+    useWardrobeStore.setState({
+      worn: {
+        outfits: { ...STANDARD_WARDROBE.outfits, classic: 'pearly' },
+        vehicles: { ...STANDARD_WARDROBE.vehicles, taxi: 'jack' },
+      },
+    });
+    render(<RevealSequence />);
+    surface();
+    act(() => vi.advanceTimersByTime(100));
+    expect(vi.mocked(createCctv).mock.calls[0][0].look).toMatchObject({ outfit, vehicles: { taxi } });
   });
 
   it('revealSequence_joiningMidGame_staysOut', () => {
