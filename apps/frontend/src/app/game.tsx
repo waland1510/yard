@@ -186,8 +186,8 @@ export function Game() {
   const isMyTurnRef = useRef(isMyTurn);
   isMyTurnRef.current = isMyTurn;
   const visitStart = useRef<number | null>(null);
-  const ridingRef = useRef(false);
-  ridingRef.current = riding;
+  // Lock immediately, including for moves too short to paint a cinematic frame.
+  const activeRide = useRef<AbortController | null>(null);
 
   useEffect(routeEffects, []);
 
@@ -715,7 +715,7 @@ export function Game() {
     }
 
     async function onVehicleClick(v: VehicleHandle) {
-      if (ridingRef.current) return; // already mid-ride; ignore extra clicks
+      if (activeRide.current) return;
       // Use the impersonated role for the actual move — impersonation IS seat-takeover.
       const runner = useRunnerStore.getState();
       const role = runner.viewingAs ?? myRoleRef.current;
@@ -780,25 +780,33 @@ export function Game() {
         return;
       }
 
-      foldMobileMoves();
-      setRiding(true);
-      controls?.disable();
-      useJourneyStore.getState().board({ ride: v.kind, role, destination: v.targetNodeId, secret: useSecret });
-      const overlay = makeRideOverlay(fadeEl);
+      const ride = new AbortController();
+      activeRide.current = ride;
+      const { journeyMode } = runner;
+      const overlay = makeRideOverlay(fadeEl, ride.signal);
       const target = v.targetNodeId;
       const kind = v.kind as MoveType;
 
       const fromNode = lastBuiltForNode;
       const { channel: startingChannel, moves: startingMoves } = useGameStateStore.getState();
       try {
-        await playRide(world, v, overlay, () => {
+        foldMobileMoves();
+        controls?.disable();
+        if (journeyMode === 'cinematic') {
+          setRiding(true);
+          useJourneyStore.getState().board({ ride: v.kind, role, destination: target, secret: useSecret }, ride);
+        }
+        await playRide(world, v, overlay, journeyMode, () => {
+          if (activeRide.current !== ride) return;
           rebuildScene(target);
+          if (journeyMode !== 'cinematic' || ride.signal.aborted) return;
           const anchor = arrivalAnchor(fromNode, target, v.kind);
           if (anchor && landmarkScene(target, useGameStateStore.getState().theme)) {
             anchor.establishingShot = true;
           }
           return anchor;
         });
+        if (activeRide.current !== ride) return;
 
         const move = {
           role,
@@ -892,9 +900,14 @@ export function Game() {
           replay.record(snapshot, rules);
         }
       } finally {
-        useJourneyStore.getState().finish();
-        setRiding(false);
-        controls?.enable();
+        if (activeRide.current === ride) {
+          activeRide.current = null;
+          if (journeyMode === 'cinematic') {
+            useJourneyStore.getState().finish();
+            setRiding(false);
+          }
+          controls?.enable();
+        }
       }
     }
 
@@ -955,7 +968,7 @@ export function Game() {
     // their identity becomes known. In REPLAY mode, route to the snapshot's culprit
     // position instead — the scrubber drives the FPV.
     const maybeRebuild = () => {
-      if (ridingRef.current) return; // don't yank the scene out from under a ride animation
+      if (activeRide.current) return; // don't yank the scene out from under a ride animation
       if (replay.isActive()) {
         const snap = replay.current();
         const pos = snap?.culpritActualPosition;
@@ -981,6 +994,10 @@ export function Game() {
     maybeRebuild();
 
     return () => {
+      const ride = activeRide.current;
+      activeRide.current = null;
+      ride?.abort();
+      if (ride) useJourneyStore.getState().finish();
       unsubGame();
       unsubRunner();
       unsubReplay();
@@ -1323,10 +1340,11 @@ function lateralVector(dir: Direction): THREE.Vector3 {
   }
 }
 
-function makeRideOverlay(el: HTMLDivElement) {
+function makeRideOverlay(el: HTMLDivElement, signal: AbortSignal) {
   return {
-    setFade(alpha: number) {
-      el.style.transition = 'none';
+    signal,
+    setFade(alpha: number, transitionMs = 0) {
+      el.style.transition = transitionMs ? `background ${transitionMs}ms ease-out` : 'none';
       el.style.background = `rgba(8, 6, 4, ${alpha})`;
     },
     setPhase: useJourneyStore.getState().setPhase,

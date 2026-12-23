@@ -1316,9 +1316,7 @@
   bottom: 24vh;
 }
 
-:root[data-calm="riding"]
-  .hud-top[data-surface="map"]
-  :is(.hud-switch, .hud-top-notes):not(:focus-visible, :has(:focus-visible)) {
+:root[data-calm="riding"] .hud-top[data-surface="map"] .hud-top-notes:not(:focus-visible, :has(:focus-visible)) {
   opacity: 0;
   transition: opacity 0.6s ease;
 }

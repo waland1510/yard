@@ -9,6 +9,27 @@ async function load(saved?: object) {
   return { ...store, soundLevel, state: () => store.useRunnerStore.getState() };
 }
 
+describe('runnerStore journeys', () => {
+  it.each([undefined, 'unknown', null])(
+    'runnerStore_invalidOrMissingMode_%sDefaultsToCinematic',
+    async (journeyMode) => {
+      const { state } = await load({ journeyMode });
+      expect(state().journeyMode).toBe('cinematic');
+    }
+  );
+
+  it.each(['quick', 'instant', 'cinematic'] as const)('runnerStore_%s_survivesOtherChangesAndReload', async (mode) => {
+    const { state } = await load({ journeyMode: 'quick', graphicsQuality: 'low' });
+    state().setJourneyMode(mode);
+    state().setMuted(true);
+    state().reset();
+    expect(state().journeyMode).toBe(mode);
+    vi.resetModules();
+    const { useRunnerStore } = await import('./runner-store');
+    expect(useRunnerStore.getState()).toMatchObject({ journeyMode: mode, graphicsQuality: 'low', muted: true });
+  });
+});
+
 describe('runnerStore sound', () => {
   it('runnerStore_withSettingsSavedBeforeTheMix_keepsThemAndPlaysEverything', async () => {
     const { state, selectMusicLevel } = await load({ muted: false, graphicsQuality: 'low', debugEnabled: true });

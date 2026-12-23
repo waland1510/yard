@@ -1,15 +1,48 @@
 import './top-pills.css';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { isRevealRound, movesUntilReveal } from '../core/map-data';
 import { culpritMoveCount } from '../core/move-validator';
 import { useReplay } from '../core/replay-singleton';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
+import { useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { usePointerLocked } from './calm';
 import { Icon } from './icons';
 import { PairStatus } from './pair-control';
 import { COLOR, PLAYER_COLOR } from './tokens';
+
+function SkipRide({ controller }: { controller: AbortController }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== ' ' || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented)
+        return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.closest('button, input, textarea, select, [contenteditable="true"]')
+      )
+        return;
+      event.preventDefault();
+      controller.abort();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [controller]);
+
+  return (
+    <button
+      type="button"
+      className="hud-switch hud-skip"
+      aria-label="Skip ride"
+      aria-keyshortcuts="Space"
+      onClick={() => controller.abort()}
+    >
+      Skip <Icon name="arrowRight" size={16} />
+      <kbd>Space</kbd>
+    </button>
+  );
+}
 
 /** The round, whose turn it is and the way to the other view, with the countdown to Mr. X's next sighting beneath. */
 export function TopPills() {
@@ -23,6 +56,7 @@ export function TopPills() {
   const viewingAs = useRunnerStore((s) => s.viewingAs);
   const activeSurface = useRunnerStore(selectActiveSurface);
   const toggleSurface = useRunnerStore((s) => s.toggleSurface);
+  const ride = useJourneyStore((s) => s.journey?.controller);
   const locked = usePointerLocked();
   const replayView = useReplay();
   const theme = getTheme(themeId);
@@ -57,16 +91,20 @@ export function TopPills() {
           )}
           <span className="hud-turn-label">{status === 'finished' ? 'Game over' : turnLabel}</span>
         </span>
-        <button
-          type="button"
-          className={onStreet ? 'hud-switch hud-quiet' : 'hud-switch'}
-          onClick={toggleSurface}
-          aria-label={onStreet ? 'Switch to strategic map' : 'Switch to street view'}
-        >
-          <Icon name={onStreet ? 'map' : 'streetLamp'} />
-          {onStreet ? 'Map' : 'Street'}
-          {onStreet && locked && <kbd>Tab</kbd>}
-        </button>
+        {ride ? (
+          <SkipRide controller={ride} />
+        ) : (
+          <button
+            type="button"
+            className={onStreet ? 'hud-switch hud-quiet' : 'hud-switch'}
+            onClick={toggleSurface}
+            aria-label={onStreet ? 'Switch to strategic map' : 'Switch to street view'}
+          >
+            <Icon name={onStreet ? 'map' : 'streetLamp'} />
+            {onStreet ? 'Map' : 'Street'}
+            {onStreet && locked && <kbd>Tab</kbd>}
+          </button>
+        )}
       </div>
       <div className={onStreet ? 'hud-top-notes hud-quiet' : 'hud-top-notes'}>
         {reveal && status === 'active' && (

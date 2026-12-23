@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ALIGHT_MS, DARK_MS, JOURNEY_TIMING, type JourneyPhase } from '../core/journey-timing';
+import { ALIGHT_MS, DARK_MS, JOURNEY_TIMING, type JourneyMode, type JourneyPhase } from '../core/journey-timing';
 import { nodeDisplayName } from '../core/map-data';
 import { createTunnelRig, TUBE_TUNNEL } from './tunnel';
 import type { VehicleHandle, VehicleKind } from './vehicles';
@@ -41,12 +41,40 @@ export interface ArrivalAnchor {
 }
 
 export interface RideOverlay {
-  setFade: (alpha: number) => void;
+  signal: AbortSignal;
+  setFade: (alpha: number, transitionMs?: number) => void;
   setPhase: (phase: JourneyPhase) => void;
 }
 
+type RideWorld = Pick<World, 'scene' | 'camera' | 'prepare'>;
+
+/** A skip ends the animation only. Every mode swaps streets exactly once. */
 export async function playRide(
-  world: World,
+  world: RideWorld,
+  vehicle: VehicleHandle,
+  overlay: RideOverlay,
+  mode: JourneyMode,
+  swapScene: () => ArrivalAnchor | undefined
+): Promise<void> {
+  if (mode === 'instant') {
+    swapScene();
+    return;
+  }
+  try {
+    if (mode === 'quick') {
+      await tween(overlay.signal, 220, (t) => overlay.setFade(ease(t)));
+      swapScene();
+    } else {
+      await cinematicRide(world, vehicle, overlay, swapScene);
+    }
+  } finally {
+    // Quick fades back over the updated board, so a map player never sees a flash of street view.
+    overlay.setFade(0, mode === 'quick' ? 320 : 0);
+  }
+}
+
+async function cinematicRide(
+  world: RideWorld,
   vehicle: VehicleHandle,
   overlay: RideOverlay,
   swapScene: () => ArrivalAnchor | undefined
@@ -82,37 +110,40 @@ export async function playRide(
   finalQuat.setFromRotationMatrix(lookM);
 
   overlay.setPhase('boarding');
-  await tween(timing.approachMs, (t) => {
+  await tween(overlay.signal, timing.approachMs, (t) => {
     const e = ease(t);
     camera.position.lerpVectors(startPos, seatPos, e);
     camera.quaternion.copy(startQuat).slerp(finalQuat, e);
   });
 
-  setShown(vehicle.group, false);
-  overlay.setPhase('riding');
-  if (vehicle.kind === 'underground') {
-    await playUndergroundRide(world, vehicle, seatPos, rideForward, timing.rideMs, overlay);
-  } else {
-    await playRoadRide(camera, seatPos, rideForward, rideRight, finalQuat, cfg, timing.rideMs, overlay);
+  if (!overlay.signal.aborted) {
+    setShown(vehicle.group, false);
+    overlay.setPhase('riding');
+    if (vehicle.kind === 'underground') {
+      await playUndergroundRide(world, vehicle, seatPos, rideForward, timing.rideMs, overlay);
+    } else {
+      await playRoadRide(camera, seatPos, rideForward, rideRight, finalQuat, cfg, timing.rideMs, overlay);
+    }
   }
 
   overlay.setFade(1);
   const anchor = swapScene();
+  if (overlay.signal.aborted) return;
   // rebuildScene parks the camera at the node's default view; that is where we step out to.
   const restPos = camera.position.clone();
   const restQuat = camera.quaternion.clone();
 
-  await world.prepare();
-  await wait(DARK_MS);
+  await world.prepare(overlay.signal);
+  await tween(overlay.signal, DARK_MS);
+  if (overlay.signal.aborted) return;
   overlay.setPhase('arriving');
 
   if (anchor) {
     await playArrival(camera, anchor, cfg, timing.arriveMs, overlay, restPos, restQuat);
   } else {
-    await tween(DAWN_MS, (t) => overlay.setFade(1 - t));
+    await tween(overlay.signal, DAWN_MS, (t) => overlay.setFade(1 - t));
     overlay.setPhase('alighting');
   }
-  overlay.setFade(0);
 }
 
 /**
@@ -163,7 +194,7 @@ async function playArrival(
   const laneOffset = underground ? 0 : anchor.position.dot(right);
   start.add(right.clone().multiplyScalar(-laneOffset));
 
-  await tween(arriveMs, (t) => {
+  await tween(overlay.signal, arriveMs, (t) => {
     const e = easeArrive(t);
     const elapsed = (t * arriveMs) / 1000;
     const pos = start.clone().lerp(end, e);
@@ -187,7 +218,7 @@ async function playArrival(
   const alightFrom = camera.position.clone();
   const alightQuat = camera.quaternion.clone();
   const establish = anchor.establishingShot && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  await tween(establish ? 1450 : ALIGHT_MS, (t) => {
+  await tween(overlay.signal, establish ? 1450 : ALIGHT_MS, (t) => {
     const e = ease(t);
     camera.position.lerpVectors(alightFrom, restPos, e);
     const pan = establish ? THREE.MathUtils.smoothstep(t, 0, 0.78) : e;
@@ -221,7 +252,7 @@ async function playRoadRide(
   overlay: RideOverlay
 ) {
   const totalDistance = cfg.speed * (rideMs / 1000);
-  await tween(rideMs, (t) => {
+  await tween(overlay.signal, rideMs, (t) => {
     const distance = totalDistance * easeForward(t);
     // Convert progress to absolute elapsed seconds for time-based oscillations
     const elapsed = t * (rideMs / 1000);
@@ -250,7 +281,7 @@ async function playRoadRide(
 }
 
 async function playUndergroundRide(
-  world: World,
+  world: RideWorld,
   vehicle: VehicleHandle,
   start: THREE.Vector3,
   forward: THREE.Vector3,
@@ -272,7 +303,7 @@ async function playUndergroundRide(
   camera.far = 120;
   camera.updateProjectionMatrix();
   try {
-    await tween(rideMs, (t) => {
+    await tween(overlay.signal, rideMs, (t) => {
       rig.travel(camera, t);
       overlay.setFade(dusk(t, rideMs));
     });
@@ -291,21 +322,31 @@ function dusk(t: number, rideMs: number): number {
   return Math.max(0, 1 - ((1 - t) * rideMs) / DUSK_MS);
 }
 
-function tween(ms: number, onFrame: (t: number) => void): Promise<void> {
+/** Finish on the last frame even when skipped, restoring the arrival camera and vehicle. */
+function tween(signal: AbortSignal, ms: number, onFrame?: (t: number) => void): Promise<void> {
   return new Promise((resolve) => {
-    const start = performance.now();
-    function step(now: number) {
-      const t = Math.min(1, (now - start) / ms);
-      onFrame(t);
-      if (t < 1) requestAnimationFrame(step);
-      else resolve();
+    if (signal.aborted) {
+      onFrame?.(1);
+      resolve();
+      return;
     }
-    requestAnimationFrame(step);
+    const start = performance.now();
+    let frame: number;
+    const finish = () => {
+      signal.removeEventListener('abort', finish);
+      cancelAnimationFrame(frame);
+      onFrame?.(1);
+      resolve();
+    };
+    function step(now: number) {
+      const t = (now - start) / ms;
+      if (t >= 1) return finish();
+      onFrame?.(Math.max(0, t));
+      frame = requestAnimationFrame(step);
+    }
+    signal.addEventListener('abort', finish);
+    frame = requestAnimationFrame(step);
   });
-}
-
-function wait(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
 }
 
 function ease(t: number): number {

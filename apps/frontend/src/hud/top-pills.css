@@ -109,6 +109,12 @@
   font: 600 11px var(--font-mono);
 }
 
+@media (pointer: coarse), (max-width: 600px) {
+  .hud-skip kbd {
+    display: none;
+  }
+}
+
 .hud-top-notes {
   display: flex;
   flex-wrap: wrap;
