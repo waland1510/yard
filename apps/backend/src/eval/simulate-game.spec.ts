@@ -1,6 +1,6 @@
 import { FULL_GAME, GAME_GRAPH, type Move, type Player, QUICK_GAME, Role } from '@yard/shared-utils';
 import { defined } from '../test-utils/defined';
-import { applyMove, findCaptor, initialGameState, seededStartingPositions, simulateGame } from './simulate-game';
+import { applyMove, initialGameState, seededStartingPositions, simulateGame } from './simulate-game';
 
 function firstTaxi(player: Player): Move | null {
   const node = GAME_GRAPH.get(player.position);
@@ -65,20 +65,6 @@ describe('simulateGame', () => {
         'culprit'
       ).doubleTickets
     ).toBe(1);
-  });
-
-  it('findCaptor_detectiveOnCulpritNode_returnsThatDetective', () => {
-    const state = initialGameState(1);
-    const culprit = defined(
-      state.players.find((p) => p.role === Role.culprit),
-      'culprit'
-    );
-    const withCapture = {
-      ...state,
-      players: state.players.map((p) => (p.role === Role.detective2 ? { ...p, position: culprit.position } : p)),
-    };
-    expect(findCaptor(state)).toBeNull();
-    expect(findCaptor(withCapture)?.role).toBe(Role.detective2);
   });
 
   it.each([FULL_GAME, QUICK_GAME])('simulateGame_detectivesNeverMove_culpritEscapesAfterEveryRound', async (rules) => {

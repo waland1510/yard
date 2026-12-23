@@ -1,6 +1,6 @@
 import { GAME_GRAPH, type GameState, type Player, Role } from '@yard/shared-utils';
 import { defined } from '../../test-utils/defined';
-import { buildCandidates, buildTacticalPicture, hasLegalMove, hopDistance } from './move-candidates';
+import { buildCandidates, buildTacticalPicture, hopDistance } from './move-candidates';
 
 function nodeWithAllTransports(): number {
   for (const [id, node] of GAME_GRAPH) {
@@ -245,35 +245,5 @@ describe('moveCandidates', () => {
     expect(picture.lastRevealed).toEqual({ node: 30, roundsAgo: 1 });
     expect(picture.nextRevealInRounds).toBe(4);
     expect(picture.topSuspects[0]).toEqual({ node: 40, probability: 1 });
-  });
-});
-
-describe('hasLegalMove', () => {
-  const TAXI_ONLY = 128;
-
-  it('hasLegalMove_onTaxiOnlyNodeWithoutTaxiTickets_returnsFalse', () => {
-    const detective = makeDetective({ position: TAXI_ONLY, taxiTickets: 0 });
-    expect(hasLegalMove(detective, [detective])).toBe(false);
-  });
-
-  it('hasLegalMove_withAffordableTransport_returnsTrue', () => {
-    const detective = makeDetective({ position: TAXI_ONLY, taxiTickets: 1, busTickets: 0, undergroundTickets: 0 });
-    expect(hasLegalMove(detective, [detective])).toBe(true);
-  });
-
-  it('hasLegalMove_whenOtherDetectivesBlockEveryDestination_returnsFalse', () => {
-    const detective = makeDetective({ position: TAXI_ONLY, busTickets: 0, undergroundTickets: 0 });
-    const blockers = (GAME_GRAPH.get(TAXI_ONLY)?.taxi ?? []).map((position, i) =>
-      makeDetective({ id: i + 2, role: Role.detective2, position })
-    );
-    expect(hasLegalMove(detective, [detective, ...blockers])).toBe(false);
-  });
-
-  it('hasLegalMove_whenOnlyMrXOccupiesTheDestination_returnsTrue', () => {
-    const detective = makeDetective({ position: TAXI_ONLY, busTickets: 0, undergroundTickets: 0 });
-    const culprits = (GAME_GRAPH.get(TAXI_ONLY)?.taxi ?? []).map((position, i) =>
-      makeDetective({ id: i + 2, role: Role.culprit, position })
-    );
-    expect(hasLegalMove(detective, [detective, ...culprits])).toBe(true);
   });
 });

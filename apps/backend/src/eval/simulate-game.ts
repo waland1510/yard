@@ -1,5 +1,6 @@
 import {
   channelFor,
+  type Ending,
   FULL_GAME,
   type GameRules,
   type GameState,
@@ -7,6 +8,7 @@ import {
   initialPlayers,
   type Move,
   type MoveType,
+  nextStep,
   type Player,
   type RoleType,
   VALID_STARTING_NODES,
@@ -26,6 +28,8 @@ export interface SimulationOptions {
 
 export interface SimulationResult {
   seed: number;
+  /** Null when nobody would move although somebody could. */
+  ending: Ending | null;
   winner: 'detectives' | 'culprit';
   /** Culprit moves played when the game ended. */
   rounds: number;
@@ -108,12 +112,6 @@ export function applyMove(gameState: GameState, move: Move): GameState {
   };
 }
 
-export function findCaptor(gameState: GameState): Player | null {
-  const culprit = gameState.players.find((p) => p.role === 'culprit');
-  if (!culprit) return null;
-  return gameState.players.find((p) => p.role !== 'culprit' && p.position === culprit.position) ?? null;
-}
-
 export function culpritMoveCount(gameState: GameState): number {
   return gameState.moves.filter((m) => m.role === 'culprit').length;
 }
@@ -128,37 +126,17 @@ export async function simulateGame({
   let state = initialGameState(seed, rules);
   const startingPositions = Object.fromEntries(state.players.map((p) => [p.role, p.position]));
   const roleCount = state.players.length;
-  // A full cycle of passes with no committed move means nobody can act; stop rather than spin.
+  // A full cycle of passes with no committed move means the deciders have given up; stop rather than spin.
   let consecutivePasses = 0;
+  let next = nextStep(state, rules);
 
-  while (true) {
-    const captor = findCaptor(state);
-    if (captor) {
-      return {
-        seed,
-        winner: 'detectives',
-        rounds: culpritMoveCount(state),
-        totalMoves: state.moves.length,
-        startingPositions,
-        captor: captor.role,
-      };
-    }
-    if (culpritMoveCount(state) >= rules.rounds || consecutivePasses >= roleCount) {
-      return {
-        seed,
-        winner: 'culprit',
-        rounds: culpritMoveCount(state),
-        totalMoves: state.moves.length,
-        startingPositions,
-        captor: null,
-      };
-    }
-
-    const mover = state.players.find((p) => p.role === state.currentTurn);
-    if (!mover) throw new Error(`no player for turn ${state.currentTurn}`);
+  while (next.turn && consecutivePasses < roleCount) {
+    const { turn } = next;
+    const mover = state.players.find((p) => p.role === turn);
+    if (!mover) throw new Error(`no player for turn ${turn}`);
 
     let move: Move | null = null;
-    if (mover.role === 'culprit') {
+    if (turn === 'culprit') {
       try {
         move = await decideCulprit(state, mover);
         // The second leg of a double is never itself a double.
@@ -172,12 +150,25 @@ export async function simulateGame({
 
     if (!move) {
       consecutivePasses++;
-      state = { ...state, isDoubleMove: false, currentTurn: getNextRole(mover.role, false) };
+      state = { ...state, isDoubleMove: false };
+      next = nextStep(state, rules, turn);
       continue;
     }
 
     consecutivePasses = 0;
-    state = applyMove(state, { ...move, role: mover.role });
+    state = applyMove(state, { ...move, role: turn });
     onMove?.(state, state.moves[state.moves.length - 1]);
+    next = nextStep(state, rules);
   }
+
+  const winner = next.winner ?? 'culprit';
+  return {
+    seed,
+    ending: next.ending ?? null,
+    winner: winner === 'culprit' ? 'culprit' : 'detectives',
+    rounds: culpritMoveCount(state),
+    totalMoves: state.moves.length,
+    startingPositions,
+    captor: winner === 'culprit' ? null : winner,
+  };
 }
