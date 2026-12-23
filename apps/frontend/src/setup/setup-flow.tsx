@@ -335,6 +335,11 @@ function ThemePicker({
                 nextRef.current?.focus();
               }}
             >
+              <span className="setup-themeCast">
+                {[t.characters.culprit, ...t.characters.detectives].map(({ name: who, image }) => (
+                  <img key={who} src={image} alt="" />
+                ))}
+              </span>
               <div className="setup-themeCardTitle">{t.name}</div>
               <div className="setup-themeCardSub">
                 {t.transportation.taxi} · {t.transportation.bus} · {t.transportation.underground}

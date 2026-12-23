@@ -199,7 +199,7 @@ describe('CaseReviewMap', () => {
       ['Detective 1', 'Detective 2', 'Detective 3', 'Detective 4', 'Detective 5', 'Mr. X'],
     ],
     ['AWizardingTheme', 'harry-potter', ['Bellatrix', 'Harry', 'Hermione', 'Mad-Eye', 'Ron', 'Tonks']],
-    ['ADollTheme', 'barbie', ['Allan', 'Barbie', 'Ken', 'Midge', 'Skipper', 'Teresa']],
+    ['ADollTheme', 'barbie', ['Beau', 'Dazzle', 'Juno', 'Marlo', 'Odette', 'Priya']],
   ] as const)('caseReviewMap_seatsNobodyNamedIn%s_areCalledByTheirCharacters', (_name, theme, characters) => {
     chart({ theme, named: false });
     expect(titles().map((title) => title?.split(', ')[0])).toEqual(characters);
@@ -214,7 +214,7 @@ describe('CaseReviewMap', () => {
   it('caseReviewMap_inAnotherWorld_namesTheStreetsItsOwnWay', () => {
     chart({ theme: 'barbie', column: 20 });
     expect(stopLabel(146, 'barbie')).not.toBe(stopLabel(146, 'classic'));
-    expect(within(map()).getByText(`Barbie, ${stopLabel(146, 'barbie')}`)).toBeTruthy();
+    expect(within(map()).getByText(`Dazzle, ${stopLabel(146, 'barbie')}`)).toBeTruthy();
     expect(within(map()).getByText(`Ada, ${stopLabel(121, 'barbie')}`)).toBeTruthy();
   });
 

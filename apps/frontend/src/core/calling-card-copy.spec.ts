@@ -35,6 +35,6 @@ describe('writeCallingCard', () => {
 
   it('writeCallingCard_foundByAnAiSeat_usesTheCharacterName', () => {
     const card: FoundCard = { ...CARD, finder: 'detective2' };
-    expect(writeCallingCard(card, PLAYERS, getTheme('barbie'), 'detective1').kicker).toBe('Skipper found a card');
+    expect(writeCallingCard(card, PLAYERS, getTheme('barbie'), 'detective1').kicker).toBe('Juno found a card');
   });
 });

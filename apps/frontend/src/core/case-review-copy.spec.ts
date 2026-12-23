@@ -731,7 +731,7 @@ describe('writeMoments', () => {
     expect(arrestBy('detective5', 'classic')).toEqual(everyLineSays('Detective 5'));
     expect(arrestBy('detective1', 'harry-potter')).toEqual(everyLineSays('Ada'));
     expect(arrestBy('detective2', 'harry-potter')).toEqual(everyLineSays('Hermione'));
-    expect(arrestBy('detective5', 'barbie')).toEqual(everyLineSays('Allan'));
+    expect(arrestBy('detective5', 'barbie')).toEqual(everyLineSays('Odette'));
   });
 
   it('writeMoments_aHumanFugitive_isStillCalledByThePart', () => {
@@ -774,7 +774,7 @@ describe('writeMoments', () => {
   it.each([
     ['classic', 'Mr. X', 'Away by River', 'Taxi', 'on Pickpocket Lane #84'],
     ['harry-potter', 'Bellatrix', 'Away by Portkey', 'Apparition', 'at Potion Court #84'],
-    ['barbie', 'Barbie', 'Away by Pink Yacht', 'Pink Convertible', 'at Disco Place #84'],
+    ['barbie', 'Dazzle', 'Away by Pink Yacht', 'Pink Convertible', 'at Disco Place #84'],
   ] as const)('writeMoments_in_%s_usesItsOwnFugitiveTicketsAndStreets', (theme, fugitive, title, taxi, where) => {
     const cast = castOf(SQUAD, theme);
     const river = sayEveryLine('blown-river', MOMENTS['blown-river'], cast);
@@ -961,7 +961,7 @@ describe('writeHeader', () => {
   it.each([
     ['classic', 'Mr. X'],
     ['harry-potter', 'Bellatrix'],
-    ['barbie', 'Barbie'],
+    ['barbie', 'Dazzle'],
   ] as const)('writeHeader_in_%s_namesItsOwnFugitive', (theme, fugitive) => {
     expect(writeHeader('escaped', getTheme(theme))).toMatchObject({
       heading: REVIEW.name,
@@ -2075,9 +2075,9 @@ describe('writeReviewCopy', () => {
   });
 
   it.each([
-    ['harry-potter', 'Bellatrix', ['Mr. X', 'Barbie', 'Scotland Yard']],
-    ['barbie', 'Barbie', ['Mr. X', 'Bellatrix', 'Scotland Yard']],
-    ['classic', 'Mr. X', ['Bellatrix', 'Barbie', 'Ministry of Magic']],
+    ['harry-potter', 'Bellatrix', ['Mr. X', 'Dazzle', 'Scotland Yard']],
+    ['barbie', 'Dazzle', ['Mr. X', 'Bellatrix', 'Scotland Yard']],
+    ['classic', 'Mr. X', ['Bellatrix', 'Dazzle', 'Ministry of Magic']],
   ] as const)('writeReviewCopy_in_%s_callsTheFugitive %s everywhere', (theme, fugitive, strangers) => {
     for (const { review, players } of GAMES) {
       const copy = writeReviewCopy(review, castOf(players, theme));

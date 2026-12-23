@@ -28,6 +28,7 @@ import { SuspectLamps, SuspectSearch } from './suspect-lamps';
 import { PLAYER_COLOR } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 import { visiblePlayers } from './visible-players';
+import { WorldTrail } from './world-trail';
 
 interface NightMapProps {
   currentNodeId: number;
@@ -168,6 +169,7 @@ export function NightMap({
               <CityGround motto={MOTTO[theme.id]} wheelTurns />
               <SuspectLamps possible={lit} dying={closing?.over ? undefined : closing?.dying} />
               <CityRoads numbered />
+              {!isReplay && <WorldTrail moves={moves} theme={theme.id} />}
               <RouteGlow from={currentNodeId} pointed={pointed} />
               {routes.map(({ conn, open }) => (
                 <line

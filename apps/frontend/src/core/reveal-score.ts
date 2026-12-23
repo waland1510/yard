@@ -1,4 +1,5 @@
-import { createSynth, midi } from './synth';
+import { createSynth, midi, type Synth } from './synth';
+import type { ThemeName } from './theme-registry';
 
 export interface RevealScore {
   /** The street sound dies: a power-down thump, then nothing. */
@@ -28,7 +29,40 @@ const LOW_TOM = [0, 3, 6, 8, 11, 14];
 const HIGH_TOM = [4, 10, 12, 13];
 const RIM = [2, 7, 15];
 
-export function createRevealScore(): RevealScore {
+type Flourish = (synth: Pick<Synth, 'tone' | 'hiss'>, at: number) => void;
+
+// Glass bells climbing out of the dark and hanging there.
+const BELLS = [62, 69, 68, 74, 80, 78, 86];
+const starlight: Flourish = ({ tone }, at) => {
+  BELLS.forEach((note, i) => {
+    const struck = at + i * SIXTEENTH * 1.5;
+    tone('sine', midi(note), struck, { peak: 0.26, decay: 1.7 });
+    tone('sine', midi(note) * 2.76, struck, { peak: 0.07, decay: 0.5 });
+  });
+  for (const i of [0, 12, 24]) tone('sine', 82, at + i * SIXTEENTH, { peak: 0.6, decay: 0.9, slideTo: 41 });
+};
+
+// Handclaps on the off-beats, and a chord that can't sit still.
+const STABS = [0, 3, 6, 10, 16, 19, 22, 24];
+const CLAPS = [4, 12, 20, 28];
+const showtime: Flourish = ({ tone, hiss }, at) => {
+  STABS.forEach((step, i) => {
+    for (const note of [60, 64, 67, 69]) {
+      tone('square', midi(note + (i > 3 ? 2 : 0)), at + step * SIXTEENTH, { peak: 0.08, decay: 0.2, cutoff: 2400 });
+    }
+  });
+  for (const step of CLAPS) {
+    for (const flam of [0, 0.012, 0.026]) hiss(at + step * SIXTEENTH + flam, { peak: 0.3, decay: 0.07, cutoff: 1500 });
+  }
+  for (let step = 0; step < BARS * 16; step += 4) {
+    tone('sine', 120, at + step * SIXTEENTH, { peak: 0.6, decay: 0.2, slideTo: 46 });
+  }
+};
+
+/** What follows the shutter, in place of London's tom-toms. */
+const FLOURISHES: Partial<Record<ThemeName, Flourish>> = { 'harry-potter': starlight, barbie: showtime };
+
+export function createRevealScore(theme: ThemeName = 'classic'): RevealScore {
   const synth = createSynth(VOLUME);
   if (!synth) return SILENT;
   const { audio, tone, hiss, noiseBed, close } = synth;
@@ -69,6 +103,8 @@ export function createRevealScore(): RevealScore {
       const down = at + 0.16;
       tone('sine', 92, down, { peak: 1, decay: 0.7, slideTo: 28 });
       hiss(down, { peak: 0.5, decay: 0.3, cutoff: 700 });
+      const flourish = FLOURISHES[theme];
+      if (flourish) return flourish(synth, down + SIXTEENTH * 2);
       for (const note of [38, 45, 50, 53]) {
         tone('sawtooth', midi(note), down, { peak: 0.13, attack: 0.02, decay: 1.5, cutoff: 1300 });
       }

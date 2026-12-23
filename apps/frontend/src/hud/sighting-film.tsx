@@ -65,7 +65,7 @@ export function SightingFilm({
     const steady = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const { setRevealing, pairingRole } = useRunnerStore.getState();
     // A paired phone sits beside the desktop, so only one of them should make the noise.
-    const score = pairingRole === 'controller' ? null : createRevealScore();
+    const score = pairingRole === 'controller' ? null : createRevealScore(themeId);
     const timers: number[] = [];
     const after = (ms: number, run: () => void) => timers.push(window.setTimeout(run, ms));
     const start = performance.now();
