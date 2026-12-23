@@ -61,7 +61,7 @@
 
 .getaway-title--finale {
   justify-content: flex-end;
-  padding-bottom: 14vh;
+  padding-bottom: max(14vh, calc(7vh + 84px));
 }
 
 .getaway-title--finale h2 {
