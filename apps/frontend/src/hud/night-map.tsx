@@ -245,7 +245,7 @@ export function NightMap({
                 </g>
               ))}
               {street !== null && (
-                <text className="night-name night-street" x={nameSpot(street)[0]} y={nameSpot(street)[1]}>
+                <text className="night-name" x={nameSpot(street)[0]} y={nameSpot(street)[1]}>
                   {nodeDisplayName(street, theme.id)}
                 </text>
               )}

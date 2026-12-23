@@ -180,7 +180,7 @@ export function DestinationList({
                     </span>
                     <span style={itemBody}>
                       <span style={itemName}>
-                        {name}
+                        <span style={itemTitle}>{name}</span>
                         <span style={itemId}>#{c.targetNodeId}</span>
                       </span>
                       <span style={{ ...itemMeta, color: tone.color }}>{theme.transportationShort[c.kind]}</span>
@@ -291,13 +291,19 @@ const itemBody: React.CSSProperties = {
 };
 
 const itemName: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'baseline',
   font: `600 13px ${FONT.ui}`,
   whiteSpace: 'nowrap',
+};
+
+const itemTitle: React.CSSProperties = {
   overflow: 'hidden',
   textOverflow: 'ellipsis',
 };
 
 const itemId: React.CSSProperties = {
+  flexShrink: 0,
   marginLeft: 6,
   font: `500 11px ${FONT.mono}`,
   color: COLOR.fg2,
