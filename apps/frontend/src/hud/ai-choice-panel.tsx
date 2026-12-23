@@ -83,6 +83,7 @@ function OptionCard({
   disabled: boolean;
   onPick: (source: AiDecisionSource) => void;
 }) {
+  const theme = useGameStateStore((s) => s.theme);
   return (
     <button
       type="button"
@@ -102,7 +103,7 @@ function OptionCard({
         )}
       </span>
       <span style={moveText}>
-        {option.move.type} → {nodeDisplayName(option.move.position)}{' '}
+        {option.move.type} → {nodeDisplayName(option.move.position, theme)}{' '}
         <span style={{ color: COLOR.fg2 }}>#{option.move.position}</span>
       </span>
     </button>

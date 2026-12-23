@@ -1,7 +1,7 @@
 import type { Move, RoleType } from '@yard/shared-utils';
-import { journeyLine, linesFor, spokenPlace, type Trip } from './journey-lines';
+import { journeyLine, linesFor, type Trip } from './journey-lines';
 import { ALIGHT_MS, CAPTION_LEAD_MS, journeyMs } from './journey-timing';
-import { BAKER_STREET, LANDMARK_NAMES, NATURAL_HISTORY_MUSEUM, type TransportKind } from './map-data';
+import { BAKER_STREET, LANDMARK_NAMES, NATURAL_HISTORY_MUSEUM, nodeDisplayName, type TransportKind } from './map-data';
 import { THEME_NAMES } from './theme-registry';
 
 const RIDES: readonly TransportKind[] = ['taxi', 'bus', 'underground', 'river'];
@@ -30,11 +30,11 @@ const ridden = (count: number, over: Partial<Move> = {}): Move[] =>
 describe('journey lines', () => {
   it('journeyLines_withTheLongestName_canBeReadBeforeTheRideEnds', () => {
     const longest = Math.max(...Object.values(LANDMARK_NAMES).map((name) => name.length));
-    expect(spokenPlace(NATURAL_HISTORY_MUSEUM)).toHaveLength(longest);
+    expect(nodeDisplayName(NATURAL_HISTORY_MUSEUM, 'classic')).toHaveLength(longest);
     for (const each of everyTrip) {
       const seconds = (journeyMs(each.ride) - CAPTION_LEAD_MS - ALIGHT_MS * 0.4) / 1000;
       for (const line of linesFor(each)) {
-        const text = line.replace('{place}', spokenPlace(each.destination));
+        const text = line.replace('{place}', nodeDisplayName(each.destination, each.theme));
         expect(text.length / seconds, text).toBeLessThanOrEqual(CHARACTERS_PER_SECOND);
       }
     }
@@ -46,8 +46,10 @@ describe('journey lines', () => {
     }
   });
 
-  it('journeyLine_unnamedStop_isReadWithoutANumberSign', () => {
-    expect(journeyLine(trip({ destination: 74 }), 'game', []).text).toMatch(/Junction 74\b/);
+  it('journeyLine_toAStreet_saysItsNameWithoutANumber', () => {
+    const { text } = journeyLine(trip({ destination: 74 }), 'game', []);
+    expect(text).toContain('Monocle Road');
+    expect(text).not.toContain('74');
   });
 
   it('journeyLine_everyTrip_leavesNoBlankUnfilled', () => {

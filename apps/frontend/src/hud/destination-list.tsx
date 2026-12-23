@@ -150,7 +150,7 @@ export function DestinationList({
               const tone = TRANSPORT_CHIP[c.kind];
               const transport = theme.transportation[c.kind];
               const ticketName = theme.transportation[ticketKind];
-              const name = nodeDisplayName(c.targetNodeId);
+              const name = nodeDisplayName(c.targetNodeId, themeId);
               return (
                 <li key={`${c.kind}-${c.targetNodeId}`}>
                   <button
@@ -181,7 +181,7 @@ export function DestinationList({
                     <span style={itemBody}>
                       <span style={itemName}>
                         {name}
-                        {!name.includes(`#${c.targetNodeId}`) && <span style={itemId}>#{c.targetNodeId}</span>}
+                        <span style={itemId}>#{c.targetNodeId}</span>
                       </span>
                       <span style={{ ...itemMeta, color: tone.color }}>{theme.transportationShort[c.kind]}</span>
                     </span>

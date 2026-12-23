@@ -30,7 +30,7 @@ export function Hud({ nodeId, nodeName, tickets, showLookHint }: HudProps) {
         <p className="street-place" title="You are here">
           <Icon name="place" size={17} />
           <strong>{nodeName}</strong>
-          {!nodeName.includes(`#${nodeId}`) && <small>#{nodeId}</small>}
+          <small>#{nodeId}</small>
         </p>
         <ul aria-label="Your tickets">
           {TICKET_KINDS.map((kind) => (

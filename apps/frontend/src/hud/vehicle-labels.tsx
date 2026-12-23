@@ -83,7 +83,7 @@ export function VehicleLabels({
       const ticketName = theme.transportation[ticketKind];
       const empty = remaining <= 0;
       const clickable = !!onVehicleClick && !empty;
-      const name = nodeDisplayName(vehicle.targetNodeId);
+      const name = nodeDisplayName(vehicle.targetNodeId, themeId);
 
       // Keyboard users reach the same moves through <DestinationList/>; these float with
       // the camera and can sit off-screen, so they stay out of the tab order.
@@ -112,9 +112,7 @@ export function VehicleLabels({
       const title = span('vehicle-label-name');
       const icon = iconsRef.current?.children[KINDS.indexOf(vehicle.kind)]?.cloneNode(true);
       if (icon) title.append(icon);
-      title.append(span('', name));
-      if (!name.includes(`#${vehicle.targetNodeId}`))
-        title.append(span('vehicle-label-stop', `#${vehicle.targetNodeId}`));
+      title.append(span('', name), span('vehicle-label-stop', `#${vehicle.targetNodeId}`));
 
       const price = span('vehicle-label-cost');
       const line = span('');

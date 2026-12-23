@@ -1,6 +1,7 @@
 import type { Move, RoleType } from '@yard/shared-utils';
 import { BANK, HOLBORN, KINGS_CROSS } from './map-data';
 import { type NetWatch, netLine, watchNet } from './net-closing';
+import { getTheme } from './theme-registry';
 
 const by = (...roles: RoleType[]): Move[] => roles.map((role) => ({ role, type: 'taxi', position: 1 }));
 const stops = (count: number) => new Set(Array.from({ length: count }, (_, i) => i + 1));
@@ -62,7 +63,7 @@ describe('watchNet', () => {
 describe('netLine', () => {
   const lineFor = (from: number, lit: ReadonlySet<number>) => {
     const closing = watchNet(watching(from), lit, OUR_MOVE).closing;
-    return closing && netLine(closing, lit, 'Bellatrix');
+    return closing && netLine(closing, lit, getTheme('harry-potter'));
   };
 
   it('netLine_withManyLeft_saysHowFarTheNetClosed', () => {

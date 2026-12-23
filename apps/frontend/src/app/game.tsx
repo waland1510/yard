@@ -1058,7 +1058,7 @@ export function Game() {
         <>
           <Hud
             nodeId={myPosition ?? 1}
-            nodeName={nodeDisplayName(myPosition ?? 1)}
+            nodeName={nodeDisplayName(myPosition ?? 1, theme)}
             tickets={tickets}
             showLookHint={!touchMode && !pointerLocked && !showIntro && !riding}
           />

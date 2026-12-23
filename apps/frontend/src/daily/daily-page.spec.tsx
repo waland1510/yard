@@ -19,7 +19,7 @@ const file = dailyCase(1);
 const [miss] = [...possibleHideouts(file, [])].filter((node) => node !== file.hideout);
 const raid = (node: number) => {
   fireEvent.change(screen.getByRole('combobox'), { target: { value: String(node) } });
-  fireEvent.click(screen.getByRole('button', { name: `Raid ${nodeDisplayName(node)}` }));
+  fireEvent.click(screen.getByRole('button', { name: `Raid ${nodeDisplayName(node, 'classic')}` }));
 };
 const openCase = (at = '/daily?case=1') =>
   render(

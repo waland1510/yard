@@ -3,8 +3,9 @@ import type { Player, RoleType } from '@yard/shared-utils';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { startLandmarkAmbience } from '../core/audio-bus';
 import { type ChaseScore, createChaseScore } from '../core/chase-score';
-import { type Beat, buildStoryboard, type ChaseStory, describePlace } from '../core/chase-story';
+import { type Beat, buildStoryboard, type ChaseStory } from '../core/chase-story';
 import { castName } from '../core/front-page-copy';
+import { nodeDisplayName } from '../core/map-data';
 import { characterFor, type Theme, transportLabel } from '../core/theme-registry';
 import { createGetawayFilm } from '../three/getaway-film';
 import type { QualityTier } from '../three/post-processing';
@@ -149,7 +150,7 @@ function Caption({ beat, index, story, players, theme }: CaptionProps) {
         <div className="getaway-camera">
           <span className="getaway-rec">Rec</span>
           <span>
-            Cam {String(leg.to).padStart(3, '0')} · {describePlace(leg.to)}
+            Cam {String(leg.to).padStart(3, '0')} · {nodeDisplayName(leg.to, theme.id)}
           </span>
           <span>
             {clock}:{String(minutes % 60).padStart(2, '0')}
@@ -164,7 +165,7 @@ function Caption({ beat, index, story, players, theme }: CaptionProps) {
       {index === 1 && <div className="getaway-flash getaway-flash--dark" />}
       <div className="getaway-leg">
         <span className="getaway-round">Round {leg.round}</span>
-        <strong>{describePlace(leg.to)}</strong>
+        <strong>{nodeDisplayName(leg.to, theme.id)}</strong>
         <span>
           {leg.secret ? `${transportLabel(theme, 'secret')} ticket · it was the ${transport}` : `By ${transport}`}
         </span>

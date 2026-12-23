@@ -8,6 +8,7 @@ import { RouteGlow, RouteLights } from '../board/route-lights';
 import { nameSpot } from '../board/stop-names';
 import { Traffic } from '../board/traffic';
 import { useMapView } from '../board/use-map-view';
+import { stopLabel } from '../core/chase-story';
 import { lastSeen } from '../core/last-seen';
 import { isRevealRound, LANDMARK_NAMES, nodeDisplayName } from '../core/map-data';
 import { type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
@@ -125,6 +126,7 @@ export function NightMap({
   const [pointedAt, setPointedAt] = useState<number | null>(null);
   const openRoutes = routes.flatMap(({ conn, open }) => (open ? [{ kind: conn.kind, to: conn.targetNodeId }] : []));
   const aimedAt = placing ? undefined : stops.find(({ node }) => node === pointedAt)?.best?.conn;
+  const street = pointedAt !== null && !LANDMARK_NAMES[pointedAt] ? pointedAt : null;
   const pointed = aimedAt ? { kind: aimedAt.kind, to: aimedAt.targetNodeId } : null;
 
   const tapRef = useRef<(x: number, y: number, unitsPerPixel: number) => void>(() => undefined);
@@ -229,7 +231,7 @@ export function NightMap({
                 >
                   <title>
                     {[
-                      nodeDisplayName(node),
+                      stopLabel(node, theme.id),
                       ...ways.map(({ conn, ticket }) =>
                         tickets[ticket] > 0
                           ? `${theme.transportation[conn.kind]}, ${tickets[ticket] - 1} left after`
@@ -242,6 +244,11 @@ export function NightMap({
                   <text className="city-number">{node}</text>
                 </g>
               ))}
+              {street !== null && (
+                <text className="night-name night-street" x={nameSpot(street)[0]} y={nameSpot(street)[1]}>
+                  {nodeDisplayName(street, theme.id)}
+                </text>
+              )}
               <g className="night-here" style={place(currentNodeId)}>
                 <circle className="night-here-ring" r={19} />
                 <circle className="night-disc" r={14} />
@@ -258,7 +265,7 @@ export function NightMap({
               )}
               {shown.map(({ role, position }) => (
                 <g key={role} className="night-player" style={place(position)}>
-                  <title>{`${characterFor(theme, role).name}, ${nodeDisplayName(position)}`}</title>
+                  <title>{`${characterFor(theme, role).name}, ${stopLabel(position, theme.id)}`}</title>
                   <g transform="translate(15 -17)">
                     <circle r={16} fill={PLAYER_COLOR[role]} />
                     <image
@@ -278,7 +285,7 @@ export function NightMap({
           </div>
         </div>
       </div>
-      <NetCaption closing={closing} lit={lit} name={characterFor(theme, 'culprit').name} />
+      <NetCaption closing={closing} lit={lit} />
       <MapCorner>
         {possible && possible.size > 0 && (
           <SuspectSearch name={characterFor(theme, 'culprit').name} possible={possible} />

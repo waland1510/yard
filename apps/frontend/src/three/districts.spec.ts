@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import * as THREE from 'three';
 import { allNodes, landmarkScene } from '../core/map-data';
+import { LONDON_STREETS } from '../core/street-names';
 import { getActiveDirections, getConnections } from '../game/connections';
 import { installMatchMedia } from '../test/match-media';
 import type { Direction } from './directions';
@@ -129,4 +130,15 @@ it.each(SHOWN)('intersection_stop%i_drawsInAHandfulOfBatches', (id) => {
   }, 0);
   expect(meshes.length).toBeLessThan(75);
   expect(triangles).toBeLessThan(135_000);
+});
+
+describe('street names', () => {
+  it('londonStreets_everyName_suitsItsDistrict', () => {
+    for (const [district, streets] of Object.entries(LONDON_STREETS)) {
+      for (const [id, name] of Object.entries(streets)) {
+        const actual = districtFor(Number(id), 'classic');
+        if (actual) expect(actual, `${name} #${id}`).toBe(district);
+      }
+    }
+  });
 });

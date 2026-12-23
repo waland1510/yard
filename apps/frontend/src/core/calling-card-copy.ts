@@ -1,6 +1,6 @@
 import type { FoundCard, Player, RoleType } from '@yard/shared-utils';
-import { describePlace } from './chase-story';
 import { castName } from './front-page-copy';
+import { nodeDisplayName } from './map-data';
 import { characterFor, type Theme } from './theme-registry';
 
 export interface CallingCardCopy {
@@ -31,7 +31,7 @@ export function writeCallingCard(
         : `${finder} found a card`,
     signature: suspect,
     portrait: image,
-    place: describePlace(card.node),
+    place: nodeDisplayName(card.node, theme.id),
     clue: mine ? `Now they know you ${was}${when}.` : `${suspect} ${was}${when}.`,
   };
 }

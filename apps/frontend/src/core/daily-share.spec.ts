@@ -53,7 +53,7 @@ describe('shareText', () => {
       for (const raids of closings(file)) {
         const text = shareText(file, raids, 0, URL).replace(/No\. \d+:|\d\/3/g, '');
         for (const node of [...file.route, ...raids]) {
-          expect(text).not.toContain(nodeDisplayName(node));
+          expect(text).not.toContain(nodeDisplayName(node, 'classic'));
           expect(text).not.toMatch(new RegExp(`\\b${node}\\b`));
         }
       }

@@ -290,7 +290,7 @@ function Case({ onAgain }: { onAgain: () => void }) {
                       data-hint={misses >= PATIENCE && tipFits(file, tip)}
                       onClick={(event) => pickTip(tip, event.detail === 0)}
                     >
-                      <strong>{nodeDisplayName(tip)}</strong>
+                      <strong>{nodeDisplayName(tip, 'classic')}</strong>
                       {TIP_OFFS[tip].report}
                     </button>
                   </li>

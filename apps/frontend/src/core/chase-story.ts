@@ -8,6 +8,8 @@ import {
 } from '@yard/shared-utils';
 import { coordsForNode } from '../game/london-coords';
 import { isRevealRound, LANDMARK_NAMES, type LandmarkScene, landmarkScene } from './map-data';
+import { streetName, streetPreposition } from './street-names';
+import type { ThemeName } from './theme-registry';
 
 export type DetectivePositions = ReadonlyMap<RoleType, number>;
 
@@ -177,26 +179,27 @@ export function buildStoryboard(story: ChaseStory, themeId: string): Beat[] {
 
 export interface Place {
   name: string;
-  exact: boolean;
+  /** A street's name needs its number beside it, or nobody could find it on the board. */
+  label: string;
+  at: 'at' | 'on';
+  /** The nearest landmark, unless this is one. */
+  near: string | null;
 }
 
-/** Most stops have no name of their own, so describe them by the nearest landmark. */
-export function placeOf(nodeId: number): Place {
+export function placeOf(nodeId: number, theme: ThemeName): Place {
   const own = LANDMARK_NAMES[nodeId];
-  if (own) return { name: own, exact: true };
-  let name = 'London';
+  if (own) return { name: own, label: own, at: 'at', near: null };
+  let near: string | null = null;
   let nearest = Number.POSITIVE_INFINITY;
   for (const [id, landmark] of Object.entries(LANDMARK_NAMES)) {
     const distance = milesBetween(nodeId, Number(id));
     if (distance < nearest) {
       nearest = distance;
-      name = landmark;
+      near = landmark;
     }
   }
-  return { name, exact: false };
+  const name = streetName(nodeId, theme);
+  return { name, label: `${name} #${nodeId}`, at: streetPreposition(name), near };
 }
 
-export function describePlace(nodeId: number): string {
-  const { name, exact } = placeOf(nodeId);
-  return exact ? name : `Near ${name}`;
-}
+export const stopLabel = (nodeId: number, theme: ThemeName) => placeOf(nodeId, theme).label;

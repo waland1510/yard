@@ -40,8 +40,9 @@ export function writeFrontPage(
   const fugitive = characterFor(theme, 'culprit').name;
   const alias = castName('culprit', players, theme);
   const byline = alias === fugitive ? fugitive : `${fugitive}, known to friends as ${alias},`;
-  const place = placeOf(story.finalNode);
-  const where = `${place.exact ? 'at' : 'near'} ${place.name}`;
+  const place = placeOf(story.finalNode, theme.id);
+  const where = `${place.at} ${place.name}`;
+  const whereabouts = place.near ? `${where}, near ${place.near},` : where;
   const rounds = story.legs.length;
   const near = story.closeCall === null ? null : story.legs[story.closeCall];
   const miles = story.miles.toFixed(1);
@@ -49,7 +50,7 @@ export function writeFrontPage(
 
   const closeCallLine =
     near?.hunter && near.gap
-      ? `The closest call came in round ${near.round}, when ${castName(near.hunter, players, theme)} was ${stops(near.gap)} away near ${placeOf(near.to).name}.`
+      ? `The closest call came in round ${near.round}, when ${castName(near.hunter, players, theme)} was ${stops(near.gap)} away near ${placeOf(near.to, theme.id).name}.`
       : 'Not one detective came close enough to see the colour of the coat.';
 
   const duel = rival && duelHeadline(rival, alias, roundsSurvived(rounds, story.captor !== null));
@@ -70,7 +71,7 @@ export function writeFrontPage(
       standfirst: duel ?? `${captor} makes the arrest after ${rounds} ${rounds === 1 ? 'round' : 'rounds'} of pursuit`,
       photoCaption: `Last seen ${where}, moments before the handcuffs.`,
       article: [
-        `${byline} was caught ${where} last night, ending a chase of ${miles} miles across the capital.`,
+        `${byline} was caught ${whereabouts} last night, ending a chase of ${miles} miles across the capital.`,
         `${captor} closed the last few yards alone. "I just followed the tickets," the detective said.`,
         closeCallLine,
       ],
@@ -85,7 +86,7 @@ export function writeFrontPage(
     standfirst: duel ?? `Yard humiliated as fugitive slips the net after ${rounds} rounds`,
     photoCaption: `The last known sighting, ${where}.`,
     article: [
-      `${byline} disappeared ${where} last night after leading the Yard on a ${miles}-mile dance across the capital.`,
+      `${byline} disappeared ${whereabouts} last night after leading the Yard on a ${miles}-mile dance across the capital.`,
       closeCallLine,
       'Detectives are asking the public to report anyone in a long coat who seems unusually pleased.',
     ],

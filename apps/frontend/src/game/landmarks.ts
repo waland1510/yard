@@ -1,6 +1,8 @@
 // A subset of the 200 London nodes get named landmarks for the FPV labels and paper map.
-// Anything not in this table just shows as "Node #N" / "Junction #N".
+// Anything not in this table gets an invented street name.
 // These are the famous Scotland Yard board landmark assignments (approximate).
+import { streetName } from '../core/street-names';
+
 export const LANDMARK_NAMES: Record<number, string> = {
   1: "Regent's Park",
   3: 'Marylebone',
@@ -34,5 +36,5 @@ export const LANDMARK_NAMES: Record<number, string> = {
 export function nodeDisplayName(nodeId: number): string {
   const name = LANDMARK_NAMES[nodeId];
   if (name) return name;
-  return `Junction #${nodeId}`;
+  return streetName(nodeId, 'classic');
 }

@@ -75,7 +75,11 @@ export function DebugOverlay() {
       <Section title="Mr. X actual" />
       {culprit ? (
         <>
-          <Row label="Position" value={`${nodeDisplayName(culprit.position)} (#${culprit.position})`} highlight />
+          <Row
+            label="Position"
+            value={`${nodeDisplayName(culprit.position, theme)} (#${culprit.position})`}
+            highlight
+          />
           <Row
             label="Tickets"
             value={`taxi ${culprit.taxiTickets} · bus ${culprit.busTickets} · und ${culprit.undergroundTickets} · secret ${culprit.secretTickets ?? 0} · double ${culprit.doubleTickets ?? 0}`}
@@ -94,7 +98,7 @@ export function DebugOverlay() {
             {topWeights.map(([nodeId, w]) => (
               <div key={nodeId} style={weightRow}>
                 <span style={weightNode}>
-                  {nodeDisplayName(nodeId)} <span style={{ color: 'rgba(255,255,255,0.4)' }}>#{nodeId}</span>
+                  {nodeDisplayName(nodeId, theme)} <span style={{ color: 'rgba(255,255,255,0.4)' }}>#{nodeId}</span>
                 </span>
                 <span style={weightBar}>
                   <span
@@ -120,7 +124,7 @@ export function DebugOverlay() {
           <Row
             key={p.role}
             label={p.role}
-            value={`${nodeDisplayName(p.position)} (#${p.position}) · taxi ${p.taxiTickets}/bus ${p.busTickets}/und ${p.undergroundTickets}`}
+            value={`${nodeDisplayName(p.position, theme)} (#${p.position}) · taxi ${p.taxiTickets}/bus ${p.busTickets}/und ${p.undergroundTickets}`}
           />
         ))}
 
@@ -160,7 +164,7 @@ export function DebugOverlay() {
                 return (
                   <div key={candidate.key} style={weightRow}>
                     <span style={weightNode}>
-                      {candidate.move.type} → {nodeDisplayName(candidate.move.position)}
+                      {candidate.move.type} → {nodeDisplayName(candidate.move.position, theme)}
                       {isHeuristicPick && <span style={{ color: '#ffb547' }}> ◄ heuristic</span>}
                     </span>
                     <span style={weightBar}>

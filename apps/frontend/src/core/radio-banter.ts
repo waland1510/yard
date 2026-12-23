@@ -147,8 +147,8 @@ function fugitiveMoments(log: readonly PublicMove[], { theme, automated }: Chann
   const { ride, node, round } = trail[trail.length - 1];
   const speakers = [...automated];
   if (node !== null) {
-    const { name, exact } = placeOf(node);
-    const words = { place: name, where: `${exact ? 'at' : 'near'} ${name}` };
+    const { name, at } = placeOf(node, theme.id);
+    const words = { place: name, where: `${at} ${name}` };
     return [{ cue: 'sighting', weight: 1, words, speakers }];
   }
   if (trail[trail.length - 2]?.double) return [{ cue: 'double', weight: 1, speakers }];

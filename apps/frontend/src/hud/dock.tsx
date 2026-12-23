@@ -5,7 +5,8 @@
 
 import type { Move, Player, RoleType } from '@yard/shared-utils';
 import { useEffect, useMemo, useState } from 'react';
-import { isRevealRound, movesUntilReveal, nodeDisplayName, SHOW_CULPRIT_AT_MOVES } from '../core/map-data';
+import { stopLabel } from '../core/chase-story';
+import { isRevealRound, movesUntilReveal, SHOW_CULPRIT_AT_MOVES } from '../core/map-data';
 import { culpritMoveCount, TOTAL_ROUNDS } from '../core/move-validator';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { useGameStateStore } from '../stores/game-state-store';
@@ -223,7 +224,7 @@ function Briefing({
       <dd style={briefValue}>
         {lastSeen ? (
           <>
-            {nodeDisplayName(lastSeen.position)}
+            {stopLabel(lastSeen.position, theme.id)}
             <span style={briefDim}> · round {lastSeenIndex + 1}</span>
           </>
         ) : (
@@ -308,8 +309,8 @@ function Squad({
           p.username && !p.isAI ? p.username : isCulprit ? 'Mr. X' : `Detective ${p.role.replace('detective', '')}`;
 
         let position: string;
-        if (!isCulprit || isMe) position = nodeDisplayName(p.position);
-        else if (onRevealRound && revealedAt != null) position = nodeDisplayName(revealedAt);
+        if (!isCulprit || isMe) position = stopLabel(p.position, theme.id);
+        else if (onRevealRound && revealedAt != null) position = stopLabel(revealedAt, theme.id);
         else position = '???';
 
         return (
@@ -475,7 +476,7 @@ function Trail({ culpritMoves, round, gameOver }: { culpritMoves: Move[]; round:
               style={cell(move != null, reveal, current)}
               title={
                 move
-                  ? describeTicket(move, theme) + (showPosition ? `, ${nodeDisplayName(move.position)}` : '')
+                  ? describeTicket(move, theme) + (showPosition ? `, ${stopLabel(move.position, theme.id)}` : '')
                   : undefined
               }
             >

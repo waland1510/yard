@@ -1,7 +1,7 @@
 import type { Move, MoveType, Player, RoleType } from '@yard/shared-utils';
 import { closestDetective, type Place, placeOf } from './chase-story';
 import { castName } from './front-page-copy';
-import { isRevealRound, movesUntilReveal, nodeDisplayName } from './map-data';
+import { isRevealRound, movesUntilReveal } from './map-data';
 import { culpritMoveCount } from './move-validator';
 import { characterFor, type Theme, type ThemeName, transportLabel } from './theme-registry';
 
@@ -9,7 +9,6 @@ export interface RevealReport {
   round: number;
   node: number;
   place: Place;
-  stop: string;
   suspect: string;
   /** Null when a secret ticket hid it. */
   transport: MoveType | null;
@@ -49,7 +48,7 @@ export function writeRevealReport(
   const move = moves.filter((m) => m.role === 'culprit').at(-1);
   if (!move) return null;
   const round = culpritMoveCount(moves);
-  const place = placeOf(move.position);
+  const place = placeOf(move.position, theme.id);
   const suspect = characterFor(theme, 'culprit').name;
   const hidden = !!move.secret || move.type === 'river';
   const threat = closestDetective(
@@ -60,7 +59,6 @@ export function writeRevealReport(
     round,
     node: move.position,
     place,
-    stop: nodeDisplayName(move.position),
     suspect,
     transport: hidden ? null : move.type,
     arrival: transportLabel(theme, hidden ? 'secret' : move.type),
@@ -68,7 +66,7 @@ export function writeRevealReport(
     nextIn: movesUntilReveal(round),
     dispatch: [
       HAILS[theme.id],
-      `${suspect} spotted ${place.exact ? 'at' : 'near'} ${place.name}.`,
+      `${suspect} spotted ${place.at} ${place.name}${place.near ? `, near ${place.near}` : ''}.`,
       ...(threat ? [rangeCall(threat.gap)] : []),
     ],
   };

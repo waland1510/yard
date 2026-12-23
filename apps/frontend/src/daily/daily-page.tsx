@@ -44,8 +44,8 @@ function narrowed(before: number, after: number): string {
 const NO_UNITS: readonly never[] = [];
 
 const where = (node: number) => {
-  const place = placeOf(node);
-  return place.exact ? place.name : `${nodeDisplayName(node)}, near ${place.name}`;
+  const { name, near } = placeOf(node, 'classic');
+  return near ? `${name}, near ${near}` : name;
 };
 const away = (stops: number) => (stops === 1 ? 'one stop away' : `${stops} stops away`);
 
@@ -225,7 +225,8 @@ function CaseFile({ file }: { file: DailyCase }) {
         </p>
         {revealed ? <Verdict file={file} caught={caught} onFilm={() => setFilming(true)} /> : <h1>Where is Mr. X?</h1>}
         <p className="daily-brief">
-          Last seen at <strong>{nodeDisplayName(file.start)}</strong>. Since then he has used {COUNT[steps]} tickets:
+          Last seen at <strong>{nodeDisplayName(file.start, 'classic')}</strong>. Since then he has used {COUNT[steps]}{' '}
+          tickets:
         </p>
         <ol className="daily-tickets">
           {trail.map(({ ticket, leg: number }) => (
@@ -255,7 +256,7 @@ function CaseFile({ file }: { file: DailyCase }) {
             )}
             {!onTrail && (selected !== null || !waiting) && (
               <button type="button" className="daily-raid" disabled={selected === null} onClick={makeRaid}>
-                {selected === null ? 'Tap a lit lamp to raid it' : `Raid ${nodeDisplayName(selected)}`}
+                {selected === null ? 'Tap a lit lamp to raid it' : `Raid ${nodeDisplayName(selected, 'classic')}`}
               </button>
             )}
             {waiting && (
@@ -278,7 +279,7 @@ function CaseFile({ file }: { file: DailyCase }) {
                     Lit lamps
                   </option>
                   {[...possible]
-                    .sort((a, b) => a - b)
+                    .sort((a, b) => where(a).localeCompare(where(b)))
                     .map((node) => (
                       <option key={node} value={node}>
                         {where(node)}
@@ -334,7 +335,7 @@ function Evidence({ file, raids, heard }: { file: DailyCase; raids: readonly num
                 <span className="daily-heat" data-heat={Math.min(4, stops)}>
                   {stops}
                 </span>
-                {nodeDisplayName(missed)} was empty. He’s {away(stops)}.
+                {nodeDisplayName(missed, 'classic')} was empty. He’s {away(stops)}.
               </p>
             )}
             {witness && <blockquote>“{witness.says}”</blockquote>}
@@ -356,8 +357,8 @@ function Arrest({
   raids: number;
   onDone: () => void;
 }) {
-  const place = placeOf(file.hideout);
-  const name = place.exact ? `at ${place.name}` : `near ${place.name}`;
+  const place = placeOf(file.hideout, 'classic');
+  const name = `${place.at} ${place.name}`;
   const [dispatch] = useState(() =>
     caught
       ? ['All units, all units.', `We have him ${name}.`, 'Good work, detective.']
@@ -373,9 +374,9 @@ function Arrest({
       band="Police band"
       corner={`Case No. ${file.number}`}
       kicker={caught ? 'Gotcha, Mr. X' : 'He got away'}
-      headline={place.exact ? place.name : `Near ${place.name}`}
+      headline={place.name}
       facts={[
-        ...(place.exact ? [] : [nodeDisplayName(file.hideout)]),
+        ...(place.near ? [`Near ${place.near}`] : []),
         caught ? `Caught on raid ${raids} of ${RAIDS}` : `${RAIDS} raids, no arrest`,
       ]}
       units={NO_UNITS}
