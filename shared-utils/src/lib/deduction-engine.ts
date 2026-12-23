@@ -1,3 +1,4 @@
+import { FULL_GAME } from './game-rules';
 import { mapData, type Node } from './grid-map';
 import type { Move, MoveType, Player } from './shared-utils';
 
@@ -89,6 +90,8 @@ export const UNIFORM_PRIOR: FleePrior = [1];
 
 export interface DeductionOptions {
   fleePrior?: FleePrior;
+  /** The rounds that show Mr. X, from `rulesFor`. A full game's when left out. */
+  reveals?: readonly number[];
 }
 
 /** Hop distance from every node to the nearest detective, one multi-source BFS. */
@@ -140,7 +143,7 @@ export function computePossiblePositions(
   detectiveStartPositions: Set<number>,
   options: DeductionOptions = {}
 ): PossibleState {
-  const fleePrior = options.fleePrior ?? DEFAULT_FLEE_PRIOR;
+  const { fleePrior = DEFAULT_FLEE_PRIOR, reveals = FULL_GAME.reveals } = options;
   let possible = new Set(VALID_STARTING_NODES.filter((n) => !detectiveStartPositions.has(n)));
   let weights = new Map<number, number>([...possible].map((n) => [n, 1 / possible.size]));
 
@@ -164,7 +167,7 @@ export function computePossiblePositions(
     weights = pruneWeights(weights, detectives);
 
     // Reveal rounds count every leg of a double as its own move, so the check runs per leg.
-    if (isRevealTurn(turn + 1) && move.position != null) {
+    if (reveals.includes(turn + 1) && move.position != null) {
       if (!possible.has(move.position)) {
         throw new Error(
           `Deduction engine invariant violated: revealed node ${move.position} not in possible set at turn ${turn + 1}. Possible: [${[...possible].join(', ')}]`
@@ -180,11 +183,6 @@ export function computePossiblePositions(
   }
 
   return { possible, weights };
-}
-
-// Reveal turns are 1-indexed culprit move counts (after move 3, 8, 13, 18, 24)
-function isRevealTurn(culpritMoveNumber: number): boolean {
-  return [3, 8, 13, 18, 24].includes(culpritMoveNumber);
 }
 
 function expandWeights(

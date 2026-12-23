@@ -1,5 +1,5 @@
+import type { GameRules } from '@yard/shared-utils';
 import { type LandmarkScene, movesUntilReveal } from './map-data';
-import { TOTAL_ROUNDS } from './move-validator';
 
 export type Voice =
   'bass' | 'swish' | 'tap' | 'vibes' | 'horn' | 'pad' | 'strings' | 'pulse' | 'kick' | 'snare' | 'clock' | 'inhale';
@@ -20,7 +20,11 @@ export interface MusicCue {
   round: number;
   /** Mr. X must surface on his next move, so the band holds its breath. */
   holding: boolean;
+  rules: GameRules;
 }
+
+/** How far into which game. */
+export type Hour = Pick<MusicCue, 'round' | 'rules'>;
 
 export type Chapter = 'night' | 'footsteps' | 'shadows' | 'closing' | 'last-rounds';
 
@@ -50,14 +54,9 @@ const BASS_FLOOR = 32;
 const BASS_CEILING = 50;
 const LAST_ROUNDS_KEY_LIFT = 2;
 
-// Most chapters open just after a sighting, so each time he surfaces the story turns a page.
-const CHAPTERS: readonly (readonly [from: number, chapter: Chapter])[] = [
-  [20, 'last-rounds'],
-  [13, 'closing'],
-  [8, 'shadows'],
-  [3, 'footsteps'],
-  [0, 'night'],
-];
+const LAST_ROUNDS_FROM = 5 / 6;
+// The others each open just after a sighting, so when he surfaces the story turns a page.
+const CHAPTERS: readonly Chapter[] = ['night', 'footsteps', 'shadows', 'closing'];
 
 const D_MINOR_9: Chord = { root: 38, keys: [53, 57, 60, 64] };
 const D_MINOR_MAJOR_7: Chord = { root: 38, keys: [53, 57, 61, 64] };
@@ -116,27 +115,29 @@ const HORN_LINES: Partial<Record<Chapter, readonly (readonly (readonly [number, 
   ],
 };
 
-export function cueAfter(culpritMoves: number): MusicCue {
-  return { round: culpritMoves, holding: movesUntilReveal(culpritMoves) === 1 };
+export function cueAfter(culpritMoves: number, rules: GameRules): MusicCue {
+  return { round: culpritMoves, holding: movesUntilReveal(culpritMoves, rules) === 1, rules };
 }
 
-export function chapterAt(round: number): Chapter {
-  return CHAPTERS.find(([from]) => round >= from)?.[1] ?? 'night';
+export function chapterAt({ round, rules }: Hour): Chapter {
+  if (round >= rules.rounds * LAST_ROUNDS_FROM) return 'last-rounds';
+  const sightings = rules.reveals.filter((reveal) => round >= reveal).length;
+  return CHAPTERS[Math.min(sightings, CHAPTERS.length - 1)];
 }
 
 /** 0 as the hunt begins, 1 in the last round. */
-export function tensionAt(round: number): number {
-  return Math.min(1, Math.max(0, round / TOTAL_ROUNDS));
+export function tensionAt({ round, rules }: Hour): number {
+  return Math.min(1, Math.max(0, round / rules.rounds));
 }
 
-export function beatSeconds(round: number): number {
-  const lift = chapterAt(round) === 'last-rounds' ? 10 : 0;
-  return 60 / (72 + 20 * tensionAt(round) + lift);
+export function beatSeconds(hour: Hour): number {
+  const lift = chapterAt(hour) === 'last-rounds' ? 10 : 0;
+  return 60 / (72 + 20 * tensionAt(hour) + lift);
 }
 
-export function chordAt({ round, holding }: MusicCue, bar: number): Chord {
-  const chapter = chapterAt(round);
-  const chord = holding ? D_SUSPENDED : PROGRESSIONS[chapter][bar % PHRASE_BARS];
+export function chordAt(cue: MusicCue, bar: number): Chord {
+  const chapter = chapterAt(cue);
+  const chord = cue.holding ? D_SUSPENDED : PROGRESSIONS[chapter][bar % PHRASE_BARS];
   if (chapter !== 'last-rounds') return chord;
   return { root: chord.root + LAST_ROUNDS_KEY_LIFT, keys: chord.keys.map((key) => key + LAST_ROUNDS_KEY_LIFT) };
 }
@@ -217,7 +218,7 @@ const sustained = (voice: 'pad' | 'strings', keys: readonly number[], beats: num
 
 function heldBreath(cue: MusicCue, bar: number): Note[] {
   const { root, keys } = chordAt(cue, bar);
-  const chapter = chapterAt(cue.round);
+  const chapter = chapterAt(cue);
   const notes = [0, 1, 2, 3].map((beat) => drum('clock', beat, beat % 2 ? 0.6 : 0.9));
   if (bar === 0) notes.push({ voice: 'inhale', beat: 0, beats: 2, key: 0, level: 1 });
   if (bar % 2 === 0) {
@@ -238,8 +239,8 @@ function heldBreath(cue: MusicCue, bar: number): Note[] {
 export function composeBar(cue: MusicCue, bar: number, random: () => number): Note[] {
   if (cue.holding) return heldBreath(cue, bar);
 
-  const chapter = chapterAt(cue.round);
-  const tension = tensionAt(cue.round);
+  const chapter = chapterAt(cue);
+  const tension = tensionAt(cue);
   const inPhrase = bar % PHRASE_BARS;
   const phrase = Math.floor(bar / PHRASE_BARS);
   const chord = chordAt(cue, bar);

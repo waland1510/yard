@@ -8,7 +8,7 @@
 //   GET  /api/geo          — IP-based geolocation (best-effort)
 //   POST /api/geo          — record the player's visit location under their name
 
-import type { GameState } from '@yard/shared-utils';
+import { type GameLength, type GameState, rulesFor } from '@yard/shared-utils';
 import type { ThemeName } from '../core/theme-registry';
 
 const DEFAULT_BASE = 'http://localhost:3000';
@@ -23,6 +23,8 @@ export interface CreateGameRequest {
   withAI?: boolean;
   /** Starting stops in seat order, to replay someone else's start. Random when left out. */
   starts?: readonly number[];
+  /** A server too old to know about quick games deals a full one, and its code says so. */
+  length: GameLength;
 }
 
 export interface CreateGameResponse {
@@ -97,7 +99,8 @@ export async function updatePlayer(playerId: number, fields: Record<string, unkn
 
 export async function getGame(channel: string): Promise<GameState | null> {
   try {
-    const res = await fetch(`${baseUrl()}/api/games/${encodeURIComponent(channel)}`);
+    const { rounds } = rulesFor(channel);
+    const res = await fetch(`${baseUrl()}/api/games/${encodeURIComponent(channel)}?rounds=${rounds}`);
     if (!res.ok) return null;
     const body = (await res.json()) as Partial<GameState> & { createdGame?: GameState };
     // Same wrapper pattern as createGame — accept either shape

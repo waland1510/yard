@@ -17,7 +17,7 @@ import { characterFor, getTheme, type ThemeName } from '../core/theme-registry';
 import { whereabouts } from '../core/whereabouts';
 import type { Connection, TransportKind } from '../game/connections';
 import { ALL_NODE_IDS } from '../game/london-coords';
-import { useGameStateStore } from '../stores/game-state-store';
+import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
 import { MapLegend } from './map-legend';
@@ -82,6 +82,7 @@ export function NightMap({
   const theme = getTheme(useGameStateStore((s) => s.theme));
   const aiProposal = useGameStateStore((s) => s.aiProposal);
   const moves = useGameStateStore((s) => s.moves);
+  const rules = useGameStateStore(selectRules);
   const playing = useGameStateStore((s) => s.status === 'active');
   const searching = useRunnerStore((s) => s.heatmapEnabled);
   const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
@@ -101,11 +102,14 @@ export function NightMap({
   });
 
   const hunting = playing && !isReplay && viewerRole !== null && viewerRole !== 'culprit';
-  const possible = useMemo(() => (hunting ? whereabouts(moves, players) : null), [hunting, moves, players]);
+  const possible = useMemo(
+    () => (hunting ? whereabouts(moves, players, rules) : null),
+    [hunting, moves, players, rules]
+  );
   const lit = searching && possible?.size ? possible : null;
-  const seen = useMemo(() => (lit ? lastSeen(moves) : null), [lit, moves]);
-  const surfaced = useMemo(() => sightings(moves, culpritMoveCount), [moves, culpritMoveCount]);
-  const closing = useNetClosing(lit, moves, hidden);
+  const seen = useMemo(() => (lit ? lastSeen(moves, rules) : null), [lit, moves, rules]);
+  const surfaced = useMemo(() => sightings(moves, culpritMoveCount, rules), [moves, culpritMoveCount, rules]);
+  const closing = useNetClosing(lit, moves, rules, hidden);
   const pins = useSquadPins(viewerRole, isReplay);
   const placing = useSquadPinStore((s) => s.placing) && pins !== null;
 
@@ -147,7 +151,7 @@ export function NightMap({
   });
   useMapView(svgRef, frame, tapRef, surfaceRef, stageRef);
 
-  const shown = visiblePlayers(players, viewerRole, culpritMoveCount);
+  const shown = visiblePlayers(players, viewerRole, culpritMoveCount, rules);
   const culprit = shown.find(({ role }) => role === 'culprit');
   return (
     <>
@@ -260,7 +264,7 @@ export function NightMap({
                   <circle r={24} />
                 </g>
               ))}
-              {culprit && isRevealRound(culpritMoveCount) && (
+              {culprit && isRevealRound(culpritMoveCount, rules) && (
                 <circle key={culpritMoveCount} className="night-ping" r={18} style={place(culprit.position)} />
               )}
               {shown.map(({ role, position }) => (

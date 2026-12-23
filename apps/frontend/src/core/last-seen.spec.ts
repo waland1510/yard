@@ -1,4 +1,5 @@
 import {
+  FULL_GAME,
   GAME_GRAPH,
   type Move,
   type MoveType,
@@ -49,7 +50,7 @@ function randomGame(seed: number): { moves: Move[]; players: Player[] } {
 const mask = (moves: readonly Move[]) => {
   let round = 0;
   return moves.map((move) =>
-    move.role === 'culprit' && !isRevealRound(++round) ? { ...move, position: 1 + (round % 5) } : move
+    move.role === 'culprit' && !isRevealRound(++round, FULL_GAME) ? { ...move, position: 1 + (round % 5) } : move
   );
 };
 
@@ -62,21 +63,28 @@ function forEveryMoment(check: (moves: Move[], players: Player[]) => void) {
 
 describe('lastSeen', () => {
   it('lastSeen_beforeHisFirstReveal_isNothing', () => {
-    expect(lastSeen([])).toBeNull();
-    expect(lastSeen([his(10), his(11)])).toBeNull();
+    expect(lastSeen([], FULL_GAME)).toBeNull();
+    expect(lastSeen([his(10), his(11)], FULL_GAME)).toBeNull();
   });
 
   it('lastSeen_afterAReveal_countsTheRoundsSince', () => {
     const moves = [his(10), his(11), his(12)];
-    expect(lastSeen(moves)).toEqual({ node: 12, roundsAgo: 0 });
-    expect(lastSeen([...moves, { role: 'detective1', type: 'taxi', position: 60 }, his(13), his(14)])).toEqual({
+    expect(lastSeen(moves, FULL_GAME)).toEqual({ node: 12, roundsAgo: 0 });
+    expect(
+      lastSeen([...moves, { role: 'detective1', type: 'taxi', position: 60 }, his(13), his(14)], FULL_GAME)
+    ).toEqual({
       node: 12,
       roundsAgo: 2,
     });
   });
 
   it('lastSeen_atTheNextReveal_movesOn', () => {
-    expect(lastSeen([1, 2, 3, 4, 5, 6, 7, 8].map((node) => his(node)))).toEqual({ node: 8, roundsAgo: 0 });
+    expect(
+      lastSeen(
+        [1, 2, 3, 4, 5, 6, 7, 8].map((node) => his(node)),
+        FULL_GAME
+      )
+    ).toEqual({ node: 8, roundsAgo: 0 });
   });
 
   it.each([
@@ -88,25 +96,25 @@ describe('lastSeen', () => {
   });
 
   it('lastSeen_whenHiddenPositionsChange_givesTheSameAnswer', () => {
-    forEveryMoment((moves) => expect(lastSeen(mask(moves))).toEqual(lastSeen(moves)));
+    forEveryMoment((moves) => expect(lastSeen(mask(moves), FULL_GAME)).toEqual(lastSeen(moves, FULL_GAME)));
   });
 });
 
 describe('escapeRoutes', () => {
   it('escapeRoutes_beforeAnyMoveSinceTheSighting_areEmpty', () => {
-    expect(escapeRoutes([his(10), his(11)], [])).toEqual([]);
-    expect(escapeRoutes([his(10), his(11), his(12)], [])).toEqual([]);
+    expect(escapeRoutes([his(10), his(11)], [], FULL_GAME)).toEqual([]);
+    expect(escapeRoutes([his(10), his(11), his(12)], [], FULL_GAME)).toEqual([]);
   });
 
   it('escapeRoutes_overRandomGames_leadFromTheSightingToExactlyThePossibleStops', () => {
     let checked = 0;
     forEveryMoment((moves, players) => {
-      const routes = escapeRoutes(moves, players);
+      const routes = escapeRoutes(moves, players, FULL_GAME);
       if (routes.length === 0) return;
       checked++;
-      expect(routes).toHaveLength(lastSeen(moves)?.roundsAgo ?? 0);
-      expect(new Set(routes[0].map(({ from }) => from))).toEqual(new Set([lastSeen(moves)?.node]));
-      expect(new Set(routes[routes.length - 1].map(({ to }) => to))).toEqual(whereabouts(moves, players));
+      expect(routes).toHaveLength(lastSeen(moves, FULL_GAME)?.roundsAgo ?? 0);
+      expect(new Set(routes[0].map(({ from }) => from))).toEqual(new Set([lastSeen(moves, FULL_GAME)?.node]));
+      expect(new Set(routes[routes.length - 1].map(({ to }) => to))).toEqual(whereabouts(moves, players, FULL_GAME));
     });
     expect(checked).toBeGreaterThan(100);
   });
@@ -114,7 +122,7 @@ describe('escapeRoutes', () => {
   it('escapeRoutes_whenHiddenPositionsChange_giveTheSameAnswer', () => {
     forEveryMoment((moves, players) => {
       const hidden = players.map((p) => (p.role === 'culprit' ? { ...p, position: -1 } : p));
-      expect(escapeRoutes(mask(moves), hidden)).toEqual(escapeRoutes(moves, players));
+      expect(escapeRoutes(mask(moves), hidden, FULL_GAME)).toEqual(escapeRoutes(moves, players, FULL_GAME));
     });
   });
 });

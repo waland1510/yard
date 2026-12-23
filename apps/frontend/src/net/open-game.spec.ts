@@ -9,7 +9,7 @@ const ANSWER = {
     ],
   },
 };
-const REQUEST = { theme: 'classic', withAI: true } as const;
+const REQUEST = { theme: 'classic', withAI: true, length: 'full' } as const;
 
 /** A server that sleeps for a while; `refuse` says which requests fail once it is up. */
 function serve({ asleepFor = 0, refuse = (_path: string, _nth: number): boolean => false } = {}) {

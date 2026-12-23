@@ -1,4 +1,12 @@
-import type { GameState, IpInfo, Move, Player } from '@yard/shared-utils';
+import {
+  type GameLength,
+  type GameState,
+  type IpInfo,
+  knowsTheRules,
+  type Move,
+  type Player,
+  RULES,
+} from '@yard/shared-utils';
 import type { FastifyInstance } from 'fastify';
 import { createGameState, readStarts } from '../helpers/create-game';
 import { hasActiveGame, updateGame } from '../helpers/db-operations';
@@ -15,7 +23,7 @@ const NUMERIC_ID_PARAMS = {
 };
 
 export default async function (fastify: FastifyInstance) {
-  fastify.get<{ Params: { channel: string } }>(
+  fastify.get<{ Params: { channel: string }; Querystring: { rounds?: number } }>(
     '/games/:channel',
     {
       schema: {
@@ -24,12 +32,16 @@ export default async function (fastify: FastifyInstance) {
           properties: { channel: { type: 'string', minLength: 1, maxLength: 50 } },
           required: ['channel'],
         },
+        querystring: { type: 'object', properties: { rounds: { type: 'integer' } } },
       },
     },
     async (request, reply) => {
       try {
         const game = await hasActiveGame(request.params.channel);
         if (!game) return reply.code(404).send({ success: false, error: 'Game not found' });
+        if (!knowsTheRules(game.channel, request.query.rounds)) {
+          return reply.code(409).send({ success: false, error: 'This page is older than the game. Reload it.' });
+        }
 
         reply.send(game);
       } catch (error) {
@@ -40,7 +52,7 @@ export default async function (fastify: FastifyInstance) {
   );
 
   // Create New Game
-  fastify.post<{ Body: { theme?: string; withAI?: boolean; starts?: number[] } | undefined }>(
+  fastify.post<{ Body: { theme?: string; withAI?: boolean; starts?: number[]; length?: GameLength } | undefined }>(
     '/games',
     {
       schema: {
@@ -50,17 +62,18 @@ export default async function (fastify: FastifyInstance) {
             theme: { type: 'string', maxLength: 50 },
             withAI: { type: 'boolean' },
             starts: { type: 'array', items: NODE_ID, minItems: 6, maxItems: 6 },
+            length: { type: 'string', enum: Object.keys(RULES) },
           },
         },
       },
     },
     async (request, reply) => {
-      const { theme, starts } = request.body ?? {};
+      const { theme, starts, length = 'full' } = request.body ?? {};
       const startingPositions = starts && readStarts(starts);
       if (startingPositions === null) {
         return reply.code(400).send({ success: false, error: 'Not a possible start' });
       }
-      const { channel, players, currentTurn } = createGameState(theme, startingPositions);
+      const { channel, players, currentTurn } = createGameState(theme, startingPositions, RULES[length]);
       try {
         const createdGame = await createGame(channel, players, currentTurn, theme);
         reply.code(201).send({

@@ -1,5 +1,5 @@
 import './sealed-orders.css';
-import type { RoleType } from '@yard/shared-utils';
+import type { GameLength, RoleType } from '@yard/shared-utils';
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { playLetterUnfold, playSealBreak } from '../core/orders-sound';
 import type { ThemeName } from '../core/theme-registry';
@@ -18,7 +18,7 @@ import { useThisWeek } from './use-this-week';
 
 const LETTER_OUT_MS = 1580;
 
-type OnPlay = (role: RoleType, world?: ThemeName) => void;
+type OnPlay = (role: RoleType, world?: ThemeName, length?: GameLength) => void;
 
 const ROLE_FOR: Record<OrderSide, () => RoleType> = {
   fugitive: () => 'culprit',
@@ -200,7 +200,7 @@ interface OrderLineProps {
 }
 
 function OrderLine({ order, week, number, done, onPlay }: OrderLineProps) {
-  const { side, task, praise, world } = order;
+  const { side, task, praise, world, length } = order;
   return (
     <li data-done={done} style={{ '--line': number } as CSSProperties}>
       <span className="orders-mark">{done ? <WaxSeal week={week} /> : <span aria-hidden="true">{number}</span>}</span>
@@ -215,7 +215,7 @@ function OrderLine({ order, week, number, done, onPlay }: OrderLineProps) {
       {!done && (
         <button
           type="button"
-          onClick={() => onPlay(ROLE_FOR[side](), world)}
+          onClick={() => onPlay(ROLE_FOR[side](), world, length)}
           aria-label={`${PLAY_AS[side]}: ${order.name}`}
         >
           Play

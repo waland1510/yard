@@ -1,12 +1,6 @@
-import type { Move, Player } from '@yard/shared-utils';
-import {
-  culpritEscaped,
-  deriveWinner,
-  legalDestinations,
-  spendsSecretTicket,
-  TOTAL_ROUNDS,
-  validateMove,
-} from './move-validator';
+import { FULL_GAME, type Move, type Player } from '@yard/shared-utils';
+import { corneredGame } from '../test/cornered-game';
+import { culpritEscaped, deriveWinner, legalDestinations, spendsSecretTicket, validateMove } from './move-validator';
 
 // Node 115 has river edges (to 108 and 157) plus taxi edges; 108 is also taxi-reachable
 // from 115. Node 1 is taxi-linked to 8 and 9.
@@ -77,6 +71,27 @@ describe('legalDestinations', () => {
   });
 });
 
+describe('a double move', () => {
+  const him = (tickets: Partial<Player>): Player => ({
+    ...player('culprit', 91),
+    secretTickets: 0,
+    doubleTickets: 1,
+    ...tickets,
+  });
+  const intoTheDeadEnd = (players: Player[]) =>
+    validateMove(
+      { role: 'culprit', targetNodeId: 56, transport: 'taxi', double: true },
+      { currentTurn: 'culprit', players }
+    );
+
+  it('validateMove_doubleWithNowhereToGoNext_isRefused', () => {
+    const guard = player('detective1', 42);
+    expect(intoTheDeadEnd([him({ taxiTickets: 1 }), guard])).toEqual({ ok: false, reason: 'no-second-half' });
+    expect(intoTheDeadEnd([him({ taxiTickets: 2 }), guard])).toEqual({ ok: true });
+    expect(intoTheDeadEnd([him({ taxiTickets: 1, secretTickets: 1 }), guard])).toEqual({ ok: true });
+  });
+});
+
 describe('spendsSecretTicket', () => {
   it('spendsSecretTicket_river_returnsTrue', () => {
     expect(spendsSecretTicket('river', false)).toBe(true);
@@ -92,11 +107,11 @@ describe('culpritEscaped', () => {
     Array.from({ length: n }, (_, i) => ({ role: 'culprit', type: 'taxi', position: i + 1 }));
 
   it('culpritEscaped_fewerThanTotalRounds_returnsFalse', () => {
-    expect(culpritEscaped(culpritMoves(TOTAL_ROUNDS - 1))).toBe(false);
+    expect(culpritEscaped(culpritMoves(FULL_GAME.rounds - 1), FULL_GAME)).toBe(false);
   });
 
   it('culpritEscaped_totalRoundsReached_returnsTrue', () => {
-    expect(culpritEscaped(culpritMoves(TOTAL_ROUNDS))).toBe(true);
+    expect(culpritEscaped(culpritMoves(FULL_GAME.rounds), FULL_GAME)).toBe(true);
   });
 
   it('culpritEscaped_detectiveMovesOnly_returnsFalse', () => {
@@ -105,33 +120,41 @@ describe('culpritEscaped', () => {
       type: 'taxi',
       position: 1,
     }));
-    expect(culpritEscaped(moves)).toBe(false);
+    expect(culpritEscaped(moves, FULL_GAME)).toBe(false);
   });
 });
 
 describe('deriveWinner', () => {
   it('deriveWinner_serverSaysDetectives_returnsCapturingDetective', () => {
     const players = [player('culprit', 8), player('detective1', 1), player('detective2', 8)];
-    expect(deriveWinner('detectives', players, [])).toBe('detective2');
+    expect(deriveWinner('detectives', players, [], FULL_GAME)).toBe('detective2');
   });
 
   it('deriveWinner_serverSaysCulprit_returnsCulprit', () => {
     const players = [player('culprit', 8), player('detective1', 1)];
-    expect(deriveWinner('culprit', players, [])).toBe('culprit');
+    expect(deriveWinner('culprit', players, [], FULL_GAME)).toBe('culprit');
   });
 
   it('deriveWinner_noHintAndCulpritEscaped_returnsCulprit', () => {
     const players = [player('culprit', 8), player('detective1', 1)];
-    const moves: Move[] = Array.from({ length: TOTAL_ROUNDS }, () => ({
+    const moves: Move[] = Array.from({ length: FULL_GAME.rounds }, () => ({
       role: 'culprit',
       type: 'taxi',
       position: 8,
     }));
-    expect(deriveWinner(undefined, players, moves)).toBe('culprit');
+    expect(deriveWinner(undefined, players, moves, FULL_GAME)).toBe('culprit');
+  });
+
+  it('deriveWinner_whenHeIsCornered_creditsWhoeverShutTheLastWayOut', () => {
+    const { players, moves } = corneredGame();
+    for (const hint of [undefined, 'detectives', 'detective4']) {
+      expect(deriveWinner(hint, players, moves, FULL_GAME)).toBe('detective4');
+    }
+    expect(deriveWinner(undefined, players, moves.slice(0, -1), FULL_GAME)).toBeNull();
   });
 
   it('deriveWinner_noHintNoCaptureNoEscape_returnsNull', () => {
     const players = [player('culprit', 8), player('detective1', 1)];
-    expect(deriveWinner(undefined, players, [])).toBeNull();
+    expect(deriveWinner(undefined, players, [], FULL_GAME)).toBeNull();
   });
 });

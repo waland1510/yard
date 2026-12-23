@@ -18,7 +18,6 @@ vi.mock('fastify', async () => {
 vi.mock('./app/app', () => ({ app: async () => undefined }));
 vi.mock('./app/helpers/env', () => ({ ENV: { ALLOWED_ORIGINS: [] } }));
 vi.mock('./app/helpers/ai-player', () => ({ AIPlayerService: vi.fn() }));
-vi.mock('./app/helpers/move-candidates', () => ({ hasLegalMove: () => true }));
 vi.mock('./app/helpers/db-operations', () => ({
   hasActiveGame: async () => structuredClone(game),
   addMove: async (_id: number, role: Move['role'], type: Move['type'], position: number) => {

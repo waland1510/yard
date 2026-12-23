@@ -31,7 +31,7 @@ const ECHO_SECONDS = 0.41;
 /** Leaves the turn banner's own chime room to finish. */
 const ANSWER_DELAY_SECONDS = 0.3;
 
-const sameSection = (a: MusicCue, b: MusicCue) => a.holding === b.holding && chapterAt(a.round) === chapterAt(b.round);
+const sameSection = (a: MusicCue, b: MusicCue) => a.holding === b.holding && chapterAt(a) === chapterAt(b);
 
 /** The band behind the hunt. Null where audio is unavailable. */
 export function createChaseMusic(first: MusicCue): ChaseMusic | null {
@@ -64,7 +64,7 @@ export function createChaseMusic(first: MusicCue): ChaseMusic | null {
   let bar = 0;
   let queue: Note[] = [];
   let barAt = 0;
-  let beat = beatSeconds(cue.round);
+  let beat = beatSeconds(cue);
   let playing = false;
   let stopped = false;
   let answers = 0;
@@ -73,7 +73,7 @@ export function createChaseMusic(first: MusicCue): ChaseMusic | null {
   function sound({ voice, beats, key, level: written }: Note, at: number) {
     const length = beats * beat;
     const pitch = midi(key);
-    const tension = tensionAt(cue.round);
+    const tension = tensionAt(cue);
     const level = written * (0.7 + 0.6 * tension);
     switch (voice) {
       case 'bass':
@@ -142,7 +142,7 @@ export function createChaseMusic(first: MusicCue): ChaseMusic | null {
     if (!sameSection(cue, wanted)) bar = 0;
     cue = wanted;
     barAt = at;
-    beat = beatSeconds(cue.round);
+    beat = beatSeconds(cue);
     queue = composeBar(cue, bar, Math.random).sort((a, b) => a.beat - b.beat);
     bar += 1;
   }

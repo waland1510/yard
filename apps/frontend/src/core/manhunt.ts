@@ -1,4 +1,11 @@
-import { distanceToNearest, GAME_GRAPH, type Move, type Player, type RoleType } from '@yard/shared-utils';
+import {
+  distanceToNearest,
+  GAME_GRAPH,
+  type GameRules,
+  type Move,
+  type Player,
+  type RoleType,
+} from '@yard/shared-utils';
 import { placeOf } from './chase-story';
 import { castName } from './front-page-copy';
 import { isRevealRound } from './map-data';
@@ -54,14 +61,19 @@ export function readDanger(players: readonly Player[]): Danger | null {
  * Whether the last move in `moves` was a narrow escape. `before` is the board just before it.
  * On a sighting round everyone has seen where he went, so getting away doesn't count.
  */
-export function readCloseCall(before: readonly Player[], moves: readonly Move[], theme: Theme): CloseCall | null {
+export function readCloseCall(
+  before: readonly Player[],
+  moves: readonly Move[],
+  theme: Theme,
+  rules: GameRules
+): CloseCall | null {
   const move = moves.at(-1);
   const hideout = culpritIn(before);
   if (!move?.role || hideout === null) return null;
   const round = culpritMoveCount(moves);
 
   if (move.role === 'culprit') {
-    if (isRevealRound(round)) return null;
+    if (isRevealRound(round, rules)) return null;
     const hunter = nearestTo(hideout, before);
     const now = nearestTo(move.position, before);
     if (hunter?.stops !== 1 || !now || now.stops < 2) return null;

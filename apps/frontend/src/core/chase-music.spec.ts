@@ -1,3 +1,4 @@
+import { FULL_GAME } from '@yard/shared-utils';
 import { type ChaseMusic, createChaseMusic } from './chase-music';
 import { beatSeconds } from './chase-music-composer';
 
@@ -50,8 +51,8 @@ class FakeContext {
   }
 }
 
-const NIGHT = { round: 1, holding: false };
-const LAST = { round: 21, holding: false };
+const NIGHT = { round: 1, holding: false, rules: FULL_GAME };
+const LAST = { round: 21, holding: false, rules: FULL_GAME };
 let music: ChaseMusic | null = null;
 
 /** Lets the clock and the audio run side by side. */
@@ -100,11 +101,11 @@ describe('chase music', () => {
     run(1);
     starts.length = 0;
     music?.setCue(LAST);
-    const barLine = 0.1 + 4 * beatSeconds(1);
-    run(barLine + 2 * beatSeconds(21) - 1);
+    const barLine = 0.1 + 4 * beatSeconds(NIGHT);
+    run(barLine + 2 * beatSeconds(LAST) - 1);
     const perBeat = (from: number, beat: number) => starts.filter((at) => at >= from && at < from + beat).length;
-    const before = perBeat(barLine - beatSeconds(1), beatSeconds(1) - 0.01);
-    const after = perBeat(barLine - 0.01, beatSeconds(21));
+    const before = perBeat(barLine - beatSeconds(NIGHT), beatSeconds(NIGHT) - 0.01);
+    const after = perBeat(barLine - 0.01, beatSeconds(LAST));
     expect(after).toBeGreaterThan(before * 1.5);
     expect(starts.some((at) => Math.abs(at - barLine) < 0.001)).toBe(true);
   });
@@ -141,7 +142,7 @@ describe('chase music', () => {
     run(1);
     starts.length = 0;
     music?.yourTurn();
-    const beats = (starts[0] - 0.1) / beatSeconds(1);
+    const beats = (starts[0] - 0.1) / beatSeconds(NIGHT);
     expect(starts[0]).toBeGreaterThan(1.25);
     expect(beats).toBeCloseTo(Math.round(beats), 5);
   });

@@ -1,4 +1,12 @@
-import { type GameState, initialPlayers, type RoleType, themes, VALID_STARTING_NODES } from '@yard/shared-utils';
+import {
+  channelFor,
+  FULL_GAME,
+  type GameState,
+  initialPlayers,
+  type RoleType,
+  themes,
+  VALID_STARTING_NODES,
+} from '@yard/shared-utils';
 
 export interface CreateGameOptions {
   aiRoles?: string[];
@@ -13,8 +21,12 @@ export function readStarts(stops: readonly number[]): StartingPositions | null {
   return Object.fromEntries(SEATS.map((seat, i) => [seat, stops[i]])) as StartingPositions;
 }
 
-export function createGameState(themeName = 'classic', startingPositions = getStartingPositions()): GameState {
-  const channel = Math.random().toString(36).substring(7);
+export function createGameState(
+  themeName = 'classic',
+  startingPositions = getStartingPositions(),
+  rules = FULL_GAME
+): GameState {
+  const channel = channelFor(Math.random().toString(36).substring(7), rules);
   const theme = themes[themeName] ?? themes.classic;
 
   return {
@@ -25,6 +37,7 @@ export function createGameState(themeName = 'classic', startingPositions = getSt
 
       return {
         ...player,
+        ...rules.tickets[isCulprit ? 'culprit' : 'detective'],
         position: startingPositions[player.role],
         previousPosition: startingPositions[player.role],
         isAI: false,

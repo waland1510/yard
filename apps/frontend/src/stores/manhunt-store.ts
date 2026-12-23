@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { type CloseCall, type Danger, readCloseCall, readDanger } from '../core/manhunt';
 import { getTheme } from '../core/theme-registry';
-import { useGameStateStore } from './game-state-store';
+import { selectRules, useGameStateStore } from './game-state-store';
 import { useRunnerStore } from './runner-store';
 
 interface ManhuntStore {
@@ -48,7 +48,7 @@ export const useManhuntStore = create<ManhuntStore>((set, get) => ({
         !useRunnerStore.getState().revealing
       ) {
         // The log grows before the piece moves, so `previous` is always the board before this move.
-        const closeCall = readCloseCall(previous.players, state.moves, getTheme(state.theme));
+        const closeCall = readCloseCall(previous.players, state.moves, getTheme(state.theme), selectRules(state));
         if (closeCall && closeCall.round !== lastCallRound) {
           lastCallRound = closeCall.round;
           set({ closeCall });

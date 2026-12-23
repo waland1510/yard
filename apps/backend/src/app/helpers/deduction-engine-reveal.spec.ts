@@ -4,6 +4,7 @@ import {
   GAME_GRAPH,
   type Move,
   type Player,
+  QUICK_GAME,
   Role,
 } from '@yard/shared-utils';
 
@@ -34,14 +35,27 @@ function culpritWalk(start: number, count: number, flags: Array<Partial<Move>> =
   return moves;
 }
 
-function run(moves: Move[]) {
-  return computePossiblePositions(moves, GAME_GRAPH, buildDetectivesByTurn(moves, detectives), detectiveStarts);
+function run(moves: Move[], reveals?: readonly number[]) {
+  const byTurn = buildDetectivesByTurn(moves, detectives);
+  return computePossiblePositions(moves, GAME_GRAPH, byTurn, detectiveStarts, { reveals });
 }
 
 describe('deduction engine reveal rounds', () => {
   it('deductionEngine_plainThirdMove_collapsesToRevealedNode', () => {
     const moves = culpritWalk(13, 3);
     expect([...run(moves).possible]).toEqual([moves[2].position]);
+  });
+
+  it('deductionEngine_inAQuickGame_collapsesOnItsOwnRoundsOnly', () => {
+    const moves = culpritWalk(13, QUICK_GAME.rounds);
+    const known = moves.flatMap((_, i) => {
+      const { possible } = run(moves.slice(0, i + 1), QUICK_GAME.reveals);
+      expect(possible.has(moves[i].position)).toBe(true);
+      return possible.size === 1 ? [i + 1] : [];
+    });
+    expect(known).toEqual(expect.arrayContaining([...QUICK_GAME.reveals]));
+    expect(known).not.toContain(3);
+    expect(known).not.toContain(8);
   });
 
   it('deductionEngine_doubleOnMovesTwoAndThree_revealsSecondLegNotFirst', () => {

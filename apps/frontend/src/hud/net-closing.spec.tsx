@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { Move, Player, RoleType } from '@yard/shared-utils';
+import { FULL_GAME, type Move, type Player, type RoleType } from '@yard/shared-utils';
 import { at, frameOf } from '../board/geometry';
 import { isRevealRound } from '../core/map-data';
 import { getConnections } from '../game/connections';
@@ -44,6 +44,7 @@ function Board({ viewer = 'detective1', hidden = false }: { viewer?: RoleType; h
 }
 
 const play = (moves: Move[]) => act(() => useGameStateStore.setState({ moves }));
+const drawn = () => screen.queryByText(/^Mr\. X, /) !== null;
 const caption = () => screen.getByRole('status').textContent;
 
 beforeEach(() => {
@@ -129,7 +130,7 @@ describe('netClosing', () => {
     let round = 0;
     const moves = [...ONE_ON, ours(200), his(173), ours(160)];
     const masked = moves.map((move) =>
-      move.role === 'culprit' && !isRevealRound(++round) ? { ...move, position: 77 } : move
+      move.role === 'culprit' && !isRevealRound(++round, FULL_GAME) ? { ...move, position: 77 } : move
     );
     expect(masked).not.toEqual(moves);
     expect(draw(masked)).toBe(draw(moves));
@@ -149,5 +150,22 @@ describe('netClosing', () => {
       expect(covered).toEqual([]);
       expect(Math.abs(at(node).x + spot.x - view.x)).toBeLessThanOrEqual((view.width - width) / 2);
     }
+  });
+});
+
+describe('NightMap', () => {
+  it.each([
+    ['ab12c', [3, 8, 13, 18, 24]],
+    ['quick-ab12c', [2, 4, 7, 10, 12]],
+  ])('nightMap_inGame %s_drawsMrXForDetectivesOnItsSightingRoundsAlone', (channel, reveals) => {
+    useGameStateStore.setState({ channel, moves: [] });
+    useRunnerStore.getState().setHeatmapEnabled(false);
+    render(<Board />);
+    const shown = Array.from({ length: 24 }, (_, i) => i + 1).filter((round) => {
+      play(Array.from({ length: round }, () => his(50)));
+      return drawn();
+    });
+    expect(shown).toEqual(reveals);
+    useGameStateStore.setState({ channel: '' });
   });
 });

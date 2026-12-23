@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { DeductionOptions, GameState, Move } from '@yard/shared-utils';
+import { type DeductionOptions, type GameLength, type GameState, type Move, RULES } from '@yard/shared-utils';
 import { deductionFor } from '../app/helpers/ai-decision-arbiter';
 import { ALL_ARMS, type Arm, type ArmName, armAvailable, buildArm, decideCulprit } from './arms';
 import { type SimulationResult, simulateGame } from './simulate-game';
@@ -14,6 +14,7 @@ interface CliOptions {
   verbose: boolean;
   /** Flee prior for the heuristic and jev arms; omitted = engine default. */
   prior: number[] | null;
+  length: GameLength;
 }
 
 interface GameRecord extends SimulationResult {
@@ -51,6 +52,7 @@ function parseArgs(argv: string[]): CliOptions {
     out: null,
     verbose: false,
     prior: null,
+    length: 'full',
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -73,12 +75,16 @@ function parseArgs(argv: string[]): CliOptions {
     } else if (arg === '--prior') {
       options.prior = value.split(',').map(Number);
       i++;
+    } else if (arg === '--length') {
+      if (!(value in RULES)) throw new Error('--length is full or quick');
+      options.length = value as GameLength;
+      i++;
     } else if (arg === '--verbose') {
       options.verbose = true;
     } else if (arg === '--help') {
       process.stdout.write(
         'bun run apps/backend/src/eval/run-ai-eval.ts [--games N] [--seed-start N] ' +
-          '[--arms legacy,heuristic,jev] [--prior 0.25,0.6,1] [--concurrency N] [--out file.json] [--verbose]\n'
+          '[--arms legacy,heuristic,jev] [--prior 0.25,0.6,1] [--length full|quick] [--concurrency N] [--out file.json] [--verbose]\n'
       );
       process.exit(0);
     }
@@ -99,7 +105,7 @@ async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T)
   return results;
 }
 
-async function playGame(arm: Arm, seed: number): Promise<GameRecord> {
+async function playGame(arm: Arm, seed: number, length: GameLength): Promise<GameRecord> {
   const possibleSizes: number[] = [];
   const onMove = (state: GameState, move: Move) => {
     if (move.role === 'culprit') return;
@@ -107,6 +113,7 @@ async function playGame(arm: Arm, seed: number): Promise<GameRecord> {
   };
   const result = await simulateGame({
     seed,
+    rules: RULES[length],
     decideDetective: arm.decideDetective,
     decideCulprit,
     onMove,
@@ -218,7 +225,7 @@ async function main() {
   const summaries: ArmSummary[] = [];
   for (const arm of arms) {
     const started = Date.now();
-    const records = await mapWithConcurrency(seeds, options.concurrency, (seed) => playGame(arm, seed));
+    const records = await mapWithConcurrency(seeds, options.concurrency, (seed) => playGame(arm, seed, options.length));
     perArm.set(arm.name, records);
     summaries.push(summarize(arm, records));
     process.stderr.write(`${arm.name}: ${records.length} games in ${((Date.now() - started) / 1000).toFixed(1)}s\n`);

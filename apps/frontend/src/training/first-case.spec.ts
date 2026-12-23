@@ -1,4 +1,4 @@
-import type { RoleType } from '@yard/shared-utils';
+import { FULL_GAME, type RoleType } from '@yard/shared-utils';
 import { isRevealRound, KINGS_CROSS, neighborsOf, PICCADILLY_CIRCUS } from '../core/map-data';
 import { isCapture, validateMove } from '../core/move-validator';
 import { ALL_NODE_IDS } from '../game/london-coords';
@@ -78,7 +78,7 @@ describe('firstCase', () => {
   });
 
   it('firstCase_onRoundThree_heSurfacesWhereTheRulesSayHeMust', () => {
-    const rounds = ROUNDS.map(({ lesson }, i) => ({ lesson, shown: isRevealRound(i + 1) }));
+    const rounds = ROUNDS.map(({ lesson }, i) => ({ lesson, shown: isRevealRound(i + 1, FULL_GAME) }));
     expect(rounds.filter(({ shown }) => shown)).toEqual([{ lesson: 'tube', shown: true }]);
     expect([...lamps(turns[2])]).toEqual([KINGS_CROSS]);
   });

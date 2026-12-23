@@ -1,7 +1,7 @@
 // The one place every other module imports static map facts from.
 // Pure: no React, no Three.js, no I/O.
 
-import { mapData, type Node } from '@yard/shared-utils';
+import { type GameRules, mapData, type Node } from '@yard/shared-utils';
 import { streetName } from './street-names';
 import type { ThemeName } from './theme-registry';
 
@@ -14,15 +14,12 @@ export const DIRECTION_ORDER: readonly Direction[] = ['north', 'east', 'south', 
 
 export type TransportKind = 'taxi' | 'bus' | 'underground' | 'river';
 
-export const SHOW_CULPRIT_AT_MOVES = [3, 8, 13, 18, 24] as const;
-const REVEAL_SET: ReadonlySet<number> = new Set(SHOW_CULPRIT_AT_MOVES);
-
-export function isRevealRound(culpritMoveNumber: number): boolean {
-  return REVEAL_SET.has(culpritMoveNumber);
+export function isRevealRound(culpritMoveNumber: number, { reveals }: GameRules): boolean {
+  return reveals.includes(culpritMoveNumber);
 }
 
-export function movesUntilReveal(culpritMoveCount: number): number | null {
-  const next = SHOW_CULPRIT_AT_MOVES.find((move) => move > culpritMoveCount);
+export function movesUntilReveal(culpritMoveCount: number, { reveals }: GameRules): number | null {
+  const next = reveals.find((move) => move > culpritMoveCount);
   return next == null ? null : next - culpritMoveCount;
 }
 

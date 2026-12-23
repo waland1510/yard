@@ -1,4 +1,4 @@
-import type { Move } from '@yard/shared-utils';
+import { FULL_GAME, type Move, QUICK_GAME } from '@yard/shared-utils';
 import { LANDMARK_NAMES } from '../core/map-data';
 import { sightings } from '../core/sightings';
 import { ALL_NODE_IDS } from '../game/london-coords';
@@ -14,15 +14,23 @@ const moves = CULPRIT_PATH.flatMap((position, i) => [
 
 describe('case string', () => {
   it('sightings_fromTheMoveLog_holdOnlyTheRevealRounds', () => {
-    expect(sightings(moves, 9)).toEqual([
+    expect(sightings(moves, 9, FULL_GAME)).toEqual([
       { node: 86, round: 3 },
       { node: 82, round: 8 },
     ]);
   });
 
+  it('sightings_inAQuickGame_holdItsOwnRounds', () => {
+    expect(sightings(moves, 9, QUICK_GAME)).toEqual([
+      { node: 52, round: 2 },
+      { node: 116, round: 4 },
+      { node: 140, round: 7 },
+    ]);
+  });
+
   it('sightings_duringAReplay_doNotRunAhead', () => {
-    expect(sightings(moves, 5)).toEqual([{ node: 86, round: 3 }]);
-    expect(sightings(moves, 0)).toEqual([]);
+    expect(sightings(moves, 5, FULL_GAME)).toEqual([{ node: 86, round: 3 }]);
+    expect(sightings(moves, 0, FULL_GAME)).toEqual([]);
   });
 
   it('threadPath_betweenSightings_joinsEachToTheNext', () => {

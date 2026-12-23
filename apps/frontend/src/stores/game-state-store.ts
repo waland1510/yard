@@ -2,16 +2,17 @@
 // Single source of truth for what the server says is happening. Pure reducer-style mutations;
 // no I/O, no Three.js, no React (the store is hookable from React but not React-specific).
 
-import type {
-  AiDecisionComparison,
-  AiProposal,
-  GameState,
-  Move,
-  MoveType,
-  Player,
-  PresenceMember,
-  RoleType,
-  Status,
+import {
+  type AiDecisionComparison,
+  type AiProposal,
+  type GameState,
+  type Move,
+  type MoveType,
+  type Player,
+  type PresenceMember,
+  type RoleType,
+  rulesFor,
+  type Status,
 } from '@yard/shared-utils';
 import { create } from 'zustand';
 import { deriveWinner } from '../core/move-validator';
@@ -97,6 +98,9 @@ const INITIAL: GameSession = {
   aiProposal: null,
 };
 
+/** How long this game is, when Mr. X is seen and what everyone was dealt. */
+export const selectRules = ({ channel }: Pick<GameSession, 'channel'>) => rulesFor(channel);
+
 export const useGameStateStore = create<GameStateStore>((set) => ({
   ...INITIAL,
 
@@ -104,6 +108,7 @@ export const useGameStateStore = create<GameStateStore>((set) => ({
     set((s) => {
       const players = snapshot.players ?? s.players;
       const moves = snapshot.moves ?? s.moves;
+      const channel = snapshot.channel ?? s.channel;
       // A game never un-finishes; a stale REST response must not reopen it.
       const reopening = s.status === 'finished' && snapshot.status === 'active' && snapshot.channel === s.channel;
       const status = reopening ? s.status : (snapshot.status ?? s.status);
@@ -111,11 +116,11 @@ export const useGameStateStore = create<GameStateStore>((set) => ({
         players,
         moves,
         status,
-        winner: s.winner ?? (status === 'finished' ? deriveWinner(undefined, players, moves) : null),
+        winner: s.winner ?? (status === 'finished' ? deriveWinner(undefined, players, moves, rulesFor(channel)) : null),
         currentTurn: snapshot.currentTurn ?? s.currentTurn,
         isDoubleMove: snapshot.isDoubleMove ?? s.isDoubleMove,
         theme: (snapshot.theme as ThemeName | undefined) ?? s.theme,
-        channel: snapshot.channel ?? s.channel,
+        channel,
       };
     });
   },

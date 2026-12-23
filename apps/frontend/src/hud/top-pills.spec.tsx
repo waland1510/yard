@@ -49,6 +49,20 @@ describe('TopPills', () => {
     expect(screen.getByTitle('Round 2 of 24')).toBeTruthy();
   });
 
+  it('topPills_inAQuickGame_countsItsRoundsAndSightings', () => {
+    seed('detective1');
+    act(() => useGameStateStore.setState({ channel: 'quick-ab12c' }));
+    render(<TopPills />);
+    expect(screen.getByTitle('Round 1 of 12').textContent).toContain('1/12');
+    expect(screen.getByText('Mr. X reveals in 2 rounds')).toBeTruthy();
+    act(() => {
+      useGameStateStore.getState().appendMove({ role: 'culprit', type: 'taxi', position: 40 });
+      useGameStateStore.getState().appendMove({ role: 'culprit', type: 'taxi', position: 39 });
+    });
+    expect(screen.getByText('Mr. X revealed · round 2')).toBeTruthy();
+    act(() => useGameStateStore.setState({ channel: '' }));
+  });
+
   it('topPills_onceAPhoneDropsOut_saysSoAndOffersToUnpair', () => {
     seed('detective1');
     render(<TopPills />);

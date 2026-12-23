@@ -1,15 +1,15 @@
 // Unified left dock: one floating, collapsible panel that houses the player roster
-// ("Squad") and Mr. X's 24-round trail ("Trail") behind tabs. Collapses to a 64px rail of
+// ("Squad") and Mr. X's trail of rounds ("Trail") behind tabs. Collapses to a 64px rail of
 // avatars. Publishes `--hud-shift` / `--dock-w` on <html> so every centered overlay
 // re-centers over the free map area (see tokens.ts).
 
-import type { Move, Player, RoleType } from '@yard/shared-utils';
+import type { GameRules, Move, Player, RoleType } from '@yard/shared-utils';
 import { useEffect, useMemo, useState } from 'react';
 import { stopLabel } from '../core/chase-story';
-import { isRevealRound, movesUntilReveal, SHOW_CULPRIT_AT_MOVES } from '../core/map-data';
-import { culpritMoveCount, TOTAL_ROUNDS } from '../core/move-validator';
+import { isRevealRound, movesUntilReveal } from '../core/map-data';
+import { culpritMoveCount } from '../core/move-validator';
 import { characterFor, getTheme } from '../core/theme-registry';
-import { useGameStateStore } from '../stores/game-state-store';
+import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { Icon, type TicketIconKind, ticketIcon } from './icons';
 import {
@@ -81,6 +81,7 @@ export function Dock() {
   const moves = useGameStateStore((s) => s.moves);
   const status = useGameStateStore((s) => s.status);
   const channel = useGameStateStore((s) => s.channel);
+  const rules = useGameStateStore(selectRules);
   const currentTurn = useGameStateStore((s) => s.currentTurn);
   const themeId = useGameStateStore((s) => s.theme);
   const myRole = useRunnerStore((s) => s.myRole);
@@ -91,8 +92,8 @@ export function Dock() {
 
   const culpritMoves = useMemo(() => moves.filter((m) => m.role === 'culprit'), [moves]);
   const playedRounds = culpritMoves.length;
-  const round = Math.min(TOTAL_ROUNDS, Math.max(1, playedRounds + (status === 'finished' ? 0 : 1)));
-  const roundsToReveal = movesUntilReveal(playedRounds);
+  const round = Math.min(rules.rounds, Math.max(1, playedRounds + (status === 'finished' ? 0 : 1)));
+  const roundsToReveal = movesUntilReveal(playedRounds, rules);
   const revealImminent = roundsToReveal === 1;
 
   useEffect(() => {
@@ -134,7 +135,7 @@ export function Dock() {
         </button>
         {open && (
           <div style={title}>
-            {caseLabel} · Round {round} of {TOTAL_ROUNDS}
+            {caseLabel} · Round {round} of {rules.rounds}
           </div>
         )}
       </div>
@@ -200,12 +201,13 @@ function Briefing({
   roundsToReveal: number | null;
   viewer: Player | undefined;
 }) {
+  const rules = useGameStateStore(selectRules);
   const themeId = useGameStateStore((s) => s.theme);
   const theme = getTheme(themeId);
 
   let lastSeenIndex = -1;
   for (let i = culpritMoves.length - 1; i >= 0; i--) {
-    if (isRevealRound(i + 1) && culpritMoves[i].position != null) {
+    if (isRevealRound(i + 1, rules) && culpritMoves[i].position != null) {
       lastSeenIndex = i;
       break;
     }
@@ -288,8 +290,9 @@ function Squad({
   const setViewingAs = useRunnerStore((s) => s.setViewingAs);
   const theme = getTheme(themeId);
 
-  const revealedAt = useMemo(() => lastRevealNode(moves), [moves]);
-  const onRevealRound = isRevealRound(culpritMoveCount(moves));
+  const rules = useGameStateStore(selectRules);
+  const revealedAt = useMemo(() => lastRevealNode(moves, rules), [moves, rules]);
+  const onRevealRound = isRevealRound(culpritMoveCount(moves), rules);
 
   if (players.length === 0) return <div style={emptyState}>Waiting for game state…</div>;
 
@@ -424,10 +427,10 @@ function Avatar({
   );
 }
 
-function lastRevealNode(moves: Move[]): number | null {
+function lastRevealNode(moves: Move[], rules: GameRules): number | null {
   const culpritMoves = moves.filter((m) => m.role === 'culprit');
   for (let i = culpritMoves.length - 1; i >= 0; i--) {
-    if (isRevealRound(i + 1) && culpritMoves[i].position != null) {
+    if (isRevealRound(i + 1, rules) && culpritMoves[i].position != null) {
       return culpritMoves[i].position as number;
     }
   }
@@ -455,19 +458,20 @@ function DebugEndGame() {
 // ─── Trail ───────────────────────────────────────────────────────────────────
 
 function Trail({ culpritMoves, round, gameOver }: { culpritMoves: Move[]; round: number; gameOver: boolean }) {
+  const rules = useGameStateStore(selectRules);
   const themeId = useGameStateStore((s) => s.theme);
   const theme = getTheme(themeId);
   return (
     <>
       <div style={trailHead}>
         <span>Mr. X's trail</span>
-        <span>Reveals: {SHOW_CULPRIT_AT_MOVES.join(' · ')}</span>
+        <span>Reveals: {rules.reveals.join(' · ')}</span>
       </div>
       <div style={trailGrid}>
-        {Array.from({ length: TOTAL_ROUNDS }, (_, i) => {
+        {Array.from({ length: rules.rounds }, (_, i) => {
           const r = i + 1;
           const move = culpritMoves[i];
-          const reveal = isRevealRound(r);
+          const reveal = isRevealRound(r, rules);
           const current = r === round && !gameOver;
           const showPosition = move != null && (reveal || gameOver) && move.position != null;
           return (
@@ -548,6 +552,7 @@ function Rail({
   myRole: RoleType | null;
   onExpand: () => void;
 }) {
+  const { rounds } = useGameStateStore(selectRules);
   const themeId = useGameStateStore((s) => s.theme);
   const theme = getTheme(themeId);
   const detectives = players.filter((p) => p.role !== 'culprit');
@@ -580,7 +585,7 @@ function Rail({
       title="Expand panel"
     >
       <div style={roundChip}>
-        R {round} / {TOTAL_ROUNDS}
+        R {round} / {rounds}
       </div>
       <div style={sep} />
       {detectives.map(mini)}

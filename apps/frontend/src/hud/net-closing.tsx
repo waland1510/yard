@@ -1,5 +1,5 @@
 import './net-closing.css';
-import type { Move, Player } from '@yard/shared-utils';
+import type { GameRules, Move, Player } from '@yard/shared-utils';
 import { type CSSProperties, memo, useEffect, useMemo, useState } from 'react';
 import { at } from '../board/geometry';
 import type { MapView } from '../board/use-map-view';
@@ -9,7 +9,7 @@ import { LANDMARK_NAMES } from '../core/map-data';
 import { type NetClosing, type NetWatch, netLine, type Ring, watchNet } from '../core/net-closing';
 import { getTheme } from '../core/theme-registry';
 import { ALL_NODE_IDS } from '../game/london-coords';
-import { useGameStateStore } from '../stores/game-state-store';
+import { selectRules, useGameStateStore } from '../stores/game-state-store';
 
 const CLOSING_MS = 5200;
 const CORNERED_MS = 7500;
@@ -18,10 +18,11 @@ const CORNERED_MS = 7500;
 export function useNetClosing(
   lit: ReadonlySet<number> | null,
   moves: readonly Move[],
+  rules: GameRules,
   hidden: boolean
 ): NetClosing | null {
   const [watch, setWatch] = useState<NetWatch>({ lit, moves, closing: null });
-  if (!hidden && (watch.lit !== lit || watch.moves !== moves)) setWatch(watchNet(watch, lit, moves));
+  if (!hidden && (watch.lit !== lit || watch.moves !== moves)) setWatch(watchNet(watch, lit, moves, rules));
 
   const { closing } = watch;
   const running = closing !== null && !closing.over && !hidden;
@@ -84,7 +85,8 @@ export const EscapeTrails = memo(function EscapeTrails({
   moves: readonly Move[];
   players: readonly Player[];
 }) {
-  const routes = useMemo(() => escapeRoutes(moves, players), [moves, players]);
+  const rules = useGameStateStore(selectRules);
+  const routes = useMemo(() => escapeRoutes(moves, players, rules), [moves, players, rules]);
   return routes.map((legs, i) => (
     <path
       // biome-ignore lint/suspicious/noArrayIndexKey: a leg's place in the chase is its identity

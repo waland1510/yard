@@ -25,10 +25,6 @@ vi.mock('./app/helpers/ai-player', () => ({
     });
   },
 }));
-vi.mock('./app/helpers/move-candidates', async (original) => ({
-  ...(await original<typeof import('./app/helpers/move-candidates')>()),
-  hasLegalMove: () => true,
-}));
 vi.mock('./app/helpers/db-operations', () => ({
   hasActiveGame: async () => structuredClone(game),
   addMove: async (_id: number, role: Move['role'], type: Move['type'], position: number) => {

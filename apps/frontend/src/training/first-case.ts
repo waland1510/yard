@@ -1,4 +1,4 @@
-import { initialPlayers, type Move, type MoveType, type Player, type RoleType } from '@yard/shared-utils';
+import { FULL_GAME, initialPlayers, type Move, type MoveType, type Player, type RoleType } from '@yard/shared-utils';
 import {
   BAKER_STREET,
   BUCKINGHAM_PALACE,
@@ -158,4 +158,4 @@ export function culpritMoves(file: FirstCase): FirstCase {
 
 export const tipFits = (file: FirstCase, tip: Tip): boolean => lamps(file).has(tip);
 
-export const lamps = (file: FirstCase): Set<number> => whereabouts(file.moves, file.players);
+export const lamps = (file: FirstCase): Set<number> => whereabouts(file.moves, file.players, FULL_GAME);

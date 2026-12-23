@@ -27,6 +27,12 @@ export function castName(role: RoleType, players: readonly Player[], theme: Them
   return characterFor(theme, role).name;
 }
 
+const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+
+export function castList(roles: readonly RoleType[], players: readonly Player[], theme: Theme): string {
+  return list.format(roles.map((role) => castName(role, players, theme)));
+}
+
 function stops(count: number): string {
   return count === 1 ? 'one stop' : `${count} stops`;
 }
@@ -53,7 +59,8 @@ export function writeFrontPage(
       ? `The closest call came in round ${near.round}, when ${castName(near.hunter, players, theme)} was ${stops(near.gap)} away near ${placeOf(near.to, theme.id).name}.`
       : 'Not one detective came close enough to see the colour of the coat.';
 
-  const duel = rival && duelHeadline(rival, alias, roundsSurvived(rounds, story.captor !== null));
+  const duel =
+    rival && duelHeadline(rival, alias, roundsSurvived(rounds, story.captor !== null, story.rules), story.rules);
 
   const facts = [
     { label: 'Rounds on the run', value: String(rounds) },
@@ -61,6 +68,27 @@ export function writeFrontPage(
     { label: 'Closest call', value: near?.gap ? stops(near.gap) : 'None' },
     { label: `${theme.transportation.secret} tickets`, value: String(story.secretTickets) },
   ];
+
+  if (story.cornered) {
+    const wall = castList(story.cornered, players, theme);
+    const last = castName(story.cornered[0], players, theme);
+    const alone = story.cornered.length === 1;
+    return {
+      masthead,
+      strapline,
+      headline: `Cornered! ${fugitive} has nowhere to run`,
+      standfirst: duel ?? `${wall} ${alone ? 'blocks' : 'block'} every way out ${where}`,
+      photoCaption: `The end of the road, ${where}.`,
+      article: [
+        `${byline} was boxed in ${where} last night, ending a chase of ${miles} miles across the capital.`,
+        alone
+          ? `${last} stood in the only way out. "I just waited," the detective said.`
+          : `${last} closed the last way out. "We didn't even have to run," the squad said.`,
+        closeCallLine,
+      ],
+      facts,
+    };
+  }
 
   if (story.captor) {
     const captor = castName(story.captor, players, theme);

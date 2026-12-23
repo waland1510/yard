@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { startLandmarkAmbience } from '../core/audio-bus';
 import { type ChaseScore, createChaseScore } from '../core/chase-score';
 import { type Beat, buildStoryboard, type ChaseStory } from '../core/chase-story';
-import { castName } from '../core/front-page-copy';
+import { castList, castName } from '../core/front-page-copy';
 import { nodeDisplayName } from '../core/map-data';
 import { characterFor, type Theme, transportLabel } from '../core/theme-registry';
 import { useRunnerStore } from '../stores/runner-store';
@@ -126,7 +126,7 @@ function Caption({ beat, index, story, players, theme }: CaptionProps) {
   if (beat.kind === 'title') {
     return (
       <div className="getaway-title">
-        <p>One night. One fugitive.</p>
+        <p>{story.cornered ? 'Cornered! Every way out was blocked.' : 'One night. One fugitive.'}</p>
         <h2>The Getaway</h2>
         <p>The true route of {fugitive}, never seen before</p>
       </div>
@@ -135,10 +135,14 @@ function Caption({ beat, index, story, players, theme }: CaptionProps) {
   if (beat.kind === 'finale') {
     return (
       <div className="getaway-title getaway-title--finale">
-        <h2>{story.captor ? 'The net closes' : 'Gone without a trace'}</h2>
+        <h2>{story.cornered ? 'Cornered!' : story.captor ? 'The net closes' : 'Gone without a trace'}</h2>
         <p>
           {story.legs.length} rounds · {story.miles.toFixed(1)} miles ·{' '}
-          {story.captor ? `caught by ${castName(story.captor, players, theme)}` : 'never caught'}
+          {story.cornered
+            ? `nowhere left to go, thanks to ${castList(story.cornered, players, theme)}`
+            : story.captor
+              ? `caught by ${castName(story.captor, players, theme)}`
+              : 'never caught'}
         </p>
       </div>
     );

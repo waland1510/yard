@@ -1,10 +1,10 @@
 import './top-pills.css';
 import { useMemo } from 'react';
 import { isRevealRound, movesUntilReveal } from '../core/map-data';
-import { culpritMoveCount, TOTAL_ROUNDS } from '../core/move-validator';
+import { culpritMoveCount } from '../core/move-validator';
 import { useReplay } from '../core/replay-singleton';
 import { characterFor, getTheme } from '../core/theme-registry';
-import { useGameStateStore } from '../stores/game-state-store';
+import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { usePointerLocked } from './calm';
 import { Icon } from './icons';
@@ -16,6 +16,7 @@ export function TopPills() {
   const currentTurn = useGameStateStore((s) => s.currentTurn);
   const status = useGameStateStore((s) => s.status);
   const moves = useGameStateStore((s) => s.moves);
+  const rules = useGameStateStore(selectRules);
   const themeId = useGameStateStore((s) => s.theme);
   const demo = useGameStateStore((s) => s.channel.startsWith('mock'));
   const myRole = useRunnerStore((s) => s.myRole);
@@ -32,22 +33,23 @@ export function TopPills() {
 
   const played = culpritMoveCount(moves);
   const reveal = useMemo(() => {
-    if (isRevealRound(played)) return { text: `Mr. X revealed · round ${played}`, hot: true };
-    const inN = movesUntilReveal(played);
+    if (isRevealRound(played, rules)) return { text: `Mr. X revealed · round ${played}`, hot: true };
+    const inN = movesUntilReveal(played, rules);
     if (inN == null) return null;
     return { text: `Mr. X reveals in ${inN} ${inN === 1 ? 'round' : 'rounds'}`, hot: inN <= 1 };
-  }, [played]);
+  }, [played, rules]);
 
   if (replayView.isActive) return null;
 
   const onStreet = activeSurface === 'fpv';
-  const round = Math.min(TOTAL_ROUNDS, Math.max(1, played + (status === 'finished' ? 0 : 1)));
+  const round = Math.min(rules.rounds, Math.max(1, played + (status === 'finished' ? 0 : 1)));
 
   return (
     <div className="hud-top" data-surface={activeSurface}>
       <div className="hud-top-pill">
-        <span className="hud-round" title={`Round ${round} of ${TOTAL_ROUNDS}`}>
+        <span className="hud-round" title={`Round ${round} of ${rules.rounds}`}>
           <span>Round</span> {round}
+          <span>/{rules.rounds}</span>
         </span>
         <span className="hud-turn" data-mine={isMyTurn} role="status">
           {!isMyTurn && status !== 'finished' && (

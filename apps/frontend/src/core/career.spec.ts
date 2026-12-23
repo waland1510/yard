@@ -1,4 +1,4 @@
-import type { RoleType } from '@yard/shared-utils';
+import { FULL_GAME, QUICK_GAME, type RoleType } from '@yard/shared-utils';
 import {
   appraise,
   type CareerSide,
@@ -16,7 +16,7 @@ import { getawayDemoState } from './getaway-demo';
 import { THEME_NAMES } from './theme-registry';
 
 const { moves, players } = getawayDemoState();
-const full = buildChaseStory(moves, players, 'culprit') as ChaseStory;
+const full = buildChaseStory(moves, players, 'culprit', FULL_GAME) as ChaseStory;
 const story = (rounds: number, captor: RoleType | null): ChaseStory => ({
   ...full,
   legs: full.legs.slice(0, rounds),
@@ -24,6 +24,7 @@ const story = (rounds: number, captor: RoleType | null): ChaseStory => ({
 });
 const pay = (role: RoleType, rounds: number, captor: RoleType | null) =>
   closeCase('game', story(rounds, captor), role).points;
+const inAQuickGame = (rounds: number, captor: RoleType | null) => ({ ...story(rounds, captor), rules: QUICK_GAME });
 const game = (channel: string, extra: Partial<CaseRecord> = {}): CaseRecord => ({
   channel,
   side: 'detective',
@@ -61,6 +62,26 @@ describe('closeCase', () => {
     const withoutMedals = closeCase('game', story(12, null), 'detective1');
     const withArrest = closeCase('game', story(12, 'detective1'), 'detective1');
     expect(withArrest.points - withoutMedals.points).toBeGreaterThan(60 - 20);
+  });
+});
+
+describe('closeCase in a quick game', () => {
+  const plain = (role: RoleType, chase: ChaseStory) =>
+    closeCase('quick-1', { ...chase, legs: chase.legs.map((leg) => ({ ...leg, to: 1, gap: 2 })) }, role).points;
+
+  it('closeCase_forHalfTheRounds_paysHalfAsMuch', () => {
+    const medals = 10;
+    expect(plain('culprit', inAQuickGame(12, null)) * 2).toBe(plain('culprit', story(24, null)));
+    expect(plain('detective1', inAQuickGame(12, null)) * 2).toBe(plain('detective1', story(24, null)));
+    const [quick, full] = [inAQuickGame(8, 'detective1'), story(16, 'detective1')];
+    expect(Math.abs(plain('detective2', quick) * 2 - plain('detective2', full))).toBeLessThanOrEqual(medals);
+  });
+
+  it('closeCase_forTheBestQuickGame_isWorthLessThanAFullOne', () => {
+    expect(closeCase('quick-1', inAQuickGame(12, null), 'culprit').points).toBeLessThan(pay('culprit', 24, null));
+    expect(closeCase('quick-1', inAQuickGame(6, 'detective1'), 'detective1').points).toBeLessThan(
+      pay('detective1', 6, 'detective1')
+    );
   });
 });
 

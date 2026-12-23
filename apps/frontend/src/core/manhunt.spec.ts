@@ -1,4 +1,4 @@
-import { GAME_GRAPH, type Move, type Player, type RoleType } from '@yard/shared-utils';
+import { FULL_GAME, GAME_GRAPH, type Move, type Player, type RoleType } from '@yard/shared-utils';
 import { readCloseCall, readDanger, stopsByRoad } from './manhunt';
 import { manhuntDemoState, nextPursuit } from './manhunt-demo';
 import { getTheme } from './theme-registry';
@@ -44,22 +44,22 @@ describe('readCloseCall', () => {
     [...stopsByRoad(HIDEOUT)].find(([node, away]) => away === 1 && (byHunter.get(node) ?? 0) >= 2)?.[0] ?? 0;
 
   it('readCloseCall_leavingADetectiveOneStopBehind_namesThem', () => {
-    const call = readCloseCall(board(HIDEOUT, hunter), [move('culprit', wayOut)], THEME);
+    const call = readCloseCall(board(HIDEOUT, hunter), [move('culprit', wayOut)], THEME, FULL_GAME);
     expect(call?.headline).toBe('Ada was one stop away');
   });
 
   it('readCloseCall_onASightingRound_isNoEscape', () => {
     const moves = [move('culprit', 1), move('culprit', HIDEOUT), move('culprit', wayOut)];
-    expect(readCloseCall(board(HIDEOUT, hunter), moves, THEME)).toBeNull();
+    expect(readCloseCall(board(HIDEOUT, hunter), moves, THEME, FULL_GAME)).toBeNull();
   });
 
   it('readCloseCall_nobodyNear_isNull', () => {
-    expect(readCloseCall(board(HIDEOUT, at(3)[0]), [move('culprit', wayOut)], THEME)).toBeNull();
+    expect(readCloseCall(board(HIDEOUT, at(3)[0]), [move('culprit', wayOut)], THEME, FULL_GAME)).toBeNull();
   });
 
   it('readCloseCall_detectiveReachesTheLastHideout_saysSo', () => {
     const moves = [move('culprit', HIDEOUT), move('culprit', wayOut), move('detective1', HIDEOUT)];
-    expect(readCloseCall(board(wayOut, hunter), moves, THEME)).toMatchObject({
+    expect(readCloseCall(board(wayOut, hunter), moves, THEME, FULL_GAME)).toMatchObject({
       kicker: 'Right behind you',
       headline: 'Ada is at Holborn',
     });

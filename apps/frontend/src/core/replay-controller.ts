@@ -5,7 +5,7 @@
 // HUD, world). The controller computes per-turn deduction snapshots eagerly when a
 // snapshot is recorded so scrubbing is instant.
 
-import type { Move, Player } from '@yard/shared-utils';
+import type { GameRules, Move, Player } from '@yard/shared-utils';
 import { type DeductionResult, runDeduction } from './deduction-engine';
 
 export interface ReplaySnapshot {
@@ -32,7 +32,7 @@ export interface ReplayController {
   prev(): void;
   seek(turn: number): void;
   /** Append a snapshot. Called during live play and on game-end load. */
-  record(snapshot: Omit<ReplaySnapshot, 'deduction'>): void;
+  record(snapshot: Omit<ReplaySnapshot, 'deduction'>, rules: GameRules): void;
   subscribe(listener: () => void): () => void;
   reset(): void;
 }
@@ -85,10 +85,10 @@ export function createReplayController(): ReplayController {
       notify();
     },
 
-    record: (snap) => {
+    record: (snap, rules) => {
       const withDeduction: ReplaySnapshot = {
         ...snap,
-        deduction: runDeduction(snap.moves, snap.players),
+        deduction: runDeduction(snap.moves, snap.players, rules),
       };
       snapshots = [...snapshots, withDeduction];
       if (!active) turn = snapshots.length - 1;

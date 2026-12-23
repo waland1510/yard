@@ -1,9 +1,10 @@
 // Pre-game lobby: welcome → theme → name → role → AI toggle → start.
 // Drives the rest-client + url-params-router. Hands off to the game route once started.
 
-import type { RoleType } from '@yard/shared-utils';
+import { type GameLength, type RoleType, RULES } from '@yard/shared-utils';
 import { type CSSProperties, type RefObject, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { describeLength, LENGTH_NAMES } from '../core/game-length';
 import { THEME_NAMES, THEMES, type ThemeName } from '../core/theme-registry';
 import { RulesButton } from '../hud/rules-panel';
 import { PLAYER_COLOR } from '../hud/tokens';
@@ -25,7 +26,17 @@ type Step = 'welcome' | 'theme' | 'name' | 'role' | 'options' | 'launching';
 const STEP_ORDER: readonly Step[] = ['welcome', 'theme', 'name', 'role', 'options'];
 /** Used by Quick play until the player has given a name. */
 const NEW_PLAYER = 'Rookie';
+const PLAY_NOW: Record<GameLength, string> = { quick: 'Quick play', full: 'Full game' };
+const LENGTHS: readonly GameLength[] = ['quick', 'full'];
 const ROLES: readonly RoleType[] = ['culprit', 'detective1', 'detective2', 'detective3', 'detective4', 'detective5'];
+
+interface Session {
+  role: RoleType;
+  name: string;
+  theme: ThemeName;
+  withAI: boolean;
+  length: GameLength;
+}
 
 interface SetupFlowProps {
   /** Called with the final session info once the user clicks "Start". */
@@ -39,6 +50,9 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   const [name, setName] = useState(lastUsername);
   const [role, setRole] = useState<RoleType | null>(null);
   const [withAI, setWithAI] = useState(true);
+  // The game just finished says how long the next one should be.
+  const lastLength = (useLocation().state as { length?: GameLength } | null)?.length;
+  const [length, setLength] = useState<GameLength>(lastLength ?? 'full');
   const [greeting, setGreeting] = useState<string | null>(null);
 
   // Geo greeting on mount
@@ -79,17 +93,18 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
     if (i > 0) setStep(STEP_ORDER[i - 1]);
   };
 
-  const launch = async (session: { role: RoleType; name: string; theme: ThemeName; withAI: boolean }) => {
-    const { role, name, theme, withAI } = session;
+  const launch = async (session: Session) => {
+    const { role, name, theme, withAI, length } = session;
     setRole(role);
     setTheme(theme);
     setWithAI(withAI);
+    setLength(length);
     setStep('launching');
     setRefused(false);
     launching.current?.abort();
     const attempt = new AbortController();
     launching.current = attempt;
-    const game = await openGame({ theme, withAI }, role, attempt.signal);
+    const game = await openGame({ theme, withAI, length }, role, attempt.signal);
     if (attempt.signal.aborted) return;
     if (!game) {
       setRefused(true);
@@ -108,11 +123,12 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   };
 
   const handleStart = () => {
-    if (role && name.trim()) void launch({ role, name: name.trim(), theme, withAI });
+    if (role && name.trim()) void launch({ role, name: name.trim(), theme, withAI, length });
   };
-  const playAs = (role: RoleType, theme: ThemeName = 'classic') =>
-    void launch({ role, name: lastUsername.trim() || NEW_PLAYER, theme, withAI: true });
-  const quickPlay = () => playAs(Math.random() < 0.5 ? 'culprit' : 'detective1');
+  const startLength = lastLength ?? 'quick';
+  const playAs = (role: RoleType, theme: ThemeName = 'classic', length: GameLength = startLength) =>
+    void launch({ role, name: lastUsername.trim() || NEW_PLAYER, theme, withAI: true, length });
+  const playNow = (length: GameLength) => playAs(Math.random() < 0.5 ? 'culprit' : 'detective1', 'classic', length);
 
   const { audible, toggle: toggleSound, playSound } = useTitleSound(step !== 'welcome');
 
@@ -142,6 +158,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
             </button>
             <RulesButton
               themeId={theme}
+              length={step === 'welcome' ? startLength : length}
               renderTrigger={(open) => (
                 <button type="button" className="setup-rulesLink" onClick={open}>
                   How to play
@@ -159,7 +176,8 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
           <Welcome
             name={lastUsername}
             greeting={greeting}
-            onQuickPlay={quickPlay}
+            length={startLength}
+            onPlayNow={playNow}
             onPlayAs={playAs}
             onNewGame={goNext}
             onResume={resumePath ? () => navigate(resumePath) : undefined}
@@ -177,6 +195,8 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
           <OptionsScreen
             withAI={withAI}
             onToggleAI={setWithAI}
+            length={length}
+            onLength={setLength}
             onStart={handleStart}
             onBack={goBack}
             canStart={!!role && name.trim().length > 0}
@@ -186,9 +206,12 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
           <LaunchingScreen
             theme={themeDef}
             role={role}
+            length={length}
             refused={refused}
             room={room}
-            onRetry={() => void launch({ role, name: name.trim() || lastUsername.trim() || NEW_PLAYER, theme, withAI })}
+            onRetry={() =>
+              void launch({ role, name: name.trim() || lastUsername.trim() || NEW_PLAYER, theme, withAI, length })
+            }
             onCancel={cancelLaunch}
           />
         )}
@@ -206,7 +229,8 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
 function Welcome({
   name,
   greeting,
-  onQuickPlay,
+  length,
+  onPlayNow,
   onPlayAs,
   onNewGame,
   onResume,
@@ -216,14 +240,16 @@ function Welcome({
 }: {
   name: string;
   greeting: string | null;
-  onQuickPlay: () => void;
-  onPlayAs: (role: RoleType, theme?: ThemeName) => void;
+  length: GameLength;
+  onPlayNow: (length: GameLength) => void;
+  onPlayAs: (role: RoleType, theme?: ThemeName, length?: GameLength) => void;
   onNewGame: () => void;
   onResume?: () => void;
   onDaily: () => void;
   onTraining: () => void;
   onTour: () => void;
 }) {
+  const other = length === 'quick' ? 'full' : 'quick';
   const welcome = name ? `Welcome back, ${name}` : 'Welcome, detective';
   return (
     <div className="title">
@@ -244,8 +270,13 @@ function Welcome({
             Continue game
           </button>
         )}
-        <button type="button" className={onResume ? 'setup-ghostBtn' : 'setup-primaryBtn'} onClick={onQuickPlay}>
-          Quick play
+        <button
+          type="button"
+          className={onResume ? 'setup-ghostBtn' : 'setup-primaryBtn'}
+          aria-describedby="title-note"
+          onClick={() => onPlayNow(length)}
+        >
+          {PLAY_NOW[length]}
         </button>
         <button type="button" className="setup-ghostBtn" onClick={onNewGame}>
           New game
@@ -255,7 +286,12 @@ function Welcome({
         </button>
         <MedalCabinet />
       </div>
-      <p className="title-note">Quick play is you against the AI, as Mr. X or a detective.</p>
+      <p className="title-note" id="title-note">
+        {PLAY_NOW[length]}: {describeLength(length)}, against the AI.
+      </p>
+      <button type="button" className="title-firstCase title-length" onClick={() => onPlayNow(other)}>
+        {other === 'full' ? 'Got longer? Play the full' : 'In a hurry? Play a quick'} {RULES[other].rounds} rounds
+      </button>
       <div className="title-extras">
         <FirstCaseLink onOpen={onTraining} />
         <button type="button" className="title-firstCase" onClick={onTour}>
@@ -422,12 +458,16 @@ function RolePicker({
 function OptionsScreen({
   withAI,
   onToggleAI,
+  length,
+  onLength,
   onStart,
   onBack,
   canStart,
 }: {
   withAI: boolean;
   onToggleAI: (v: boolean) => void;
+  length: GameLength;
+  onLength: (length: GameLength) => void;
   onStart: () => void;
   onBack: () => void;
   canStart: boolean;
@@ -461,6 +501,27 @@ function OptionsScreen({
           </span>
         </button>
       </div>
+      <p className="setup-stepBlurb">How long have you got?</p>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's default border and min-width would break this layout */}
+      <div className="setup-optionGroup setup-lengths" role="group" aria-label="Choose how long to play">
+        {LENGTHS.map((option) => (
+          <button
+            type="button"
+            key={option}
+            className="setup-optionRow"
+            aria-pressed={length === option}
+            onClick={() => onLength(option)}
+          >
+            <span className="setup-optionMark" aria-hidden="true">
+              {length === option ? '●' : '○'}
+            </span>
+            <span>
+              <strong>{LENGTH_NAMES[option]}</strong>
+              <div className="setup-optionDesc">{describeLength(option)}</div>
+            </span>
+          </button>
+        ))}
+      </div>
       <div className="setup-navigation">
         <button type="button" className="setup-ghostBtn" onClick={onBack}>
           Back
@@ -476,14 +537,16 @@ function OptionsScreen({
 interface LaunchingScreenProps {
   theme: (typeof THEMES)[ThemeName];
   role: RoleType;
+  length: GameLength;
   refused: boolean;
   room: ReturnType<typeof useWaitingRoom>;
   onRetry: () => void;
   onCancel: () => void;
 }
 
-function LaunchingScreen({ theme, role, refused, room, onRetry, onCancel }: LaunchingScreenProps) {
+function LaunchingScreen({ theme, role, length, refused, room, onRetry, onCancel }: LaunchingScreenProps) {
   const { culprit, detectives } = theme.characters;
+  const { rounds } = RULES[length];
   const you = role === 'culprit' ? culprit : detectives[Number(role.replace('detective', '')) - 1];
   if (refused) {
     return (
@@ -506,7 +569,9 @@ function LaunchingScreen({ theme, role, refused, room, onRetry, onCancel }: Laun
       <div className="setup-stepTitle">{you ? `You are ${you.name}` : 'Launching…'}</div>
       {you && (
         <p className="setup-stepBlurb">
-          {role === 'culprit' ? 'Five detectives are on their way.' : `Find ${culprit.name} before round 24.`}
+          {role === 'culprit'
+            ? `Five detectives are on their way. Stay free for ${rounds} rounds.`
+            : `Find ${culprit.name} within ${rounds} rounds.`}
         </p>
       )}
       <div className="setup-spinner" />

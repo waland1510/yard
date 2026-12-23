@@ -17,7 +17,7 @@ vi.mock('../net/rest-client', () => ({
 }));
 
 const STARTS = [13, 26, 29, 34, 50, 53];
-const LINK = challengeUrl('', { from: 'Ada', rounds: 12, starts: STARTS, theme: 'classic' });
+const LINK = challengeUrl('', { from: 'Ada', rounds: 12, starts: STARTS, theme: 'classic', length: 'full' });
 const dealt = (stops: number[]) => ({
   channel: 'abc12',
   players: SEATS.map((role, i) => ({ id: i + 1, role, position: stops[i] }) as Player),
@@ -48,10 +48,20 @@ describe('ChallengePage', () => {
     open(LINK);
     expect(screen.getByRole('heading', { name: 'Ada' })).toBeTruthy();
     await accept('Val');
-    expect(createGame).toHaveBeenCalledWith({ theme: 'classic', withAI: true, starts: STARTS });
+    expect(createGame).toHaveBeenCalledWith({ theme: 'classic', withAI: true, starts: STARTS, length: 'full' });
     expect(vi.mocked(updatePlayer).mock.calls.map(([id]) => id)).toEqual([2, 3, 4, 5, 6]);
     expect(navigate).toHaveBeenCalledWith('/game/abc12?role=culprit&name=Val&theme=classic');
     expect(gameNote('abc12').rival).toEqual({ from: 'Ada', rounds: 12 });
+  });
+
+  it('challengePage_toAQuickGame_saysSoAndDealsOne', async () => {
+    vi.mocked(createGame).mockResolvedValue({ ...dealt(STARTS), channel: 'quick-abc12' });
+    open(`${LINK}&length=quick`);
+    expect(screen.getByText(/Got clean away after/)).toBeTruthy();
+    expect(screen.getByText(/^Quick game: 12 rounds/)).toBeTruthy();
+    await accept('Val');
+    expect(createGame).toHaveBeenCalledWith({ theme: 'classic', withAI: true, starts: STARTS, length: 'quick' });
+    expect(navigate).toHaveBeenCalledWith('/game/quick-abc12?role=culprit&name=Val&theme=classic');
   });
 
   it('challengePage_withoutAName_isStillOneTapFromPlaying', async () => {
@@ -64,11 +74,12 @@ describe('ChallengePage', () => {
   it.each([
     ['the server keeps refusing', null],
     ['the server deals another start', dealt([...STARTS].reverse())],
+    ['an older server deals a full game', { link: `${LINK}&length=quick`, ...dealt(STARTS) }],
   ])('challengePage_when %s_saysSoAndStaysPut', async (_, answer) => {
     vi.useFakeTimers();
     try {
       vi.mocked(createGame).mockResolvedValue(answer);
-      open(LINK);
+      open(answer && 'link' in answer ? answer.link : LINK);
       await accept('Val');
       await act(() => vi.advanceTimersByTimeAsync(5000));
       expect(screen.getByRole('status').textContent).toContain('try again');

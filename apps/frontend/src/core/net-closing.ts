@@ -1,4 +1,4 @@
-import type { Move } from '@yard/shared-utils';
+import type { GameRules, Move } from '@yard/shared-utils';
 import { placeOf } from './chase-story';
 import { getNode, isRevealRound } from './map-data';
 import { characterFor, type Theme } from './theme-registry';
@@ -46,19 +46,24 @@ function ringAround(nodes: ReadonlySet<number>): Ring {
   return { x, y, radius: Math.max(...points.map((p) => Math.hypot(p.x - x, p.y - y))) + RING_MARGIN };
 }
 
-function surfacedBetween(before: readonly Move[], after: readonly Move[]): boolean {
+function surfacedBetween(before: readonly Move[], after: readonly Move[], rules: GameRules): boolean {
   let round = 0;
-  return after.some(({ role }, i) => role === 'culprit' && isRevealRound(++round) && i >= before.length);
+  return after.some(({ role }, i) => role === 'culprit' && isRevealRound(++round, rules) && i >= before.length);
 }
 
 /**
  * Compares what the player last saw with what is lit now. Mr. X surfacing also leaves one
  * stop, but that is his doing and has its own scene, so it never counts as the net closing.
  */
-export function watchNet(before: NetWatch, lit: ReadonlySet<number> | null, moves: readonly Move[]): NetWatch {
+export function watchNet(
+  before: NetWatch,
+  lit: ReadonlySet<number> | null,
+  moves: readonly Move[],
+  rules: GameRules
+): NetWatch {
   const quiet = { lit, moves, closing: null };
   if (!lit?.size || !before.lit?.size || moves.length < before.moves.length) return quiet;
-  if (lit.size > before.lit.size || surfacedBetween(before.moves, moves)) return quiet;
+  if (lit.size > before.lit.size || surfacedBetween(before.moves, moves, rules)) return quiet;
   if (lit.size === before.lit.size) return { lit, moves, closing: before.closing };
 
   const run = before.closing?.over ? null : before.closing;

@@ -1,4 +1,4 @@
-import type { GameState, Move } from '@yard/shared-utils';
+import { FULL_GAME, type GameState, type Move } from '@yard/shared-utils';
 import { getawayDemoState } from './getaway-demo';
 import { isRevealRound } from './map-data';
 
@@ -18,7 +18,7 @@ export function revealDemos(): RevealDemo[] {
   game.moves.forEach((move, i) => {
     if (move.role !== 'culprit') return;
     round += 1;
-    if (!isRevealRound(round) || i === game.moves.length - 1) return;
+    if (!isRevealRound(round, FULL_GAME) || i === game.moves.length - 1) return;
     const moves = game.moves.slice(0, i);
     demos.push({
       sighting: move,

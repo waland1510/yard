@@ -1,10 +1,11 @@
 import './setup-flow.css';
 import './title.css';
 import './challenge-page.css';
+import { RULES, rulesFor } from '@yard/shared-utils';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { readChallenge, readStarts } from '../core/challenge';
-import { TOTAL_ROUNDS } from '../core/move-validator';
+import { gotAway, readChallenge, readStarts } from '../core/challenge';
+import { describeLength, LENGTH_NAMES } from '../core/game-length';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { openGame } from '../net/open-game';
 import { isServerAwake, recordVisit } from '../net/rest-client';
@@ -36,13 +37,13 @@ export function ChallengePage() {
     const player = name.trim() || UNNAMED;
     if (!challenge || status === 'opening') return;
     setStatus('opening');
-    const { from, rounds, starts, theme } = challenge;
+    const { from, rounds, starts, theme, length } = challenge;
     const attempt = new AbortController();
     opening.current = attempt;
-    const game = await openGame({ theme, withAI: true, starts }, 'culprit', attempt.signal);
+    const game = await openGame({ theme, withAI: true, starts, length }, 'culprit', attempt.signal);
     if (attempt.signal.aborted) return;
     const dealt = game?.players && readStarts(game.players, []);
-    if (!game || dealt?.join() !== starts.join()) {
+    if (!game || dealt?.join() !== starts.join() || rulesFor(game.channel).length !== length) {
       setStatus('failed');
       return;
     }
@@ -52,6 +53,7 @@ export function ChallengePage() {
     room.admit(() => navigate(`/game/${encodeURIComponent(game.channel)}?${params}`));
   };
 
+  const rules = RULES[challenge?.length ?? 'full'];
   const fugitive = characterFor(getTheme(challenge?.theme ?? 'classic'), 'culprit');
   return (
     <div className="setup setup--classic" data-step="welcome">
@@ -65,9 +67,9 @@ export function ChallengePage() {
               <img src={fugitive.image} alt="" />
               <h1>{challenge.from}</h1>
               <p>
-                {challenge.rounds >= TOTAL_ROUNDS ? (
+                {gotAway(challenge.rounds, rules) ? (
                   <>
-                    Got clean away after <b>{TOTAL_ROUNDS} rounds</b>
+                    Got clean away after <b>{rules.rounds} rounds</b>
                   </>
                 ) : (
                   <>
@@ -80,10 +82,13 @@ export function ChallengePage() {
               </p>
             </article>
             <form className="challenge-form" onSubmit={accept}>
-              <h2>{challenge.rounds >= TOTAL_ROUNDS ? 'Can you get away too?' : 'Can you last longer?'}</h2>
+              <h2>{gotAway(challenge.rounds, rules) ? 'Can you get away too?' : 'Can you last longer?'}</h2>
               <p>
-                You are {fugitive.name}. Same starting stop, same five detectives on your tail. Survive {TOTAL_ROUNDS}{' '}
+                You are {fugitive.name}. Same starting stop, same five detectives on your tail. Survive {rules.rounds}{' '}
                 rounds and London is yours.
+              </p>
+              <p>
+                {LENGTH_NAMES[rules.length]}: {describeLength(rules.length)}.
               </p>
               <label className="setup-fieldLabel" htmlFor="challenge-name">
                 Your name

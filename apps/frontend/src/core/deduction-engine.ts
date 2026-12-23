@@ -6,6 +6,7 @@ import {
   buildDetectivesByTurn,
   computePossiblePositions,
   GAME_GRAPH,
+  type GameRules,
   knownDetectiveStarts,
   type Move,
   type Player,
@@ -26,14 +27,14 @@ export interface DeductionResult {
  * Returns null on invariant violation (revealed node not in possible set, empty possible
  * set). Callers should render the null case as "deduction unknown" rather than crash.
  */
-export function runDeduction(moves: Move[], players: Player[]): DeductionResult | null {
+export function runDeduction(moves: Move[], players: Player[], { reveals }: GameRules): DeductionResult | null {
   const culpritMoves = moves.filter((m) => m.role === 'culprit');
   const detectiveStarts = knownDetectiveStarts(moves, players);
   const detectivesByTurn = buildDetectivesByTurn(moves, players);
 
   let state: PossibleState;
   try {
-    state = computePossiblePositions(culpritMoves, GAME_GRAPH, detectivesByTurn, detectiveStarts);
+    state = computePossiblePositions(culpritMoves, GAME_GRAPH, detectivesByTurn, detectiveStarts, { reveals });
   } catch {
     return null;
   }

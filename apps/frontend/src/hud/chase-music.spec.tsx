@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, fireEvent, render } from '@testing-library/react';
+import { FULL_GAME } from '@yard/shared-utils';
 import { StrictMode } from 'react';
 import { type ChaseMusic as Band, createChaseMusic } from '../core/chase-music';
 import { manhuntDemoState } from '../core/manhunt-demo';
@@ -103,7 +104,7 @@ describe('ChaseMusic', () => {
       useGameStateStore.getState().appendMove({ role: 'culprit', type: 'taxi', position: 42, secret: true });
       useGameStateStore.getState().appendMove({ role: 'culprit', type: 'taxi', position: 43 });
     });
-    expect(lastCall(lastBand().setCue)).toEqual({ round: 2, holding: true });
+    expect(lastCall(lastBand().setCue)).toEqual({ round: 2, holding: true, rules: FULL_GAME });
     vi.mocked(lastBand().setCue).mockClear();
     act(() => useGameStateStore.getState().setPosition('culprit', 99));
     expect(lastBand().setCue).not.toHaveBeenCalled();

@@ -78,6 +78,20 @@ describe('SealedOrders', () => {
     expect(onPlay.mock.calls.map(([role]) => role)).toEqual(['culprit', 'detective1']);
   });
 
+  it('sealedOrders_anOrderTooLongForAQuickGame_opensAFullOne', () => {
+    installMatchMedia(true);
+    let week = 1;
+    while (!ordersFor(week).some(({ length }) => length === 'full')) week += 1;
+    vi.setSystemTime(new Date(2026, 11, 23 + (week - 1) * 7, 12));
+    show();
+    fireEvent.click(envelope());
+    fireEvent.click(screen.getByRole('button', { name: 'Break the seal' }));
+    const line = screen.getByText(/^In a full game/).closest('li');
+    if (!line) throw new Error('the order is not in the letter');
+    fireEvent.click(within(line).getByRole('button', { name: /^Play/ }));
+    expect(onPlay).toHaveBeenCalledWith('culprit', undefined, 'full');
+  });
+
   it('sealedOrders_partlyDone_offerOnlyWhatIsLeft', () => {
     useWeeklyStore.setState({ weeks: doneBy(1) });
     show();

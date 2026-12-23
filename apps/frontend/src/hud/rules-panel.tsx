@@ -2,9 +2,9 @@
 // Names follow the active theme (e.g. Bellatrix / Floo Network in the Harry Potter theme).
 
 import './rules-panel.css';
+import { type GameLength, RULES } from '@yard/shared-utils';
 import { useEffect, useRef, useState } from 'react';
-import { SHOW_CULPRIT_AT_MOVES } from '../core/map-data';
-import { TOTAL_ROUNDS } from '../core/move-validator';
+import { LENGTH_NAMES } from '../core/game-length';
 import type { ThemeName } from '../core/theme-registry';
 import { getTheme } from '../core/theme-registry';
 import { Icon } from './icons';
@@ -12,26 +12,35 @@ import { COLOR, RADIUS } from './tokens';
 
 interface RulesButtonProps {
   themeId: ThemeName | string | undefined;
+  length?: GameLength;
   /** Rendered trigger; receives the open handler. */
   renderTrigger: (open: () => void) => React.ReactNode;
 }
 
-export function RulesButton({ themeId, renderTrigger }: RulesButtonProps) {
+export function RulesButton({ themeId, length = 'full', renderTrigger }: RulesButtonProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
       {renderTrigger(() => setOpen(true))}
-      {open && <RulesModal themeId={themeId} onClose={() => setOpen(false)} />}
+      {open && <RulesModal themeId={themeId} length={length} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-export function RulesModal({ themeId, onClose }: { themeId: RulesButtonProps['themeId']; onClose: () => void }) {
+interface RulesModalProps {
+  themeId: RulesButtonProps['themeId'];
+  length: GameLength;
+  onClose: () => void;
+}
+
+export function RulesModal({ themeId, length, onClose }: RulesModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const theme = getTheme(themeId);
   const x = theme.characters.culprit.name;
   const t = theme.transportation;
-  const reveals = SHOW_CULPRIT_AT_MOVES.join(', ');
+  const { rounds, reveals, tickets } = RULES[length];
+  const other = length === 'full' ? 'quick' : 'full';
+  const { detective, culprit } = tickets;
 
   const playing = window.location.pathname.startsWith('/game/');
 
@@ -44,8 +53,8 @@ export function RulesModal({ themeId, onClose }: { themeId: RulesButtonProps['th
       title: 'Goal',
       items: [
         `${x} hides somewhere in London; up to five detectives hunt them down.`,
-        `Detectives win by landing on ${x}'s junction.`,
-        `${x} wins by staying free for all ${TOTAL_ROUNDS} rounds, or if every detective is stuck with no legal move.`,
+        `Detectives win by landing on ${x}'s junction, or by cornering ${x}: no move left on ${x}'s turn.`,
+        `${x} wins by staying free for all ${rounds} rounds, or if every detective is stuck with no legal move.`,
       ],
     },
     {
@@ -59,17 +68,23 @@ export function RulesModal({ themeId, onClose }: { themeId: RulesButtonProps['th
     {
       title: 'Tickets',
       items: [
-        `Detectives start with 10 ${t.taxi}, 8 ${t.bus} and 4 ${t.underground} tickets, and they run out.`,
-        `${x} starts with 24 of each, plus 5 ${t.secret} and 2 ${t.double} tickets.`,
+        `Detectives start with ${detective.taxiTickets} ${t.taxi}, ${detective.busTickets} ${t.bus} and ${detective.undergroundTickets} ${t.underground} tickets, and they run out.`,
+        `${x} starts with ${culprit.taxiTickets} ${t.taxi}, ${culprit.busTickets} ${t.bus}, ${culprit.undergroundTickets} ${t.underground}, ${culprit.secretTickets} ${t.secret} and ${culprit.doubleTickets} ${t.double}.`,
       ],
     },
     {
       title: `${x}'s tricks`,
       items: [
-        `${x} is invisible except on rounds ${reveals}, when their position is revealed.`,
+        `${x} is invisible except on rounds ${reveals.join(', ')}, when their position is revealed.`,
         `A ${t.secret} ticket hides which transport ${x} used.`,
         `A ${t.double} ticket lets ${x} move twice in a row.`,
         `The ${t.river} (blue, dashed) is ${x}'s alone and always costs a ${t.secret} ticket.`,
+      ],
+    },
+    {
+      title: LENGTH_NAMES[other],
+      items: [
+        `A ${other} game lasts ${RULES[other].rounds} rounds, with sightings on rounds ${RULES[other].reveals.join(', ')} and ${other === 'quick' ? 'fewer' : 'more'} tickets.`,
       ],
     },
     {

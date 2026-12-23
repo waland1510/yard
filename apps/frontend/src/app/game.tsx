@@ -1,4 +1,4 @@
-import type { Move, MoveType } from '@yard/shared-utils';
+import { corneredBy, type Move, type MoveType, nextStep, rulesFor } from '@yard/shared-utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
@@ -14,7 +14,6 @@ import { notifications } from '../core/notification-service';
 import { replay, useReplay } from '../core/replay-singleton';
 import { routeEffects } from '../core/sound-levels';
 import { getTheme } from '../core/theme-registry';
-import { deriveCurrentTurn } from '../core/turn-order';
 import { type Connection, getActiveDirections, getConnections, getNode, getRiverDirections } from '../game/connections';
 import { useCalmStreet } from '../hud/calm';
 import { Crosshair } from '../hud/crosshair';
@@ -40,7 +39,7 @@ import { getGame, updatePlayer } from '../net/rest-client';
 import { getWebSocketClient } from '../net/websocket-singleton';
 import { connectCallMesh } from '../stores/call-store';
 import { useCallingCardStore } from '../stores/calling-card-store';
-import { useGameStateStore } from '../stores/game-state-store';
+import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, selectEffectsLevel, useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
@@ -213,6 +212,14 @@ export function Game() {
 
   useManhuntStreet(worldRef, myPosition, theme);
 
+  // A demo has no server to notice that he has been cornered.
+  useEffect(() => {
+    if (!seatChannel.startsWith('mock') || gameStatus !== 'active' || currentTurn !== 'culprit') return;
+    const { players, moves, setFinished } = useGameStateStore.getState();
+    const [closer] = corneredBy(players, moves);
+    if (closer) setFinished(closer);
+  }, [seatChannel, gameStatus, currentTurn]);
+
   // Session init — re-runs when URL changes (e.g., JoinOverlay updates ?role=).
   useEffect(() => {
     // Wait for the joiner to pick a role before connecting to anything
@@ -343,7 +350,8 @@ export function Game() {
         const moves = game.moves ?? [];
         useGameStateStore.getState().applyServerState({
           ...game,
-          currentTurn: deriveCurrentTurn(moves),
+          // The stored turn can lag behind the move log.
+          currentTurn: nextStep({ players: game.players, moves }, rulesFor(game.channel)).turn ?? 'culprit',
           isDoubleMove: !!moves[moves.length - 1]?.double,
         });
       };
@@ -401,10 +409,10 @@ export function Game() {
           store.setPosition(m.role, m.position);
           store.decrementTickets(m.role, m.type, m.secret, m.double);
           const after = useGameStateStore.getState();
-          const line = describeMove(m, after.moves, getTheme(after.theme));
+          const line = describeMove(m, after.moves, getTheme(after.theme), selectRules(after));
           notifications.push(line.kind, line.message, line.kind === 'info' ? 2800 : undefined);
           if (m.currentTurn) store.setCurrentTurn(m.currentTurn);
-          if (m.role === 'culprit' && culpritEscaped(useGameStateStore.getState().moves)) {
+          if (m.role === 'culprit' && culpritEscaped(after.moves, selectRules(after))) {
             useGameStateStore.getState().setFinished('culprit');
             notifications.push('capture', 'Mr. X escaped the city');
           }
@@ -417,8 +425,10 @@ export function Game() {
         onSquadPins: hearPins,
         onEndGame: (payload) => {
           const s = useGameStateStore.getState();
-          s.setFinished(deriveWinner(payload.winner, s.players, s.moves));
-          notifications.push('capture', payload.winner ? `${payload.winner} wins` : 'Game over');
+          const winner = deriveWinner(payload.winner, s.players, s.moves, selectRules(s));
+          s.setFinished(winner);
+          const escaped = winner === 'culprit';
+          notifications.push('capture', winner ? `Mr. X ${escaped ? 'escaped the city' : 'captured!'}` : 'Game over');
         },
         onJoinGame: ({ role, username }) => {
           const runner = useRunnerStore.getState();
@@ -834,8 +844,9 @@ export function Game() {
         }
 
         const movesNow = useGameStateStore.getState().moves;
-        if (role === 'culprit' && isRevealRound(culpritMoveCount(movesNow))) {
-          const report = describeMove(move, movesNow, getTheme(store.theme));
+        const rules = selectRules(store);
+        if (role === 'culprit' && isRevealRound(culpritMoveCount(movesNow), rules)) {
+          const report = describeMove(move, movesNow, getTheme(store.theme), rules);
           notifications.push(report.kind, report.message);
         }
 
@@ -848,7 +859,7 @@ export function Game() {
           store.setFinished(role);
           playSfx('capture');
           notifications.push('capture', 'Mr. X captured!');
-        } else if (role === 'culprit' && culpritEscaped(movesNow)) {
+        } else if (role === 'culprit' && culpritEscaped(movesNow, rules)) {
           store.setFinished('culprit');
           wsClient?.send('endGame', { winner: 'culprit' });
           notifications.push('capture', 'Mr. X escaped the city');
@@ -875,12 +886,13 @@ export function Game() {
         // Mr. X's *actual* position (only fully known to the culprit & post-game).
         if (role === 'culprit') {
           const s = useGameStateStore.getState();
-          replay.record({
+          const snapshot = {
             turnIndex: s.moves.filter((m) => m.role === 'culprit').length - 1,
             moves: s.moves.map((m) => ({ ...m })),
             players: s.players.map((p) => ({ ...p })),
             culpritActualPosition: target,
-          });
+          };
+          replay.record(snapshot, rules);
         }
       } finally {
         useJourneyStore.getState().finish();
@@ -1362,6 +1374,8 @@ function reasonLabel(reason: string): string {
       return 'A detective is standing there';
     case 'no-double-tickets':
       return 'No double tickets';
+    case 'no-second-half':
+      return 'No second move from there. Keep your double.';
     case 'river-not-allowed':
       return 'Detectives cannot use the river';
     case 'secret-not-allowed':
