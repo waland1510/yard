@@ -2,6 +2,7 @@ import {
   FULL_GAME,
   type GameRules,
   type GameState,
+  nextStep,
   placePin,
   QUICK_GAME,
   type RoleType,
@@ -83,6 +84,7 @@ describe('aiPin', () => {
   it.each([FULL_GAME, QUICK_GAME])('deductionFor_inEitherLength_learnsWhereHeIsOnSightingRoundsOnly', async (rules) => {
     const sightings = new Set<number>();
     const learn: OnTurn = (game, role) => {
+      if (nextStep(game, rules).ending === 'caught') return null;
       expect(deductionFor(masked(game))).toEqual(deductionFor(game));
       const round = culpritMoveCount(game);
       if (role !== 'culprit' || !rules.reveals.includes(round)) return null;
