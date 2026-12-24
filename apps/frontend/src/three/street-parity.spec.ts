@@ -33,7 +33,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 function plainLook(theme: string, id: number): DistrictLook {
-  const landmark = landmarkScene(id, theme);
+  const landmark = landmarkScene(id);
   if (landmark) return neighbourhoodLook(landmark, false);
   const district = districtFor(id, theme);
   return district ? LOOKS[district] : (THEME_LOOKS[theme] ?? LOOKS.bloomsbury);
@@ -47,7 +47,7 @@ interface Built {
 
 function housesAt(theme: string, id: number, quality: QualityTier): Built[] {
   const look = plainLook(theme, id);
-  const landmark = landmarkScene(id, theme);
+  const landmark = landmarkScene(id);
   const active = getActiveDirections(id, false);
   const built: Built[] = [];
   let turn = 0;

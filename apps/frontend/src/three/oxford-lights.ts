@@ -44,6 +44,7 @@ function paintedFront(uniforms: Uniforms) {
       }`,
     })
   );
+  facade.name = 'oxford-painted-front';
   facade.position.set(0, height / 2, -CENTRE);
   return facade;
 }
@@ -85,6 +86,7 @@ function lampScreen(uniforms: Uniforms) {
       }`,
     })
   );
+  screen.name = 'oxford-ribbon';
   screen.position.set(0, SCREEN.foot + SCREEN.height / 2, -CENTRE);
   return screen;
 }
@@ -182,6 +184,7 @@ export function addOxfordLights(group: THREE.Group, front: THREE.Texture, fine: 
         }`,
       })
     );
+    beam.name = 'oxford-searchlight';
     beam.position.set(side * 5, 11.6, -22);
     group.add(beam);
     return beam;

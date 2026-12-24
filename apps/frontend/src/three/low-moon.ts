@@ -36,5 +36,6 @@ export function lowMoon(): { moon: LowMoon; map: THREE.Texture } {
     new THREE.PlaneGeometry(26, 26),
     new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false })
   );
+  moon.name = 'set-sky';
   return { moon, map };
 }

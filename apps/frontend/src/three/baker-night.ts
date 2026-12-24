@@ -63,6 +63,7 @@ function paleMoon(time: THREE.IUniform<number>) {
       }`,
     })
   );
+  moon.name = 'set-sky';
   moon.position.set(-27, 27.5, -35);
   moon.lookAt(0, 1.7, 0);
   return moon;

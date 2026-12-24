@@ -85,6 +85,7 @@ export function eveningClouds() {
       }`,
     })
   );
+  clouds.name = 'set-sky';
   clouds.position.set(0, 48.5, -78);
   return clouds;
 }

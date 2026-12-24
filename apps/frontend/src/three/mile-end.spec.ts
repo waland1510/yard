@@ -24,10 +24,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_mileEnd_onlyAppearsInClassic', () => {
-  expect(landmarkScene(MILE_END, 'classic')).toBe('mile-end');
-  expect(landmarkScene(MILE_END, 'barbie')).toBeNull();
-  expect(landmarkScene(MILE_END, 'harry-potter')).toBeNull();
+it('landmarkScene_mileEnd_isFoundAtItsStop', () => {
+  expect(landmarkScene(MILE_END)).toBe('mile-end');
 });
 
 it.each([true, false])('mileEnd_reducedMotion_%s_controlsWaterAndBoats', (reduced) => {

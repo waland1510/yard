@@ -24,11 +24,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('landmarkScene_naturalHistoryMuseum_playsItsOwnScoreOnlyInClassic', () => {
-  expect(landmarkScene(NATURAL_HISTORY_MUSEUM, 'classic')).toBe('natural-history-museum');
+it('landmarkScene_naturalHistoryMuseum_playsItsOwnScore', () => {
+  expect(landmarkScene(NATURAL_HISTORY_MUSEUM)).toBe('natural-history-museum');
   expect(MUSICAL_LANDMARKS.has('natural-history-museum')).toBe(true);
-  expect(landmarkScene(NATURAL_HISTORY_MUSEUM, 'barbie')).toBeNull();
-  expect(landmarkScene(NATURAL_HISTORY_MUSEUM, 'harry-potter')).toBeNull();
 });
 
 it.each([false, true])('museum_exhibition_respectsReducedMotion=%s', (reduced) => {

@@ -18,12 +18,10 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_parkAndStation_onlyAppearInClassic', () => {
-  expect(landmarkScene(1, 'classic')).toBe('regents-park');
-  expect(landmarkScene(46, 'classic')).toBe('kings-cross');
-  expect(landmarkScene(1, 'barbie')).toBeNull();
-  expect(landmarkScene(46, 'harry-potter')).toBeNull();
-  expect(landmarkScene(2, 'classic')).toBeNull();
+it('landmarkScene_parkAndStation_areFoundAtTheirStops', () => {
+  expect(landmarkScene(1)).toBe('regents-park');
+  expect(landmarkScene(46)).toBe('kings-cross');
+  expect(landmarkScene(2)).toBeNull();
 });
 
 it.each([true, false])('regentsPark_reducedMotion_%s_controlsLeavesAndWater', (reduced) => {

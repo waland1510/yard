@@ -94,19 +94,13 @@ describe('getaway demo', () => {
   it('buildStoryboard_fullGame_showsEveryRoundAndThreeCutaways', () => {
     const story = buildChaseStory(demo.moves, demo.players, 'culprit', FULL_GAME);
     if (!story) throw new Error('no story');
-    const beats = buildStoryboard(story, 'classic');
+    const beats = buildStoryboard(story);
     expect(beats[0].kind).toBe('title');
     expect(beats.at(-1)?.kind).toBe('finale');
     expect(beats.filter((b) => b.kind === 'leg')).toHaveLength(24);
     expect(beats.filter((b) => b.kind === 'cutaway')).toHaveLength(3);
     expect(beats.filter((b) => b.kind === 'leg' && b.closeCall)).toHaveLength(1);
     expect(beats.reduce((sum, b) => sum + b.duration, 0)).toBeLessThan(60);
-  });
-
-  it('buildStoryboard_otherThemes_haveNoLandmarkCutaways', () => {
-    const story = buildChaseStory(demo.moves, demo.players, 'culprit', FULL_GAME);
-    if (!story) throw new Error('no story');
-    expect(buildStoryboard(story, 'barbie').some((b) => b.kind === 'cutaway')).toBe(false);
   });
 });
 

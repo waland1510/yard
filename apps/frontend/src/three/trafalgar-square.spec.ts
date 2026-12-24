@@ -25,10 +25,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('landmarkScene_trafalgarSquare_onlyAppearsInClassic', () => {
-  expect(landmarkScene(TRAFALGAR_SQUARE, 'classic')).toBe('trafalgar-square');
-  expect(landmarkScene(TRAFALGAR_SQUARE, 'barbie')).toBeNull();
-  expect(landmarkScene(TRAFALGAR_SQUARE, 'harry-potter')).toBeNull();
+it('landmarkScene_trafalgarSquare_isFoundAtItsStop', () => {
+  expect(landmarkScene(TRAFALGAR_SQUARE)).toBe('trafalgar-square');
 });
 
 it.each([

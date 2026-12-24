@@ -306,7 +306,7 @@ function FrontPage({
           role="img"
           aria-label={`${copy.masthead}. ${copy.headline}. ${copy.standfirst}. ${copy.article.join(' ')}`}
         />
-        <WardrobeNews outcome={outcome} medals={medals} wonBefore={wonBefore} />
+        <WardrobeNews outcome={outcome} medals={medals} wonBefore={wonBefore} theme={theme} />
       </div>
       <div className="endgame-side" data-promoted={outcome?.promoted ?? false}>
         <p className="endgame-verdict">{verdict}</p>

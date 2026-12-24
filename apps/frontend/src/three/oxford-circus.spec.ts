@@ -13,10 +13,8 @@ vi.mock('./canvas-textures', async () => ({
 beforeEach(installFakeCanvas);
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_oxfordCircus_onlyAppearsInClassic', () => {
-  expect(landmarkScene(67, 'classic')).toBe('oxford-circus');
-  expect(landmarkScene(67, 'barbie')).toBeNull();
-  expect(landmarkScene(67, 'harry-potter')).toBeNull();
+it('landmarkScene_oxfordCircus_isFoundAtItsStop', () => {
+  expect(landmarkScene(67)).toBe('oxford-circus');
 });
 
 it.each([true, false])('oxfordCircus_reducedMotion_%s_controlsCrowdTrafficAndNeon', (reduced) => {

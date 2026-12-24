@@ -155,6 +155,7 @@ function plainArcade(group: THREE.Group, arcade: THREE.Texture) {
     for (let i = 0; i < bays; i++) {
       const x = ((i + 0.5) / bays - 0.5) * width;
       const window = new THREE.Mesh(new THREE.PlaneGeometry(width / bays - 0.14, 3.14), windows);
+      window.name = 'piccadilly-arcade';
       window.position.set(x, 1.68, 0.04);
       wall.add(window);
       slab(frame, x - width / bays / 2, 1.59, 0.14, 0.18, 3.2, 0.32);

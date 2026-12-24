@@ -15,7 +15,7 @@ import { createVehicle } from './vehicle-factory';
 import { addEveningDetails } from './vehicles';
 
 const STOPS = allNodes().flatMap(({ id }) => {
-  const landmark = landmarkScene(id, 'classic');
+  const landmark = landmarkScene(id);
   return landmark ? [[landmark, id] as const] : [];
 });
 const RIVER_STOP = 157;
@@ -46,10 +46,10 @@ function streetAt(id: number, { quality = 'high', river = false, theme = 'classi
     river ? getRiverDirections(id) : new Set(),
     {},
     stations,
-    landmarkScene(id, theme),
+    landmarkScene(id),
     { quality, theme }
   );
-  const street = scene.getObjectByName(`district-${landmarkScene(id, theme) ?? theme}`);
+  const street = scene.getObjectByName(`district-${landmarkScene(id) ?? theme}`);
   const meshes: THREE.Mesh[] = [];
   street?.traverse((part) => {
     if (part instanceof THREE.Mesh) meshes.push(part);

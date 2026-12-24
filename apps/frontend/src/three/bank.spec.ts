@@ -13,10 +13,8 @@ vi.mock('./canvas-textures', async () => ({
 beforeEach(installFakeCanvas);
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_bank_onlyAppearsInClassic', () => {
-  expect(landmarkScene(BANK, 'classic')).toBe('bank');
-  expect(landmarkScene(BANK, 'barbie')).toBeNull();
-  expect(landmarkScene(BANK, 'harry-potter')).toBeNull();
+it('landmarkScene_bank_isFoundAtItsStop', () => {
+  expect(landmarkScene(BANK)).toBe('bank');
 });
 
 it.each([true, false])('bank_reducedMotion_%s_controlsClockCrowdAndReflections', (reduced) => {

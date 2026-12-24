@@ -10,6 +10,7 @@ import type { Look } from '../core/wardrobe';
 import { wording } from '../i18n/wording';
 import { useRunnerStore } from '../stores/runner-store';
 import { createCctv } from '../three/cctv';
+import { hasWorld, loadWorld } from '../three/worlds';
 import { PLAYER_COLOR } from './tokens';
 import { runTrackingMap } from './tracking-map';
 
@@ -100,13 +101,14 @@ export function SightingFilm({
     after(MAX_SEARCH_MS, () => settle(false));
 
     let camera: ReturnType<typeof createCctv> | null = null;
-    // Building the set stalls a frame or two; let the blackout paint first so it hides that.
-    after(60, () => {
+    let left = false;
+    const openCamera = () => {
+      if (left) return;
       try {
         camera = createCctv({
           screen,
           node,
-          landmark: landmarkScene(node, themeId),
+          landmark: landmarkScene(node),
           themeId,
           vehicle: transport === 'taxi' || transport === 'bus' ? transport : null,
           look,
@@ -124,9 +126,15 @@ export function SightingFilm({
       } catch (error) {
         console.error('Reveal: no camera', error);
       }
+    };
+    // Building the set stalls a frame or two; let the blackout paint first so it hides that.
+    after(60, () => {
+      if (hasWorld(themeId)) openCamera();
+      else void loadWorld(themeId).then(openCamera);
     });
 
     return () => {
+      left = true;
       for (const timer of timers) window.clearTimeout(timer);
       hush();
       camera?.dispose();

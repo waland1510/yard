@@ -6,7 +6,6 @@ import { LOOKS } from './district-looks';
 import { buildDistrictStreet } from './district-street';
 import { districtFor } from './districts';
 import { finishLandmark } from './landmark-finish';
-import { LANDMARKS } from './landmarks';
 import { buildStop, type StopKind } from './london-stops';
 import { mergeStatic } from './merge-static';
 import type { QualityTier } from './post-processing';
@@ -16,6 +15,7 @@ import { reflectsStreet } from './street-mirror';
 import { ALL_DIRS, quadrantAt, ROAD_HALF } from './street-plan';
 import { THEME_LOOKS } from './theme-looks';
 import { wetLandmark, wetUniforms } from './wet-ground';
+import { landmarkStaging } from './worlds';
 
 export interface IntersectionBuild {
   group: THREE.Group;
@@ -43,7 +43,7 @@ function lookAt(
   landmark: LandmarkScene | null,
   wet: boolean
 ): { name: string; look: DistrictLook } {
-  if (landmark) return { name: landmark, look: neighbourhoodLook(landmark, wet) };
+  if (landmark) return { name: landmark, look: THEME_LOOKS[theme] ?? neighbourhoodLook(landmark, wet) };
   const district = districtFor(nodeId, theme);
   if (district) return { name: district, look: LOOKS[district] };
   return { name: theme, look: THEME_LOOKS[theme] ?? LOOKS.bloomsbury };
@@ -62,7 +62,7 @@ export function buildIntersection(
   const group = new THREE.Group();
   group.name = `intersection-${nodeId}`;
 
-  const staging = landmark ? LANDMARKS[landmark] : null;
+  const staging = landmark ? landmarkStaging(landmark, theme) : null;
   const rained = soaked ?? staging?.wetRoads ?? false;
   const scenery = staging?.build(quality);
   if (scenery) {
@@ -123,7 +123,7 @@ export function buildIntersection(
     const kind = stopsByDirection[dir];
     // The station house placed by game.tsx is the underground stop.
     if (!kind || kind === 'underground') continue;
-    const stop = buildStop(kind, nodeId, dir, addGeo, addMat, textures, quality === 'high');
+    const stop = buildStop(kind, nodeId, dir, addGeo, addMat, textures, quality === 'high', theme);
     stop.position.addScaledVector(DIRECTION_FORWARD[dir], staging?.stopShift?.[dir] ?? 0);
     group.add(stop);
   }

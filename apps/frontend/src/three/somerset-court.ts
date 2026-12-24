@@ -165,6 +165,7 @@ export function somersetCourt(group: THREE.Group, textures: THREE.Texture[], qua
   const plate = new THREE.PlaneGeometry(5.8, 0.815);
   for (const side of [-1, 1]) {
     const board = new THREE.Mesh(plate, lettering);
+    board.name = 'rink-sign';
     board.position.set(side * 8.412, ICE_LEVEL + 0.63, RINK.middle - RINK.depth / 2 + 0.09);
     group.add(board);
   }

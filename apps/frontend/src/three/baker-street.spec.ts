@@ -13,10 +13,8 @@ vi.mock('./canvas-textures', async () => ({
 beforeEach(installFakeCanvas);
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_bakerStreet_onlyAppearsInClassic', () => {
-  expect(landmarkScene(13, 'classic')).toBe('baker-street');
-  expect(landmarkScene(13, 'barbie')).toBeNull();
-  expect(landmarkScene(13, 'harry-potter')).toBeNull();
+it('landmarkScene_bakerStreet_isFoundAtItsStop', () => {
+  expect(landmarkScene(13)).toBe('baker-street');
 });
 
 it.each([true, false])('bakerStreet_reducedMotion_%s_controlsMistAndStudy', (reduced) => {

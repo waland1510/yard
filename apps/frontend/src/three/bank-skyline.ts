@@ -145,6 +145,7 @@ export function bankSkyline(group: THREE.Group, fine: boolean) {
     }`,
     })
   );
+  cloudBank.name = 'set-sky';
   cloudBank.position.set(0, 48, -82);
   group.add(cloudBank);
   const offices = fine ? towerOffices() : officeLights();
@@ -157,6 +158,7 @@ export function bankSkyline(group: THREE.Group, fine: boolean) {
   const box = new THREE.BoxGeometry();
   function slab(mat: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number) {
     const mesh = new THREE.Mesh(box, mat);
+    mesh.name = 'city-tower';
     mesh.position.set(x, y, z);
     mesh.scale.set(w, h, d);
     group.add(mesh);
@@ -196,6 +198,7 @@ export function bankSkyline(group: THREE.Group, fine: boolean) {
     for (const { x, z, size } of NEAR_TOWERS.filter(({ size: [, h] }) => h > 25)) {
       slab(steel, x, size[1] + 1.4, z, size[0] * 0.5, 2.8, 2.4);
       const lamp = new THREE.Mesh(beacon, red);
+      lamp.name = 'city-beacon';
       lamp.position.set(x, size[1] + 3.1, z);
       group.add(lamp);
     }
@@ -217,6 +220,7 @@ export function bankSkyline(group: THREE.Group, fine: boolean) {
     if (h >= 29) {
       slab(steel, x, h + 1.63, z, 0.12, 2.8, 0.12);
       const light = new THREE.Mesh(beacon, red);
+      light.name = 'city-beacon';
       light.position.set(x, h + 3.11, z);
       group.add(light);
     }

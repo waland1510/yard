@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import type { CaseOutcome } from '../core/career';
 import { playClothes } from '../core/career-sound';
 import type { Medal } from '../core/medals';
+import type { ThemeName } from '../core/theme-registry';
 import { isEarned, isWorn, newlyEarned, progressFrom, type WardrobeItem } from '../core/wardrobe';
 import { wording } from '../i18n/wording';
 import { useCareerStore } from '../stores/career-store';
@@ -10,33 +11,38 @@ import { useMedalStore } from '../stores/medal-store';
 import { useWardrobeStore } from '../stores/wardrobe-store';
 
 const t = wording().endgame.wardrobe;
+const { room } = wording().wardrobe;
 
 interface WardrobeNewsProps {
   outcome: CaseOutcome | null;
   medals: readonly Medal[];
   wonBefore: ReadonlySet<string>;
+  theme: ThemeName;
 }
 
-/** What the finished game added to the wardrobe, with a way to try it on for the film. */
-export function WardrobeNews({ outcome, medals, wonBefore }: WardrobeNewsProps) {
+/**
+ * What the finished game added to the wardrobe, with a way to try it on for the film. There is only room for the
+ * world just played and London: the rest waits in the wardrobe.
+ */
+export function WardrobeNews({ outcome, medals, wonBefore, theme }: WardrobeNewsProps) {
   const fresh = useMemo(() => {
     const ranks = (rank: number) => ({ detective: 0, fugitive: 0, [outcome?.record.side ?? 'detective']: rank });
     return newlyEarned(
       { ranks: ranks(outcome?.before.rank ?? 0), medals: wonBefore },
       { ranks: ranks(outcome?.after.rank ?? 0), medals: new Set([...wonBefore, ...medals.map(({ id }) => id)]) }
-    );
-  }, [outcome, medals, wonBefore]);
+    ).filter((item) => item.type === 'vehicle' || item.world === 'classic' || item.world === theme);
+  }, [outcome, medals, wonBefore, theme]);
   if (fresh.length === 0) return null;
   return (
     <ul className="medal-list wardrobe-news" aria-label={t.label}>
       {fresh.map((item) => (
-        <News key={`${item.type}-${item.id}`} item={item} />
+        <News key={`${item.type}-${item.id}`} item={item} theme={theme} />
       ))}
     </ul>
   );
 }
 
-function News({ item }: { item: WardrobeItem }) {
+function News({ item, theme }: { item: WardrobeItem; theme: ThemeName }) {
   const worn = useWardrobeStore((s) => isWorn(item, s.worn));
   const wear = useWardrobeStore((s) => s.wear);
   const games = useCareerStore((s) => s.games);
@@ -44,6 +50,7 @@ function News({ item }: { item: WardrobeItem }) {
   const [changed, setChanged] = useState(false);
   const kept = useMemo(() => isEarned(item, progressFrom(games, won)), [item, games, won]);
   const outfit = item.type === 'outfit';
+  const kind = outfit ? t.newOutfit : t.newVehicle;
   return (
     <li className="medal" data-won="true">
       <span className="medal-face wardrobe-newsFace" aria-hidden="true">
@@ -52,7 +59,7 @@ function News({ item }: { item: WardrobeItem }) {
       <span className="medal-text">
         <strong>
           {item.name}
-          <em className="medal-new">{outfit ? t.newOutfit : t.newVehicle}</em>
+          <em className="medal-new">{outfit && item.world !== theme ? `${kind} · ${room.world(item.world)}` : kind}</em>
         </strong>
         <span>{changed ? (outfit ? t.outfitOn : t.vehicleOn) : item.line}</span>
       </span>

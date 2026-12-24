@@ -1,22 +1,23 @@
 import * as THREE from 'three';
 import type { Direction, LandmarkScene } from '../core/map-data';
-import { type Look, STANDARD_LOOK } from '../core/wardrobe';
+import type { ThemeName } from '../core/theme-registry';
+import { type Look, standardLook } from '../core/wardrobe';
 import { getActiveDirections } from '../game/connections';
 import { buildFugitive } from './fugitive';
 import { buildIntersection } from './intersection';
 import { lightLamps } from './lamp-light';
-import { LANDMARKS } from './landmarks';
 import { paintWaiting } from './paint-later';
 import type { QualityTier } from './post-processing';
 import { createVehicle } from './vehicle-factory';
 import { dropBorrowedReflections, lightVehicles } from './vehicle-kit';
+import { landmarkStaging } from './worlds';
 
 export interface CctvOptions {
   /** 2D canvas the graded, noisy picture is painted on. */
   screen: HTMLCanvasElement;
   node: number;
   landmark: LandmarkScene | null;
-  themeId: string;
+  themeId: ThemeName;
   /** What he arrived in, when the ticket was public and it stays at the kerb. */
   vehicle: 'taxi' | 'bus' | null;
   /** What Mr. X and his transport look like to whoever is watching. */
@@ -61,7 +62,7 @@ function noiseTiles(count: number): HTMLCanvasElement[] {
   });
 }
 
-function buildShot({ node, landmark, themeId, vehicle: kind, look = STANDARD_LOOK, quality }: CctvOptions) {
+function buildShot({ node, landmark, themeId, vehicle: kind, look = standardLook(themeId), quality }: CctvOptions) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(NIGHT);
   scene.fog = new THREE.Fog(NIGHT, 26, 95);
@@ -79,7 +80,7 @@ function buildShot({ node, landmark, themeId, vehicle: kind, look = STANDARD_LOO
   Object.assign(lamp.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, far: 80 });
   scene.add(lamp);
 
-  const staging = landmark ? LANDMARKS[landmark] : null;
+  const staging = landmark ? landmarkStaging(landmark, themeId) : null;
   const yaw = staging?.view.yaw ?? FACING[[...directions][0] ?? 'north'];
   const quay = !!staging?.riverfront;
   // Across the water the landmark is a skyline, so look up at it from low down.
@@ -278,7 +279,7 @@ export function createCctv(options: CctvOptions): Cctv {
       frozenAt = performance.now();
       const { position, rotation } = fugitive.group;
       rotation.y = Math.atan2(eye.x - position.x, eye.z - position.z);
-      if (options.look && options.look.outfit !== STANDARD_LOOK.outfit) fugitive.tipHat(1);
+      if (options.look && options.look.outfit !== standardLook(options.themeId).outfit) fugitive.tipHat(1);
       aimAndShoot();
     },
     dispose: () => {

@@ -34,8 +34,43 @@ const outfits: Wording['wardrobe']['outfits'] = {
     line: 'Ne bouge pas d’un poil tant que tu n’as pas raccroché.',
     how: 'Gagne la médaille « Le Fantôme ». Personne ne se retourne sur une cabine.',
   },
+  'dark-robes': {
+    name: 'La Robe la plus noire',
+    line: 'Rit de ses propres blagues. Personne ne demande lesquelles.',
+  },
   witch: { name: 'Robe de minuit', line: 'Le balai, c’est pour les urgences. Et les coins.' },
+  prisoner: {
+    name: 'Rayures de l’an dernier',
+    line: 'Quitte l’île sans rendre la clé.',
+    how: 'Deviens Resquilleur. Le bateau non plus n’a pas été payé.',
+  },
+  seeker: {
+    name: 'Attrapeur remplaçant',
+    line: 'Attrape tout ce qui est petit et qui brille. Parfois même pendant le match.',
+    how: 'Deviens Perceur de coffres. Dans les deux métiers, tout est dans les doigts.',
+  },
+  armour: {
+    name: 'Armure de couloir',
+    line: 'Immobile depuis des siècles. Ne grince qu’une fois.',
+    how: 'Gagne la médaille « Le Grand Tour ». Dans un château, il y a toujours la place d’en caser une de plus.',
+  },
+  stage: { name: 'Le Rappel', line: 'Sortie des artistes, encore en costume.' },
   pink: { name: 'La Cavale en rose', line: 'Quitte à se faire remarquer, autant être assortie.' },
+  roller: {
+    name: 'Roller disco',
+    line: 'Huit roues. Aucun frein.',
+    how: 'Deviens Resquilleur. En patins, pas besoin de ticket.',
+  },
+  astronaut: {
+    name: 'Astronaute en rose',
+    line: 'Un petit pas pour l’homme. Ensuite, au pas de course.',
+    how: 'Deviens Perceur de coffres. Le casque ferme comme une porte blindée.',
+  },
+  flamingo: {
+    name: 'Fête à la piscine',
+    line: 'Le flamant n’a rien vu.',
+    how: 'Gagne la médaille « À double tour ». Un tour pour toi, un tour pour le flamant.',
+  },
 };
 
 const vehicles: Wording['wardrobe']['vehicles'] = {
@@ -86,7 +121,7 @@ const room: Wording['wardrobe']['room'] = {
   locked: 'Pas encore à toi',
   disguises: 'Déguisements',
   disguisesFor: (culprit) => `Déguisements pour ${culprit.name}`,
-  disguisesNote: 'Il n’y a que toi qui les vois. Pour les détectives, c’est toujours le trench.',
+  disguisesNote: 'Il n’y a que toi qui les vois. Les détectives, eux, voient toujours le premier.',
   vehicles: 'Véhicules',
   fleet: 'Ta flotte de cavale',
   garage: { taxi: 'Taxis', bus: 'Bus', underground: 'Métro', river: 'Bateaux' },

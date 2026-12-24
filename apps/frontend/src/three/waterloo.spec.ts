@@ -24,10 +24,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_waterloo_onlyAppearsInClassic', () => {
-  expect(landmarkScene(WATERLOO, 'classic')).toBe('waterloo');
-  expect(landmarkScene(WATERLOO, 'barbie')).toBeNull();
-  expect(landmarkScene(WATERLOO, 'harry-potter')).toBeNull();
+it('landmarkScene_waterloo_isFoundAtItsStop', () => {
+  expect(landmarkScene(WATERLOO)).toBe('waterloo');
 });
 
 it.each([false, true])('waterloo_reducedMotion_%s_controlsWheelBoatsAndWater', (reduced) => {

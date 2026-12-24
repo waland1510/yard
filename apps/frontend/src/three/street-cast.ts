@@ -1,6 +1,7 @@
 import type { District } from './districts';
 import type { Cut } from './figure-bodies';
 import { makeRng, pickFloat, pickFrom } from './rng';
+import { setDress } from './set-dress';
 import type { Hairstyle, Hat, Outfit } from './street-mannequin';
 
 type Rng = () => number;
@@ -173,7 +174,9 @@ const HI_VIS = [0xd8dc2a, 0xe8752a];
 const SARIS = [0x7a2440, 0x9a5a24, 0x1f5a58, 0x3a2f6a, 0x7f3a2a];
 const SHARED = { umbrella: undefined, bag: undefined, phone: false, rucksack: undefined } as const;
 
-export function createDresser(rng: Rng, wardrobe: Wardrobe) {
+export function createDresser(rng: Rng, usual: Wardrobe) {
+  const { wardrobe: borrowed } = setDress();
+  const wardrobe = borrowed ? WARDROBES[borrowed] : usual;
   const worn: number[] = [];
 
   function coatFor(own: Rng) {

@@ -22,7 +22,7 @@ const streetWith = (
   quality: QualityTier,
   theme: ThemeName = 'classic'
 ) =>
-  buildIntersection(new THREE.Scene(), id, getActiveDirections(id), undefined, {}, stations, landmarkScene(id, theme), {
+  buildIntersection(new THREE.Scene(), id, getActiveDirections(id), undefined, {}, stations, landmarkScene(id), {
     quality,
     theme,
   });

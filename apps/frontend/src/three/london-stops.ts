@@ -21,9 +21,10 @@ import {
   makeTextTexture,
 } from './canvas-textures';
 import { DIRECTION_FORWARD, type Direction } from './directions';
-import { IRON_GREEN, PIER_NAMES, TAXI_BLACK, TAXI_YELLOW, TFL_RED } from './palette';
+import { TAXI_BLACK } from './palette';
 import { timberPier } from './river-pier';
 import { makeRng, pickFrom, pickInt } from './rng';
+import { liveryFor, type StopLivery } from './stop-liveries';
 import { signMark } from './street-decals';
 import { bevelled, castBollard, standalone, turned } from './street-furniture';
 import type { StreetKit } from './street-kit';
@@ -49,6 +50,7 @@ interface StopBuildCtx {
   addMat: AddMat;
   textures: THREE.Texture[];
   fine: boolean;
+  livery: StopLivery;
 }
 
 function applyDirection(group: THREE.Group, dir: Direction) {
@@ -118,22 +120,14 @@ function trackTexture(ctx: StopBuildCtx, tex: THREE.Texture) {
 // ---------------------------------------------------------------------------
 export function buildTaxiStop(ctx: StopBuildCtx): THREE.Group {
   const { addGeo, addMat } = ctx;
+  const { board, chequer, iron, finial, ...rank } = ctx.livery.taxi;
   const group = new THREE.Group();
   group.name = `taxi-stop-${ctx.nodeId}-${ctx.dir}`;
 
   const depth = ctx.fine ? 0.056 : 0.066;
 
-  // Sign plate — both faces emissive so the "TAXI" letters glow in fog
-  const signTex = trackTexture(
-    ctx,
-    makeTextTexture('TAXI', {
-      width: 512,
-      height: 256,
-      bg: '#1a1a1c',
-      fg: '#ffffff',
-      fontPx: 180,
-    })
-  );
+  // Sign plate — both faces emissive so the letters glow in fog
+  const signTex = trackTexture(ctx, board());
   const signMat = addMat(
     new THREE.MeshStandardMaterial({
       map: signTex,
@@ -146,10 +140,7 @@ export function buildTaxiStop(ctx: StopBuildCtx): THREE.Group {
   addTwoSidedSign(group, addGeo(new THREE.PlaneGeometry(0.9, 0.45)), signMat, new THREE.Vector3(0, 2.5, 0), 0, depth);
 
   // Chequered band beneath the sign
-  const chequerTex = trackTexture(
-    ctx,
-    makeChequerTexture(24, 2, '#1a1a1c', `#${TAXI_YELLOW.toString(16).padStart(6, '0')}`)
-  );
+  const chequerTex = trackTexture(ctx, makeChequerTexture(24, 2, ...chequer));
   const chequerMat = addMat(enamelled(chequerTex));
   addTwoSidedSign(
     group,
@@ -162,17 +153,18 @@ export function buildTaxiStop(ctx: StopBuildCtx): THREE.Group {
 
   if (ctx.fine) {
     const frame = (kit: StreetKit) => {
-      kit.rod('iron', TAXI_BLACK, [0, 0, 0], [0, 2.2, 0], 0.055);
+      kit.rod('iron', iron, [0, 0, 0], [0, 2.2, 0], 0.055);
       for (const [w, h, y] of [
         [0.98, 0.045, 2.75],
         [0.98, 0.045, 2.15],
       ])
-        kit.shape(bevelled(w, h, 0.13, 0.012), 'iron', TAXI_BLACK, [0, y, 0], [1, 1, 1]);
+        kit.shape(bevelled(w, h, 0.13, 0.012), 'iron', iron, [0, y, 0], [1, 1, 1]);
       for (const x of [-0.47, 0.47])
-        kit.shape(bevelled(0.045, 0.6, 0.13, 0.012), 'iron', TAXI_BLACK, [x, 2.45, 0], [1, 1, 1]);
-      kit.shape(bevelled(0.92, 0.58, 0.1, 0.01), 'iron', TAXI_BLACK, [0, 2.45, 0], [1, 1, 1]);
-      kit.shape(turned('rank finial', RANK_FINIAL, 10), 'iron', TAXI_BLACK, [0, 2.76, 0], [1, 1, 1]);
-      for (const z of [-0.75, 0.75]) castBollard(kit, -0.3, z, 0xe2b62e);
+        kit.shape(bevelled(0.045, 0.6, 0.13, 0.012), 'iron', iron, [x, 2.45, 0], [1, 1, 1]);
+      kit.shape(bevelled(0.92, 0.58, 0.1, 0.01), 'iron', iron, [0, 2.45, 0], [1, 1, 1]);
+      if (finial) finial(kit, [0, 2.77, 0]);
+      else kit.shape(turned('rank finial', RANK_FINIAL, 10), 'iron', iron, [0, 2.76, 0], [1, 1, 1]);
+      for (const z of [-0.75, 0.75]) castBollard(kit, -0.3, z, rank.bollard);
     };
     group.add(standalone(frame, addMat));
     group.position.copy(curbAnchor(ctx.dir, 1, RANK.along, RANK.out));
@@ -180,7 +172,7 @@ export function buildTaxiStop(ctx: StopBuildCtx): THREE.Group {
     return group;
   }
 
-  const blackMat = addMat(new THREE.MeshStandardMaterial({ color: TAXI_BLACK, roughness: 0.5, metalness: 0.5 }));
+  const blackMat = addMat(new THREE.MeshStandardMaterial({ color: iron, roughness: 0.5, metalness: 0.5 }));
   const pole = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.05, 0.06, 2.6, 10)), blackMat);
   pole.position.y = 1.3;
   pole.castShadow = true;
@@ -207,23 +199,20 @@ export function buildBusStop(ctx: StopBuildCtx): THREE.Group {
   const group = new THREE.Group();
   group.name = `bus-stop-${ctx.nodeId}-${ctx.dir}`;
 
+  const { bus } = ctx.livery;
   // Pole
   const redMat = addMat(
-    new THREE.MeshStandardMaterial({ color: 0x8f1714, emissive: TFL_RED, emissiveIntensity: 0.2, roughness: 0.7 })
+    new THREE.MeshStandardMaterial({ color: bus.pole, emissive: bus.ring, emissiveIntensity: 0.2, roughness: 0.7 })
   );
   const pole = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.06, 0.07, 3.2, 12)), redMat);
   pole.position.set(POST.x, 1.6, POST.z);
   pole.castShadow = true;
   group.add(pole);
 
-  // TfL roundel head (double-sided)
+  // Roundel head (double-sided)
   const roundelTex = trackTexture(
     ctx,
-    makeRoundelTexture({
-      ringColor: `#${TFL_RED.toString(16).padStart(6, '0')}`,
-      barColor: `#${TFL_RED.toString(16).padStart(6, '0')}`,
-      barText: 'BUS',
-    })
+    makeRoundelTexture({ ringColor: bus.ring, barColor: bus.bar, barText: bus.name })
   );
   const roundelMat = addMat(enamelled(roundelTex));
   roundelMat.transparent = true;
@@ -239,7 +228,7 @@ export function buildBusStop(ctx: StopBuildCtx): THREE.Group {
   // Route-number flag plate (perpendicular to roundel — sticks out sideways so the
   // FPV from the road catches it at an angle)
   const routes = [pickInt(rng, 10, 99), pickInt(rng, 100, 299), pickInt(rng, 10, 99)];
-  const flagTex = trackTexture(ctx, makeRouteFlagTexture(routes));
+  const flagTex = trackTexture(ctx, makeRouteFlagTexture(bus.routes(routes)));
   const flagMat = addMat(enamelled(flagTex));
   addTwoSidedSign(
     group,
@@ -278,10 +267,10 @@ export function buildBusStop(ctx: StopBuildCtx): THREE.Group {
     group.add(bench);
   }
 
-  // "BUS STOP" painted on the road below the pole
+  // The bus's name painted on the road below the pole
   const paintTex = trackTexture(
     ctx,
-    makeTextTexture('BUS STOP', {
+    makeTextTexture(bus.onRoad, {
       width: 512,
       height: 128,
       bg: '#2a2a2e',
@@ -309,21 +298,20 @@ const STOP_POST = [
   [0.001, 3.1],
 ] as const;
 
-function shelterFrame(kit: StreetKit) {
-  const steel = 0x3b3f44;
+function shelterFrame(kit: StreetKit, { steel, fascia, bench }: StopLivery['bus']) {
   const { x, from, to, deep, tall } = SHELTER;
   const [back, front, middle, long] = [x + deep / 2, x - deep / 2, (from + to) / 2, to - from];
   const bar = (w: number, h: number, d: number, at: readonly [number, number, number], colour: number = steel) =>
     kit.shape(bevelled(w, h, d, 0.01), 'iron', colour, at, [1, 1, 1]);
   bar(deep + 0.16, 0.05, long + 0.16, [x, tall, middle]);
-  bar(0.05, 0.19, long + 0.2, [front - 0.08, tall - 0.02, middle], 0xb3201f);
+  bar(0.05, 0.19, long + 0.2, [front - 0.08, tall - 0.02, middle], fascia);
   bar(0.05, 0.12, long + 0.2, [back + 0.08, tall, middle]);
   for (const z of [from, middle, to]) bar(0.06, tall, 0.06, [back, tall / 2, z]);
   bar(0.06, tall, 0.06, [front, tall / 2, to]);
   for (const y of [0.32, 2.2]) bar(0.035, 0.05, long, [back, y, middle]);
   for (const y of [0.32, 2.2]) bar(deep, 0.05, 0.035, [x, y, to]);
   kit.at(back - 0.32, 0, middle + 0.35, -Math.PI / 2, () => {
-    kit.shape(bevelled(1.5, 0.035, 0.24, 0.012), 'iron', 0x9b2a26, [0, 0.52, 0], [1, 1, 1]);
+    kit.shape(bevelled(1.5, 0.035, 0.24, 0.012), 'iron', bench, [0, 0.52, 0], [1, 1, 1]);
     for (const dx of [-0.6, 0.6])
       kit.shape(bevelled(0.05, 0.5, 0.05, 0.01), 'iron', steel, [dx, 0.26, -0.06], [1, 1, 1]);
   });
@@ -339,10 +327,10 @@ function buildBusShelter(ctx: StopBuildCtx): THREE.Group {
   const { x: px, z: pz } = POST;
   const flag = px + 0.36;
 
-  const red = `#${TFL_RED.toString(16).padStart(6, '0')}`;
+  const { bus } = ctx.livery;
   const roundel = trackTexture(
     ctx,
-    makeRoundelTexture({ ringColor: red, barColor: red, barText: 'BUS', board: '#f4efe2' })
+    makeRoundelTexture({ ringColor: bus.ring, barColor: bus.bar, barText: bus.name, board: '#f4efe2' })
   );
   addTwoSidedSign(
     group,
@@ -352,7 +340,7 @@ function buildBusShelter(ctx: StopBuildCtx): THREE.Group {
     0,
     0.019
   );
-  const tiles = trackTexture(ctx, makeRouteFlagTexture(routes));
+  const tiles = trackTexture(ctx, makeRouteFlagTexture(bus.routes(routes)));
   addTwoSidedSign(
     group,
     addGeo(new THREE.PlaneGeometry(0.5, 0.48)),
@@ -363,12 +351,13 @@ function buildBusShelter(ctx: StopBuildCtx): THREE.Group {
   );
 
   const post = (kit: StreetKit) => {
-    kit.shape(turned('bus stop post', STOP_POST, 12, true), 'iron', 0x5d6165, [px, 0, pz], [1, 1, 1]);
+    kit.shape(turned('bus stop post', STOP_POST, 12, true), 'iron', bus.post, [px, 0, pz], [1, 1, 1]);
+    bus.finial?.(kit, [px, 3.1, pz]);
     kit.shape(bevelled(0.58, 0.6, 0.03, 0.008), 'iron', 0x26282b, [flag, 2.76, pz], [1, 1, 1]);
     kit.shape(bevelled(0.58, 0.56, 0.03, 0.008), 'iron', 0x26282b, [flag, 2.17, pz], [1, 1, 1]);
     kit.shape(bevelled(0.42, 0.62, 0.05, 0.012), 'iron', 0x26282b, [px, 1.4, pz - 0.06], [1, 1, 1]);
     kit.at(px, 0, pz - 0.087, Math.PI, () => signMark(kit, 'plate', [0, 1.4, 0], [0.36, 0.56]));
-    if (sheltered) shelterFrame(kit);
+    if (sheltered) shelterFrame(kit, bus);
   };
   group.add(standalone(post, addMat));
 
@@ -404,10 +393,10 @@ export function buildRiverPier(ctx: StopBuildCtx): THREE.Group {
   group.name = `pier-${ctx.nodeId}-${ctx.dir}`;
   const pierName =
     ctx.nodeId === TOWER_BRIDGE
-      ? 'TOWER PIER'
+      ? ctx.livery.pier.tower
       : ctx.nodeId === WESTMINSTER
-        ? 'WESTMINSTER PIER'
-        : pickFrom(rng, PIER_NAMES);
+        ? ctx.livery.pier.westminster
+        : pickFrom(rng, ctx.livery.pier.names);
   const signTex = trackTexture(ctx, makePierSignTexture(pierName));
   const signMat = addMat(new THREE.MeshStandardMaterial({ map: signTex, side: THREE.DoubleSide }));
   // 6.0 is the middle of GANGWAY in `street-river`, the way down to this pier.
@@ -416,7 +405,7 @@ export function buildRiverPier(ctx: StopBuildCtx): THREE.Group {
   group.position.copy(fwd.clone().multiplyScalar(ROAD_HALF + 0.6)).add(right.multiplyScalar(6.0));
   applyDirection(group, ctx.dir);
   if (ctx.fine) {
-    group.add(standalone((kit) => timberPier(kit, { width: 2.6, from: 0.3, to: 8.3 }), addMat));
+    group.add(standalone((kit) => timberPier(kit, { width: 2.6, from: 0.3, to: 8.3 }, ctx.livery.pier.paint), addMat));
     addTwoSidedSign(
       group,
       addGeo(new THREE.PlaneGeometry(1.42, 0.55)),
@@ -431,7 +420,9 @@ export function buildRiverPier(ctx: StopBuildCtx): THREE.Group {
   const plankMatA = addMat(new THREE.MeshStandardMaterial({ color: 0x6e4a25, roughness: 0.95 }));
   const plankMatB = addMat(new THREE.MeshStandardMaterial({ color: 0x7a5530, roughness: 0.95 }));
   const skirtMat = addMat(new THREE.MeshStandardMaterial({ color: 0x4a3a25, roughness: 1 }));
-  const ironMat = addMat(new THREE.MeshStandardMaterial({ color: IRON_GREEN, roughness: 0.55, metalness: 0.3 }));
+  const ironMat = addMat(
+    new THREE.MeshStandardMaterial({ color: ctx.livery.pier.rails, roughness: 0.55, metalness: 0.3 })
+  );
   const cleatMat = addMat(new THREE.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.6, metalness: 0.7 }));
 
   const PIER_LEN = 8;
@@ -508,9 +499,10 @@ export function buildStop(
   addGeo: AddGeo,
   addMat: AddMat,
   textures: THREE.Texture[],
-  fine = false
+  fine = false,
+  theme = 'classic'
 ): THREE.Group {
-  const ctx: StopBuildCtx = { nodeId, dir, addGeo, addMat, textures, fine };
+  const ctx: StopBuildCtx = { nodeId, dir, addGeo, addMat, textures, fine, livery: liveryFor(theme) };
   switch (kind) {
     case 'taxi':
       return buildTaxiStop(ctx);

@@ -4,7 +4,7 @@ import { medals } from './medals';
 import { themes } from './themes';
 
 const [, assistant, sergeant, inspector] = career.ranks.detective.map(({ title }) => title);
-const [, dodger, climber, , artist, , jeweller] = career.ranks.fugitive.map(({ title }) => title);
+const [, dodger, climber, cracker, artist, , jeweller] = career.ranks.fugitive.map(({ title }) => title);
 const medal = (id: keyof typeof medals) => `Hol dir die Medaille „${medals[id].name}“.`;
 
 export const wardrobe: Wording['wardrobe'] = {
@@ -41,8 +41,43 @@ export const wardrobe: Wording['wardrobe'] = {
       line: 'Rührt sich nicht, bis du aufgelegt hast. Fasse dich kurz!',
       how: `${medal('ghost')} Nach einer Telefonzelle dreht sich keiner um.`,
     },
+    'dark-robes': {
+      name: 'Die schwärzeste Robe',
+      line: 'Lacht über die eigenen Witze. Niemand fragt, über welche.',
+    },
     witch: { name: 'Mitternachtsrobe', line: 'Der Besen ist für Notfälle. Und für die Ecken.' },
+    prisoner: {
+      name: 'Streifen der Vorsaison',
+      line: 'Verlässt die Insel, ohne auszuchecken.',
+      how: `Werde ${dodger}. Das Boot ist auch noch nicht bezahlt.`,
+    },
+    seeker: {
+      name: 'Ersatz-Sucher',
+      line: 'Fängt alles, was klein ist und glänzt. Manchmal sogar im Spiel.',
+      how: `Werde ${cracker}. In beiden Berufen braucht man flinke Finger.`,
+    },
+    armour: {
+      name: 'Ritterrüstung',
+      line: 'Steht seit Jahrhunderten im Flur. Quietscht genau einmal.',
+      how: `${medal('grand-tour')} In jedem Schloss ist Platz für eine mehr.`,
+    },
+    stage: { name: 'Die Zugabe', line: 'Raus durch den Bühneneingang. Zum Umziehen blieb keine Zeit.' },
     pink: { name: 'Flucht in Pink', line: 'Wenn schon auffallen, dann farblich abgestimmt.' },
+    roller: {
+      name: 'Rollschuhdisco',
+      line: 'Acht Rollen, keine Bremse.',
+      how: `Werde ${dodger}. Auf Rollschuhen braucht man kein Ticket.`,
+    },
+    astronaut: {
+      name: 'Rosa Raumanzug',
+      line: 'Ein kleiner Schritt. Dann ein sehr langer Sprint.',
+      how: `Werde ${cracker}. Der Helm schließt wie ein Tresor.`,
+    },
+    flamingo: {
+      name: 'Poolparty',
+      line: 'Der Flamingo hat nichts gesehen.',
+      how: `${medal('double-trouble')} Halb für dich, halb für den Flamingo.`,
+    },
   },
   vehicles: {
     standard: {
@@ -88,7 +123,7 @@ export const wardrobe: Wording['wardrobe'] = {
     locked: 'Noch nicht deins',
     disguises: 'Verkleidungen',
     disguisesFor: (culprit) => `Verkleidungen für ${culprit.name}`,
-    disguisesNote: 'Die siehst nur du. Für die Detektive bleibt es immer der Trenchcoat.',
+    disguisesNote: 'Die siehst nur du. Die Detektive sehen immer die erste.',
     vehicles: 'Fahrzeuge',
     fleet: 'Dein Fluchtfuhrpark',
     garage: { taxi: 'Taxis', bus: 'Busse', underground: 'U-Bahn', river: 'Themse' },

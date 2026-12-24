@@ -25,7 +25,7 @@ describe('moveFeed', () => {
     expect(line.message).toContain(stopLabel(123, 'classic'));
   });
 
-  it('moveFeed_stationDispatch_requiresPublicClassicSighting', () => {
+  it('moveFeed_stationDispatch_requiresAPublicSightingInAnyWorld', () => {
     const move = { role: 'culprit' as const, type: 'bus' as const, position: 46, secret: true };
     const hidden = describeMove(move, [...culpritMoves(1), move], classic, FULL_GAME);
     expect(hidden.kind).toBe('info');
@@ -35,7 +35,10 @@ describe('moveFeed', () => {
       kind: 'station-sighting',
       message: 'Mr. X spotted at King’s Cross · Round 3',
     });
-    expect(describeMove(move, visible, getTheme('barbie'), FULL_GAME).kind).toBe('reveal');
+    expect(describeMove(move, visible, getTheme('barbie'), FULL_GAME)).toEqual({
+      kind: 'station-sighting',
+      message: 'Dazzle spotted at King’s Cross · Round 3',
+    });
     expect(describeMove({ ...move, role: 'detective1' }, visible, classic, FULL_GAME).kind).toBe('info');
   });
 

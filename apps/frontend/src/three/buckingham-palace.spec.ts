@@ -27,10 +27,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('landmarkScene_buckinghamPalace_onlyAppearsInClassic', () => {
-  expect(landmarkScene(BUCKINGHAM_PALACE, 'classic')).toBe('buckingham-palace');
-  expect(landmarkScene(BUCKINGHAM_PALACE, 'barbie')).toBeNull();
-  expect(landmarkScene(BUCKINGHAM_PALACE, 'harry-potter')).toBeNull();
+it('landmarkScene_buckinghamPalace_isFoundAtItsStop', () => {
+  expect(landmarkScene(BUCKINGHAM_PALACE)).toBe('buckingham-palace');
 });
 
 it.each([true, false])('buckinghamPalace_ceremony_respectsReducedMotion=%s', (reduced) => {

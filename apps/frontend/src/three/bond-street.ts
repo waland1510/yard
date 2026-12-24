@@ -62,6 +62,7 @@ export function buildBondStreet(quality: QualityTier = 'high') {
     const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
     const out = fine ? 0.325 : 0.361;
     const sign = art(fascia(name, colour), fine ? 1.5 : 1.9);
+    sign.name = 'boutique-name';
     block(sign, originX + out * s, fine ? 4.29 : 4.41, originZ + out * c, 8.06, fine ? 0.94 : 0.99, 1, yaw, plane);
     if (Math.abs(index) === 1) {
       const banner = art(
@@ -82,6 +83,7 @@ export function buildBondStreet(quality: QualityTier = 'high') {
         }),
         1.12
       );
+      banner.name = 'boutique-banner';
       const x = originX + side * 1.73,
         z = originZ + 1.73;
       block(banner, x, 7.1, z, 1.62, 3.35, 1, 0, plane);
@@ -210,6 +212,9 @@ export function buildBondStreet(quality: QualityTier = 'high') {
     }
   }
   addTo(group);
+  for (const part of group.children) {
+    if (part instanceof THREE.Mesh && part.material instanceof THREE.Material) part.name ||= part.material.name;
+  }
   const shoppers = streetCrowd(group, {
     quality,
     seed: 185,

@@ -24,10 +24,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_towerBridge_onlyAppearsInClassic', () => {
-  expect(landmarkScene(TOWER_BRIDGE, 'classic')).toBe('tower-bridge');
-  expect(landmarkScene(TOWER_BRIDGE, 'barbie')).toBeNull();
-  expect(landmarkScene(TOWER_BRIDGE, 'harry-potter')).toBeNull();
+it('landmarkScene_towerBridge_isFoundAtItsStop', () => {
+  expect(landmarkScene(TOWER_BRIDGE)).toBe('tower-bridge');
 });
 
 it('towerBridge_fullCycle_keepsTheShippingChannelClear', () => {

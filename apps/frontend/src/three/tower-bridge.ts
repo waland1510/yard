@@ -71,6 +71,7 @@ function moonlitCloud(time: THREE.IUniform<number>) {
       }`,
     })
   );
+  sky.name = 'set-sky';
   sky.position.set(0, 50, -95);
   return sky;
 }

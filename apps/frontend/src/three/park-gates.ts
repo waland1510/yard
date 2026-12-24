@@ -167,6 +167,7 @@ export function buildParkGates(group: THREE.Group, quality: QualityTier) {
     : new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide });
   paint.userData.surface = 'none';
   const sign = new THREE.Mesh(arch, paint);
+  sign.name = 'park-name';
   sign.position.z = DEPTH + 0.03;
   group.add(sign);
   return map;

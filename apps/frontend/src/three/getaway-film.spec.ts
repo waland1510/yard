@@ -1,7 +1,7 @@
 import { FULL_GAME } from '@yard/shared-utils';
 import * as THREE from 'three';
 import type { Beat, ChaseLeg, ChaseStory } from '../core/chase-story';
-import { STANDARD_LOOK } from '../core/wardrobe';
+import { standardLook } from '../core/wardrobe';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { createGetawayFilm } from './getaway-film';
 import type { World } from './world';
@@ -83,7 +83,7 @@ function screening() {
     story,
     storyboard,
     themeId: 'classic',
-    look: STANDARD_LOOK,
+    look: standardLook('classic'),
     quality: 'low',
     routeColor: '#ff3b26',
     detectiveColors: {},

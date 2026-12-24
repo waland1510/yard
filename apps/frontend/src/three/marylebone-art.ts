@@ -172,6 +172,7 @@ export function cafeAir(group: THREE.Group) {
     })
   );
   wet.rotation.x = -Math.PI / 2;
+  wet.name = 'wet-pavement';
   wet.position.set(0, 0.077, -9);
   group.add(wet);
   return { steam, time };

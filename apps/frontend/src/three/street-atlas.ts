@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { UvRect } from './mesh-batch';
+import { setDress } from './set-dress';
 
 export type Ctx = CanvasRenderingContext2D;
 export type Painter = (ctx: Ctx, glow: Ctx, w: number, h: number) => void;
@@ -55,7 +56,8 @@ export class StreetAtlas {
       ctx.rect(0, 0, w, h);
       ctx.clip();
     }
-    paint(this.ink, this.light, w, h);
+    const { signs = {} } = setDress();
+    (signs[name] ?? paint)(this.ink, this.light, w, h);
     for (const ctx of [this.ink, this.light]) ctx.restore();
     const inset = 1.5;
     const rect: UvRect = [

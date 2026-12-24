@@ -142,6 +142,7 @@ function shopNames(group: THREE.Group, lettering: THREE.Texture) {
         depthWrite: false,
       })
     );
+    glow.name = 'oxford-shop-name';
     glow.position.set(0, 3.82, -CENTRE);
     group.add(glow);
   }

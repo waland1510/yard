@@ -131,7 +131,9 @@ function bills(group: THREE.Group, films: THREE.Texture) {
       return card;
     })
   );
-  group.add(new THREE.Mesh(mergeGeometries(cards), new THREE.MeshBasicMaterial({ map: films })));
+  const sheets = new THREE.Mesh(mergeGeometries(cards), new THREE.MeshBasicMaterial({ map: films }));
+  sheets.name = 'premiere-bills';
+  group.add(sheets);
   for (const card of cards) card.dispose();
 }
 

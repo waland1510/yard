@@ -22,10 +22,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_westminster_onlyAppearsInClassic', () => {
-  expect(landmarkScene(WESTMINSTER, 'classic')).toBe('westminster');
-  expect(landmarkScene(WESTMINSTER, 'barbie')).toBeNull();
-  expect(landmarkScene(WESTMINSTER, 'harry-potter')).toBeNull();
+it('landmarkScene_westminster_isFoundAtItsStop', () => {
+  expect(landmarkScene(WESTMINSTER)).toBe('westminster');
 });
 
 it('westminster_visitTime_drivesBothDialsThroughMidnight', () => {

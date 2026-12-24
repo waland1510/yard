@@ -156,6 +156,7 @@ export function serpentine(group: THREE.Group, boat: THREE.Group, birds: THREE.G
       }`,
     })
   );
+  sky.name = 'set-sky';
   sky.position.set(0, 56, -100);
   group.add(sky);
   const surface = new THREE.PlaneGeometry(174, 72).rotateX(-Math.PI / 2).translate(0, WATER_LEVEL, -42);

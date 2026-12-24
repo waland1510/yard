@@ -244,6 +244,7 @@ export function powerStation(clock: PowerClock, look: MonumentLook) {
   show.position.set(0, 8.261, 0.38);
   const title = lettering();
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(19.4, 1.4), new THREE.MeshBasicMaterial({ map: title }));
+  sign.name = 'station-name';
   sign.position.set(0, 3.65, 0.42);
   const beams = spotlights(clock);
   beams.position.z += FRONT;

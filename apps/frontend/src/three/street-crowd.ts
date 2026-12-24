@@ -4,6 +4,7 @@ import { stepLength } from './figure-gait';
 import { smooth } from './figure-sculpt';
 import type { QualityTier } from './post-processing';
 import { makeRng, pickFrom } from './rng';
+import { setDress } from './set-dress';
 import { createDresser, WARDROBES } from './street-cast';
 import type { Hairstyle, Outfit } from './street-mannequin';
 import { type Carriage, Person } from './street-person';
@@ -95,13 +96,14 @@ export function streetCrowd(
   const puppets = new Puppets();
   const wardrobe = WARDROBES[umbrellas || luggage ? 'city' : shopping ? 'kensington' : 'soho'];
   const dresser = createDresser(rng, wardrobe);
+  const visiting = setDress().wardrobe !== undefined;
   const lanes = [0, 1, 2].map((lane) => new Lane((x) => path(x, lane).depth, reach));
 
   const people = Array.from({ length: count }, (_, i) => {
     const lane = i % 3;
     const { woman, cut, hairstyle } = PARTS[i % PARTS.length];
     const tows = luggage && i % 4 === 0;
-    const plain: Partial<Outfit> = {
+    const londoner: Partial<Outfit> = {
       cut: !fine && cut === 'parka' ? 'coat' : cut,
       hairstyle,
       beard: false,
@@ -119,7 +121,7 @@ export function streetCrowd(
           : undefined,
     };
     const carriage: Carriage = tows ? 'tow' : 'plain';
-    const outfit = dresser.dress(plain, woman);
+    const outfit = dresser.dress(visiting ? { umbrella: undefined } : londoner, woman);
     return {
       lane,
       person: new Person(puppets, outfit, carriage, rng() * 6, LUGGAGE[(i >> 2) % 4]),

@@ -35,8 +35,40 @@ const outfits: Wording['wardrobe']['outfits'] = {
     line: 'Stoi nieruchomo, dopóki nie skończysz rozmawiać.',
     how: 'Zdobądź medal „Duch”. Na budkę nikt nie patrzy dwa razy.',
   },
+  'dark-robes': { name: 'Najczarniejsza szata', line: 'Śmieje się z własnych żartów. Nikt nie pyta, z których.' },
   witch: { name: 'Szata na północ', line: 'Miotła jest na czarną godzinę. I do kątów.' },
+  prisoner: {
+    name: 'Zeszłoroczne paski',
+    line: 'Opuszcza wyspę bez wymeldowania.',
+    how: 'Zostań gapowiczem. Za łódź też nikt nie zapłacił.',
+  },
+  seeker: {
+    name: 'Rezerwowy szukający',
+    line: 'Łapie wszystko, co małe i błyszczy. Czasem nawet na meczu.',
+    how: 'Zostań kasiarzem. W obu fachach liczą się palce.',
+  },
+  armour: {
+    name: 'Zbroja z korytarza',
+    line: 'Stoi tak od wieków. Skrzypi tylko raz.',
+    how: 'Zdobądź medal „Wycieczka objazdowa”. W każdym zamku zmieści się jeszcze jedna.',
+  },
+  stage: { name: 'Na bis', line: 'Prosto ze sceny. Na przebranie zabrakło czasu.' },
   pink: { name: 'Ucieczka w różu', line: 'Nie możesz się ukryć? Dobierz dodatki.' },
+  roller: {
+    name: 'Disco na wrotkach',
+    line: 'Osiem kółek, zero hamulców.',
+    how: 'Zostań gapowiczem. Na wrotki nie trzeba biletu.',
+  },
+  astronaut: {
+    name: 'Różowy kosmos',
+    line: 'Mały krok dla człowieka. Potem już tylko biegiem.',
+    how: 'Zostań kasiarzem. Hełm zamyka się jak sejf.',
+  },
+  flamingo: {
+    name: 'Impreza na basenie',
+    line: 'Flaming nic nie widział.',
+    how: 'Zdobądź medal „Podwójne kłopoty”. Połowa dla ciebie, połowa dla flaminga.',
+  },
 };
 
 const vehicles: Wording['wardrobe']['vehicles'] = {
@@ -84,7 +116,7 @@ const room: Wording['wardrobe']['room'] = {
   locked: 'Jeszcze nie twoje',
   disguises: 'Przebrania',
   disguisesFor: (culprit) => `Przebrania dla ${declined(culprit).gen}`,
-  disguisesNote: 'Widzisz je tylko ty. Dla detektywów to zawsze trencz.',
+  disguisesNote: 'Widzisz je tylko ty. Detektywi zawsze widzą to pierwsze.',
   vehicles: 'Pojazdy',
   fleet: 'Twoja flota do ucieczek',
   garage: { taxi: 'Taksówki', bus: 'Autobusy', underground: 'Metro', river: 'Rzeka' },

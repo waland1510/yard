@@ -28,7 +28,7 @@ export function describeMove(
   if (move.role !== 'culprit') return { kind: 'info', message: feed.moved(who, by, stop) };
   const round = culpritMoveCount(movesIncludingThis);
   if (!isRevealRound(round, rules)) return { kind: 'info', message: feed.used(who, by, !!move.double) };
-  if (landmarkScene(move.position, theme.id) === 'kings-cross') {
+  if (landmarkScene(move.position) === 'kings-cross') {
     return { kind: 'station-sighting', message: feed.spottedAtKingsCross(who, round) };
   }
   return { kind: 'reveal', message: feed.surfaced(who, stop, round) };

@@ -128,6 +128,7 @@ export function spotlights(clock: PowerClock) {
       }`,
     })
   );
+  mesh.name = 'power-spotlights';
   mesh.position.set(0, 36, -67);
   return mesh;
 }
