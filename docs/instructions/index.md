@@ -8,6 +8,7 @@ Navigation hub for all coding standards in the Yard project.
 | [react-three.md](react-three.md) | React + Three.js patterns for `frontend` |
 | [backend.md](backend.md) | Fastify routes, Drizzle ORM, WebSocket, AI helpers |
 | [testing.md](testing.md) | Vitest unit tests, React Testing Library, test naming |
+| [languages.md](languages.md) | Every word the player reads: tone, glossary, how to add words or a language |
 
 ## Personas
 

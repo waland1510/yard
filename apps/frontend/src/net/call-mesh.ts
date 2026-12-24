@@ -7,6 +7,7 @@
 // never renegotiate.
 
 import type { CallSignal, PresenceMember } from '@yard/shared-utils';
+import { wording } from '../i18n/wording';
 
 const VIDEO_CONSTRAINTS: MediaTrackConstraints = {
   width: { ideal: 640 },
@@ -237,13 +238,11 @@ export class CallMesh {
     if (full) return full;
     const audio = await this.getUserMedia({ audio: true }).catch(() => null);
     if (audio) {
-      this.error = 'Camera unavailable, joined with audio only';
+      this.error = wording().table.call.errors.audioOnly;
       return audio;
     }
-    this.error =
-      typeof window !== 'undefined' && window.isSecureContext === false
-        ? 'Camera and mic need HTTPS or localhost'
-        : 'Camera and mic unavailable, you can still watch and listen';
+    const { insecure, neither } = wording().table.call.errors;
+    this.error = typeof window !== 'undefined' && window.isSecureContext === false ? insecure : neither;
     return this.createStream([]);
   }
 
@@ -252,7 +251,8 @@ export class CallMesh {
     const stream = await this.getUserMedia(constraints).catch(() => null);
     const track = stream?.getTracks()[0] ?? null;
     if (!track) {
-      this.error = kind === 'video' ? 'Camera unavailable' : 'Microphone unavailable';
+      const { camera, microphone } = wording().table.call.errors;
+      this.error = kind === 'video' ? camera : microphone;
       return null;
     }
     if (!this.joined || !this.local) {

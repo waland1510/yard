@@ -9,6 +9,7 @@ import { speakOnRadio, warmUpRadioVoice } from '../core/radio-voice';
 import { routeEffects } from '../core/sound-levels';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { Icon, type IconName } from '../hud/icons';
+import { wording } from '../i18n/wording';
 import { isServerAwake } from '../net/rest-client';
 import { useRunnerStore } from '../stores/runner-store';
 import { useWaitingRoom, WaitingRoom } from '../tour/waiting-room';
@@ -39,12 +40,9 @@ import { TrainingMap } from './training-map';
 
 type TicketKind = Ride | 'secret';
 
-const TICKET: Record<TicketKind, { name: string; icon: IconName }> = {
-  taxi: { name: 'Taxi', icon: 'cab' },
-  bus: { name: 'Bus', icon: 'bus' },
-  underground: { name: 'Tube', icon: 'tube' },
-  secret: { name: 'Secret', icon: 'secret' },
-};
+const t = wording().training;
+const TICKET_NAME: Record<TicketKind, string> = wording().themes.classic.transportationShort;
+const TICKET_ICON: Record<TicketKind, IconName> = { taxi: 'cab', bus: 'bus', underground: 'tube', secret: 'secret' };
 const LESSON_RIDES: Partial<Record<Lesson, readonly Ride[]>> = Object.fromEntries(
   ROUNDS.map(({ lesson, answer }) => [lesson, answer.rides])
 );
@@ -71,7 +69,7 @@ export function TrainingPage() {
   useEffect(() => {
     warmUpRadioVoice();
     const before = document.title;
-    document.title = 'Your first case';
+    document.title = t.title;
     return () => {
       document.title = before;
     };
@@ -79,9 +77,9 @@ export function TrainingPage() {
   return (
     <div className="training">
       <header className="training-top">
-        <Link to="/">Scotland Yard</Link>
+        <Link to="/">{t.home}</Link>
         <button type="button" onClick={() => setMuted(!muted)} aria-pressed={!muted}>
-          Sound {muted ? 'off' : 'on'}
+          {muted ? t.sound.off : t.sound.on}
         </button>
       </header>
       <Case key={attempt} onAgain={() => setAttempt(attempt + 1)} />
@@ -240,7 +238,7 @@ function Case({ onAgain }: { onAgain: () => void }) {
 
   return (
     <main className="training-case" data-closed={cuffed}>
-      <section className="training-radio" aria-label="Police radio">
+      <section className="training-radio" aria-label={t.radio}>
         <div className="training-set">
           <div className="training-window">
             <ChiefPortrait key={line} line={line} />
@@ -248,9 +246,7 @@ function Case({ onAgain }: { onAgain: () => void }) {
           <div className="training-grille">
             <strong>{CHIEF}</strong>
             {started && !closed && (
-              <span className="training-progress">
-                Step {LESSONS.indexOf(lesson) + 1} of {LESSONS.length - 1}
-              </span>
+              <span className="training-progress">{t.step(LESSONS.indexOf(lesson) + 1, LESSONS.length - 1)}</span>
             )}
           </div>
           <Dial step={started ? LESSONS.indexOf(lesson) + 1 : 0} />
@@ -261,7 +257,7 @@ function Case({ onAgain }: { onAgain: () => void }) {
         ) : (
           <>
             <div className="training-slip" data-nudge={misses > 0 && !busy}>
-              {!started && <h1>Your first case</h1>}
+              {!started && <h1>{t.title}</h1>}
               <p className="training-says" role="status">
                 {line}
               </p>
@@ -275,9 +271,9 @@ function Case({ onAgain }: { onAgain: () => void }) {
             {!started && (
               <div className="training-actions">
                 <button type="button" className="training-go" onClick={(event) => start(event.detail === 0)}>
-                  Report for duty
+                  {t.start}
                 </button>
-                <Link to="/">Skip training</Link>
+                <Link to="/">{t.skip}</Link>
               </div>
             )}
             {ready && lesson === 'tip' && (
@@ -302,7 +298,7 @@ function Case({ onAgain }: { onAgain: () => void }) {
                 <Trail file={file} />
                 {lesson !== 'tip' && <Wallet file={file} spend={ready ? LESSON_RIDE[lesson] : undefined} />}
                 <Link className="training-skip" to="/">
-                  Skip training
+                  {t.skip}
                 </Link>
               </>
             )}
@@ -326,8 +322,8 @@ function Case({ onAgain }: { onAgain: () => void }) {
         />
         {sighted && (
           <p className="training-sighted">
-            <span>Mr. X sighted</span>
-            King’s Cross
+            <span>{t.sighted}</span>
+            {nodeDisplayName(KINGS_CROSS, 'classic')}
           </p>
         )}
         {closed && <Arrest cuffed={cuffed} />}
@@ -338,7 +334,7 @@ function Case({ onAgain }: { onAgain: () => void }) {
 
 function TaskIcon({ lesson }: { lesson: Lesson }) {
   const kind = LESSON_RIDE[lesson];
-  const icon: IconName = kind ? TICKET[kind].icon : lesson === 'arrest' ? 'handcuffs' : 'torch';
+  const icon: IconName = kind ? TICKET_ICON[kind] : lesson === 'arrest' ? 'handcuffs' : 'torch';
   return (
     <span className="training-taskIcon" data-kind={kind ?? 'none'}>
       <Icon name={icon} size={20} />
@@ -363,7 +359,7 @@ function Trail({ file }: { file: FirstCase }) {
   const his = file.moves.filter(({ role }) => role === 'culprit');
   return (
     <div className="training-trail">
-      <h2>Mr. X’s tickets</h2>
+      <h2>{t.hisTickets}</h2>
       <ol>
         {ROUNDS.map(({ lesson }, i) => {
           const spent = his[i];
@@ -373,13 +369,13 @@ function Trail({ file }: { file: FirstCase }) {
             <li key={lesson} className={kind ? `training-ticket training-ticket--${kind}` : 'training-ticket'}>
               {kind ? (
                 <>
-                  <Icon name={TICKET[kind].icon} size={20} />
-                  {TICKET[kind].name}
+                  <Icon name={TICKET_ICON[kind]} size={20} />
+                  {TICKET_NAME[kind]}
                 </>
               ) : (
                 <>
                   {surfaces && <Icon name="eye" size={20} />}
-                  {surfaces ? 'Shows up' : i + 1}
+                  {surfaces ? t.surfaces : i + 1}
                 </>
               )}
             </li>
@@ -400,12 +396,12 @@ function Wallet({ file, spend }: { file: FirstCase; spend?: Ride }) {
   ] as const;
   return (
     <div className="training-wallet">
-      <h2>Your tickets</h2>
+      <h2>{t.yourTickets}</h2>
       <ul>
         {purse.map(({ kind, left }) => (
           <li key={kind} data-kind={kind} data-spend={spend === kind}>
-            <Icon name={TICKET[kind].icon} size={20} />
-            {TICKET[kind].name}
+            <Icon name={TICKET_ICON[kind]} size={20} />
+            {TICKET_NAME[kind]}
             <b key={left}>{left}</b>
           </li>
         ))}
@@ -421,7 +417,7 @@ function Arrest({ cuffed }: { cuffed: boolean }) {
         <div className="training-mugshot">
           <img src="/images/culprit.png" alt="" />
           <div className="training-bars" />
-          <span className="training-stamp">Nicked</span>
+          <span className="training-stamp">{t.stamp}</span>
         </div>
       )}
     </div>
@@ -435,6 +431,7 @@ function Ending({
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onAgain: () => void;
 }) {
+  const { ending } = t;
   const navigate = useNavigate();
   const [seat, setSeat] = useState<RoleType | null>(null);
   const [refused, setRefused] = useState(false);
@@ -463,32 +460,30 @@ function Ending({
     <div className="training-ending">
       <div className="training-slip">
         <h1 ref={headingRef} tabIndex={-1}>
-          You nicked him!
+          {ending.title}
         </h1>
-        <p className="training-says">
-          Arrested at King’s Cross, by bus. Not bad, Rookie. I’ve already told everyone I trained you.
-        </p>
+        <p className="training-says">{ending.says}</p>
       </div>
       <div className="training-actions">
         <button type="button" className="training-go" disabled={seat !== null} onClick={() => begin(ROOKIE)}>
-          {seat === ROOKIE ? 'Calling the squad…' : 'Play a real game'}
-          <small>As a detective, against a craftier Mr. X</small>
+          {seat === ROOKIE ? ending.detective.busy : ending.detective.name}
+          <small>{ending.detective.about}</small>
         </button>
         <button type="button" className="training-plain" disabled={seat !== null} onClick={() => begin('culprit')}>
-          {seat === 'culprit' ? 'Packing a disguise…' : 'Be Mr. X instead'}
-          <small>Five detectives are after you</small>
+          {seat === 'culprit' ? ending.fugitive.busy : ending.fugitive.name}
+          <small>{ending.fugitive.about}</small>
         </button>
-        {refused && <p role="alert">The Yard couldn’t open your case. Please try again.</p>}
+        {refused && <p role="alert">{ending.refused}</p>}
         <p>
           <button type="button" className="training-again" onClick={onAgain}>
-            Play it again
+            {ending.again}
           </button>
-          <Link to="/">Title screen</Link>
+          <Link to="/">{ending.toTitle}</Link>
         </p>
       </div>
       <WaitingRoom
         room={room}
-        leaveLabel="Back"
+        leaveLabel={ending.back}
         onLeave={() => {
           leaving.current?.abort();
           setSeat(null);

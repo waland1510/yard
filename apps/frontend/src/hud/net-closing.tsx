@@ -3,13 +3,15 @@ import type { GameRules, Move, Player } from '@yard/shared-utils';
 import { type CSSProperties, memo, useEffect, useMemo, useState } from 'react';
 import { at } from '../board/geometry';
 import type { MapView } from '../board/use-map-view';
-import { stopLabel } from '../core/chase-story';
 import { escapeRoutes, lastSeenLine, type Sighting } from '../core/last-seen';
 import { LANDMARK_NAMES } from '../core/map-data';
 import { type NetClosing, type NetWatch, netLine, type Ring, watchNet } from '../core/net-closing';
 import { getTheme } from '../core/theme-registry';
 import { ALL_NODE_IDS } from '../game/london-coords';
+import { wording } from '../i18n/wording';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
+
+const t = wording().table.map;
 
 const CLOSING_MS = 5200;
 const CORNERED_MS = 7500;
@@ -148,7 +150,7 @@ export function LastSeenMarker({ sighting, room, textScale }: LastSeenMarkerProp
   const spot = labelSpot(node, line.length * size * LETTER_WIDTH, size, room);
   return (
     <g className="last-seen" transform={`translate(${at(node).x} ${at(node).y})`}>
-      <title>{`${line}: ${stopLabel(node, themeId)}`}</title>
+      <title>{t.lastSeenAt(sighting.roundsAgo, { node, theme: getTheme(themeId).id })}</title>
       <circle className="last-seen-glow" r={46} fill="url(#last-seen-glow)" />
       <path className="last-seen-frame" d="M-20-11V-20H-11M11-20H20V-11M20 11V20H11M-11 20H-20V11" />
       <text x={spot.x} y={spot.y} style={{ fontSize: size }}>

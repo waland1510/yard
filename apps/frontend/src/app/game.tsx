@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
 import { play as playSfx } from '../core/audio-bus';
+import { characterPerson } from '../core/cast';
 import type { SurfaceRole } from '../core/device-surface';
 import { detectDeviceProfile, deviceTypeFromProfile, isTouchPrimary, resolveQualityTier } from '../core/device-surface';
 import { focusTick } from '../core/focus-tick';
@@ -30,6 +31,7 @@ import { StreetWait } from '../hud/street-wait';
 import { useBlockedStops } from '../hud/use-blocked-stops';
 import { useLandmarkAudio } from '../hud/use-landmark-audio';
 import { VehicleLabels } from '../hud/vehicle-labels';
+import { wording } from '../i18n/wording';
 import { CallMesh } from '../net/call-mesh';
 import { CompanionRelay, setCompanionRelay } from '../net/companion-relay';
 import { readCompanionResume } from '../net/companion-resume-storage';
@@ -67,6 +69,9 @@ import { initializeMockSession, isShowcase } from './mock-session';
 import { hearPins } from './squad-pins';
 import { parseUrlSession } from './url-params';
 import { useManhuntStreet } from './use-manhunt-street';
+
+const t = wording().table;
+const suspect = () => characterPerson(getTheme(useGameStateStore.getState().theme), 'culprit');
 
 export function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -218,7 +223,7 @@ export function Game() {
     if (needsJoin) return;
 
     // Fill in identity defaults when the URL didn't carry them
-    const fallbackName = useRunnerStore.getState().lastUsername || 'Player';
+    const fallbackName = useRunnerStore.getState().lastUsername || t.anonymous;
     const sessionName = urlSession?.name ? urlSession.name : fallbackName;
 
     if (urlSession?.isMock) {
@@ -328,7 +333,7 @@ export function Game() {
           runner.setPeerConnected(alive);
           if (!alive) {
             runner.setPeerPendingMove(null);
-            notifications.push('warning', 'Companion device disconnected');
+            notifications.push('warning', t.phone.lost);
           }
         }
         if (!alive && pairCode) wakePhone();
@@ -405,7 +410,7 @@ export function Game() {
           if (m.currentTurn) store.setCurrentTurn(m.currentTurn);
           if (m.role === 'culprit' && culpritEscaped(after.moves, selectRules(after))) {
             useGameStateStore.getState().setFinished('culprit');
-            notifications.push('capture', 'Mr. X escaped the city');
+            notifications.push('capture', t.toasts.escaped(suspect()));
           }
         },
         onCardHand: (cardsLeft) => useCallingCardStore.getState().deal(cardsLeft),
@@ -415,8 +420,8 @@ export function Game() {
           const s = useGameStateStore.getState();
           const winner = deriveWinner(payload.winner, s.players, s.moves, selectRules(s));
           s.setFinished(winner);
-          const escaped = winner === 'culprit';
-          notifications.push('capture', winner ? `Mr. X ${escaped ? 'escaped the city' : 'captured!'}` : 'Game over');
+          const { escaped, captured, over } = t.toasts;
+          notifications.push('capture', winner ? (winner === 'culprit' ? escaped : captured)(suspect()) : over);
         },
         onJoinGame: ({ role, username }) => {
           const runner = useRunnerStore.getState();
@@ -490,7 +495,7 @@ export function Game() {
         },
         onError: () => {
           // graceful: notify, keep mock state alive
-          notifications.push('error', 'Connection error');
+          notifications.push('error', t.toasts.connection);
         },
       });
       client.connect({
@@ -719,7 +724,8 @@ export function Game() {
       if (!isMyTurnRef.current) {
         flashInvalid();
         playSfx('invalid-move');
-        notifications.push('warning', `Not your turn (${useGameStateStore.getState().currentTurn})`);
+        const { currentTurn, theme } = useGameStateStore.getState();
+        notifications.push('warning', t.toasts.notYourTurn(characterPerson(getTheme(theme), currentTurn)));
         return;
       }
 
@@ -740,7 +746,7 @@ export function Game() {
       if (wsClient && !wsClient.isCompanionReady()) return;
       if (!canCommitFromDevice()) {
         flashInvalid();
-        notifications.push('warning', 'Make the move from your phone');
+        notifications.push('warning', t.phone.moveThere);
         return;
       }
 
@@ -769,7 +775,7 @@ export function Game() {
       if (!verdict.ok) {
         flashInvalid();
         playSfx('invalid-move');
-        notifications.push('warning', reasonLabel(verdict.reason));
+        notifications.push('warning', t.refusals[verdict.reason]);
         return;
       }
 
@@ -859,11 +865,11 @@ export function Game() {
         ) {
           store.setFinished(role);
           playSfx('capture');
-          notifications.push('capture', 'Mr. X captured!');
+          notifications.push('capture', t.toasts.captured(suspect()));
         } else if (role === 'culprit' && culpritEscaped(movesNow, rules)) {
           store.setFinished('culprit');
           wsClient?.send('endGame', { winner: 'culprit' });
-          notifications.push('capture', 'Mr. X escaped the city');
+          notifications.push('capture', t.toasts.escaped(suspect()));
         } else if (!wsClient) {
           // Mock mode turn advancement, with double-move bookkeeping
           if (useDouble) {
@@ -1156,9 +1162,7 @@ export function Game() {
         )}
       {awaitingPhonePair && (
         <div style={phonePairStatus} role="status">
-          {failedPairCode === urlSession?.pairCode
-            ? 'On the desktop, choose Unpair if shown, then Pair your phone in Settings.'
-            : 'Connecting to the desktop…'}
+          {failedPairCode === urlSession?.pairCode ? t.phone.pairAgain : t.phone.connecting}
         </div>
       )}
       <HudShell streetTune={streetTune} />
@@ -1377,33 +1381,4 @@ function pickNextTurn(current: string): import('@yard/shared-utils').RoleType {
   ];
   const i = order.indexOf(current as import('@yard/shared-utils').RoleType);
   return order[(i + 1) % order.length];
-}
-
-function reasonLabel(reason: string): string {
-  switch (reason) {
-    case 'no-ticket':
-      return 'No ticket for that transport';
-    case 'detective-collision':
-      return 'A detective is already there';
-    case 'invalid-connection':
-      return 'No connection from here';
-    case 'not-your-turn':
-      return "It's not your turn";
-    case 'no-secret-tickets':
-      return 'No secret tickets';
-    case 'node-occupied':
-      return 'A detective is standing there';
-    case 'no-double-tickets':
-      return 'No double tickets';
-    case 'no-second-half':
-      return 'No second move from there. Keep your double.';
-    case 'river-not-allowed':
-      return 'Detectives cannot use the river';
-    case 'secret-not-allowed':
-      return 'Detectives cannot use secret tickets';
-    case 'double-not-allowed':
-      return 'Detectives cannot make double moves';
-    default:
-      return 'Invalid move';
-  }
 }

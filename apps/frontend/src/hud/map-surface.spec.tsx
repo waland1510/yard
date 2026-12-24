@@ -48,8 +48,9 @@ async function renderMap(viewerRole: RoleType, culpritMoveCount = 1) {
 describe('MapSurface', () => {
   // The first import compiles the whole map, which can outlast a test's own time limit.
   beforeAll(async () => void (await import('./map-surface')), 30_000);
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
+    await import('../test/english');
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     window.localStorage.clear();
@@ -62,9 +63,11 @@ describe('MapSurface', () => {
       }
     );
   });
-  afterEach(() => {
+  afterEach(async () => {
     cleanup();
     vi.useRealTimers();
+    // The scenery loads lazily, and would otherwise arrive in the next test before its wording does.
+    await vi.dynamicImportSettled();
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -129,6 +132,7 @@ describe('MapSurface', () => {
     vi.mocked(importLibrary).mockReturnValue(new Promise(() => undefined));
     window.localStorage.setItem('yard-fpv-runner-prefs', JSON.stringify(saved));
     vi.resetModules();
+    await import('../test/english');
     const { useRunnerStore } = await import('../stores/runner-store');
     useRunnerStore.getState().setDeviceType(deviceType);
     await renderMap('detective1');
@@ -165,7 +169,7 @@ describe('MapSurface', () => {
     await renderMap('detective1');
     await act(async () => void (await vi.advanceTimersByTimeAsync(100)));
     const showing = () => drawn.filter(({ map }) => map);
-    expect(showing().filter(({ title }) => title?.includes("thinks Mr. X is at King's Cross"))).toHaveLength(1);
+    expect(showing().filter(({ title }) => title?.includes('thinks Mr. X is at King’s Cross'))).toHaveLength(1);
 
     fireEvent.click(screen.getByRole('button', { name: /Pin a stop/ }));
     const targets = showing().filter(({ cursor }) => cursor === 'crosshair');

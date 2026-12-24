@@ -4,6 +4,7 @@
 
 import { play as playSfx } from '../core/audio-bus';
 import { getTheme } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { useGameStateStore } from '../stores/game-state-store';
 import { selectTravelling, useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
@@ -12,6 +13,8 @@ import { Icon, ticketIcon } from './icons';
 import { useCornerWidth } from './system-bar';
 import { COLOR, FONT, pillDark, SCREEN_MARGIN } from './tokens';
 import { useNarrowViewport } from './use-viewport';
+
+const t = wording().table.specials;
 
 const SECRET_COLOR = '#c9a0e8';
 const DOUBLE_COLOR = '#8db8e8';
@@ -72,7 +75,7 @@ export function SpecialMoves() {
             setPendingSecret(next);
             if (next) playSfx('secret-armed');
           }}
-          title="Hide which transport you used this move"
+          title={t.secretHint}
         >
           <Icon name={ticketIcon('secret', themeId)} size={20} />
           <span style={labelStyle}>{theme.transportation.secret}</span>
@@ -89,7 +92,7 @@ export function SpecialMoves() {
             setPendingDouble(next);
             if (next) playSfx('double-armed');
           }}
-          title="Make two moves in a row this turn"
+          title={t.doubleHint}
         >
           <Icon name={ticketIcon('double', themeId)} size={20} />
           <span style={labelStyle}>{theme.transportation.double}</span>
@@ -97,7 +100,7 @@ export function SpecialMoves() {
           {(pendingDouble || isDoubleMove) && <span style={armedDot(DOUBLE_COLOR)} />}
         </button>
         <CardPicker myTurn={isMyTurn} />
-        {isDoubleMove && <div style={midDoubleHint}>Make your second move</div>}
+        {isDoubleMove && <div style={midDoubleHint}>{t.secondMove}</div>}
       </div>
     </div>
   );

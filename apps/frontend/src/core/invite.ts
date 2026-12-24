@@ -1,3 +1,5 @@
+import { wording } from '../i18n/wording';
+
 export type InviteOutcome = 'shared' | 'copied' | 'failed';
 
 export const inviteUrl = (channel: string) => `${window.location.origin}/game/${encodeURIComponent(channel)}`;
@@ -7,7 +9,7 @@ export async function sendInvite(channel: string): Promise<InviteOutcome> {
   const url = inviteUrl(channel);
   if (window.matchMedia('(pointer: coarse)').matches && navigator.share) {
     try {
-      await navigator.share({ text: 'Help me catch Mr. X. Your seat is waiting:', url });
+      await navigator.share({ text: wording().table.invite.message, url });
       return 'shared';
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return 'shared';

@@ -1,11 +1,16 @@
 import { type CSSProperties, memo } from 'react';
 import { at } from '../board/geometry';
+import { characterPerson } from '../core/cast';
 import { stopLabel } from '../core/chase-story';
+import { getTheme } from '../core/theme-registry';
 import { ALL_NODE_IDS } from '../game/london-coords';
+import { wording } from '../i18n/wording';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { IconLabel } from './icons';
 import { mapPill } from './map-switch';
+
+const t = wording().table.map;
 
 const GUTTER_SPREAD_S = 1.1;
 
@@ -43,21 +48,22 @@ export const SuspectLamps = memo(function SuspectLamps({ possible, dying }: Susp
   );
 });
 
-export function SuspectSearch({ name, possible }: { name: string; possible: ReadonlySet<number> }) {
+export function SuspectSearch({ possible }: { possible: ReadonlySet<number> }) {
   const on = useRunnerStore((s) => s.heatmapEnabled);
   const setOn = useRunnerStore((s) => s.setHeatmapEnabled);
   const themeId = useGameStateStore((s) => s.theme);
   const [only] = possible;
-  const found = possible.size === 1 ? stopLabel(only, themeId) : `${possible.size} stops`;
+  const suspect = characterPerson(getTheme(themeId), 'culprit');
+  const found = possible.size === 1 ? stopLabel(only, themeId) : t.couldBeAt(possible.size);
   return (
     <button
       type="button"
       style={on ? searchOn : mapPill}
       aria-pressed={on}
-      title={`Light every stop ${name} could be at`}
+      title={t.whereIsHint(suspect)}
       onClick={() => setOn(!on)}
     >
-      <IconLabel icon="torch">Where is {name}?</IconLabel>
+      <IconLabel icon="torch">{t.whereIs(suspect)}</IconLabel>
       {on && <span style={answer}>{found}</span>}
     </button>
   );

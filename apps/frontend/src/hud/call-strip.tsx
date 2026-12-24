@@ -3,6 +3,7 @@
 // so every <video> here stays muted.
 
 import { useEffect, useRef } from 'react';
+import { wording } from '../i18n/wording';
 import {
   LOCAL_TILE_ID,
   selectCallAvailable,
@@ -22,6 +23,8 @@ import { useRunnerStore } from '../stores/runner-store';
 import { Icon } from './icons';
 import { COLOR, FONT, iconSquare, PLAYER_COLOR, pillCompact, RADIUS, SCREEN_MARGIN, SHADOW, TAP } from './tokens';
 import { useNarrowViewport } from './use-viewport';
+
+const t = wording().table.call;
 
 interface Tile {
   id: string;
@@ -65,7 +68,7 @@ function useTiles(): Tile[] {
   return [
     {
       id: LOCAL_TILE_ID,
-      name: myName || 'You',
+      name: myName || t.you,
       role: myRole ?? '',
       stream: localStream,
       mic,
@@ -96,8 +99,8 @@ function JoinButton() {
     <div style={{ ...joinWrap, top }}>
       <button type="button" style={joinPill} onClick={join} disabled={joining}>
         <Icon name="camera" size={16} />
-        {joining ? 'Joining…' : 'Join call'}
-        {othersInCall > 0 && <span style={countBadge}>{othersInCall} in call</span>}
+        {joining ? t.joining : t.join}
+        {othersInCall > 0 && <span style={countBadge}>{t.others(othersInCall)}</span>}
       </button>
       {error && <div style={errorText}>{error}</div>}
     </div>
@@ -110,7 +113,7 @@ function ExpandedStrip() {
   const speaking = useCallStore(selectSpeaking);
   const error = useCallStore(selectCallError);
   return (
-    <section style={{ ...strip, top }} aria-label="Call participants">
+    <section style={{ ...strip, top }} aria-label={t.label}>
       <div style={tileList}>
         {tiles.map((t) => (
           <VideoTile key={t.id} tile={t} speaking={!!speaking[t.id]} />
@@ -129,19 +132,14 @@ function CollapsedStrip() {
   const mic = useCallStore(selectCallMic);
   const { toggleMic, setCollapsed } = useCallStore.getState();
   return (
-    <section style={{ ...strip, top, width: 'auto', alignItems: 'center' }} aria-label="Call participants">
+    <section style={{ ...strip, top, width: 'auto', alignItems: 'center' }} aria-label={t.label}>
       {tiles.map((t) => (
         <Avatar key={t.id} tile={t} speaking={!!speaking[t.id]} size={40} />
       ))}
-      <button
-        type="button"
-        style={controlButton}
-        onClick={toggleMic}
-        aria-label={mic ? 'Mute microphone' : 'Unmute microphone'}
-      >
+      <button type="button" style={controlButton} onClick={toggleMic} aria-label={mic ? t.mute : t.unmute}>
         <Icon name={mic ? 'mic' : 'micOff'} />
       </button>
-      <button type="button" style={controlButton} onClick={() => setCollapsed(false)} aria-label="Show call">
+      <button type="button" style={controlButton} onClick={() => setCollapsed(false)} aria-label={t.show}>
         <Icon name="chevronLeft" size={15} />
       </button>
     </section>
@@ -158,7 +156,7 @@ function CallControls() {
         type="button"
         style={{ ...controlButton, background: mic ? COLOR.pill : COLOR.red }}
         onClick={toggleMic}
-        aria-label={mic ? 'Mute microphone' : 'Unmute microphone'}
+        aria-label={mic ? t.mute : t.unmute}
       >
         <Icon name={mic ? 'mic' : 'micOff'} />
       </button>
@@ -166,14 +164,14 @@ function CallControls() {
         type="button"
         style={{ ...controlButton, background: cam ? COLOR.pill : COLOR.red }}
         onClick={toggleCam}
-        aria-label={cam ? 'Turn camera off' : 'Turn camera on'}
+        aria-label={cam ? t.cameraOff : t.cameraOn}
       >
         <Icon name={cam ? 'camera' : 'cameraOff'} />
       </button>
-      <button type="button" style={controlButton} onClick={() => setCollapsed(true)} aria-label="Collapse call">
+      <button type="button" style={controlButton} onClick={() => setCollapsed(true)} aria-label={t.collapse}>
         <Icon name="chevronRight" size={15} />
       </button>
-      <button type="button" style={{ ...controlButton, background: COLOR.red }} onClick={leave} aria-label="Leave call">
+      <button type="button" style={{ ...controlButton, background: COLOR.red }} onClick={leave} aria-label={t.leave}>
         <Icon name="close" size={15} />
       </button>
     </div>
@@ -200,16 +198,16 @@ function VideoTile({ tile, speaking }: { tile: Tile; speaking: boolean }) {
       <div style={nameBar}>
         <span style={{ ...roleDot, background: PLAYER_COLOR[role] ?? COLOR.fg2 }} />
         <span style={nameText}>
-          {isLocal ? 'You' : name || roleLabel(role)}
+          {isLocal ? t.you : name || roleLabel(role)}
           {roleLabel(role) && <span style={roleText}> · {roleLabel(role)}</span>}
         </span>
         {!mic && (
-          <span role="img" aria-label="Muted">
+          <span role="img" aria-label={t.muted}>
             <Icon name="micOff" size={13} />
           </span>
         )}
       </div>
-      {connecting && <div style={connectingBadge}>connecting…</div>}
+      {connecting && <div style={connectingBadge}>{t.connecting}</div>}
     </div>
   );
 }
@@ -217,7 +215,7 @@ function VideoTile({ tile, speaking }: { tile: Tile; speaking: boolean }) {
 function Avatar({ tile, speaking, size }: { tile: Tile; speaking: boolean; size: number }) {
   return (
     <div
-      title={tile.isLocal ? 'You' : tile.name}
+      title={tile.isLocal ? t.you : tile.name}
       style={{
         width: size,
         height: size,
@@ -269,8 +267,8 @@ function PeerAudio({ stream }: { stream: MediaStream }) {
 }
 
 function roleLabel(role: string): string {
-  if (role === 'culprit') return 'Mr. X';
-  if (role.startsWith('detective')) return `Det ${role.slice('detective'.length)}`;
+  if (role === 'culprit') return t.fugitive;
+  if (role.startsWith('detective')) return t.detective(Number(role.slice('detective'.length)));
   return '';
 }
 

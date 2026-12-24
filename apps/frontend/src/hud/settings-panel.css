@@ -337,7 +337,9 @@
 
 .settings-keys {
   display: grid;
-  gap: 8px;
+  grid-template-columns: minmax(46px, max-content) 1fr;
+  align-items: center;
+  gap: 8px 12px;
   margin: 8px 0 0;
   padding: 14px 16px;
   border-radius: 13px;
@@ -345,15 +347,12 @@
 }
 
 .settings-keys div {
-  display: grid;
-  grid-template-columns: 46px 1fr;
-  align-items: center;
-  gap: 12px;
+  display: contents;
 }
 
 .settings-keys kbd {
   display: block;
-  padding: 3px 0;
+  padding: 3px 8px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 6px;
   font: 600 12px var(--font-mono);

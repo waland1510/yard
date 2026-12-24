@@ -1,0 +1,184 @@
+import type { GameLength } from '@yard/shared-utils';
+import { capital } from '../grammar';
+import type { Wording } from '../wording';
+import { allOf } from './numbers';
+import { themes } from './themes';
+import { countTickets, rideForms, ticketForms } from './tickets';
+
+type Settings = Wording['settings'];
+
+const sound: Settings['sound'] = {
+  title: 'Son',
+  allMuted: 'Tous les sons sont coupés.',
+  unmute: 'Rétablir',
+  music: { name: 'Musique', says: 'L’orchestre de jazz derrière la poursuite', volume: 'Volume de la musique' },
+  effects: { name: 'Bruitages', says: 'Rues, monuments, tickets et alarmes', volume: 'Volume des bruitages' },
+  voices: { name: 'Voix', says: 'Le central et l’équipe', volume: 'Volume des voix' },
+  percent: (amount) => `${amount} pour cent`,
+  off: 'Coupé',
+};
+
+const journeys: Settings['journeys'] = {
+  title: 'Trajets',
+  cinematic: { name: 'Cinéma', says: 'Profite de tout le voyage. Passe quand tu veux.' },
+  quick: { name: 'Rapide', says: 'Un bref fondu entre deux arrêts.' },
+  instant: { name: 'Immédiat', says: 'Droit au prochain arrêt. On ne lambine pas.' },
+};
+
+const PICTURES = { low: 'Fluide', high: 'Superbe' };
+
+const pictures: Settings['pictures'] = {
+  title: 'Vue de rue',
+  auto: {
+    name: 'Automatique',
+    says: (picked) => `Choisit pour toi. Sur cet appareil : ${PICTURES[picked]}.`,
+  },
+  low: {
+    name: PICTURES.low,
+    says: 'Lumières plus simples. Utile si la rue saccade ou si la batterie est à plat.',
+  },
+  high: {
+    name: PICTURES.high,
+    says: 'Lampes qui luisent, ombres douces et pluie. Demande plus à ton appareil.',
+  },
+};
+
+const maps: Settings['maps'] = {
+  title: 'Plan',
+  night: { name: 'Plan de nuit', says: 'Londres la nuit, dessiné pour le jeu' },
+  google: { name: 'Plan Google', says: 'Les vraies rues, avec photos à explorer' },
+  googleFailed: 'Google Maps ne répond pas pour le moment',
+};
+
+const atTheTable: Settings['atTheTable'] = {
+  title: 'Autour de la table',
+  invite: 'Inviter un ami',
+  copied: 'Lien copié',
+  game: (code) => `Partie ${code}`,
+  call: 'Rejoindre l’appel',
+  callAbout: 'Voix et vidéo avec tes amis',
+  talking: (count) => `${count} déjà en ligne`,
+  pair: 'Associer ton téléphone',
+  pairAbout: 'La rue sur ton téléphone, le plan ici',
+  chatter: { name: 'Bavardages de l’équipe', says: 'Les remarques des joueurs IA sur la radio de la police' },
+};
+
+const help: Settings['help'] = {
+  title: 'Aide',
+  rules: 'Règles du jeu',
+  tour: 'Faire la visite',
+  tourAbout: 'Une minute de visite guidée, dans un nouvel onglet',
+  keys: {
+    tab: ['Tab', 'Ouvrir le plan depuis la rue'],
+    m: ['M', 'Voir tes trajets'],
+    space: ['Espace', 'Passer ce trajet'],
+    s: ['S', 'Activer ou couper le son'],
+    o: ['O', 'Ces réglages'],
+    esc: ['Échap', 'Libérer la souris'],
+  },
+};
+
+const leaving: Settings['leaving'] = {
+  open: 'Quitter la partie',
+  title: 'Quitter cette partie ?',
+  about: 'L’IA garde ta place au chaud. « Reprendre la partie », sur la page d’accueil, te ramène ici.',
+  aboutDemo: 'C’est une démo : la partie s’arrête ici.',
+  stay: 'Continuer à jouer',
+  leave: 'Quitter',
+};
+
+const pairing: Settings['pairing'] = {
+  needsServer: 'Rejoins d’abord une vraie partie. L’association passe par le serveur.',
+  asking: 'Demande d’un code…',
+  picture: 'QR code d’association',
+  about: 'Vise ce code avec l’appareil photo de ton téléphone, ou ouvres-y le lien.',
+  link: 'Lien d’association',
+  copy: 'Copier',
+  copied: 'Copié',
+  waiting: 'En attente de ton téléphone…',
+  offline: 'L’ordinateur a perdu la connexion. Réessaie quand elle sera revenue.',
+  paired: 'Téléphone associé',
+  lost: 'Téléphone perdu',
+  unpair: 'Dissocier',
+  unpairHint: 'Ne plus jouer sur deux écrans',
+};
+
+const LENGTHS: Record<GameLength, string> = { quick: 'Partie rapide', full: 'Partie longue' };
+
+const rules: Settings['rules'] = {
+  title: 'Règles du jeu',
+  close: 'Fermer les règles',
+  lesson: 'Plutôt apprendre sur le terrain ? Joue ta première affaire',
+  sections: (theme, game, other) => {
+    const x = themes[theme].culprit;
+    const [taxi, bus, underground, river] = (['taxi', 'bus', 'underground', 'river'] as const).map((kind) =>
+      rideForms(theme, kind)
+    );
+    const { detective, culprit } = game.tickets;
+    const secret = ticketForms(theme, ['secret']);
+    const double = ticketForms(theme, ['double']);
+    return [
+      {
+        title: 'But du jeu',
+        items: [
+          `${x} se cache quelque part dans Londres, et jusqu’à cinq détectives sont à ses trousses.`,
+          `Les détectives gagnent en arrivant sur l’arrêt de ${x}, ou en coinçant ${x} : plus aucun trajet possible quand vient son tour.`,
+          `${x} gagne en restant en liberté pendant les ${game.rounds}\u00a0tours, ou si tous les détectives sont bloqués.`,
+        ],
+      },
+      {
+        title: 'Déroulement',
+        items: [
+          `À chaque tour, ${x} joue en premier, puis chaque détective dans l’ordre.`,
+          `Un déplacement suit une ligne jusqu’à l’arrêt voisin et coûte le ticket qui va avec : ${taxi.name} (jaune), ${bus.name} (vert) ou ${underground.name} (rouge).`,
+          'Deux détectives ne peuvent pas occuper le même arrêt. Un détective sans ticket utile passe son tour.',
+        ],
+      },
+      {
+        title: 'Tickets',
+        items: [
+          `Chaque détective commence avec ${countTickets(theme, 'taxi', detective.taxiTickets)}, ${detective.busTickets} de ${bus.name} et ${detective.undergroundTickets} de ${underground.name}. Quand il n’y en a plus, il n’y en a plus.`,
+          `${x} commence avec ${countTickets(theme, 'taxi', culprit.taxiTickets)}, ${culprit.busTickets} de ${bus.name}, ${culprit.undergroundTickets} de ${underground.name}, ${countTickets(theme, 'secret', culprit.secretTickets ?? 0)} et ${countTickets(theme, 'double', culprit.doubleTickets ?? 0)}.`,
+        ],
+      },
+      {
+        title: `Les ruses de ${x}`,
+        items: [
+          `Personne ne sait où est ${x}, sauf aux tours ${allOf(game.reveals.map(String))}. Là, tout Londres est au courant.`,
+          `${capital(secret.un)} cache le transport choisi par ${x}.`,
+          `${capital(double.un)} permet à ${x} de jouer deux déplacements d’affilée.`,
+          `${capital(river.le)} (ligne bleue en pointillé) est réservé à ${x}, et coûte toujours ${secret.un}.`,
+        ],
+      },
+      {
+        title: LENGTHS[other.length],
+        items: [
+          `Une ${LENGTHS[other.length].toLowerCase()} dure ${other.rounds}\u00a0tours, avec des apparitions aux tours ${allOf(other.reveals.map(String))} et ${other.length === 'quick' ? 'moins' : 'plus'} de tickets.`,
+        ],
+      },
+      {
+        title: 'Commandes',
+        items: [
+          'Dans la rue, regarde autour de toi et clique sur un véhicule ou une station pour partir.',
+          'Sur le plan, clique sur un arrêt allumé pour y aller. Sur le plan Google, un clic droit sur un arrêt ouvre Street View.',
+          'Passe de l’un à l’autre en haut de l’écran, ou avec Tab dans la rue. La touche M affiche tes trajets.',
+        ],
+      },
+    ];
+  },
+};
+
+export const settings: Settings = {
+  title: 'Réglages',
+  back: 'Retour aux réglages',
+  close: 'Fermer les réglages',
+  sound,
+  journeys,
+  pictures,
+  maps,
+  atTheTable,
+  help,
+  leaving,
+  pairing,
+  rules,
+};

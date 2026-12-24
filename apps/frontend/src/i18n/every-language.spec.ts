@@ -1,0 +1,245 @@
+import { FULL_GAME, QUICK_GAME } from '@yard/shared-utils';
+import type { Cue, RadioFacts } from '../core/radio-lines';
+import { THEME_NAMES } from '../core/theme-registry';
+import { de } from './de';
+import { en } from './en';
+import type { Person, Stop, Words } from './facts';
+import { fr } from './fr';
+import { fill } from './grammar';
+import { LANGUAGE_CODES, type Language } from './languages';
+import { pl } from './pl';
+import { uk } from './uk';
+import type { Wording } from './wording';
+
+const TRANSLATIONS = LANGUAGE_CODES.filter((code) => code !== 'en');
+const LOADED: Record<Language, Wording> = { en, uk, pl, fr, de };
+
+type Leaf = readonly [path: string, value: unknown];
+
+function leaves(value: unknown, path = ''): Leaf[] {
+  if (value === null || typeof value !== 'object' || value instanceof RegExp) return [[path, value]];
+  return Object.entries(value).flatMap(([key, inner]) => leaves(inner, path ? `${path}.${key}` : key));
+}
+
+const strings = (wording: Wording) =>
+  leaves(wording).filter((leaf): leaf is readonly [string, string] => typeof leaf[1] === 'string');
+
+/** Anything a reader should never see. French puts a narrow no-break space before `!` and `?`, never a plain one. */
+const BROKEN = /[{}]|undefined|\bnull\b|NaN|\[object|function|\$\{| {2,}| [,.!?](?!\.)/;
+
+describe.each(LANGUAGE_CODES)('the wording in %s', (code) => {
+  const wording = LOADED[code];
+
+  it('everyEntry_isThere_soFriendsHearTheSameLineInTheirOwnLanguage', () => {
+    const shape = (of: Wording) => leaves(of).map(([path, value]) => `${path}: ${typeof value}`);
+    // Tables a language keeps for its own grammar would be new entries, so they stay private to its files.
+    expect(shape(wording).sort()).toEqual(shape(en).sort());
+  });
+
+  it('everyString_isTidy', () => {
+    const untidy = strings(wording).filter(
+      ([, text]) => text !== text.trim() || / {2}|\.\.\.|[^\d\s]"|"[^\d\s]/.test(text)
+    );
+    expect(untidy).toEqual([]);
+  });
+
+  it('radioScript_everySlot_isFilled', () => {
+    const about: Record<Cue, Omit<RadioFacts, 'theme'>> = {
+      opening: {},
+      taxi: {},
+      bus: {},
+      underground: {},
+      secret: {},
+      double: {},
+      soon: {},
+      idle: {},
+      quiet: { count: 5 },
+      late: { roundsLeft: 1 },
+      streak: { ride: 'bus', count: 3 },
+      'last-ticket': { ride: 'taxi' },
+      'out-of-tickets': { ride: 'underground' },
+      sighting: { stop: { node: 84, theme: 'classic' } },
+      arrive: { stop: { node: 87, theme: 'classic' } },
+      colleague: {
+        stop: { node: 87, theme: 'classic' },
+        mate: { role: 'detective1', theme: 'classic', name: wording.themes.classic.detectives[0], human: false },
+      },
+    };
+    const said = THEME_NAMES.flatMap((theme) =>
+      [wording.radio.shared, wording.radio.themed[theme]].flatMap((script) =>
+        Object.entries(script).flatMap(([cue, voices]) => {
+          const words = wording.radio.words({ theme, ...about[cue as Cue] });
+          return Object.values(voices)
+            .flat()
+            .map((line) => fill(line, words, { me: 'f', x: 'f', mate: 'm' }));
+        })
+      )
+    );
+    expect(said.length).toBeGreaterThan(300);
+    expect(said.filter((line) => BROKEN.test(line))).toEqual([]);
+  });
+
+  it('radioScript_noTwoLines_areTheSame', () => {
+    const lines = leaves({ ...wording.radio.shared, themed: wording.radio.themed }).map(([, line]) => line);
+    expect(lines.filter((line, i) => lines.indexOf(line) !== i)).toEqual([]);
+  });
+
+  it('review_everySlot_isFilledByWhatItsMomentKnows', () => {
+    const at = (node: number): Stop => ({ node, theme: 'harry-potter' });
+    const ada: Person = { role: 'detective1', theme: 'harry-potter', name: 'Ada', human: true };
+    const scene = { theme: 'harry-potter', stop: at(84), round: 9, rounds: 9, lamps: 5, detectives: [ada] } as const;
+    const facts: Record<keyof Wording['review']['moments'], Parameters<Wording['review']['words']>[0]> = {
+      'closest-call': { ...scene, gap: 1, tickets: ['double'] },
+      'closest-passing': { ...scene, gap: 2, tickets: ['double'] },
+      'net-held': { ...scene, detectives: undefined },
+      'net-best': { ...scene, detectives: undefined },
+      'net-slipped': { ...scene, detectives: undefined },
+      'blown-secret': { ...scene, detectives: undefined, was: 1, tickets: ['secret'] },
+      'blown-double': { ...scene, detectives: undefined, was: 2, tickets: ['double'] },
+      'blown-river': { ...scene, detectives: undefined, was: 3, tickets: ['river'] },
+      'blown-ride': { ...scene, detectives: undefined, was: 4, tickets: ['bus'] },
+      'missed-few': { ...scene, tickets: ['taxi'], elsewhere: at(87) },
+      'missed-many': { ...scene, tickets: ['underground'], elsewhere: at(100) },
+      'no-ticket': { ...scene, tickets: ['bus', 'underground'] },
+      'widest-search': { ...scene, detectives: undefined },
+      caught: scene,
+      cornered: { ...scene, detectives: [ada, { ...ada, name: 'Bram' }] },
+      escaped: { ...scene, gap: 3 },
+      stranded: { ...scene, detectives: undefined },
+    };
+    const known = { theme: 'harry-potter', round: 9 } as const;
+    const credit: Record<keyof Wording['review']['credits'], Parameters<Wording['review']['words']>[0]> = {
+      arrest: { ...known, stop: at(87) },
+      door: { ...known, stop: at(87) },
+      'lamps-out': { theme: known.theme, lamps: 21 },
+      'lamps-dark': { theme: known.theme, lamps: 1 },
+      lead: { theme: known.theme, rounds: 2 },
+      heels: { theme: known.theme, rounds: 2 },
+      nearest: { ...known, gap: 1 },
+      'best-approach': { ...known, gap: 2 },
+      'far-side': { theme: known.theme, gap: 3 },
+      'next-door': { theme: known.theme, rounds: 5 },
+      'on-the-run': { theme: known.theme, rounds: 24 },
+      pinned: { theme: known.theme, times: 2 },
+      'out-of-reach': { theme: known.theme, gap: 3 },
+      'widest-net': { ...known, lamps: 22 },
+    };
+    const written = (
+      entries: Record<string, { title: string; lines: readonly string[] }>,
+      all: Record<string, Parameters<Wording['review']['words']>[0]>
+    ) =>
+      Object.entries(entries).flatMap(([key, { title, lines }]) => {
+        const words: Words = wording.review.words(all[key]);
+        return [title, ...lines].map((line) => fill(line, words, { fugitive: 'f' }));
+      });
+    const said = [...written(wording.review.moments, facts), ...written(wording.review.credits, credit)];
+    expect(said.filter((line) => BROKEN.test(line))).toEqual([]);
+  });
+
+  it('frontPage_everyEnding_readsWhole', () => {
+    const at = (node: number, theme: Stop['theme'] = 'classic'): Stop => ({ node, theme });
+    for (const theme of THEME_NAMES) {
+      const cast = (role: Person['role'], name: string, human = false): Person => ({ role, theme, name, human });
+      const fugitive = cast('culprit', wording.themes[theme].culprit);
+      const hunter = cast('detective1', wording.themes[theme].detectives[0]);
+      const story = {
+        fugitive,
+        alias: null,
+        stop: at(184, theme),
+        near: at(87, theme),
+        rounds: 21,
+        miles: 12.34,
+        secretTickets: 3,
+        closeCall: { round: 4, hunter, gap: 1, stop: at(84, theme) },
+        ending: { kind: 'escaped' },
+        duel: null,
+      } as const;
+      const endings = [
+        story,
+        { ...story, alias: cast('culprit', 'Val', true), near: null, closeCall: null },
+        { ...story, ending: { kind: 'caught', captor: hunter } },
+        { ...story, ending: { kind: 'cornered', wall: [hunter] } },
+        { ...story, ending: { kind: 'cornered', wall: [hunter, cast('detective2', 'Ada', true)] } },
+      ] as const;
+      const pages = endings.map((ending) => leaves(wording.frontPage.write(ending)));
+      expect(pages.map((page) => page.length)).toEqual(endings.map(() => 16));
+      expect(pages.flat().filter(([, text]) => typeof text !== 'string' || !text || BROKEN.test(text))).toEqual([]);
+    }
+  });
+
+  it('review_everyRound_readsWhole', () => {
+    const { review, themes } = wording;
+    const said = THEME_NAMES.flatMap((theme) => {
+      const hunter: Person = { role: 'detective1', theme, name: themes[theme].detectives[0], human: false };
+      const round = { theme, round: 3, of: 24, sighting: false, hidden: false, by: 'taxi', double: null } as const;
+      const stop = { node: 184, theme };
+      return [
+        review.round({ ...round, stop, lit: 21, end: { hunter, gap: 2 } }),
+        review.round({ ...round, stop, hidden: true, double: 'first', lit: 1, end: null }),
+        review.round({ ...round, stop, sighting: true, double: 'second', lit: null, end: { hunter, gap: 1 } }),
+        review.round({ ...round, stop, by: 'river', lit: null, end: { hunter, gap: 'arrest' } }),
+        review.header(theme, true),
+        review.lineUp(stop, 13),
+        review.hook(9, review.moments.caught.title),
+        review.timeline(FULL_GAME.rounds, FULL_GAME.reveals, [7]),
+        review.timeline(QUICK_GAME.rounds, [], []),
+        review.net({
+          sightingsAside: true,
+          widest: { round: 3, lamps: 40 },
+          tightest: { round: 9, lamps: 1 },
+          nearest: { round: 9, gap: 1 },
+        }),
+      ].flatMap((part) => leaves(part).map(([, text]) => String(text)));
+    });
+    expect(said.filter((text) => !text || BROKEN.test(text))).toEqual([]);
+  });
+
+  it('streets_everyStopInEveryWorld_hasANameOfItsOwn', () => {
+    for (const theme of THEME_NAMES) {
+      const named = Array.from({ length: 200 }, (_, i) => i + 1).filter((node) => node !== 108 || theme !== 'classic');
+      const names = named.map((node) => wording.places.landmarks[node] ?? wording.places.street(node, theme));
+      expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
+      expect(names.filter((name) => BROKEN.test(name) || name.length > 30)).toEqual([]);
+    }
+  });
+
+  it('transportationShort_everyChip_fitsAndDiffers', () => {
+    for (const { transportationShort } of Object.values(wording.themes)) {
+      const chips = Object.values(transportationShort);
+      expect(chips.filter((chip) => chip.length > 9)).toEqual([]);
+      expect(new Set(chips).size).toBe(chips.length);
+    }
+  });
+
+  it('taunts_everyCard_fitsTheLimit', () => {
+    expect(
+      Object.values(wording.taunts)
+        .flat()
+        .filter((taunt) => taunt.length > 80)
+    ).toEqual([]);
+  });
+});
+
+describe.each(TRANSLATIONS)('the translation into %s', (code) => {
+  /** The same in any language: names, abbreviations and figures. */
+  const SHARED =
+    /^(themes\..*(name|culprit|detectives)|places\.|site\.title|career\.issuers\.classic|setup\.brand\.name|(casePage|training)\.home)/;
+
+  it('everySentence_isTranslated', () => {
+    const english = new Map(strings(en));
+    const left = strings(LOADED[code]).filter(
+      ([path, text]) => !SHARED.test(path) && english.get(path) === text && /[a-z]{2,} [a-z]{2,}/i.test(text)
+    );
+    expect(left.map(([path, text]) => `${path}: ${text}`)).toEqual([]);
+  });
+});
+
+describe('the Ukrainian wording', () => {
+  it('uk_everyWord_isInOneAlphabetAndUsesItsOwnLetters', () => {
+    const mixed = /[a-zA-Z][а-щьюяєіїґ]|[а-щьюяєіїґ][a-zA-Z]/i;
+    const wrong = strings(LOADED.uk).filter(
+      ([, text]) => mixed.test(text.replace(/\{[^}]*\}/g, '')) || /[ыэёъ]/i.test(text)
+    );
+    expect(wrong).toEqual([]);
+  });
+});

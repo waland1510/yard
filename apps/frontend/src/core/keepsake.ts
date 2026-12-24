@@ -1,6 +1,7 @@
 import type { MoveType, Player, RoleType } from '@yard/shared-utils';
+import { wording } from '../i18n/wording';
+import { personOf } from './cast';
 import { type ChaseStory, placeOf } from './chase-story';
-import { castName } from './front-page-copy';
 import { type Theme, type ThemeName, transportLabel } from './theme-registry';
 
 export type KeepsakeKind = 'chart' | 'album';
@@ -25,30 +26,18 @@ export interface StarChart {
   stars: readonly ChartStar[];
 }
 
-const TEMPERS = {
-  caught: ['Netted', 'Drowsy', 'Tangled', 'Sorry', 'Bashful', 'Flustered', 'Startled'],
-  free: ['Vanishing', 'Unhurried', 'Laughing', 'Slippery', 'Moonlit', 'Tiptoeing', 'Wandering'],
-} as const;
-const FIGURES = [
-  'Heron',
-  'Teapot',
-  'Weasel',
-  'Umbrella',
-  'Moth',
-  'Magpie',
-  'Kettle',
-  'Hare',
-  'Lamplighter',
-  'Eel',
-  'Badger',
-] as const;
+/** How many of each a language names. */
+const TEMPERS = 7;
+const FIGURES = 11;
 
 /** The same chase always makes the same figure, whoever's screen it is on. */
 function nameOf(route: readonly number[], caught: boolean): string {
   const seed = route.reduce((sum, node) => (Math.imul(sum, 31) + node) >>> 0, 17);
-  const tempers = TEMPERS[caught ? 'caught' : 'free'];
-  const temper = tempers[seed % tempers.length];
-  return `The ${temper} ${FIGURES[Math.floor(seed / tempers.length) % FIGURES.length]}`;
+  return wording().keepsake.constellation(
+    caught ? 'caught' : 'free',
+    seed % TEMPERS,
+    Math.floor(seed / TEMPERS) % FIGURES
+  );
 }
 
 export function drawStarChart({ legs, captor }: ChaseStory): StarChart {
@@ -81,17 +70,16 @@ export interface Sticker {
 }
 
 const RIDES: readonly MoveType[] = ['taxi', 'bus', 'underground', 'river'];
-const NOT_EARNED = 'Not this time';
-const times = (count: number) => (count === 1 ? 'Once' : `${count} times`);
 
 /** Always the same twelve frames, so an album shows what a game was missing too. */
 export function fillAlbum(story: ChaseStory, players: readonly Player[], theme: Theme): Sticker[] {
+  const { stickers } = wording().keepsake;
   const { legs, captor, cornered, closeCall, rules } = story;
   const tally = (id: MoveType | 'secret', count: number): Sticker => ({
     id,
     art: id,
     title: transportLabel(theme, id),
-    note: count ? times(count) : NOT_EARNED,
+    note: count ? stickers.times(count) : stickers.missing,
     earned: count > 0,
   });
   const rides = RIDES.map((ride) => tally(ride, legs.filter(({ transport }) => transport === ride).length));
@@ -103,8 +91,8 @@ export function fillAlbum(story: ChaseStory, players: readonly Player[], theme: 
     return {
       id: `sighting-${round}`,
       art: 'sighting',
-      title: `Seen in round ${round}`,
-      note: leg ? placeOf(leg.to, theme.id).name : NOT_EARNED,
+      title: stickers.seen(round),
+      note: leg ? placeOf(leg.to, theme.id).name : stickers.missing,
       earned: leg !== undefined,
     };
   });
@@ -113,18 +101,15 @@ export function fillAlbum(story: ChaseStory, players: readonly Player[], theme: 
   const close: Sticker = {
     id: 'close-call',
     art: 'closeCall',
-    title: 'Closest call',
-    note:
-      near?.hunter && near.gap
-        ? `${castName(near.hunter, players, theme)}, ${near.gap === 1 ? 'one stop' : `${near.gap} stops`}`
-        : NOT_EARNED,
+    title: stickers.closeCall,
+    note: near?.hunter && near.gap ? stickers.gap(personOf(near.hunter, players, theme), near.gap) : stickers.missing,
     earned: Boolean(near?.hunter && near.gap),
   };
   const ending: Sticker = {
     id: 'ending',
     art: captor ? 'caught' : 'escaped',
-    title: captor ? (cornered ? 'Cornered!' : 'Caught!') : 'Got away!',
-    note: castName(captor ?? 'culprit', players, theme),
+    title: captor ? (cornered ? stickers.cornered : stickers.caught) : stickers.escaped,
+    note: personOf(captor ?? 'culprit', players, theme).name,
     earned: true,
     face: captor ?? 'culprit',
   };

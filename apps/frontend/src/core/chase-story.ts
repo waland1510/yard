@@ -10,8 +10,8 @@ import {
   type RoleType,
 } from '@yard/shared-utils';
 import { coordsForNode } from '../game/london-coords';
-import { isRevealRound, LANDMARK_NAMES, type LandmarkScene, landmarkScene } from './map-data';
-import { streetName, streetPreposition } from './street-names';
+import { wording } from '../i18n/wording';
+import { isRevealRound, LANDMARK_NAMES, type LandmarkScene, landmarkScene, nodeDisplayName } from './map-data';
 import type { ThemeName } from './theme-registry';
 
 export type DetectivePositions = ReadonlyMap<RoleType, number>;
@@ -194,25 +194,37 @@ export interface Place {
   name: string;
   /** A street's name needs its number beside it, or nobody could find it on the board. */
   label: string;
-  at: 'at' | 'on';
+  /** "at Baker Street", "on Pickpocket Lane". */
+  where: string;
   /** The nearest landmark, unless this is one. */
   near: string | null;
 }
 
-export function placeOf(nodeId: number, theme: ThemeName): Place {
-  const own = LANDMARK_NAMES[nodeId];
-  if (own) return { name: own, label: own, at: 'at', near: null };
-  let near: string | null = null;
+/** The famous place nearest to a stop, or null when it is one itself. */
+export function landmarkNear(nodeId: number): number | null {
+  if (LANDMARK_NAMES[nodeId]) return null;
+  let near: number | null = null;
   let nearest = Number.POSITIVE_INFINITY;
-  for (const [id, landmark] of Object.entries(LANDMARK_NAMES)) {
-    const distance = milesBetween(nodeId, Number(id));
+  for (const landmark of Object.keys(LANDMARK_NAMES).map(Number)) {
+    const distance = milesBetween(nodeId, landmark);
     if (distance < nearest) {
       nearest = distance;
       near = landmark;
     }
   }
-  const name = streetName(nodeId, theme);
-  return { name, label: `${name} #${nodeId}`, at: streetPreposition(name), near };
+  return near;
+}
+
+export function placeOf(nodeId: number, theme: ThemeName): Place {
+  const { places } = wording();
+  const stop = { node: nodeId, theme };
+  const near = landmarkNear(nodeId);
+  return {
+    name: nodeDisplayName(nodeId, theme),
+    label: places.labelOf(stop),
+    where: places.whereIs(stop),
+    near: near === null ? null : LANDMARK_NAMES[near],
+  };
 }
 
 export const stopLabel = (nodeId: number, theme: ThemeName) => placeOf(nodeId, theme).label;

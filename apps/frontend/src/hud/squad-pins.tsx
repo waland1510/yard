@@ -4,6 +4,7 @@ import { type CSSProperties, useEffect } from 'react';
 import { at } from '../board/geometry';
 import { pinLine } from '../core/move-feed';
 import { characterFor, getTheme } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { getWebSocketClient } from '../net/websocket-singleton';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
@@ -11,6 +12,8 @@ import { useSquadPinStore } from '../stores/squad-pin-store';
 import { IconLabel } from './icons';
 import { mapPill } from './map-switch';
 import { PLAYER_COLOR } from './tokens';
+
+const t = wording().table.map;
 
 /** Leaning away from the portrait that stands to the right of an occupied stop. */
 const LEAN_DEG = [-24, -62, 12, -100, 48];
@@ -51,10 +54,10 @@ export function PinButton() {
       type="button"
       style={placing ? pinOn : mapPill}
       aria-pressed={placing}
-      title="Show your squad where you think he is. Tap your own pin to take it down."
+      title={t.pinHint}
       onClick={() => setPlacing(!placing)}
     >
-      <IconLabel icon="pin">{placing ? 'Tap any stop' : 'Pin a stop'}</IconLabel>
+      <IconLabel icon="pin">{placing ? t.pinning : t.pin}</IconLabel>
     </button>
   );
 }

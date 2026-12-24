@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MEDALS, type MedalSide, medalsForDaily } from '../core/medals';
 import { MedalCard } from '../hud/medal-card';
+import { wording } from '../i18n/wording';
 import { useDailyStore } from '../stores/daily-store';
 import { useMedalStore } from '../stores/medal-store';
 import { CareerFile } from './career-file';
 import { SealShelf } from './seal-shelf';
 import { Wardrobe } from './wardrobe';
 
-const SHELVES: readonly { side: MedalSide; title: string }[] = [
-  { side: 'fugitive', title: 'On the run' },
-  { side: 'detective', title: 'On the squad' },
-  { side: 'daily', title: 'Daily case' },
-];
+const { file } = wording().setup;
+const SHELVES: readonly MedalSide[] = ['fugitive', 'detective', 'daily'];
 
 export function MedalCabinet() {
   const [open, setOpen] = useState(false);
@@ -26,7 +24,7 @@ export function MedalCabinet() {
   return (
     <>
       <button type="button" className="setup-ghostBtn" onClick={() => setOpen(true)}>
-        Your file
+        {file.title}
       </button>
       {open && <Cabinet won={won} onDress={() => setDressing(true)} onClose={() => setOpen(false)} />}
       {dressing && <Wardrobe onClose={() => setDressing(false)} />}
@@ -46,30 +44,23 @@ function Cabinet({ won, onDress, onClose }: CabinetProps) {
   return (
     <dialog ref={ref} className="cabinet" aria-labelledby="cabinet-title" onClose={onClose}>
       <header>
-        <h2 id="cabinet-title">Your file</h2>
-        <button
-          type="button"
-          className="cabinet-close"
-          aria-label="Close your file"
-          onClick={() => ref.current?.close()}
-        >
+        <h2 id="cabinet-title">{file.title}</h2>
+        <button type="button" className="cabinet-close" aria-label={file.close} onClick={() => ref.current?.close()}>
           ✕
         </button>
       </header>
       <button type="button" className="wardrobe-open" onClick={onDress}>
         <span>
-          Open the wardrobe
-          <small>Disguises for Mr. X, and paint for the taxis and buses</small>
+          {file.wardrobe.open}
+          <small>{file.wardrobe.about}</small>
         </span>
       </button>
       <CareerFile />
       <SealShelf />
-      <h3>
-        Medals: {won.size} of {MEDALS.length}
-      </h3>
-      {SHELVES.map(({ side, title }) => (
+      <h3>{file.medals(won.size, MEDALS.length)}</h3>
+      {SHELVES.map((side) => (
         <section key={side}>
-          <h4>{title}</h4>
+          <h4>{file.shelves[side]}</h4>
           <ul className="medal-list">
             {MEDALS.filter((medal) => medal.side === side).map((medal) => (
               <MedalCard key={medal.id} medal={medal} won={won.has(medal.id)} />

@@ -1,5 +1,8 @@
 import { type CSSProperties, memo } from 'react';
+import { wording } from '../i18n/wording';
 import type { Journey } from '../stores/journey-store';
+
+const t = wording().table.cabin;
 
 const styled = (properties: Record<string, string | number>) => properties as CSSProperties;
 
@@ -22,7 +25,7 @@ export const Cabin = memo(function Cabin({ journey, built }: { journey: Journey;
           {ride === 'taxi' && <Cab doll={theme === 'barbie'} hushed={hushed} />}
           {ride === 'bus' && <TopDeck journey={journey} />}
           {ride === 'underground' && <Carriage place={journey.place} />}
-          {ride === 'river' && <Deck name={theme === 'barbie' ? 'PINK PEARL' : 'QUIET TIDE'} />}
+          {ride === 'river' && <Deck name={theme === 'barbie' ? t.pinkBoat : t.boat} />}
         </>
       )}
       {hushed && <Newspaper />}
@@ -108,12 +111,12 @@ function Cab({ doll, hushed }: { doll: boolean; hushed: boolean }) {
       {!doll && (
         <div className="cab-licence">
           <b>163</b>
-          <span>Licensed to carry four passengers and one secret</span>
+          <span>{t.licence}</span>
         </div>
       )}
       {!doll && (
         <div className="cab-meter">
-          <span>{hushed ? 'OFF DUTY' : 'HIRED'}</span>
+          <span>{hushed ? t.offDuty : t.hired}</span>
           <div>
             <ol>
               {(hushed ? ['--.--'] : ['£3.80', '£4.20', '£4.60', '£5.00', '£5.40']).map((fare) => (
@@ -257,9 +260,9 @@ function TopDeck({ journey: { theme, place, destination, hushed } }: { journey: 
       </div>
       <div className="deck-blind">
         {theme === 'classic' && <b>{hushed ? 'N' : ROUTES[destination % ROUTES.length]}</b>}
-        <span>{hushed ? 'Not in service' : place}</span>
+        <span>{hushed ? t.notInService : place}</span>
       </div>
-      <div className="deck-stopping">{wizarding ? 'BRACE' : 'STOPPING'}</div>
+      <div className="deck-stopping">{wizarding ? t.brace : t.stopping}</div>
       <svg aria-hidden="true" className="deck-cord" viewBox="0 0 1000 40" preserveAspectRatio="none">
         <path d="M0 8q125 26 250 0t250 0 250 0 250 0" />
       </svg>
@@ -276,7 +279,7 @@ function Carriage({ place }: { place: string }) {
       </div>
       <div className="train-door" data-side="right">
         <span className="train-window" />
-        <span className="train-sticker">Keep hats clear of the doors</span>
+        <span className="train-sticker">{t.doors}</span>
       </div>
       <div className="train-pole" data-side="left" />
       <div className="train-pole" data-side="right" />
@@ -439,13 +442,13 @@ function Newspaper() {
   return (
     <div className="journey-paper">
       <div>
-        <strong>STILL AT LARGE</strong>
+        <strong>{t.headline}</strong>
         <span />
         <span />
         <span />
       </div>
       <div>
-        <em>Police baffled. Hats blamed.</em>
+        <em>{t.story}</em>
         <span />
         <span />
         <span />

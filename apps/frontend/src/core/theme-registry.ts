@@ -2,6 +2,7 @@
 // and capture/reveal SFX overrides. Single import surface for any theme-aware module.
 
 import type { RoleType } from '@yard/shared-utils';
+import { wording } from '../i18n/wording';
 
 export type ThemeName = 'classic' | 'harry-potter' | 'barbie';
 
@@ -55,36 +56,52 @@ export interface Theme {
   sfx: ThemeSfx;
 }
 
+const PORTRAITS: Record<ThemeName, readonly [string, string, string, string, string, string]> = {
+  classic: [
+    '/images/culprit.png',
+    '/images/detective1.png',
+    '/images/detective2.png',
+    '/images/detective3.png',
+    '/images/detective4.png',
+    '/images/detective5.png',
+  ],
+  'harry-potter': [
+    '/images/harry-potter/bellatrix.webp',
+    '/images/harry-potter/harry.webp',
+    '/images/harry-potter/hermione.webp',
+    '/images/harry-potter/ron.webp',
+    '/images/harry-potter/mad-eye.webp',
+    '/images/harry-potter/tonks.webp',
+  ],
+  barbie: [
+    '/images/barbie/dazzle.svg',
+    '/images/barbie/marlo.svg',
+    '/images/barbie/juno.svg',
+    '/images/barbie/priya.svg',
+    '/images/barbie/beau.svg',
+    '/images/barbie/odette.svg',
+  ],
+};
+
+function named(id: ThemeName): Pick<Theme, 'id' | 'name' | 'characters' | 'transportation' | 'transportationShort'> {
+  const { name, culprit, detectives, transportation, transportationShort } = wording().themes[id];
+  const [face, ...faces] = PORTRAITS[id];
+  const detective = (seat: 0 | 1 | 2 | 3 | 4) => ({ name: detectives[seat], image: faces[seat] });
+  return {
+    id,
+    name,
+    characters: {
+      culprit: { name: culprit, image: face },
+      detectives: [detective(0), detective(1), detective(2), detective(3), detective(4)],
+    },
+    transportation,
+    transportationShort,
+  };
+}
+
 export const THEMES: Record<ThemeName, Theme> = {
   classic: {
-    id: 'classic',
-    name: 'Classic',
-    characters: {
-      culprit: { name: 'Mr. X', image: '/images/culprit.png' },
-      detectives: [
-        { name: 'Detective 1', image: '/images/detective1.png' },
-        { name: 'Detective 2', image: '/images/detective2.png' },
-        { name: 'Detective 3', image: '/images/detective3.png' },
-        { name: 'Detective 4', image: '/images/detective4.png' },
-        { name: 'Detective 5', image: '/images/detective5.png' },
-      ],
-    },
-    transportation: {
-      taxi: 'Taxi',
-      bus: 'Bus',
-      underground: 'Underground',
-      secret: 'Secret',
-      double: 'Double',
-      river: 'River',
-    },
-    transportationShort: {
-      taxi: 'Taxi',
-      bus: 'Bus',
-      underground: 'Tube',
-      secret: 'Secret',
-      double: 'Double',
-      river: 'Ferry',
-    },
+    ...named('classic'),
     palette: {
       accent: '#ff6b35',
       reveal: '#ff6b35',
@@ -100,34 +117,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     },
   },
   'harry-potter': {
-    id: 'harry-potter',
-    name: 'Harry Potter',
-    characters: {
-      culprit: { name: 'Bellatrix', image: '/images/harry-potter/bellatrix.webp' },
-      detectives: [
-        { name: 'Harry', image: '/images/harry-potter/harry.webp' },
-        { name: 'Hermione', image: '/images/harry-potter/hermione.webp' },
-        { name: 'Ron', image: '/images/harry-potter/ron.webp' },
-        { name: 'Mad-Eye', image: '/images/harry-potter/mad-eye.webp' },
-        { name: 'Tonks', image: '/images/harry-potter/tonks.webp' },
-      ],
-    },
-    transportation: {
-      taxi: 'Apparition',
-      bus: 'Knight Bus',
-      underground: 'Floo Network',
-      secret: 'Invisibility Cloak',
-      double: 'Time-Turner',
-      river: 'Portkey',
-    },
-    transportationShort: {
-      taxi: 'Apparate',
-      bus: 'Knight',
-      underground: 'Floo',
-      secret: 'Cloak',
-      double: 'Turner',
-      river: 'Portkey',
-    },
+    ...named('harry-potter'),
     palette: {
       accent: '#ffd700',
       reveal: '#ffd700',
@@ -143,34 +133,7 @@ export const THEMES: Record<ThemeName, Theme> = {
     },
   },
   barbie: {
-    id: 'barbie',
-    name: 'Barbie World',
-    characters: {
-      culprit: { name: 'Dazzle', image: '/images/barbie/dazzle.svg' },
-      detectives: [
-        { name: 'Marlo', image: '/images/barbie/marlo.svg' },
-        { name: 'Juno', image: '/images/barbie/juno.svg' },
-        { name: 'Priya', image: '/images/barbie/priya.svg' },
-        { name: 'Beau', image: '/images/barbie/beau.svg' },
-        { name: 'Odette', image: '/images/barbie/odette.svg' },
-      ],
-    },
-    transportation: {
-      taxi: 'Pink Convertible',
-      bus: 'Dream Camper',
-      underground: 'Dream Slide',
-      secret: 'Disguise',
-      double: 'Glam Dash',
-      river: 'Pink Yacht',
-    },
-    transportationShort: {
-      taxi: 'Car',
-      bus: 'Camper',
-      underground: 'Slide',
-      secret: 'Disguise',
-      double: 'Dash',
-      river: 'Yacht',
-    },
+    ...named('barbie'),
     palette: {
       accent: '#ff3fa4',
       reveal: '#ff3fa4',

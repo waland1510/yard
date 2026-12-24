@@ -2,8 +2,11 @@ import { useState } from 'react';
 import { sendInvite } from '../core/invite';
 import { culpritMoveCount } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
+import { wording } from '../i18n/wording';
 import { useGameStateStore } from '../stores/game-state-store';
 import { Icon } from './icons';
+
+const t = wording().table.invite;
 
 /** Friends join at the start. After Mr. X first shows himself, the invitation waits in the settings. */
 const OPENING_MOVES = 3;
@@ -27,10 +30,10 @@ export function useInvite() {
   const [copied, setCopied] = useState(false);
   const invite = async () => {
     const outcome = await sendInvite(channel);
-    if (outcome === 'failed') notifications.push('error', 'Could not copy link');
+    if (outcome === 'failed') notifications.push('error', t.failed);
     if (outcome !== 'copied') return;
     setCopied(true);
-    notifications.push('success', 'Invite link copied');
+    notifications.push('success', t.copied);
     window.setTimeout(() => setCopied(false), COPIED_MS);
   };
   return { channel, copied, invite };
@@ -41,7 +44,7 @@ export function InviteButton() {
   const { copied, invite } = useInvite();
   if (!open) return null;
   return (
-    <button type="button" onClick={invite} title="Invite a friend to this game" aria-label="Invite a friend">
+    <button type="button" onClick={invite} title={t.hint} aria-label={t.label}>
       <Icon name={copied ? 'check' : 'link'} />
     </button>
   );

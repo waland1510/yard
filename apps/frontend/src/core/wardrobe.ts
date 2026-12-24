@@ -1,4 +1,5 @@
 import type { MoveType, RoleType } from '@yard/shared-utils';
+import { wording } from '../i18n/wording';
 import { type CareerSide, type CaseRecord, pointsOn, standingFor } from './career';
 import type { ThemeName } from './theme-registry';
 
@@ -47,6 +48,8 @@ export interface Progress {
   medals: ReadonlySet<string>;
 }
 
+const { outfits, vehicles } = wording().wardrobe;
+
 const START: Pick<Garment, 'how' | 'unlock'> = { how: '', unlock: { kind: 'start' } };
 const rank = (side: CareerSide, needed: number): Unlock => ({ kind: 'rank', side, rank: needed });
 const medal = (id: string): Unlock => ({ kind: 'medal', id });
@@ -54,9 +57,8 @@ const medal = (id: string): Unlock => ({ kind: 'medal', id });
 const TRENCH: Omit<Outfit, 'world'> = {
   type: 'outfit',
   id: 'trench',
-  name: 'The Trench Coat',
   icon: '🕵️',
-  line: 'Collar up. Briefcase full of somebody else’s papers.',
+  ...outfits.trench,
   ...START,
 };
 
@@ -66,69 +68,56 @@ export const OUTFITS: readonly Outfit[] = [
     type: 'outfit',
     id: 'tourist',
     world: 'classic',
-    name: 'Lost Tourist',
     icon: '📷',
-    line: 'Asks detectives the way. Goes the other one.',
+    ...outfits.tourist,
     ...START,
   },
   {
     type: 'outfit',
     id: 'jogger',
     world: 'classic',
-    name: 'Midnight Jogger',
     icon: '👟',
-    line: 'Nobody stops a man who is clearly in training.',
-    how: 'Become a Fare Dodger. He runs because he hasn’t paid.',
+    ...outfits.jogger,
     unlock: rank('fugitive', 1),
   },
   {
     type: 'outfit',
     id: 'sweep',
     world: 'classic',
-    name: 'Chimney Sweep',
     icon: '🧹',
-    line: 'Leaves by the roof. Leaves a mess.',
-    how: 'Become a Cat Burglar. They keep meeting on the same roofs.',
+    ...outfits.sweep,
     unlock: rank('fugitive', 2),
   },
   {
     type: 'outfit',
     id: 'gent',
     world: 'classic',
-    name: 'City Gent',
     icon: '☂️',
-    line: 'Under the bowler, a smaller bowler.',
-    how: 'Win the Close Shave medal. Mind the moustache.',
+    ...outfits.gent,
     unlock: medal('close-shave'),
   },
   {
     type: 'outfit',
     id: 'pearly',
     world: 'classic',
-    name: 'Pearly King',
     icon: '👑',
-    line: 'Four thousand buttons, and not one of them quiet.',
-    how: 'Become a Getaway Artist. Sewing on the buttons takes that long.',
+    ...outfits.pearly,
     unlock: rank('fugitive', 4),
   },
   {
     type: 'outfit',
     id: 'beefeater',
     world: 'classic',
-    name: 'Beefeater',
     icon: '🏰',
-    line: 'Counts the Crown Jewels nightly. One fewer each time.',
-    how: 'Become Crown Jeweller. The Tower doesn’t check references.',
+    ...outfits.beefeater,
     unlock: rank('fugitive', 6),
   },
   {
     type: 'outfit',
     id: 'phone-box',
     world: 'classic',
-    name: 'Phone Box',
     icon: '☎️',
-    line: 'Stands perfectly still until you’ve finished your call.',
-    how: 'Win The Ghost medal. Nobody looks twice at a phone box.',
+    ...outfits['phone-box'],
     unlock: medal('ghost'),
   },
   { ...TRENCH, world: 'harry-potter' },
@@ -136,9 +125,8 @@ export const OUTFITS: readonly Outfit[] = [
     type: 'outfit',
     id: 'witch',
     world: 'harry-potter',
-    name: 'Midnight Robes',
     icon: '🧙',
-    line: 'The broom is for emergencies. And corners.',
+    ...outfits.witch,
     ...START,
   },
   { ...TRENCH, world: 'barbie' },
@@ -146,32 +134,29 @@ export const OUTFITS: readonly Outfit[] = [
     type: 'outfit',
     id: 'pink',
     world: 'barbie',
-    name: 'Hot Pink Getaway',
     icon: '👒',
-    line: 'If you can’t hide, coordinate.',
+    ...outfits.pink,
     ...START,
   },
 ];
 
-const standard = (kind: MoveType, icon: string, name: string, line: string): VehicleStyle => ({
+const standard = (kind: MoveType, icon: string): VehicleStyle => ({
   type: 'vehicle',
   id: 'standard',
   kind,
   icon,
-  name,
-  line,
+  ...vehicles.standard[kind],
   ...START,
 });
 
 export const VEHICLE_STYLES: readonly VehicleStyle[] = [
-  standard('taxi', '🚕', 'Yellow cab', 'Easy to hail. Easy to describe to the police.'),
+  standard('taxi', '🚕'),
   {
     type: 'vehicle',
     id: 'black',
     kind: 'taxi',
     icon: '🚖',
-    name: 'Black cab',
-    line: 'Knows a short cut. It isn’t.',
+    ...vehicles.black,
     ...START,
   },
   {
@@ -179,20 +164,16 @@ export const VEHICLE_STYLES: readonly VehicleStyle[] = [
     id: 'jack',
     kind: 'taxi',
     icon: '🇬🇧',
-    name: 'Union Jack cab',
-    line: 'Blends in at royal weddings.',
-    how: 'Become a Detective Sergeant. The stripes come with a flag.',
+    ...vehicles.jack,
     unlock: rank('detective', 2),
   },
-  standard('bus', '🚌', 'Red bus', 'Three of these will be along in a minute.'),
+  standard('bus', '🚌'),
   {
     type: 'vehicle',
     id: 'wartime',
     kind: 'bus',
     icon: '🪖',
-    name: 'Wartime bus',
-    line: 'Lights out, netting up, still late.',
-    how: 'Become a Detective Inspector. It has been waiting for one since 1941.',
+    ...vehicles.wartime,
     unlock: rank('detective', 3),
   },
   {
@@ -200,31 +181,25 @@ export const VEHICLE_STYLES: readonly VehicleStyle[] = [
     id: 'christmas',
     kind: 'bus',
     icon: '🎄',
-    name: 'Christmas bus',
-    line: 'Every light works. Nobody can find the bell.',
-    how: 'Win the Team Effort medal. Somebody has to hold the ladder.',
+    ...vehicles.christmas,
     unlock: medal('team-effort'),
   },
-  standard('underground', '🚇', 'Modern station', 'Mind the gap.'),
+  standard('underground', '🚇'),
   {
     type: 'vehicle',
     id: 'steam',
     kind: 'underground',
     icon: '🚂',
-    name: 'Steam-age station',
-    line: 'Opened in 1863. The smoke is still leaving.',
-    how: 'Become a Detective Constable. New constables start at the bottom.',
+    ...vehicles.steam,
     unlock: rank('detective', 1),
   },
-  standard('river', '⛴️', 'Thames clipper', 'Only Mr. X ever catches it.'),
+  standard('river', '⛴️'),
   {
     type: 'vehicle',
     id: 'barge',
     kind: 'river',
     icon: '⚜️',
-    name: 'Royal barge',
-    line: 'Needs eight oarsmen. You have a briefcase.',
-    how: 'Win the River Rat medal. Rats travel first class.',
+    ...vehicles.barge,
     unlock: medal('river-rat'),
   },
 ];

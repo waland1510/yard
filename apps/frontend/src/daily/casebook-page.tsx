@@ -1,26 +1,14 @@
 import './casebook-page.css';
 import { type CSSProperties, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { type CasePage, casebookMonths, type Stamp, totalsOf, unfiledCount } from '../core/casebook';
+import { type CasePage, casebookMonths, totalsOf, unfiledCount } from '../core/casebook';
 import { dateOfCase } from '../core/daily-case';
+import { wording } from '../i18n/wording';
 import { useDailyStore } from '../stores/daily-store';
 
-const STAMP: Record<Stamp, string> = {
-  caught: 'Caught',
-  escaped: 'Escaped',
-  unsolved: 'Unsolved',
-  unfiled: 'No record',
-  open: 'Open',
-};
-const RAID = ['First raid', 'Second raid', 'Third raid'];
-const TILTS = [-2.2, 1.4, -0.8, 2.4, -1.6, 0.9, 1.9];
-const inRaids = (raids: number) => (raids === 1 ? 'in 1 raid' : `in ${raids} raids`);
+const { book } = wording().casePage;
 
-function summary(played: number, solved: number): string {
-  if (played === 0) return 'Nothing solved yet. Pick a file, any file.';
-  if (solved === 0) return 'He is winning. Do something about it.';
-  return solved === played ? 'He has yet to get past you.' : 'One man, a great many hats.';
-}
+const TILTS = [-2.2, 1.4, -0.8, 2.4, -1.6, 0.9, 1.9];
 
 export function CasebookPage({ today, returnTo }: { today: number; returnTo: number }) {
   const store = useDailyStore();
@@ -37,29 +25,29 @@ export function CasebookPage({ today, returnTo }: { today: number; returnTo: num
 
   return (
     <main className="casebook">
-      <section className="casebook-notes" aria-label="Your record">
-        <h1>Casebook</h1>
-        <p className="daily-wit">{summary(totals.played, totals.solved)}</p>
+      <section className="casebook-notes" aria-label={book.notes}>
+        <h1>{book.title}</h1>
+        <p className="daily-wit">{book.summary(totals.played, totals.solved)}</p>
         <dl className="daily-record">
           <div>
-            <dt>Played</dt>
+            <dt>{book.record.played}</dt>
             <dd>{totals.played}</dd>
           </div>
           <div>
-            <dt>Solved</dt>
+            <dt>{book.record.solved}</dt>
             <dd>{totals.solved}</dd>
           </div>
           <div>
-            <dt>Streak</dt>
+            <dt>{book.record.streak}</dt>
             <dd>{totals.streak}</dd>
           </div>
           <div>
-            <dt>Best</dt>
+            <dt>{book.record.best}</dt>
             <dd>{totals.bestStreak}</dd>
           </div>
         </dl>
         <dl className="casebook-spread">
-          {RAID.map((name, i) => (
+          {book.raids.map((name, i) => (
             <div key={name}>
               <dt>{name}</dt>
               <dd>
@@ -70,24 +58,14 @@ export function CasebookPage({ today, returnTo }: { today: number; returnTo: num
             </div>
           ))}
         </dl>
-        <p className="casebook-key">Red thread ties a streak together. An old case never adds to it.</p>
-        {totals.late > 0 && (
-          <p className="casebook-key">
-            The totals include {totals.late === 1 ? '1 old case' : `${totals.late} old cases`} played after the day.
-          </p>
-        )}
-        {unfiled > 0 && (
-          <p className="casebook-key">
-            {unfiled === 1
-              ? '1 earlier result counts in the totals, but its day was never written down.'
-              : `${unfiled} earlier results count in the totals, but their days were never written down.`}
-          </p>
-        )}
+        <p className="casebook-key">{book.key}</p>
+        {totals.late > 0 && <p className="casebook-key">{book.late(totals.late)}</p>}
+        {unfiled > 0 && <p className="casebook-key">{book.unfiled(unfiled)}</p>}
       </section>
 
       <div className="casebook-wall">
         <Mugshots />
-        {months.length === 0 && <p>The first case opens on Monday 21 December.</p>}
+        {months.length === 0 && <p>{book.empty(dateOfCase(1))}</p>}
         {months.map(({ month, pages }) => (
           <section key={month} aria-label={month}>
             <h2>{month}</h2>
@@ -111,9 +89,6 @@ function CaseCard({
   today: boolean;
 }) {
   const date = dateOfCase(number);
-  const format = (options: Intl.DateTimeFormatOptions) =>
-    date.toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' });
-  const detail = raids === null ? '' : ` ${inRaids(raids)}`;
   const playable = stamp === 'unsolved' || stamp === 'unfiled' || stamp === 'open';
   return (
     <li className="casebook-pin" data-older={tiedToOlder} data-newer={tiedToNewer}>
@@ -123,21 +98,19 @@ function CaseCard({
         className="casebook-card"
         data-stamp={stamp}
         style={{ '--tilt': `${TILTS[number % TILTS.length]}deg` } as CSSProperties}
-        aria-label={`Case ${number}, ${format({ weekday: 'long', day: 'numeric', month: 'long' })}: ${STAMP[stamp].toLowerCase()}${detail}.${playable ? ' Play it' : ''}`}
+        aria-label={book.card({ number, date, stamp, raids, playable })}
       >
         <span className="casebook-photo">
           <svg viewBox="0 0 100 70" aria-hidden="true">
             <use href={`#mugshot-${playable ? 'unsolved' : stamp}`} />
           </svg>
           <span className="casebook-stamp">
-            {STAMP[stamp]}
-            {raids !== null && <small>{inRaids(raids)}</small>}
+            {book.stamps[stamp]}
+            {raids !== null && <small>{book.inRaids(raids)}</small>}
           </span>
         </span>
-        <span className="casebook-number">No. {number}</span>
-        <span className="casebook-date">
-          {today ? 'Today' : format({ weekday: 'short', day: 'numeric', month: 'short' })}
-        </span>
+        <span className="casebook-number">{book.number(number)}</span>
+        <span className="casebook-date">{today ? book.today : book.date(date)}</span>
       </Link>
     </li>
   );

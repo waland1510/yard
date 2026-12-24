@@ -1,0 +1,172 @@
+import { capital } from '../grammar';
+import type { Wording } from '../wording';
+import { allOf } from './numbers';
+import { rideForms, ticketCount } from './rides';
+import { table } from './table';
+import { themes } from './themes';
+
+type Settings = Wording['settings'];
+
+const PICTURES = { low: 'Flüssig', high: 'Schön' };
+
+const rules: Settings['rules'] = {
+  title: 'Spielregeln',
+  close: 'Regeln schließen',
+  lesson: 'Lieber gleich in den Einsatz? Spiel deinen ersten Fall',
+  sections: (theme, game, other) => {
+    const x = themes[theme].culprit;
+    const t = themes[theme].transportation;
+    const { detective, culprit } = game.tickets;
+    const secret = rideForms(theme, 'secret');
+    const held = ({ taxiTickets, busTickets, undergroundTickets }: typeof detective | typeof culprit) => [
+      ticketCount(theme, 'taxi', taxiTickets),
+      ticketCount(theme, 'bus', busTickets),
+      ticketCount(theme, 'underground', undergroundTickets),
+    ];
+    const extras = [
+      ticketCount(theme, 'secret', culprit.secretTickets ?? 0),
+      ticketCount(theme, 'double', culprit.doubleTickets ?? 0),
+    ];
+    const quick = other.length === 'quick';
+    return [
+      {
+        title: 'Ziel',
+        items: [
+          `${x} versteckt sich irgendwo in London, und bis zu fünf Detektive suchen.`,
+          `Die Detektive gewinnen, wenn einer von ihnen auf der Haltestelle von ${x} landet. Oder wenn ${x} in der Falle sitzt, also am Zug ist und nicht mehr wegkommt.`,
+          `${x} gewinnt nach ${game.rounds} Runden auf freiem Fuß, oder sobald kein Detektiv mehr ziehen kann.`,
+        ],
+      },
+      {
+        title: 'Ablauf',
+        items: [
+          `In jeder Runde zieht zuerst ${x}, dann ein Detektiv nach dem anderen.`,
+          `Ein Zug bringt dich auf einer Linie zur nächsten Haltestelle und kostet ein passendes Ticket: ${t.taxi} (gelb), ${t.bus} (grün) oder ${t.underground} (rot).`,
+          'Zwei Detektive dürfen nie an derselben Haltestelle stehen. Wer sich keinen Zug mehr leisten kann, setzt aus.',
+        ],
+      },
+      {
+        title: 'Tickets',
+        items: [
+          `Jeder Detektiv hat am Anfang ${allOf(held(detective))}. Weg ist weg.`,
+          `${x} hat am Anfang ${allOf([...held(culprit), ...extras])}.`,
+        ],
+      },
+      {
+        title: `Die Tricks von ${x}`,
+        items: [
+          `Niemand sieht ${x}, außer in den Runden ${allOf(game.reveals.map(String))}. Dann sehen es alle.`,
+          `${capital(secret.ein)} verbirgt, womit ${x} unterwegs ist.`,
+          `${capital(rideForms(theme, 'double').ein)} erlaubt ${x} zwei Züge hintereinander.`,
+          `${capital(rideForms(theme, 'river').der)} (blau, gestrichelt) gehört ${x} allein und kostet immer ${secret.einen}.`,
+        ],
+      },
+      {
+        title: table.length.names[other.length],
+        items: [
+          `Ein ${quick ? 'kurzes' : 'langes'} Spiel dauert ${other.rounds} Runden, mit ${quick ? 'weniger' : 'mehr'} Tickets und mit Sichtungen in den Runden ${allOf(other.reveals.map(String))}.`,
+        ],
+      },
+      {
+        title: 'Steuerung',
+        items: [
+          'Auf der Straße: Sieh dich um und klick auf ein Fahrzeug oder eine Station, um loszufahren.',
+          'Auf der Karte: Klick auf eine leuchtende Haltestelle, um zu ziehen. Auf der Google-Karte öffnet ein Rechtsklick Street View.',
+          'Oben auf dem Bildschirm wechselst du zwischen beiden, von der Straße aus auch mit Tab. M listet deine Züge auf.',
+        ],
+      },
+    ];
+  },
+};
+
+export const settings: Settings = {
+  title: 'Einstellungen',
+  back: 'Zurück zu den Einstellungen',
+  close: 'Einstellungen schließen',
+  sound: {
+    title: 'Ton',
+    allMuted: 'Es ist alles stummgeschaltet.',
+    unmute: 'Ton an',
+    music: { name: 'Musik', says: 'Die Jazzband hinter der Verfolgungsjagd', volume: 'Lautstärke der Musik' },
+    effects: {
+      name: 'Geräusche',
+      says: 'Straßen, Sehenswürdigkeiten, Tickets und Alarm',
+      volume: 'Lautstärke der Geräusche',
+    },
+    voices: { name: 'Stimmen', says: 'Die Zentrale und das Team', volume: 'Lautstärke der Stimmen' },
+    percent: (amount) => `${amount} Prozent`,
+    off: 'Aus',
+  },
+  journeys: {
+    title: 'Fahrten',
+    cinematic: { name: 'Großes Kino', says: 'Genieß die ganze Fahrt. Überspringen geht jederzeit.' },
+    quick: { name: 'Zügig', says: 'Eine kurze Blende zwischen den Haltestellen.' },
+    instant: { name: 'Sofort', says: 'Direkt zur nächsten Haltestelle. Ohne Trödeln.' },
+  },
+  pictures: {
+    title: 'Straßenansicht',
+    auto: { name: 'Automatisch', says: (picked) => `Sucht für dich aus. Auf diesem Gerät: ${PICTURES[picked]}.` },
+    low: { name: PICTURES.low, says: 'Einfacheres Licht. Hilft, wenn die Straße ruckelt oder der Akku schwächelt.' },
+    high: {
+      name: PICTURES.high,
+      says: 'Leuchtende Laternen, weiche Schatten und Regen. Verlangt deinem Gerät mehr ab.',
+    },
+  },
+  maps: {
+    title: 'Karte',
+    night: { name: 'Nachtkarte', says: 'London bei Nacht, fürs Spiel gezeichnet' },
+    google: { name: 'Google-Karte', says: 'Echte Straßen, mit Fotos zum Umsehen' },
+    googleFailed: 'Google Maps lädt gerade nicht',
+  },
+  atTheTable: {
+    title: 'Am Tisch',
+    invite: 'Jemanden einladen',
+    copied: 'Link kopiert',
+    game: (code) => `Spiel ${code}`,
+    call: 'Im Anruf mitreden',
+    callAbout: 'Ton und Video mit deinen Freunden',
+    talking: (count) => `${count === 1 ? '1 redet' : `${count} reden`} schon`,
+    pair: 'Handy koppeln',
+    pairAbout: 'Straße auf dem Handy, Karte hier',
+    chatter: { name: 'Funkgeplauder', says: 'Bemerkungen der KI im Polizeifunk' },
+  },
+  help: {
+    title: 'Hilfe',
+    rules: 'Spielregeln',
+    tour: 'Rundgang machen',
+    tourAbout: 'In einer Minute durchs Spiel, in einem neuen Tab',
+    keys: {
+      tab: ['Tab', 'Von der Straße zur Karte'],
+      m: ['M', 'Deine Züge auflisten'],
+      space: ['Leertaste', 'Diese Fahrt überspringen'],
+      s: ['S', 'Ton an oder aus'],
+      o: ['O', 'Diese Einstellungen'],
+      esc: ['Esc', 'Maus loslassen'],
+    },
+  },
+  leaving: {
+    open: 'Spiel verlassen',
+    title: 'Dieses Spiel verlassen?',
+    about:
+      'Die KI hält deinen Platz warm, solange du weg bist. „Spiel fortsetzen“ auf der Startseite bringt dich zurück.',
+    aboutDemo: 'Das ist eine Demo, darum endet das Spiel hier.',
+    stay: 'Weiterspielen',
+    leave: 'Verlassen',
+  },
+  pairing: {
+    needsServer: 'Steig erst in ein laufendes Spiel ein. Zum Koppeln braucht es den Server.',
+    asking: 'Code wird angefordert…',
+    picture: 'QR-Code zum Koppeln',
+    about: 'Halte die Handykamera auf diesen Code oder öffne den Link auf dem Handy.',
+    link: 'Link zum Koppeln',
+    copy: 'Kopieren',
+    copied: 'Kopiert',
+    waiting: 'Warten auf dein Handy…',
+    offline: 'Der Computer hat die Verbindung verloren. Versuch es noch mal, sobald sie wieder steht.',
+    paired: 'Handy gekoppelt',
+    lost: 'Handy getrennt',
+    unpair: 'Trennen',
+    unpairHint: 'Nicht mehr auf zwei Bildschirmen spielen',
+  },
+  rules,
+};

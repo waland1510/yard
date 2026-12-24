@@ -1,9 +1,12 @@
 import './medals.css';
 import { useState } from 'react';
 import type { Medal } from '../core/medals';
+import { wording } from '../i18n/wording';
 import { MedalArt } from './medal-art';
 import { MedalView } from './medal-view';
 import { useLean } from './use-lean';
+
+const t = wording().endgame.medal;
 
 interface MedalCardProps {
   medal: Medal;
@@ -23,7 +26,7 @@ export function MedalCard({ medal, won, isNew = false }: MedalCardProps) {
       <span className="medal-text">
         <strong>
           {name}
-          {isNew && <em className="medal-new">New</em>}
+          {isNew && <em className="medal-new">{t.fresh}</em>}
         </strong>
         <span>{how}</span>
       </span>
@@ -36,7 +39,7 @@ export function MedalCard({ medal, won, isNew = false }: MedalCardProps) {
           type="button"
           className="medal-row"
           aria-haspopup="dialog"
-          aria-label={`${name}${isNew ? ', new medal' : ', earned'}. ${how}`}
+          aria-label={t.label(name, how, isNew)}
           onClick={() => setOpen(true)}
           {...lean}
         >
@@ -44,7 +47,7 @@ export function MedalCard({ medal, won, isNew = false }: MedalCardProps) {
         </button>
       ) : (
         <div className="medal-row">
-          <span className="medal-status">Not earned yet:</span>
+          <span className="medal-status">{t.locked}</span>
           {card}
         </div>
       )}

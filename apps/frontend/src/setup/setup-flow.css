@@ -409,12 +409,24 @@
   letter-spacing: 2px;
   text-transform: uppercase;
 }
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
   .setup-progress li > span:last-child {
     display: none;
   }
+}
+@media (max-width: 900px) {
   .setup-progress {
     gap: 8px;
+  }
+  .setup-topBar {
+    flex-wrap: wrap;
+  }
+  .setup-headerRight {
+    display: contents;
+  }
+  .setup-headerButtons {
+    order: 1;
+    flex-basis: 100%;
   }
 }
 @media (max-width: 600px) {
@@ -432,11 +444,6 @@
   .setup-brandSub {
     font-size: 9px;
     letter-spacing: 2px;
-  }
-  .setup-headerRight {
-    flex-direction: column;
-    gap: 14px;
-    align-items: flex-end;
   }
   .setup-rulesLink {
     padding: 10px 12px;

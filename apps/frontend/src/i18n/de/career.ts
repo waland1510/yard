@@ -1,0 +1,93 @@
+import type { Wording } from '../wording';
+
+type Career = Wording['career'];
+
+const ranks: Career['ranks'] = {
+  detective: [
+    { title: 'Constable', remark: 'Ausrüstung: eine Pfeife, ein Stadtplan.' },
+    { title: 'Kriminalanwärter', remark: 'Darf ein Notizbuch führen. Und einen Bleistift.' },
+    { title: 'Sergeant', remark: 'Kocht den Tee. Macht die Festnahmen.' },
+    { title: 'Inspektor', remark: 'Hat einen langen Mantel und so ein Gefühl.' },
+    { title: 'Chefinspektor', remark: 'Arbeitet grundsätzlich allein. Zu fünft.' },
+    { title: 'Superintendent', remark: 'Größerer Schreibtisch. Derselbe kalte Tee.' },
+    { title: 'Commander', remark: 'Sagt „Brücken sperren!“, und sie werden gesperrt.' },
+    { title: 'Vizepräsident', remark: 'Weiß, wo gestern Nacht jedes Taxi war.' },
+    { title: 'Polizeipräsident', remark: 'London schläft, weil du es nicht tust.' },
+  ],
+  fugitive: [
+    { title: 'Taschendieb', remark: 'Zuletzt gesehen beim Blick auf deine Uhr.' },
+    { title: 'Schwarzfahrer', remark: 'Schuldet der U-Bahn einen Penny.' },
+    { title: 'Fassadenkletterer', remark: 'Klingelt nie. Tritt sich aber die Füße ab.' },
+    { title: 'Tresorknacker', remark: 'Hört gut zu. Geht früh.' },
+    { title: 'Fluchtkünstler', remark: 'Wartet nie aufs Wechselgeld.' },
+    { title: 'Meister der Maske', remark: 'Hat womöglich dieses Plakat gedruckt.' },
+    { title: 'Kronjuwelier', remark: 'Hat sie nur zum Polieren mitgenommen.' },
+    { title: 'Staatsfeind Nr.\u00a01', remark: 'Nicht nähern. Klappt ohnehin nicht.' },
+    { title: 'Das Phantom von London', remark: 'Auf jedem Foto verwackelt.' },
+  ],
+};
+
+const themedTitles: Career['themedTitles'] = {
+  'harry-potter': {
+    detective: [
+      'Vertrauensschüler',
+      'Aurorenlehrling',
+      'Auror',
+      'Oberauror',
+      'Schwarzmagierjäger',
+      'Chef der Auroren',
+      'Chef der Strafverfolgung',
+      'Erster Untersekretär',
+      'Zaubereiminister',
+    ],
+    fugitive: [
+      'Zauberstabdiebin',
+      'Besendiebin',
+      'Tränkeschmugglerin',
+      'Stammgast der Nokturngasse',
+      'Gringotts-Einbrecherin',
+      'Heimlicher Animagus',
+      'Askaban-Ausbrecherin',
+      'Unerwünschte Nr.\u00a01',
+      'Phantom der Nokturngasse',
+    ],
+  },
+  barbie: {
+    detective: [
+      'Strandwache',
+      'Spürnäschen',
+      'Superspürnase',
+      'Stil-Inspektorin',
+      'Käpt’n Indiz',
+      'Glitzer-Chefin',
+      'Glamour-Kommandantin',
+      'Traumhaus-Direktorin',
+      'Chefin von allem',
+    ],
+    fugitive: [
+      'Partycrasherin',
+      'Sonnenbrillendiebin',
+      'Glitzerbanditin',
+      'Schrankplünderin',
+      'Laufstegflüchtige',
+      'Königin der Verkleidung',
+      'Tiara-Sammlerin',
+      'Fabelhaft und flüchtig',
+      'Das Pinke Phantom',
+    ],
+  },
+};
+
+const figures = new Intl.NumberFormat('de-DE');
+
+export const career: Career = {
+  ranks,
+  themedTitles,
+  issuers: {
+    classic: 'Scotland Yard',
+    'harry-potter': 'Zaubereiministerium',
+    barbie: 'Traumhaus-Zentrale',
+  },
+  reward: (amount, theme) => `${figures.format(amount)} ${theme === 'harry-potter' ? 'Galleonen' : 'Pfund'}`,
+  atTheYard: (title) => `Beim Yard: ${title}`,
+};

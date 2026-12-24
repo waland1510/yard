@@ -1,19 +1,22 @@
 import type { Player } from '@yard/shared-utils';
 import type { ReactNode, Ref } from 'react';
+import { characterPerson } from '../core/cast';
+import { endingOf } from '../core/chase-ending';
 import type { ChaseStory } from '../core/chase-story';
-import { castName } from '../core/front-page-copy';
 import { drawStarChart, fillAlbum, type KeepsakeKind, type Sticker, type StickerArt } from '../core/keepsake';
 import { seededRandom } from '../core/street-ambience';
 import { characterFor, type Theme } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { Icon, type IconName, ticketIcon } from './icons';
 import { fitInCircle, placeLabels } from './keepsake-layout';
 import { PLAYER_COLOR } from './tokens';
 import { sparkle } from './world-trail';
 
+const t = wording().endgame.keepsake;
+
 export const PAGE = { width: 800, height: 1000 };
 const SERIF = "Georgia, 'Times New Roman', serif";
 const SANS = "'Inter Tight', Inter, -apple-system, 'Segoe UI', sans-serif";
-const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 // Everything is styled on the element itself: the page is also saved as a picture, which leaves the stylesheets behind.
 export interface KeepsakePageProps {
@@ -24,8 +27,6 @@ export interface KeepsakePageProps {
   date: Date;
   ref?: Ref<SVGSVGElement>;
 }
-
-const plural = (count: number, thing: string) => `${count} ${thing}${count === 1 ? '' : 's'}`;
 
 function Page({ label, ref, children }: { label: string; ref?: Ref<SVGSVGElement>; children: ReactNode }) {
   return (
@@ -68,27 +69,22 @@ function StarChartPage({ story, players, theme, date, ref }: Omit<KeepsakePagePr
   const { spot } = fitInCircle(route, SKY, ROUTE_RADIUS);
   const line = route.map((node) => `${spot(node).x.toFixed(1)} ${spot(node).y.toFixed(1)}`).join('L');
   const last = route[route.length - 1];
-  const fugitive = characterFor(theme, 'culprit').name;
-  const ending = story.captor ? (story.cornered ? 'Cornered' : 'Caught') : 'Gone';
+  const fugitive = characterPerson(theme, 'culprit');
+  const ending = endingOf(story, players, theme);
   const drawn = stars.map(({ node, rounds, seen }) => ({
     node,
     ...spot(node),
     final: node === last,
     bright: seen.length > 0 || node === last,
     reach: seen.length > 0 || node === last ? 21 : 9 + Math.min(4, rounds.length) * 1.5,
-    text: [...(seen.length ? [`round ${seen.join(', ')}`] : []), ...(node === last ? [ending] : [])].join(' · '),
+    text: t.stars.star(seen, node === last ? ending.kind : null),
   }));
   const named = drawn.filter(({ text }) => text !== '');
   const beside = placeLabels(named, drawn);
   const sightings = story.legs.filter(({ revealed }) => revealed).length;
-  const facts = [
-    plural(story.legs.length, 'round'),
-    `${story.miles.toFixed(1)} miles`,
-    plural(sightings, 'sighting'),
-    story.captor ? `${ending.toLowerCase()} by ${castName(story.captor, players, theme)}` : 'never caught',
-  ];
+  const facts = t.stars.facts({ rounds: story.legs.length, miles: story.miles, sightings, ending }, date);
   return (
-    <Page ref={ref} label={`${name}: the constellation ${fugitive} drew over London. ${facts.join(', ')}.`}>
+    <Page ref={ref} label={t.stars.label(name, fugitive, facts)}>
       <defs>
         <radialGradient id="keepsake-night" cy="0.48" r="0.75">
           <stop offset="0" stopColor="#2b3566" />
@@ -123,7 +119,7 @@ function StarChartPage({ story, players, theme, date, ref }: Omit<KeepsakePagePr
         ))}
       </g>
       <text x={400} y={92} textAnchor="middle" fontFamily={SERIF} fontSize={18} letterSpacing={5} fill="#c9a861">
-        A NEW CONSTELLATION
+        {t.stars.kicker}
       </text>
       <text x={400} y={146} textAnchor="middle" fontFamily={SERIF} fontSize={46} fontStyle="italic" fill="#fff3d0">
         {name}
@@ -154,10 +150,10 @@ function StarChartPage({ story, players, theme, date, ref }: Omit<KeepsakePagePr
         </text>
       ))}
       <text x={400} y={895} textAnchor="middle" fontFamily={SERIF} fontSize={22} fill="#fff3d0">
-        {`Drawn over London by ${fugitive}`}
+        {t.stars.drawnBy(fugitive)}
       </text>
       <text x={400} y={927} textAnchor="middle" fontFamily={SERIF} fontSize={17} fill="#c9b98c">
-        {[...facts, DATE.format(date)].join('  ·  ')}
+        {facts}
       </text>
     </Page>
   );
@@ -261,12 +257,9 @@ function StickerFrame({ sticker, index, theme }: { sticker: Sticker; index: numb
 function StickerAlbumPage({ story, players, theme, date, ref }: Omit<KeepsakePageProps, 'kind'>) {
   const stickers = fillAlbum(story, players, theme);
   const earned = stickers.filter((sticker) => sticker.earned);
-  const fugitive = characterFor(theme, 'culprit').name;
+  const fugitive = characterPerson(theme, 'culprit');
   return (
-    <Page
-      ref={ref}
-      label={`${fugitive}’s sticker album, ${earned.length} of ${stickers.length}: ${earned.map(({ title, note }) => `${title}, ${note}`).join('; ')}.`}
-    >
+    <Page ref={ref} label={t.stickers.label(fugitive, stickers.length, earned)}>
       <defs>
         <linearGradient id="keepsake-paper" x2="0.4" y2="1">
           <stop offset="0" stopColor="#ffeef6" />
@@ -283,13 +276,13 @@ function StickerAlbumPage({ story, players, theme, date, ref }: Omit<KeepsakePag
       <g transform="rotate(-2 400 88)">
         <rect x={130} y={42} width={540} height={86} rx={10} fill="#fff" />
         <text x={400} y={99} textAnchor="middle" fontFamily={SERIF} fontSize={42} fontWeight={700} fill="#c22a78">
-          {`${fugitive}’s Big Getaway`}
+          {t.stickers.title(fugitive)}
         </text>
       </g>
       <rect x={96} y={34} width={92} height={28} fill="#7cd3cb" fillOpacity={0.8} transform="rotate(-24 142 48)" />
       <rect x={612} y={34} width={92} height={28} fill="#ffd257" fillOpacity={0.8} transform="rotate(20 658 48)" />
       <text x={400} y={162} textAnchor="middle" fontFamily={SANS} fontSize={17} fontWeight={600} fill="#8a3564">
-        {`${earned.length} of ${stickers.length} stickers  ·  ${plural(story.legs.length, 'round')}  ·  ${DATE.format(date)}`}
+        {t.stickers.tally(earned.length, stickers.length, story.legs.length, date)}
       </text>
       {stickers.map((sticker, index) => (
         <StickerFrame key={sticker.id} sticker={sticker} index={index} theme={theme} />

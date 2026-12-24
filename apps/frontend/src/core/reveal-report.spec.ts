@@ -47,7 +47,7 @@ describe('writeRevealReport', () => {
   it('writeRevealReport_atLandmark_namesItExactly', () => {
     const report = writeRevealReport(culpritMoves(3, { position: KINGS_CROSS, type: 'bus' }), [], classic, FULL_GAME);
     expect(report).toMatchObject({ round: 3, transport: 'bus', nextIn: 5, nearest: null });
-    expect(report?.dispatch).toContain("Mr. X spotted at King's Cross.");
+    expect(report?.dispatch).toContain('Mr. X spotted at King’s Cross.');
   });
 
   it('writeRevealReport_onAStreet_addsTheNearestLandmark', () => {

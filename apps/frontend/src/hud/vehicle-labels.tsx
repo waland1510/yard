@@ -7,8 +7,10 @@ import './vehicle-labels.css';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { nodeDisplayName } from '../core/map-data';
-import { type BlockedStops, type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
-import { characterFor, getTheme } from '../core/theme-registry';
+import type { BlockedStops, MoveTicketInventory } from '../core/move-validator';
+import { rideOf } from '../core/ride';
+import { getTheme } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { useGameStateStore } from '../stores/game-state-store';
 import type { VehicleHandle, VehicleKind } from '../three/vehicles';
 import type { World } from '../three/world';
@@ -40,6 +42,8 @@ interface Label extends LabelBox {
   el: HTMLButtonElement;
   shown: boolean;
 }
+
+const { rides } = wording().table;
 
 const KINDS: readonly VehicleKind[] = ['taxi', 'bus', 'underground', 'river'];
 
@@ -81,15 +85,9 @@ export function VehicleLabels({
     const theme = getTheme(themeId);
 
     const labels: Label[] = getVehicles().map((vehicle) => {
-      const ticketKind = moveTicketKind(vehicle.kind, secretArmed);
-      const remaining = tickets[ticketKind];
-      const ticketName = theme.transportation[ticketKind];
-      const empty = remaining <= 0;
-      const guard = blocked.get(vehicle.targetNodeId);
-      const refusal = guard
-        ? `${characterFor(theme, guard).name} is standing there`
-        : empty && `No ${ticketName} ticket`;
-      const clickable = !!onVehicleClick && !refusal;
+      const ride = rideOf(vehicle, { tickets, blocked, secretArmed }, theme);
+      const refused = ride.guard !== null || ride.left <= 0;
+      const clickable = !!onVehicleClick && !refused;
       const name = nodeDisplayName(vehicle.targetNodeId, themeId);
 
       // Keyboard users reach the same moves through <DestinationList/>; these float with
@@ -99,13 +97,9 @@ export function VehicleLabels({
       el.tabIndex = -1;
       el.disabled = !clickable;
       el.className = 'vehicle-label';
-      el.dataset.empty = String(!!refusal);
+      el.dataset.empty = String(refused);
       el.style.setProperty('--tone', TRANSPORT_CHIP[vehicle.kind].color);
-      const cost = refusal || `1 ${ticketName} ticket, ${remaining - 1} left after`;
-      el.setAttribute(
-        'aria-label',
-        `${theme.transportation[vehicle.kind]} to ${name}, stop ${vehicle.targetNodeId}. ${cost}`
-      );
+      el.setAttribute('aria-label', rides.sign(ride));
 
       if (clickable) {
         el.addEventListener('click', () => {
@@ -119,15 +113,15 @@ export function VehicleLabels({
       const title = span('vehicle-label-name');
       const icon = iconsRef.current?.children[KINDS.indexOf(vehicle.kind)]?.cloneNode(true);
       if (icon) title.append(icon);
-      if (guard) title.append(span('no-entry'));
-      title.append(span('', name), span('vehicle-label-stop', `#${vehicle.targetNodeId}`));
+      if (ride.guard) title.append(span('no-entry'));
+      title.append(span('', name), span('vehicle-label-stop', wording().places.number(vehicle.targetNodeId)));
 
       const price = span('vehicle-label-cost');
       const line = span('');
       line.append(
-        ...(refusal
-          ? [span('', refusal)]
-          : [span('', `1 ${ticketName} ticket`), span('vehicle-label-left', `${remaining - 1} left after`)])
+        ...(refused
+          ? [span('', rides.refusal(ride))]
+          : [span('', rides.cost(ride)), span('vehicle-label-left', rides.leftAfter(ride))])
       );
       price.append(line);
       el.append(title, price);

@@ -1,0 +1,95 @@
+import type { Wording } from '../wording';
+import { count } from './numbers';
+
+const ranks: Wording['career']['ranks'] = {
+  detective: [
+    { title: 'Posterunkowy', remark: 'Na stanie: jeden gwizdek i jedna mapa.' },
+    { title: 'Młodszy detektyw', remark: 'Dostaje notes. A nawet ołówek.' },
+    { title: 'Sierżant', remark: 'Parzy herbatę. Zakłada kajdanki.' },
+    { title: 'Inspektor', remark: 'Ma długi płaszcz i przeczucie.' },
+    { title: 'Nadinspektor', remark: 'Pracuje w pojedynkę. W pięć osób.' },
+    { title: 'Superintendent', remark: 'Większe biurko. Herbata ta sama, zimna.' },
+    { title: 'Komendant', remark: 'Mówi „zamknąć mosty” i mosty się zamykają.' },
+    { title: 'Zastępca szefa Yardu', remark: 'Wie, gdzie wczoraj była każda taksówka.' },
+    { title: 'Szef Scotland Yardu', remark: 'Londyn śpi, bo ty nie śpisz.' },
+  ],
+  fugitive: [
+    { title: 'Kieszonkowiec', remark: 'Zawsze wie, która godzina. Z twojego zegarka.' },
+    { title: 'Gapowicz', remark: 'Wisi metru jednego pensa.' },
+    { title: 'Włamywacz-dachowiec', remark: 'Zawsze spada na cztery łapy.' },
+    { title: 'Kasiarz', remark: 'Umie słuchać. Zwłaszcza sejfów.' },
+    { title: 'Mistrz ucieczek', remark: 'Nigdy nie czeka na resztę.' },
+    { title: 'Mistrz kamuflażu', remark: 'Możliwe, że ten plakat to też przebranie.' },
+    { title: 'Jubiler Korony', remark: 'Klejnoty? Wzięte tylko do czyszczenia.' },
+    { title: 'Wróg publiczny nr\u00a01', remark: 'Nie podchodzić. I tak się nie uda.' },
+    { title: 'Duch Londynu', remark: 'Żadne zdjęcie nigdy nie wyszło.' },
+  ],
+};
+
+const themedTitles: Wording['career']['themedTitles'] = {
+  'harry-potter': {
+    detective: [
+      'Prefekt',
+      'Kandydat na aurora',
+      'Auror',
+      'Starszy auror',
+      'Łowca czarnoksiężników',
+      'Szef aurorów',
+      'Szef Prawa Czarodziejów',
+      'Starszy podsekretarz',
+      'Minister magii',
+    ],
+    fugitive: [
+      'Zwędzacz różdżek',
+      'Złodziej mioteł',
+      'Przemytnik eliksirów',
+      'Bywalec Nokturnu',
+      'Włamywacz od Gringotta',
+      'Tajny animag',
+      'Zbieg z Azkabanu',
+      'Niepożądany nr\u00a01',
+      'Duch z Nokturnu',
+    ],
+  },
+  barbie: {
+    detective: [
+      'Patrol plażowy',
+      'Młodszy tropiciel',
+      'Supertropiciel',
+      'Inspektor stylu',
+      'Kapitan Poszlaka',
+      'Szef brokatu',
+      'Komendant blasku',
+      'Dyrekcja Domu Marzeń',
+      'Szef wszystkich szefów',
+    ],
+    fugitive: [
+      'Gość bez zaproszenia',
+      'Amator cudzych okularów',
+      'Brokatowy bandyta',
+      'Postrach garderoby',
+      'Zbieg z wybiegu',
+      'Królowa przebrań',
+      'Kolekcjoner tiar',
+      'Zabójczy szyk',
+      'Różowa Zjawa',
+    ],
+  },
+};
+
+const issuers: Wording['career']['issuers'] = {
+  classic: 'Scotland Yard',
+  'harry-potter': 'Ministerstwo Magii',
+  barbie: 'Centrala Domu Marzeń',
+};
+
+const POUNDS = { one: 'funt', few: 'funty', many: 'funtów', other: 'funta' };
+const GALLEONS = { one: 'galeon', few: 'galeony', many: 'galeonów', other: 'galeona' };
+
+export const career: Wording['career'] = {
+  ranks,
+  themedTitles,
+  issuers,
+  reward: (amount, theme) => count(amount, theme === 'harry-potter' ? GALLEONS : POUNDS),
+  atTheYard: (title) => `W Scotland Yardzie: ${title}`,
+};

@@ -1,3 +1,4 @@
+import { wording } from '../i18n/wording';
 import { dailyCase, dateOfCase, PRACTICE_FROM, RAIDS } from './daily-case';
 import { getNode } from './map-data';
 
@@ -165,7 +166,7 @@ export function casebookMonths(today: number, book: DailyRecord & Casebook): Cas
   const months: CaseMonth[] = [];
   for (let number = today; number >= 1; number--) {
     const file = files[number];
-    const month = dateOfCase(number).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const month = wording().daily.month(dateOfCase(number));
     if (months.at(-1)?.month !== month) months.push({ month, pages: [] });
     months.at(-1)?.pages.push({
       number,

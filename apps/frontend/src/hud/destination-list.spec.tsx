@@ -46,9 +46,9 @@ describe('DestinationList', () => {
     renderList();
     const labels = moveButtons().map((b) => b.getAttribute('aria-label') ?? '');
     expect(labels).toHaveLength(3);
-    expect(labels[0]).toMatch(/^Taxi to .*stop 9 — 4 Taxi tickets left$/);
+    expect(labels[0]).toMatch(/^Taxi to .*stop 9\. 4 Taxi tickets left$/);
     expect(labels[1]).toMatch(/^Bus to .*stop 23/);
-    expect(labels[2]).toMatch(/^Underground to .*stop 46 — no Underground ticket$/);
+    expect(labels[2]).toMatch(/^Underground to .*stop 46\. No Underground ticket$/);
   });
 
   it('destinationList_withoutTicket_disablesThatMove', () => {
@@ -61,7 +61,7 @@ describe('DestinationList', () => {
 
   it('destinationList_whereADetectiveStands_isShutAndNamesTheDetective', () => {
     renderList({ blocked: new Map([[9, 'detective4']]) });
-    const taxi = screen.getByRole('button', { name: /^Taxi to .*stop 9 — blocked, Detective 4 is standing there$/ });
+    const taxi = screen.getByRole('button', { name: /^Taxi to .*stop 9\. Blocked: Detective 4 is standing there$/ });
     expect(taxi).toHaveProperty('disabled', true);
     expect(screen.getByText('Detective 4 is there')).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Moves/ }).textContent).toContain('1');

@@ -1,13 +1,16 @@
 import { type CSSProperties, useId } from 'react';
 import { play } from '../core/audio-bus';
 import type { SoundChannel } from '../core/sound-levels';
+import { wording } from '../i18n/wording';
 import { useRunnerStore } from '../stores/runner-store';
 import { Icon, type IconName } from './icons';
 
-const CHANNELS: readonly { channel: SoundChannel; icon: IconName; name: string; covers: string }[] = [
-  { channel: 'music', icon: 'note', name: 'Music', covers: 'The jazz band behind the chase' },
-  { channel: 'effects', icon: 'speaker', name: 'Sound effects', covers: 'Streets, landmarks, tickets and alarms' },
-  { channel: 'voices', icon: 'speech', name: 'Voices', covers: 'The dispatcher and the squad' },
+const t = wording().settings.sound;
+
+const CHANNELS: readonly { channel: SoundChannel; icon: IconName }[] = [
+  { channel: 'music', icon: 'note' },
+  { channel: 'effects', icon: 'speaker' },
+  { channel: 'voices', icon: 'speech' },
 ];
 
 export function Switch({
@@ -36,12 +39,13 @@ export function Switch({
   );
 }
 
-function Channel({ channel, icon, name, covers }: (typeof CHANNELS)[number]) {
+function Channel({ channel, icon }: (typeof CHANNELS)[number]) {
+  const { name, says, volume: volumeLabel } = t[channel];
   const { on, volume } = useRunnerStore((s) => s.mix[channel]);
   const muted = useRunnerStore((s) => s.muted);
   const setChannel = useRunnerStore((s) => s.setChannel);
   const setMuted = useRunnerStore((s) => s.setMuted);
-  const coversId = useId();
+  const saysId = useId();
   const percent = Math.round(volume * 100);
 
   const turn = (next: { on: boolean; volume?: number }) => {
@@ -57,12 +61,12 @@ function Channel({ channel, icon, name, covers }: (typeof CHANNELS)[number]) {
       <Icon name={icon} size={20} />
       <div className="settings-words">
         <strong>{name}</strong>
-        <small id={coversId}>{covers}</small>
+        <small id={saysId}>{says}</small>
       </div>
       <Switch
         on={on}
         label={name}
-        describedBy={coversId}
+        describedBy={saysId}
         onToggle={() => turn(on ? { on: false } : { on: true, volume: volume || 0.5 })}
       />
       <input
@@ -72,8 +76,8 @@ function Channel({ channel, icon, name, covers }: (typeof CHANNELS)[number]) {
         step={5}
         value={on ? percent : 0}
         style={{ '--filled': `${on ? percent : 0}%` } as CSSProperties}
-        aria-label={`${name} volume`}
-        aria-valuetext={on ? `${percent} percent` : 'Off'}
+        aria-label={volumeLabel}
+        aria-valuetext={on ? t.percent(percent) : t.off}
         onChange={(event) => {
           const next = Number(event.target.value) / 100;
           turn({ on: next > 0, volume: next });
@@ -90,12 +94,12 @@ export function SoundSettings() {
   const setMuted = useRunnerStore((s) => s.setMuted);
   return (
     <section>
-      <h3>Sound</h3>
+      <h3>{t.title}</h3>
       {muted && (
         <p className="settings-muted">
-          All sound is muted.
+          {t.allMuted}
           <button type="button" onClick={() => setMuted(false)}>
-            Unmute
+            {t.unmute}
           </button>
         </p>
       )}

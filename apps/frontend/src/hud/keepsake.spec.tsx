@@ -49,7 +49,9 @@ describe('KeepsakeDialog', () => {
   it('keepsake_asAStarChart_namesTheConstellationAndTheEnding', () => {
     open('chart');
     expect(screen.getByRole('dialog', { name: 'Star chart' })).toBeTruthy();
-    expect(screen.getByRole('img', { name: /^The \w+ \w+: .* 24 rounds, .* never caught\.$/ })).toBeTruthy();
+    expect(
+      screen.getByRole('img', { name: /^The \w+ \w+: .* 24 rounds · .* never caught · \d+ \w+ \d{4}\.$/ })
+    ).toBeTruthy();
     expect(screen.getByText(/Gone$/)).toBeTruthy();
   });
 

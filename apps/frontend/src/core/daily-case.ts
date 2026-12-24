@@ -1,4 +1,5 @@
 import { distanceToNearest, expand, GAME_GRAPH, type MoveType } from '@yard/shared-utils';
+import { wording } from '../i18n/wording';
 import {
   BAKER_STREET,
   BANK,
@@ -10,7 +11,6 @@ import {
   LIVERPOOL_STREET,
   MARYLEBONE,
   MILE_END,
-  nodeDisplayName,
   OXFORD_CIRCUS,
   PICCADILLY_CIRCUS,
   REGENTS_PARK,
@@ -160,35 +160,36 @@ const hasStop = (node: number, kind: 'bus' | 'underground') => (GAME_GRAPH.get(n
 /** Every true statement on file about this hideout. The one naming a landmark says most, so it comes last. */
 function statements(start: number, hideout: number, random: () => number): Witness[] {
   const from = at(start);
-  const name = nodeDisplayName(start, 'classic');
+  const { witness: says } = wording().daily;
+  const origin = { node: start, theme: 'classic' } as const;
   const [dx, dy] = [at(hideout).x - from.x, at(hideout).y - from.y];
   const filed: Witness[] = [];
   if (Math.abs(dy) >= 50) {
     const south = dy > 0;
     filed.push({
-      says: `He’s ${south ? 'south' : 'north'} of ${name}. I’d swear to it.`,
+      says: south ? says.south(origin) : says.north(origin),
       fits: (n) => (south ? at(n).y > from.y : at(n).y < from.y),
     });
   }
   if (Math.abs(dx) >= 50) {
     const east = dx > 0;
     filed.push({
-      says: `He ended up ${east ? 'east' : 'west'} of ${name}.`,
+      says: east ? says.east(origin) : says.west(origin),
       fits: (n) => (east ? at(n).x > from.x : at(n).x < from.x),
     });
   }
   const river = toRiver(hideout);
-  if (river <= 90) filed.push({ says: 'You could smell the river from there.', fits: (n) => toRiver(n) <= 90 });
-  else if (river >= 260) filed.push({ says: 'Nowhere near the river, that one.', fits: (n) => toRiver(n) >= 260 });
+  if (river <= 90) filed.push({ says: says.nearRiver, fits: (n) => toRiver(n) <= 90 });
+  else if (river >= 260) filed.push({ says: says.farFromRiver, fits: (n) => toRiver(n) >= 260 });
   if (hasStop(hideout, 'underground')) {
     filed.push({
-      says: 'I heard a train under the pavement. It’s an Underground stop.',
+      says: says.station,
       fits: (n) => hasStop(n, 'underground'),
     });
   } else if (hasStop(hideout, 'bus')) {
-    filed.push({ says: 'He was stood right by a bus stop.', fits: (n) => hasStop(n, 'bus') });
+    filed.push({ says: says.busStop, fits: (n) => hasStop(n, 'bus') });
   } else {
-    filed.push({ says: 'No buses down that street. Taxis only.', fits: (n) => !hasStop(n, 'bus') });
+    filed.push({ says: says.taxisOnly, fits: (n) => !hasStop(n, 'bus') });
   }
   for (let i = filed.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -196,7 +197,7 @@ function statements(start: number, hideout: number, random: () => number): Witne
   }
   const landmark = nearestLandmark(hideout);
   filed.push({
-    says: `The nearest place you’d know is ${nodeDisplayName(landmark, 'classic')}.`,
+    says: says.nearest({ node: landmark, theme: 'classic' }),
     fits: (n) => nearestLandmark(n) === landmark,
   });
   return filed;

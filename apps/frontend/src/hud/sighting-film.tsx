@@ -7,12 +7,15 @@ import { speakOnRadio } from '../core/radio-voice';
 import { createRevealScore } from '../core/reveal-score';
 import type { ThemeName } from '../core/theme-registry';
 import type { Look } from '../core/wardrobe';
+import { wording } from '../i18n/wording';
 import { useRunnerStore } from '../stores/runner-store';
 import { createCctv } from '../three/cctv';
 import { PLAYER_COLOR } from './tokens';
 import { runTrackingMap } from './tracking-map';
 
 type Phase = 'dark' | 'searching' | 'live' | 'frozen' | 'lost';
+
+const t = wording().table.sighting;
 
 const DARK_MS = 650;
 const LINE_MS = 1050;
@@ -167,17 +170,17 @@ export function SightingFilm({
 
   const verdict = phase === 'frozen' || phase === 'lost';
   return (
-    <section className="reveal" data-phase={phase} aria-label="Sighting">
+    <section className="reveal" data-phase={phase} aria-label={t.label}>
       <canvas ref={screenRef} className="reveal-screen" />
       <div className="reveal-lines" aria-hidden="true" />
       <div ref={bracketRef} className="reveal-bracket" aria-hidden="true">
-        <span>Suspect</span>
+        <span>{t.suspect}</span>
       </div>
 
       <div className="reveal-camera" aria-hidden="true">
-        <span className="reveal-rec">{phase === 'frozen' ? 'Still' : 'Live'}</span>
-        <span>Cam {String(node).padStart(3, '0')}</span>
-        <span>{phase === 'live' || phase === 'frozen' ? nodeDisplayName(node, themeId) : 'Searching…'}</span>
+        <span className="reveal-rec">{phase === 'frozen' ? t.still : t.live}</span>
+        <span>{t.camera(String(node).padStart(3, '0'))}</span>
+        <span>{phase === 'live' || phase === 'frozen' ? nodeDisplayName(node, themeId) : t.searching}</span>
       </div>
       <p className="reveal-round" aria-hidden="true">
         {corner}
@@ -206,7 +209,7 @@ export function SightingFilm({
       )}
       <canvas ref={mapRef} className="reveal-map" />
       <button type="button" className="reveal-skip">
-        Skip
+        {t.skip}
       </button>
     </section>
   );

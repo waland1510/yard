@@ -1,6 +1,9 @@
 import type { ChaseStory } from '../core/chase-story';
 import type { FrontPageCopy } from '../core/front-page-copy';
 import { getNode, mapData } from '../core/map-data';
+import { locale, wording } from '../i18n/wording';
+
+const t = wording().frontPage;
 
 export const FRONT_PAGE = { width: 1200, height: 1500 } as const;
 
@@ -24,6 +27,17 @@ function wrap(ctx: Ctx, text: string, width: number): string[] {
   }
   if (line) lines.push(line);
   return lines;
+}
+
+/** Smaller letters for a long text: canvas would squeeze them together instead. */
+function print(ctx: Ctx, text: string, x: number, y: number, style: string, largest: number, width: number) {
+  let size = largest;
+  ctx.font = `${style} ${size}px ${SERIF}`;
+  while (size > 12 && ctx.measureText(text).width > width) {
+    size -= 1;
+    ctx.font = `${style} ${size}px ${SERIF}`;
+  }
+  ctx.fillText(text, x, y);
 }
 
 function rule(ctx: Ctx, y: number, weight: number) {
@@ -150,39 +164,30 @@ export function paintFrontPage(
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'center';
   ctx.fillStyle = INK;
-  let size = 92;
-  do {
-    size -= 2;
-    ctx.font = `700 ${size}px ${SERIF}`;
-  } while (ctx.measureText(copy.masthead).width > inner);
-  ctx.fillText(copy.masthead, width / 2, 128);
+  print(ctx, copy.masthead, width / 2, 128, '700', 90, inner);
 
   rule(ctx, 152, 5);
   ctx.font = `italic 24px ${SERIF}`;
   ctx.fillStyle = INK;
   ctx.textAlign = 'left';
-  ctx.fillText(
-    date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-    MARGIN,
-    188
-  );
+  ctx.fillText(t.date(date), MARGIN, 188);
   ctx.textAlign = 'right';
   ctx.fillText(copy.strapline, width - MARGIN, 188);
   rule(ctx, 204, 2);
 
-  let y = paintHeadline(ctx, copy.headline.toUpperCase(), 222, inner);
-  ctx.font = `italic 34px ${SERIF}`;
-  ctx.fillText(copy.standfirst, width / 2, y + 34, inner);
+  // "Mr. X" stays on one line.
+  const headline = copy.headline.replace(/ (?=X|Ікс)/g, '\u00a0').toLocaleUpperCase(locale());
+  let y = paintHeadline(ctx, headline, 222, inner);
+  print(ctx, copy.standfirst, width / 2, y + 34, 'italic', 34, inner);
   y += 62;
 
   const photoHeight = 500;
   if (photo) paintPhoto(ctx, photo, MARGIN, y, inner, photoHeight);
   else paintRouteMap(ctx, story, MARGIN, y, inner, photoHeight);
   y += photoHeight + 28;
-  ctx.font = `italic 21px ${SERIF}`;
   ctx.fillStyle = INK;
   ctx.textAlign = 'left';
-  ctx.fillText(photo ? copy.photoCaption : 'The route, as pieced together by the Yard.', MARGIN, y, inner);
+  print(ctx, photo ? copy.photoCaption : t.mapCaption, MARGIN, y, 'italic', 21, inner);
   y += 20;
   rule(ctx, y, 2);
   y += 34;
@@ -210,10 +215,8 @@ export function paintFrontPage(
     const fx = boxX + (i % 2) * (boxWidth / 2);
     const fy = factsTop + Math.floor(i / 2) * factHeight;
     ctx.fillStyle = RED;
-    ctx.font = `900 ${31 * factScale}px ${SERIF}`;
-    ctx.fillText(fact.value, fx, fy + 28 * factScale, boxWidth / 2 - 12);
+    print(ctx, fact.value, fx, fy + 28 * factScale, '900', 31 * factScale, boxWidth / 2 - 16);
     ctx.fillStyle = INK;
-    ctx.font = `italic ${18 + (factScale - 1) * 5}px ${SERIF}`;
-    ctx.fillText(fact.label, fx, fy + 50 * factScale, boxWidth / 2 - 12);
+    print(ctx, fact.label, fx, fy + 50 * factScale, 'italic', 18 + (factScale - 1) * 5, boxWidth / 2 - 16);
   });
 }

@@ -1,5 +1,6 @@
-import { allNodes, LANDMARK_NAMES, nodeDisplayName } from './map-data';
-import { streetName, streetPreposition } from './street-names';
+import { wording } from '../i18n/wording';
+import { allNodes, BANK, LANDMARK_NAMES, nodeDisplayName } from './map-data';
+import { streetName } from './street-names';
 import { THEME_NAMES } from './theme-registry';
 
 const STREETS = allNodes()
@@ -33,8 +34,15 @@ describe('street names', () => {
     }
   });
 
-  it('streetPreposition_byTheKindOfStreet_readsNaturally', () => {
-    expect(['Pickpocket Lane', 'Red Tape Road', 'Rainbow Beach'].map(streetPreposition)).toEqual(['on', 'on', 'on']);
-    expect(['Custard Row', 'Moustache Mews', 'Invisible Wall'].map(streetPreposition)).toEqual(['at', 'at', 'at']);
+  it('whereIs_byTheKindOfStreet_readsNaturally', () => {
+    const { whereIs } = wording().places;
+    expect([84, 114, 184, 86, 197, BANK].map((node) => whereIs({ node, theme: 'classic' }))).toEqual([
+      'on Pickpocket Lane',
+      'on Red Tape Road',
+      'at Custard Row',
+      'at Moustache Mews',
+      'at Invisible Wall',
+      'at Bank',
+    ]);
   });
 });

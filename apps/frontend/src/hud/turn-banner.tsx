@@ -4,13 +4,17 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { play as playSfx } from '../core/audio-bus';
+import { characterPerson } from '../core/cast';
 import { getTheme } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { COLOR, centeredX, FONT, MOTION, RADIUS, SHADOW } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 
 const HOLD_MS = 1600;
+
+const t = wording().table.turn;
 
 export function TurnBanner() {
   const currentTurn = useGameStateStore((s) => s.currentTurn);
@@ -22,7 +26,7 @@ export function TurnBanner() {
   const narrow = useNarrowViewport();
 
   const [visible, setVisible] = useState(false);
-  const [message, setMessage] = useState('Your turn');
+  const [message, setMessage] = useState(t.yours);
   const lastTurnRef = useRef<string | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -35,7 +39,7 @@ export function TurnBanner() {
     if (!viewer) return;
 
     if (currentTurn === viewer) {
-      setMessage(viewer === 'culprit' ? `${theme.characters.culprit.name}'s turn` : 'Your turn');
+      setMessage(viewer === 'culprit' ? t.of(characterPerson(theme, 'culprit')) : t.yours);
       setVisible(true);
       playSfx('turn-banner');
       if (hideTimer.current) clearTimeout(hideTimer.current);

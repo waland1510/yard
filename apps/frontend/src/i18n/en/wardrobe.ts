@@ -1,0 +1,96 @@
+import type { ThemeName } from '../../core/theme-registry';
+import type { Person } from '../facts';
+import { themes } from './themes';
+
+/** `how` is how to earn it. What everybody starts with has none. */
+const outfits = {
+  trench: { name: 'The Trench Coat', line: 'Collar up. Briefcase full of somebody else’s papers.' },
+  tourist: { name: 'Lost Tourist', line: 'Asks detectives the way. Goes the other one.' },
+  jogger: {
+    name: 'Midnight Jogger',
+    line: 'Nobody stops a man who is clearly in training.',
+    how: 'Become a Fare Dodger. He runs because he hasn’t paid.',
+  },
+  sweep: {
+    name: 'Chimney Sweep',
+    line: 'Leaves by the roof. Leaves a mess.',
+    how: 'Become a Cat Burglar. They keep meeting on the same roofs.',
+  },
+  gent: {
+    name: 'City Gent',
+    line: 'Under the bowler, a smaller bowler.',
+    how: 'Win the Close Shave medal. Mind the moustache.',
+  },
+  pearly: {
+    name: 'Pearly King',
+    line: 'Four thousand buttons, and not one of them quiet.',
+    how: 'Become a Getaway Artist. Sewing on the buttons takes that long.',
+  },
+  beefeater: {
+    name: 'Beefeater',
+    line: 'Counts the Crown Jewels nightly. One fewer each time.',
+    how: 'Become Crown Jeweller. The Tower doesn’t check references.',
+  },
+  'phone-box': {
+    name: 'Phone Box',
+    line: 'Stands perfectly still until you’ve finished your call.',
+    how: 'Win The Ghost medal. Nobody looks twice at a phone box.',
+  },
+  witch: { name: 'Midnight Robes', line: 'The broom is for emergencies. And corners.' },
+  pink: { name: 'Hot Pink Getaway', line: 'If you can’t hide, coordinate.' },
+};
+
+const vehicles = {
+  standard: {
+    taxi: { name: 'Yellow cab', line: 'Easy to hail. Easy to describe to the police.' },
+    bus: { name: 'Red bus', line: 'Three of these will be along in a minute.' },
+    underground: { name: 'Modern station', line: 'Mind the gap.' },
+    river: { name: 'Thames clipper', line: 'Only Mr. X ever catches it.' },
+  },
+  black: { name: 'Black cab', line: 'Knows a short cut. It isn’t.' },
+  jack: {
+    name: 'Union Jack cab',
+    line: 'Blends in at royal weddings.',
+    how: 'Become a Detective Sergeant. The stripes come with a flag.',
+  },
+  wartime: {
+    name: 'Wartime bus',
+    line: 'Lights out, netting up, still late.',
+    how: 'Become a Detective Inspector. It has been waiting for one since 1941.',
+  },
+  christmas: {
+    name: 'Christmas bus',
+    line: 'Every light works. Nobody can find the bell.',
+    how: 'Win the Team Effort medal. Somebody has to hold the ladder.',
+  },
+  steam: {
+    name: 'Steam-age station',
+    line: 'Opened in 1863. The smoke is still leaving.',
+    how: 'Become a Detective Constable. New constables start at the bottom.',
+  },
+  barge: {
+    name: 'Royal barge',
+    line: 'Needs eight oarsmen. You have a briefcase.',
+    how: 'Win the River Rat medal. Rats travel first class.',
+  },
+};
+
+/** The wardrobe's own signs. Its tabs, one for each world, have room for about 14 letters. */
+const room = {
+  title: 'Wardrobe',
+  close: 'Close the wardrobe',
+  worlds: 'World',
+  world: (theme: ThemeName) => (theme === 'classic' ? 'London' : themes[theme].name),
+  inUse: 'In use',
+  owned: 'Yours',
+  locked: 'Not yet yours',
+  disguises: 'Disguises',
+  disguisesFor: (culprit: Person) => `Disguises for ${culprit.name}`,
+  disguisesNote: 'Only you see these. To the detectives it’s always the trench coat.',
+  vehicles: 'Vehicles',
+  fleet: 'Your getaway fleet',
+  garage: { taxi: 'Taxis', bus: 'Buses', underground: 'Underground', river: 'River' },
+  fleetNote: 'They’re on the streets whenever you play as Mr. X. Detectives get plain ones.',
+};
+
+export const wardrobe = { outfits, vehicles, room };

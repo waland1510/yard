@@ -4,10 +4,13 @@
 import { type GameLength, type RoleType, RULES } from '@yard/shared-utils';
 import { type CSSProperties, type RefObject, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { characterPerson } from '../core/cast';
 import { describeLength, LENGTH_NAMES } from '../core/game-length';
-import { THEME_NAMES, THEMES, type ThemeName } from '../core/theme-registry';
+import { characterFor, THEME_NAMES, THEMES, type ThemeName } from '../core/theme-registry';
+import { LanguagePicker } from '../hud/language-picker';
 import { RulesButton } from '../hud/rules-panel';
 import { PLAYER_COLOR } from '../hud/tokens';
+import { wording } from '../i18n/wording';
 import { openGame } from '../net/open-game';
 import { getGame, getGeo, recordVisit } from '../net/rest-client';
 import { waitForServer } from '../net/server-wait';
@@ -23,10 +26,10 @@ import './title.css';
 
 type Step = 'welcome' | 'theme' | 'name' | 'role' | 'options' | 'launching';
 
-const STEP_ORDER: readonly Step[] = ['welcome', 'theme', 'name', 'role', 'options'];
-/** Used by Quick play until the player has given a name. */
-const NEW_PLAYER = 'Rookie';
-const PLAY_NOW: Record<GameLength, string> = { quick: 'Quick play', full: 'Full game' };
+const t = wording().setup;
+
+const STEP_ORDER = ['welcome', 'theme', 'name', 'role', 'options'] as const satisfies readonly Step[];
+const stepIndex = (step: Step) => (STEP_ORDER as readonly Step[]).indexOf(step);
 const LENGTHS: readonly GameLength[] = ['quick', 'full'];
 const ROLES: readonly RoleType[] = ['culprit', 'detective1', 'detective2', 'detective3', 'detective4', 'detective5'];
 
@@ -53,12 +56,11 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   // The game just finished says how long the next one should be.
   const lastLength = (useLocation().state as { length?: GameLength } | null)?.length;
   const [length, setLength] = useState<GameLength>(lastLength ?? 'full');
-  const [greeting, setGreeting] = useState<string | null>(null);
+  const [city, setCity] = useState<string | null>(null);
 
-  // Geo greeting on mount
   useEffect(() => {
     getGeo().then((g) => {
-      if (g?.city) setGreeting(`from ${g.city}`);
+      if (g?.city) setCity(g.city);
     });
   }, []);
 
@@ -85,11 +87,11 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   const themeDef = THEMES[theme];
 
   const goNext = () => {
-    const i = STEP_ORDER.indexOf(step);
+    const i = stepIndex(step);
     if (i >= 0 && i < STEP_ORDER.length - 1) setStep(STEP_ORDER[i + 1]);
   };
   const goBack = () => {
-    const i = STEP_ORDER.indexOf(step);
+    const i = stepIndex(step);
     if (i > 0) setStep(STEP_ORDER[i - 1]);
   };
 
@@ -127,7 +129,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   };
   const startLength = lastLength ?? 'quick';
   const playAs = (role: RoleType, theme: ThemeName = 'classic', length: GameLength = startLength) =>
-    void launch({ role, name: lastUsername.trim() || NEW_PLAYER, theme, withAI: true, length });
+    void launch({ role, name: lastUsername.trim() || t.newPlayer, theme, withAI: true, length });
   const playNow = (length: GameLength) => playAs(Math.random() < 0.5 ? 'culprit' : 'detective1', 'classic', length);
 
   const { audible, toggle: toggleSound, playSound } = useTitleSound(step !== 'welcome');
@@ -148,34 +150,35 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
 
       <header className="setup-topBar">
         <div className="setup-brand">
-          <span className="setup-brandTitle">SCOTLAND YARD</span>
-          <span className="setup-brandSub">first-person</span>
+          <span className="setup-brandTitle">{t.brand.name}</span>
+          <span className="setup-brandSub">{t.brand.about}</span>
         </div>
         <div className="setup-headerRight">
           <div className="setup-headerButtons">
             <button type="button" className="setup-rulesLink" data-sound-toggle onClick={toggleSound}>
-              Turn sound {audible ? 'off' : 'on'}
+              {audible ? t.sound.turnOff : t.sound.turnOn}
             </button>
             <RulesButton
               themeId={theme}
               length={step === 'welcome' ? startLength : length}
               renderTrigger={(open) => (
                 <button type="button" className="setup-rulesLink" onClick={open}>
-                  How to play
+                  {t.howToPlay}
                 </button>
               )}
             />
+            <LanguagePicker />
           </div>
           <ProgressDots step={step} />
         </div>
       </header>
 
-      <main className="setup-main" ref={mainRef} tabIndex={-1} aria-label="Game setup">
-        {step !== 'welcome' && <div className="setup-eyebrow">Prepare for the pursuit</div>}
+      <main className="setup-main" ref={mainRef} tabIndex={-1} aria-label={t.page}>
+        {step !== 'welcome' && <div className="setup-eyebrow">{t.eyebrow}</div>}
         {step === 'welcome' && (
           <Welcome
             name={lastUsername}
-            greeting={greeting}
+            city={city}
             length={startLength}
             onPlayNow={playNow}
             onPlayAs={playAs}
@@ -210,7 +213,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
             refused={refused}
             room={room}
             onRetry={() =>
-              void launch({ role, name: name.trim() || lastUsername.trim() || NEW_PLAYER, theme, withAI, length })
+              void launch({ role, name: name.trim() || lastUsername.trim() || t.newPlayer, theme, withAI, length })
             }
             onCancel={cancelLaunch}
           />
@@ -218,7 +221,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
       </main>
 
       <footer className="setup-footer">
-        <span className="setup-footerText">Catch Mr. X · or be Mr. X</span>
+        <span className="setup-footerText">{t.footer}</span>
       </footer>
     </div>
   );
@@ -228,7 +231,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
 
 function Welcome({
   name,
-  greeting,
+  city,
   length,
   onPlayNow,
   onPlayAs,
@@ -239,7 +242,7 @@ function Welcome({
   onTour,
 }: {
   name: string;
-  greeting: string | null;
+  city: string | null;
   length: GameLength;
   onPlayNow: (length: GameLength) => void;
   onPlayAs: (role: RoleType, theme?: ThemeName, length?: GameLength) => void;
@@ -250,24 +253,21 @@ function Welcome({
   onTour: () => void;
 }) {
   const other = length === 'quick' ? 'full' : 'quick';
-  const welcome = name ? `Welcome back, ${name}` : 'Welcome, detective';
+  const { title } = t;
   return (
     <div className="title">
-      <p className="title-welcome">
-        {welcome}
-        {greeting && ` ${greeting}`}
-      </p>
+      <p className="title-welcome">{title.welcome(name || null, city)}</p>
       <div className="title-masthead">
         <h1 className="title-name">
-          Scotland <span>Yard</span>
+          {title.name.first} <span>{title.name.second}</span>
         </h1>
         <SealedOrders onPlay={onPlayAs} />
       </div>
-      <p className="title-line">One fugitive. Five detectives. All of London.</p>
+      <p className="title-line">{title.line}</p>
       <div className="setup-welcomeActions">
         {onResume && (
           <button type="button" className="setup-primaryBtn" onClick={onResume}>
-            Continue game
+            {title.continue}
           </button>
         )}
         <button
@@ -276,26 +276,26 @@ function Welcome({
           aria-describedby="title-note"
           onClick={() => onPlayNow(length)}
         >
-          {PLAY_NOW[length]}
+          {title.play[length]}
         </button>
         <button type="button" className="setup-ghostBtn" onClick={onNewGame}>
-          New game
+          {title.newGame}
         </button>
         <button type="button" className="setup-ghostBtn" onClick={onDaily}>
-          Today’s case
+          {title.today}
         </button>
         <MedalCabinet />
       </div>
       <p className="title-note" id="title-note">
-        {PLAY_NOW[length]}: {describeLength(length)}, against the AI.
+        {title.note(length, describeLength(length))}
       </p>
       <button type="button" className="title-firstCase title-length" onClick={() => onPlayNow(other)}>
-        {other === 'full' ? 'Got longer? Play the full' : 'In a hurry? Play a quick'} {RULES[other].rounds} rounds
+        {title.otherLength(other, RULES[other].rounds)}
       </button>
       <div className="title-extras">
         <FirstCaseLink onOpen={onTraining} />
         <button type="button" className="title-firstCase" onClick={onTour}>
-          See what’s in the game
+          {title.tour}
         </button>
       </div>
     </div>
@@ -316,12 +316,12 @@ function ThemePicker({
   const nextRef = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <h2 className="setup-stepTitle">Choose your world</h2>
-      <p className="setup-stepBlurb">The theme dresses the city, the characters, and the language of transport.</p>
+      <h2 className="setup-stepTitle">{t.world.title}</h2>
+      <p className="setup-stepBlurb">{t.world.about}</p>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's default border and min-width would break this layout */}
-      <div className="setup-cardRow" role="group" aria-label="Choose your world">
+      <div className="setup-cardRow" role="group" aria-label={t.world.title}>
         {THEME_NAMES.map((name) => {
-          const t = THEMES[name];
+          const world = THEMES[name];
           const isSel = selected === name;
           return (
             <button
@@ -329,25 +329,22 @@ function ThemePicker({
               key={name}
               className="setup-themeCard"
               aria-pressed={isSel}
-              style={{ '--choice-accent': t.palette.accent } as CSSProperties}
+              style={{ '--choice-accent': world.palette.accent } as CSSProperties}
               onClick={() => {
                 onSelect(name);
                 nextRef.current?.focus();
               }}
             >
               <span className="setup-themeCast">
-                {[t.characters.culprit, ...t.characters.detectives].map(({ name: who, image }) => (
+                {[world.characters.culprit, ...world.characters.detectives].map(({ name: who, image }) => (
                   <img key={who} src={image} alt="" />
                 ))}
               </span>
-              <div className="setup-themeCardTitle">{t.name}</div>
+              <div className="setup-themeCardTitle">{world.name}</div>
               <div className="setup-themeCardSub">
-                {t.transportation.taxi} · {t.transportation.bus} · {t.transportation.underground}
+                {world.transportation.taxi} · {world.transportation.bus} · {world.transportation.underground}
               </div>
-              <div className="setup-themeCardChars">
-                {t.characters.culprit.name} vs{' '}
-                {name === 'classic' ? '5 detectives' : t.characters.detectives.map((d) => d.name).join(', ')}
-              </div>
+              <div className="setup-themeCardChars">{t.world.cast(name)}</div>
             </button>
           );
         })}
@@ -370,10 +367,10 @@ function NameEntry({
 }) {
   return (
     <>
-      <h2 className="setup-stepTitle">What's your name?</h2>
-      <p className="setup-stepBlurb">How other players (and Mr. X) will see you.</p>
+      <h2 className="setup-stepTitle">{t.name.title}</h2>
+      <p className="setup-stepBlurb">{t.name.about}</p>
       <label className="setup-fieldLabel" htmlFor="setup-player-name">
-        Player name
+        {t.name.label}
       </label>
       <input
         id="setup-player-name"
@@ -382,14 +379,14 @@ function NameEntry({
         type="text"
         value={name}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Detective Alice"
+        placeholder={t.name.example}
         maxLength={32}
         className="setup-nameInput"
         onKeyDown={(e) => {
           if (e.key === 'Enter' && name.trim().length > 0) onNext();
         }}
       />
-      <NavRow onBack={onBack} onNext={onNext} canNext={name.trim().length > 0} hint="Enter a name to continue" />
+      <NavRow onBack={onBack} onNext={onNext} canNext={name.trim().length > 0} hint={t.name.missing} />
     </>
   );
 }
@@ -411,21 +408,15 @@ function RolePicker({
   useEffect(() => {
     if (selected) nextRef.current?.focus();
   }, [selected]);
-  const culpritName = theme.characters.culprit.name;
   return (
     <>
-      <h2 className="setup-stepTitle">Pick your role</h2>
-      <p className="setup-stepBlurb">
-        {culpritName === 'Mr. X' ? culpritName : `${culpritName} (Mr. X)`} hides while the five detectives pursue.
-      </p>
+      <h2 className="setup-stepTitle">{t.role.title}</h2>
+      <p className="setup-stepBlurb">{t.role.about(characterPerson(theme, 'culprit'))}</p>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's default border and min-width would break this layout */}
-      <div className="setup-roleGrid" role="group" aria-label="Choose your role">
+      <div className="setup-roleGrid" role="group" aria-label={t.role.choices}>
         {ROLES.map((r) => {
-          const isCulprit = r === 'culprit';
-          const idx = isCulprit ? -1 : parseInt(r.replace('detective', ''), 10) - 1;
-          const char = isCulprit ? theme.characters.culprit : theme.characters.detectives[idx];
+          const char = characterFor(theme, r);
           const color = PLAYER_COLOR[r];
-          const roleLabel = isCulprit ? 'Mr. X' : `Detective ${idx + 1}`;
           const isSel = selected === r;
           return (
             <button
@@ -442,20 +433,12 @@ function RolePicker({
             >
               <img className="setup-roleAvatar" src={char.image} alt="" />
               <div className="setup-roleName">{char.name}</div>
-              <div className="setup-roleSub">
-                {roleLabel !== char.name ? roleLabel : isCulprit ? 'Hides' : 'Pursues'}
-              </div>
+              <div className="setup-roleSub">{t.role.seat(characterPerson(theme, r))}</div>
             </button>
           );
         })}
       </div>
-      <NavRow
-        onBack={onBack}
-        onNext={onNext}
-        canNext={selected != null}
-        hint="Pick a role to continue"
-        nextRef={nextRef}
-      />
+      <NavRow onBack={onBack} onNext={onNext} canNext={selected != null} hint={t.role.missing} nextRef={nextRef} />
     </>
   );
 }
@@ -479,19 +462,17 @@ function OptionsScreen({
 }) {
   return (
     <>
-      <h2 className="setup-stepTitle">Assemble your squad</h2>
-      <p className="setup-stepBlurb">How do you want the other seats filled?</p>
+      <h2 className="setup-stepTitle">{t.squad.title}</h2>
+      <p className="setup-stepBlurb">{t.squad.about}</p>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's default border and min-width would break this layout */}
-      <div className="setup-optionGroup" role="group" aria-label="Choose your squad">
+      <div className="setup-optionGroup" role="group" aria-label={t.squad.choices}>
         <button type="button" className="setup-optionRow" aria-pressed={withAI} onClick={() => onToggleAI(true)}>
           <span className="setup-optionMark" aria-hidden="true">
             {withAI ? '●' : '○'}
           </span>
           <span>
-            <strong>Play now</strong>
-            <div className="setup-optionDesc">
-              AI plays the other seats. Friends can still join later and take one over.
-            </div>
+            <strong>{t.squad.now.name}</strong>
+            <div className="setup-optionDesc">{t.squad.now.about}</div>
           </span>
         </button>
         <button type="button" className="setup-optionRow" aria-pressed={!withAI} onClick={() => onToggleAI(false)}>
@@ -499,16 +480,14 @@ function OptionsScreen({
             {!withAI ? '●' : '○'}
           </span>
           <span>
-            <strong>Gather friends first</strong>
-            <div className="setup-optionDesc">
-              Share a link and start when you’re ready. AI plays any seat nobody takes.
-            </div>
+            <strong>{t.squad.friends.name}</strong>
+            <div className="setup-optionDesc">{t.squad.friends.about}</div>
           </span>
         </button>
       </div>
-      <p className="setup-stepBlurb">How long have you got?</p>
+      <p className="setup-stepBlurb">{t.squad.length}</p>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's default border and min-width would break this layout */}
-      <div className="setup-optionGroup setup-lengths" role="group" aria-label="Choose how long to play">
+      <div className="setup-optionGroup setup-lengths" role="group" aria-label={t.squad.lengths}>
         {LENGTHS.map((option) => (
           <button
             type="button"
@@ -529,10 +508,10 @@ function OptionsScreen({
       </div>
       <div className="setup-navigation">
         <button type="button" className="setup-ghostBtn" onClick={onBack}>
-          Back
+          {t.back}
         </button>
         <button type="button" className="setup-primaryBtn" data-setup-focus onClick={onStart} disabled={!canStart}>
-          Start Game
+          {t.squad.start}
         </button>
       </div>
     </>
@@ -550,35 +529,28 @@ interface LaunchingScreenProps {
 }
 
 function LaunchingScreen({ theme, role, length, refused, room, onRetry, onCancel }: LaunchingScreenProps) {
-  const { culprit, detectives } = theme.characters;
-  const { rounds } = RULES[length];
-  const you = role === 'culprit' ? culprit : detectives[Number(role.replace('detective', '')) - 1];
+  const { launch } = t;
   if (refused) {
     return (
       <div className="setup-launching" role="alert">
-        <div className="setup-stepTitle">The Yard couldn’t open your case</div>
-        <p className="setup-stepBlurb">The server answered, but it couldn’t start a game. Nothing was lost.</p>
+        <div className="setup-stepTitle">{launch.refused.title}</div>
+        <p className="setup-stepBlurb">{launch.refused.about}</p>
         <div className="setup-navigation">
           <button type="button" className="setup-ghostBtn" onClick={onCancel}>
-            Back to the menu
+            {launch.toMenu}
           </button>
           <button type="button" className="setup-primaryBtn" data-setup-focus onClick={onRetry}>
-            Try again
+            {launch.retry}
           </button>
         </div>
       </div>
     );
   }
+  const you = characterPerson(theme, role);
   return (
     <div className="setup-launching">
-      <div className="setup-stepTitle">{you ? `You are ${you.name}` : 'Launching…'}</div>
-      {you && (
-        <p className="setup-stepBlurb">
-          {role === 'culprit'
-            ? `Five detectives are on their way. Stay free for ${rounds} rounds.`
-            : `Find ${culprit.name} within ${rounds} rounds.`}
-        </p>
-      )}
+      <div className="setup-stepTitle">{launch.you(you)}</div>
+      <p className="setup-stepBlurb">{launch.goal(you, characterPerson(theme, 'culprit'), RULES[length].rounds)}</p>
       <div className="setup-spinner" />
       <WaitingRoom room={room} onLeave={onCancel} />
     </div>
@@ -588,19 +560,19 @@ function LaunchingScreen({ theme, role, length, refused, room, onRetry, onCancel
 // ───────── Building blocks ─────────
 
 function ProgressDots({ step }: { step: Step }) {
-  const labels = ['Briefing', 'World', 'Identity', 'Role', 'Squad'];
-  const currentIdx = step === 'launching' ? STEP_ORDER.length : STEP_ORDER.indexOf(step);
+  const { progress, names, done } = t.steps;
+  const currentIdx = step === 'launching' ? STEP_ORDER.length : stepIndex(step);
   return (
-    <ol className="setup-progress" aria-label="Game setup progress">
+    <ol className="setup-progress" aria-label={progress}>
       {STEP_ORDER.map((item, index) => (
         <li
           key={item}
-          aria-label={index < currentIdx ? `${labels[index]}, done` : labels[index]}
+          aria-label={index < currentIdx ? done(names[item]) : names[item]}
           aria-current={step === item ? 'step' : undefined}
           data-complete={index < currentIdx}
         >
           <span aria-hidden="true">{index < currentIdx ? '✓' : index + 1}</span>
-          <span>{labels[index]}</span>
+          <span>{names[item]}</span>
         </li>
       ))}
     </ol>
@@ -624,7 +596,7 @@ function NavRow({
     <>
       <div className="setup-navigation">
         <button type="button" className="setup-ghostBtn" onClick={onBack}>
-          Back
+          {t.back}
         </button>
         <button
           ref={nextRef}
@@ -634,7 +606,7 @@ function NavRow({
           disabled={!canNext}
           aria-describedby={!canNext && hint ? 'setup-nav-hint' : undefined}
         >
-          Next
+          {t.next}
         </button>
       </div>
       {!canNext && hint && (

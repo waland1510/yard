@@ -42,7 +42,7 @@ describe('challenge', () => {
     expect(duelHeadline(ada, 'Val', roundsSurvived(12, true, QUICK_GAME), QUICK_GAME)).toBe(
       'Ada still at large. Val caught in round 11.'
     );
-    expect(challengeText(12, 'Mr. X', QUICK_GAME)).toBe('I got clean away as Mr. X. Can you?');
+    expect(challengeText(12, 'classic', QUICK_GAME)).toBe('I got clean away as Mr. X. Can you?');
   });
 
   it.each([
@@ -89,17 +89,17 @@ describe('challenge', () => {
   });
 
   it('roundsSurvived_whenCaughtOnTheLastMove_isNotAnEscape', () => {
-    expect(challengeText(roundsSurvived(24, true, FULL_GAME), 'Mr. X', FULL_GAME)).toBe(
+    expect(challengeText(roundsSurvived(24, true, FULL_GAME), 'classic', FULL_GAME)).toBe(
       'I lasted 23 rounds as Mr. X. Can you beat that?'
     );
-    expect(challengeText(roundsSurvived(24, false, FULL_GAME), 'Mr. X', FULL_GAME)).toBe(
+    expect(challengeText(roundsSurvived(24, false, FULL_GAME), 'classic', FULL_GAME)).toBe(
       'I got clean away as Mr. X. Can you?'
     );
   });
 
   it('roundsSurvived_whenTheDetectivesRunOutOfTicketsEarly_isAnEscape', () => {
     const rounds = roundsSurvived(19, false, FULL_GAME);
-    expect(challengeText(rounds, 'Mr. X', FULL_GAME)).toBe('I got clean away as Mr. X. Can you?');
+    expect(challengeText(rounds, 'classic', FULL_GAME)).toBe('I got clean away as Mr. X. Can you?');
     expect(duelHeadline(ada, 'Val', rounds, FULL_GAME)).toMatch(/Val still at large\.$/);
   });
 });

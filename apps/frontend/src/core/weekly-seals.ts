@@ -1,3 +1,5 @@
+import { wording } from '../i18n/wording';
+
 export type Emblem = 'umbrella' | 'bowler' | 'whistle' | 'magnifier' | 'teapot' | 'pigeon' | 'key' | 'helmet';
 
 export interface Seal {
@@ -7,16 +9,7 @@ export interface Seal {
   wax: readonly [string, string, string];
 }
 
-const EMBLEMS: readonly (readonly [Emblem, string])[] = [
-  ['umbrella', 'The Umbrella'],
-  ['bowler', 'The Bowler Hat'],
-  ['teapot', 'The Teapot'],
-  ['magnifier', 'The Magnifying Glass'],
-  ['pigeon', 'The Pigeon'],
-  ['whistle', 'The Whistle'],
-  ['key', 'The Skeleton Key'],
-  ['helmet', 'The Custodian Helmet'],
-];
+const EMBLEMS: readonly Emblem[] = ['umbrella', 'bowler', 'teapot', 'magnifier', 'pigeon', 'whistle', 'key', 'helmet'];
 
 const WAXES: readonly Seal['wax'][] = [
   ['#e8604c', '#b3231b', '#6d0f10'],
@@ -28,6 +21,6 @@ const WAXES: readonly Seal['wax'][] = [
 
 /** The figure comes round every eight weeks and the wax every five, so no two seals match for most of a year. */
 export function sealFor(week: number): Seal {
-  const [emblem, name] = EMBLEMS[(week - 1) % EMBLEMS.length];
-  return { emblem, name, wax: WAXES[(week - 1) % WAXES.length] };
+  const emblem = EMBLEMS[(week - 1) % EMBLEMS.length];
+  return { emblem, name: wording().orders.seals[emblem], wax: WAXES[(week - 1) % WAXES.length] };
 }

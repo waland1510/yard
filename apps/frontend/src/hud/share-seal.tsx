@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { ordersFor } from '../core/weekly-orders';
 import { sealText } from '../core/weekly-share';
+import { wording } from '../i18n/wording';
+
+const t = wording().endgame.orders;
 
 /** Shares a finished week, and says what became of it. */
 export function ShareSeal({ week, className }: { week: number; className: string }) {
@@ -17,7 +20,7 @@ export function ShareSeal({ week, className }: { week: number; className: string
     }
     try {
       await navigator.clipboard.writeText(text);
-      setNews('Copied. Paste it anywhere.');
+      setNews(t.copied);
     } catch {
       setNews(text);
     }
@@ -25,7 +28,7 @@ export function ShareSeal({ week, className }: { week: number; className: string
   return (
     <span className={className}>
       <button type="button" onClick={() => void share()}>
-        Share your seal
+        {t.share}
       </button>
       <span role="status">{news}</span>
     </span>

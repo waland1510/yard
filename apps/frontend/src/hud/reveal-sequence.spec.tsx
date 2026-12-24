@@ -87,7 +87,7 @@ describe('RevealSequence', () => {
     render(<RevealSequence />);
     surface();
     act(() => vi.advanceTimersByTime(4600));
-    expect(screen.getByRole('heading', { name: "King's Cross" })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'King’s Cross' })).toBeTruthy();
     act(() => vi.advanceTimersByTime(3800));
     expect(screen.queryByRole('region', { name: 'Sighting' })).toBeNull();
   });

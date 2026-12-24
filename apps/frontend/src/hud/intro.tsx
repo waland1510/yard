@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { wording } from '../i18n/wording';
 import { Icon } from './icons';
 import { COLOR, FONT, RADIUS, SHADOW } from './tokens';
 import './intro.css';
@@ -8,20 +9,10 @@ interface IntroProps {
   onDismiss: () => void;
 }
 
-const MOUSE_HINTS: readonly [string, string][] = [
-  ['Mouse', 'Look around'],
-  ['Click', 'Lock pointer or board a vehicle in your crosshair'],
-  ['M', 'List your moves'],
-  ['Esc', 'Unlock pointer'],
-];
-
-const TOUCH_HINTS: readonly [string, string][] = [
-  ['Drag', 'Look around'],
-  ['Tap', 'Choose a vehicle'],
-];
+const t = wording().table.intro;
 
 export function Intro({ touch, onDismiss }: IntroProps) {
-  const hints = touch ? TOUCH_HINTS : MOUSE_HINTS;
+  const hints = touch ? t.touch : t.mouse;
   const enterRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     enterRef.current?.focus();
@@ -31,13 +22,14 @@ export function Intro({ touch, onDismiss }: IntroProps) {
     <div className="street-intro" style={overlay}>
       {!touch && <div className="street-intro-backdrop" onClick={onDismiss} aria-hidden="true" />}
       <div className="street-intro-card" style={card}>
-        <p style={eyebrow}>Scotland Yard · First-person</p>
+        <p style={eyebrow}>{t.kicker}</p>
         <h1 style={title}>
-          Step into the chase<span style={{ color: COLOR.gold }}>.</span>
+          {t.title}
+          <span style={{ color: COLOR.gold }}>.</span>
         </h1>
-        <p style={subtitle}>London is waiting. Get your bearings before you move.</p>
+        <p style={subtitle}>{t.text}</p>
         <div style={divider} />
-        <p style={label}>Street view controls</p>
+        <p style={label}>{t.controls}</p>
         <dl style={controls}>
           {hints.map(([key, action]) => (
             <div key={key} style={controlRow}>
@@ -49,10 +41,10 @@ export function Intro({ touch, onDismiss }: IntroProps) {
           ))}
         </dl>
         <button ref={enterRef} type="button" className="hud-pill-gold" style={enterButton} onClick={onDismiss}>
-          Enter street view
+          {t.enter}
           <Icon name="arrowRight" size={16} />
         </button>
-        {!touch && <p style={hint}>Or click outside this card to begin</p>}
+        {!touch && <p style={hint}>{t.outside}</p>}
       </div>
     </div>
   );

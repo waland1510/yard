@@ -8,11 +8,14 @@ import type { ThemeName } from '../core/theme-registry';
 import { weekOn } from '../core/weekly-calendar';
 import { caseworkFor, type Order, ordersDone, ordersFor } from '../core/weekly-orders';
 import { sealFor } from '../core/weekly-seals';
+import { wording } from '../i18n/wording';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useWeeklyStore, weekFile } from '../stores/weekly-store';
 import { ShareSeal } from './share-seal';
 import { WaxSeal } from './wax-seal';
+
+const t = wording().endgame.orders;
 
 const STAMP_LANDS_MS = 1750;
 
@@ -96,9 +99,9 @@ export function OrderComplete({ news }: { news: OrderNews }) {
     <>
       <span className="order-pressed" aria-hidden="true">
         <WaxSeal week={week} />
-        <span>{last ? 'All orders done' : 'Order done'}</span>
+        <span>{last ? t.allDone : t.done}</span>
       </span>
-      <section className="order-news" aria-label="Sealed orders">
+      <section className="order-news" aria-label={t.label}>
         <ul>
           {done.map(({ order, count }) => (
             <li key={order.id}>
@@ -106,9 +109,7 @@ export function OrderComplete({ news }: { news: OrderNews }) {
               <span>
                 <strong>
                   {order.name}
-                  <em>
-                    {count} of {total} orders done
-                  </em>
+                  <em>{t.tally(count, total)}</em>
                 </strong>
                 <span>{order.praise}</span>
               </span>
@@ -117,7 +118,7 @@ export function OrderComplete({ news }: { news: OrderNews }) {
         </ul>
         {last && (
           <div className="order-week">
-            <p>You’ve earned {sealFor(week).name}. It’s in your file.</p>
+            <p>{t.earned(sealFor(week).name)}</p>
             <ShareSeal week={week} className="order-share" />
           </div>
         )}

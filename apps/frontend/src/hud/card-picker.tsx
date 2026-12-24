@@ -1,9 +1,13 @@
 import './card-picker.css';
-import { cleanTaunt, TAUNT_MAX_LENGTH, tauntsFor } from '@yard/shared-utils';
+import { cleanTaunt, TAUNT_MAX_LENGTH } from '@yard/shared-utils';
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { presetTaunts, readTaunt } from '../core/taunts';
+import { wording } from '../i18n/wording';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { Icon } from './icons';
+
+const t = wording().table.cards;
 
 /** Mr. X chooses a line to leave at this stop when he moves away. */
 export function CardPicker({ myTurn }: { myTurn: boolean }) {
@@ -57,24 +61,24 @@ export function CardPicker({ myTurn }: { myTurn: boolean }) {
         data-armed={armed !== null}
         disabled={!myTurn || (left === 0 && !armed)}
         aria-expanded={armed ? undefined : showing}
-        title={armed ? `Leaving: “${armed}” Click to take it back.` : 'Leave a taunt here for the detectives to find'}
+        title={armed ? t.leaving(readTaunt(armed)) : t.hint}
         onClick={() => (armed ? arm(null) : setOpen(!open))}
       >
         <Icon name="card" size={20} />
-        <span>{armed ? 'Card ready' : 'Card'}</span>
+        <span>{armed ? t.ready : t.button}</span>
         <span className="card-picker-count">×{left}</span>
       </button>
       {showing && (
-        <div ref={panelRef} className="card-picker" role="dialog" aria-label="Leave a card" onKeyDown={onKeyDown}>
+        <div ref={panelRef} className="card-picker" role="dialog" aria-label={t.label} onKeyDown={onKeyDown}>
           <p>
-            <strong>Leave a card at this stop</strong>
-            Whoever finds it also learns which round you were here.
+            <strong>{t.title}</strong>
+            {t.about}
           </p>
           <ul>
-            {tauntsFor(themeId).map((line) => (
+            {presetTaunts(themeId).map(({ line, text }) => (
               <li key={line}>
                 <button type="button" onClick={() => choose(line)}>
-                  {line}
+                  {text}
                 </button>
               </li>
             ))}
@@ -83,12 +87,12 @@ export function CardPicker({ myTurn }: { myTurn: boolean }) {
             <input
               value={draft}
               maxLength={TAUNT_MAX_LENGTH}
-              placeholder="Write your own"
-              aria-label="Write your own card"
+              placeholder={t.own}
+              aria-label={t.ownLabel}
               onChange={(event) => setDraft(event.target.value)}
             />
             <button type="submit" disabled={!cleanTaunt(draft)}>
-              Use
+              {t.use}
             </button>
           </form>
         </div>

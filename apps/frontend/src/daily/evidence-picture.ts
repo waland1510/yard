@@ -2,12 +2,14 @@ import { at, has, smooth } from '../board/geometry';
 import { RIVER_PATH } from '../core/daily-case';
 import type { EvidenceCopy } from '../core/daily-share';
 import { ALL_EDGES, ALL_NODE_IDS } from '../game/london-coords';
+import { locale, wording } from '../i18n/wording';
 
 export const EVIDENCE = { width: 1080, height: 1350 } as const;
 
 const INK = '#26222b';
 const PAPER = '#f1e7d0';
 const STAMP = '#b3261a';
+const STAMP_WIDTH = 400;
 const FADED = '#6b6063';
 const SERIF = 'Georgia, "Times New Roman", serif';
 const LEFT = 92;
@@ -124,12 +126,13 @@ function paintLondon(ctx: Ctx) {
 }
 
 function paintStamp(ctx: Ctx, caught: boolean) {
-  const word = caught ? 'CAUGHT' : 'ESCAPED';
+  const { stamp } = wording().daily.evidence;
+  const word = (caught ? stamp.caught : stamp.escaped).toLocaleUpperCase(locale());
   const colour = caught ? STAMP : '#25305e';
   ctx.save();
   ctx.translate(RIGHT - 178, PHOTO.y + PHOTO.height - 44);
   ctx.rotate(-0.13);
-  ctx.font = `900 66px ${SERIF}`;
+  fitFont(ctx, word, (size) => `900 ${size}px ${SERIF}`, 66, STAMP_WIDTH);
   const width = ctx.measureText(word).width + 56;
   ctx.fillStyle = PAPER;
   ctx.fillRect(-width / 2, -56, width, 112);
@@ -169,14 +172,16 @@ export function paintEvidence(canvas: HTMLCanvasElement, copy: EvidenceCopy) {
   ctx.strokeRect(48, 48, EVIDENCE.width - 96, EVIDENCE.height - 96);
 
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = INK;
-  ctx.textAlign = 'left';
-  ctx.font = bold(74);
-  ctx.fillText(copy.caseName, LEFT, 158);
+  ctx.fillStyle = FADED;
   ctx.textAlign = 'right';
   ctx.font = italic(36);
-  ctx.fillStyle = FADED;
-  ctx.fillText('Daily Mr. X', RIGHT, 156);
+  const { name } = wording().casePage.picture;
+  ctx.fillText(name, RIGHT, 156);
+  const beside = ctx.measureText(name).width + 40;
+  ctx.fillStyle = INK;
+  ctx.textAlign = 'left';
+  fitFont(ctx, copy.caseName, bold, 74, inner - beside);
+  ctx.fillText(copy.caseName, LEFT, 158);
 
   ctx.save();
   ctx.shadowColor = 'rgba(38, 34, 43, 0.45)';

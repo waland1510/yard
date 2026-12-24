@@ -1,3 +1,4 @@
+import { wording } from '../i18n/wording';
 import { caseNumberOn, dateOfCase } from './daily-case';
 
 const DAYS = 7;
@@ -14,10 +15,5 @@ export function daysLeft(date: Date): number {
   return mondayOf(weekOn(date) + 1) - caseNumberOn(date);
 }
 
-/** "21 to 27 December", naming both months when the week has two. */
-export function weekDates(week: number): string {
-  const [from, to] = [dateOfCase(mondayOf(week)), dateOfCase(mondayOf(week + 1) - 1)];
-  const month = (date: Date) => date.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
-  const start = month(from) === month(to) ? '' : ` ${month(from)}`;
-  return `${from.getUTCDate()}${start} to ${to.getUTCDate()} ${month(to)}`;
-}
+export const weekDates = (week: number): string =>
+  wording().orders.dates(dateOfCase(mondayOf(week)), dateOfCase(mondayOf(week + 1) - 1));

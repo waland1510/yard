@@ -6,6 +6,7 @@ import { appraise, type CaseOutcome, closeCase } from '../core/career';
 import { buildCaseReview } from '../core/case-review';
 import { REVIEW, writeReviewCopy } from '../core/case-review-copy';
 import { CASE_REVIEW_DEMO, CASE_REVIEW_DEMO_CHANNEL } from '../core/case-review-demo';
+import { characterPerson } from '../core/cast';
 import {
   type Challenge,
   challengeText,
@@ -26,6 +27,7 @@ import { type Medal, medalsForGame } from '../core/medals';
 import { deriveWinner } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
 import { type ConfettiCut, characterFor, getTheme, type Theme, type ThemeName } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { loadCareer, useCareerStore } from '../stores/career-store';
 import { gameNote, noteGame } from '../stores/challenge-store';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
@@ -40,6 +42,8 @@ import { MedalCard } from './medal-card';
 import { OrderComplete, type OrderNews, useOrderNews, useOrderWatch } from './order-complete';
 import { savePicture } from './save-picture';
 import { WardrobeNews } from './wardrobe-news';
+
+const t = wording().endgame.page;
 
 const MIN_LEGS_FOR_FILM = 2;
 const SCORE_TAIL_MS = 9000;
@@ -178,7 +182,7 @@ function Endgame() {
             theme={themeId}
             duel={rival && { line: duelLine(rival, rounds, rules), outcome: settleDuel(rival, rounds) }}
             dare={myRole === 'culprit' && note.starts ? { rounds, starts: note.starts } : undefined}
-            verdict={story.cornered ? 'Cornered!' : youWon ? 'Victory' : `${characterFor(theme, winner).name} wins`}
+            verdict={story.cornered ? t.cornered : youWon ? t.victory : t.wins(characterPerson(theme, winner))}
             onReplay={
               filmable
                 ? () => {
@@ -265,16 +269,16 @@ function FrontPage({
       else resolve(null);
     });
     if (!blob) {
-      setStatus('Could not print the front page');
+      setStatus(t.notPrinted);
       return;
     }
     const outcome = await savePicture(blob, 'the-getaway.png', { title: copy.masthead, text: copy.headline });
-    if (outcome === 'saved') setStatus('Front page saved');
+    if (outcome === 'saved') setStatus(t.saved);
   };
 
   const challenge = async ({ rounds, starts }: Pick<Challenge, 'rounds' | 'starts'>) => {
     const fugitive = characterFor(getTheme(theme), 'culprit').name;
-    const text = challengeText(rounds, fugitive, story.rules);
+    const text = challengeText(rounds, theme, story.rules);
     const url = challengeUrl(window.location.origin, {
       from: myName.trim() || fugitive,
       rounds,
@@ -286,10 +290,10 @@ function FrontPage({
       if (navigator.share) await navigator.share({ text, url });
       else {
         await navigator.clipboard.writeText(`${text} ${url}`);
-        setStatus('Challenge copied. Paste it to a friend.');
+        setStatus(t.challengeCopied);
       }
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) setStatus('Could not share the challenge');
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setStatus(t.challengeFailed);
     }
   };
 
@@ -314,18 +318,18 @@ function FrontPage({
         {outcome && role && <CareerNews outcome={outcome} seat={role} name={myName} theme={theme} />}
         {orders && <OrderComplete news={orders} />}
         {medals.length > 0 && (
-          <ul className="medal-list endgame-medals" aria-label="Medals earned">
+          <ul className="medal-list endgame-medals" aria-label={t.medals}>
             {medals.map((medal) => (
               <MedalCard key={medal.id} medal={medal} won isNew={!wonBefore.has(medal.id)} />
             ))}
           </ul>
         )}
         <button ref={shareRef} type="button" className="endgame-button endgame-button--primary" onClick={share}>
-          Share the front page
+          {t.share}
         </button>
         {dare && (
           <button type="button" className="endgame-button endgame-button--dare" onClick={() => void challenge(dare)}>
-            Challenge a friend
+            {t.challenge}
           </button>
         )}
         {review && (
@@ -358,7 +362,7 @@ function FrontPage({
         <div className="endgame-more">
           {onReplay && (
             <button type="button" className="endgame-button" onClick={onReplay}>
-              Watch the getaway
+              {t.watch}
             </button>
           )}
           <button
@@ -366,7 +370,7 @@ function FrontPage({
             className="endgame-button"
             onClick={() => navigate('/', { state: { length: story.rules.length } })}
           >
-            New game
+            {t.again}
           </button>
         </div>
         <p className="endgame-status" role="status">

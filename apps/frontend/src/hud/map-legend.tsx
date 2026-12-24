@@ -1,10 +1,12 @@
 import { getTheme } from '../core/theme-registry';
 import type { TransportKind } from '../game/connections';
+import { wording } from '../i18n/wording';
 import { useGameStateStore } from '../stores/game-state-store';
 import { Icon, ticketIcon } from './icons';
 import { boardDash, KIND_COLOR } from './map-edges';
 import { useNarrowViewport } from './use-viewport';
 
+const t = wording().table.map;
 const LEGEND_KINDS: readonly TransportKind[] = ['taxi', 'bus', 'underground', 'river'];
 
 /** What each line on the map means. It starts folded, because the stops run beneath it. */
@@ -14,7 +16,7 @@ export function MapLegend({ note }: { note?: string }) {
   const transportLabels = getTheme(themeId).transportation;
   return (
     <details style={narrow ? legendBoxNarrow : legendBox}>
-      <summary style={legendSummary}>Map key</summary>
+      <summary style={legendSummary}>{t.key}</summary>
       <div style={legendRows}>
         {LEGEND_KINDS.map((k) => (
           <div key={k} style={legendRow}>

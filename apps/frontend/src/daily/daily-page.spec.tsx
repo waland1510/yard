@@ -18,7 +18,7 @@ vi.mock('../hud/sighting-film', () => ({
 const file = dailyCase(1);
 const [miss] = [...possibleHideouts(file, [])].filter((node) => node !== file.hideout);
 const raid = (node: number) => {
-  fireEvent.change(screen.getByRole('combobox'), { target: { value: String(node) } });
+  fireEvent.change(screen.getByRole('combobox', { name: /^Choose a stop/ }), { target: { value: String(node) } });
   fireEvent.click(screen.getByRole('button', { name: `Raid ${nodeDisplayName(node, 'classic')}` }));
 };
 const openCase = (at = '/daily?case=1') =>
@@ -59,7 +59,7 @@ describe('DailyPage', () => {
     openCase();
     expect(screen.getByRole('heading').textContent).toBe('Where is Mr. X?');
     expect(lampsLit()).toBe(1);
-    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('combobox', { name: /^Choose a stop/ })).toBeNull();
     followTrail();
     expect(lampsLit()).toBe(possibleHideouts(file, []).size);
     expect(screen.getByRole('button', { name: 'Question a witness' })).toBeTruthy();
@@ -112,7 +112,7 @@ describe('DailyPage', () => {
     openCase();
     expect(screen.getByRole('heading').textContent).toBe('Got him in 2');
     expect(screen.getByText(verdictLine(1, true, 2))).toBeTruthy();
-    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('combobox', { name: /^Choose a stop/ })).toBeNull();
   });
 
   it('dailyPage_pictureOnAPhone_opensTheShareMenuWithTheFile', async () => {

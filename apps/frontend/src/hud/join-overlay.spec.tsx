@@ -21,7 +21,7 @@ vi.mock('../net/rest-client', () => ({
 }));
 
 const seat = (role: string, username: string) => ({ role, username });
-const join = () => screen.getByRole('button', { name: 'Join Game' }) as HTMLButtonElement;
+const join = () => screen.getByRole('button', { name: 'Join the game' }) as HTMLButtonElement;
 
 describe('JoinOverlay', () => {
   beforeEach(() => {

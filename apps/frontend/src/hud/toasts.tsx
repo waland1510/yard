@@ -4,10 +4,13 @@
 import './station-sighting.css';
 import { useSyncExternalStore } from 'react';
 import { type NotificationKind, notifications } from '../core/notification-service';
+import { wording } from '../i18n/wording';
 import { useSquadPinStore } from '../stores/squad-pin-store';
 import { Icon, type IconName } from './icons';
 import { COLOR, centeredX, FONT, RADIUS, SHADOW } from './tokens';
 import { useNarrowViewport } from './use-viewport';
+
+const t = wording().table.toasts;
 
 const ACCENT: Record<NotificationKind, string> = {
   info: COLOR.blueTint,
@@ -50,13 +53,13 @@ export function Toasts() {
             opacity: pinning ? 0.35 : 1,
           }}
           onClick={() => notifications.dismiss(n.id)}
-          title="Dismiss"
+          title={t.dismiss}
         >
           <span style={{ color: ACCENT[n.kind] }}>
             <Icon name={ICON[n.kind]} />
           </span>
           <span>
-            {n.kind === 'station-sighting' && <strong>Dispatch · Sighting confirmed</strong>}
+            {n.kind === 'station-sighting' && <strong>{t.confirmed}</strong>}
             {n.message}
           </span>
         </button>

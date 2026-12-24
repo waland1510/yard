@@ -1,9 +1,12 @@
 import { memo } from 'react';
 import type { CaseSighting } from '../core/sightings';
+import { wording } from '../i18n/wording';
 import { at } from './geometry';
 import type { Spot } from './pen';
 import { pinSpot } from './stop-names';
 import { tornPaper } from './torn-paper';
+
+const t = wording().table.map;
 
 const SAG = 0.07;
 const TAG = tornPaper(42, 13, 8);
@@ -54,7 +57,9 @@ export const CasePins = memo(function CasePins({
               <g className="case-tag" transform={`translate(${tag.join(' ')}) rotate(${round % 2 ? -7 : 5})`}>
                 <path className="case-paper--shadow" d={TAG} transform="translate(1 1.6)" />
                 <path className="case-paper" d={TAG} />
-                <text x={-1} y={0.6}>{`round ${round}`}</text>
+                <text x={-1} y={0.6}>
+                  {t.tag(round)}
+                </text>
               </g>
             )}
             <circle className="case-pin" r={3.6} />

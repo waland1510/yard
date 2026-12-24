@@ -1,4 +1,5 @@
 import { RIVER_PATH } from '../core/daily-case';
+import { wording } from '../i18n/wording';
 import { smooth } from './geometry';
 
 export const THAMES = smooth(RIVER_PATH);
@@ -9,7 +10,7 @@ export function RiverName() {
       <path id="thames" d={THAMES} fill="none" />
       <text className="lamp-river-name">
         <textPath href="#thames" startOffset="31.5%">
-          River Thames
+          {wording().table.map.river}
         </textPath>
       </text>
     </>

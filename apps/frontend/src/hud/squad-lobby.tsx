@@ -1,12 +1,15 @@
 import './squad-lobby.css';
 import { useEffect, useState } from 'react';
-import { describeLength, LENGTH_NAMES } from '../core/game-length';
+import { lengthLine } from '../core/game-length';
 import { inviteUrl, sendInvite } from '../core/invite';
 import { characterFor, getTheme } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { type GameStateStore, selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { Icon } from './icons';
 import { PLAYER_COLOR } from './tokens';
+
+const t = wording().table.lobby;
 
 const ASK_AGAIN_MS = 5000;
 
@@ -39,16 +42,14 @@ export function SquadLobby({ onStart }: { onStart: () => boolean }) {
   return (
     <div className="squad-lobby">
       <section aria-labelledby="squad-lobby-title">
-        <h2 id="squad-lobby-title">Who’s coming?</h2>
-        <p>
-          {LENGTH_NAMES[length]}: {describeLength(length)}.
-        </p>
-        <p>Send your friends the link. The AI plays any seat nobody takes, and hands it over if they turn up later.</p>
+        <h2 id="squad-lobby-title">{t.title}</h2>
+        <p>{lengthLine(length)}</p>
+        <p>{t.about}</p>
         <ul>
           {players.map(({ role, username, isAI }) => {
             const character = characterFor(theme, role);
             const here = seated.has(role);
-            const who = role === myRole ? 'You' : here ? username || 'Ready' : isAI ? 'AI' : 'Empty seat';
+            const who = role === myRole ? t.you : here ? username || t.ready : isAI ? t.ai : t.empty;
             return (
               <li key={role} data-here={here} style={{ borderColor: here ? PLAYER_COLOR[role] : undefined }}>
                 <img src={character.image} alt="" />
@@ -61,11 +62,11 @@ export function SquadLobby({ onStart }: { onStart: () => boolean }) {
         <div className="squad-lobby-actions">
           <button type="button" onClick={async () => setCopied((await sendInvite(channel)) === 'copied')}>
             <Icon name={copied ? 'check' : 'link'} size={17} />
-            {copied ? 'Link copied' : 'Invite friends'}
+            {copied ? t.copied : t.invite}
           </button>
           <button type="button" data-primary disabled={starting} onClick={() => setStarting(onStart())}>
-            {starting ? 'Starting…' : 'Start now'}
-            <small>{empty === 1 ? 'AI plays the empty seat' : `AI plays the ${empty} empty seats`}</small>
+            {starting ? t.starting : t.start}
+            <small>{t.aiPlays(empty)}</small>
           </button>
         </div>
         <p className="squad-lobby-link">{inviteUrl(channel).replace(/^https?:\/\//, '')}</p>
