@@ -7,6 +7,7 @@ export function installFakeCanvas(): void {
     measureText: () => ({ width: 10 }),
     createLinearGradient: () => ({ addColorStop: nothing }),
     createRadialGradient: () => ({ addColorStop: nothing }),
+    createImageData: () => ({ data: [] }),
   };
   const ctx: unknown = new Proxy({}, { get: (_, key) => answers[String(key)] ?? nothing, set: () => true });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as CanvasRenderingContext2D);

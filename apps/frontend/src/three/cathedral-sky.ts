@@ -5,72 +5,39 @@ import { makeRng } from './rng';
 export function cathedralSky(group: THREE.Group) {
   const time = { value: 0 };
   const sky = new THREE.Mesh(
-    new THREE.PlaneGeometry(216, 96),
+    new THREE.PlaneGeometry(150, 84),
     new THREE.ShaderMaterial({
       uniforms: { time },
-      transparent: true,
-      depthWrite: false,
-      vertexShader,
-      fragmentShader: `
-      varying vec2 vUv;
-      uniform float time;
-      ${noise}
-      float cloud(vec2 p){
-        return noiseAt(p)*.56+noiseAt(p*2.12)*.27+noiseAt(p*4.58)*.12+noiseAt(p*9.22)*.05;
-      }
-      void main(){
-        vec2 p=(vUv-vec2(.5,0.))*vec2(2.7,1.2);
-        vec2 s=p-vec2(-.666,.556);
-        float d=length(vec2(s.x+.19*s.y,.90*s.y));
-        float sun=1.-smoothstep(.071,.074,d);
-        vec2 q=p*vec2(3.8,18.)+vec2(time*.026,0.);
-        q.y+=noiseAt(q*.42)*1.37;
-        float belt=cloud(q);
-        float edge=cloud(q-vec2(.04,.23));
-        float mist=smoothstep(.39,.78,belt);
-        float rays=noiseAt(normalize(s+vec2(.001))*14.+vec2(.03*time,0.));
-        vec3 mauve=mix(vec3(.64,.098,.061),vec3(.085,.027,.115),smoothstep(.27,.91,p.y));
-        vec3 cloudTint=mix(mauve,vec3(1.,.38,.12),smoothstep(.38,.64,edge)*.8);
-        cloudTint+=vec3(1.3,.64,.29)*max(0.,edge-belt)*3.;
-        float falloff=exp(-3.93*d);
-        vec3 glow=vec3(1.,.37,.056)*(falloff*(1.46+.85*rays)+exp(-d*12.)*4.);
-        float bank=1.-smoothstep(.91,1.18,p.y);
-        float fade=bank*smoothstep(.0,.22,min(vUv.x,1.-vUv.x))*smoothstep(.06,.27,p.y);
-        float alpha=clamp(.79*mist+falloff*2.57+sun,0.,1.);
-        vec3 col=cloudTint*.81+glow*(1.-.68*mist)+vec3(4.5,3.1,1.72)*sun;
-        gl_FragColor=vec4(col,fade*alpha);
-      }`,
-    })
-  );
-  sky.name = 'cathedral-sunset';
-  sky.position.set(0, 48, -80);
-  group.add(sky);
-
-  const sheen = new THREE.Mesh(
-    new THREE.PlaneGeometry(32, 26),
-    new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       vertexShader,
       fragmentShader: `
       varying vec2 vUv;
+      uniform float time;
       ${noise}
       void main(){
-        vec2 p=vec2((vUv.x-.5)*32.,vUv.y*26.);
-        float grain=noiseAt(p*vec2(6.,69.));
-        float broken=noiseAt(p*vec2(1.63,23.))*.53+grain*.47;
-        float x=p.x+grain-.5;
-        float sun=exp(-abs(x+.665*p.y)*.81);
-        float lamps=exp(-abs(abs(x)-.344*p.y)*2.);
-        float fade=smoothstep(1.,4.,p.y)*(1.-smoothstep(12.,21.,p.y));
-        gl_FragColor=vec4(1.,.53,.147,(1.6*sun+.63*lamps)*smoothstep(.32,.92,broken)*fade);
+        vec2 p=(vUv-.5)*vec2(150.,84.);
+        float d=length(p);
+        vec2 q=p*vec2(.045,.34)+vec2(time*.012,0.);
+        q.y+=noiseAt(q*.6)*1.6;
+        float bars=noiseAt(q)*.6+noiseAt(q*2.3)*.28+noiseAt(q*5.1)*.12;
+        float veil=smoothstep(.42,.74,bars);
+        float rim=smoothstep(.34,.5,bars)*(1.-smoothstep(.5,.66,bars));
+        float disc=1.-smoothstep(1.72,1.92,d);
+        float near=exp(-d*.21), wide=exp(-d*.066);
+        vec3 light=vec3(1.,.47,.13)*(near*1.9+wide*.5);
+        light*=1.-.62*veil;
+        light+=vec3(1.,.36,.12)*rim*wide*1.1;
+        light+=vec3(14.,9.4,4.6)*disc*(1.-.72*veil*(1. - smoothstep(-1.4, .6, p.y)));
+        float edge=smoothstep(0.,.3,min(vUv.x,1.-vUv.x))*smoothstep(0.,.3,min(vUv.y,1.-vUv.y));
+        gl_FragColor=vec4(light*edge,1.);
       }`,
     })
   );
-  sheen.rotation.x = -Math.PI / 2;
-  sheen.position.set(0, 0.068, -13);
-  group.add(sheen);
+  sky.name = 'cathedral-sunset';
+  sky.position.set(-61.5, 39.5, -80);
+  group.add(sky);
   const fly = pigeons(group);
   fly(0);
   return (t: number) => {

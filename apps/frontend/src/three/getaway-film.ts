@@ -4,20 +4,17 @@ import type { Beat, ChaseLeg, ChaseStory } from '../core/chase-story';
 import type { Look } from '../core/wardrobe';
 import { getActiveDirections } from '../game/connections';
 import { buildFugitive, type Fugitive } from './fugitive';
-import { buildIntersection, buildingPalette, type IntersectionBuild } from './intersection';
+import { buildIntersection, type IntersectionBuild } from './intersection';
 import { LANDMARKS } from './landmarks';
-import {
-  billboard,
-  buildNightCity,
-  CITY_HAZE_RANGE,
-  cityPosition,
-  glowTexture,
-  NIGHT_HAZE,
-  nightSky,
-} from './night-city';
+import { markRestless } from './mesh-flags';
+import { buildNightCity } from './night-city';
+import { CITY_HAZE_RANGE, cityPosition, NIGHT_HAZE } from './night-scale';
+import { billboard, glowTexture, nightSky } from './night-sky';
 import type { QualityTier } from './post-processing';
+import { reflectsStreet } from './street-mirror';
 import { createVehicle } from './vehicle-factory';
 import { addEveningDetails, type VehicleHandle } from './vehicles';
+import { wetUniforms } from './wet-ground';
 import { createWorld } from './world';
 
 export interface GetawayFilmOptions {
@@ -55,6 +52,7 @@ interface StreetScene {
   vehicle: VehicleHandle | null;
   from: THREE.Vector3;
   to: THREE.Vector3;
+  tilt: number;
 }
 
 function ease(t: number): number {
@@ -180,48 +178,44 @@ function buildStreetScene(
   scene: THREE.Scene,
   beat: StreetScene['beat'],
   leg: ChaseLeg,
-  { themeId, look }: Pick<GetawayFilmOptions, 'themeId' | 'look'>
+  { themeId, look, quality }: Pick<GetawayFilmOptions, 'themeId' | 'look' | 'quality'>
 ): StreetScene {
   const { landmark } = beat;
   const staging = LANDMARKS[landmark];
-  const set = buildIntersection(
-    scene,
-    leg.to,
-    getActiveDirections(leg.to),
-    undefined,
-    undefined,
-    undefined,
-    buildingPalette(themeId),
-    landmark
-  );
+  const set = buildIntersection(scene, leg.to, getActiveDirections(leg.to), undefined, undefined, undefined, landmark, {
+    quality,
+  });
   const { yaw, pitch, height = 1.7 } = staging.view;
   const ahead = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   // Far enough away that his shoes clear the bottom of the frame at this camera pitch.
   const distance = THREE.MathUtils.clamp(height / Math.tan(Math.max(0.12, 0.42 - pitch)), 6.2, 13);
+  const tilt = Math.min(pitch, 0.47 - Math.atan(height / distance));
   const at = (forward: number, side: number) =>
     ahead.clone().multiplyScalar(forward).addScaledVector(right, side).setY(0.09);
 
-  const fugitive = buildFugitive(look.outfit);
+  const fugitive = buildFugitive(look.outfit, quality === 'high' ? 'near' : 'far');
   const from = at(distance - 0.6, -distance * 0.3);
   const to = at(distance + 0.9, distance * 0.05);
   fugitive.group.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
   set.group.add(fugitive.group);
+  markRestless(fugitive.group);
 
   let vehicle: VehicleHandle | null = null;
   if (leg.transport === 'taxi' || leg.transport === 'bus') {
-    vehicle = createVehicle(leg.transport, leg.to, themeId, look.vehicles[leg.transport]);
+    vehicle = createVehicle(leg.transport, leg.to, themeId, look.vehicles[leg.transport], quality);
     // At a quay, keep the getaway car parallel to the bank and clear of the runner.
     const position = staging.riverfront
       ? at(distance - 1.4, 6)
       : at(distance + (leg.transport === 'bus' ? 7 : 4.5), distance * 0.34);
     vehicle.group.position.copy(position).setY(0);
     vehicle.group.rotation.y = staging.riverfront ? yaw + Math.PI / 2 : Math.atan2(ahead.x, ahead.z);
-    if (themeId === 'classic') addEveningDetails(vehicle, staging.plate);
+    addEveningDetails(vehicle, staging.plate);
     set.group.add(vehicle.group);
   }
   set.group.visible = false;
-  return { beat, set, fugitive, vehicle, from, to };
+  scene.remove(set.group);
+  return { beat, set, fugitive, vehicle, from, to, tilt };
 }
 
 export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
@@ -233,7 +227,7 @@ export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
   const sky = nightSky();
   const glow = glowTexture();
   const aerial = new THREE.Group();
-  const city = buildNightCity();
+  const city = buildNightCity(options.quality === 'high');
   const route = buildRoute(story, options.routeColor);
   const detectives = buildDetectives(story, options.detectiveColors, glow);
   aerial.add(city.group, route.group, detectives.group);
@@ -274,14 +268,13 @@ export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
   let lastTick = performance.now();
   let still: HTMLCanvasElement | null = null;
   let ended = false;
+  let ready = false;
+
+  showCity();
 
   function showCity() {
     world.setAtmosphere('marylebone');
-    scene.background = sky;
-    if (scene.fog instanceof THREE.Fog) {
-      scene.fog.color.setHex(NIGHT_HAZE);
-      [scene.fog.near, scene.fog.far] = CITY_HAZE_RANGE;
-    }
+    world.setBackdrop({ behind: sky, haze: new THREE.Color(NIGHT_HAZE), range: CITY_HAZE_RANGE });
   }
 
   function enter(index: number) {
@@ -296,8 +289,10 @@ export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
     const street = streets.get(beat);
     for (const s of streets.values()) s.set.group.visible = s === street;
     aerial.visible = !street;
-    if (street) world.setAtmosphere(street.beat.landmark);
-    else if (!previous || previous.kind === 'cutaway') showCity();
+    if (street) {
+      world.setBackdrop(null);
+      world.setAtmosphere(street.beat.landmark);
+    } else if (!previous || previous.kind === 'cutaway') showCity();
     onSuspect(null);
     onBeat(beat, index);
   }
@@ -340,8 +335,8 @@ export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
     );
   }
 
-  function playStreet({ beat, fugitive, from, to }: StreetScene, t: number) {
-    const { yaw, pitch, height = 1.7 } = LANDMARKS[beat.landmark].view;
+  function playStreet({ beat, fugitive, from, to, tilt }: StreetScene, t: number) {
+    const { yaw, height = 1.7 } = LANDMARKS[beat.landmark].view;
     const progress = beatTime / beat.duration;
     fugitive.walk(beatTime);
     const { y } = fugitive.group.position;
@@ -349,13 +344,27 @@ export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
     fugitive.group.position.y += y;
     camera.position.set(-Math.sin(yaw), 0, -Math.cos(yaw)).multiplyScalar(-0.5 + progress * 1.1);
     camera.position.y = height;
-    camera.rotation.set(pitch, yaw + (0.5 - progress) * 0.05, Math.sin(t * 0.9) * 0.004, 'YXZ');
+    camera.rotation.set(tilt, yaw + (0.5 - progress) * 0.05, Math.sin(t * 0.9) * 0.004, 'YXZ');
     camera.updateMatrixWorld();
     projected.copy(fugitive.chest).add(fugitive.group.position).project(camera);
     onSuspect({ x: projected.x / 2 + 0.5, y: 0.5 - projected.y / 2 });
   }
 
-  showCity();
+  // The first mirror on a wet road compiles a shader on the spot, so one is made behind the curtain.
+  const puddle = new THREE.Group();
+  if (streets.size > 0) reflectsStreet(puddle, wetUniforms());
+  scene.add(puddle);
+  world.holdDetail(true);
+
+  async function prepareStreets() {
+    scene.remove(puddle);
+    const sets = [...streets.values()].map(({ set }) => set.group);
+    for (const set of sets) scene.add(set);
+    await world.prepareHidden(sets);
+    ready = true;
+    world.holdDetail(false);
+  }
+
   const stopTick = world.addTick((dt, t) => {
     if (beatIndex < 0) {
       // Compiling the sets stalls the first frames; hold the curtain until playback is smooth.
@@ -365,20 +374,23 @@ export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
       waiting += stall;
       if (stall > SMOOTH_FRAME_MS && waiting < MAX_WAIT_MS) return;
       enter(0);
+      void prepareStreets();
     }
     beatTime += dt;
     let beat = storyboard[beatIndex];
     while (beatTime >= beat.duration && beatIndex < storyboard.length - 1) {
       const overshoot = beatTime - beat.duration;
+      // With cold shaders the title stays a little longer, so that no cut has to wait for its street.
+      if (beatIndex === 0 && !ready && overshoot * 1000 < MAX_WAIT_MS) break;
       enter(beatIndex + 1);
-      beatTime = overshoot;
+      beatTime = Math.min(overshoot, dt);
       beat = storyboard[beatIndex];
     }
     const progress = Math.min(1, beatTime / beat.duration);
 
     const street = streets.get(beat);
     if (street) {
-      street.set.tick?.(t);
+      street.set.tick(t, beatTime);
       playStreet(street, t);
       return;
     }

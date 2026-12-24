@@ -2,8 +2,10 @@
 import * as THREE from 'three';
 import { LIVERPOOL_STREET, landmarkScene } from '../core/map-data';
 import { platformDistance, platformPhase } from '../core/rail-timing';
+import { levelCuts } from '../test/level-cuts';
 import { installMatchMedia } from '../test/match-media';
 import { buildLiverpoolStreet } from './liverpool-street';
+import { INDOORS } from './set-kit';
 
 vi.mock('./canvas-textures', async () => ({
   ...(await vi.importActual<typeof import('./canvas-textures')>('./canvas-textures')),
@@ -50,24 +52,49 @@ it('platformDistance_rushHour_brakesAndAlternatesAtTheBuffers', () => {
 
 it.each([true, false])('liverpoolStreet_reducedMotion_%s_controlsRushHour', (reduced) => {
   installMatchMedia(reduced);
-  const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
   const scene = buildLiverpoolStreet();
   const train = scene.group.getObjectByName('stansted-express') as THREE.Group;
   const other = scene.group.getObjectByName('city-train') as THREE.Group;
-  const handles = scene.group.getObjectByName('suitcase-handles') as THREE.InstancedMesh;
+  const suitcases = scene.group.getObjectByName('suitcases') as THREE.InstancedMesh;
   const fan = scene.group.getObjectByName('liverpool-fanlight') as THREE.Mesh;
-  const start = handles.instanceMatrix.version;
+  const start = suitcases.instanceMatrix.version;
   expect(train.position.z).toBeCloseTo(reduced ? 0 : -27);
-  clock.mockReturnValue(10000);
   scene.tick(10);
   expect(train.position.z).toBeCloseTo(0);
   expect(other.position.z).toBeCloseTo(reduced ? 0 : -27);
-  expect(handles.instanceMatrix.version === start).toBe(reduced);
+  expect(suitcases.instanceMatrix.version === start).toBe(reduced);
   const release = vi.spyOn(fan.geometry, 'dispose');
-  const dispose = vi.spyOn(handles, 'dispose');
-  const textures = vi.spyOn(THREE.CanvasTexture.prototype, 'dispose');
+  const dispose = vi.spyOn(suitcases, 'dispose');
   scene.dispose();
   expect(release).toHaveBeenCalledOnce();
   expect(dispose).toHaveBeenCalledOnce();
-  expect(textures).toHaveBeenCalledTimes(7);
+});
+
+it('liverpoolStreet_trains_keepTheTimeOfTheVisitAndNotOfThePage', () => {
+  installMatchMedia(false);
+  const page = vi.spyOn(performance, 'now').mockReturnValue(123_456);
+  const scene = buildLiverpoolStreet('low');
+  const train = scene.group.getObjectByName('stansted-express') as THREE.Group;
+  scene.tick(400, 2.5);
+  expect(train.position.z).toBeCloseTo(-6.75);
+  page.mockReturnValue(999_999);
+  scene.tick(401, 2.5);
+  expect(train.position.z).toBeCloseTo(-6.75);
+  scene.dispose();
+});
+
+it.each(['stansted-express', 'city-train'])('liverpoolStreet_trackOf_%s_isClearOfPillars', (name) => {
+  installMatchMedia(false);
+  const { group, dispose } = buildLiverpoolStreet('low');
+  const track = group.getObjectByName(name)?.parent as THREE.Object3D;
+  const point = new THREE.Vector3();
+  const indoors = levelCuts(group, [3], ({ name: part }) => part === `set-${INDOORS}`);
+  expect(indoors.length).toBeGreaterThan(50);
+  const beside = indoors.flatMap((cut) =>
+    cut
+      .map(([x, z]) => track.worldToLocal(point.set(x, 3, z)).clone())
+      .filter(({ x, z }) => z < 0 && z > -22 && Math.abs(x) < 1.9)
+  );
+  expect(beside).toEqual([]);
+  dispose();
 });

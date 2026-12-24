@@ -1,23 +1,10 @@
 import type { District } from './districts';
+import type { Atmosphere } from './sky-palette';
 
-interface DistrictSky {
-  zenith: number;
-  horizon: number;
-  ground: number;
-  sunColor: number;
-  sunIntensity: number;
-  sunPosition: [number, number, number];
-  hemiSky: number;
-  hemiGround: number;
-  hemiIntensity: number;
-  weather?: 'none' | 'streaks';
-  fogRange: [number, number];
-  environment: number;
-  sky: readonly (readonly [number, string])[];
-}
-
-export const DISTRICT_SKIES: Record<District, DistrictSky> = {
+export const DISTRICT_SKIES: Record<District, Atmosphere> = {
   city: {
+    clouds: [0.42, 0.5],
+    disc: true,
     zenith: 0x071230,
     horizon: 0x5f7fa8,
     ground: 0x0c1526,
@@ -39,6 +26,8 @@ export const DISTRICT_SKIES: Record<District, DistrictSky> = {
     ],
   },
   soho: {
+    clouds: [0.95, 0.35],
+    disc: true,
     zenith: 0x0a0720,
     horizon: 0x3a2350,
     ground: 0x0d0818,
@@ -48,6 +37,7 @@ export const DISTRICT_SKIES: Record<District, DistrictSky> = {
     hemiSky: 0x8d86e8,
     hemiGround: 0xe0708c,
     hemiIntensity: 0.72,
+    weather: 'drops',
     fogRange: [26, 120],
     environment: 0.16,
     sky: [
@@ -57,6 +47,8 @@ export const DISTRICT_SKIES: Record<District, DistrictSky> = {
     ],
   },
   kensington: {
+    clouds: [0.52, 0.6],
+    disc: true,
     zenith: 0x2f77c8,
     horizon: 0xf7e2ba,
     ground: 0xcdb493,
@@ -65,10 +57,10 @@ export const DISTRICT_SKIES: Record<District, DistrictSky> = {
     sunPosition: [-34, 40, 30],
     hemiSky: 0xcfe6ff,
     hemiGround: 0xf0c79c,
-    hemiIntensity: 1.5,
+    hemiIntensity: 0.95,
     weather: 'none',
     fogRange: [50, 230],
-    environment: 0.36,
+    environment: 0.3,
     sky: [
       [0.3, '#4f97dc'],
       [0.41, '#86bfe9'],
@@ -77,6 +69,8 @@ export const DISTRICT_SKIES: Record<District, DistrictSky> = {
     ],
   },
   east: {
+    clouds: [0.6, 0.72],
+    disc: true,
     zenith: 0x35509a,
     horizon: 0xf7a27c,
     ground: 0x6d4a4a,
@@ -97,25 +91,29 @@ export const DISTRICT_SKIES: Record<District, DistrictSky> = {
     ],
   },
   southbank: {
-    zenith: 0x2f8fd0,
+    clouds: [0.6, 0.4],
+    disc: true,
+    zenith: 0x2480cc,
     horizon: 0xcfe6ee,
     ground: 0x9aa7a8,
     sunColor: 0xfff3da,
-    sunIntensity: 3.3,
+    sunIntensity: 3.9,
     sunPosition: [30, 42, -26],
     hemiSky: 0xcdeaff,
     hemiGround: 0xa9b7b4,
-    hemiIntensity: 1.05,
+    hemiIntensity: 1.12,
     weather: 'none',
     fogRange: [80, 380],
-    environment: 0.34,
+    environment: 0.38,
     sky: [
-      [0.28, '#5fb2e0'],
-      [0.4, '#a4d8ee'],
+      [0.28, '#4fa6e0'],
+      [0.4, '#97d0ee'],
       [0.48, '#f1f6ec'],
     ],
   },
   north: {
+    clouds: [0.46, 0.85],
+    disc: true,
     zenith: 0x7396b4,
     horizon: 0xf6cf92,
     ground: 0x9c7a55,
@@ -136,6 +134,8 @@ export const DISTRICT_SKIES: Record<District, DistrictSky> = {
     ],
   },
   bloomsbury: {
+    clouds: [0.68, 0.5],
+    disc: true,
     zenith: 0x232553,
     horizon: 0x9a83ae,
     ground: 0x2c2740,

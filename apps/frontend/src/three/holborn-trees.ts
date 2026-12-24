@@ -1,10 +1,28 @@
 import * as THREE from 'three';
+import { Grove, growTree } from './foliage';
 import type { landmarkDetails } from './landmark-details';
+import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
+
+const TREES_AT = 10.04;
+
+export function courtTrees(details: ReturnType<typeof landmarkDetails>, group: THREE.Group, quality: QualityTier) {
+  if (quality === 'low') {
+    plainTrees(details);
+    return;
+  }
+  const grove = new Grove(makeRng(851));
+  for (const [i, side] of [-1, 1].entries()) {
+    const spec = { species: 'bare', height: 13.4, colours: [0x9a4322, 0x7c3a22, 0xb0642a], bark: 0x5a4a44 } as const;
+    const tree = growTree(makeRng(851 + i * 37), { ...spec, detail: 1.5 });
+    grove.specimen(tree, new THREE.Matrix4().makeTranslation(side * TREES_AT, 0.15, -12.67));
+  }
+  grove.addTo(group);
+}
 
 // Bare plane trees silhouetted against the upper storeys. All forks and twigs
 // use the same tapered segment, including the fine branches at the crown.
-export function courtTrees({ block }: ReturnType<typeof landmarkDetails>) {
+function plainTrees({ block }: ReturnType<typeof landmarkDetails>) {
   const rng = makeRng(851);
   const wood = new THREE.MeshStandardMaterial({ color: 0x251820, roughness: 0.96 });
   const bark = new THREE.CylinderGeometry(0.75, 1, 1, 7);
@@ -48,7 +66,7 @@ export function courtTrees({ block }: ReturnType<typeof landmarkDetails>) {
     );
   }
   for (const side of [-1, 1]) {
-    const x = side * 10.04;
+    const x = side * TREES_AT;
     block(wood, x, 1.84, -12.67, 0.51, 3.2, 0.51, 0, bark);
     for (let j = 0; j < 7; j++) {
       const yaw = j * 2.39;

@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { paintTexture } from './canvas-textures';
+import type { UvRect } from './mesh-batch';
 import { noise, vertexShader } from './night-shaders';
+import { cutLetters } from './raised-word';
 import { makeRng } from './rng';
+import type { Painter, StreetAtlas } from './street-atlas';
+import { clockDial } from './wall-clock';
 
-// Backlit panes behind the iron ribs. The lower glass catches the platform light.
 export function fanlight() {
   const rng = makeRng(1874);
   return paintTexture(1536, 768, (ctx) => {
@@ -31,30 +34,6 @@ export function fanlight() {
   });
 }
 
-export function departureBoard() {
-  return paintTexture(1024, 512, (ctx) => {
-    ctx.fillStyle = '#091621';
-    ctx.fillRect(0, 0, 1024, 512);
-    ctx.fillStyle = '#f8d899';
-    ctx.font = 'bold 68px monospace';
-    ctx.fillText('DEPARTURES', 38, 82);
-    ctx.fillText('PLAT', 804, 82);
-    ctx.font = 'bold 59px monospace';
-    for (const [i, line] of [
-      '18:44  CAMBRIDGE       4',
-      '18:48  STANSTED        6',
-      '18:51  NORWICH        10',
-      '18:53  SHENFIELD      15',
-      '18:57  IPSWICH        12',
-    ].entries()) {
-      ctx.fillStyle = '#19303a';
-      ctx.fillRect(22, 108 + i * 79, 980, 72);
-      ctx.fillStyle = '#ffb339';
-      ctx.fillText(line, 41, 163 + i * 79);
-    }
-  });
-}
-
 // A thin veil of brake vapour stays below the windscreens.
 export function platformMist(puff: THREE.Vector2) {
   const mesh = new THREE.Mesh(
@@ -75,7 +54,7 @@ export function platformMist(puff: THREE.Vector2) {
         float fade=smoothstep(.0,.12,min(vUv.x,1.-vUv.x))*(1.-smoothstep(.06,1.,vUv.y));
         vec2 d=(vUv.x-vec2(.364,.636))*7.;
         float pressure=dot(puff,exp(-d*d));
-        gl_FragColor=vec4(.78,.67,.63,(.31+.66*pressure)*fade*smoothstep(.28,1.49,n));
+        gl_FragColor=vec4(.62,.54,.5,(.12+.6*pressure)*fade*smoothstep(.28,1.49,n));
       }`,
     })
   );
@@ -108,4 +87,116 @@ export function eveningClouds() {
   );
   clouds.position.set(0, 48.5, -78);
   return clouds;
+}
+
+const TRAINS = [
+  ['18:44', 'Cambridge', '4', 'On time'],
+  ['18:48', 'Stansted', '6', 'Boarding'],
+  ['18:51', 'Norwich', '10', 'On time'],
+  ['18:53', 'Shenfield', '15', 'Exp 18:58'],
+  ['18:57', 'Ipswich', '12', 'On time'],
+  ['19:02', 'Chelmsford', '9', 'On time'],
+  ['19:05', 'Southend', '17', 'Delayed'],
+] as const;
+
+const flapBoard: Painter = (ctx, glow, w, h) => {
+  ctx.fillStyle = '#0c1013';
+  ctx.fillRect(0, 0, w, h);
+  const row = h / (TRAINS.length + 1.2);
+  const print = (text: string, x: number, y: number, size: number, colour: string) => {
+    for (const layer of [ctx, glow]) {
+      layer.font = `600 ${size}px "Helvetica Neue", Arial, sans-serif`;
+      layer.textBaseline = 'middle';
+      layer.fillStyle = colour;
+      layer.fillText(text, x, y);
+    }
+  };
+  print('Departures', w * 0.03, row * 0.62, row * 0.62, '#e9dcc0');
+  print('Platform', w * 0.6, row * 0.66, row * 0.36, '#c9bc9f');
+  TRAINS.forEach(([time, place, platform, state], i) => {
+    const y = row * (1.12 + i);
+    for (let k = 0; k < 26; k++) {
+      ctx.fillStyle = (k + i) % 9 ? '#171d21' : '#1f262b';
+      ctx.fillRect(w * 0.02 + k * w * 0.0372, y, w * 0.034, row * 0.86);
+    }
+    const middle = y + row * 0.45;
+    print(time, w * 0.03, middle, row * 0.6, '#f2b04a');
+    print(place, w * 0.22, middle, row * 0.6, '#f2dfb4');
+    print(platform, w * 0.64, middle, row * 0.6, '#f2b04a');
+    print(state, w * 0.75, middle, row * 0.42, state === 'Delayed' ? '#e2583c' : '#d8c9a4');
+    ctx.fillStyle = '#05080a';
+    ctx.fillRect(0, middle - 1, w, 2);
+  });
+};
+
+const platformNumber =
+  (text: string): Painter =>
+  (ctx, glow, w, h) => {
+    ctx.fillStyle = '#123a36';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#c9a35c';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
+    for (const layer of [ctx, glow]) {
+      layer.fillStyle = layer === ctx ? '#f3e2b4' : '#a08a5c';
+      layer.textAlign = 'center';
+      layer.textBaseline = 'middle';
+      layer.font = `700 ${h * 0.7}px Georgia, serif`;
+      layer.fillText(text, w / 2, h * 0.54);
+    }
+  };
+
+const carriage: Painter = (ctx, glow, w, h) => {
+  const rng = makeRng(159);
+  for (const layer of [ctx, glow]) {
+    const inside = layer.createLinearGradient(0, 0, 0, h);
+    inside.addColorStop(0, '#fff0c8');
+    inside.addColorStop(0.2, '#e8bf80');
+    inside.addColorStop(1, '#a9743e');
+    layer.fillStyle = inside;
+    layer.fillRect(0, 0, w, h);
+    layer.fillStyle = '#7a5430';
+    layer.fillRect(0, h * 0.24, w, h * 0.035);
+  }
+  for (let i = 0; i < 26; i++) {
+    const x = (i / 26) * w;
+    const seat = rng() > 0.5 ? '#27385c' : '#30456e';
+    const head = rng();
+    const [tall, coat] = [
+      h * (0.3 + rng() * 0.08),
+      ['#2b2320', '#4a2a2a', '#23303a', '#5a4a3a'][Math.floor(rng() * 4)],
+    ];
+    for (const layer of [ctx, glow]) {
+      if (head > 0.42) {
+        layer.fillStyle = coat;
+        layer.fillRect(x + 6, h * 0.98 - tall, 21, tall);
+        layer.fillStyle = head > 0.7 ? '#8a5a3c' : '#5a3a28';
+        layer.beginPath();
+        layer.arc(x + 16, h * 0.96 - tall, 7.5, 0, 7);
+        layer.fill();
+      }
+      layer.fillStyle = layer === ctx ? seat : '#101828';
+      layer.fillRect(x + 24, h * 0.56, 11, h * 0.44);
+    }
+  }
+};
+
+export interface LiverpoolArt {
+  name: UvRect;
+  board: UvRect;
+  platforms: readonly [UvRect, UvRect];
+  dial: UvRect;
+  carriage: UvRect;
+}
+
+export function liverpoolArt(atlas: StreetAtlas): LiverpoolArt {
+  const serif = '700 {} Georgia, "Times New Roman", serif';
+  const letters = { text: 'LIVERPOOL STREET', face: '#f1dcae', edge: '#5a431c', font: serif, glow: 0.5 };
+  return {
+    board: atlas.cell('board', 640, 330, flapBoard),
+    dial: atlas.cell('dial', 260, 260, clockDial),
+    carriage: atlas.cell('carriage', 940, 96, carriage),
+    name: atlas.cell('name', 1280, 140, cutLetters(letters)),
+    platforms: [atlas.cell('six', 110, 110, platformNumber('6')), atlas.cell('four', 110, 110, platformNumber('4'))],
+  };
 }

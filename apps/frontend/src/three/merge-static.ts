@@ -1,15 +1,31 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { skipContactShadows } from './mesh-flags';
 
 interface Pile {
   material: THREE.Material;
   geometries: THREE.BufferGeometry[];
   castShadow: boolean;
   receiveShadow: boolean;
+  renderOrder: number;
 }
 
-function piece(mesh: THREE.Mesh, matrix: THREE.Matrix4, start: number, count: number): THREE.BufferGeometry {
+const JOINED = [
+  ['position', 3],
+  ['normal', 3],
+  ['uv', 2],
+  ['color', 3],
+] as const;
+
+const isPlain = ({ attributes }: THREE.BufferGeometry) =>
+  Object.keys(attributes).every((name) => JOINED.some(([joined]) => joined === name));
+
+function piece(
+  mesh: THREE.Mesh,
+  matrix: THREE.Matrix4,
+  start: number,
+  count: number,
+  tinted: boolean
+): THREE.BufferGeometry {
   const { attributes, index } = mesh.geometry;
   const cut = new THREE.BufferGeometry();
   const flipped = matrix.determinant() < 0;
@@ -20,13 +36,10 @@ function piece(mesh: THREE.Mesh, matrix: THREE.Matrix4, start: number, count: nu
   }
   const vertices = [...new Set(corners)];
   const place = new Map(vertices.map((v, i) => [v, i]));
-  for (const [name, size] of [
-    ['position', 3],
-    ['normal', 3],
-    ['uv', 2],
-  ] as const) {
+  for (const [name, size] of JOINED) {
     const from = attributes[name];
-    const values = new Float32Array(vertices.length * size);
+    if (name === 'color' && !tinted) continue;
+    const values = new Float32Array(vertices.length * size).fill(name === 'color' ? 1 : 0);
     if (from) {
       vertices.forEach((v, i) => {
         for (let k = 0; k < size; k++) values[i * size + k] = from.getComponent(v, k);
@@ -58,18 +71,18 @@ export function mergeStatic(root: THREE.Object3D, keep: (object: THREE.Object3D)
       return;
     }
     for (const child of object.children) visit(child);
-    if (!(object instanceof THREE.Mesh) || object instanceof THREE.InstancedMesh) return;
-    const { material, geometry, castShadow, receiveShadow } = object;
+    if (!(object instanceof THREE.Mesh) || object instanceof THREE.InstancedMesh || !isPlain(object.geometry)) return;
+    const { material, geometry, castShadow, receiveShadow, renderOrder } = object;
     const materials: THREE.Material[] = Array.isArray(material) ? material : [material];
     const total = geometry.index?.count ?? geometry.attributes.position.count;
     const groups = Array.isArray(material) ? geometry.groups : [{ start: 0, count: total, materialIndex: 0 }];
     const matrix = inverse.clone().multiply(object.matrixWorld);
     for (const { start, count, materialIndex = 0 } of groups) {
       const used = materials[materialIndex];
-      const key = `${used.uuid}|${castShadow}|${receiveShadow}`;
-      const pile = piles.get(key) ?? { material: used, geometries: [], castShadow, receiveShadow };
+      const key = `${used.uuid}|${castShadow}|${receiveShadow}|${renderOrder}`;
+      const pile = piles.get(key) ?? { material: used, geometries: [], castShadow, receiveShadow, renderOrder };
       piles.set(key, pile);
-      pile.geometries.push(piece(object, matrix, start, count));
+      pile.geometries.push(piece(object, matrix, start, count, used.vertexColors));
     }
     joined.push(object);
   };
@@ -81,36 +94,15 @@ export function mergeStatic(root: THREE.Object3D, keep: (object: THREE.Object3D)
     if (!spare.has(mesh.geometry)) mesh.geometry.dispose();
   }
   const meshes: THREE.Mesh[] = [];
-  for (const { material, geometries, castShadow, receiveShadow } of piles.values()) {
+  for (const { material, geometries, castShadow, receiveShadow, renderOrder } of piles.values()) {
     const geometry = mergeGeometries(geometries);
     for (const g of geometries) g.dispose();
     const mesh = new THREE.Mesh(geometry, material);
     mesh.castShadow = castShadow;
     mesh.receiveShadow = receiveShadow;
+    mesh.renderOrder = renderOrder;
     root.add(mesh);
     meshes.push(mesh);
   }
   return meshes;
-}
-
-/**
- * One unseen mesh that casts the shadows of all the solid `meshes`, so those are drawn once a frame
- * rather than once for each pass. The caller owns its geometry and material.
- */
-export function shareShadow(meshes: readonly THREE.Mesh[]) {
-  const solid = meshes.filter(({ castShadow, material }) => {
-    if (Array.isArray(material)) return false;
-    return castShadow && material.side === THREE.FrontSide && !material.transparent && material.alphaTest === 0;
-  });
-  if (solid.length === 0) return null;
-  const caster = new THREE.Mesh(
-    mergeGeometries(solid.map(({ geometry }) => geometry)),
-    new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
-  );
-  caster.castShadow = true;
-  for (const mesh of solid) {
-    mesh.castShadow = false;
-    skipContactShadows(mesh);
-  }
-  return caster;
 }

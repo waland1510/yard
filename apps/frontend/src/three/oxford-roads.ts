@@ -1,100 +1,139 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { garlands } from './oxford-garlands';
+import { SIDE_STREET } from './street-plan';
 
-// These objects live in the scenery, outside the selectable vehicle list.
-// Face each road in turn, independent of the angle of the corner building.
-export function oxfordRoads(group: THREE.Group) {
+const PAINTS = [0x191830, 0x831336, 0x25496f, 0x9a9ca3] as const;
+const CROSSING = (SIDE_STREET.from + SIDE_STREET.to) / 2;
+
+const box = (
+  colour: THREE.Color,
+  [x, y, z]: readonly [number, number, number],
+  [w, h, d]: readonly [number, number, number]
+) => dyed(new THREE.BoxGeometry(w, h, d).translate(x, y, z), colour);
+
+function dyed(geometry: THREE.BufferGeometry, { r, g, b }: THREE.Color): THREE.BufferGeometry {
+  const { count } = geometry.attributes.position;
+  const colours = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) colours.set([r, g, b], i * 3);
+  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  geometry.deleteAttribute('uv');
+  return geometry.index ? geometry.toNonIndexed() : geometry;
+}
+
+function side(outline: readonly (readonly [number, number])[], width: number, round: number) {
+  const shape = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
+  return new THREE.ExtrudeGeometry(shape, {
+    depth: width - round * 2,
+    bevelThickness: round,
+    bevelSize: round,
+    bevelOffset: -round,
+    bevelSegments: 2,
+  }).translate(0, 0, round - width / 2);
+}
+
+const white = new THREE.Color(1, 1, 1);
+
+function saloon(): THREE.BufferGeometry {
+  const [glass, dark, rim] = [new THREE.Color(0x05070c), new THREE.Color(0x060607), new THREE.Color(0x55585f)];
+  const body = [
+    [-2.12, 0.34],
+    [2.08, 0.34],
+    [2.14, 0.62],
+    [1.95, 0.84],
+    [0.95, 0.95],
+    [-1.55, 0.98],
+    [-2.12, 0.9],
+  ] as const;
+  const cabin = [
+    [-1.6, 0.9],
+    [1.0, 0.9],
+    [0.42, 1.4],
+    [-0.98, 1.42],
+  ] as const;
+  const wheels = [-1.33, 1.33].flatMap((x) =>
+    [-0.86, 0.86].flatMap((z) => [
+      dyed(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 14).rotateX(Math.PI / 2).translate(x, 0.32, z), dark),
+      dyed(new THREE.CylinderGeometry(0.19, 0.19, 0.22, 10).rotateX(Math.PI / 2).translate(x, 0.32, z), rim),
+    ])
+  );
+  return mergeGeometries([
+    dyed(side(body, 1.8, 0.09), white),
+    dyed(side(cabin, 1.5, 0.05), glass),
+    box(white, [-0.28, 1.42, 0], [1.3, 0.05, 1.36]),
+    ...wheels,
+  ]);
+}
+
+const RED = new THREE.Color(4, 0.02, 0.07);
+const LAMP = new THREE.Color(4, 3.7, 2.6);
+
+const saloonLamps = () =>
+  mergeGeometries(
+    [-0.66, 0.66].flatMap((z) => [
+      box(LAMP, [2.06, 0.68, z], [0.1, 0.13, 0.32]),
+      box(RED, [-2.1, 0.74, z], [0.08, 0.13, 0.34]),
+    ])
+  );
+
+function blocks(): THREE.BufferGeometry {
+  const [glass, dark] = [new THREE.Color(0x201637), new THREE.Color(0x0d0a1b)];
+  return mergeGeometries([
+    box(white, [0, 0.67, 0], [4.2, 0.86, 1.85]),
+    box(glass, [-0.18, 1.28, 0], [2.64, 0.56, 1.72]),
+    box(white, [-0.18, 1.59, 0], [2.48, 0.11, 1.74]),
+    ...[-1, 1].map((end) => box(dark, [end * 1.36, 0.3, 0], [0.64, 0.58, 1.9])),
+    ...[-1, 1].flatMap((lane) => [
+      box(LAMP, [1.89, 0.81, lane * 0.91], [0.46, 0.21, 0.09]),
+      box(RED, [-1.89, 0.81, lane * 0.91], [0.46, 0.21, 0.09]),
+    ]),
+  ]);
+}
+
+export function oxfordRoads(group: THREE.Group, fine: boolean) {
   const roads = new THREE.Group();
   roads.rotation.y = -group.rotation.y;
   group.add(roads);
-  const point = new THREE.Vector3();
-  const bulbs: number[] = [];
-  const colours: number[] = [];
-  const warm = new THREE.Color(4.6, 2.3, 0.67);
-  const cool = new THREE.Color(0.62, 1.83, 3.8);
-  const up = new THREE.Vector3(0, 1, 0);
-  for (let arm = 0; arm < 4; arm++) {
-    for (const z of [19, 31, 46, 62]) {
-      const y = z === 19 ? 9.9 : 8.6;
-      function bulb(x: number, h: number, colour: THREE.Color) {
-        point.set(x, h, z).applyAxisAngle(up, (arm * Math.PI) / 2);
-        bulbs.push(point.x, point.y, point.z);
-        colours.push(colour.r, colour.g, colour.b);
-      }
-      for (let j = -32; j <= 32; j++) {
-        const x = j * 0.246;
-        bulb(x, y + 0.029 * x * x, j % 5 === 0 ? cool : warm);
-        if (j % 4 === 0) bulb(x, y - 0.56 + 0.037 * x * x, cool);
-      }
-      // Suspended eight-point star with a pendant at the centre.
-      for (let i = 0; i < 16; i++) {
-        const a = (i * Math.PI) / 8;
-        const r = i % 2 === 0 ? 1.18 : 0.45;
-        const b = a + Math.PI / 8;
-        const s = i % 2 === 0 ? 0.45 : 1.18;
-        for (let k = 0; k < 5; k++) {
-          const t = k / 5;
-          bulb(
-            Math.sin(a) * r * (1 - t) + Math.sin(b) * s * t,
-            y - 1.29 + Math.cos(a) * r * (1 - t) + Math.cos(b) * s * t,
-            warm
-          );
-        }
-      }
-      bulb(0, y - 1.29, cool);
-    }
-  }
-  const garlands = new THREE.BufferGeometry();
-  garlands.setAttribute('position', new THREE.Float32BufferAttribute(bulbs, 3));
-  garlands.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-  roads.add(new THREE.Points(garlands, new THREE.PointsMaterial({ size: 0.09, vertexColors: true })));
+  garlands(roads, fine);
 
-  // Traffic crosses the far end of each shopping street. Cars loop behind
-  // the terraces, so they never pop into view or pass through a parked ride.
   const cars = Array.from({ length: 16 }, (_, i) => ({
     yaw: (Math.floor(i / 4) * Math.PI) / 2,
     side: i % 2 === 0 ? 1 : -1,
     offset: Math.floor((i % 4) / 2) * 16 + (((i % 2) * 7 + Math.floor(i / 4) * 3) % 16),
-    paint: [0x191830, 0x831336, 0x25496f, 0x211631][i % 4],
+    paint: PAINTS[i % 4],
   }));
-  const parts = 10;
-  const fleet = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), cars.length * parts);
+  const fleet = new THREE.InstancedMesh(
+    fine ? saloon() : blocks(),
+    fine
+      ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.3 })
+      : new THREE.MeshBasicMaterial({ vertexColors: true }),
+    cars.length
+  );
   fleet.name = 'cross-traffic';
-  fleet.frustumCulled = false;
-  fleet.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  roads.add(fleet);
-  const dark = new THREE.Color(0x0d0a1b);
-  const glass = new THREE.Color(0x201637);
-  const glint = new THREE.Color(0xa76eb3);
-  const red = new THREE.Color(4, 0.02, 0.07);
-  const white = new THREE.Color(4, 3.7, 2.6);
-  cars.forEach(({ paint }, i) => {
-    const body = new THREE.Color(paint);
-    [body, glass, body, glint, dark, dark, white, white, red, red].forEach((colour, j) =>
-      fleet.setColorAt(i * parts + j, colour)
+  const paint = new THREE.Color();
+  cars.forEach((car, i) => fleet.setColorAt(i, paint.set(car.paint)));
+  const moving = [fleet];
+  if (fine) {
+    moving.push(
+      new THREE.InstancedMesh(saloonLamps(), new THREE.MeshBasicMaterial({ vertexColors: true }), cars.length)
     );
-  });
+  }
+  for (const mesh of moving) {
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    roads.add(mesh);
+  }
   const root = new THREE.Object3D();
-  const local = new THREE.Matrix4();
-  const world = new THREE.Matrix4();
+  const up = new THREE.Vector3(0, 1, 0);
   function tick(time: number) {
-    let index = 0;
-    function box(x: number, y: number, z: number, w: number, h: number, d: number) {
-      local.makeScale(w, h, d).setPosition(x, y, z);
-      fleet.setMatrixAt(index++, world.multiplyMatrices(root.matrix, local));
-    }
-    for (const { side, yaw, offset } of cars) {
-      const x = ((time * (side === 1 ? 6.8 : 5.2) + offset) % 32) - 16;
-      root.position.set(x * side, 0, 41 - side * 2.1).applyAxisAngle(up, yaw);
-      root.rotation.y = yaw + (side === 1 ? 0 : Math.PI);
+    cars.forEach(({ side: lane, yaw, offset }, i) => {
+      const x = ((time * (lane === 1 ? 6.8 : 5.2) + offset) % 32) - 16;
+      root.position.set(x * lane, 0, CROSSING - lane * 2.1).applyAxisAngle(up, yaw);
+      root.rotation.y = yaw + (lane === 1 ? 0 : Math.PI);
       root.updateMatrix();
-      box(0, 0.67, 0, 4.2, 0.86, 1.85);
-      box(-0.18, 1.28, 0, 2.64, 0.56, 1.72);
-      box(-0.18, 1.59, 0, 2.48, 0.11, 1.74);
-      box(0, 1.07, 0, 4.16, 0.06, 1.89);
-      for (const end of [-1, 1]) box(end * 1.36, 0.3, 0, 0.64, 0.58, 1.9);
-      for (const end of [1, -1]) for (const lane of [-1, 1]) box(end * 1.89, 0.81, lane * 0.91, 0.46, 0.21, 0.09);
-    }
-    fleet.instanceMatrix.needsUpdate = true;
+      for (const mesh of moving) mesh.setMatrixAt(i, root.matrix);
+    });
+    for (const mesh of moving) mesh.instanceMatrix.needsUpdate = true;
   }
   tick(0);
   return tick;

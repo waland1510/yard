@@ -29,14 +29,11 @@ it('landmarkScene_parkAndStation_onlyAppearInClassic', () => {
 it.each([true, false])('regentsPark_reducedMotion_%s_controlsLeavesAndWater', (reduced) => {
   installMatchMedia(reduced);
   const park = buildRegentsPark();
-  const spray = park.group.getObjectByName('fountain-spray') as THREE.Points;
-  const position = spray.geometry.getAttribute('position');
-  const first = position.getY(0);
+  const spray = park.group.getObjectByName('fountain-spray') as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   const leaves = park.group.getObjectByName('falling-leaves');
   park.tick(0.25);
   expect(Boolean(leaves)).toBe(!reduced);
-  expect(position.getY(0) === first).toBe(reduced);
-  expect(position.getY(0)).toBeGreaterThan(0.5);
+  expect(spray.material.uniforms.time.value).toBe(reduced ? 0 : 0.25);
   park.dispose();
 });
 

@@ -1,5 +1,6 @@
 import './journey.css';
-import { type CSSProperties, useEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { resolveQualityTier } from '../core/device-surface';
 import { createJourneyScore, type JourneyScore } from '../core/journey-score';
 import { ALIGHT_MS, CAPTION_LEAD_MS, DOORS_SHUT, JOURNEY_TIMING } from '../core/journey-timing';
 import { speakOnRadio, warmUpRadioVoice } from '../core/radio-voice';
@@ -60,6 +61,11 @@ function Trip({ journey, audible }: { journey: Journey; audible: boolean }) {
   const { ride, theme, hushed, line, place } = journey;
   const [before, after] = line.text.split(place);
   const phase = useJourneyStore((s) => s.phase);
+  // `built`: the street scene draws the cabin. It decides that once, at boarding, so this has to as well.
+  const [built] = useState(() => {
+    const { graphicsQuality, deviceType } = useRunnerStore.getState();
+    return resolveQualityTier(graphicsQuality, deviceType) === 'high';
+  });
   useScore(journey, audible);
   const { approachMs, rideMs } = JOURNEY_TIMING[ride];
   const timing = {
@@ -71,7 +77,7 @@ function Trip({ journey, audible }: { journey: Journey; audible: boolean }) {
   } as CSSProperties;
   return (
     <div className="journey" data-ride={ride} data-theme={theme} data-phase={phase} data-hushed={hushed} style={timing}>
-      <Cabin journey={journey} />
+      <Cabin journey={journey} built={built} />
       <p className="journey-caption" role="status">
         <span className="journey-speaker">{line.speaker}</span>
         <span className="journey-words">

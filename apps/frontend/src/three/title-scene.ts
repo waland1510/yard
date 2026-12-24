@@ -5,7 +5,8 @@ import type { OutfitId } from '../core/wardrobe';
 import { getActiveDirections } from '../game/connections';
 import { buildFugitive } from './fugitive';
 import { buildIntersection } from './intersection';
-import { TAXI_YELLOW } from './palette';
+import { markLamp } from './lamp-light';
+import { markRestless } from './mesh-flags';
 import type { QualityTier } from './post-processing';
 import { TITLE_STILL, titleCue, titleSounds, WALK_SECONDS } from './title-timeline';
 import { addEveningDetails, createBus, createTaxi } from './vehicles';
@@ -29,7 +30,7 @@ export interface TitleScene {
 
 const CAB = { x: 2.9, z: 2 };
 const BUS_LANE = -1.2;
-const DOOR = { width: 1.02, height: 1.24, front: -0.4, y: 1.05 };
+const DOOR = { width: 0.94, height: 1.24, front: -0.02, y: 0.99 };
 const DOOR_SWING = 1.25;
 /** Long enough for the reflections to arrive before the picture is held. */
 const STILL_SETTLE_MS = 2500;
@@ -59,14 +60,8 @@ function cabInterior(): THREE.CanvasTexture {
   return texture;
 }
 
-function buildCab() {
-  const cab = createTaxi(WESTMINSTER);
-  cab.group.traverse((obj) => {
-    const { material } = obj as THREE.Mesh;
-    if (material instanceof THREE.MeshStandardMaterial && material.color.getHex() === TAXI_YELLOW) {
-      material.color.setHex(0x0b0c10);
-    }
-  });
+function buildCab(fine: boolean) {
+  const cab = createTaxi(WESTMINSTER, { body: 0x0b0c10 }, fine);
   addEveningDetails(cab, 'X 24');
 
   const inside = new THREE.Mesh(
@@ -74,10 +69,10 @@ function buildCab() {
     new THREE.MeshBasicMaterial({ map: cabInterior() })
   );
   inside.rotation.y = -Math.PI / 2;
-  inside.position.set(-0.985, DOOR.y, DOOR.front - DOOR.width / 2);
+  inside.position.set(-0.945, DOOR.y, DOOR.front - DOOR.width / 2);
 
   const door = new THREE.Group();
-  door.position.set(-1.0, DOOR.y, DOOR.front);
+  door.position.set(-0.955, DOOR.y, DOOR.front);
   const paint = new THREE.MeshStandardMaterial({ color: 0x0b0c10, roughness: 0.3, metalness: 0.2 });
   const glass = new THREE.MeshStandardMaterial({ color: 0x2a3446, roughness: 0.08, metalness: 0.3 });
   const panel = new THREE.Mesh(new THREE.BoxGeometry(0.05, DOOR.height, DOOR.width), paint);
@@ -87,14 +82,18 @@ function buildCab() {
   pane.position.set(0, 0.31, -DOOR.width / 2);
   door.add(panel, pane);
 
-  const cabin = new THREE.PointLight(0xffb566, 0, 5, 1.6);
-  cabin.position.set(-1.5, 1.35, DOOR.front - DOOR.width / 2);
-  cab.group.add(inside, door, cabin);
+  cab.group.add(inside, door);
+  const cabin = markLamp(
+    cab.group,
+    { colour: 0xffb566, intensity: 0, reach: 5, key: true },
+    { x: -1.5, y: 1.35, z: DOOR.front - DOOR.width / 2 }
+  );
   return {
     group: cab.group,
     openDoor: (amount: number) => {
+      door.visible = inside.visible = amount > 0;
       door.rotation.y = DOOR_SWING * amount;
-      cabin.intensity = 9 * amount;
+      cabin.intensity = 0.16 * amount;
     },
   };
 }
@@ -123,22 +122,24 @@ export function createTitleScene({ canvas, quality, outfit, still, onReady, onSo
     undefined,
     undefined,
     undefined,
-    undefined,
-    'westminster'
+    'westminster',
+    // On phones the far bank casts no shadow, and this low sun would turn wet ground white.
+    { quality, wet: quality === 'high' }
   );
   const rain = createWeather(scene);
   rain.setStyle('streaks');
   rain.setEnabled(!still);
 
-  const cab = buildCab();
-  const bus = createBus(WESTMINSTER);
+  const cab = buildCab(quality === 'high');
+  const bus = createBus(WESTMINSTER, {}, quality === 'high');
   addEveningDetails(bus, 'SW1 24');
   bus.group.rotation.y = Math.PI;
-  const him = buildFugitive(outfit);
-  const kerbLight = new THREE.SpotLight(0xffe2b8, 300, 20, 0.5, 0.8, 1.6);
-  kerbLight.position.set(-3.2, 7.4, 0.4);
-  kerbLight.target.position.set(1, 0.9, 1);
-  scene.add(cab.group, bus.group, him.group, kerbLight, kerbLight.target);
+  const him = buildFugitive(outfit, quality === 'high' ? 'near' : 'far');
+  const stage = new THREE.Group();
+  // A real light would make every shader of the title useless to the streets that come after it.
+  markLamp(stage, { colour: 0xffe2b8, intensity: 9, reach: 12, hooded: true, key: true }, { x: -0.6, y: 6.6, z: 0.6 });
+  scene.add(cab.group, bus.group, him.group, stage);
+  for (const { group } of [cab, bus, him]) markRestless(group);
 
   const doorway = new THREE.Vector3(CAB.x - 1.75, 0.09, CAB.z + DOOR.front - DOOR.width / 2);
   const start = new THREE.Vector3(doorway.x - 0.5, 0.09, doorway.z - 4.7);
@@ -198,38 +199,32 @@ export function createTitleScene({ canvas, quality, outfit, still, onReady, onSo
     if (playing && still) settleTimer = window.setTimeout(() => world.setPaused(true), STILL_SETTLE_MS);
   }
 
-  function release() {
-    stopTick();
-    him.dispose();
-    set.dispose();
-    rain.dispose();
-    releaseAll(scene);
-    world.destroy();
-    world.renderer.forceContextLoss();
-  }
+  let ready = false;
+  void raiseCurtain();
 
-  let compiling = true;
-  void world.renderer
-    .compileAsync(scene, camera)
-    .catch((error: unknown) => console.error('Title scene: could not compile', error))
-    .finally(() => {
-      compiling = false;
-      if (disposed) return release();
-      sync();
-      onReady();
-    });
+  async function raiseCurtain() {
+    await world.prepare();
+    if (disposed) return;
+    ready = true;
+    sync();
+    onReady();
+  }
 
   return {
     setPlaying: (next) => {
       playing = next;
-      if (!compiling && !disposed) sync();
+      if (ready && !disposed) sync();
     },
     dispose: () => {
       disposed = true;
       window.clearTimeout(settleTimer);
-      world.setPaused(true);
-      // Three keeps polling the shader programs until they compile, so they must outlive that.
-      if (!compiling) release();
+      stopTick();
+      him.dispose();
+      set.dispose();
+      rain.dispose();
+      releaseAll(scene);
+      world.destroy();
+      world.renderer.forceContextLoss();
     },
   };
 }

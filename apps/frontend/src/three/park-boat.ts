@@ -43,8 +43,8 @@ export function parkBoat(group: THREE.Group) {
   block(walnut, 0, 0.083, 0, 2.82, 0.092, 0.82);
   for (const x of [-1.18, 0.18, 1.31]) block(brass, x, 0.386, 0, 0.394, 0.068, 1.28 - 0.26 * x * x);
   for (const s of [-1, 1]) {
-    block(navy, -0.14, 0.5, s * 0.163, 0.57, 0.196, 0.21, 0, ball);
-    block(navy, -0.614, 0.347, s * 0.159, 0.106, 0.289, 0.106, 0, round, -0.28);
+    block(navy, -0.14, 0.47, s * 0.12, 0.36, 0.082, 0.086, 0, ball);
+    block(navy, -0.5, 0.32, s * 0.12, 0.056, 0.32, 0.056, 0, round, -0.34);
     block(brass, -0.33, 0.518, s * 0.755, 0.058, 0.183, 0.058, 0, round);
   }
   addTo(boat);
@@ -52,16 +52,17 @@ export function parkBoat(group: THREE.Group) {
   torso.position.set(0.21, 0.492, 0);
   boat.add(torso);
   const clothes = landmarkDetails();
-  clothes.block(cream, 0, 0.338, 0, 0.218, 0.402, 0.294, 0, ball);
-  for (let i = 0; i < 4; i++) clothes.block(navy, 0, 0.275 + 0.097 * i, 0, 0.224, 0.05, 0.292, 0, round);
-  clothes.block(skin, 0, 0.846, 0, 0.178, 0.229, 0.175, 0, ball);
-  clothes.block(skin, -0.168, 0.835, 0, 0.057, 0.045, 0.044, 0, ball);
-  clothes.block(walnut, 0.08, 0.856, 0, 0.127, 0.211, 0.176, 0, ball);
-  clothes.block(red, 0, 1.011, 0, 0.204, 0.137, 0.203, 0, ball);
-  clothes.block(red, -0.13, 0.976, 0, 0.276, 0.031, 0.204, 0, ball);
+  clothes.block(cream, 0, 0.29, 0, 0.13, 0.33, 0.196, 0, ball);
+  for (let i = 0; i < 3; i++) clothes.block(navy, 0, 0.2 + 0.1 * i, 0, 0.132, 0.042, 0.197, 0, round);
+  clothes.block(skin, 0, 0.62, 0, 0.05, 0.08, 0.05, 0, round);
+  clothes.block(skin, -0.012, 0.74, 0, 0.094, 0.122, 0.082, 0, ball);
+  clothes.block(skin, -0.104, 0.732, 0, 0.022, 0.02, 0.016, 0, ball);
+  clothes.block(walnut, 0.024, 0.762, 0, 0.09, 0.108, 0.09, 0, ball);
+  clothes.block(red, 0.004, 0.822, 0, 0.108, 0.058, 0.1, 0, ball);
+  clothes.block(red, -0.07, 0.808, 0, 0.09, 0.013, 0.082, 0, ball);
   clothes.addTo(torso);
 
-  const rod = new THREE.CylinderGeometry(0.064, 0.056, 1, 9);
+  const rod = new THREE.CylinderGeometry(0.046, 0.036, 1, 9);
   const vertical = new THREE.Vector3(0, 1, 0);
   const axis = new THREE.Vector3();
   const joint = new THREE.Vector3();
@@ -75,16 +76,16 @@ export function parkBoat(group: THREE.Group) {
     const pivot = new THREE.Group();
     pivot.name = 'rowlock';
     pivot.position.set(-0.33, 0.56, s * 0.755);
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 2.94, 10), brass);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 2.94, 10), brass);
     shaft.rotation.x = Math.PI / 2;
     shaft.position.z = s * 0.79;
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.282, 0.792), cream);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.17, 0.72), cream);
     blade.position.z = s * 2.145;
     pivot.add(shaft, blade);
     const sleeve = new THREE.Mesh(rod, navy);
     const forearm = new THREE.Mesh(rod, skin);
     const fist = new THREE.Mesh(ball, skin);
-    fist.scale.setScalar(0.083);
+    fist.scale.setScalar(0.046);
     boat.add(pivot, sleeve, forearm, fist);
     const shoulder = new THREE.Vector3();
     return (stroke: number) => {
@@ -94,12 +95,12 @@ export function parkBoat(group: THREE.Group) {
         .applyQuaternion(pivot.quaternion)
         .add(pivot.position);
       shoulder
-        .set(0, 0.546, s * 0.23)
+        .set(0, 0.5, s * 0.17)
         .applyQuaternion(torso.quaternion)
         .add(torso.position);
       joint.lerpVectors(shoulder, fist.position, 0.48);
-      joint.y -= 0.125;
-      joint.z += s * 0.142;
+      joint.y -= 0.11;
+      joint.z += s * 0.1;
       segment(sleeve, shoulder, joint);
       segment(forearm, joint, fist.position);
     };

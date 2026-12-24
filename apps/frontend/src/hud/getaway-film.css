@@ -71,7 +71,7 @@
 @keyframes getaway-title {
   from {
     opacity: 0;
-    letter-spacing: 0.06em;
+    transform: scale(1.04);
   }
 }
 

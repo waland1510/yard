@@ -1,7 +1,7 @@
 import './getaway-film.css';
 import type { Player, RoleType } from '@yard/shared-utils';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { startLandmarkAmbience } from '../core/audio-bus';
+import { silenceLocationAudio, startLandmarkAmbience } from '../core/audio-bus';
 import { type ChaseScore, createChaseScore } from '../core/chase-score';
 import { type Beat, buildStoryboard, type ChaseStory } from '../core/chase-story';
 import { castList, castName } from '../core/front-page-copy';
@@ -35,6 +35,16 @@ function scoreBeat(score: ChaseScore, beat: Beat, legs: number) {
   }
 }
 
+/** The first mix of a street's sound takes up to 0.3 s and would stop the picture at its cut. */
+function mixStreetSounds(storyboard: readonly Beat[]) {
+  for (const beat of storyboard) {
+    if (beat.kind !== 'cutaway') continue;
+    const stop = startLandmarkAmbience(beat.landmark);
+    silenceLocationAudio();
+    stop?.();
+  }
+}
+
 export function GetawayFilm({ story, players, theme, quality, onEnd }: GetawayFilmProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bracketRef = useRef<HTMLDivElement>(null);
@@ -44,6 +54,7 @@ export function GetawayFilm({ story, players, theme, quality, onEnd }: GetawayFi
   const storyboard = useMemo(() => buildStoryboard(story, theme.id), [story, theme.id]);
   const onEndRef = useRef(onEnd);
   onEndRef.current = onEnd;
+  const firstQuality = useRef(quality);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -67,7 +78,7 @@ export function GetawayFilm({ story, players, theme, quality, onEnd }: GetawayFi
         storyboard,
         themeId: theme.id,
         look: currentLook(useRunnerStore.getState().myRole, theme.id),
-        quality,
+        quality: firstQuality.current,
         routeColor: theme.id === 'classic' ? '#ff3b26' : theme.palette.reveal,
         detectiveColors: DETECTIVE_COLORS,
         onBeat: (beat, index) => {
@@ -84,6 +95,7 @@ export function GetawayFilm({ story, players, theme, quality, onEnd }: GetawayFi
         },
         onEnd: finish,
       });
+      mixStreetSounds(storyboard);
     } catch (error) {
       console.error('Getaway film: could not start', error);
       finish();
@@ -94,7 +106,7 @@ export function GetawayFilm({ story, players, theme, quality, onEnd }: GetawayFi
       film?.dispose();
       if (!handedOver) score.stop();
     };
-  }, [story, storyboard, theme, quality]);
+  }, [story, storyboard, theme]);
 
   return (
     <section className="getaway" aria-label="The getaway film">

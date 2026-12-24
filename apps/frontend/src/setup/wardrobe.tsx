@@ -2,6 +2,7 @@ import './wardrobe.css';
 import type { MoveType } from '@yard/shared-utils';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { playClothes } from '../core/career-sound';
+import { detectDeviceProfile, deviceTypeFromProfile, resolveQualityTier } from '../core/device-surface';
 import { THEME_NAMES, THEMES, type ThemeName } from '../core/theme-registry';
 import {
   isEarned,
@@ -14,6 +15,7 @@ import {
 } from '../core/wardrobe';
 import { useCareerStore } from '../stores/career-store';
 import { useMedalStore } from '../stores/medal-store';
+import { useRunnerStore } from '../stores/runner-store';
 import { useWardrobeStore } from '../stores/wardrobe-store';
 import type { WardrobeStage } from '../three/wardrobe-stage';
 
@@ -57,7 +59,14 @@ export function Wardrobe({ onClose }: { onClose: () => void }) {
         const { createWardrobeStage } = await import('../three/wardrobe-stage');
         if (left || !canvasRef.current) return;
         const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        opened = createWardrobeStage({ canvas: canvasRef.current, still });
+        opened = createWardrobeStage({
+          canvas: canvasRef.current,
+          quality: resolveQualityTier(
+            useRunnerStore.getState().graphicsQuality,
+            deviceTypeFromProfile(detectDeviceProfile())
+          ),
+          still,
+        });
         setStage(opened);
       } catch (error) {
         console.error('Wardrobe: no picture', error);

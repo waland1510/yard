@@ -53,30 +53,48 @@ const POOL_FRAGMENT = /* glsl */ `
 function hullOf(group: THREE.Group, hit: THREE.Mesh): THREE.BufferGeometry {
   group.updateWorldMatrix(true, true);
   const toGroup = group.matrixWorld.clone().invert();
-  const local = new THREE.Matrix4();
-  const turn = new THREE.Matrix3();
-  const point = new THREE.Vector3();
-  const positions: number[] = [];
-  const normals: number[] = [];
+  const solid: { geometry: THREE.BufferGeometry; place: THREE.Matrix4 }[] = [];
+  let points = 0;
+  let corners = 0;
   group.traverse((object) => {
     if (!(object instanceof THREE.Mesh) || object === hit || !object.visible) return;
     const material = Array.isArray(object.material) ? object.material[0] : object.material;
-    const { position, normal } = object.geometry.attributes;
+    const geometry: THREE.BufferGeometry = object.geometry;
+    const { position, normal } = geometry.attributes;
     if (!material.visible || material.transparent || !position || !normal) return;
-    local.multiplyMatrices(toGroup, object.matrixWorld);
-    turn.getNormalMatrix(local);
-    const index = object.geometry.index;
-    for (let i = 0, count = index?.count ?? position.count; i < count; i++) {
-      const vertex = index ? index.getX(i) : i;
-      point.fromBufferAttribute(position, vertex).applyMatrix4(local);
-      positions.push(point.x, point.y, point.z);
-      point.fromBufferAttribute(normal, vertex).applyMatrix3(turn).normalize();
-      normals.push(point.x, point.y, point.z);
-    }
+    solid.push({ geometry, place: toGroup.clone().multiply(object.matrixWorld) });
+    points += position.count;
+    corners += geometry.index?.count ?? position.count;
   });
+  const positions = new Float32Array(points * 3);
+  const normals = new Float32Array(points * 3);
+  const indices = new Uint32Array(corners);
+  const point = new THREE.Vector3();
+  const turn = new THREE.Matrix3();
+  let base = 0;
+  let next = 0;
+  for (const { geometry, place } of solid) {
+    const { position, normal } = geometry.attributes;
+    turn.getNormalMatrix(place);
+    for (let i = 0; i < position.count; i++) {
+      point
+        .fromBufferAttribute(position, i)
+        .applyMatrix4(place)
+        .toArray(positions, (base + i) * 3);
+      point
+        .fromBufferAttribute(normal, i)
+        .applyMatrix3(turn)
+        .normalize()
+        .toArray(normals, (base + i) * 3);
+    }
+    const count = geometry.index?.count ?? position.count;
+    for (let i = 0; i < count; i++) indices[next++] = base + (geometry.index?.getX(i) ?? i);
+    base += position.count;
+  }
   const hull = new THREE.BufferGeometry();
-  hull.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  hull.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  hull.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  hull.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  hull.setIndex(new THREE.BufferAttribute(indices, 1));
   return hull;
 }
 

@@ -20,9 +20,11 @@ import { buildNaturalHistoryMuseum } from './natural-history-museum';
 import { buildNottingHill } from './notting-hill';
 import { buildOxfordCircus, OXFORD_YAW } from './oxford-circus';
 import { buildPiccadillyCircus, PICCADILLY_YAW } from './piccadilly-circus';
+import type { QualityTier } from './post-processing';
 import { buildRegentsPark } from './regents-park';
 import { buildSomersetHouse } from './somerset-house';
 import { buildStPauls, ST_PAULS_YAW } from './st-pauls';
+import type { Corners } from './street-terraces';
 import { BRIDGE_YAW, buildTowerBridge } from './tower-bridge';
 import { buildTowerHill, TOWER_HILL_YAW } from './tower-hill';
 import { buildTrafalgarSquare } from './trafalgar-square';
@@ -36,12 +38,12 @@ export interface LandmarkScenery {
 }
 
 export interface LandmarkStaging {
-  build: () => LandmarkScenery;
+  build: (quality: QualityTier) => LandmarkScenery;
   view: { yaw: number; pitch: number; height?: number };
-  /** Corners the scene occupies; the generic buildings, trees and lamps stay out of them. */
   corners: readonly Quadrant[];
   /** Where terraces resume along an arm beside the scene. `null` leaves that side open. */
   terracesFrom?: number | null;
+  turns?: Corners;
   /** A landmark with its own waterfront supplies the water and quay for this ferry. */
   riverfront?: Direction;
   wetRoads?: boolean;
@@ -71,7 +73,7 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     build: buildSomersetHouse,
     view: { yaw: Math.PI / 2, pitch: 0.124, height: 2.79 },
     corners: ['NW', 'SW'],
-    terracesFrom: null,
+    terracesFrom: 34,
     hidesBeacons: true,
     stopShift: { north: 10, south: 10 },
     plate: 'WC2 • 104',
@@ -90,7 +92,8 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     build: buildNottingHill,
     view: { yaw: -Math.PI / 2, pitch: 0.173, height: 1.46 },
     corners: ['NE', 'SE'],
-    terracesFrom: null,
+    terracesFrom: 42,
+    turns: { along: 42, out: 48 },
     hidesBeacons: true,
     stopShift: { north: 10, south: 10 },
   },
@@ -98,7 +101,7 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     build: buildNaturalHistoryMuseum,
     view: { yaw: 0, pitch: 0.235, height: 1.83 },
     corners: ['NW', 'NE'],
-    terracesFrom: null,
+    terracesFrom: 23.5,
     hidesBeacons: true,
     stopShift: { east: 12, west: 12 },
     stationSides: { west: 1 },
@@ -107,7 +110,7 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     build: buildChinatown,
     view: { yaw: Math.PI / 2, pitch: 0.196, height: 1.55 },
     corners: ['NW', 'SW'],
-    terracesFrom: null,
+    terracesFrom: 54,
     wetRoads: true,
     hidesBeacons: true,
     stopShift: { north: 10, south: 10 },
@@ -125,7 +128,8 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     build: buildBuckinghamPalace,
     view: { yaw: Math.PI / 2, pitch: 0.192, height: 1.83 },
     corners: ['NW', 'SW'],
-    terracesFrom: null,
+    terracesFrom: 46,
+    turns: { along: 53, out: 38 },
     wetRoads: true,
     hidesBeacons: true,
     stopShift: { north: 11, south: 11 },
@@ -135,7 +139,8 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     build: buildTrafalgarSquare,
     view: { yaw: Math.PI, pitch: 0.254, height: 2.18 },
     corners: ['SW', 'SE'],
-    terracesFrom: null,
+    terracesFrom: 42,
+    turns: { along: 42, out: 41 },
     wetRoads: true,
     hidesBeacons: true,
     stopShift: { east: 12, west: 12 },
@@ -146,6 +151,7 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     view: { yaw: 0, pitch: 0.165, height: 1.8 },
     corners: ['NW', 'NE'],
     terracesFrom: 29,
+    turns: { along: 29, out: 29.5 },
     wetRoads: true,
     hidesBeacons: true,
     stopShift: { east: 9, west: 9 },
@@ -156,6 +162,7 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     view: { yaw: 0, pitch: 0.12, height: 1.67 },
     corners: ['NW', 'NE'],
     terracesFrom: 25,
+    turns: { along: 46, out: 48 },
     wetRoads: true,
     hidesBeacons: true,
     stopShift: { east: 9, west: 9 },
@@ -187,6 +194,7 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     view: { yaw: Math.PI / 2, pitch: 0.211, height: 1.88 },
     corners: ['NW', 'SW'],
     terracesFrom: 26,
+    turns: { along: 28, out: 45 },
     wetRoads: true,
     hidesBeacons: true,
     plate: 'W1 • 3',
@@ -256,6 +264,7 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     view: { yaw: TOWER_HILL_YAW, pitch: 0.267 },
     corners: ['NW', 'SW'],
     terracesFrom: 38,
+    turns: { along: 47, out: 57 },
     wetRoads: true,
     hidesBeacons: true,
     plate: 'TH • 128',
@@ -310,6 +319,7 @@ export const LANDMARKS: Record<LandmarkScene, LandmarkStaging> = {
     corners: ['NW'],
     terracesFrom: 38,
     wetRoads: true,
+    hidesBeacons: true,
     plate: 'KX • 46',
     swapLanes: 'west',
   },

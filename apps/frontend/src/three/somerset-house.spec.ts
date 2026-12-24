@@ -6,6 +6,8 @@ import { SKATE_BAR, SKATE_LOOP } from '../core/skating-waltz';
 import { installMatchMedia } from '../test/match-media';
 import { LANDMARKS } from './landmarks';
 import { buildSomersetHouse } from './somerset-house';
+import { RINK } from './somerset-ice';
+import { winterTree } from './somerset-tree';
 
 beforeEach(() => {
   const draw = () => undefined;
@@ -104,4 +106,51 @@ it('somersetHouse_phone_keepsTheLeadPairAboveTheTicketBar', () => {
     }
   }
   scene.dispose();
+});
+
+it.each(['high', 'low'] as const)('winterTree_behindTheRinkOn_%s_keepsItsBoughsOffTheIce', (quality) => {
+  const group = new THREE.Group();
+  winterTree(group, [], quality);
+  group.updateMatrixWorld(true);
+  const [point, place] = [new THREE.Vector3(), new THREE.Matrix4()];
+  let nearest = Number.NEGATIVE_INFINITY;
+  group.traverse((part) => {
+    if (!(part instanceof THREE.Mesh)) return;
+    const corners = part.geometry.getAttribute('position');
+    for (let copy = 0; copy < (part instanceof THREE.InstancedMesh ? part.count : 1); copy++) {
+      if (part instanceof THREE.InstancedMesh) part.getMatrixAt(copy, place);
+      else place.copy(part.matrixWorld);
+      for (let i = 0; i < corners.count; i++) {
+        point.fromBufferAttribute(corners, i).applyMatrix4(place);
+        if (point.y < 6) nearest = Math.max(nearest, point.z);
+      }
+    }
+  });
+  const edge = RINK.middle - RINK.depth / 2;
+  expect(nearest).toBeLessThan(edge);
+  expect(nearest).toBeGreaterThan(edge - 1);
+});
+
+it('winterTree_itsBaubles_hangFromTheBoughs', () => {
+  const group = new THREE.Group();
+  winterTree(group, [], 'low');
+  const glass = group.getObjectByName('tree-baubles') as THREE.InstancedMesh;
+  const [place, corner] = [new THREE.Matrix4(), new THREE.Vector3()];
+  const balls = Array.from({ length: glass.count }, (_, i) => {
+    glass.getMatrixAt(i, place);
+    return new THREE.Sphere(position(glass, i), place.getMaxScaleOnAxis());
+  });
+  const widestGap = ({ geometry }: THREE.Mesh) => {
+    const corners = geometry.getAttribute('position');
+    const gaps = balls.map((ball) => {
+      let gap = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < corners.count; i++)
+        gap = Math.min(gap, ball.distanceToPoint(corner.fromBufferAttribute(corners, i)));
+      return gap;
+    });
+    return Math.max(...gaps);
+  };
+  const parts = group.children.filter((part): part is THREE.Mesh => part instanceof THREE.Mesh && part !== glass);
+  // Only the boughs come near them all.
+  expect(Math.min(...parts.map(widestGap))).toBeLessThan(0.15);
 });

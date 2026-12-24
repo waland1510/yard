@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LED_PANEL } from './led-panel';
 
 export const RADIUS = 15;
 export const CENTRE = 32.3;
@@ -18,15 +19,16 @@ const neon = `
     return ink*(1.16+band*.74+sweep*1.72*sides)+tint*band*sides*(.05+sweep*.23);
   }`;
 
-export function addOxfordLights(group: THREE.Group, front: THREE.Texture) {
-  const time = { value: 0 };
-  const uniforms = { time, front: { value: front } };
-  const vertexShader = `
-    varying vec2 vUv;
-    void main(){
-      vUv=uv;
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-    }`;
+const vertexShader = `
+  varying vec2 vUv;
+  void main(){
+    vUv=uv;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  }`;
+
+type Uniforms = Record<'time' | 'front', THREE.IUniform>;
+
+function paintedFront(uniforms: Uniforms) {
   const facade = new THREE.Mesh(
     new THREE.CylinderGeometry(RADIUS, RADIUS, height, 80, 1, true, -Math.PI / 4, Math.PI / 2),
     new THREE.ShaderMaterial({
@@ -43,7 +45,54 @@ export function addOxfordLights(group: THREE.Group, front: THREE.Texture) {
     })
   );
   facade.position.set(0, height / 2, -CENTRE);
-  group.add(facade);
+  return facade;
+}
+
+const SCREEN = { foot: 4.98, height: 2.98, out: 0.27, span: 1.5 } as const;
+
+function lampScreen(uniforms: Uniforms) {
+  const width = SCREEN.span * (RADIUS + SCREEN.out);
+  const screen = new THREE.Mesh(
+    new THREE.CylinderGeometry(
+      RADIUS + SCREEN.out,
+      RADIUS + SCREEN.out,
+      SCREEN.height,
+      80,
+      1,
+      true,
+      -SCREEN.span / 2,
+      SCREEN.span
+    ),
+    new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader,
+      fragmentShader: `
+      varying vec2 vUv;
+      uniform sampler2D front;
+      uniform float time;
+      ${LED_PANEL}
+      void main(){
+        vec2 lamps=vec2(${Math.round(width / 0.055)}.,${Math.round(SCREEN.height / 0.055)}.);
+        vec2 p=ledCell(vUv,lamps);
+        vec3 ink=texture2D(front,p).rgb;
+        float wave=cos(26.*abs(p.x-.5)+time*2.6+p.y*1.1);
+        float sweep=pow(max(wave,0.),6.)*smoothstep(.19,.29,abs(p.x-.5));
+        vec3 tint=mix(vec3(1.,.008,.16),vec3(.006,.46,1.),smoothstep(.38,.62,p.x));
+        vec3 light=ink*(1.75+sweep*1.5)+tint*sweep*.2;
+        gl_FragColor=vec4(light*ledGlow(vUv,lamps,vec2(18.)),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    })
+  );
+  screen.position.set(0, SCREEN.foot + SCREEN.height / 2, -CENTRE);
+  return screen;
+}
+
+export function addOxfordLights(group: THREE.Group, front: THREE.Texture, fine: boolean) {
+  const time = { value: 0 };
+  const uniforms = { time, front: { value: front } };
+  group.add(fine ? lampScreen(uniforms) : paintedFront(uniforms));
 
   // Intersect each reflected view ray with the actual curved frontage. Positive
   // depth runs from the camera towards the shops in this local coordinate frame.

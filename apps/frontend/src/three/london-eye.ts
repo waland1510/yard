@@ -1,24 +1,63 @@
 import * as THREE from 'three';
+import { capsuleParts, wheelFrame } from './eye-wheel';
 import { landmarkDetails } from './landmark-details';
+import type { QualityTier } from './post-processing';
 
 export const EYE = { x: -1.6, y: 16.4, depth: 49, radius: 13.55, yaw: -0.36 };
 const TAU = 2 * Math.PI;
 const CAPSULES = 32;
 
-export function londonEye() {
+interface Cabin {
+  batch: THREE.InstancedMesh;
+  transform: THREE.Matrix4;
+  dy: number;
+}
+
+function podBatch(frame: THREE.Group, name: string, shape: THREE.BufferGeometry, material: THREE.Material) {
+  const batch = new THREE.InstancedMesh(shape, material, CAPSULES);
+  batch.name = name;
+  batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  frame.add(batch);
+  return batch;
+}
+
+export function londonEye(quality: QualityTier = 'high') {
   const frame = new THREE.Group();
   frame.position.set(EYE.x, EYE.y, -EYE.depth);
   frame.rotation.y = EYE.yaw;
   const rotor = new THREE.Group();
   rotor.name = 'eye-rim';
   frame.add(rotor);
+  const { radius } = EYE;
+  let cabins: Cabin[];
+  if (quality === 'high') {
+    wheelFrame({ radius, capsules: CAPSULES }, 1.2 - EYE.y, frame, rotor);
+    cabins = capsuleParts().map(({ name, geometry, material, scale, lift }) => ({
+      batch: podBatch(frame, name, geometry, material),
+      transform: new THREE.Matrix4().makeScale(...scale),
+      dy: lift,
+    }));
+  } else cabins = plainWheel(frame, rotor, radius);
+  function tick(t: number) {
+    rotor.rotation.z = t * 0.018;
+    for (let i = 0; i < CAPSULES; i++) {
+      const angle = rotor.rotation.z + (i * TAU) / CAPSULES;
+      const x = Math.cos(angle) * (radius + 0.82),
+        y = Math.sin(angle) * (radius + 0.82);
+      for (const { batch, transform, dy } of cabins) batch.setMatrixAt(i, transform.setPosition(x, y + dy, 0));
+    }
+    for (const { batch } of cabins) batch.instanceMatrix.needsUpdate = true;
+  }
+  tick(0);
+  return { frame, tick };
+}
 
+function plainWheel(frame: THREE.Group, rotor: THREE.Group, radius: number): Cabin[] {
   const steel = new THREE.MeshStandardMaterial({ color: 0xffcad8, emissive: 0x992452, metalness: 0.25 });
   const pearl = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.55, 0.84, 1.03) });
   const pink = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.032, 0.48) });
   const cable = new THREE.MeshBasicMaterial({ color: 0x683d67 });
   const violet = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.68, 0.16, 2.6) });
-  const { radius } = EYE;
   const truss = landmarkDetails();
   const rimPoint = (a: number, r: number, z: number) => new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, z);
   const unitY = new THREE.Vector3(0, 1, 0);
@@ -92,30 +131,16 @@ export function londonEye() {
     roughness: 0.22,
   });
   const windowLight = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.27, 0.48) });
-  function pods(name: string, mat: THREE.Material, w: number, h: number, d: number, dy: number) {
-    const batch = new THREE.InstancedMesh(shell, mat, CAPSULES);
-    batch.name = name;
-    batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    frame.add(batch);
-    return { batch, transform: new THREE.Matrix4().makeScale(w, h, d), dy };
-  }
-  const cabins = [
+  const pods = (name: string, material: THREE.Material, w: number, h: number, d: number, dy: number) => ({
+    batch: podBatch(frame, name, shell, material),
+    transform: new THREE.Matrix4().makeScale(w, h, d),
+    dy,
+  });
+  return [
     pods('capsules', glass, 1.04, 0.62, 0.65, 0),
     pods('windows', windowLight, 1.005, 0.36, 0.736, 0.03),
     pods('roofs', pearl, 0.89, 0.18, 0.56, 0.43),
     pods('floors', pink, 0.92, 0.14, 0.55, -0.42),
     pods('frames', steel, 0.072, 0.62, 0.755, 0),
   ];
-  function tick(t: number) {
-    rotor.rotation.z = t * 0.018;
-    for (let i = 0; i < CAPSULES; i++) {
-      const angle = rotor.rotation.z + (i * TAU) / CAPSULES;
-      const x = Math.cos(angle) * (radius + 0.82),
-        y = Math.sin(angle) * (radius + 0.82);
-      for (const { batch, transform, dy } of cabins) batch.setMatrixAt(i, transform.setPosition(x, y + dy, 0));
-    }
-    for (const { batch } of cabins) batch.instanceMatrix.needsUpdate = true;
-  }
-  tick(0);
-  return { frame, tick };
 }

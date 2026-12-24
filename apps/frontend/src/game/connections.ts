@@ -14,6 +14,9 @@ export interface Connection {
 
 const NODE_BY_ID = new Map(mapData.nodes.filter((n) => n.id > 0).map((n) => [n.id, n]));
 
+/** A bus hides whatever is parked behind it. */
+const FRONT_TO_BACK: readonly TransportKind[] = ['taxi', 'bus', 'underground'];
+
 export function getNode(nodeId: number) {
   return NODE_BY_ID.get(nodeId);
 }
@@ -134,7 +137,7 @@ export function getConnections(nodeId: number, includeRiver = false): Connection
   const out: Connection[] = [];
   const allDirs = Array.from(new Set([...roadActiveDirections, ...riverDirSet]));
   for (const dir of allDirs) {
-    const roadInDir = byDir[dir];
+    const roadInDir = byDir[dir].sort((a, b) => FRONT_TO_BACK.indexOf(a.kind) - FRONT_TO_BACK.indexOf(b.kind));
     roadInDir.forEach((c, idx) => out.push({ ...c, slotIndex: idx }));
   }
   for (const r of riverConns) out.push({ ...r, slotIndex: 0 });

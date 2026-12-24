@@ -1,10 +1,8 @@
-// Shared building blocks for FPV vehicles: materials (incl. the reflection binding),
-// rounded / profile-extruded geometry, wheels, window panes, and the hover-aware handle.
-
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { type LampMark, type LampSpec, markLamp } from './lamp-light';
 import type { TunnelStyle } from './tunnel';
+import type { Chassis } from './vehicle-assembly';
 import { createVehicleFocus } from './vehicle-focus';
 
 export type VehicleKind = 'taxi' | 'bus' | 'underground' | 'river';
@@ -23,15 +21,10 @@ export interface VehicleHandle {
   rideForwardLocal: THREE.Vector3;
   /** Look of the tunnel an underground ride passes through; the tube tunnel when absent. */
   tunnelStyle?: TunnelStyle;
+  chassis?: Chassis;
 }
 
-export const GLASS = 0x2a3446;
-export const RUBBER = 0x171719;
 export const CHROME = 0xb9bcc2;
-export const GUNMETAL = 0x2b2d31;
-export const LAMP_WARM = 0xfff0c4;
-export const LAMP_RED = 0xff2a1a;
-
 // Hover reads as "lit from inside": a soft tint on the body (kept under the bloom
 // threshold) while lamps and signs get brighter and are the only parts that bloom.
 export const HOVER_TINT_INTENSITY = 0.28;
@@ -47,6 +40,11 @@ export function mat(color: number, roughness = 0.6, metalness = 0): Mat {
 // vehicles bind the environment directly so paint, glass and chrome get full reflections.
 let vehicleEnv: THREE.Texture | null = null;
 export const ENV_INTENSITY_KEY = 'vehicleEnvIntensity';
+const LAMP_KEY = 'vehicleLamp';
+const EVENING_KEY = 'eveningLamps';
+
+/** 0 in full daylight, 1 after dark. */
+export const vehicleNight = { value: 1 };
 
 export function reflective<T extends Mat>(m: T, intensity: number): T {
   m.userData[ENV_INTENSITY_KEY] = intensity;
@@ -57,6 +55,47 @@ export function reflective<T extends Mat>(m: T, intensity: number): T {
   return m;
 }
 
+interface LampLevels {
+  night: number;
+  day: number;
+}
+
+export function nightLit<T extends Mat>(m: T, levels: LampLevels, night = vehicleNight.value): T {
+  m.userData[LAMP_KEY] = levels;
+  m.emissiveIntensity = THREE.MathUtils.lerp(levels.day, levels.night, night);
+  return m;
+}
+
+interface EveningLamp {
+  mark: LampMark;
+  intensity: number;
+}
+
+const onTheRoad = (night: number) => night * THREE.MathUtils.smoothstep(night, 0.3, 0.6);
+
+export function eveningLamp(group: THREE.Object3D, spec: LampSpec, at: { x: number; y: number; z: number }) {
+  const mark = markLamp(group, { ...spec, intensity: spec.intensity * onTheRoad(vehicleNight.value) }, at);
+  const lamps: EveningLamp[] = group.userData[EVENING_KEY] ?? [];
+  group.userData[EVENING_KEY] = [...lamps, { mark, intensity: spec.intensity }];
+}
+
+export function lightVehicles(root: THREE.Object3D, night: number) {
+  root.traverse((obj) => {
+    const lamps: EveningLamp[] = obj.userData[EVENING_KEY] ?? [];
+    for (const { mark, intensity } of lamps) mark.intensity = intensity * onTheRoad(night);
+    const mats = (obj as THREE.Mesh).material;
+    for (const m of Array.isArray(mats) ? mats : mats ? [mats] : []) {
+      const lamp = m.userData[LAMP_KEY];
+      if (lamp && m instanceof THREE.MeshStandardMaterial) nightLit(m, lamp as LampLevels, night);
+    }
+  });
+}
+
+export function setVehicleDaylight(daylight: number, scene: THREE.Object3D) {
+  vehicleNight.value = 1 - daylight;
+  lightVehicles(scene, vehicleNight.value);
+}
+
 /** Binds the reflection map to every vehicle material, current and future. */
 export function setVehicleEnvironment(env: THREE.Texture, scene: THREE.Object3D) {
   vehicleEnv = env;
@@ -65,8 +104,7 @@ export function setVehicleEnvironment(env: THREE.Texture, scene: THREE.Object3D)
     for (const m of Array.isArray(mats) ? mats : mats ? [mats] : []) {
       const intensity = m.userData[ENV_INTENSITY_KEY];
       if (typeof intensity !== 'number' || !(m instanceof THREE.MeshStandardMaterial)) continue;
-      m.envMap = env;
-      m.envMapIntensity = intensity;
+      reflective(m, intensity);
       m.needsUpdate = true;
     }
   });
@@ -89,27 +127,14 @@ export function paintMat(color: number, metalness: number): THREE.MeshPhysicalMa
       roughness: 0.38,
       metalness,
       clearcoat: 1,
-      clearcoatRoughness: 0.06,
+      clearcoatRoughness: 0.13,
     }),
     0.75
   );
 }
 
-export function glassMat(reflection = 1.6): Mat {
-  return reflective(
-    new THREE.MeshPhysicalMaterial({
-      color: GLASS,
-      roughness: 0.04,
-      metalness: 0.1,
-      clearcoat: 1,
-      clearcoatRoughness: 0.02,
-    }),
-    reflection
-  );
-}
-
-export function chromeMat(color = CHROME): Mat {
-  return reflective(mat(color, 0.14, 1), 1.3);
+export function chromeMat(): Mat {
+  return reflective(mat(CHROME, 0.14, 1), 1.3);
 }
 
 export function lampMat(color: number, intensity: number, base = 0xfff8e6): Mat {
@@ -117,40 +142,7 @@ export function lampMat(color: number, intensity: number, base = 0xfff8e6): Mat 
 }
 
 export function rbox(w: number, h: number, d: number, radius: number): RoundedBoxGeometry {
-  return new RoundedBoxGeometry(w, h, d, 3, radius);
-}
-
-/** Extrudes a side profile (shape x = vehicle +Z forward, shape y = height) across the
- *  vehicle's width, centred on X, with every edge rounded by `bevel`. */
-export function profileBody(shape: THREE.Shape, width: number, bevel: number): THREE.BufferGeometry {
-  const depth = width - bevel * 2;
-  const extruded = new THREE.ExtrudeGeometry(shape, {
-    depth,
-    bevelEnabled: true,
-    bevelThickness: bevel,
-    bevelSize: bevel,
-    // Keeps the side walls on the profile outline so the drawn coordinates are exact.
-    bevelOffset: -bevel,
-    bevelSegments: 5,
-    curveSegments: 14,
-  });
-  extruded.rotateY(-Math.PI / 2);
-  extruded.translate(depth / 2, 0, 0);
-  // Welding caps to walls gives smooth normals across the bevels instead of facets.
-  extruded.deleteAttribute('uv');
-  extruded.deleteAttribute('normal');
-  const smooth = mergeVertices(extruded, 1e-4);
-  extruded.dispose();
-  smooth.computeVertexNormals();
-  return smooth;
-}
-
-/** Cuts a semicircular wheel arch into a profile's bottom edge while tracing it front-ward. */
-export function archNotch(shape: THREE.Shape, z: number, centerY: number, radius: number, bottomY: number) {
-  shape.lineTo(z - radius, bottomY);
-  if (bottomY !== centerY) shape.lineTo(z - radius, centerY);
-  shape.absarc(z, centerY, radius, Math.PI, 0, true);
-  if (bottomY !== centerY) shape.lineTo(z + radius, bottomY);
+  return new RoundedBoxGeometry(w, h, d, 1, radius);
 }
 
 export function shadowed<T extends THREE.Mesh>(m: T, receive = false): T {
@@ -174,42 +166,6 @@ export function hex(c: number): string {
   return `#${c.toString(16).padStart(6, '0')}`;
 }
 
-export function addWheel(
-  parent: THREE.Object3D,
-  x: number,
-  z: number,
-  radius: number,
-  width: number,
-  tyre: Mat,
-  hub: Mat
-) {
-  const w = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 20), tyre);
-  w.rotation.z = Math.PI / 2;
-  w.position.set(x, radius, z);
-  w.castShadow = true;
-  parent.add(w);
-  const h = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.55, radius * 0.55, width + 0.02, 14), hub);
-  h.rotation.z = Math.PI / 2;
-  h.position.set(x, radius, z);
-  parent.add(h);
-}
-
-export function addPane(
-  parent: THREE.Object3D,
-  w: number,
-  h: number,
-  pos: THREE.Vector3,
-  rotY: number,
-  glass: Mat,
-  tiltX = 0
-) {
-  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass);
-  p.position.copy(pos);
-  p.rotation.set(tiltX, rotY, 0, 'YXZ');
-  parent.add(p);
-  return p;
-}
-
 export interface HoverSet {
   /** Body materials that get a soft emissive tint while aimed at. */
   tint: Mat[];
@@ -227,7 +183,6 @@ export function makeHandle(
   opts: { rideOffsetY: number; rideForwardLocal: THREE.Vector3; tunnelStyle?: TunnelStyle }
 ): VehicleHandle {
   const tintBase = hover.tint.map((m) => ({ color: m.emissive.clone(), intensity: m.emissiveIntensity }));
-  const glowBase = hover.glow.map((m) => m.emissiveIntensity);
   const tintColor = new THREE.Color(hover.tintColor);
   const focus = createVehicleFocus(group, hit, kind);
   const handle: VehicleHandle = {
@@ -252,9 +207,7 @@ export function makeHandle(
           m.emissiveIntensity = tintBase[i].intensity;
         }
       });
-      hover.glow.forEach((m, i) => {
-        m.emissiveIntensity = on ? glowBase[i] * HOVER_GLOW_BOOST : glowBase[i];
-      });
+      for (const m of hover.glow) m.emissiveIntensity *= on ? HOVER_GLOW_BOOST : 1 / HOVER_GLOW_BOOST;
     },
   };
   return handle;

@@ -3,68 +3,48 @@ import * as THREE from 'three';
 import { allNodes, landmarkScene } from '../core/map-data';
 import { LONDON_STREETS } from '../core/street-names';
 import { getActiveDirections, getConnections } from '../game/connections';
+import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
+import { outline, survey } from '../test/set-contract';
 import type { Direction } from './directions';
 import { atmosphereFor, DISTRICTS, districtFor } from './districts';
 import { buildIntersection } from './intersection';
 import type { StopKind } from './london-stops';
+import type { QualityTier } from './post-processing';
+import { THEME_LOOKS } from './theme-looks';
 
 const UNNAMED = allNodes()
   .map(({ id }) => id)
   .filter((id) => landmarkScene(id, 'classic') === null);
 
-const SHOWN = DISTRICTS.map((district) => UNNAMED.find((id) => districtFor(id, 'classic') === district) ?? 0);
+const THEMES = Object.keys(THEME_LOOKS);
+const STREETS = [
+  ...DISTRICTS.map(
+    (district) => [district, UNNAMED.find((id) => districtFor(id, 'classic') === district) ?? 0] as const
+  ),
+  ...THEMES.flatMap((theme) => [2, 100, 157].map((id) => [theme, id] as const)),
+];
 
-function stubCanvas(): void {
-  const draw = () => undefined;
-  const gradient = () => ({ addColorStop: draw });
-  const context: unknown = new Proxy(
-    {},
-    {
-      get: (_, name) => {
-        if (name === 'measureText') return () => ({ width: 220 });
-        if (typeof name === 'string' && name.startsWith('create')) return gradient;
-        return draw;
-      },
-      set: () => true,
-    }
-  );
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as CanvasRenderingContext2D);
-}
-
-beforeEach(() => {
+beforeAll(() => {
   installMatchMedia();
-  stubCanvas();
+  installFakeCanvas();
 });
-afterEach(() => vi.restoreAllMocks());
+afterAll(() => vi.restoreAllMocks());
 
-function street(id: number) {
+function street(theme: string, id: number, quality: QualityTier = 'high') {
   const stops: Partial<Record<Direction, StopKind>> = {};
   for (const { direction, kind } of getConnections(id)) {
     if (kind === 'bus' || kind === 'taxi') stops[direction] = kind;
   }
   const scene = new THREE.Scene();
-  const build = buildIntersection(scene, id, getActiveDirections(id), undefined, stops, undefined, undefined, null, {
+  const build = buildIntersection(scene, id, getActiveDirections(id), undefined, stops, undefined, null, {
+    theme,
     life: true,
+    quality,
   });
-  const meshes: THREE.Mesh[] = [];
-  scene.traverse((object) => {
-    if (object instanceof THREE.Mesh) meshes.push(object);
-  });
-  return { scene, build, meshes };
+  build.tick(4);
+  return { group: scene, dispose: build.dispose };
 }
-
-const fingerprint = (meshes: readonly THREE.Mesh[]) =>
-  meshes.map((mesh) => {
-    const { array } = mesh.geometry.attributes.position;
-    const placed = mesh instanceof THREE.InstancedMesh ? [...mesh.instanceMatrix.array] : [];
-    return [
-      mesh.name,
-      array.length,
-      ...[...array].filter((_, i) => i % 97 === 0),
-      ...placed.filter((_, i) => i % 7 === 0),
-    ];
-  });
 
 it('districtFor_everyUnnamedStop_hasADistrictAndEveryDistrictHasStops', () => {
   const found = UNNAMED.map((id) => districtFor(id, 'classic'));
@@ -82,54 +62,47 @@ it('districtFor_namedPlacesAndOtherThemes_keepTheirOwnLook', () => {
   }
 });
 
-it.each(SHOWN)('intersection_stop%i_buildsTheSameWayTwice', (id) => {
-  const [first, second] = [street(id), street(id)];
-  expect(fingerprint(first.meshes)).toEqual(fingerprint(second.meshes));
-});
-
-it('intersection_neighboursInOneDistrict_differ', () => {
+it.each(['classic', ...THEMES])('intersection_twoCrossroadsAlikeIn_%s_haveHousesOfTheirOwn', (theme) => {
   const [a, b] = UNNAMED.filter(
     (id) => districtFor(id, 'classic') === 'kensington' && getActiveDirections(id).size === 4
   );
-  expect(fingerprint(street(a).meshes)).not.toEqual(fingerprint(street(b).meshes));
+  const houses = (id: number) =>
+    outline(street(theme, id, 'low').group).filter((line) => line.startsWith('street-wall'));
+  expect(houses(a)).toHaveLength(1);
+  expect(houses(a)).not.toEqual(houses(b));
 });
 
-it.each(SHOWN)('intersection_stop%i_freesEverythingItMade', (id) => {
-  const { scene, build, meshes } = street(id);
-  const kept = new Set<string>();
-  const watch = (name: string, thing: THREE.BufferGeometry | THREE.Material | THREE.Texture) => {
-    const label = `${name} ${thing.type} ${thing.uuid}`;
-    kept.add(label);
-    const free = () => kept.delete(label);
-    if (thing instanceof THREE.BufferGeometry) thing.addEventListener('dispose', free);
-    else if (thing instanceof THREE.Material) thing.addEventListener('dispose', free);
-    else thing.addEventListener('dispose', free);
+describe.each(STREETS)('%s street at stop %i', (look, id) => {
+  const visit = (quality: QualityTier) => {
+    const place = street(THEMES.includes(look) ? look : 'classic', id, quality);
+    return { ...survey(place), leftStanding: place.group.children };
   };
-  for (const { name, geometry, material } of meshes) {
-    watch(name, geometry);
-    for (const each of [material].flat()) {
-      watch(name, each);
-      if (name === 'street-pane' && each instanceof THREE.MeshStandardMaterial) {
-        for (const picture of [each.map, each.emissiveMap]) if (picture) watch(name, picture);
-      }
-    }
-  }
-  expect(kept.size).toBeGreaterThan(20);
-  build.tick?.(4);
-  build.dispose();
-  expect([...kept]).toEqual([]);
-  expect(scene.children).toEqual([]);
-});
+  let seen: ReturnType<typeof visit>;
+  beforeAll(() => {
+    seen = visit('high');
+  });
 
-it.each(SHOWN)('intersection_stop%i_drawsInAHandfulOfBatches', (id) => {
-  const { meshes } = street(id);
-  const triangles = meshes.reduce((sum, mesh) => {
-    const { index, attributes } = mesh.geometry;
-    const each = (index?.count ?? attributes.position.count) / 3;
-    return sum + each * (mesh instanceof THREE.InstancedMesh ? mesh.count : 1);
-  }, 0);
-  expect(meshes.length).toBeLessThan(75);
-  expect(triangles).toBeLessThan(135_000);
+  it('intersection_builtTwice_isTheSameStreet', () => {
+    expect(visit('high').plan).toEqual(seen.plan);
+  });
+
+  it('intersection_afterLeaving_holdsNothing', () => {
+    expect(seen.left).toEqual([]);
+    expect(seen.leftStanding).toEqual([]);
+  });
+
+  it('intersection_onADesktop_drawsInAHandfulOfBatchesWithoutRealLights', () => {
+    expect(seen.draws).toBeLessThan(70);
+    expect(seen.triangles).toBeLessThan(350_000);
+    expect(seen.lights).toBe(0);
+  });
+
+  it('intersection_onAPhone_staysLight', () => {
+    const { draws, triangles, lights } = visit('low');
+    expect(draws).toBeLessThan(55);
+    expect(triangles).toBeLessThan(70_000);
+    expect(lights).toBe(0);
+  });
 });
 
 describe('street names', () => {

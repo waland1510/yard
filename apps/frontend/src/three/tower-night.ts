@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import { type LampMark, markLamp } from './lamp-light';
 import { noise, vertexShader } from './night-shaders';
 
-export function towerNight(group: THREE.Group) {
+export function towerNight(group: THREE.Group, paintFirelight: boolean) {
   const time = { value: 0 };
   const fly = circlingRavens(group);
-  const fires: THREE.PointLight[] = [];
+  const fires: LampMark[] = [];
   function veil(name: string, w: number, h: number, x: number, y: number, z: number, fragment: string, phase = 0) {
     const mat = new THREE.ShaderMaterial({
       uniforms: { time, phase: { value: phase } },
@@ -64,7 +65,7 @@ export function towerNight(group: THREE.Group) {
         vec2 p=vec2(vUv.x*10.+phase*29.-time*(.07+phase*.023),vUv.y*2.);
         p.y+=.29*sin(p.x*2.+time*.5);
         float n=noiseAt(p)+.55*noiseAt(p*2.32+time*.071)+.22*noiseAt(p*5.8);
-        float edge=1.-smoothstep(.04,.96,vUv.y);
+        float edge=(1.-smoothstep(.04,.96,vUv.y))*smoothstep(0.,.2,vUv.y);
         float vapor=smoothstep(.24,1.28,n-.24*vUv.y)*edge;
         float w=smoothstep(0.,.15,min(vUv.x,1.-vUv.x));
         gl_FragColor=vec4(.24,.41,.59,w*vapor*(.53-phase*.08));
@@ -95,32 +96,31 @@ export function towerNight(group: THREE.Group) {
   water.material.transparent = false;
   water.material.depthWrite = true;
 
-  const reflection = veil(
-    'firelight',
-    12,
-    19,
-    0,
-    0.195,
-    -10,
-    `
-    void main(){
-      vec2 p=vec2(abs(vUv.x-.5)*12.,.5+vUv.y*19.);
-      float wet=noiseAt(p*vec2(5.,86.))*.65+noiseAt(p*vec2(12.,47.)+time*.74)*.35;
-      float dx=p.x+.75*(wet-.5);
-      float stripe=exp(-5.*pow(abs(dx-.2475*p.y),2.))*(1.-smoothstep(6.,9.,p.y));
-      stripe+=exp(-3.*pow(abs(dx-.175*p.y),2.))*smoothstep(5.,14.,p.y);
-      gl_FragColor=vec4(1.,.34,.047,stripe*smoothstep(.33,.96,wet)*.73*smoothstep(1.,4.,p.y));
-    }`
-  );
-  reflection.rotation.x = -Math.PI / 2;
-  reflection.material.blending = THREE.AdditiveBlending;
+  if (paintFirelight) {
+    const reflection = veil(
+      'firelight',
+      12,
+      19,
+      0,
+      0.195,
+      -10,
+      `
+      void main(){
+        vec2 p=vec2(abs(vUv.x-.5)*12.,.5+vUv.y*19.);
+        float wet=noiseAt(p*vec2(5.,86.))*.65+noiseAt(p*vec2(12.,47.)+time*.74)*.35;
+        float dx=p.x+.75*(wet-.5);
+        float stripe=exp(-5.*pow(abs(dx-.2475*p.y),2.))*(1.-smoothstep(6.,9.,p.y));
+        stripe+=exp(-3.*pow(abs(dx-.175*p.y),2.))*smoothstep(5.,14.,p.y);
+        gl_FragColor=vec4(1.,.34,.047,stripe*smoothstep(.33,.96,wet)*.73*smoothstep(1.,4.,p.y));
+      }`
+    );
+    reflection.rotation.x = -Math.PI / 2;
+    reflection.material.blending = THREE.AdditiveBlending;
+  }
 
   function torch(x: number, y: number, z: number) {
     const index = fires.length;
-    const light = new THREE.PointLight(0xff6d12, 32, 9);
-    light.position.set(x, y + 0.31, z);
-    group.add(light);
-    fires.push(light);
+    fires.push(markLamp(group, { colour: 0xff9a48, intensity: 0.6, reach: 10, size: 0.35 }, { x, y: y + 0.31, z }));
     const flame = veil(
       'torch-flame',
       3.7,
@@ -160,7 +160,8 @@ export function towerNight(group: THREE.Group) {
     fly(t);
     fires.forEach((light, i) => {
       const phase = t + i * 3.17;
-      light.intensity = 32 + 6 * Math.sin(13 * phase) + 4 * Math.sin(23.7 * phase) + 3 * Math.cos(5.1 * phase);
+      light.intensity =
+        0.6 + 0.11 * Math.sin(13 * phase) + 0.075 * Math.sin(23.7 * phase) + 0.055 * Math.cos(5.1 * phase);
     });
   }
   return { torch, tick };

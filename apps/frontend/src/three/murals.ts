@@ -1,10 +1,10 @@
 import type { Ctx, Painter } from './street-atlas';
 import { lettering } from './street-shops';
 
-const blob = (ctx: Ctx, colour: string, x: number, y: number, rx: number, ry: number, turn = 0) => {
+const blob = (ctx: Ctx, colour: string, x: number, y: number, rx: number, ry: number) => {
   ctx.fillStyle = colour;
   ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2);
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
   ctx.fill();
 };
 

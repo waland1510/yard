@@ -65,8 +65,7 @@ export function palaceFront(group: THREE.Group, textures: THREE.Texture[]) {
     ctx.fillStyle = edge;
     ctx.fillRect(0, 0, 128, 384);
   });
-  const flag = unionFlag();
-  textures.push(wash, flag);
+  textures.push(wash);
   const flood = new THREE.MeshBasicMaterial({
     color: new THREE.Color(1.83, 1.28, 0.65),
     map: wash,
@@ -191,11 +190,18 @@ export function palaceFront(group: THREE.Group, textures: THREE.Texture[]) {
   block(gilt, 0, 22.119, -42, 0.061, 6.762, 0.061, 0, round);
   block(gilt, 0, 25.59, -42, 0.146, 0.179, 0.146, 0, sphere);
   addTo(group);
+}
 
+export function palaceFlag(group: THREE.Group, textures: THREE.Texture[], lit: boolean) {
+  const flag = unionFlag();
+  textures.push(flag);
   const cloth = new THREE.PlaneGeometry(5.359, 2.685, 32, 10);
   const positions = cloth.getAttribute('position');
   if (positions instanceof THREE.BufferAttribute) positions.setUsage(THREE.DynamicDrawUsage);
-  const material = new THREE.MeshBasicMaterial({ map: flag, side: THREE.DoubleSide });
+  const material = lit
+    ? new THREE.MeshStandardMaterial({ map: flag, side: THREE.DoubleSide, roughness: 0.85 })
+    : new THREE.MeshBasicMaterial({ map: flag, side: THREE.DoubleSide });
+  material.userData.surface = 'none';
   const banner = new THREE.Mesh(cloth, material);
   banner.name = 'palace-flag';
   banner.position.set(0, 25.226, -42);
@@ -214,5 +220,6 @@ export function palaceFront(group: THREE.Group, textures: THREE.Texture[]) {
       );
     }
     positions.needsUpdate = true;
+    if (lit) cloth.computeVertexNormals();
   };
 }

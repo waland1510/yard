@@ -1,17 +1,26 @@
 import * as THREE from 'three';
 import { CROSSING } from '../core/portobello-waltz';
+import { bystanders } from './bystanders';
 import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
-import { landmarkDetails } from './landmark-details';
 import { noise, vertexShader } from './night-shaders';
+import { cherryTrees, fallingPetals } from './portobello-cherries';
 import { portobelloCycle } from './portobello-cycle';
 import { portobelloMarket } from './portobello-market';
 import { portobelloRoad } from './portobello-road';
+import { portobelloSigns } from './portobello-signs';
+import { MARKET_PEOPLE, portobelloStalls } from './portobello-stalls';
+import { portobelloTerrace } from './portobello-terrace';
+import type { QualityTier } from './post-processing';
+import { raiseSet } from './raise-set';
 import { makeRng } from './rng';
 import { streetCrowd } from './street-crowd';
+import { groundMark } from './street-decals';
+import { type Point, StreetKit } from './street-kit';
+
+const PAVEMENT = 0.079;
 
 function paving(group: THREE.Group) {
-  const time = { value: 0 };
   const slabs = new THREE.PlaneGeometry(82, 22);
   const uv = slabs.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 82 * 0.218, uv.getY(i) * 22 * 0.218);
@@ -27,8 +36,10 @@ function paving(group: THREE.Group) {
   street.rotation.x = -Math.PI / 2;
   street.position.set(0, 0.078, -16.31);
   group.add(street);
+}
 
-  // Moving dapples between the larger shadows cast by branches and stalls.
+function dapples(group: THREE.Group) {
+  const time = { value: 0 };
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(82, 22),
     new THREE.ShaderMaterial({
@@ -63,208 +74,88 @@ function paving(group: THREE.Group) {
   return time;
 }
 
-// Shafts of light pass in front of the shop windows but behind the rider.
-function morningLight(group: THREE.Group, time: { value: number }) {
-  const light = new THREE.Mesh(
-    new THREE.PlaneGeometry(20, 12),
-    new THREE.ShaderMaterial({
-      uniforms: { time },
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      vertexShader,
-      fragmentShader: `
-      varying vec2 vUv;
-      uniform float time;
-      ${noise}
-      void main(){
-        vec2 p=(vUv-vec2(.33,.72))*vec2(20.,12.);
-        float r=length(p);
-        float glow=.45*exp(-.5*r)+.54*exp(-2.2*r);
-        float ray=(p.x+.74*p.y)/(1.+.16*r);
-        float flicker=noiseAt(vec2(4.92*ray,.29*time));
-        float shafts=smoothstep(.39,.84,flicker)*(1.-smoothstep(.48,2.4,abs(ray)));
-        float strength=glow+.16*shafts*smoothstep(0.,2.,-p.y);
-        gl_FragColor=vec4(1.,.74,.38,strength*(1.-smoothstep(3.,8.5,r)));
-      }`,
-    })
-  );
-  light.position.set(-2, 4.6, -8.57);
-  group.add(light);
-}
+const FLAGS = [0xb5343c, 0x2f7f74, 0xd9a13a, 0xf0e8d6, 0x44698f, 0xd98a97] as const;
 
-function cherryTrees(group: THREE.Group) {
-  const { block, round, addTo } = landmarkDetails();
-  const rng = makeRng(2059);
-  const paint = (color: number) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.119 });
-  const bark = paint(0x592f2b);
-  const leaf = paint(0x55783b);
-  const pink = [0xf8859d, 0xff9caa, 0xffc2ce, 0xffe2d9].map(paint);
-  const clump = new THREE.IcosahedronGeometry(1, 1);
-  const bud = new THREE.IcosahedronGeometry(1, 0);
-  const trunk = new THREE.CylinderGeometry(0.56, 1, 1, 9);
-  const rim = paint(0x99513a);
-  const planter = new THREE.CylinderGeometry(1, 0.84, 1, 16);
-  const garden = makeRng(5902);
-  const fallen = new THREE.CircleGeometry(1, 6).rotateX(-Math.PI / 2);
-  for (const s of [-1, 1]) {
-    const x = 7.374 * s;
-    const z = -9.784;
-    block(bark, x - s * 0.24, 1.8, z, 0.408, 3.55, 0.424, 0, trunk, s * 0.143);
-    block(rim, x, 0.258, z, 0.86, 0.369, 0.86, 0, planter);
-    block(rim, x, 0.431, z, 0.91, 0.102, 0.91, 0, round);
-    for (let j = 0; j < 52; j++) {
-      const a = j * 2.4;
-      const radius = 0.456 + 0.319 * garden();
-      const dx = x + radius * Math.cos(a);
-      const dz = z + radius * Math.sin(a);
-      const y = 0.484 + 0.099 * garden();
-      block(leaf, dx, y, dz, 0.217, 0.123, 0.175, a, bud);
-      block(pink[j % 4], dx, y + 0.115, dz, 0.086, 0.078, 0.086, a, bud);
-    }
-    for (let i = 0; i < 11; i++) {
-      const reach = 1.17 + rng() * 4.472;
-      const height = 4.78 + rng() * 3.72;
-      const u = x - s * (reach + 0.491);
-      const len = Math.hypot(reach, height - 3.36);
-      const depth = z + 0.19 * rng();
-      block(
-        bark,
-        x - s * (0.491 + reach / 2),
-        (height + 3.36) / 2,
-        depth,
-        0.189,
-        len,
-        0.168,
-        0,
-        trunk,
-        s * Math.atan2(reach, height - 3.36)
-      );
-      for (let j = 0; j < 7; j++) {
-        const dx = u + (rng() - 0.5) * 3.115;
-        const dy = height + (rng() - 0.5) * 1.388;
-        const dz = depth + (rng() - 0.5) * 2.73;
-        const r = 0.48 + 0.481 * rng();
-        block(pink[i % 3], dx, dy, dz, r, r * 0.821, r * 0.979, 0, clump);
-        for (let k = 0; k < 24; k++) {
-          const angle = rng() * Math.PI * 2;
-          const h = 2 * rng() - 1;
-          const width = r * Math.sqrt(1 - h * h);
-          const size = 0.119 + 0.172 * rng();
-          block(
-            k % 11 === 0 ? leaf : pink[k % 4],
-            dx + width * Math.cos(angle),
-            dy + r * h * 0.822,
-            dz + width * Math.sin(angle),
-            size,
-            size * 0.876,
-            size,
-            angle,
-            bud
-          );
-        }
-      }
-    }
-    for (let i = 0; i < 194; i++) {
-      block(
-        pink[i % 4],
-        s * (rng() * 8.411),
-        0.086 + 0.002 * rng(),
-        -5.633 - rng() * 7.631,
-        0.046,
-        0.039,
-        0.026,
-        rng() * Math.PI,
-        fallen
-      );
-    }
-  }
-  const trees = new THREE.Group();
-  addTo(trees);
-  for (const mesh of trees.children) {
-    if (mesh instanceof THREE.Mesh) mesh.castShadow = mesh.geometry === clump || mesh.geometry === trunk;
-  }
-  group.add(trees);
+const PENNANT = new THREE.BufferGeometry()
+  .setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0, -1, 0, 0.5, 0, 0], 3))
+  .setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3))
+  .setAttribute('uv', new THREE.Float32BufferAttribute([1, 1, 1, 0, 1, 1], 2));
 
-  const petals = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial(), 172);
-  petals.name = 'cherry-petals';
-  petals.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  petals.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 3, -9), 16);
-  group.add(petals);
-  const paths = Array.from({ length: petals.count }, (_, i) => {
-    petals.setColorAt(i, pink[i % 4].color);
-    return {
-      x: (i % 2 ? 1 : -1) * (1.456 + rng() * 6.39),
-      z: -5.41 - rng() * 7.178,
-      phase: rng(),
-      period: 6 + 5 * rng(),
-      size: 0.029 + rng() * 0.041,
-    };
-  });
-  const part = new THREE.Object3D();
-  return (t: number) => {
-    paths.forEach(({ x, z, phase, period, size }, i) => {
-      const u = (t / period + phase) % 1;
-      const turn = i + u * 29;
-      const fall = Math.min(1, u / 0.85);
-      const breeze = 0.768 * Math.sin(1.144 * t);
-      const w = size * Math.min(1, u * 9, (1 - u) * 10);
-      part.position.set(
-        x + u * (breeze - 1.874) + 0.452 * Math.sin(turn),
-        0.097 + (1 - fall) * (6.511 + 0.541 * Math.sin(turn)),
-        z + 0.369 * Math.cos(turn)
-      );
-      part.rotation.set(Math.PI / 2 + Math.sin(turn * 1.47) * (1 - fall), turn * 0.691, 0.164 * Math.cos(turn), 'YXZ');
-      part.scale.set(w, w * 0.547, 0.009);
-      part.updateMatrix();
-      petals.setMatrixAt(i, part.matrix);
-    });
-    petals.instanceMatrix.needsUpdate = true;
+function bunting(kit: StreetKit, from: Point, to: Point, sag: number) {
+  const [a, b] = [new THREE.Vector3(...from), new THREE.Vector3(...to)];
+  const length = a.distanceTo(b);
+  const count = Math.round(length / 0.36);
+  const yaw = Math.atan2(-(b.z - a.z), b.x - a.x);
+  const at = (t: number): Point => {
+    const spot = a.clone().lerp(b, t);
+    return [spot.x, spot.y - 4 * sag * t * (1 - t), spot.z];
   };
-}
-
-function bunting(group: THREE.Group) {
-  const { block, addTo } = landmarkDetails();
-  const twine = new THREE.MeshBasicMaterial({ color: 0x6c5148 });
-  const pennant = new THREE.ConeGeometry(1, 1, 4).rotateZ(Math.PI);
-  const colours = [0xee464d, 0x13998d, 0xffb319, 0xfff4d7, 0x4982ba].map(
-    (color) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.108 })
-  );
-  const sag = (i: number) => 6.691 + 0.022 * i * i;
-  for (let i = -11; i <= 11; i++) {
-    const dy = sag(i + 1) - sag(i);
-    const x = i * 0.848;
-    block(
-      twine,
-      x + 0.424,
-      sag(i) + dy / 2,
-      -14.68,
-      Math.hypot(0.848, dy),
-      0.024,
-      0.021,
-      0,
-      undefined,
-      Math.atan2(dy, 0.848)
-    );
-    block(colours[(i + 11) % 5], x, sag(i) - 0.286, -14.68, 0.293, 0.589, 0.044, 0, pennant, 0.048 * i);
+  for (let i = 0; i < count; i++) {
+    const [start, middle, end] = [at(i / count), at((i + 0.5) / count), at((i + 1) / count)];
+    kit.rod('iron', 0xd8cdb6, start, end, 0.006);
+    const slope = Math.atan2(end[1] - start[1], length / count);
+    const swing = (kit.extra() - 0.5) * 0.3;
+    kit.shape(PENNANT, 'cloth', FLAGS[i % FLAGS.length], middle, [0.23, 0.3, 1], [swing, yaw, slope]);
   }
-  addTo(group);
 }
 
-export function buildNottingHill() {
+const FACE = -19.64;
+
+function strings(kit: StreetKit) {
+  const hooks = [-17.46, -12.26, -7.66, -2.6, 2.6, 7.66, 12.26, 17.46];
+  const wall = FACE + 0.24;
+  for (let i = 1; i < hooks.length; i++) bunting(kit, [hooks[i - 1], 6.72, wall], [hooks[i], 6.72, wall], 0.46);
+  for (const side of [-1, 1]) {
+    bunting(kit, [side * 2.6, 6.72, wall], [side * 7.2, 3.5, -9.95], 0.7);
+    bunting(kit, [side * 12.26, 6.72, wall], [side * 7.5, 3.5, -9.95], 0.6);
+  }
+}
+
+function scuffs(kit: StreetKit) {
+  const rng = kit.extra;
+  for (let i = 0; i < 16; i++) {
+    const size = 0.9 + rng() * 0.8;
+    const at = [(rng() - 0.5) * 38, 0.004, -6 - rng() * 12.4] as const;
+    groundMark(kit, i % 4 ? 'stain' : 'litter', at, [size, size * 0.7], rng() * 6);
+  }
+}
+
+export function buildNottingHill(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'notting-hill';
   group.rotation.y = -Math.PI / 2;
   const textures: THREE.Texture[] = [];
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ground = paving(group);
-  morningLight(group, ground);
-  portobelloRoad(group, textures);
-  portobelloMarket(group, textures);
-  bunting(group);
-  const flutter = cherryTrees(group);
-  const pedal = portobelloCycle(group);
+  const fine = quality === 'high';
+  const breeze = { value: 0 };
+  const kit = new StreetKit(fine, makeRng(5903));
+  paving(group);
+  let shade = { value: 0 };
+  let signs: THREE.Texture | undefined;
+  kit.at(0, PAVEMENT, 0, 0, () => {
+    cherryTrees(kit);
+    strings(kit);
+    if (!fine) return;
+    const painted = portobelloSigns();
+    signs = painted.texture;
+    textures.push(signs);
+    kit.at(0, 0, FACE, 0, () => {
+      portobelloTerrace(kit, painted.boards, makeRng(59));
+      kit.pane(painted.street, 0, 4.06, 0.05, 1.12, 0.28);
+    });
+    portobelloStalls(kit, painted.bits);
+    scuffs(kit);
+  });
+  if (!fine) {
+    shade = dapples(group);
+    portobelloRoad(group, textures);
+    portobelloMarket(group, textures);
+  }
+  raiseSet(kit, { recipe: { kind: 'stucco', seed: 59 }, shine: 0.35, breeze, signs }, group);
+  const flutter = fallingPetals(group, quality);
+  const pedal = portobelloCycle(group, quality);
   const walk = streetCrowd(group, {
+    quality,
     seed: 59,
     count: 23,
     shopping: true,
@@ -273,11 +164,23 @@ export function buildNottingHill() {
       slope: 0.176364 * Math.cos(x * 0.414),
     }),
   });
+  const wait = fine
+    ? bystanders(group, {
+        seed: 5914,
+        quality,
+        wardrobe: 'kensington',
+        distant: true,
+        ground: PAVEMENT,
+        people: MARKET_PEOPLE,
+      })
+    : undefined;
   function pose(t: number) {
-    ground.value = t;
+    shade.value = t;
+    breeze.value = t;
     pedal(t);
     flutter(t);
     walk(t * 0.857);
+    wait?.(t);
   }
   pose(reduced ? CROSSING : 0);
   return {

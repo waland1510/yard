@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { landmarkScene, MILE_END } from '../core/map-data';
 import { installMatchMedia } from '../test/match-media';
+import { LANDMARKS } from './landmarks';
+import { isRestless } from './mesh-flags';
 import { buildMileEnd } from './mile-end';
 
 beforeEach(() => {
@@ -37,6 +39,7 @@ it.each([true, false])('mileEnd_reducedMotion_%s_controlsWaterAndBoats', (reduce
   const releaseGeometry = vi.spyOn(water.geometry, 'dispose');
   const releaseShader = vi.spyOn(water.material, 'dispose');
   const cars = scene.group.getObjectsByProperty('name', 'canal-carriage');
+  expect(cars.length > 1 && cars.every(isRestless)).toBe(true);
   const angles = boats.map((boat) => boat.rotation.z);
   scene.tick(3);
   expect(cars.filter((car) => car.visible)).toHaveLength(reduced ? 0 : 1);
@@ -48,4 +51,16 @@ it.each([true, false])('mileEnd_reducedMotion_%s_controlsWaterAndBoats', (reduce
   scene.dispose();
   expect(releaseGeometry).toHaveBeenCalledTimes(1);
   expect(releaseShader).toHaveBeenCalledTimes(1);
+});
+
+it('mileEnd_onPhones_showsTheSunThatItsWaterMirrors', () => {
+  installMatchMedia(true);
+  const { group, dispose } = buildMileEnd('low');
+  group.updateMatrixWorld(true);
+  const sun = group.getObjectByName('low-sun');
+  const eye = new THREE.Vector3(0, LANDMARKS['mile-end'].view.height, 0);
+  const towards = new THREE.Vector3().setFromMatrixPosition(sun?.matrixWorld ?? new THREE.Matrix4()).sub(eye);
+  const [seen] = new THREE.Raycaster(eye, towards.normalize()).intersectObject(group);
+  expect(seen?.object.name).toBe('low-sun');
+  dispose();
 });

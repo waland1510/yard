@@ -1,10 +1,13 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 
-/**
- * The contact-shadow pass draws everything as solid, which leaves a grey
- * box around each cut-out. It leaves out anything flagged as a line, and nothing else in the renderer
- * reads this flag.
- */
-export function skipContactShadows(mesh: THREE.Mesh) {
-  Object.assign(mesh, { isLine2: true });
+/** Anything that moves needs this, or the wet road's one still picture keeps a frozen ghost of it. */
+export function markRestless(object: THREE.Object3D) {
+  object.userData.restless = true;
+}
+
+export function isRestless(object: THREE.Object3D): boolean {
+  if (object.userData.restless) return true;
+  const drops = object instanceof THREE.Points || object instanceof THREE.LineSegments;
+  if (drops && object.parent instanceof THREE.Scene) return true;
+  return object instanceof THREE.InstancedMesh && object.instanceMatrix.usage === THREE.DynamicDrawUsage;
 }

@@ -7,6 +7,7 @@ function commuters(count: number) {
   const tick = streetCrowd(group, {
     seed: 67,
     count,
+    quality: 'high',
     umbrellas: true,
     path: (_, lane) => ({ depth: 12 + lane, slope: 0 }),
   });

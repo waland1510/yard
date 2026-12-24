@@ -1,8 +1,15 @@
 import type { DistrictLook, Dressing, Rng } from './district-look';
+import { entrance, panelledDoor } from './house-doors';
+import { joints } from './house-front';
+import { freshPaint, type GroundFloor, type House } from './house-plan';
+import { type Casement, fitWindow } from './house-windows';
+import { railing } from './ironwork';
 import type { UvRect } from './mesh-batch';
 import { pickFloat, pickFrom, pickInt } from './rng';
+import { premises, shopFloor } from './shop-fronts';
 import type { StreetAtlas } from './street-atlas';
-import { buildHouse, type GroundFloor, type House, railing } from './street-houses';
+import { cabinet, castBin, nearKerb, parkingSign, planter } from './street-furniture';
+import { buildHouse } from './street-houses';
 import { DOME, type StreetKit } from './street-kit';
 import { FRONTAGE } from './street-plan';
 import {
@@ -20,13 +27,23 @@ import {
   topiary,
   tree,
 } from './street-props';
-import { board, shopfront } from './street-shops';
-import { door, homely, quiet } from './street-windows';
+import { board } from './street-shops';
+import { homely, quiet } from './street-windows';
+import { wallOf } from './wall-relief';
 
 const STUCCO = [0xf6f0e2, 0xfbf6ea, 0xf2ead8, 0xf8f2e6, 0xf4dfd2, 0xe5ecea];
 const DOORS = ['#15181c', '#7d1f2b', '#1f3a5c', '#e2b63e', '#2d5a4a', '#b9d3cf', '#d98c9d'];
 const PLANE = [0x8dbb52, 0xa5cb62, 0x6fa348, 0xbdd873];
 const BLOOMS = [0xffffff, 0xf2a7c3, 0x9b7bd0, 0xe8476a];
+
+const CASEMENT: Casement = {
+  panes: [2, 4],
+  frame: 0xf6f1e6,
+  head: 'lintel',
+  first: 'pediment',
+  guests: ['cat', 'pianist', 'plant', 'reader'],
+  reveal: 0.18,
+};
 
 function dress(atlas: StreetAtlas, rng: Rng): Dressing {
   const sash = { frame: '#fffaf0', columns: 2, rows: 4, glass: ['#a9c4d6', '#3b4a59'] as const };
@@ -42,7 +59,12 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
     atlas.cell('home-piano', 150, 250, homely(sash, 'pianist', '#ffdf9e', '#8fa3a1')),
   ];
   const doors = [0, 1, 2, 3].map((i) =>
-    atlas.cell(`door-${i}`, 170, 380, door(pickFrom(rng, DOORS), '#fbf6ea', String(pickInt(rng, 2, 98)), '#cfe0e6'))
+    entrance(atlas, `door-${i}`, {
+      paint: pickFrom(rng, DOORS),
+      surround: '#fbf6ea',
+      number: String(pickInt(rng, 2, 98)),
+      light: '#cfe0e6',
+    })
   );
   const rail = atlas.cell('rail', 400, 170, railPicture);
   const balcony = atlas.cell('balcony', 700, 150, balconyPicture);
@@ -75,7 +97,7 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
   ] as const;
   const first = pickInt(rng, 0, shops.length);
   const fronts = [0, 1, 2, 3].map((i) =>
-    atlas.cell(`shop-${i}`, 660, 340, shopfront(shops[(first + i) % 4], false, i % 2 === 1))
+    premises(atlas, `shop-${i}`, shops[(first + i) % 4], { night: false, mirrored: i % 2 === 1, size: [660, 340] })
   );
   const signs = [0, 1, 2, 3].map((i) => {
     const { name, paint, letters } = shops[(first + i) % 4];
@@ -83,15 +105,33 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
   });
 
   let count = 0;
-  const porch: GroundFloor = (kit, width, height, random, near) => {
+  const porch: GroundFloor = (kit, width, height, random, near, carve) => {
     const n = count++;
     const doorX = width / 2 - 1.45;
-    kit.pane(doors[n % 4], doorX, 0.42, 0.03, 1.2, height - 0.95);
-    for (const x of [-width / 2 + 1.3, -width / 2 + 3.2]) {
-      if (x > doorX - 1.4) continue;
-      kit.pane(pickFrom(random, dark), x, 1.0, 0.03, 1.15, height - 1.75);
-      ledge(kit, 0xfffaf0, [x, 0.86, 0], [1.4, 0.14, 0.18]);
-      if (near && n % 2 === 0) flowerBox(kit, random, x, 1, 0.16, 1.1, BLOOMS);
+    const columns_ = [-width / 2 + 1.3, -width / 2 + 3.2].filter((x) => x <= doorX - 1.4);
+    const windows = columns_.map((x) => ({ x, y: 1, w: 1.15, h: height - 1.75 }));
+    if (carve) {
+      const doorway = { x: doorX, y: 0.42, w: 1.16, h: height - 0.95 };
+      carve([doorway, ...windows]);
+      joints(kit, 0xcfc6b4, width, [doorway, ...windows], [0.46, height - 0.3, 0.42]);
+      panelledDoor(kit, doorway, doors[n % 4], { trim: 0xf6f1e6, lit: false });
+    } else kit.pane(doors[n % 4].picture, doorX, 0.42, 0.03, 1.2, height - 0.95);
+    for (const hole of windows) {
+      const luck = random();
+      if (carve)
+        fitWindow(kit, hole, {
+          casement: { ...CASEMENT, head: 'none' },
+          brick: 0xf6f1e6,
+          trim: 0xfffaf0,
+          lit: luck < 0.1,
+          luck,
+          room: [2.6, height, hole.y],
+        });
+      else {
+        kit.pane(dark[Math.floor(luck * dark.length)], hole.x, hole.y, 0.03, hole.w, hole.h);
+        ledge(kit, 0xfffaf0, [hole.x, 0.86, 0], [1.4, 0.14, 0.18]);
+      }
+      if (near && n % 2 === 0) flowerBox(kit, random, hole.x, 1, 0.16, 1.1, BLOOMS);
     }
     if (!near) {
       kit.box('trim', 0xfffaf0, [doorX, height - 0.27, 0.65], [2.2, 0.3, 1.36]);
@@ -109,51 +149,57 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
     ledge(kit, 0xfffaf0, [0, height - 0.16, 0], [width, 0.18, 0.2]);
   };
   const terraceTop = pickFrom(rng, ['mansard', 'parapet'] as const);
-  const house = (random: Rng): House => ({
-    width: pickFloat(random, 5.6, 6.8),
-    depth: 8,
-    floors: 3,
-    groundHeight: 3.7,
-    floorHeight: 3.15,
-    wall: pickFrom(random, STUCCO),
-    trim: 0xfffaf0,
-    roof: 0x56606b,
-    windows: { every: 2, width: 1.12, height: 2.05, rise: 0.5 },
-    dark,
-    lit,
-    home: 0.1,
-    top: terraceTop,
-    chimneys: true,
-    balcony,
-    ground: porch,
-  });
+  const house = (random: Rng, beside?: House): House => {
+    const width = pickFloat(random, 5.6, 6.8);
+    const paint = freshPaint(random, STUCCO, beside);
+    return {
+      width,
+      depth: 8,
+      floors: 3,
+      groundHeight: 3.7,
+      floorHeight: 3.15,
+      paint,
+      wall: paint,
+      trim: 0xfffaf0,
+      roof: 0x56606b,
+      windows: { every: 2, width: 1.12, height: 2.05, rise: 0.5 },
+      dark,
+      lit,
+      casement: CASEMENT,
+      home: 0.1,
+      top: terraceTop,
+      chimneys: true,
+      balcony,
+      ground: porch,
+    };
+  };
   return {
     house,
     corner: (random, turn) => {
       const i = turn % 4;
-      const shop = shops[(first + i) % 4];
       const base = house(random);
       return {
         house: {
           ...base,
           floors: 3 + (turn % 2),
           chimneys: false,
-          ground: (kit, width, height, r, near) => {
-            kit.pane(fronts[i], 0, 0.02, 0.05, width - 0.3, height - 0.2);
+          ground: (kit, width, height, r, near, carve) => {
+            shopFloor(kit, fronts[i], { width: width - 0.3, height: height - 0.2 }, carve);
             ledge(kit, 0xfffaf0, [0, height - 0.2, 0], [width, 0.2, 0.3]);
             if (!near) return;
             for (let x = -width / 2 + 0.8; x < width / 2 - 1.8; x += 1.9)
               flowerBox(kit, r, x + 0.4, 0, 0.42, 1.3, BLOOMS);
           },
         },
+        front: {
+          entrance: doors[turn % 4],
+          name: signs[i],
+          windows: dark,
+          trim: 0xfffaf0,
+          from: 4.2,
+          storey: 3.15,
+        },
         face: (kit, width, height) => {
-          kit.pane(doors[turn % 4], 0, 0.1, 0.03, 1.3, 2.9);
-          kit.slab('solid', shop.paint === '#1d1f24' ? 0x1d1f24 : 0xfffaf0, [0, 3.35, 0.1], [width - 0.1, 0.62, 0.14]);
-          kit.pane(signs[i], 0, 3.09, 0.18, width - 0.3, 0.52);
-          for (let y = 4.2; y < height - 1.5; y += 3.15) {
-            kit.pane(pickFrom(random, dark), 0, y, 0.03, 1.2, 2.05);
-            ledge(kit, 0xfffaf0, [0, y - 0.14, 0], [1.5, 0.14, 0.2]);
-          }
           ledge(kit, 0xfffaf0, [0, height - 0.12, 0], [width, 0.3, 0.4]);
           kit.shape(DOME, 'solid', 0x6f8f86, [0, height + 0.3, -0.9], [1.75, 1.9, 1.75]);
           kit.post('solid', 0xfffaf0, [0, height + 0.1, -0.9], 1.8, 0.32);
@@ -164,7 +210,14 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
     court: (kit, random) => garden(kit, random, house, rail, leaf),
     lamp: (kit, near) => lantern(kit, 0x17191d, 0xfff2cf, near),
     furniture: (kit, random, spot) => {
-      if (spot === 1) pillarBox(kit, 0, 0);
+      if (spot === 0)
+        nearKerb(kit, [
+          () => planter(kit, 0, 0, BLOOMS),
+          () => cabinet(kit, 0, 0),
+          () => parkingSign(kit, 0, 0.1),
+          () => castBin(kit, 0, 0),
+        ]);
+      else if (spot === 1) pillarBox(kit, 0, 0);
       else tree(kit, random, leaf, 0, -0.1, pickFloat(random, 1.15, 1.4), PLANE);
       if (spot === 2) bin(kit, 1.6, 0);
     },
@@ -187,7 +240,7 @@ function garden(kit: StreetKit, rng: Rng, house: (rng: Rng) => House, rail: UvRe
     for (const x of [-3.2, 3.2]) bench(kit, x, 0);
   });
   for (const x of [-6.4, -3.6, 3.7, 6.5])
-    tree(kit, rng, leaf, x, pickFloat(rng, 13, 18), pickFloat(rng, 1.3, 1.7), PLANE);
+    tree(kit, rng, leaf, x, pickFloat(rng, 15, 19), pickFloat(rng, 1.3, 1.7), PLANE);
   for (let x = -7; x <= 7; x += 1.4) {
     if (Math.abs(x) < 1.2) continue;
     kit.ball('solid', 0x4c8240, [x, 0.4, 9.75], [0.8, 0.5, 0.42]);
@@ -206,14 +259,14 @@ function garden(kit: StreetKit, rng: Rng, house: (rng: Rng) => House, rail: UvRe
 }
 
 export const KENSINGTON: DistrictLook = {
-  wall: (ctx, size) => {
+  wall: wallOf({ kind: 'stucco', seed: 57 }, (ctx, size) => {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, size, size);
     for (let i = 0; i < 260; i++) {
       ctx.fillStyle = i % 2 ? 'rgba(120, 104, 84, 0.022)' : 'rgba(255, 255, 255, 0.05)';
       ctx.fillRect((i * 97) % size, (i * 211) % size, 40 + (i % 60), 5 + (i % 40));
     }
-  },
+  }),
   road: 0xffffff,
   paving: 0xfff6e6,
   night: false,

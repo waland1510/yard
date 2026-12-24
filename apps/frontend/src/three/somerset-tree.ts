@@ -1,155 +1,202 @@
 import * as THREE from 'three';
-import { landmarkDetails } from './landmark-details';
-import { makeRng } from './rng';
+import { cord } from './cord';
+import { Grove, growFir } from './foliage';
+import { CONE } from './front-shapes';
+import { raiseMonument } from './monument';
+import type { QualityTier } from './post-processing';
+import { makeRng, pickFloat, pickFrom } from './rng';
+import {
+  along,
+  type Bough,
+  boughsOf,
+  type Fir,
+  facetedBoughs,
+  NEEDLES,
+  needledBoughs,
+  stringOfLights,
+} from './somerset-fir';
+import { RINK } from './somerset-ice';
 import { lampHalo } from './station-textures';
+import { BULB, lit, type Point, StreetKit } from './street-kit';
 
-function starShape() {
+const Z = -28.422;
+const BOARDS = RINK.middle - RINK.depth / 2 - 0.1;
+const SPRUCE = 0x12261c;
+const CORD = 0x15181d;
+const FAIRY = [lit(0xffcf8c, 4.2), lit(0xffb867, 3.4), lit(0xffe3bd, 4)];
+const BAUBLES = [0x9c1722, 0xc58f35, 0xb0532d, 0xc9c2b4];
+const SMALL = [5.717, 12.892, 16.011];
+
+function starShape(depth: number) {
   const outline = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
-    const a = (i * Math.PI) / 5;
+    const angle = (i * Math.PI) / 5;
     const r = i % 2 ? 0.431 : 1;
-    const x = r * Math.sin(a),
-      y = r * Math.cos(a);
-    if (i === 0) outline.moveTo(x, y);
-    else outline.lineTo(x, y);
+    if (i === 0) outline.moveTo(0, r);
+    else outline.lineTo(r * Math.sin(angle), r * Math.cos(angle));
   }
   outline.closePath();
-  return new THREE.ExtrudeGeometry(outline, {
-    depth: 0.094,
-    bevelSize: 0.043,
-    bevelThickness: 0.066,
-    bevelSegments: 1,
-  });
+  return new THREE.ExtrudeGeometry(outline, { depth, bevelSize: 0.05, bevelThickness: 0.07, bevelSegments: 1 });
 }
 
-export function winterTree(group: THREE.Group, textures: THREE.Texture[]) {
-  const rng = makeRng(2412);
-  const { block, addTo, round } = landmarkDetails();
-  const spruce = [0x093c43, 0x0a5553, 0x133046, 0x17635d].map((color) => new THREE.MeshStandardMaterial({ color }));
-  const frost = new THREE.MeshStandardMaterial({ color: 0xdeebff, emissive: 0x7f85ad });
-  const ball = new THREE.SphereGeometry(1, 10, 8);
-  const bulb = new THREE.IcosahedronGeometry(1, 0);
-  const pine = new THREE.ConeGeometry(1, 1, 16);
-  const branch = new THREE.ConeGeometry(1, 1, 7).rotateZ(-Math.PI / 2 - 0.228);
-  const star = starShape();
-  const pane = new THREE.PlaneGeometry();
-  const cord = new THREE.MeshBasicMaterial({ color: 0x212039 });
-  const ornaments = [0xd5083e, 0xffaf29, 0xe14b65, 0x2376d3].map(
-    (color) =>
-      new THREE.MeshStandardMaterial({
-        color,
-        emissive: color,
-        emissiveIntensity: 0.41,
-        roughness: 0.19,
-        metalness: 0.37,
-      })
+const flattened = ({ z, radius }: Fir, out: number) =>
+  out > 0 ? out * Math.min(1, (BOARDS - z) / (radius * 1.31)) : out;
+
+function fir(kit: StreetKit, grove: Grove | null, tree: Fir): Bough[] {
+  const { x, z, height, radius, seed } = tree;
+  const foot = height * 0.09;
+  const boughs = boughsOf(tree, BOARDS - z);
+  const rng = makeRng(seed + 1);
+  kit.rod('trim', 0x4a3527, [x, 0, z], [x, height * 0.7, z], radius * 0.055);
+  kit.shape(CONE, 'trim', grove ? SPRUCE : 0x1c3a2b, [x, foot * 1.6, z], [radius * 0.5, height * 0.85, radius * 0.5]);
+  if (!grove) {
+    kit.shape(facetedBoughs(boughs, rng), 'trim', 0xffffff, [0, 0, 0], [1, 1, 1]);
+    return boughs;
+  }
+  const leaves = growFir(makeRng(seed), {
+    foot,
+    height,
+    radius,
+    whorls: Math.round(8 + height * 1.9),
+    colours: NEEDLES,
+    frost: 0.16,
+  });
+  const cards = leaves.getAttribute('position');
+  for (let i = 0; i < cards.count; i++) cards.setZ(i, flattened(tree, cards.getZ(i)));
+  grove.specimen({ leaves }, new THREE.Matrix4().makeTranslation(x, 0, z));
+  grove.specimen({ leaves: needledBoughs(boughs, rng) }, new THREE.Matrix4());
+  return boughs;
+}
+
+function fairyLights(kit: StreetKit, boughs: readonly Bough[], loose: number, size: number): THREE.Vector3[] {
+  const rng = makeRng(loose);
+  const bulbs = stringOfLights(boughs, kit.fine ? 0.24 : 0.3);
+  for (let i = 0; i < loose; i++) bulbs.push(along(pickFrom(rng, boughs), pickFloat(rng, 0.4, 0.98)));
+  bulbs.forEach((bulb, i) => {
+    kit.shape(BULB, 'glow', FAIRY[i % 3], bulb.toArray(), [size, size * 1.3, size]);
+  });
+  return bulbs;
+}
+
+function paintedBall() {
+  const ball = new THREE.SphereGeometry(1, 8, 6);
+  const facing = new THREE.Vector3();
+  const { normal } = ball.attributes;
+  const light = Array.from({ length: normal.count }, (_, i) => {
+    const open = facing.fromBufferAttribute(normal, i).dot(new THREE.Vector3(-0.4, 0.7, 0.6));
+    return 0.45 + 0.7 * Math.max(0, open) + 3 * Math.max(0, open) ** 14;
+  });
+  ball.setAttribute(
+    'color',
+    new THREE.Float32BufferAttribute(
+      light.flatMap((level) => [level, level, level]),
+      3
+    )
   );
-  const lights = [
-    new THREE.Color(4.8, 2.87, 0.78),
-    new THREE.Color(2.6, 0.62, 0.085),
-    new THREE.Color(2.6, 2.4, 1.96),
-  ].map((color) => new THREE.MeshBasicMaterial({ color }));
+  return ball;
+}
+
+function baubles(boughs: readonly Bough[], quality: QualityTier): THREE.InstancedMesh {
+  const rng = makeRng(2416);
+  const fine = quality === 'high';
+  const stout = boughs.filter(({ out }) => out.length() > 0.8);
+  const count = 130;
+  const glass = fine
+    ? new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 0.62, envMapIntensity: 1.7 })
+    : new THREE.MeshBasicMaterial({ vertexColors: true });
+  glass.userData.surface = 'none';
+  const mesh = new THREE.InstancedMesh(fine ? new THREE.SphereGeometry(1, 14, 10) : paintedBall(), glass, count);
+  const [place, colour] = [new THREE.Matrix4(), new THREE.Color()];
+  for (let i = 0; i < count; i++) {
+    const at = along(stout[Math.floor(((i + rng()) / count) * stout.length)], pickFloat(rng, 0.88, 0.98));
+    const size = 0.1 + 0.08 * rng();
+    place.makeScale(size, size, size).setPosition(at.x, at.y - size, at.z + size + 0.08);
+    mesh.setMatrixAt(i, place);
+    mesh.setColorAt(i, colour.set(BAUBLES[i % 4]));
+  }
+  mesh.name = 'tree-baubles';
+  return mesh;
+}
+
+interface Halo {
+  at: Point;
+  wide: number;
+}
+
+function festoon(kit: StreetKit, z: number, [end, middle]: readonly [number, number], seed: number, halos: Halo[]) {
+  const rng = makeRng(seed);
+  const count = 62;
+  const star = starShape(0.2);
+  const at = (i: number) => {
+    const share = (i / count) * 2 - 1;
+    return [share * 21.6, middle + (end - middle) * share * share, z] as const;
+  };
+  for (let i = 0; i < count; i++) {
+    const [a, b] = [at(i), at(i + 1)];
+    cord(kit, CORD, a, b, 0.016);
+    if (i === 0) continue;
+    const [x, y] = a;
+    kit.rod('solid', CORD, [x, y, z], [x, y - 0.1, z], 0.03);
+    kit.ball('glow', FAIRY[(i * 2) % 3], [x, y - 0.17, z], [0.055, 0.075, 0.055]);
+    halos.push({ at: [x, y - 0.17, z + 0.1], wide: 0.62 });
+    if (i % 7 === 0) {
+      const drop = 0.7 + 0.7 * rng();
+      cord(kit, CORD, [x, y - 0.1, z], [x, y - drop, z], 0.01);
+      kit.shape(star, 'glow', lit(0xffcf90, 1.5), [x, y - drop - 0.2, z], [0.2, 0.2, 0.2], [0, rng() - 0.5, 0]);
+    }
+  }
+}
+
+export function winterTree(group: THREE.Group, textures: THREE.Texture[], quality: QualityTier) {
+  const fine = quality === 'high';
+  const kit = new StreetKit(fine, makeRng(2412));
+  const grove = fine ? new Grove(makeRng(2413)) : null;
+  const tree: Fir = { x: 0, z: Z, height: 12.7, radius: 4.2, seed: 2414 };
+  const boughs = fir(kit, grove, tree);
+  const halos: Halo[] = [];
+  kit.box('trim', 0x3a2a20, [0, 0, Z], [2.3, 0.9, 2.3]);
+  fairyLights(kit, boughs, fine ? 330 : 120, fine ? 0.045 : 0.07).forEach(({ x, y, z }, i) => {
+    if (!fine && i % 2 && z > Z) halos.push({ at: [x, y, z + 0.1], wide: 0.95 });
+  });
+  kit.shape(starShape(0.1), 'glow', lit(0xffd998, 3), [0, 12.95, Z], [0.62, 0.62, 0.62]);
+  SMALL.forEach((x, i) => {
+    for (const side of [-1, 1]) {
+      const large = i === 1;
+      const small: Fir = {
+        x: side * x,
+        z: -26.47,
+        height: large ? 6.6 : 4.6,
+        radius: large ? 1.9 : 1.3,
+        seed: 2420 + i * 2 + side,
+      };
+      kit.box('trim', 0x4a3426, [small.x, 0, small.z], [0.95, 0.55, 0.95]);
+      fairyLights(kit, fir(kit, grove, small), 40, fine ? 0.035 : 0.05);
+    }
+  });
+  festoon(kit, -12.75, [15.3, 11.4], 7, halos);
+  festoon(kit, -17.75, [15.3, 14.05], 8, halos);
+  kit.light({ colour: 0xffc47c, intensity: 1.5, reach: 13, size: 2.2, key: true }, [0, 4.6, Z + 4.4]);
+  raiseMonument(kit, group, { quality, dusk: { sky: 0x8d8fd0, ground: 0xb07c52, strength: 3.4 }, shine: 1 });
+  grove?.addTo(group);
+  group.add(baubles(boughs, quality));
+
   const halo = lampHalo();
   textures.push(halo);
   const glow = new THREE.MeshBasicMaterial({
     map: halo,
+    color: 0x9a7a55,
     blending: THREE.AdditiveBlending,
     transparent: true,
     depthWrite: false,
-    opacity: 0.76,
   });
-  const z = -28.422;
-  block(cord, 0, 1, z, 0.624, 2, 0.624, 0, round);
-  for (let j = 0; j < 16; j++) {
-    const y = 1.44 + j * 0.658;
-    const radius = 3.783 - j * 0.214;
-    block(spruce[j % 4], 0, y + 1.068, z, radius, 2.731, radius, 0, pine);
-    const count = Math.ceil(11 * radius);
-    for (let i = 0; i < count; i++) {
-      const a = ((i + rng() * 0.591) * Math.PI * 2) / count;
-      const dx = Math.cos(a),
-        dz = Math.sin(a);
-      const r = radius * (0.826 + 0.147 * rng());
-      const w = radius * 0.487 + 0.242;
-      const h = y + 0.452 * rng();
-      block(spruce[i % 4], r * dx, h, z + r * dz, w, 0.327, w * 0.276, -a, branch);
-      if (rng() < 0.43) block(frost, r * dx, h + 0.133, z + r * dz, w * 0.95, 0.218, w * 0.203, -a, branch);
-      if (i % 2 === 0) {
-        const size = 0.109 + 0.142 * rng();
-        block(ornaments[(i / 2 + j) % 4], 1.172 * r * dx, h - 0.239, z + 1.172 * r * dz, size, size, size, 0, ball);
-      }
-    }
-  }
-  // Wind a continuous string around the boughs, with small loops between the ties.
-  for (let i = 0; i < 618; i++) {
-    const u = i / 618;
-    const a = u * Math.PI * 22;
-    const r = 4.492 - 4.121 * u;
-    const x = r * Math.cos(a),
-      depth = z + r * Math.sin(a);
-    const y = 1.38 + 10.721 * u + 0.152 * Math.sin(a * 8);
-    block(lights[i % 3], x, y, depth, 0.082, 0.082, 0.082, 0, bulb);
-    if (i % 2 === 0) block(glow, x, y, depth + 0.091, 0.813, 0.812, 1, 0, pane);
-  }
-  block(lights[0], 0, 12.889, z, 0.823, 0.823, 0.823, 0, star);
-  const crown = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), glow.clone());
-  crown.position.set(0, 12.86, z + 0.211);
+  const crown = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), glow);
   crown.name = 'star-glow';
-  group.add(crown);
-
-  for (const s of [-1, 1]) {
-    for (const x of [5.717, 12.892, 16.011]) {
-      const scale = x === 12.892 ? 1.21 : 0.78;
-      for (let i = 0; i < 5; i++) {
-        const r = (1.391 - i * 0.221) * scale;
-        const h = 1.37 + i * 0.83 * scale;
-        block(spruce[i % 4], s * x, h, -26.47, r, 2.32 * scale, r, 0, pine);
-        for (let k = 0; k < 17; k++) {
-          const a = ((k + i * 0.573) * Math.PI * 2) / 17;
-          const u = s * x + 0.717 * r * Math.cos(a);
-          const v = -26.47 + 0.717 * r * Math.sin(a);
-          block(spruce[k % 4], u, h - 0.48 * scale, v, r * 0.824, 0.229, r * 0.245, -a, branch);
-          if (k % 3 !== 1) block(frost, u, h - 0.389 * scale, v, r * 0.772, 0.172, r * 0.192, -a, branch);
-        }
-        for (let k = 0; k < 10; k++) {
-          const a = k * 2.399;
-          block(
-            lights[k % 3],
-            s * x + r * 0.83 * Math.cos(a),
-            h - 0.353,
-            -26.47 + r * 0.83 * Math.sin(a),
-            0.061,
-            0.061,
-            0.061,
-            0,
-            bulb
-          );
-        }
-      }
-    }
-    // Festoon cables sweep down towards the rink from each side of the courtyard.
-    for (let row = 0; row < 2; row++) {
-      const depth = -12.75 - row * 5;
-      const height = (u: number) => 9.992 + row * 3.932 - 2.38 * Math.sin(u * Math.PI) + 0.667 * u;
-      for (let i = 0; i < 34; i++) {
-        const u = i / 34;
-        const x = s * (0.582 + u * 21.17);
-        const dx = (s * 21.17) / 34,
-          dy = height(u + 1 / 34) - height(u);
-        const y = height(u);
-        block(cord, x + dx / 2, y + dy / 2, depth, Math.hypot(dx, dy), 0.026, 0.027, 0, undefined, Math.atan2(dy, dx));
-        block(lights[i % 3], x, y - 0.076, depth, 0.086, 0.108, 0.086, 0, ball);
-        block(glow, x, y - 0.078, depth + 0.117, 0.974, 0.974, 1, 0, pane);
-        if (i % 6 === 3) {
-          const drop = 0.549 + 0.617 * rng();
-          block(cord, x, y - drop / 2, depth, 0.019, drop, 0.018);
-          block(lights[0], x, y - drop, depth, 0.204, 0.204, 0.204, 0, star);
-          block(glow, x, y - drop, depth + 0.239, 1.47, 1.47, 1, 0, pane);
-        }
-      }
-      block(cord, s * 0.291, height(0), depth, 0.583, 0.027, 0.028);
-    }
-  }
-  addTo(group);
-  return crown.material;
+  crown.position.set(0, 12.95, Z + 0.211);
+  const auras = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), glow, halos.length);
+  const place = new THREE.Matrix4();
+  halos.forEach(({ at, wide }, i) => {
+    auras.setMatrixAt(i, place.makeScale(wide, wide, 1).setPosition(...at));
+  });
+  group.add(crown, auras);
+  return glow;
 }

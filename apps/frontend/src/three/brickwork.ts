@@ -1,8 +1,8 @@
 import { makeRng } from './rng';
-import type { Ctx } from './street-atlas';
+import { type WallPainter, wallOf } from './wall-relief';
 
-export function brickwork(seed: number, mortar: string, soot = 0) {
-  return (ctx: Ctx, size: number) => {
+export function brickwork(seed: number, mortar: string, soot = 0): WallPainter {
+  return wallOf({ kind: 'brick', seed, mortar }, (ctx, size) => {
     const rng = makeRng(seed);
     ctx.fillStyle = mortar;
     ctx.fillRect(0, 0, size, size);
@@ -28,5 +28,5 @@ export function brickwork(seed: number, mortar: string, soot = 0) {
       ctx.ellipse(rng() * size, rng() * size, 30 + rng() * 70, 16 + rng() * 40, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-  };
+  });
 }

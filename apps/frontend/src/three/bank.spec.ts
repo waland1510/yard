@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import * as THREE from 'three';
 import { BANK, landmarkScene } from '../core/map-data';
+import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
 import { buildBank } from './bank';
 
@@ -9,20 +10,7 @@ vi.mock('./canvas-textures', async () => ({
   makePavingTexture: () => null,
 }));
 
-beforeEach(() => {
-  const draw = () => undefined;
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-    fillRect: draw,
-    fillText: draw,
-
-    translate: draw,
-    rotate: draw,
-    beginPath: draw,
-    moveTo: draw,
-    lineTo: draw,
-    stroke: draw,
-  } as unknown as CanvasRenderingContext2D);
-});
+beforeEach(installFakeCanvas);
 afterEach(() => vi.restoreAllMocks());
 
 it('landmarkScene_bank_onlyAppearsInClassic', () => {

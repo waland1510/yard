@@ -1,216 +1,296 @@
 import * as THREE from 'three';
 import { PARADE_LENGTH, STEP_SECONDS } from '../core/guard-march';
-import { landmarkDetails } from './landmark-details';
+import { footfall } from './figure-gait';
+import { bearing, stretched, type Vec } from './figure-maths';
+import { type Grain, hill, mix, Sculpt, smooth, type Tone } from './figure-sculpt';
+import { footwear } from './figure-shoes';
+import type { QualityTier } from './post-processing';
+import { Mannequin } from './street-mannequin';
+import { type Piece, type Prop, Puppets } from './street-puppets';
+import { castAs, type Stance, strike } from './street-stance';
 
-const tau = 2 * Math.PI;
+const STRIDE = 0.73;
+const SPEED = STRIDE / STEP_SECONDS;
+/** Where `footfall` has a foot just flat, which must meet the beat of the drum. */
+const ON_THE_BEAT = 0.086;
+const PAVING = 0.079;
 
-// The two sentries hold their posts. Behind them two ranks cross the
-// forecourt, turn at the ends of the route and return on the next call.
-export function palaceGuards(parent: THREE.Group) {
-  const paint = (color: number, intensity = 0.15) =>
-    new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: intensity, roughness: 0.59 });
-  const scarlet = paint(0xd50927, 0.37);
-  const blue = paint(0x101023);
-  const black = paint(0x090910);
-  const fur = paint(0x14121c);
-  const boot = paint(0x100e15);
-  boot.roughness = 0.19;
-  const ivory = paint(0xfff6df, 0.31);
-  const brass = paint(0xffbd47, 0.51);
-  const skin = [new THREE.Color(0xe4986a), new THREE.Color(0x955538)];
-  const sphere = new THREE.SphereGeometry(1, 12, 9);
-  const waist = new THREE.CylinderGeometry(1, 0.795, 1, 16);
-  const headgear = new THREE.CylinderGeometry(1, 0.84, 1, 20);
-  const guards = Array.from({ length: 12 }, (_, i) => {
-    const root = new THREE.Group();
-    root.name = i < 2 ? 'palace-sentry' : 'marching-guard';
-    parent.add(root);
-    return root;
+const BRASS: Tone = [0.8, 0.56, 0.22];
+const IVORY: Tone = [0.86, 0.84, 0.77];
+
+const BEARSKIN: Prop = {
+  name: 'bearskin',
+  model: (grain) => {
+    const near = grain === 'near';
+    const rings = [
+      [0.084, 0.088, 0.35],
+      [0.08, 0.112, 0.7],
+      [0.15, 0.124, 1],
+      [0.23, 0.128, 1.1],
+      [0.31, 0.127, 1],
+      [0.38, 0.118, 1.12],
+      [0.43, 0.095, 1.2],
+      [0.462, 0.055, 1.25],
+      [0.47, 0, 1.3],
+    ].filter((_, r) => near || r % 2 === 0);
+    const columns = near ? 26 : 12;
+    const sculpt = new Sculpt().sheet(rings.length, columns, (r, c) => {
+      const [y, wide, light] = rings[r];
+      const angle = (c / columns) * Math.PI * 2;
+      const tuft = r === 0 ? 0 : 0.006 * Math.sin(c * 2.4 + r * 2.1) + 0.004 * Math.sin(c * 4.7 - r * 1.3);
+      const nape = 0.045 * Math.max(0, -Math.cos(angle)) * (1 - r / (rings.length - 1)) ** 2;
+      const shine = light * (0.02 + 0.55 * tuft + 0.006 * Math.max(0, Math.cos(angle)));
+      return {
+        x: Math.sin(angle) * (wide + tuft * (wide > 0 ? 1 : 0)),
+        y: y - nape + (r > 1 ? tuft * 0.7 : 0),
+        z: Math.cos(angle) * (wide + tuft * (wide > 0 ? 1 : 0)) * 1.08 - 0.004,
+        tone: [shine, shine * 0.94, shine * 0.93],
+      };
+    });
+    sculpt.ball(0.126, 0.2, 0.016, 0.02, 0.078, 0.027, near ? 8 : 5, near ? 6 : 4, IVORY);
+    if (!near) return sculpt.finish();
+    const links = 11;
+    return sculpt
+      .sheet(links, 5, (r, c) => {
+        const swing = (r / (links - 1) - 0.5) * 2;
+        const [across, turn] = [swing * 1.5, (c / 5) * Math.PI * 2];
+        const thick = 0.0042 + 0.0016 * (r % 2);
+        const out = 1 + Math.cos(turn) * thick * 11;
+        return {
+          x: Math.sin(across) * 0.083 * out,
+          y: 0.096 * Math.abs(swing) ** 2.2 - 0.011 + Math.sin(turn) * thick,
+          z: 0.004 + Math.cos(across) * 0.103 * out,
+          tone: BRASS,
+        };
+      })
+      .finish();
+  },
+};
+
+const BRASSWARE: Prop = {
+  name: 'guard-brass',
+  model: (grain) => {
+    const sculpt = new Sculpt();
+    const near = grain === 'near';
+    const depth = (y: number) => mix(0.119, 0.141, smooth(1.02, 1.24, y)) - 0.03 * smooth(1.31, 1.43, y);
+    const buttons = near ? 8 : 4;
+    for (let i = 0; i < buttons; i++) {
+      const y = mix(1.085, 1.42, i / (buttons - 1));
+      sculpt.ball(-0.026, y, depth(y), 0.0105, 0.0105, 0.007, near ? 7 : 4, near ? 4 : 2);
+    }
+    sculpt.block([0, 0.998, 0.122], [0.075, 0.054, 0.012], { belly: 0.02 });
+    for (const side of [1, -1]) sculpt.ball(side * 0.04, 1.492, 0.05, 0.014, 0.011, 0.008, 6, 4);
+    return sculpt.finish();
+  },
+};
+
+const RIFLE: Prop = {
+  name: 'guard-rifle',
+  model: (grain) => {
+    const near = grain === 'near';
+    const [wood, steel, bright]: Tone[] = [
+      [0.13, 0.062, 0.032],
+      [0.05, 0.052, 0.058],
+      [0.62, 0.65, 0.7],
+    ];
+    const columns = near ? 8 : 5;
+    const sculpt = new Sculpt()
+      .tube(
+        [
+          { at: [0, 0, 0.012], rx: 0, ry: 0, tone: steel },
+          { at: [0, 0, 0.012], rx: 0.021, ry: 0.062, tone: steel },
+          { at: [0, 0.018, 0.012], rx: 0.021, ry: 0.061, tone: wood },
+          { at: [0, 0.2, 0.004], rx: 0.02, ry: 0.044, tone: wood },
+          { at: [0, 0.33, -0.012], rx: 0.017, ry: 0.024, tone: wood },
+          { at: [0, 0.42, -0.004], rx: 0.02, ry: 0.032, tone: wood },
+          { at: [0, 0.6, -0.004], rx: 0.02, ry: 0.031, tone: wood },
+          { at: [0, 0.94, -0.006], rx: 0.016, ry: 0.022, tone: wood },
+          { at: [0, 0.95, -0.006], rx: 0.0, ry: 0.0, tone: wood },
+        ],
+        columns
+      )
+      .bar([0, 0.44, -0.026], [0, 1.13, -0.018], 0.0105, 0.0085, columns, steel)
+      .bar([0, 1.09, -0.004], [0, 1.4, -0.002], 0.0085, 0.001, 4, bright);
+    if (!near) return sculpt.finish();
+    return sculpt
+      .block([0, 0.43, 0.045], [0.022, 0.075, 0.05], { tone: steel })
+      .bar([0.012, 0.44, -0.026], [0.056, 0.4, -0.022], 0.005, 0.007, 5, bright)
+      .bar([0, 0.78, 0.022], [0, 0.16, 0.052], 0.009, 0.009, 4, IVORY)
+      .finish();
+  },
+};
+
+const GLOVE: Prop = {
+  name: 'guard-glove',
+  model: (grain) => {
+    const near = grain === 'near';
+    const rows = [
+      [0.092, 0.029, 0.034, 0.9],
+      [0.07, 0.024, 0.031, 0.72],
+      [0.04, 0.021, 0.041, 1],
+      [0, 0.019, 0.045, 1.02],
+      [-0.045, 0.015, 0.041, 1],
+      [-0.085, 0.012, 0.034, 0.95],
+      [-0.104, 0, 0.012, 0.9],
+    ].filter((_, r) => near || r % 2 === 0);
+    const columns = near ? 9 : 5;
+    const sculpt = new Sculpt().sheet(rows.length, columns, (r, c) => {
+      const [y, thick, wide, tone] = rows[r];
+      const angle = (c / columns) * Math.PI * 2;
+      const between = near && r > 3 ? 0.0025 * Math.cos(angle * 8) : 0;
+      return { x: Math.sin(angle) * (thick + between), y, z: Math.cos(angle) * wide, tone };
+    });
+    return sculpt.bar([0, 0.035, 0.036], [0, -0.03, 0.055], 0.014, 0.01, near ? 6 : 4).finish();
+  },
+};
+
+const BOOT = footwear('guard-boot');
+
+const SKINS = [0xd7a27c, 0x8a5a3c, 0xc88f69, 0xe0b18f, 0x6b4430];
+
+const guardsman = (i: number) =>
+  castAs('man', {
+    scale: 1.055 + 0.012 * Math.sin(i * 4.1),
+    physique: { girth: 1.02 + 0.03 * Math.sin(i * 2.3), shoulders: 1.06, hips: 0.97, legs: 1.01, head: 1 },
+    cut: 'tunic',
+    skin: SKINS[(i * 3 + Math.floor(i / 5)) % SKINS.length],
+    hair: 0x241a15,
+    coat: 0x98161d,
+    shirt: 0x171c33,
+    trim: 0xd9d5c8,
+    legs: 0x14151d,
+    shoes: 0x101014,
+    hat: { kind: BEARSKIN, colour: 0xffffff, look: 'hair' },
   });
 
-  // Transform a single uniform design onto each guard. The two different
-  // complexions share the same shape batches as the buttons and tunics.
-  const { block, cube, round, addTo } = landmarkDetails();
-  const skinBase = new THREE.MeshStandardMaterial({ roughness: 0.73 });
-  block(scarlet, 0, 1.21, 0, 0.298, 0.638, 0.199, 0, waist);
-  block(scarlet, 0, 0.933, 0, 0.259, 0.207, 0.183, 0, round);
-  block(blue, 0, 1.554, 0, 0.163, 0.109, 0.163, 0, round);
-  block(brass, 0, 1.593, 0, 0.168, 0.015, 0.168, 0, round);
-  block(ivory, 0, 1.039, 0, 0.277, 0.092, 0.193, 0, round);
-  block(brass, 0, 1.042, 0.196, 0.11, 0.087, 0.023);
-  for (let j = 0; j < 7; j++) block(brass, 0, 1.136 + j * 0.057, 0.202, 0.019, 0.021, 0.015, 0, sphere);
-  for (const s of [-1, 1]) {
-    block(blue, s * 0.239, 1.514, 0, 0.161, 0.05, 0.166, 0, cube, -s * 0.083);
-    block(brass, s * 0.252, 1.536, 0, 0.124, 0.021, 0.158, 0, cube, -s * 0.083);
-    block(brass, s * 0.072, 1.552, 0.156, 0.061, 0.041, 0.026);
-  }
-  // Bearskin, plume and the brass chin chain.
-  block(skinBase, 0, 1.747, 0.012, 0.164, 0.206, 0.169, 0, sphere);
-  block(skinBase, 0, 1.702, 0.183, 0.032, 0.034, 0.036, 0, sphere);
-  block(black, 0, 1.644, 0.16, 0.061, 0.014, 0.014);
-  for (const s of [-1, 1]) {
-    block(black, s * 0.065, 1.744, 0.168, 0.018, 0.023, 0.014, 0, sphere);
-    block(black, s * 0.064, 1.782, 0.166, 0.066, 0.015, 0.011, 0, cube, s * 0.136);
-    block(skinBase, s * 0.157, 1.729, 0, 0.034, 0.049, 0.044, 0, sphere);
-    for (let j = 1; j <= 9; j++) {
-      const a = j / 9;
-      block(
-        brass,
-        s * 0.159 * Math.sin(a * 1.45),
-        1.605 + 0.178 * a * a,
-        0.151 * Math.cos(a * 1.34),
-        0.019,
-        0.021,
-        0.019,
-        0,
-        sphere
-      );
-    }
-  }
-  block(fur, 0, 2.014, -0.006, 0.247, 0.408, 0.235, 0, headgear);
-  block(fur, 0, 2.183, -0.007, 0.254, 0.248, 0.239, 0, sphere);
-  for (let j = 0; j < 21; j++) {
-    const a = (j * tau) / 21;
-    block(
-      j % 3 === 1 ? black : fur,
-      0.193 * Math.sin(a),
-      2.084 + 0.023 * Math.sin(j * 13),
-      0.184 * Math.cos(a),
-      0.069,
-      0.259,
-      0.068,
-      0,
-      sphere
-    );
-  }
-  block(ivory, -0.242, 2.079, 0.074, 0.046, 0.171, 0.053, 0, sphere, -0.154);
-  // Slung ceremonial rifle on the left shoulder.
-  block(black, 0.343, 1.23, -0.108, 0.117, 0.721, 0.114, 0, cube, -0.047);
-  block(black, 0.367, 1.811, -0.108, 0.035, 0.643, 0.035, 0, round);
-  block(brass, 0.367, 2.039, -0.108, 0.039, 0.049, 0.039, 0, round);
-  block(ivory, 0.367, 2.269, -0.108, 0.016, 0.314, 0.016, 0, round);
+interface Guard {
+  post: THREE.Group;
+  figure: Mannequin;
+  brass: Piece;
+  rifle: Piece;
+  /** The right one first. */
+  gloves: Piece[];
+  boots: Piece[];
+}
 
-  const uniform = new THREE.Group();
-  addTo(uniform);
-  const pose = new THREE.Object3D();
-  const part = new THREE.Matrix4();
-  // One draw per geometry and finish across both the sentries and the patrol.
-  const batches = uniform.children.map((child) => {
-    const model = child as THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
-    const mesh = new THREE.InstancedMesh(model.geometry, model.material, model.count * guards.length);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.frustumCulled = false;
-    parent.add(mesh);
-    if (model.material === skinBase) {
-      for (let i = 0; i < mesh.count; i++) mesh.setColorAt(i, skin[Math.floor(i / model.count) % 2]);
-    }
-    return { model, mesh };
+const SLOPE: Vec = [-0.05, 0.86, -0.51];
+
+export function palaceGuards(parent: THREE.Group, quality: QualityTier = 'high') {
+  const puppets = new Puppets();
+  const guards = Array.from({ length: 12 }, (_, i): Guard => {
+    const post = new THREE.Group();
+    post.name = i < 2 ? 'palace-sentry' : 'marching-guard';
+    parent.add(post);
+    const pair = (thing: Prop, colour: number, look?: 'gloss') => [0, 1].map(() => puppets.piece(thing, colour, look));
+    return {
+      post,
+      figure: new Mannequin(puppets, guardsman(i)),
+      brass: puppets.piece(BRASSWARE, 0xd9a441, 'metal'),
+      rifle: puppets.piece(RIFLE, 0xffffff, 'gloss'),
+      gloves: pair(GLOVE, 0xd9d6cc),
+      boots: pair(BOOT, 0x141418, 'gloss'),
+    };
   });
-  const limbs: THREE.InstancedMesh[] = [];
-  function limb(geo: THREE.BufferGeometry, material: THREE.Material) {
-    const mesh = new THREE.InstancedMesh(geo, material, guards.length * 2);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.frustumCulled = false;
-    limbs.push(mesh);
-    parent.add(mesh);
-    return mesh;
+  const grain: Grain = quality === 'high' ? 'near' : 'far';
+  puppets.raise(parent, grain, { names: { [GLOVE.name]: 'guard-gloves', [BOOT.name]: 'guard-boots' } });
+
+  function pose({ post, figure, brass, rifle, gloves, boots }: Guard, i: number, stance: Stance) {
+    const { rig, outfit } = figure;
+    figure.stand(post.position.x, post.position.y, post.position.z, post.rotation.y);
+    const [butt] = strike(figure, stance);
+    for (const [leg, { at, toe = 0, out = 0 }] of (stance.feet ?? []).entries()) {
+      puppets.fix(boots[1 - leg], at, bearing(toe, (leg ? -1 : 1) * out));
+    }
+    const { at, way } = rig.back;
+    puppets.fix(brass, at, way);
+    for (const [arm, hand] of rig.hands.entries()) {
+      const flat = arm === 1 && stance.hands[1].twist !== undefined;
+      puppets.fix(gloves[1 - arm], hand.at, flat ? hand.way : stretched(hand.way, 1.7, 0.62, 0.94));
+    }
+    const long = Math.hypot(...SLOPE);
+    const up: Vec = [SLOPE[0] / long, SLOPE[1] / long, SLOPE[2] / long];
+    const flank = Math.hypot(up[1], up[2]);
+    const front: Vec = [0, -up[2] / flank, up[1] / flank];
+    const left: Vec = [flank, (-up[0] * up[1]) / flank, (-up[0] * up[2]) / flank];
+    puppets.fix(rifle, [butt[0] - 0.004, butt[1] - 0.012, butt[2]], [left, up, front]);
+    figure.darken(0, 0, 0.3, i < 2 ? 0.3 : 0.44, (post.position.y - PAVING) / outfit.scale);
   }
-  const legs = limb(round, blue);
-  const piping = limb(cube, scarlet);
-  const feet = limb(cube, boot);
-  feet.name = 'guard-boots';
-  const shadows = limb(
-    sphere,
-    new THREE.MeshBasicMaterial({ color: 0x100e1a, transparent: true, opacity: 0.52, depthWrite: false })
-  );
-  const upper = limb(round, scarlet);
-  const sleeves = limb(round, scarlet);
-  const cuffs = limb(round, blue);
-  const gloves = limb(sphere, ivory);
-  gloves.name = 'guard-gloves';
-  function place(
-    mesh: THREE.InstancedMesh,
-    i: number,
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    roll = 0,
-    pitch = 0
-  ) {
-    pose.position.set(x, y, z);
-    pose.rotation.set(pitch, 0, roll);
-    pose.scale.set(w, h, d);
-    pose.updateMatrix();
-    mesh.setMatrixAt(i, part.multiplyMatrices(guards[Math.floor(i / 2)].matrix, pose.matrix));
-  }
-  function tick(seconds: number) {
+
+  return function tick(seconds: number) {
     const t = seconds % PARADE_LENGTH;
     const reverse = Math.floor(seconds / PARADE_LENGTH) % 2 === 1;
     const salute = THREE.MathUtils.smoothstep(t, 2, 2.59) - THREE.MathUtils.smoothstep(t, 18.63, 19.26);
     const turn = THREE.MathUtils.smoothstep(t, PARADE_LENGTH - 0.87, PARADE_LENGTH);
-    const beat = t / STEP_SECONDS;
-    const progress = beat % 1;
     guards.forEach((guard, i) => {
-      const sentry = i < 2;
       const s = i % 2 ? 1 : -1;
-      const drop = sentry ? 0 : 0.067 * (1 - 2 * progress) ** 2;
-      if (sentry) {
-        guard.position.set(1.845 * s, 0.079, -9.25);
-        guard.rotation.y = -s * 0.106;
+      const { position, rotation } = guard.post;
+      if (i < 2) {
+        position.set(1.845 * s, PAVING, -9.25);
+        rotation.y = -s * 0.106;
+        pose(guard, i, atEase(seconds, i, salute));
       } else {
-        guard.position.set(
-          (reverse ? -1 : 1) * (t - 12) * 1.46 + (Math.floor(i / 2) - 3) * 1.34,
-          0.077 - drop,
+        position.set(
+          (reverse ? -1 : 1) * (t - 12) * SPEED + (Math.floor(i / 2) - 3) * 1.34,
+          PAVING - 0.002,
           -23.28 + s * 0.631
         );
-        guard.rotation.y = Math.PI * (0.5 + Number(reverse) + turn);
-      }
-      guard.updateMatrix();
-      for (const { model, mesh } of batches) {
-        for (let j = 0; j < model.count; j++) {
-          model.getMatrixAt(j, part);
-          mesh.setMatrixAt(i * model.count + j, part.premultiply(guard.matrix));
-        }
-      }
-      for (let j = 0; j < 2; j++) {
-        const k = i * 2 + j;
-        const side = j ? 1 : -1;
-        // The planted boot travels back at exactly the formation's speed.
-        // The other boot clears the stones, then lands on the next drum hit.
-        const planted = (beat + j) % 2 < 1;
-        const reach = sentry ? 0 : 0.73 * (planted ? 0.5 - progress : THREE.MathUtils.smoothstep(progress, 0, 1) - 0.5);
-        const lift = drop + (sentry || planted ? 0 : 0.145 * Math.sin(progress * Math.PI));
-        const angle = Math.atan2(-reach, 0.802 - lift);
-        const length = Math.hypot(0.802 - lift, reach);
-        place(legs, k, side * 0.126, 0.521 + lift / 2, reach / 2, 0.109, length, 0.124, 0, angle);
-        place(piping, k, side * 0.233, 0.521 + lift / 2, reach / 2, 0.012, length, 0.039, 0, angle);
-        place(feet, k, side * 0.126, 0.086 + lift, 0.044 + reach, 0.192, 0.164, 0.342);
-        place(shadows, k, side * 0.126, drop, 0.045 + reach, 0.191, 0.008, 0.277);
-
-        const raise = sentry && side < 0 ? salute : 0;
-        const roll = side * (0.098 + raise * 1.713);
-        const bend = side * (0.074 + raise * 4.058);
-        const pitch = sentry ? 0 : -angle * 1.69;
-        const dx = Math.sin(roll),
-          dy = -Math.cos(roll) * Math.cos(pitch),
-          dz = -Math.cos(roll) * Math.sin(pitch);
-        const ex = side * 0.267 + 0.345 * dx,
-          ey = 1.44 + 0.345 * dy,
-          ez = 0.345 * dz;
-        const bx = Math.sin(bend),
-          by = -Math.cos(bend) * Math.cos(pitch),
-          bz = -Math.cos(bend) * Math.sin(pitch);
-        place(upper, k, ex - 0.167 * dx, ey - 0.167 * dy, ez - 0.167 * dz, 0.091, 0.429, 0.098, roll, pitch);
-        place(sleeves, k, ex + 0.131 * bx, ey + 0.131 * by, ez + 0.131 * bz, 0.079, 0.343, 0.091, bend, pitch);
-        place(cuffs, k, ex + 0.289 * bx, ey + 0.289 * by, ez + 0.289 * bz, 0.087, 0.109, 0.09, bend, pitch);
-        place(gloves, k, ex + 0.404 * bx, ey + 0.404 * by, ez + 0.404 * bz, 0.081, 0.107, 0.079, bend, pitch);
+        rotation.y = Math.PI * (0.5 + Number(reverse) + turn);
+        pose(guard, i, marching(t / STEP_SECONDS / 2 + ON_THE_BEAT, guard.figure.outfit.scale));
       }
     });
-    for (const { mesh } of batches) mesh.instanceMatrix.needsUpdate = true;
-    for (const limb of limbs) limb.instanceMatrix.needsUpdate = true;
-  }
-  return tick;
+    puppets.commit();
+  };
+}
+
+function atEase(seconds: number, i: number, salute: number): Stance {
+  const breath = 0.004 * Math.sin(seconds * 1.5 + i * 2);
+  const sway = 0.006 * Math.sin(seconds * 0.4 + i * 3);
+  const lifted = hill(salute, 0.5, 0.3) * 0.1;
+  const hand: Vec = [
+    mix(-0.225, -0.262, salute) - lifted,
+    mix(0.89, 1.592, salute),
+    mix(0.02, 0.075, salute) + lifted * 1.6,
+  ];
+  return {
+    hips: [sway, breath * 0.4, 0],
+    pelvis: [-0.02, 0, -sway],
+    chest: [-0.035 + breath, 0, -sway],
+    head: [-0.05 - 0.02 * salute, 0.03 * Math.sin(seconds * 0.23 + i * 5), 0],
+    feet: [
+      { at: [0.062, 0.08, 0], out: 0.3 },
+      { at: [-0.062, 0.08, 0], out: 0.3 },
+    ],
+    hands: [
+      { at: [0.15, 1.06, 0.23], curl: 1.2, pole: [0.35, -0.8, -0.5] },
+      {
+        at: hand,
+        curl: 0.12,
+        pole: [mix(-0.4, -1, salute), mix(-0.5, -0.3, salute), mix(-0.8, 0.05, salute)],
+        twist: salute * -1.4,
+      },
+    ],
+  };
+}
+
+function marching(cycle: number, scale: number): Stance {
+  const swing = Math.cos(cycle * Math.PI * 2);
+  const bounce = 0.015 * Math.cos((cycle - 0.3) * Math.PI * 4);
+  const reach = 0.42 * swing;
+  const angle = -reach * mix(1, 1.6, smooth(0, -0.4, reach)) + 0.05;
+  const step = STRIDE / scale;
+  const foot = (offset: number, side: number) => {
+    const { ahead, up, tilt } = footfall((cycle + offset) % 1, step, false);
+    return { at: [side * 0.062, up, ahead] as Vec, toe: tilt, out: 0.05 };
+  };
+  return {
+    hips: [0.012 * Math.sin(cycle * Math.PI * 2), bounce - 0.024, 0],
+    pelvis: [0.01, 0.1 * swing, 0.04 * Math.sin(cycle * Math.PI * 2)],
+    chest: [-0.02, -0.07 * swing, 0],
+    head: [-0.04, 0, 0],
+    feet: [foot(0.5, 1), foot(0, -1)],
+    hands: [
+      { at: [0.15, 1.06, 0.23], curl: 1.2, pole: [0.35, -0.8, -0.5] },
+      { at: [-0.235, 1.4 - 0.52 * Math.cos(angle), 0.52 * Math.sin(angle)], curl: 1.3, pole: [-0.2, -0.4, -1] },
+    ],
+  };
 }

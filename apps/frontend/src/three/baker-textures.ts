@@ -112,20 +112,3 @@ export function sashGlass() {
     }
   });
 }
-
-export function streetPlate() {
-  return paintTexture(1024, 194, (ctx) => {
-    ctx.fillStyle = '#f6ebce';
-    ctx.fillRect(0, 0, 1024, 194);
-    ctx.lineWidth = 10;
-    ctx.strokeStyle = '#151920';
-    ctx.strokeRect(8, 8, 1008, 178);
-    ctx.font = 'bold 134px Georgia, serif';
-    ctx.fillStyle = '#131525';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('BAKER STREET', 36, 105, 781);
-    ctx.font = 'bold 68px Georgia, serif';
-    ctx.fillStyle = '#962d24';
-    ctx.fillText('NW1', 838, 123, 149);
-  });
-}

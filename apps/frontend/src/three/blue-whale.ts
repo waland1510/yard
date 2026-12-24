@@ -6,12 +6,16 @@ type Point = [number, number, number];
 
 // Model along the spine, with the rostrum at the negative X end. Long curved
 // bones share one geometry, and the repeating vertebrae and joints are instanced.
-export function blueWhale(parent: THREE.Group) {
+export function blueWhale(parent: THREE.Group, fine: boolean) {
   const animal = new THREE.Group();
   animal.name = 'blue-whale';
   parent.add(animal);
-  const ivory = new THREE.MeshStandardMaterial({ color: 0xffefc5, emissive: 0x523821, roughness: 0.66 });
-  const ridge = new THREE.MeshStandardMaterial({ color: 0xdebd8f, emissive: 0x39201a });
+  const ivory = new THREE.MeshStandardMaterial({
+    color: 0xffefc5,
+    emissive: fine ? 0x1c130b : 0x523821,
+    roughness: 0.66,
+  });
+  const ridge = new THREE.MeshStandardMaterial({ color: 0xdebd8f, emissive: fine ? 0x140b09 : 0x39201a });
   const wire = new THREE.MeshBasicMaterial({ color: 0x392e31, transparent: true, opacity: 0.64 });
   const { block, round, addTo } = landmarkDetails();
   const oval = new THREE.SphereGeometry(1, 14, 10);

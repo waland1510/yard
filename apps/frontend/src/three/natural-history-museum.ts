@@ -2,15 +2,28 @@ import * as THREE from 'three';
 import { SCORE_LENGTH } from '../core/museum-score';
 import { blueWhale } from './blue-whale';
 import { paintTexture } from './canvas-textures';
+import { raiseFronts } from './carved-front';
 import { disposeLandmark } from './dispose-landmark';
-import { hintzeHall } from './hintze-hall';
+import { galleryBanner, hintzeHall, roseWindow } from './hintze-hall';
+import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
+import { museumFloor } from './museum-floor';
+import { museumFront } from './museum-front';
+import { museumHall } from './museum-hall';
 import { oceanProjection } from './museum-projection';
+import { END, museumStairs, ROSE } from './museum-stairs';
 import { noise, vertexShader } from './night-shaders';
+import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
 import { streetCrowd } from './street-crowd';
+import { StreetKit } from './street-kit';
 
-function exhibit(group: THREE.Group, textures: THREE.Texture[]) {
+interface Tide {
+  time: { value: number };
+  sea: { value: number };
+}
+
+function exhibit(group: THREE.Group, textures: THREE.Texture[], fine: boolean) {
   const { block, round, addTo } = landmarkDetails();
   const label = paintTexture(1024, 320, (ctx) => {
     ctx.fillStyle = '#081f33';
@@ -24,13 +37,18 @@ function exhibit(group: THREE.Group, textures: THREE.Texture[]) {
     ctx.fillText('T H E   B L U E   W H A L E', 512, 258);
   });
   textures.push(label);
-  const gold = new THREE.MeshStandardMaterial({ color: 0xffc862, emissive: 0x744015, metalness: 0.43 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x1b262e, emissive: 0x071122 });
-  const velvet = new THREE.MeshStandardMaterial({ color: 0x98142a, emissive: 0x430a1b });
+  const gold = fine
+    ? new THREE.MeshStandardMaterial({ color: 0xd9a24e, metalness: 0.85, roughness: 0.34 })
+    : new THREE.MeshStandardMaterial({ color: 0xffc862, emissive: 0x744015, metalness: 0.43 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1b262e, emissive: fine ? 0x000000 : 0x071122 });
+  const velvet = new THREE.MeshStandardMaterial({ color: 0x98142a, emissive: fine ? 0x000000 : 0x430a1b });
   block(dark, 0, 0.572, -9.74, 2.299, 1.02, 0.528);
   block(gold, 0, 0.792, -9.441, 2.419, 0.816, 0.11);
   block(
-    new THREE.MeshBasicMaterial({ map: label, color: new THREE.Color(1.37, 1.22, 1.1) }),
+    new THREE.MeshBasicMaterial({
+      map: label,
+      color: fine ? new THREE.Color(0.86, 0.79, 0.7) : new THREE.Color(1.37, 1.22, 1.1),
+    }),
     0,
     0.792,
     -9.373,
@@ -63,9 +81,7 @@ function exhibit(group: THREE.Group, textures: THREE.Texture[]) {
   addTo(group);
 }
 
-function galleryLight(group: THREE.Group) {
-  const time = { value: 0 };
-  const sea = { value: 0 };
+function plainFloor(group: THREE.Group, { time, sea }: Tide) {
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(40, 40),
     new THREE.ShaderMaterial({
@@ -106,6 +122,9 @@ function galleryLight(group: THREE.Group) {
   floor.position.set(0, 0.072, -25.33);
   floor.rotation.x = -Math.PI / 2;
   group.add(floor);
+}
+
+function sunbeams(group: THREE.Group, { time }: Tide) {
   const rays = new THREE.Mesh(
     new THREE.PlaneGeometry(30, 20),
     new THREE.ShaderMaterial({
@@ -162,33 +181,92 @@ function galleryLight(group: THREE.Group) {
   );
   dust.name = 'sunlit-dust';
   group.add(dust);
-  return { time, sea };
 }
 
-export function buildNaturalHistoryMuseum() {
+function terracottaHall(group: THREE.Group, textures: THREE.Texture[], tide: Tide) {
+  const kit = new StreetKit(true, makeRng(1881));
+  museumHall(kit, makeRng(1880));
+  museumStairs(kit, makeRng(1882));
+  museumFront(kit, makeRng(1883));
+  const [banner, rose] = [galleryBanner(), roseWindow()];
+  textures.push(banner, rose);
+  const silk = new THREE.MeshStandardMaterial({ map: banner, roughness: 0.82, side: THREE.DoubleSide });
+  silk.userData.surface = 'none';
+  const cloth = hungCloth(2.52, 5.78);
+  for (const side of [-1, 1]) {
+    for (const depth of [10, 25.73]) {
+      const hung = new THREE.Mesh(cloth, silk);
+      hung.position.set(side * 9.6, 5.22, -depth);
+      hung.castShadow = true;
+      group.add(hung);
+      kit.rod('solid', 0xc9933f, [side * 8.2, 8.18, -depth], [side * 11.4, 8.18, -depth], 0.045);
+      kit.rod('solid', 0xc9933f, [side * 8.3, 2.3, -depth], [side * 10.9, 2.3, -depth], 0.035);
+      kit.ball('solid', 0xc9933f, [side * 8.16, 8.18, -depth], [0.09, 0.09, 0.09]);
+    }
+  }
+  const window = new THREE.Mesh(
+    new THREE.CircleGeometry(ROSE.radius, 48),
+    new THREE.MeshBasicMaterial({ map: rose, color: new THREE.Color(1.5, 1.3, 1.1) })
+  );
+  window.position.set(0, ROSE.y, END - 0.1);
+  group.add(window);
+  const glass = new THREE.MeshBasicMaterial({ color: 0xa9cbe0, transparent: true, opacity: 0.13, depthWrite: false });
+  for (const side of [-1, 1]) {
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(37.7, 9.9), glass);
+    const slope = Math.atan2(7.33, 12.33);
+    pane.rotation.set(0, side * (-Math.PI / 2), 0);
+    pane.rotateX(-(Math.PI / 2 - slope));
+    pane.position.set(side * 4.15, 18.1, -25.26);
+    group.add(pane);
+  }
+  raiseFronts(kit, { recipe: { kind: 'stone', seed: 1881, wear: 0.6 }, shine: 0.95 }, group);
+  group.add(museumFloor(tide));
+}
+
+function hungCloth(width: number, height: number): THREE.PlaneGeometry {
+  const cloth = new THREE.PlaneGeometry(width, height, 24, 8);
+  const at = cloth.getAttribute('position');
+  for (let i = 0; i < at.count; i++) {
+    const [x, y] = [at.getX(i), at.getY(i)];
+    const slack = 0.35 + 0.65 * (0.5 - y / height);
+    at.setZ(i, 0.045 * Math.sin(x * 5.2 + 0.8) * slack + 0.02 * Math.sin(x * 11 + y * 0.7));
+  }
+  cloth.computeVertexNormals();
+  return cloth;
+}
+
+export function buildNaturalHistoryMuseum(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'natural-history-museum';
   const textures: THREE.Texture[] = [];
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  hintzeHall(group, textures);
-  const frame = blueWhale(group);
-  exhibit(group, textures);
-  const clock = galleryLight(group);
+  const tide: Tide = { time: { value: 0 }, sea: { value: 0 } };
+  const fine = quality === 'high';
+  if (fine) terracottaHall(group, textures, tide);
+  else {
+    hintzeHall(group, textures);
+    plainFloor(group, tide);
+  }
+  const frame = blueWhale(group, fine);
+  exhibit(group, textures, fine);
+  sunbeams(group, tide);
   const project = oceanProjection(group);
   const visiting = new THREE.Group();
   visiting.scale.setScalar(0.815);
   visiting.position.y = 0.014;
   group.add(visiting);
   const walk = streetCrowd(visiting, {
+    quality,
     seed: 93,
     count: 19,
+    reach: 17.6,
     path: (x, lane) => ({ depth: 17.7 + lane * 1.12 + 0.42 * Math.cos(x * 0.42), slope: -0.1764 * Math.sin(x * 0.42) }),
   });
-  const amber = new THREE.PointLight(0xffbd64, 27, 15);
-  amber.position.set(-5.49, 7.848, -8.31);
-  const blue = new THREE.PointLight(0x56d9ff, 19, 13);
+  markLamp(group, { colour: 0xffbd64, intensity: 0.42, reach: 15 }, { x: -5.49, y: 7.848, z: -8.31 });
+  const blue = new THREE.Object3D();
   blue.name = 'whale-light';
-  group.add(amber, blue);
+  markLamp(blue, { colour: 0x56d9ff, intensity: 0.3, reach: 13 }, { x: 0, y: 0, z: 0 });
+  group.add(blue);
   function aim(t: number) {
     const whale = frame();
     const angle = (t * Math.PI * 2) / SCORE_LENGTH;
@@ -200,8 +278,8 @@ export function buildNaturalHistoryMuseum() {
   }
   function pose(t: number) {
     aim(t);
-    clock.time.value = t;
-    clock.sea.value = project(t);
+    tide.time.value = t;
+    tide.sea.value = project(t);
     walk(t * 0.557);
   }
   pose(0);

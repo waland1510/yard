@@ -194,3 +194,61 @@ export function lobby() {
     c.fillRect(0, 469, 1024, 43);
   });
 }
+
+export function oneSheets() {
+  return paintTexture(768, 384, (c) => {
+    const films = [
+      { title: 'HIGH TIDE', sky: '#16324a', low: '#d98a4e', ink: '#f3e2bd' },
+      { title: 'THE GREEN LAMP', sky: '#14251c', low: '#6f8f3f', ink: '#efe6a8' },
+      { title: 'MAYFAIR WALTZ', sky: '#4b1c33', low: '#d9a0a0', ink: '#fbead6' },
+    ];
+    films.forEach(({ title, sky, low, ink }, i) => {
+      const x = i * 256;
+      const wash = c.createLinearGradient(0, 0, 0, 384);
+      wash.addColorStop(0, sky);
+      wash.addColorStop(0.78, low);
+      wash.addColorStop(1, sky);
+      c.fillStyle = wash;
+      c.fillRect(x, 0, 256, 384);
+      c.fillStyle = ink;
+      c.beginPath();
+      if (i === 0) {
+        c.arc(x + 172, 120, 42, 0, Math.PI * 2);
+      } else if (i === 1) {
+        c.moveTo(x + 84, 150);
+        c.lineTo(x + 108, 84);
+        c.lineTo(x + 148, 84);
+        c.lineTo(x + 172, 150);
+      } else {
+        c.arc(x + 104, 112, 19, 0, Math.PI * 2);
+        c.arc(x + 154, 104, 19, 0, Math.PI * 2);
+      }
+      c.fill();
+      c.fillStyle = sky;
+      c.beginPath();
+      if (i === 0) {
+        c.moveTo(x, 246);
+        for (let k = 0; k <= 8; k++) c.lineTo(x + k * 32, 236 + (k % 2) * 16);
+        c.lineTo(x + 256, 300);
+        c.lineTo(x, 300);
+      } else if (i === 1) {
+        c.moveTo(x + 122, 150);
+        c.lineTo(x + 134, 150);
+        c.lineTo(x + 140, 262);
+        c.lineTo(x + 116, 262);
+      } else {
+        c.moveTo(x + 104, 132);
+        c.lineTo(x + 154, 124);
+        c.lineTo(x + 196, 276);
+        c.lineTo(x + 66, 276);
+      }
+      c.fill();
+      c.fillStyle = ink;
+      c.textAlign = 'center';
+      c.font = 'bold 30px Georgia, serif';
+      c.fillText(title, x + 128, 328, 224);
+      c.font = '15px Arial';
+      c.fillText('C O M I N G   S O O N', x + 128, 356, 200);
+    });
+  });
+}

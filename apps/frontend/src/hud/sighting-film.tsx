@@ -1,6 +1,7 @@
 import './reveal-sequence.css';
 import type { MoveType, RoleType } from '@yard/shared-utils';
 import { useEffect, useRef, useState } from 'react';
+import { detectDeviceProfile, deviceTypeFromProfile, resolveQualityTier } from '../core/device-surface';
 import { landmarkScene, nodeDisplayName } from '../core/map-data';
 import { speakOnRadio } from '../core/radio-voice';
 import { createRevealScore } from '../core/reveal-score';
@@ -106,6 +107,10 @@ export function SightingFilm({
           themeId,
           vehicle: transport === 'taxi' || transport === 'bus' ? transport : null,
           look,
+          quality: resolveQualityTier(
+            useRunnerStore.getState().graphicsQuality,
+            deviceTypeFromProfile(detectDeviceProfile())
+          ),
           steady,
           onReady: () => after(Math.max(0, MIN_SEARCH_MS - (performance.now() - start)), () => settle(true)),
           onSuspect: ({ x, y }) => {

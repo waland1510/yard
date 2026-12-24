@@ -1,20 +1,16 @@
-// The street is drawn multisampled into a linear HDR picture. Contact shadows and bloom are
-// worked out at lower resolution, and one last full-size pass adds them, applies tone
-// mapping and sRGB, and darkens the edges.
-//
-// Full-size passes are what a sharp screen can't afford, so there is only one of them.
-// The `low` tier skips multisampling, contact shadows and bloom.
+// A sharp screen can't afford a second full-size pass: add effects to FINISH_SHADER instead.
 
 import * as THREE from 'three';
-import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { CONTACT_READ, ContactShadows } from './contact-shadows';
 import { StreetBloom } from './street-bloom';
 
 export type QualityTier = 'low' | 'high';
 
 export interface PostProcessing {
   render: () => void;
-  setLondonGrade: (strength: number) => void;
+  compile: () => readonly THREE.Material[];
+  setGrade: (london: number, vivid: number) => void;
   /** Match the renderer's size. `sharpness` is its share of the full pixel ratio, so the glow keeps its reach. */
   resize: (sharpness?: number) => void;
   /** Needs a `resize` afterwards. */
@@ -22,39 +18,16 @@ export interface PostProcessing {
   dispose: () => void;
 }
 
-const MSAA_SAMPLES: Record<QualityTier, number> = { low: 0, high: 4 };
+export const MSAA_SAMPLES: Record<QualityTier, number> = { low: 0, high: 4 };
 
-// Bloom runs on linear HDR values before tone mapping. Sunlit cream/yellow diffuse lands
-// around 1.0, so the threshold must sit above that or the whole road glows white; only
-// emissives driven past 1.0 (lamp heads, signage) are meant to bloom.
-const BLOOM_STRENGTH = 0.3;
-const BLOOM_RADIUS = 0.4;
-const BLOOM_THRESHOLD = 2.4;
+/** For a shape without positions Three.js compiles another program than the one the passes are drawn with. */
+const CORNERS = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
 
-// The street is built at human scale (metres, eye height 1.7). GTAO's radius/thickness
-// are view-space metres, so keep them sub-metre or every kerb smears a dark halo.
-const GTAO_PARAMS = {
-  radius: 0.5,
-  distanceExponent: 1,
-  thickness: 0.6,
-  distanceFallOff: 1,
-  scale: 1,
-  samples: 16,
-  screenSpaceRadius: false,
-};
-const GTAO_DENOISE_PARAMS = {
-  lumaPhi: 10,
-  depthPhi: 2,
-  normalPhi: 3,
-  radius: 4,
-  radiusExponent: 1,
-  rings: 2,
-  samples: 16,
-};
-const GTAO_BLEND_INTENSITY = 0.85;
-/** Enough for a full-size pass on an ordinary 1440x900 screen, and half size on a Retina one. */
-const GTAO_MAX_PIXELS = 1_300_000;
-
+const BLOOM_STRENGTH = 0.28;
+const CONTACT_STRENGTH = 0.85;
+const SHARPNESS = 0.4;
+const GRAIN = 0.016;
+const GRAIN_FPS = 20;
 const VIGNETTE_STRENGTH = 0.24;
 
 const FINISH_SHADER = {
@@ -67,16 +40,50 @@ const FINISH_SHADER = {
   fragmentShader: `
     uniform sampler2D picture;
     uniform float londonGrade;
+    uniform float vivid;
     #ifdef EFFECTS
-      uniform sampler2D contact;
+      ${CONTACT_READ}
       uniform sampler2D bloom;
+      uniform float grainSeed;
+
+      vec3 squash(vec3 c) { return any(isnan(c)) ? vec3(0.0) : c / (1.0 + max(c.r, max(c.g, c.b))); }
+
+      vec3 crisp(ivec2 at) {
+        ivec2 last = textureSize(picture, 0) - 1;
+        vec3 here = squash(texelFetch(picture, at, 0).rgb);
+        vec3 up = squash(texelFetch(picture, min(at + ivec2(0, 1), last), 0).rgb);
+        vec3 down = squash(texelFetch(picture, max(at - ivec2(0, 1), ivec2(0)), 0).rgb);
+        vec3 right = squash(texelFetch(picture, min(at + ivec2(1, 0), last), 0).rgb);
+        vec3 left = squash(texelFetch(picture, max(at - ivec2(1, 0), ivec2(0)), 0).rgb);
+        vec3 low = min(here, min(min(up, down), min(left, right)));
+        vec3 high = max(here, max(max(up, down), max(left, right)));
+        vec3 room = sqrt(clamp(min(low, 1.0 - high) / max(high, vec3(1e-4)), 0.0, 1.0));
+        vec3 pull = room * ${(-0.2 * SHARPNESS).toFixed(3)};
+        vec3 sharp = clamp((here + (up + down + left + right) * pull) / (1.0 + 4.0 * pull), low, high);
+        return sharp / max(1.0 - max(sharp.r, max(sharp.g, sharp.b)), 1e-3);
+      }
+
+      float speck(vec2 at) {
+        vec3 p = fract(vec3(at.xyx) * 0.1031);
+        p += dot(p, p.yzx + 33.33);
+        return fract((p.x + p.y) * p.z);
+      }
     #endif
     varying vec2 vUv;
     void main() {
-      vec3 colour = texture2D(picture, vUv).rgb;
       #ifdef EFFECTS
-        colour *= mix(1.0, texture2D(contact, vUv).r, ${GTAO_BLEND_INTENSITY.toFixed(2)});
-        colour += texture2D(bloom, vUv).rgb;
+        vec3 colour = crisp(ivec2(gl_FragCoord.xy));
+        float shine = max(colour.r, max(colour.g, colour.b));
+        colour *= mix(1.0, contactAt(vUv), ${CONTACT_STRENGTH.toFixed(2)} * (1.0 - smoothstep(1.2, 2.4, shine)));
+        colour += texture2D(bloom, vUv).rgb * ${BLOOM_STRENGTH.toFixed(2)};
+        shine = max(colour.r, max(colour.g, colour.b));
+        if (shine > 1.0) {
+          float held = 1.0 + log(1.0 + (shine - 1.0) * 0.7) / 0.7;
+          colour *= held / shine;
+          colour = mix(colour, vec3(held), 0.3 * smoothstep(1.0, 9.0, shine));
+        }
+      #else
+        vec3 colour = texture2D(picture, vUv).rgb;
       #endif
       gl_FragColor = vec4(colour, 1.0);
       #include <tonemapping_fragment>
@@ -88,17 +95,24 @@ const FINISH_SHADER = {
       vec3 tint = mix(vec3(0.93, 1.01, 1.09), vec3(1.035, 1.0, 0.925), light);
       vec3 printColour = film * tint + (1.0 - light) * vec3(0.002, 0.003, 0.006);
       printColour += (light - 0.44) * 0.18 * film * (1.0 - film);
-      gl_FragColor.rgb = mix(film, printColour, londonGrade);
+      gl_FragColor.rgb = max(mix(vec3(luma), mix(film, printColour, londonGrade), 1.0 + vivid), 0.0);
       #include <colorspace_fragment>
       float edge = length(vUv - 0.5) * 1.35;
       gl_FragColor.rgb *= 1.0 - smoothstep(0.35, 1.0, edge) * ${VIGNETTE_STRENGTH.toFixed(2)};
+      #ifdef EFFECTS
+        vec2 mote = gl_FragCoord.xy + grainSeed * vec2(59.0, 113.0);
+        float level = dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11));
+        float grain = speck(mote) + speck(mote + 71.7) - 1.0;
+        vec3 dither = vec3(speck(mote + 13.1), speck(mote + 29.7), speck(mote + 47.3)) - 0.5;
+        gl_FragColor.rgb += grain * ${GRAIN.toFixed(3)} * (0.45 + 0.55 * sin(3.14159265 * sqrt(level))) + dither / 255.0;
+      #endif
     }`,
 };
 
 interface Pipeline {
   picture: THREE.WebGLRenderTarget;
   finish: THREE.ShaderMaterial;
-  effects: { contact: GTAOPass; bloom: StreetBloom } | null;
+  effects: { contact: ContactShadows; bloom: StreetBloom } | null;
 }
 
 export function createPostProcessing(
@@ -110,6 +124,9 @@ export function createPostProcessing(
   const quad = new FullScreenQuad();
   const size = new THREE.Vector2();
   const londonGrade = { value: 0 };
+  const vivid = { value: 0 };
+  const grainSeed = { value: 0 };
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let tier = initialTier;
   let pipeline = build();
 
@@ -118,21 +135,18 @@ export function createPostProcessing(
     const picture = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples });
     const finish = new THREE.ShaderMaterial({
       ...FINISH_SHADER,
-      uniforms: { picture: { value: picture.texture }, londonGrade },
+      uniforms: { picture: { value: picture.texture }, londonGrade, vivid },
       depthTest: false,
       depthWrite: false,
     });
     if (tier === 'low') return { picture, finish, effects: null };
 
-    // Normals rebuilt from the picture's depth would save this pass a trip over the scene, but they mottle distant walls.
-    const contact = new GTAOPass(scene, camera, 1, 1);
-    contact.output = GTAOPass.OUTPUT.Off;
-    contact.updateGtaoMaterial(GTAO_PARAMS);
-    contact.updatePdMaterial(GTAO_DENOISE_PARAMS);
-    const bloom = new StreetBloom(new THREE.Vector2(1, 1), BLOOM_STRENGTH, BLOOM_RADIUS, BLOOM_THRESHOLD);
+    const depth = new THREE.DepthTexture(1, 1);
+    picture.depthTexture = depth;
+    const contact = new ContactShadows(depth, camera);
+    const bloom = new StreetBloom();
     finish.defines.EFFECTS = '';
-    finish.uniforms.contact = { value: contact.gtaoMap };
-    finish.uniforms.bloom = { value: bloom.texture };
+    Object.assign(finish.uniforms, contact.uniforms, { bloom: { value: bloom.texture }, grainSeed });
     return { picture, finish, effects: { contact, bloom } };
   }
 
@@ -144,32 +158,43 @@ export function createPostProcessing(
     // Shaders are compiled for whichever target is bound, and `compileAsync` callers mean this one.
     renderer.setRenderTarget(picture);
     if (!effects) return;
-    const contactScale = Math.min(1, Math.sqrt(GTAO_MAX_PIXELS / (width * height)));
-    effects.contact.setSize(Math.round(width * contactScale), Math.round(height * contactScale));
+    effects.contact.setSize(width, height);
     effects.bloom.setSize(width / sharpness, height / sharpness);
   }
 
   function release() {
     const { picture, finish, effects } = pipeline;
+    picture.depthTexture?.dispose();
     picture.dispose();
     finish.dispose();
     effects?.contact.dispose();
     effects?.bloom.dispose();
   }
 
+  function compilePasses(materials: readonly THREE.Material[], target: THREE.WebGLRenderTarget | null) {
+    const passes = new THREE.Group();
+    for (const material of materials) passes.add(new THREE.Mesh(CORNERS, material));
+    renderer.setRenderTarget(target);
+    renderer.compile(passes, camera);
+  }
+
   return {
+    compile() {
+      const { picture, finish, effects } = pipeline;
+      const others = effects ? [...effects.contact.materials, ...effects.bloom.materials] : [];
+      // three.js only compiles tone mapping into a shader while no render target is bound.
+      compilePasses([finish], null);
+      compilePasses(others, picture);
+      return [finish, ...others];
+    },
     render() {
       const { picture, finish, effects } = pipeline;
       renderer.setRenderTarget(picture);
       renderer.render(scene, camera);
       if (effects) {
-        // The contact pass draws the scene again; its shadow map and matrices are still this frame's.
-        renderer.shadowMap.autoUpdate = false;
-        scene.matrixWorldAutoUpdate = false;
-        effects.contact.render(renderer, picture, picture, 0, false);
-        renderer.shadowMap.autoUpdate = true;
-        scene.matrixWorldAutoUpdate = true;
-        effects.bloom.glow(renderer, quad, picture.texture);
+        effects.contact.cast(renderer, quad);
+        effects.bloom.glow(renderer, quad, picture);
+        if (!still) grainSeed.value = Math.floor((performance.now() / 1000) * GRAIN_FPS) % 997;
       }
       quad.material = finish;
       renderer.setRenderTarget(null);
@@ -177,14 +202,16 @@ export function createPostProcessing(
       renderer.setRenderTarget(picture);
     },
     resize,
-    setLondonGrade(strength) {
-      londonGrade.value = strength;
+    setGrade(london, strength) {
+      londonGrade.value = london;
+      vivid.value = strength;
     },
     setQuality(next) {
       if (next === tier) return;
       release();
       tier = next;
       pipeline = build();
+      renderer.setRenderTarget(pipeline.picture);
     },
     dispose() {
       release();

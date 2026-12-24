@@ -1,15 +1,41 @@
 import * as THREE from 'three';
 import { paintTexture } from './canvas-textures';
+import { LED_PANEL } from './led-panel';
+import { patchMaterial } from './material-patch';
 import { noise, vertexShader } from './night-shaders';
 
-export function bankInscription() {
+export function bankInscription(raised: boolean) {
   return paintTexture(1536, 128, (ctx) => {
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 100px Georgia, serif';
+    if (raised) {
+      for (const [offset, tone] of [
+        [5, 'rgba(24,20,18,.45)'],
+        [1.5, '#e8c98c'],
+        [0, '#33220f'],
+      ] as const) {
+        ctx.fillStyle = tone;
+        ctx.fillText('B A N K   O F   E N G L A N D', 768 + offset * 0.6, 97 + offset, 1480);
+      }
+      return;
+    }
     ctx.fillStyle = '#16292f';
     ctx.fillRect(0, 0, 1536, 128);
     ctx.fillStyle = '#ffdf8e';
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 100px Georgia, serif';
     ctx.fillText('B A N K   O F   E N G L A N D', 768, 99, 1480);
+  });
+}
+
+export function lampRibbon(tape: THREE.Texture) {
+  const ribbon = new THREE.MeshBasicMaterial({ map: tape, color: new THREE.Color(1.7, 1.7, 1.7) });
+  return patchMaterial(ribbon, 'bank:ribbon', (shader) => {
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${LED_PANEL}`)
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        diffuseColor.rgb *= ledGlow(vMapUv, vec2(320., 20.), vec2(20.));`
+      );
   });
 }
 

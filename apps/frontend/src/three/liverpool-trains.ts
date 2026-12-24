@@ -1,96 +1,161 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { ARRIVAL_INTERVAL, BRAKE_SECONDS, platformDistance, platformPhase } from '../core/rail-timing';
-import { landmarkDetails } from './landmark-details';
+import { part } from './front-shapes';
+import { markLamp } from './lamp-light';
+import type { LiverpoolArt } from './liverpool-art';
+import { markRestless } from './mesh-flags';
+import type { Raised } from './set-kit';
+import { lit, StreetKit } from './street-kit';
 
-// Each track fans out behind the buffers, exposing the carriage windows as the cab rolls in.
-export function liverpoolTrains(group: THREE.Group) {
-  const navy = new THREE.MeshStandardMaterial({ color: 0x172443 });
-  const scarlet = new THREE.MeshStandardMaterial({ color: 0xb81931 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x102139, metalness: 0.26, roughness: 0.18 });
-  const cream = new THREE.MeshStandardMaterial({ color: 0xf6efdf });
-  const steel = new THREE.MeshStandardMaterial({ color: 0x626579, metalness: 0.52, roughness: 0.32 });
-  const black = new THREE.MeshStandardMaterial({ color: 0x12121e });
-  const yellow = new THREE.MeshStandardMaterial({ color: 0xffaf09, emissive: 0x712802 });
-  const lit = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.94, 1.17, 0.54) });
-  const arriving = new THREE.Color(6, 5.5, 3.7),
-    leaving = new THREE.Color(4, 0.015, 0.009);
-  const puff = new THREE.Vector2();
-  const lens = new THREE.SphereGeometry(1, 12, 8);
-  const body = new RoundedBoxGeometry(3.55, 3.86, 13, 3, 0.41);
-  const face = new RoundedBoxGeometry(3.51, 3.63, 0.72, 3, 0.33);
-  const screen = new RoundedBoxGeometry(3.08, 1.56, 0.21, 2, 0.102);
-  const axle = new THREE.CylinderGeometry(0.39, 0.39, 2.99, 12).rotateZ(Math.PI / 2);
-  const trains = ([-1, 1] as const).map((side) => {
-    const headlight = new THREE.MeshBasicMaterial({ color: arriving });
-    const line = new THREE.Group();
-    line.position.set(side * 2.58, 0.92, -25.72);
-    line.rotation.y = -side * 0.446;
-    group.add(line);
-    const rails = landmarkDetails();
-    for (const x of [-0.94, 0.94]) {
-      rails.block(steel, x, 0.09, -16, 0.16, 0.19, 34);
-      rails.block(black, x, 0.42, 1.25, 0.15, 0.76, 0.19);
+const STEEL = 0x565a60;
+const BLACK = 0x15161a;
+const SHELL = 0xb9b4a6;
+const PAINTS = [0x8c1f2c, 0x1d2c4e] as const;
+const YELLOW = 0xc98a14;
+const ARRIVING = new THREE.Color(6, 5.5, 3.7);
+const LEAVING = new THREE.Color(1.9, 0.04, 0.02);
+
+const TRACK = { x: 2.58, y: 0.92, z: -25.72, turn: 0.446 };
+const CARS = [-6.7, -20.4];
+const CAR = { wide: 3.55, high: 3.86, long: 13 };
+
+export function liverpoolTracks(kit: StreetKit) {
+  for (const side of [-1, 1]) {
+    kit.at(side * TRACK.x, TRACK.y, TRACK.z, -side * TRACK.turn, () => {
+      for (const x of [-0.94, 0.94]) {
+        kit.box('iron', 0x8d9094, [x, 0.02, -16], [0.09, 0.17, 34]);
+        kit.box('solid', BLACK, [x, 0.04, 1.25], [0.2, 0.86, 0.24]);
+        if (!kit.fine) continue;
+        kit.slab('solid', BLACK, [x, 0.42, 0.72], [0.12, 0.12, 1.24], [0.6, 0, 0]);
+        kit.shape(BUFFER, 'iron', STEEL, [x, 0.94, 1.12], [0.17, 0.17, 0.32]);
+      }
+      kit.box('solid', 0x9a2024, [0, 0.76, 1.3], [2.5, 0.24, 0.16]);
+      if (kit.fine) for (const x of [-0.8, 0, 0.8]) kit.box('trim', 0xd2ccbc, [x, 0.765, 1.385], [0.34, 0.23, 0.01]);
+      kit.ball('glow', lit(0xff2418, 2.4), [0, 1.16, 1.36], [0.075, 0.075, 0.05]);
+      const sleepers = kit.fine ? 32 : 16;
+      for (let i = 0; i < sleepers; i++) kit.box('solid', 0x2c2723, [0, 0, (-i * 32) / sleepers], [2.6, 0.06, 0.24]);
+    });
+  }
+}
+
+const BUFFER = new THREE.CylinderGeometry(1, 1, 1, 12).rotateX(Math.PI / 2);
+const AXLE = new THREE.CylinderGeometry(0.39, 0.39, 2.99, 12).rotateZ(Math.PI / 2);
+
+function carriages(kit: StreetKit, art: LiverpoolArt, paint: number) {
+  const { wide, high, long } = CAR;
+  const segments = kit.fine ? 3 : 1;
+  const shell = new RoundedBoxGeometry(wide, high, long, segments, 0.41);
+  const out = wide / 2 + 0.005;
+  for (const [n, z] of CARS.entries()) {
+    kit.shape(shell, 'solid', SHELL, [0, 2.57, z], [1, 1, 1]);
+    kit.box('iron', STEEL, [0, 4.36, z], [2.72, 0.17, 11.8]);
+    kit.box('solid', BLACK, [0, 0.28, z], [2.74, 0.7, 12.6]);
+    for (const dz of [-5, -4, 4, 5]) kit.shape(AXLE, 'iron', 0x2e2f33, [0, 0.44, z + dz], [1, 1, 1]);
+    if (kit.fine) for (const dz of [-4, 0.4, 3.8]) kit.box('iron', 0x474b50, [0, 4.5, z + dz], [1.7, 0.16, 1.9]);
+    for (const side of [-1, 1]) {
+      const strip = (colour: number, y: number, h: number, from: number, to: number, off = 0) => {
+        const [a, b] = side > 0 ? [from, to] : [to, from];
+        kit.sheet('solid', colour, [side * (out + off), y, z + a], [0, 0, b - a], [0, h, 0]);
+      };
+      strip(paint, 0.92, 0.72, 6.2, -6.2);
+      strip(paint, 3.72, 0.16, 6.2, -6.2);
+      strip(BLACK, 2.1, 1.5, 6.24, -6.24, 0.004);
+      const bays = [-5.3, -3.35, -1.4, 0.55, 2.5, 4.45];
+      bays.forEach((at, i) => {
+        const from = i / bays.length;
+        const rect = part(art.carriage, from * 0.5 + n * 0.5, 0, (from + 0.9 / bays.length) * 0.5 + n * 0.5, 1);
+        const door = i === 1 || i === 4;
+        for (const half of door ? [0, 1] : [0]) {
+          const [w, x] = door ? [0.56, at + 0.24 + half * 0.78] : [1.66, at + 0.02];
+          const start = side > 0 ? z + x + w : z + x;
+          const [y, h] = door ? [2.2, 1.32] : [2.24, 1.2];
+          kit.sheet('pane', 0xffffff, [side * (out + 0.03), y, start], [0, 0, -side * w], [0, h, 0], 0xffffff, rect);
+        }
+        if (!door) return;
+        for (const half of [0, 1]) {
+          const a = at + 0.12 + half * 0.78;
+          strip(paint, 0.86, 1.3, a + 0.76, a, 0.012);
+          strip(paint, 3.54, 0.2, a + 0.76, a, 0.012);
+          for (const edge of [0, 0.62]) strip(paint, 2.16, 1.38, a + edge + 0.13, a + edge, 0.016);
+        }
+        if (!kit.fine) return;
+        kit.box('iron', 0x23262a, [side * out, 0.86, z + at + 0.9], [0.05, 2.9, 0.025]);
+        kit.ball('glow', lit(0xffa030, 1.8), [side * (out + 0.03), 3.86, z + at + 0.9], [0.03, 0.05, 0.05]);
+      });
     }
-    rails.block(scarlet, 0, 0.82, 1.25, 2.47, 0.18, 0.14);
-    rails.block(cream, 0, 0.82, 1.34, 1.24, 0.18, 0.07);
-    for (let i = 0; i < 32; i++) rails.block(black, 0, 0.02, -i, 2.6, 0.08, 0.21);
-    rails.addTo(line);
+  }
+  kit.box('solid', BLACK, [0, 0.8, -13.55], [2.9, 3.3, 0.9]);
+  shell.dispose();
+}
 
+function cabFront(kit: StreetKit, paint: number) {
+  const segments = kit.fine ? 3 : 1;
+  const face = new RoundedBoxGeometry(3.51, 3.63, 0.72, segments, 0.33);
+  const screen = new RoundedBoxGeometry(2.96, 1.5, 0.21, kit.fine ? 2 : 1, 0.102);
+  kit.shape(face, 'solid', paint, [0, 2.6, -0.24], [1, 1, 1]);
+  kit.shape(face, 'solid', YELLOW, [0, 2.06, -0.1], [0.9, 0.72, 0.96]);
+  kit.shape(screen, 'iron', 0x0c1117, [0, 3, 0.2], [1, 1, 1]);
+  kit.box('solid', BLACK, [0, 3.86, 0.12], [1.72, 0.27, 0.09]);
+  for (let i = -8; i <= 8; i++) {
+    if (i % 5 === 0) continue;
+    kit.box('glow', lit(0xffa030, 2.2), [i * 0.088, 3.93 + (i % 2) * 0.02, 0.17], [0.056, 0.11, 0.006]);
+  }
+  kit.box('solid', BLACK, [0, 1.2, 0.18], [3, 0.64, 0.12]);
+  kit.box('solid', 0x24262a, [0, 0.5, 0.1], [2.9, 0.56, 0.4]);
+  kit.box('iron', STEEL, [0, 0.7, 0.42], [0.42, 0.3, 0.42]);
+  for (const side of [-1, 1]) {
+    kit.ball('iron', 0x9a9da0, [side * 1.14, 1.52, 0.24], [0.225, 0.225, 0.06]);
+    kit.ball('glow', lit(0xfff0d0, 2), [side * 0.74, 1.52, 0.25], [0.08, 0.08, 0.05]);
+    if (!kit.fine) continue;
+    kit.rod('iron', STEEL, [side * 0.2, 2.34, 0.34], [side * 1.1, 2.6, 0.34], 0.018);
+    kit.rod('iron', 0x35383c, [side * 1.72, 1.6, 0.16], [side * 1.72, 3.2, 0.16], 0.02);
+    kit.box('solid', BLACK, [side * 1.86, 3.02, -0.05], [0.2, 0.34, 0.1]);
+  }
+  if (kit.fine) {
+    kit.box('iron', 0x1b1d20, [0, 2.24, 0.3], [0.07, 1.5, 0.04]);
+    for (const x of [-0.3, 0.32]) kit.rod('solid', BLACK, [x, 0.84, 0.36], [x * 1.3, 0.3, 0.42], 0.035);
+  }
+  face.dispose();
+  screen.dispose();
+}
+
+const LENS = new THREE.SphereGeometry(1, 12, 8);
+
+export function liverpoolTrains(group: THREE.Group, art: LiverpoolArt, { join }: Raised, fine: boolean) {
+  const puff = new THREE.Vector2();
+  const trains = ([-1, 1] as const).map((side) => {
+    const platform = side < 0 ? 0 : 1;
+    const line = new THREE.Group();
+    line.position.set(side * TRACK.x, TRACK.y, TRACK.z);
+    line.rotation.y = -side * TRACK.turn;
+    group.add(line);
     const cab = new THREE.Group();
     cab.name = side < 0 ? 'stansted-express' : 'city-train';
     line.add(cab);
-    const { block, cube, addTo } = landmarkDetails();
-    const paint = side < 0 ? scarlet : navy;
-    for (const z of [-6.7, -20.4]) {
-      block(cream, 0, 2.57, z, 1, 1, 1, 0, body);
-      block(steel, 0, 4.48, z, 2.72, 0.17, 11.82);
-      block(black, 0, 0.61, z, 2.74, 0.67, 12.68);
-      for (const dz of [-5, -4, 4, 5]) block(black, 0, 0.44, z + dz, 1, 1, 1, 0, axle);
-      for (const flank of [-1, 1]) {
-        block(paint, flank * 1.774, 1.22, z, 0.046, 0.62, 12.42);
-        block(glass, flank * 1.774, 2.89, z, 0.055, 1.75, 12.48);
-        for (let i = -3; i <= 3; i++) {
-          const x = flank * 1.815;
-          if (Math.abs(i) === 2) {
-            block(paint, x, 2.45, z + i * 1.71, 0.041, 3.22, 1.63);
-            for (const dz of [-0.37, 0.37]) block(lit, x * 1.013, 2.98, z + i * 1.71 + dz, 0.035, 1.01, 0.48);
-          } else {
-            block(lit, x, 2.89, z + i * 1.71, 0.032, 1.29, 1.49);
-            block(black, x * 1.014, 2.89, z + i * 1.71, 0.03, 1.29, 0.062);
-          }
-        }
-      }
-    }
-    block(black, 0, 2.48, -13.55, 3.16, 3.39, 0.82);
-    block(paint, 0, 2.6, -0.24, 1, 1, 1, 0, face);
-    block(yellow, 0, 2.34, -0.1, 0.91, 0.92, 0.96, 0, face);
-    block(black, 0, 3.99, 0.166, 1.63, 0.25, 0.088);
-    for (let i = -5; i <= 5; i++) {
-      block(lit, i * 0.123, 4, 0.217, 0.084, 0.096, 0.019);
-    }
-    block(glass, 0, 2.99, 0.27, 1, 1, 1, 0, screen);
-    block(black, 0, 2.96, 0.397, 0.09, 1.58, 0.065);
-    block(black, 0, 1.53, 0.26, 3.07, 0.69, 0.18);
-    block(black, 0, 0.89, 0.34, 1.28, 0.53, 0.47);
-    block(steel, 0, 0.84, 0.63, 0.45, 0.32, 0.19);
-    for (const side of [-1, 1]) {
-      block(steel, side * 0.76, 2.54, 0.398, 1.08, 0.042, 0.035, 0, cube, side * 0.25);
-      block(headlight, side * 1.14, 1.53, 0.38, 0.18, 0.18, 0.081, 0, lens);
-      block(lit, side * 0.79, 1.53, 0.38, 0.087, 0.087, 0.048, 0, lens);
-    }
-    block(headlight, 0, 4.24, 0.12, 0.114, 0.114, 0.067, 0, lens);
-    addTo(cab);
-    const beam = new THREE.PointLight(0xffddab, 9, 6);
-    beam.position.set(0, 1.42, 1.56);
-    cab.add(beam);
-    const platform = side < 0 ? 0 : 1;
+    const kit = new StreetKit(fine);
+    carriages(kit, art, PAINTS[platform]);
+    cabFront(kit, PAINTS[platform]);
+    join(kit, cab);
+    const headlight = new THREE.MeshBasicMaterial({ color: ARRIVING });
+    const lamps = new THREE.InstancedMesh(LENS.clone(), headlight, 3);
+    const place = new THREE.Matrix4();
+    [
+      [-1.14, 1.52, 0.29, 0.17],
+      [1.14, 1.52, 0.29, 0.17],
+      [0, 4.24, 0.12, 0.11],
+    ].forEach(([x, y, z, r], i) => {
+      lamps.setMatrixAt(i, place.makeScale(r, r, 0.07).setPosition(x, y, z));
+    });
+    cab.add(lamps);
+    cab.traverse(markRestless);
+    const beam = markLamp(cab, { colour: 0xffddab, intensity: 0.2, reach: 7 }, { x: 0, y: 1.42, z: 1.56 });
     return (seconds: number) => {
       const phase = platformPhase(seconds, platform);
       cab.position.z = -platformDistance(phase);
       const departing = phase > ARRIVAL_INTERVAL + BRAKE_SECONDS - 0.7;
-      headlight.color.copy(departing ? leaving : arriving);
-      beam.intensity = departing ? 0 : 9;
+      headlight.color.copy(departing ? LEAVING : ARRIVING);
+      beam.intensity = departing ? 0 : 0.2;
       const age = phase - BRAKE_SECONDS;
       puff.setComponent(platform, age < 0 ? 0 : Math.min(1, age * 7) * Math.exp(-age * 1.21));
     };

@@ -1,161 +1,179 @@
 import * as THREE from 'three';
-import { makePavingTexture, makeTextTexture } from './canvas-textures';
+import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
-import { commuters, wetSquare } from './station-square';
-import { ARCH_OFFSET, HALL_HEIGHT, HALL_WIDTH, lampHalo, stationClock, stationFront } from './station-textures';
+import { Grove } from './foliage';
+import { stationHouse } from './kings-cross-front';
+import { lampAuras } from './lamp-auras';
+import type { QualityTier } from './post-processing';
+import { setKit } from './set-kit';
+import { wetSquare } from './station-square';
+import { HALL_HEIGHT, HALL_WIDTH, lampHalo, stationFront } from './station-textures';
+import type { StreetAtlas } from './street-atlas';
+import { streetCrowd } from './street-crowd';
+import { bevelled, castBin, castLantern } from './street-furniture';
+import { lit, type Point, type StreetKit } from './street-kit';
+import { lantern } from './street-props';
+import { clockDial } from './wall-clock';
 
 export const KINGS_CROSS_YAW = Math.PI / 4;
 const DISTANCE = 28;
+const PAVED = 0.055;
+const GRANITE = 0x5e6066;
+/** Two lanes pass between the front seats and the lamps, one between the bins and the canopy. */
+const LANES = [17.75, 18.65, 21.6];
+
+export function acrossSquare(x: number, lane: number) {
+  const straight = LANES[lane];
+  const corner = Math.abs(x) + 7.8 + lane * 0.95;
+  const bend = Math.exp((corner - straight) / 0.8);
+  return { depth: straight + 0.8 * Math.log(1 + bend), slope: (Math.sign(x) * bend) / (1 + bend) };
+}
+
+function stationArt(atlas: StreetAtlas) {
+  return {
+    name: atlas.cell('name', 1000, 112, (ctx, glow, w, h) => {
+      ctx.fillStyle = '#0d1720';
+      ctx.fillRect(0, 0, w, h);
+      for (const [layer, ink] of [
+        [ctx, '#f4e6bd'],
+        [glow, '#ffe2a4'],
+      ] as const) {
+        layer.fillStyle = ink;
+        layer.font = '600 78px "Helvetica Neue", Arial, sans-serif';
+        layer.textAlign = 'center';
+        layer.textBaseline = 'middle';
+        layer.fillText('K I N G ’ S   C R O S S', w / 2, h / 2 + 4);
+      }
+    }),
+    dial: atlas.cell('dial', 300, 300, clockDial),
+    departures: atlas.cell('departures', 640, 146, (ctx, glow, w, h) => {
+      ctx.fillStyle = '#0b0c0e';
+      ctx.fillRect(0, 0, w, h);
+      const rows = [
+        ['18:42', 'Cambridge', '4'],
+        ['18:51', 'Peterborough', '7'],
+        ['19:00', 'Edinburgh', '2'],
+        ['19:06', 'York', '5'],
+      ];
+      for (const layer of [ctx, glow]) {
+        layer.fillStyle = '#ffb13c';
+        layer.font = '600 25px "Courier New", monospace';
+        layer.textBaseline = 'middle';
+        rows.forEach(([time, place, platform], i) => {
+          const y = 22 + i * 34;
+          layer.fillText(time, 14, y);
+          layer.fillText(place, 130, y);
+          layer.fillText(platform, w - 44, y);
+        });
+      }
+    }),
+  };
+}
+
+function granite(kit: StreetKit) {
+  for (const side of [-1, 1]) {
+    for (const [x, z, turn] of [
+      [6.3, -16.6, 0.12],
+      [9.7, -24.5, -0.5],
+    ]) {
+      kit.at(side * x, PAVED, z, side * turn, () => {
+        if (kit.fine) {
+          kit.box('solid', 0x25262a, [0, 0, 0], [3.1, 0.1, 0.72]);
+          kit.shape(bevelled(3.4, 0.36, 0.92, 0.035), 'solid', GRANITE, [0, 0.28, 0], [1, 1, 1]);
+          for (const dx of [-0.85, 0.85]) kit.slab('solid', 0x35363b, [dx, 0.28, 0], [0.012, 0.365, 0.925]);
+        } else kit.box('solid', GRANITE, [0, 0, 0], [3.4, 0.46, 0.92]);
+      });
+    }
+  }
+}
 
 // The local -Z axis faces the northwest corner, between the bus and cab ranks.
 // Keep the forecourt clear of the selectable Tube entrances on the other corners.
-export function buildKingsCross() {
+export function buildKingsCross(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'kings-cross';
   group.rotation.y = KINGS_CROSS_YAW;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const front = stationFront();
-  const clock = stationClock();
-  const halo = lampHalo();
-  const sign = makeTextTexture('K I N G ’ S   C R O S S', {
-    width: 1024,
-    height: 112,
-    bg: '#101c28',
-    fg: '#ffebaf',
-    fontPx: 78,
-    fontWeight: '600',
+  const fine = quality === 'high';
+  const set = setKit({
+    seed: 46,
+    quality,
+    wall: { kind: 'brick', seed: 46, mortar: '#8d8371', wear: 0.9 },
+    shine: 1.25,
+    atlas: [1024, 512],
   });
-  const masonry = new THREE.MeshStandardMaterial({ color: 0xb47043, emissive: 0x391b11 });
-  const stone = new THREE.MeshStandardMaterial({ color: 0xeabe8f, emissive: 0x48281a });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x253340, metalness: 0.45, roughness: 0.38 });
-  const light = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.5, 0.8) });
-  // Point lights' halos must stay out of GTAO's opaque normal pass.
-  const halos: number[] = [];
-  const boxGeometry = new THREE.BoxGeometry();
-  function box(x: number, y: number, z: number, w: number, h: number, d: number, mat: THREE.Material) {
-    const mesh = new THREE.Mesh(boxGeometry, mat);
-    mesh.position.set(x, y, z);
-    mesh.scale.set(w, h, d);
-    group.add(mesh);
-    return mesh;
-  }
-  function illuminated(texture: THREE.Texture, intensity: number) {
-    return new THREE.MeshBasicMaterial({ map: texture, color: new THREE.Color().setScalar(intensity) });
-  }
-  // Recessed glass halls, stone voussoirs, overhanging roofline and iron canopy.
-  const z = -DISTANCE;
-  box(0, 6, z - 4.05, HALL_WIDTH, HALL_HEIGHT, 8, masonry);
-  const facade = new THREE.Mesh(new THREE.PlaneGeometry(HALL_WIDTH, HALL_HEIGHT), illuminated(front, 1.15));
-  facade.position.set(0, 6, z);
-  group.add(facade);
-  box(0, 12, z, HALL_WIDTH + 0.5, 0.32, 0.68, stone);
-  box(0, 12.25, z, HALL_WIDTH + 0.75, 0.15, 0.8, iron);
-  const arch = new THREE.TorusGeometry(6.6, 0.14, 6, 48, Math.PI);
-  for (const side of [-1, 1]) {
-    const trim = new THREE.Mesh(arch, stone);
-    trim.position.set(side * ARCH_OFFSET, 4.7, z + 0.12);
-    group.add(trim);
-    box(side * 15.6, 6, z, 1, 12.5, 1, masonry);
-    box(side * 15.6, 12.3, z, 1.3, 0.42, 1.3, stone);
-    for (let i = 0; i < 4; i++) {
-      const x = side * (2.4 + 4 * i);
-      box(x, 1.75, z + 2.7, 0.13, 3.5, 0.13, iron);
-      box(x, 3.09, z + 2.7, 1.24, 0.09, 0.1, iron).rotation.z = Math.PI / 4;
-      box(x, 3.09, z + 2.7, 1.24, 0.09, 0.1, iron).rotation.z = -Math.PI / 4;
-      box(x, 3.45, z + 1.48, 0.12, 0.14, 3, iron);
-    }
-  }
-  box(0, 3.63, z + 1.4, 30, 0.21, 3.25, iron);
-  box(0, 3.48, z + 3, 30, 0.065, 0.055, light);
-  box(0, 3.89, z + 3, 13.35, 1.61, 0.32, iron);
-  const letters = new THREE.Mesh(new THREE.PlaneGeometry(13, 1.4), illuminated(sign, 2.25));
-  letters.position.set(0, 3.9, z + 3.18);
-  group.add(letters);
-
-  // Central clock tower. Keep the dial legible against the bright horizon.
-  box(0, 8.6, z - 1.4, 3.75, 17.2, 4.8, masonry);
-  for (const x of [-1.72, 1.72]) box(x, 10.6, z + 1, 0.25, 13.2, 0.25, stone);
-  for (const y of [5, 10.6, 12.3, 16.7, 17.2]) box(0, y, z - 1.4, 4.18, 0.24, 5.2, stone);
-  for (const x of [-0.95, 0, 0.95]) {
-    box(x, 8, z + 1.03, 0.57, 3.8, 0.12, iron);
-    box(x, 8, z + 1.11, 0.15, 3.4, 0.06, light);
-    box(x, 11.45, z + 1.03, 0.48, 1, 0.12, iron);
-  }
-  box(0, 17.52, z - 1.4, 3.9, 0.45, 4.8, iron);
-  for (const x of [-1.75, 1.75]) box(x, 17.97, z + 0.75, 0.36, 1.42, 0.36, stone);
-  // Glazed doors below the station name, with brass rails and a transom.
-  box(0, 1.58, z + 1.06, 3.38, 3.16, 0.16, iron);
-  for (const x of [-1.2, -0.4, 0.4, 1.2]) {
-    box(x, 1.56, z + 1.2, 0.71, 2.88, 0.07, stone);
-    box(x, 2.75, z + 1.25, 0.71, 0.26, 0.04, light);
-    box(x, 2.52, z + 1.25, 0.8, 0.11, 0.05, iron);
-    box(x, 0.96, z + 1.25, 0.8, 0.07, 0.05, iron);
-  }
-  const bezel = new THREE.Mesh(new THREE.CircleGeometry(1.57, 48), iron);
-  bezel.position.set(0, 14.49, z + 1.05);
-  const dial = new THREE.Mesh(new THREE.CircleGeometry(1.37, 48), illuminated(clock, 2.15));
-  dial.position.set(0, 14.49, z + 1.09);
-  group.add(bezel, dial);
-
-  // A paved apron filling the gap between the two existing roads.
-  const paving = new THREE.PlaneGeometry(27, 27);
-  const uv = paving.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * 6);
-  const square = new THREE.Mesh(
-    paving,
-    new THREE.MeshStandardMaterial({
-      map: makePavingTexture(),
-      color: 0x67738a,
-      roughness: 0.52,
-    })
-  );
-  square.rotation.set(-Math.PI / 2, 0, -KINGS_CROSS_YAW, 'YXZ');
-  square.position.set(0, 0.055, -21.3 * Math.SQRT2);
-  group.add(square);
-  const reflection = wetSquare(front, DISTANCE);
-  reflection.mesh.name = 'wet-square';
-  group.add(reflection.mesh);
+  const { kit } = set;
+  stationHouse(set, -DISTANCE, stationArt(set.atlas));
+  granite(kit);
+  const glass = lit(0xffd9a0, 4);
+  const lamps: Point[] = [];
   for (const side of [-1, 1]) {
     for (const [offset, distance] of [
       [4.1, 14.7],
       [8.4, 20],
     ]) {
       const x = side * offset;
-      box(x, 2.2, -distance, 0.11, 4.4, 0.11, iron);
-      box(x, 0.49, -distance, 0.25, 0.98, 0.25, iron);
-      box(x, 4.48, -distance, 0.34, 0.56, 0.34, light);
-      box(x, 4.83, -distance, 0.56, 0.14, 0.56, iron);
-      box(x, 4.99, -distance, 0.11, 0.24, 0.11, iron);
-      halos.push(x, 4.5, -distance + 0.28);
+      kit.at(x, PAVED, -distance, 0, () => {
+        if (fine) castLantern(kit, 0x1a2024, glass, 4.2);
+        else lantern(kit, 0x253340, glass, true, 4.2);
+      });
+      lamps.push([x, PAVED + 4.47, 0.3 - distance]);
+      kit.light({ colour: 0xffb56a, intensity: 1, reach: 13, hooded: true }, [x, 4.5, -distance]);
     }
-    const wash = new THREE.PointLight(0xffa457, 32, 13, 2);
-    wash.position.set(side * 5, 3, -16);
-    group.add(wash);
+    if (fine) kit.at(0, PAVED, 0, 0, () => castBin(kit, side * 6.9, -20.6));
   }
-  const lights = new THREE.BufferGeometry();
-  lights.setAttribute('position', new THREE.Float32BufferAttribute(halos, 3));
-  group.add(
-    new THREE.Points(
-      lights,
-      new THREE.PointsMaterial({
-        size: 4.8,
-        map: halo,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      })
-    )
+
+  const paving = new THREE.PlaneGeometry(27, 27);
+  const uv = paving.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * 6);
+  const square = new THREE.Mesh(
+    paving,
+    new THREE.MeshStandardMaterial({ map: makePavingTexture(), color: 0x8b9099, roughness: 0.52 })
   );
-  const walk = commuters(group);
+  square.rotation.set(-Math.PI / 2, 0, -KINGS_CROSS_YAW, 'YXZ');
+  square.position.set(0, PAVED, -21.3 * Math.SQRT2);
+  square.receiveShadow = true;
+  group.add(square);
+
+  const { textures } = set.raise(group);
+  const ticks: ((t: number) => void)[] = [
+    streetCrowd(group, {
+      seed: 46,
+      count: fine ? 27 : 12,
+      quality,
+      umbrellas: true,
+      reach: fine ? 20 : 12,
+      path: acrossSquare,
+    }),
+  ];
+  if (fine) {
+    const grove = new Grove(set.rng, 2);
+    for (const side of [-1, 1]) grove.tree('lime', [side * 12.6, PAVED, -25], 6.6 + set.rng(), 0x6f7434, 0.8);
+    ticks.push(grove.addTo(group));
+  } else {
+    const [front, halo] = [stationFront(), lampHalo()];
+    textures.push(front, halo);
+    lampAuras(group, halo, lamps, 4.2);
+    const facade = new THREE.Mesh(
+      new THREE.PlaneGeometry(HALL_WIDTH, HALL_HEIGHT),
+      new THREE.MeshBasicMaterial({ map: front })
+    );
+    facade.position.set(0, HALL_HEIGHT / 2, 0.02 - DISTANCE);
+    group.add(facade);
+    const reflection = wetSquare(front, DISTANCE);
+    group.add(reflection.mesh);
+    ticks.push((t) => {
+      reflection.time.value = t;
+    });
+  }
   return {
     group,
     tick(t: number) {
       if (reduced) return;
-      reflection.time.value = t;
-      walk(t);
+      for (const tick of ticks) tick(t);
     },
     dispose() {
-      disposeLandmark(group, [front, clock, halo, sign]);
+      disposeLandmark(group, textures);
     },
   };
 }

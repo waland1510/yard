@@ -1,6 +1,8 @@
+import * as THREE from 'three';
 import type { Ctx, Painter } from './street-atlas';
+import type { StreetKit } from './street-kit';
 
-type Goods =
+export type Goods =
   | 'books'
   | 'hats'
   | 'cakes'
@@ -13,7 +15,6 @@ type Goods =
   | 'pub'
   | 'cafe'
   | 'washing'
-  | 'bank'
   | 'cheese';
 
 export interface Shop {
@@ -212,24 +213,6 @@ const STOCK: Record<Goods, (ctx: Ctx, w: number, h: number, shelf: number) => vo
       ctx.arc(t * w, -h * 0.44, w * 0.056, 0.4 * i, Math.PI + 0.4 * i);
       ctx.fill();
     }),
-  bank: (ctx, w, h, shelf) => {
-    if (shelf === 0) return;
-    ctx.fillStyle = '#5c3a24';
-    ctx.fillRect(w * 0.08, -h * 0.5, w * 0.84, h * 0.5);
-    ctx.fillStyle = '#e6b85c';
-    ctx.fillRect(w * 0.08, -h * 0.56, w * 0.84, h * 0.07);
-    row(3, (_, t) => {
-      ctx.fillStyle = '#2c2028';
-      ctx.beginPath();
-      ctx.arc(t * w, -h * 0.86, h * 0.12, 0, Math.PI * 2);
-      ctx.ellipse(t * w, -h * 0.5, w * 0.06, h * 0.26, 0, Math.PI, 0);
-      ctx.fill();
-      ctx.fillStyle = '#35c08a';
-      ctx.beginPath();
-      ctx.ellipse(t * w + w * 0.1, -h * 0.7, w * 0.045, h * 0.1, 0, Math.PI, 0);
-      ctx.fill();
-    });
-  },
   cheese: (ctx, w, h, shelf) =>
     row(5, (i, t) => {
       ctx.fillStyle = ['#f2c14e', '#f7e3a1', '#e08a3a', '#fbf1d4'][(i + shelf) % 4];
@@ -313,7 +296,15 @@ export function shopfront({ name, goods, paint, letters }: Shop, night: boolean,
   };
 }
 
-export function board(text: string, background: string, ink: string, night: boolean, font?: string): Painter {
+const WINDOW_LIGHT = new THREE.Color(0xffc27a);
+
+/** Behind the glass on purpose: in front of it the lamp would light its own wall. */
+export function shopLight(kit: StreetKit, intensity: number, tint?: number): void {
+  const colour = tint === undefined ? WINDOW_LIGHT : WINDOW_LIGHT.clone().lerp(new THREE.Color(tint), 0.4);
+  kit.light({ colour: colour.getHex(), intensity, reach: 7.5, size: 1.5 }, [0, 1.7, -0.5]);
+}
+
+export function board(text: string, background: string, ink: string, night: boolean): Painter {
   return (ctx, glow, w, h) => {
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, w, h);
@@ -330,8 +321,7 @@ export function board(text: string, background: string, ink: string, night: bool
           w / 2,
           (h * (i + 0.5 + (lines.length - 1) * 0.04)) / lines.length,
           w * 0.86,
-          h / lines.length / 1.45,
-          font
+          h / lines.length / 1.45
         );
       });
     }

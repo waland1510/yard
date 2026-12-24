@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { brickwork } from './baker-textures';
 import { paintTexture } from './canvas-textures';
+import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
 
-function galleryBanner() {
+export function galleryBanner() {
   return paintTexture(512, 1152, (ctx) => {
     const bg = ctx.createLinearGradient(0, 0, 0, 1152);
     bg.addColorStop(0, '#021931');
@@ -40,7 +41,7 @@ function galleryBanner() {
   });
 }
 
-function roseWindow() {
+export function roseWindow() {
   return paintTexture(768, 768, (ctx) => {
     ctx.translate(384, 384);
     ctx.fillStyle = '#172842';
@@ -134,6 +135,7 @@ export function hintzeHall(group: THREE.Group, textures: THREE.Texture[]) {
       block(iron, x - s * 1.06, 3.223, z, 1.36, 0.079, 0.113);
       block(brass, x - s * 1.68, 3.301, z, 0.194, 0.211, 0.194, 0, round);
       block(lamp, x - s * 1.68, 3.643, z, 0.251, 0.371, 0.251, 0, globe);
+      markLamp(group, { colour: 0xffb866, intensity: 0.2, reach: 7 }, { x: x - s * 1.68, y: 3.643, z });
       if (i === 6) continue;
       const bay = z - 3.14;
       block(stonework, s * 15.47, 6.58, bay, 1.18, 13.2, 6.32);

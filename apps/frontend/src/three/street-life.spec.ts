@@ -4,6 +4,8 @@ import { installMatchMedia } from '../test/match-media';
 import { makeRng } from './rng';
 import { buildStreetLife, type StreetLifeOptions } from './street-life';
 import { ALL_DIRS, QUADRANTS, ROAD_HALF, SIDE_STREET } from './street-plan';
+import { Puppets } from './street-puppets';
+import { Sweeper } from './street-sweeper';
 import { newMoment, RIDING, ride, SIGNAL, type StreetPlan, stroll } from './street-walks';
 
 type Scene = StreetLifeOptions['scene'];
@@ -35,7 +37,6 @@ const life = (scene: Scene, change: Partial<StreetLifeOptions> = {}) =>
     plan: plan({ sideStreets: scene !== 'harry-potter' && scene !== 'barbie' }),
     quality: 'high',
     parked: 5,
-    wet: false,
     ...change,
   });
 
@@ -59,6 +60,7 @@ function* spots(meshes: readonly THREE.InstancedMesh[]) {
 }
 
 beforeEach(() => installMatchMedia());
+afterEach(() => vi.restoreAllMocks());
 
 it.each(SCENES)('streetLife_%s_staysOutOfTheParkedVehiclesAndOffTheCamera', (scene) => {
   const { group, tick } = life(scene);
@@ -145,6 +147,31 @@ it('streetLife_lowQuality_isQuieter', () => {
   expect(people('low')).toBeGreaterThan(4);
 });
 
+it.each(['high', 'low'] as const)('corgis_inKensingtonOn%s_areThreeAndOneWearsACrown', (quality) => {
+  const piece = vi.spyOn(Puppets.prototype, 'piece');
+  const corgis = instanced(life('kensington', { quality }).group).filter(({ name }) => name === 'life-corgi');
+  expect(corgis.map(({ count }) => count)).toEqual([3]);
+  expect(piece.mock.calls.filter(([thing]) => typeof thing === 'object' && thing.name === 'crown')).toHaveLength(1);
+});
+
+it('sweeper_atFourStops_worksAtSomeKerbsOnHighOnly', () => {
+  const pose = vi.spyOn(Sweeper.prototype, 'pose');
+  const spotsOn = (quality: 'high' | 'low') => {
+    pose.mockClear();
+    for (const nodeId of [1, 2, 3, 4]) life('city', { nodeId, quality }).dispose();
+    return pose.mock.calls.map(([x, z]) => [Math.abs(x), Math.abs(z)].sort((a, b) => a - b));
+  };
+  expect(spotsOn('low')).toHaveLength(0);
+  const spots = spotsOn('high');
+  expect(spots.length).toBeGreaterThan(0);
+  expect(spots.length).toBeLessThan(4);
+  for (const [across, along] of spots) {
+    expect(across - ROAD_HALF).toBeGreaterThan(0.2);
+    expect(across - ROAD_HALF).toBeLessThan(0.6);
+    expect(along).toBeLessThan(SIDE_STREET.from);
+  }
+});
+
 it('stroll_atEveryCrossing_isAcrossBeforeTheBicyclesCome', () => {
   const m = newMoment();
   for (let seed = 1; seed < 60; seed++) {
@@ -196,7 +223,7 @@ it('streetLife_oneRoadAndStationsEverywhere_stillBuilds', () => {
 });
 
 it('streetLife_dispose_freesEveryPuppet', () => {
-  const { group, dispose } = life('soho', { wet: true });
+  const { group, dispose } = life('soho');
   const held = new Set<THREE.BufferGeometry | THREE.Material>();
   for (const { geometry, material } of instanced(group)) {
     for (const thing of [geometry, ...[material].flat()]) held.add(thing);
