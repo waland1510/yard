@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import * as THREE from 'three';
 import type { JourneyMode } from '../core/journey-timing';
+import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
-import { playRide } from './ride';
+import { playRide, type RideSetting } from './ride';
 import { createTunnelRig } from './tunnel';
 import type { VehicleHandle } from './vehicles';
 
@@ -21,11 +22,19 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function ride(mode: JourneyMode, kind: VehicleHandle['kind'] = 'taxi') {
+const STOP = new THREE.Vector3(7, 0, 3);
+
+function ride(
+  mode: JourneyMode,
+  kind: VehicleHandle['kind'] = 'taxi',
+  setting?: RideSetting,
+  others?: readonly VehicleHandle[]
+) {
   const world = {
     camera: new THREE.PerspectiveCamera(),
     scene: new THREE.Scene(),
     prepare: vi.fn(async () => undefined),
+    setBackdrop: vi.fn(),
   };
   const controller = new AbortController();
   const overlay = { signal: controller.signal, setFade: vi.fn(), setPhase: vi.fn() };
@@ -46,13 +55,13 @@ function ride(mode: JourneyMode, kind: VehicleHandle['kind'] = 'taxi') {
     world.camera.quaternion.identity();
     return {
       kind,
-      position: new THREE.Vector3(7, 0, 3),
+      position: STOP,
       forward: new THREE.Vector3(1, 0, 0),
       hide: parked,
       establishingShot: true,
     };
   });
-  const done = playRide(world, vehicle, overlay, mode, swap);
+  const done = playRide(world, vehicle, overlay, mode, swap, setting, others);
   return { world, controller, overlay, swap, done, parked, rest };
 }
 
@@ -66,7 +75,7 @@ it('playRide_instant_swapsImmediatelyWithoutFramesOrSounds', async () => {
 });
 
 it('playRide_quick_fadesAcrossOneSwapWithoutEnteringTheTunnel', async () => {
-  const { done, swap, overlay, world } = ride('quick', 'underground');
+  const { done, swap, overlay } = ride('quick', 'underground');
   await vi.advanceTimersByTimeAsync(110);
   expect(swap).not.toHaveBeenCalled();
   expect(overlay.setFade.mock.lastCall?.[0]).toBeGreaterThan(0);
@@ -76,7 +85,22 @@ it('playRide_quick_fadesAcrossOneSwapWithoutEnteringTheTunnel', async () => {
   expect(overlay.setFade).toHaveBeenLastCalledWith(0, 320);
   expect(overlay.setPhase).not.toHaveBeenCalled();
   expect(createTunnelRig).not.toHaveBeenCalled();
-  expect(world.prepare).not.toHaveBeenCalled();
+});
+
+it('playRide_quickToAStreetNotReadyYet_staysDarkUntilItIs', async () => {
+  const { done, swap, overlay, world } = ride('quick');
+  let ready: (value: undefined) => void = vi.fn();
+  world.prepare.mockReturnValue(
+    new Promise((resolve) => {
+      ready = resolve;
+    })
+  );
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(swap).toHaveBeenCalledOnce();
+  expect(overlay.setFade).toHaveBeenLastCalledWith(1);
+  ready(undefined);
+  await done;
+  expect(overlay.setFade).toHaveBeenLastCalledWith(0, 320);
 });
 
 it.each([
@@ -99,7 +123,7 @@ it.each([
   if (kind === 'underground') {
     expect(vi.mocked(createTunnelRig).mock.results[0].value.dispose).toHaveBeenCalledOnce();
     expect(world.scene.children).toHaveLength(0);
-    expect(world.scene.fog).toBeNull();
+    expect(world.setBackdrop).toHaveBeenLastCalledWith(null);
     expect(world.camera.far).toBe(2000);
   }
 });
@@ -112,4 +136,102 @@ it('playRide_cinematic_playsAllPhasesAndFramesTheLandmark', async () => {
   expect(swap).toHaveBeenCalledOnce();
   expect(world.prepare).toHaveBeenCalledOnce();
   expect(world.camera.position.equals(rest)).toBe(true);
+});
+
+it('playRide_behindAParkedBus_followsItInsteadOfDrivingThrough', async () => {
+  const [ahead, beside] = [0, -4.8].map((x): VehicleHandle => {
+    const group = new THREE.Group();
+    group.position.set(x, 0, -9);
+    return {
+      kind: 'bus',
+      group,
+      hitMesh: new THREE.Mesh(),
+      hovered: false,
+      setHover: vi.fn(),
+      rideOffsetY: 0,
+      rideForwardLocal: new THREE.Vector3(0, 0, -1),
+      targetNodeId: 4,
+      chassis: { width: 2.4, length: 8, wheels: [] },
+    };
+  });
+  const { done, swap, world } = ride('cinematic', 'taxi', undefined, [ahead, beside]);
+  while (swap.mock.calls.length === 0) {
+    expect(world.camera.position.z - ahead.group.position.z).toBeGreaterThan(5);
+    await vi.advanceTimersByTimeAsync(50);
+  }
+  expect(ahead.group.position.z).toBeLessThan(-40);
+  expect(beside.group.position.z).toBe(-9);
+  await vi.advanceTimersByTimeAsync(5000);
+  await done;
+});
+
+describe('ride with a cabin', () => {
+  beforeEach(installFakeCanvas);
+
+  const inside = ({ world }: ReturnType<typeof ride>) => world.scene.getObjectByName('cabin');
+  const setting: RideSetting = { theme: 'classic', hushed: false };
+
+  it.each(['taxi', 'bus', 'river'] as const)('playRide_%sWithACabin_bringsItForTheRideOnly', async (kind) => {
+    const trip = ride('cinematic', kind, setting);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(inside(trip)).toBeDefined();
+    await vi.advanceTimersByTimeAsync(5000);
+    await trip.done;
+    expect(inside(trip)).toBeUndefined();
+    expect(trip.world.camera.position.equals(trip.rest)).toBe(true);
+    expect(trip.overlay.setPhase.mock.calls.flat()).toEqual(['boarding', 'riding', 'arriving', 'alighting']);
+  });
+
+  it.each(['taxi', 'underground'] as const)('playRide_%sSkippedWithACabin_leavesNothingBehind', async (kind) => {
+    const trip = ride('cinematic', kind, setting);
+    await vi.advanceTimersByTimeAsync(1500);
+    trip.controller.abort();
+    await trip.done;
+    expect(trip.world.scene.children).toHaveLength(0);
+    expect(trip.swap).toHaveBeenCalledOnce();
+  });
+
+  async function rideIntoAStation(seated?: RideSetting) {
+    const trip = ride('cinematic', 'underground', seated);
+    while (trip.overlay.setPhase.mock.lastCall?.[0] !== 'arriving') await vi.advanceTimersByTimeAsync(16);
+    await vi.advanceTimersByTimeAsync(16);
+    return trip;
+  }
+
+  const upwards = ({ world }: ReturnType<typeof ride>) => world.camera.getWorldDirection(new THREE.Vector3()).y;
+
+  it('playRide_undergroundIntoABookingHall_keepsAboveItsFloorAndTheCarriageInsideIt', async () => {
+    const trip = await rideIntoAStation(setting);
+    const carriage = inside(trip);
+    if (!carriage) throw new Error('There is no carriage');
+    expect(trip.world.camera.position.y).toBeCloseTo(1.6);
+    expect(upwards(trip)).toBeCloseTo(0);
+    let frames = 0;
+    for (; carriage.visible; frames++) {
+      expect(new THREE.Box3().setFromObject(carriage).max.x).toBeLessThan(STOP.x);
+      await vi.advanceTimersByTimeAsync(16);
+    }
+    expect(frames).toBeGreaterThan(10);
+    trip.controller.abort();
+    await trip.done;
+  });
+
+  it.each([
+    ['Train', undefined],
+    ['Fireplace', { ...setting, theme: 'harry-potter' }],
+  ] as const)('playRide_undergroundWithA%sDrawnByThePage_keepsAboveTheFloorToo', async (_, seated) => {
+    const trip = await rideIntoAStation(seated);
+    expect(trip.world.camera.position.y).toBeCloseTo(1.6);
+    expect(upwards(trip)).toBeCloseTo(0);
+    trip.controller.abort();
+    await trip.done;
+  });
+
+  it('playRide_quickWithACabin_buildsNone', async () => {
+    const trip = ride('quick', 'taxi', setting);
+    await vi.advanceTimersByTimeAsync(150);
+    expect(inside(trip)).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(300);
+    await trip.done;
+  });
 });

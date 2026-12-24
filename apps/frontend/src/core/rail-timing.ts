@@ -1,5 +1,4 @@
-// The page clock lets a newly unmuted station join a train already in motion.
-// The two platforms alternate, with five seconds to brake and ten at rest.
+// `platformPhase` needs seconds since the visit began: the station's sound counts from there too.
 export const ARRIVAL_INTERVAL = 10;
 export const BRAKE_SECONDS = ARRIVAL_INTERVAL / 2;
 

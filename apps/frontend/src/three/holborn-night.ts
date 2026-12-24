@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { type LampMark, markLamp } from './lamp-light';
 import { noise, vertexShader } from './night-shaders';
 import { makeRng } from './rng';
 
@@ -86,7 +87,8 @@ export function holbornNight(group: THREE.Group) {
         vec2 p=vec2(vUv.x*13.-time*${(0.049 + depth * 0.003).toFixed(3)},vUv.y*2.2+${depth}.);
         p.y+=.38*noiseAt(p*.93);
         float curls=noiseAt(p)+.56*noiseAt(p*2.14-time*.06)+.25*noiseAt(p*4.5);
-        float w=smoothstep(.29,1.48,curls)*(1.-smoothstep(.0,.97,vUv.y));
+        float w=smoothstep(.29,1.48,curls)*(1.-smoothstep(.0,.97,vUv.y))*smoothstep(.0,.3,vUv.y);
+        w*=smoothstep(0.,.12,min(vUv.x,1.-vUv.x));
         gl_FragColor=vec4(.24,.43,.49,w*${(0.18 + depth * 0.012).toFixed(3)});
       }`
     );
@@ -122,14 +124,11 @@ export function holbornNight(group: THREE.Group) {
   wet.rotation.x = -Math.PI / 2;
   wet.material.blending = THREE.AdditiveBlending;
 
-  const lights: THREE.PointLight[] = [];
+  const lights: LampMark[] = [];
   for (const lamp of LAMPS) {
     for (const side of [-1, 1]) {
-      const light = new THREE.PointLight(0xff9b42, 42, 10.5);
-      light.name = 'gaslight';
-      light.position.set(side * lamp.x, 3.28, -lamp.y);
-      lights.push(light);
-      group.add(light);
+      const spot = { x: side * lamp.x, y: 3.35, z: -lamp.y };
+      lights.push(markLamp(group, { colour: 0xffa04a, intensity: 0.8, reach: 11 }, spot));
     }
   }
 
@@ -151,7 +150,7 @@ export function holbornNight(group: THREE.Group) {
     lights.forEach((light, i) => {
       const a = t + i * 1.37;
       light.intensity =
-        (i < 2 ? 37 : 64) * (1 + 0.048 * Math.sin(7 * a) + 0.034 * Math.sin(17.2 * a) + 0.021 * Math.sin(a * 28));
+        (i < 2 ? 0.65 : 1) * (1 + 0.048 * Math.sin(7 * a) + 0.034 * Math.sin(17.2 * a) + 0.021 * Math.sin(a * 28));
     });
     scatter.forEach(({ offset, depth, spin }, i) => {
       const u = (offset + t * (0.036 + 0.003 * spin)) % 1;

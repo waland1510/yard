@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { landmarkDetails } from './landmark-details';
 import { noise, vertexShader } from './night-shaders';
+import type { QualityTier } from './post-processing';
+import { openWater } from './water-surface';
 
 export const BANK = 6.3;
 export const WATER = 0.075;
 
-export function canalSurface() {
+export function canalSurface(quality: QualityTier) {
   // ShapeGeometry leaves UVs in metres. Clip the near bank against both street pavements.
   const channel = new THREE.Shape();
   channel.moveTo(0, 10.95);
@@ -13,8 +15,15 @@ export function canalSurface() {
   channel.lineTo(BANK, 70);
   channel.lineTo(-BANK, 70);
   channel.lineTo(-BANK, 10.95 + BANK);
+  const surface = new THREE.ShapeGeometry(channel).rotateX(-Math.PI / 2).translate(0, WATER, 0);
+  return quality === 'low'
+    ? paintedCanal(surface)
+    : openWater('canal-water', surface, { body: 0x2b3322, bank: 34, chop: 0.045, flow: [0.03, 0.06] });
+}
+
+function paintedCanal(surface: THREE.BufferGeometry) {
   const water = new THREE.Mesh(
-    new THREE.ShapeGeometry(channel),
+    surface,
     new THREE.ShaderMaterial({
       uniforms: { time: { value: 0 } },
       vertexShader,
@@ -48,8 +57,6 @@ export function canalSurface() {
     })
   );
   water.name = 'canal-water';
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = WATER;
   return water;
 }
 

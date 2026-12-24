@@ -62,7 +62,7 @@ it.each([false, true])('waterloo_reducedMotion_%s_controlsWheelBoatsAndWater', (
 });
 
 it('thames_fullBoatCircuits_clearTheEmbankments', () => {
-  const river = thames();
+  const river = thames('high');
   const boats = ['river-clipper', 'evening-launch'].map((name) => river.group.getObjectByName(name) as THREE.Group);
   // Include the stern flags and bows, which swing wide as the boats turn.
   const footprints = boats.map((boat) => {

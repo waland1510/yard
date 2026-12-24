@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { fountainSpray } from './fountain-spray';
+import { markLamp } from './lamp-light';
+import type { QualityTier } from './post-processing';
+import { openWater } from './water-surface';
 
 type Point = [number, number, number];
 
@@ -80,7 +83,7 @@ function archer(parent: THREE.Group, bronze: THREE.Material) {
   batch(new THREE.CylinderGeometry(0.07, 1, 2, 7), feathers);
 }
 
-export function shaftesburyFountain(group: THREE.Group) {
+export function shaftesburyFountain(group: THREE.Group, quality: QualityTier) {
   const base = new THREE.Group();
   base.position.set(0, 0.06, -15.3);
   group.add(base);
@@ -99,7 +102,19 @@ export function shaftesburyFountain(group: THREE.Group) {
   for (let i = 0; i < 4; i++) tier(stone, 3.56 - i * 0.29, 3.52 - i * 0.29, i * 0.18, 0.18, 8);
   tier(patina, 2.28, 2.42, 0.72, 0.3, 16);
   tier(bronze, 2.45, 2.46, 1.02, 0.12, 16);
-  tier(water, 2.33, 2.33, 1.14, 0.02, 16);
+  const pool =
+    quality === 'low'
+      ? null
+      : openWater('fountain-basin', new THREE.CircleGeometry(2.33, 32).rotateX(-Math.PI / 2).translate(0, 1.16, 0), {
+          body: 0x24504a,
+          bank: 24,
+          chop: 0.04,
+          flow: [0, 0],
+          glow: new THREE.Color(0.004, 0.05, 0.06),
+          splashes: [[0, 0, 2.05, 0.16]],
+        });
+  if (pool) base.add(pool);
+  else tier(water, 2.33, 2.33, 1.14, 0.02, 16);
   tier(patina, 1.14, 0.72, 1.16, 0.48, 8);
   tier(bronze, 0.76, 0.86, 1.64, 0.15);
   tier(patina, 0.69, 0.58, 1.79, 0.71, 8);
@@ -129,17 +144,18 @@ export function shaftesburyFountain(group: THREE.Group) {
   }
   base.add(flutes);
   archer(base, bronze);
-  const underlight = new THREE.PointLight(0x60fffc, 19, 5.8);
-  underlight.position.set(0, 1.68, 1.79);
-  const rim = new THREE.PointLight(0xffb668, 29, 6.8);
-  rim.position.set(-1.4, 5.8, -1.68);
-  base.add(underlight, rim);
-  return fountainSpray(
+  markLamp(base, { colour: 0x60fffc, intensity: 0.3, reach: 6, key: true }, { x: 0, y: 1.68, z: 1.79 });
+  markLamp(base, { colour: 0xffb668, intensity: 0.45, reach: 7 }, { x: -1.4, y: 5.8, z: -1.68 });
+  const spray = fountainSpray(
     base,
     [
       { count: 16, start: 1.55, end: 2.18, y: 2.94, landing: 1.16, lift: 0.105 },
       { count: 8, start: 0.41, end: 1.35, y: 3.91, landing: 3.06, lift: 0.28 },
     ],
-    0.059
+    { quality, size: 0.059 }
   );
+  return (t: number) => {
+    if (pool) pool.material.uniforms.time.value = t;
+    spray(t);
+  };
 }

@@ -218,22 +218,16 @@ it('audioBus_stPauls_reusesAQuietlyLoopingPealWithDistinctStrikes', async () => 
 
 it('audioBus_liverpoolStreet_rejoinsTheCurrentTrainWhenUnmuted', async () => {
   const bus = await loadBus();
-  const clock = vi.spyOn(performance, 'now').mockReturnValue(12600);
-  try {
-    const stop = bus.startLandmarkAmbience('liverpool-street');
-    const ctx = FakeContext.last;
-    const first = ctx.nodes.find((node) => node.onended === null && node.loop);
-    expect(first?.start.mock.calls[0][1]).toBeCloseTo(2.6);
-    stop?.();
-    clock.mockReturnValue(21300);
-    const resume = bus.startLandmarkAmbience('liverpool-street');
-    const loops = ctx.nodes.filter((node) => node.buffer === first?.buffer);
-    expect(loops).toHaveLength(2);
-    expect(loops[1].start.mock.calls[0][1]).toBeCloseTo(1.3);
-    resume?.();
-  } finally {
-    clock.mockRestore();
-  }
+  const stop = bus.startLandmarkAmbience('liverpool-street', 12.6);
+  const ctx = FakeContext.last;
+  const first = ctx.nodes.find((node) => node.onended === null && node.loop);
+  expect(first?.start.mock.calls[0][1]).toBeCloseTo(2.6);
+  stop?.();
+  const resume = bus.startLandmarkAmbience('liverpool-street', 21.3);
+  const loops = ctx.nodes.filter((node) => node.buffer === first?.buffer);
+  expect(loops).toHaveLength(2);
+  expect(loops[1].start.mock.calls[0][1]).toBeCloseTo(1.3);
+  resume?.();
 });
 
 it('audioBus_westminster_schedulesTwelveStrokesAndSkipsElapsedChimesOnUnmute', async () => {

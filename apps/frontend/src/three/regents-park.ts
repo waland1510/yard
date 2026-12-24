@@ -4,14 +4,11 @@ import { disposeLandmark } from './dispose-landmark';
 import { buildFountain } from './park-fountain';
 import { plantGarden } from './park-garden';
 import { buildParkGates } from './park-gates';
+import { parkGround } from './park-ground';
 import { addSunrise } from './park-sunrise';
+import type { QualityTier } from './post-processing';
 
-export function buildRegentsPark() {
-  const group = new THREE.Group();
-  group.name = 'regents-park';
-  // The only unused arm of the junction is west.
-  group.rotation.y = Math.PI / 2;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function plainGround(group: THREE.Group): undefined {
   const grass = new THREE.MeshStandardMaterial({ map: makeGrassTexture(), color: 0xb4cd77 });
   const paving = new THREE.MeshStandardMaterial({ map: makePavingTexture(), color: 0xffddb0 });
   const gravel = new THREE.MeshStandardMaterial({ color: 0xc6a779, roughness: 0.97 });
@@ -35,14 +32,23 @@ export function buildRegentsPark() {
   court.position.set(0, 0.079, -19);
   court.receiveShadow = true;
   group.add(court);
-  const kerb = new THREE.Mesh(new THREE.BoxGeometry(15.6, 0.16, 0.3), paving);
+  const kerb = new THREE.Mesh(new THREE.BoxGeometry(15.6, 0.16, 0.3), gravel);
   kerb.position.set(0, 0.08, -5.15);
   group.add(kerb);
+}
 
-  const sign = buildParkGates(group);
+export function buildRegentsPark(quality: QualityTier = 'high') {
+  const group = new THREE.Group();
+  group.name = 'regents-park';
+  // The only unused arm of the junction is west.
+  group.rotation.y = Math.PI / 2;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stir = quality === 'high' ? parkGround(group) : plainGround(group);
+
+  const sign = buildParkGates(group, quality);
   const sun = addSunrise(group);
-  const spray = buildFountain(group);
-  const leaves = plantGarden(group, reduced);
+  const spray = buildFountain(group, quality);
+  const leaves = plantGarden(group, reduced, quality);
   spray(0);
   leaves?.(0);
 
@@ -52,6 +58,7 @@ export function buildRegentsPark() {
       if (reduced) return;
       sun.value = time;
       leaves?.(time);
+      stir?.(time);
       spray(time);
     },
     dispose() {

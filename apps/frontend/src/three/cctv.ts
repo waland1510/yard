@@ -3,10 +3,13 @@ import type { Direction, LandmarkScene } from '../core/map-data';
 import { type Look, STANDARD_LOOK } from '../core/wardrobe';
 import { getActiveDirections } from '../game/connections';
 import { buildFugitive } from './fugitive';
-import { buildIntersection, buildingPalette } from './intersection';
+import { buildIntersection } from './intersection';
+import { lightLamps } from './lamp-light';
 import { LANDMARKS } from './landmarks';
+import { paintWaiting } from './paint-later';
+import type { QualityTier } from './post-processing';
 import { createVehicle } from './vehicle-factory';
-import { dropBorrowedReflections } from './vehicle-kit';
+import { dropBorrowedReflections, lightVehicles } from './vehicle-kit';
 
 export interface CctvOptions {
   /** 2D canvas the graded, noisy picture is painted on. */
@@ -18,6 +21,8 @@ export interface CctvOptions {
   vehicle: 'taxi' | 'bus' | null;
   /** What Mr. X and his transport look like to whoever is watching. */
   look?: Look;
+  /** How finely Mr. X is modelled. The street behind him is plain on any device. */
+  quality: QualityTier;
   /** Reduced motion: no static, no camera drift, no snap zoom. */
   steady: boolean;
   onReady: () => void;
@@ -56,22 +61,16 @@ function noiseTiles(count: number): HTMLCanvasElement[] {
   });
 }
 
-function buildShot({ node, landmark, themeId, vehicle: kind, look = STANDARD_LOOK }: CctvOptions) {
+function buildShot({ node, landmark, themeId, vehicle: kind, look = STANDARD_LOOK, quality }: CctvOptions) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(NIGHT);
   scene.fog = new THREE.Fog(NIGHT, 26, 95);
+  lightLamps(scene, 'low');
   const directions = getActiveDirections(node);
-  const set = buildIntersection(
-    scene,
-    node,
-    directions,
-    undefined,
-    undefined,
-    undefined,
-    buildingPalette(themeId),
-    landmark,
-    { theme: themeId, quality: 'low' }
-  );
+  const set = buildIntersection(scene, node, directions, undefined, undefined, undefined, landmark, {
+    theme: themeId,
+    quality: 'low',
+  });
   scene.add(new THREE.HemisphereLight(0xaebbd6, 0x4a4238, 1.1));
   const lamp = new THREE.DirectionalLight(0xfff0d8, 1.7);
   lamp.position.set(-14, 26, 12);
@@ -96,15 +95,16 @@ function buildShot({ node, landmark, themeId, vehicle: kind, look = STANDARD_LOO
   spot.target.position.copy(at(7.6, -0.8, 1));
   scene.add(spot, spot.target);
 
-  const fugitive = buildFugitive(look.outfit);
+  const fugitive = buildFugitive(look.outfit, quality === 'high' ? 'near' : 'far');
   const from = at(9, -2.9);
   const to = at(6.9, 0.2);
   fugitive.group.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
   set.group.add(fugitive.group);
 
-  const vehicle = kind && createVehicle(kind, node, themeId, look.vehicles[kind]);
+  const vehicle = kind && createVehicle(kind, node, themeId, look.vehicles[kind], 'low');
   if (vehicle) {
     dropBorrowedReflections(vehicle);
+    lightVehicles(vehicle.group, 1);
     // At a quay the road ahead is water, so park along the bank instead.
     vehicle.group.position.copy(quay ? at(10.5, 5.2, 0) : at(kind === 'bus' ? 14 : 11.5, 3.4, 0));
     vehicle.group.rotation.y = quay ? yaw + Math.PI / 2 : Math.atan2(ahead.x, ahead.z);
@@ -150,7 +150,7 @@ export function createCctv(options: CctvOptions): Cctv {
   let filmed = 0;
   let compiling = true;
   let lastFrame = 0;
-  let disposed = false;
+  const leaving = new AbortController();
 
   function film(seconds: number) {
     const progress = Math.min(1, seconds / 3.4);
@@ -245,8 +245,10 @@ export function createCctv(options: CctvOptions): Cctv {
 
   async function tuneIn() {
     try {
-      await renderer.compileAsync(scene, camera);
-      if (disposed) return;
+      const linked = renderer.compileAsync(scene, camera);
+      await paintWaiting(leaving.signal);
+      await linked;
+      if (leaving.signal.aborted) return;
       film(0);
       tunedAt = performance.now();
       onReady();
@@ -254,7 +256,7 @@ export function createCctv(options: CctvOptions): Cctv {
       console.error('CCTV: no picture', error);
     } finally {
       compiling = false;
-      if (disposed) release();
+      if (leaving.signal.aborted) release();
     }
   }
 
@@ -280,7 +282,7 @@ export function createCctv(options: CctvOptions): Cctv {
       aimAndShoot();
     },
     dispose: () => {
-      disposed = true;
+      leaving.abort();
       cancelAnimationFrame(raf);
       // Three keeps polling the shader programs until they compile, so they must outlive that.
       if (!compiling) release();

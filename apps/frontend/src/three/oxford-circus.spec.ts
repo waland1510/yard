@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import * as THREE from 'three';
 import { landmarkScene } from '../core/map-data';
+import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
 import { buildOxfordCircus } from './oxford-circus';
 
@@ -9,28 +10,7 @@ vi.mock('./canvas-textures', async () => ({
   makePavingTexture: () => null,
 }));
 
-beforeEach(() => {
-  const draw = () => undefined;
-  const gradient = () => ({ addColorStop: draw });
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-    fillRect: draw,
-    fillText: draw,
-    createLinearGradient: gradient,
-    createRadialGradient: gradient,
-    beginPath: draw,
-    closePath: draw,
-    moveTo: draw,
-    lineTo: draw,
-    arc: draw,
-    stroke: draw,
-    fill: draw,
-    save: draw,
-    restore: draw,
-    translate: draw,
-    scale: draw,
-    bezierCurveTo: draw,
-  } as unknown as CanvasRenderingContext2D);
-});
+beforeEach(installFakeCanvas);
 afterEach(() => vi.restoreAllMocks());
 
 it('landmarkScene_oxfordCircus_onlyAppearsInClassic', () => {

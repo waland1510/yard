@@ -38,7 +38,7 @@ it.each([false, true])('museum_exhibition_respectsReducedMotion=%s', (reduced) =
   const dust = scene.group.getObjectByName('sunlit-dust') as THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
   const skeleton = scene.group.getObjectByName('whale-ribs-and-jaws') as THREE.Mesh;
   const crowd = scene.group.getObjectByName('night-crowd') as THREE.InstancedMesh;
-  const light = scene.group.getObjectByName('whale-light') as THREE.PointLight;
+  const light = scene.group.getObjectByName('whale-light') as THREE.Object3D;
   const start = light.position.clone();
   const poses = crowd.instanceMatrix.array.slice();
   const dispose = vi.spyOn(shoal, 'dispose');

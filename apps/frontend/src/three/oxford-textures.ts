@@ -18,6 +18,62 @@ function neon(c: Painter, glow: string, x: number, y: number, label: string, fon
   c.restore();
 }
 
+const RIBBON = { top: 380, height: 350 } as const;
+
+function paintRibbon(c: Painter, random: () => number) {
+  const band = c.createLinearGradient(0, 0, 2400, 0);
+  band.addColorStop(0, '#eb135a');
+  band.addColorStop(0.31, '#530845');
+  band.addColorStop(0.53, '#190c3b');
+  band.addColorStop(0.69, '#281466');
+  band.addColorStop(1, '#0096cf');
+  c.fillStyle = band;
+  c.fillRect(0, RIBBON.top, 2400, RIBBON.height);
+  for (let side = 0; side < 2; side++) {
+    c.save();
+    if (side) {
+      c.translate(2400, 0);
+      c.scale(-1, 1);
+    }
+    c.shadowColor = side ? '#00edff' : '#ff2695';
+    c.shadowBlur = 12;
+    for (let j = 0; j < 7; j++) {
+      c.beginPath();
+      c.moveTo(-15, 451 + j * 31);
+      c.bezierCurveTo(196, 176 + j * 81, 287, 871 - j * 42, 536, 568 - j * 15);
+      c.strokeStyle = side ? '#87ffff' : '#ff91d8';
+      c.lineWidth = 6;
+      c.stroke();
+    }
+    for (let i = 0; i < 3; i++) {
+      c.beginPath();
+      c.moveTo(527 + i * 43, 490);
+      c.lineTo(573 + i * 43, 552);
+      c.lineTo(527 + i * 43, 614);
+      c.strokeStyle = side ? '#54ffff' : '#ffb951';
+      c.lineWidth = 12;
+      c.stroke();
+    }
+    c.restore();
+  }
+  neon(c, '#ff3686', 1200, 555, 'OXFORD CIRCUS', '900 126px Arial, sans-serif', 1030);
+  neon(c, '#9e67ff', 1200, 662, 'L O N D O N   /   W 1', '900 66px Arial, sans-serif', 700);
+  for (let i = 0; i < 360; i++) {
+    const x = random() * 2400;
+    if (x > 535 && x < 1865) continue;
+    c.fillStyle = '#ffdacf';
+    c.fillRect(x, 397 + random() * 305, 3, 3);
+  }
+}
+
+export function oxfordRibbon() {
+  return paintTexture(3072, 448, (c) => {
+    c.scale(3072 / 2400, 448 / RIBBON.height);
+    c.translate(0, -RIBBON.top);
+    paintRibbon(c, makeRng(67));
+  });
+}
+
 // A curved panorama. The same artwork is sampled by the road reflections.
 export function oxfordFront() {
   const random = makeRng(67);
@@ -58,51 +114,7 @@ export function oxfordFront() {
       c.fillRect(x - 65, 330, 130, 5);
       c.fillRect(x - 12, 58, 24, 26);
     }
-    // Electric ribbon between the two cornices.
-    const band = c.createLinearGradient(0, 0, 2400, 0);
-    band.addColorStop(0, '#eb135a');
-    band.addColorStop(0.31, '#530845');
-    band.addColorStop(0.53, '#190c3b');
-    band.addColorStop(0.69, '#281466');
-    band.addColorStop(1, '#0096cf');
-    c.fillStyle = band;
-    c.fillRect(0, 380, 2400, 350);
-    for (let side = 0; side < 2; side++) {
-      c.save();
-      if (side) {
-        c.translate(2400, 0);
-        c.scale(-1, 1);
-      }
-      c.shadowColor = side ? '#00edff' : '#ff2695';
-      c.shadowBlur = 12;
-      for (let j = 0; j < 7; j++) {
-        c.beginPath();
-        c.moveTo(-15, 451 + j * 31);
-        c.bezierCurveTo(196, 176 + j * 81, 287, 871 - j * 42, 536, 568 - j * 15);
-        c.strokeStyle = side ? '#87ffff' : '#ff91d8';
-        c.lineWidth = 6;
-        c.stroke();
-      }
-      for (let i = 0; i < 3; i++) {
-        c.beginPath();
-        c.moveTo(527 + i * 43, 490);
-        c.lineTo(573 + i * 43, 552);
-        c.lineTo(527 + i * 43, 614);
-        c.strokeStyle = side ? '#54ffff' : '#ffb951';
-        c.lineWidth = 12;
-        c.stroke();
-      }
-      c.restore();
-    }
-    neon(c, '#ff3686', 1200, 555, 'OXFORD CIRCUS', '900 126px Arial, sans-serif', 1030);
-    neon(c, '#9e67ff', 1200, 667, 'L  O  N  D  O  N      /      W  1', 'bold 37px Arial', 540);
-    for (let i = 0; i < 360; i++) {
-      const x = random() * 2400;
-      if (x > 535 && x < 1865) continue;
-      c.fillStyle = '#ffdacf';
-      c.fillRect(x, 397 + random() * 305, 3, 3);
-    }
-
+    paintRibbon(c, random);
     // Record sleeves, vinyl and listening booths on the pink side.
     for (let i = 0; i < 3; i++) {
       const x = i * 280;
@@ -192,8 +204,8 @@ export function oxfordFront() {
   });
 }
 
-export function marquee() {
-  return paintTexture(1024, 132, (c) => {
+export function marquee(shops: boolean) {
+  return paintTexture(1024, shops ? 264 : 132, (c) => {
     c.fillStyle = '#340829';
     c.fillRect(0, 0, 1024, 132);
     neon(c, '#ff8811', 512, 70, '★    MIDNIGHT   LIVE    ★', '900 78px Arial', 910);
@@ -205,5 +217,10 @@ export function marquee() {
         c.fill();
       }
     }
+    if (!shops) return;
+    c.fillStyle = '#000000';
+    c.fillRect(0, 132, 1024, 132);
+    neon(c, '#ff0059', 256, 200, 'V I N Y L', 'bold 92px Arial', 480);
+    neon(c, '#00ccff', 768, 200, 'M O D E', 'italic 900 96px Arial', 480);
   });
 }

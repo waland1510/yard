@@ -1,4 +1,5 @@
 import type { Direction } from './directions';
+import { stepLength } from './figure-gait';
 import type { StopKind } from './london-stops';
 import { pickFloat } from './rng';
 import {
@@ -42,12 +43,26 @@ export interface Moment {
   yaw: number;
   pace: number;
   gone: number;
+  /** A stride is two steps; `step` is the length of one. */
+  strides: number;
+  step: number;
   still: number;
   act: Act;
   size: number;
 }
 
-export const newMoment = (): Moment => ({ x: 0, z: 0, yaw: 0, pace: 0, gone: 0, still: 0, act: 'wait', size: 0 });
+export const newMoment = (): Moment => ({
+  x: 0,
+  z: 0,
+  yaw: 0,
+  pace: 0,
+  gone: 0,
+  strides: 0,
+  step: stepLength(1.2),
+  still: 0,
+  act: 'wait',
+  size: 0,
+});
 
 interface Leg {
   from: number;
@@ -55,6 +70,8 @@ interface Leg {
   a: Spot;
   b: Spot;
   gone: number;
+  strides: number;
+  step: number;
   length: number;
   yaw: number;
   act: Act | null;
@@ -69,6 +86,8 @@ export class Outing {
   private readonly legs: Leg[] = [];
   private spot: Spot;
   private walked = 0;
+  private strides = 0;
+  private step = stepLength(1.2);
   private readonly start: number;
   period: number = SIGNAL;
   now: number;
@@ -90,8 +109,10 @@ export class Outing {
     if (length < 0.01) return this;
     const until = this.now + length / speed;
     const yaw = Math.atan2(to[0] - this.spot[0], to[1] - this.spot[1]);
-    this.legs.push({ from: this.now, to: until, a: this.spot, b: to, gone: this.walked, length, yaw, act: null });
+    this.step = stepLength(speed);
+    this.legs.push({ ...this.leg(until, to, yaw), length });
     this.walked += length;
+    this.strides += length / (this.step * 2);
     this.spot = to;
     this.now = until;
     return this;
@@ -99,9 +120,14 @@ export class Outing {
 
   stand(seconds: number, yaw: number, act: Act) {
     const until = this.now + seconds;
-    this.legs.push({ from: this.now, to: until, a: this.spot, b: this.spot, gone: this.walked, length: 0, yaw, act });
+    this.legs.push({ ...this.leg(until, this.spot, yaw), act });
     this.now = until;
     return this;
+  }
+
+  private leg(to: number, b: Spot, yaw: number): Leg {
+    const { now, spot, walked, strides, step } = this;
+    return { from: now, to, a: spot, b, gone: walked, strides, step, length: 0, yaw, act: null };
   }
 
   cross(to: Spot, speed: number, dither: number) {
@@ -128,6 +154,7 @@ export class Outing {
       x: leg.a[0] + (leg.b[0] - leg.a[0]) * k,
       z: leg.a[1] + (leg.b[1] - leg.a[1]) * k,
       gone: leg.gone + leg.length * k,
+      strides: leg.strides + (leg.length * k) / (leg.step * 2),
     };
   }
 
@@ -170,6 +197,8 @@ export class Outing {
     out.x = (before.x + after.x) / 2;
     out.z = (before.z + after.z) / 2;
     out.gone = (before.gone + after.gone) / 2;
+    out.strides = (before.strides + after.strides) / 2;
+    out.step = (before.leg.step + after.leg.step) / 2;
     out.pace = walked / (EASE * 2);
     out.act = leg.act ?? 'wait';
     out.still = leg.act ? smooth((time - leg.from) / 0.7) * smooth((leg.to - time) / 0.7) : 0;
@@ -202,10 +231,10 @@ const sideOf = (dir: Direction, q: Quadrant) => (armSideQuadrant(dir, 1) === q ?
 
 function lane(plan: StreetPlan, dir: Direction, side: 1 | -1, inbound: boolean): number | null {
   const kind = side === 1 ? plan.stops[dir] : undefined;
-  const [inner, outer] = plan.sideStreets ? [6.25, 7] : [5.8, 6.35];
-  if (kind === 'bus') return inbound ? null : 7.05;
+  const [inner, outer] = plan.sideStreets ? [6.4, 7] : [5.8, 6.35];
+  if (kind === 'bus') return inbound ? null : 7.1;
   if (plan.stations.has(armSideQuadrant(dir, side))) return inbound ? null : 6.2;
-  if (kind === 'taxi') return inbound ? null : inner;
+  if (kind === 'taxi') return inbound ? null : 7;
   return inbound ? inner : outer;
 }
 
@@ -275,7 +304,7 @@ function around(
   let ring = RING.indexOf(armSideQuadrant(from, side));
   const step = ARM_AFTER[ring] === from ? -1 : 1;
   const path: { to: Spot; crossing: boolean }[] = [];
-  const corner = (q: Quadrant, by: number): Spot => [quadrantSign(q).sx * by, quadrantSign(q).sz * by];
+  const corner = (q: Quadrant): Spot => [quadrantSign(q).sx * 6.4, quadrantSign(q).sz * 6.4];
   let left = crossings;
   let turn = step;
   const cross = (dir: Direction, next: number) => {
@@ -285,11 +314,11 @@ function around(
     path.push({ to: armSpot(dir, -s * 5.7, along), crossing: true });
     ring = next;
   };
-  path.push({ to: corner(RING[ring], 6.4), crossing: false });
+  path.push({ to: corner(RING[ring]), crossing: false });
   if (left > 0 && rng() < 0.4) {
     turn = -step;
     cross(from, (ring + turn + 4) % 4);
-    path.push({ to: corner(RING[ring], 6.4), crossing: false });
+    path.push({ to: corner(RING[ring]), crossing: false });
     left--;
   }
   for (let i = 0; i < 4; i++) {
@@ -305,7 +334,7 @@ function around(
       left--;
       cross(dir, next);
     } else ring = next;
-    path.push({ to: corner(RING[ring], 6.4), crossing: false });
+    path.push({ to: corner(RING[ring]), crossing: false });
   }
   return null;
 }

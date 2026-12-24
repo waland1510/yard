@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeStatic, shareShadow } from './merge-static';
+import { mergeStatic } from './merge-static';
 
 function pair() {
   const root = new THREE.Group();
@@ -44,13 +44,29 @@ it('mergeStatic_keptObjects_areLeftAlone', () => {
   expect(root.children).toContain(boxes[1]);
 });
 
-it('shareShadow_solidMeshes_castThroughOneAndGlassKeepsItsOwn', () => {
+it('mergeStatic_meshesInADrawingOrder_keepTheirPlaceInIt', () => {
   const { root, boxes } = pair();
-  boxes[1].material = new THREE.MeshStandardMaterial({ transparent: true });
-  for (const box of boxes) box.castShadow = true;
+  boxes[1].renderOrder = 2;
+  const orders = mergeStatic(root).map(({ renderOrder }) => renderOrder);
+  expect(orders).toEqual([0, 2]);
+});
+
+it('mergeStatic_tintedMaterial_keepsVertexColours', () => {
+  const { root, paint, boxes } = pair();
+  paint.vertexColors = true;
+  const count = boxes[0].geometry.attributes.position.count;
+  boxes[0].geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 3).fill(0.5), 3));
+  const plain = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  root.add(plain);
   const merged = mergeStatic(root);
-  const caster = shareShadow(merged);
-  expect(caster?.castShadow).toBe(true);
-  expect(merged.map(({ castShadow }) => castShadow)).toEqual([false, true]);
-  expect(shareShadow(merged)).toBeNull();
+  expect(merged).toHaveLength(2);
+  expect(new Set(Array.from(merged[0].geometry.attributes.color.array))).toEqual(new Set([0.5, 1]));
+});
+
+it('mergeStatic_geometryWithAttributesOfItsOwn_isLeftAlone', () => {
+  const { root, boxes } = pair();
+  boxes[1].geometry.setAttribute('roomSize', new THREE.BufferAttribute(new Float32Array(96), 4));
+  const merged = mergeStatic(root);
+  expect(root.children).toEqual([boxes[1], ...merged]);
+  expect(boxes[1].geometry.attributes.roomSize).toBeDefined();
 });

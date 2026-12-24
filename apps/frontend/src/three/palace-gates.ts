@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { PARADE_LENGTH } from '../core/guard-march';
 import { paintTexture } from './canvas-textures';
 import { landmarkDetails } from './landmark-details';
+import { markRestless } from './mesh-flags';
+import { gateLeaf, type MetalFinishes, raiseMetal } from './palace-ironwork';
 
 // Gilded acanthus scrolls surround a crowned, quartered shield.
 function royalBadge() {
@@ -104,15 +106,41 @@ function royalBadge() {
   });
 }
 
-export function palaceGates(group: THREE.Group, textures: THREE.Texture[]) {
+const SPAN = 4.66;
+const DEPTH = 14.69;
+
+export function palaceGates(group: THREE.Group, textures: THREE.Texture[], finishes: MetalFinishes | null) {
   const badge = royalBadge();
   textures.push(badge);
-  const crest = new THREE.MeshBasicMaterial({
-    map: badge,
-    alphaTest: 0.46,
-    side: THREE.DoubleSide,
-    color: new THREE.Color(1.49, 1.28, 1),
+  const cut = { map: badge, alphaTest: 0.46, side: THREE.DoubleSide };
+  const crest = finishes
+    ? new THREE.MeshStandardMaterial({ ...cut, metalness: 0.45, roughness: 0.42 })
+    : new THREE.MeshBasicMaterial({ ...cut, color: new THREE.Color(1.49, 1.28, 1) });
+  crest.userData.surface = 'none';
+  const plain = finishes ? null : plainIron(group);
+  const gates = [-1, 1].map((s) => {
+    const gate = new THREE.Group();
+    gate.name = 'palace-gate';
+    gate.position.set(s * SPAN, 0, -DEPTH);
+    markRestless(gate);
+    group.add(gate);
+    if (finishes) raiseMetal(gateLeaf(SPAN, -s), finishes, gate);
+    else plain?.(gate, s);
+    const shield = new THREE.Mesh(new THREE.PlaneGeometry(2.563, 2.697), crest);
+    shield.position.set(-s * (finishes ? SPAN / 2 : 2.804), finishes ? 2.12 : 2.493, finishes ? 0.06 : 0.185);
+    if (finishes) shield.scale.setScalar(0.72);
+    gate.add(shield);
+    return gate;
   });
+  return (seconds: number) => {
+    const t = seconds % PARADE_LENGTH;
+    const openness = THREE.MathUtils.smoothstep(t, 3, 7) - THREE.MathUtils.smoothstep(t, 15, 18.5);
+    gates[0].rotation.y = openness * 1.294;
+    gates[1].rotation.y = -openness * 1.294;
+  };
+}
+
+function plainIron(group: THREE.Group) {
   const iron = new THREE.MeshStandardMaterial({ color: 0x100f1d, metalness: 0.47, roughness: 0.36 });
   const gold = new THREE.MeshStandardMaterial({
     color: 0xffc04e,
@@ -124,22 +152,31 @@ export function palaceGates(group: THREE.Group, textures: THREE.Texture[]) {
   const sphere = new THREE.SphereGeometry(1, 10, 8);
   const spear = new THREE.OctahedronGeometry(1);
   const loop = new THREE.TorusGeometry(1, 0.093, 6, 20);
-  const span = 4.66;
-  const depth = 14.69;
-  const gates = [-1, 1].map((s) => {
-    const gate = new THREE.Group();
-    gate.name = 'palace-gate';
-    gate.position.set(s * span, 0, -depth);
-    group.add(gate);
+  const fence = landmarkDetails();
+  for (const s of [-1, 1]) {
+    const x = 17.331 * s;
+    for (const y of [0.487, 2.938, 3.243]) {
+      fence.block(iron, x, y, -DEPTH, 22.76, 0.129, 0.17);
+      fence.block(gold, x, y, -DEPTH + 0.093, 22.76, 0.036, 0.023);
+    }
+    for (let i = 0; i < 66; i++) {
+      const u = s * (6.112 + i * 0.344);
+      fence.block(iron, u, 1.829, -DEPTH, 0.043, 3.045, 0.062);
+      fence.block(gold, u, 3.435, -DEPTH, 0.077, 0.183, 0.078, 0, spear);
+      if (i % 2) fence.block(gold, u, 3.076, -DEPTH + 0.045, 0.144, 0.137, 0.165, 0, loop);
+    }
+  }
+  fence.addTo(group);
+  return (gate: THREE.Group, s: number) => {
     const { block, addTo, cube } = landmarkDetails();
-    const midpoint = (-s * span) / 2;
+    const midpoint = (-s * SPAN) / 2;
     for (const y of [0.256, 0.896, 1.074, 3.541, 3.794]) {
-      block(iron, midpoint, y, 0, span, 0.132, 0.142);
-      block(gold, midpoint, y, 0.081, span, 0.049, 0.031);
+      block(iron, midpoint, y, 0, SPAN, 0.132, 0.142);
+      block(gold, midpoint, y, 0.081, SPAN, 0.049, 0.031);
     }
     for (let j = 0; j <= 16; j++) {
       const t = j / 16;
-      const u = -s * (0.061 + t * (span - 0.122));
+      const u = -s * (0.061 + t * (SPAN - 0.122));
       const y = 3.976 + 1.049 * t * t;
       block(iron, u, y / 2 + 0.093, 0, j % 4 ? 0.052 : 0.122, y - 0.189, 0.092);
       block(gold, u, y + 0.077, 0, 0.046, 0.37, 0.061);
@@ -158,31 +195,8 @@ export function palaceGates(group: THREE.Group, textures: THREE.Texture[]) {
         }
       }
     }
-    block(gold, -s * (span - 0.078), 2.624, 0.093, 0.089, 4.849, 0.095);
-    block(gold, -s * (span - 0.109), 5.363, 0, 0.156, 0.34, 0.147, 0, spear);
-    block(crest, -s * 2.804, 2.493, 0.185, 2.563, 2.697, 1, 0, new THREE.PlaneGeometry());
+    block(gold, -s * (SPAN - 0.078), 2.624, 0.093, 0.089, 4.849, 0.095);
+    block(gold, -s * (SPAN - 0.109), 5.363, 0, 0.156, 0.34, 0.147, 0, spear);
     addTo(gate);
-    return gate;
-  });
-  const fence = landmarkDetails();
-  for (const s of [-1, 1]) {
-    const x = 17.331 * s;
-    for (const y of [0.487, 2.938, 3.243]) {
-      fence.block(iron, x, y, -depth, 22.76, 0.129, 0.17);
-      fence.block(gold, x, y, -depth + 0.093, 22.76, 0.036, 0.023);
-    }
-    for (let i = 0; i < 66; i++) {
-      const u = s * (6.112 + i * 0.344);
-      fence.block(iron, u, 1.829, -depth, 0.043, 3.045, 0.062);
-      fence.block(gold, u, 3.435, -depth, 0.077, 0.183, 0.078, 0, spear);
-      if (i % 2) fence.block(gold, u, 3.076, -depth + 0.045, 0.144, 0.137, 0.165, 0, loop);
-    }
-  }
-  fence.addTo(group);
-  return (seconds: number) => {
-    const t = seconds % PARADE_LENGTH;
-    const openness = THREE.MathUtils.smoothstep(t, 3, 7) - THREE.MathUtils.smoothstep(t, 15, 18.5);
-    gates[0].rotation.y = openness * 1.294;
-    gates[1].rotation.y = -openness * 1.294;
   };
 }

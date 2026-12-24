@@ -1,9 +1,6 @@
-// Procedural weather (#9). A self-contained rain layer added to the scene — additive, so
-// it doesn't touch the procedural intersection geometry. Tier-gated: enabled on the high
-// graphics tier, off on low/mobile to protect framerate. Rain falls in a column around the
-// camera (anchored at the world origin) and recycles to the top as drops hit the ground.
-
 import * as THREE from 'three';
+import { AIR_UNIFORMS, HAZE } from './air';
+import { makeRng } from './rng';
 
 export type RainStyle = 'none' | 'drops' | 'streaks';
 
@@ -14,94 +11,94 @@ export interface Weather {
   dispose: () => void;
 }
 
-const DROP_COUNT = 1400;
-const SPREAD = 55; // horizontal half-extent around the origin
-const TOP = 42; // spawn height
+const DROPS = 5200;
+const CLOSE = 0.24;
+const SHARE: Record<RainStyle, number> = { none: 0, drops: 0.45, streaks: 1 };
+
+const VERTEX = `
+  attribute float tail;
+  attribute float pace;
+  uniform float time;
+  varying vec3 vRay;
+  varying float vStrength;
+  void main() {
+    float near = step(position.y, 1.0);
+    vec3 room = mix(vec3(64.0, 34.0, 64.0), vec3(15.0, 11.0, 15.0), near);
+    vec3 fall = vec3(0.9, -8.6, 0.5) * pace;
+    vec3 seed = vec3(position.x, fract(position.y), position.z);
+    vec3 offset = mod(seed * room + fall * time - cameraPosition, room) - room * 0.5;
+    offset -= fall * tail * mix(0.034, 0.02, near);
+    float away = length(offset);
+    float edge = 1.0 - smoothstep(0.36, 0.5, max(abs(offset.x / room.x), abs(offset.z / room.z)));
+    vStrength = edge * smoothstep(0.7, 2.0, away) * clamp(6.0 / away, 0.32, 1.0) * (1.0 - tail);
+    vRay = offset;
+    gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * offset, 1.0);
+  }`;
+
+const FRAGMENT = `
+  varying vec3 vRay;
+  varying float vStrength;
+  ${HAZE}
+  void main() {
+    vec3 colour = hazeTowards(normalize(vRay)) * 1.25 + 0.09;
+    gl_FragColor = vec4(colour, vStrength * 0.55 * skyAir[0].a);
+  }`;
+
+function rainfall(): THREE.BufferGeometry {
+  const rng = makeRng(0x7a1d);
+  const seeds = new Float32Array(DROPS * 6);
+  const tails = new Float32Array(DROPS * 2);
+  const paces = new Float32Array(DROPS * 2);
+  for (let i = 0; i < DROPS; i++) {
+    const seed = [rng(), (rng() < CLOSE ? 0 : 1) + rng(), rng()];
+    seeds.set([...seed, ...seed], i * 6);
+    tails[i * 2 + 1] = 1;
+    paces.fill(0.82 + rng() * 0.36, i * 2, i * 2 + 2);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(seeds, 3));
+  geometry.setAttribute('tail', new THREE.BufferAttribute(tails, 1));
+  geometry.setAttribute('pace', new THREE.BufferAttribute(paces, 1));
+  return geometry;
+}
 
 export function createWeather(scene: THREE.Scene): Weather {
-  const positions = new Float32Array(DROP_COUNT * 3);
-  const speeds = new Float32Array(DROP_COUNT);
-  for (let i = 0; i < DROP_COUNT; i++) {
-    positions[i * 3] = (Math.random() * 2 - 1) * SPREAD;
-    positions[i * 3 + 1] = Math.random() * TOP;
-    positions[i * 3 + 2] = (Math.random() * 2 - 1) * SPREAD;
-    speeds[i] = 22 + Math.random() * 16;
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const material = new THREE.PointsMaterial({
-    color: 0xaab6c4,
-    size: 0.07,
+  const time = { value: 0 };
+  const geometry = rainfall();
+  const material = new THREE.ShaderMaterial({
+    uniforms: { ...AIR_UNIFORMS, time },
+    vertexShader: VERTEX,
+    fragmentShader: FRAGMENT,
     transparent: true,
-    opacity: 0.45,
     depthWrite: false,
-    sizeAttenuation: true,
   });
-  const rain = new THREE.Points(geometry, material);
+  const rain = new THREE.LineSegments(geometry, material);
+  rain.name = 'rain';
   rain.frustumCulled = false;
   rain.visible = false;
   scene.add(rain);
-
-  // A tighter curtain of backlit rain for the station. Reuse the falling
-  // particles, mapping them into the square in one batched line draw.
-  const lines = new THREE.BufferGeometry();
-  const streaks = new THREE.BufferAttribute(new Float32Array(DROP_COUNT * 6), 3);
-  lines.setAttribute('position', streaks);
-  const streakMat = new THREE.LineBasicMaterial({
-    color: 0xbfdcff,
-    transparent: true,
-    opacity: 0.23,
-    depthWrite: false,
-  });
-  const shower = new THREE.LineSegments(lines, streakMat);
-  shower.visible = false;
-  shower.frustumCulled = false;
-  scene.add(shower);
   let enabled = false;
-  let style: RainStyle = 'drops';
+  let style: RainStyle = 'none';
 
-  function syncVisibility() {
-    rain.visible = enabled && style === 'drops';
-    shower.visible = enabled && style === 'streaks';
+  function show() {
+    rain.visible = enabled && style !== 'none';
+    geometry.setDrawRange(0, Math.round(DROPS * SHARE[style]) * 2);
   }
 
   return {
     tick: (dt) => {
-      if (!enabled || style === 'none') return;
-      const attr = geometry.getAttribute('position') as THREE.BufferAttribute;
-      const arr = attr.array as Float32Array;
-      for (let i = 0; i < DROP_COUNT; i++) {
-        const yi = i * 3 + 1;
-        arr[yi] -= speeds[i] * dt;
-        if (arr[yi] < 0) {
-          arr[yi] = TOP;
-          arr[i * 3] = (Math.random() * 2 - 1) * SPREAD;
-          arr[i * 3 + 2] = (Math.random() * 2 - 1) * SPREAD;
-        }
-        if (shower.visible) {
-          const x = arr[yi - 1] * 0.32 - 7;
-          const y = arr[yi] * 0.42;
-          const z = arr[yi + 1] * 0.32 - 7;
-          streaks.setXYZ(i * 2, x, y, z);
-          streaks.setXYZ(i * 2 + 1, x + 0.018, y + 0.14, z);
-        }
-      }
-      if (shower.visible) streaks.needsUpdate = true;
-      attr.needsUpdate = true;
+      time.value += dt;
     },
     setStyle: (v) => {
       style = v;
-      syncVisibility();
+      show();
     },
     setEnabled: (v) => {
       enabled = v;
-      syncVisibility();
+      show();
     },
     dispose: () => {
-      scene.remove(rain, shower);
-      lines.dispose();
-      streakMat.dispose();
+      scene.remove(rain);
       geometry.dispose();
       material.dispose();
     },

@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { WESTMINSTER } from '../core/map-data';
 import type { WardrobeItem } from '../core/wardrobe';
 import { buildFugitive } from './fugitive';
 import { mergeStatic } from './merge-static';
+import type { QualityTier } from './post-processing';
 import { createVehicle } from './vehicle-factory';
-import { dropBorrowedReflections } from './vehicle-kit';
+import { dropBorrowedReflections, lightVehicles } from './vehicle-kit';
 
 export interface WardrobeStageOptions {
   canvas: HTMLCanvasElement;
+  /** Of the piece on the turntable. The small pictures are always of plain ones. */
+  quality: QualityTier;
   /** Reduced motion: nothing turns by itself. */
   still: boolean;
 }
@@ -85,13 +89,14 @@ function buildRoom(scene: THREE.Scene) {
   scene.add(key, key.target, edge);
 }
 
-function buildModel(item: WardrobeItem): Model {
+function buildModel(item: WardrobeItem, quality: QualityTier): Model {
   if (item.type === 'outfit') {
-    const { group, tipHat, walk, dispose } = buildFugitive(item.id);
+    const { group, tipHat, walk, dispose } = buildFugitive(item.id, quality === 'high' ? 'near' : 'far');
     return { group, greet: tipHat, walk, dispose };
   }
-  const { group, hitMesh } = createVehicle(item.kind, 0, 'classic', item.id);
+  const { group, hitMesh } = createVehicle(item.kind, WESTMINSTER, 'classic', item.id, quality);
   dropBorrowedReflections({ group });
+  lightVehicles(group, 1);
   const lamps: THREE.Object3D[] = [];
   group.traverse((object) => {
     if (object instanceof THREE.Light) lamps.push(object);
@@ -119,16 +124,15 @@ function buildModel(item: WardrobeItem): Model {
         const { geometry, material } = object as THREE.Mesh;
         if (!geometry) return;
         geometry.dispose();
-        const { map } = material as THREE.MeshStandardMaterial;
-        // Shared with the street, which uploads it again. Letting go frees this room's renderer.
-        map?.dispose();
+        // Shared with the street, which uploads them again. Letting go frees this room's renderer.
+        for (const value of Object.values(material)) if (value instanceof THREE.Texture) value.dispose();
         (material as THREE.Material).dispose();
       }),
   };
 }
 
 /** A curtained fitting room with a turntable, for trying on disguises and looking over the fleet. */
-export function createWardrobeStage({ canvas, still }: WardrobeStageOptions): WardrobeStage {
+export function createWardrobeStage({ canvas, quality, still }: WardrobeStageOptions): WardrobeStage {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
   renderer.shadowMap.enabled = true;
@@ -188,8 +192,8 @@ export function createWardrobeStage({ canvas, still }: WardrobeStageOptions): Wa
   }
 
   /** Outlines swap the materials away, so the originals are collected first and let go with the model. */
-  function build(item: WardrobeItem, earned: boolean): Model {
-    const made = buildModel(item);
+  function build(item: WardrobeItem, earned: boolean, detail: QualityTier): Model {
+    const made = buildModel(item, detail);
     if (earned) return made;
     const originals = new Set<THREE.MeshStandardMaterial>();
     made.group.traverse((object) => {
@@ -212,7 +216,7 @@ export function createWardrobeStage({ canvas, still }: WardrobeStageOptions): Wa
   function photograph({ item, earned, into }: (typeof queue)[number]) {
     const print = into.getContext('2d');
     if (!print) return;
-    const sitter = build(item, earned);
+    const sitter = build(item, earned, 'low');
     sitter.group.rotation.y = item.type === 'outfit' ? 0.3 : 0.62;
     booth.add(sitter.group);
     const tall = item.type === 'outfit' ? 1.17 : 0.8;
@@ -295,7 +299,7 @@ export function createWardrobeStage({ canvas, still }: WardrobeStageOptions): Wa
   return {
     show: (item, earned) => {
       if (model) release(model);
-      model = build(item, earned);
+      model = build(item, earned, quality);
       const first = front === FRONT[item.type] && greetedAt === Number.NEGATIVE_INFINITY;
       front = FRONT[item.type];
       const now = performance.now();

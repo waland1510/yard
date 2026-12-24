@@ -5207,5 +5207,176 @@
       "timestamp": "2026-12-23T15:27:44Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.9,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/post-processing.ts",
+        "action": "modified",
+        "summary": "Draws the street with real edge smoothing, soft shadows where things meet, a glow round lamps and a gentle film finish. Phones keep one light pass"
+      },
+      {
+        "file": "apps/frontend/src/three/street-mirror.ts",
+        "action": "created",
+        "summary": "Takes a picture of the street from where the player stands, so wet roads, windows and paintwork reflect it"
+      },
+      {
+        "file": "apps/frontend/src/three/sky-dome.ts",
+        "action": "created",
+        "summary": "Skies worked out for every stop: sun, moon, clouds and stars that light the street under them"
+      },
+      {
+        "file": "apps/frontend/src/three/sun-shadow.ts",
+        "action": "created",
+        "summary": "Sunlight with shadows that stay sharp near the player and do not crawl as the view turns"
+      },
+      {
+        "file": "apps/frontend/src/three/lamp-light.ts",
+        "action": "created",
+        "summary": "Street lamps that light the walls, the road and the people around them. Phones light four of them and draw a glow round the lamps"
+      },
+      {
+        "file": "apps/frontend/src/three/ground-surfaces.ts",
+        "action": "created",
+        "summary": "Asphalt, granite, York stone, cobbles and grass with their own relief, wear and gloss"
+      },
+      {
+        "file": "apps/frontend/src/three/wet-ground.ts",
+        "action": "modified",
+        "summary": "Puddles in the hollows of the road that mirror the street"
+      },
+      {
+        "file": "apps/frontend/src/three/water-surface.ts",
+        "action": "created",
+        "summary": "The Thames, canals, lakes and fountains with waves, wakes and the lights of the far bank"
+      },
+      {
+        "file": "apps/frontend/src/three/room-glass.ts",
+        "action": "created",
+        "summary": "Windows with a furnished room behind the glass, lit after dark"
+      },
+      {
+        "file": "apps/frontend/src/three/street-houses.ts",
+        "action": "modified",
+        "summary": "House fronts with carved stone, brick bonds, sash windows, front doors, shopfronts and roofs in each district"
+      },
+      {
+        "file": "apps/frontend/src/three/landmarks.ts",
+        "action": "modified",
+        "summary": "All 27 landmarks rebuilt in detail, from Westminster to Camden Lock"
+      },
+      {
+        "file": "apps/frontend/src/three/city-dragon.ts",
+        "action": "created",
+        "summary": "The silver dragon of the City, with scales, wings and shield, on its pedestal in the bank squares"
+      },
+      {
+        "file": "apps/frontend/src/three/foliage.ts",
+        "action": "created",
+        "summary": "Trees, hedges and flowers with real leaves and bark"
+      },
+      {
+        "file": "apps/frontend/src/three/figure-rig.ts",
+        "action": "created",
+        "summary": "People with faces, hands, clothes and a natural walk; also the guards, bands, skaters and dancers"
+      },
+      {
+        "file": "apps/frontend/src/three/vehicles.ts",
+        "action": "modified",
+        "summary": "Taxis, buses and boats, and the vehicles of both themes, with rounded bodies, glass, lamps and seats"
+      },
+      {
+        "file": "apps/frontend/src/three/cabin.ts",
+        "action": "created",
+        "summary": "Rides seen from inside a built cabin, with the street passing outside. Phones keep the drawn cabin"
+      },
+      {
+        "file": "apps/frontend/src/three/getaway-film.ts",
+        "action": "modified",
+        "summary": "The closing film flies over a built night London, Mr. X is always in the CCTV picture, the cuts no longer freeze, and an upright phone no longer sees where the ground ends"
+      },
+      {
+        "file": "apps/frontend/src/three/rehearsal.ts",
+        "action": "created",
+        "summary": "Prepares each street out of sight, so that nothing freezes once it is showing"
+      },
+      {
+        "file": "apps/frontend/src/hud/street-wait.tsx",
+        "action": "created",
+        "summary": "“The fog is lifting…” while the first street is prepared"
+      },
+      {
+        "file": "apps/frontend/public/tour",
+        "action": "modified",
+        "summary": "Ten of the pictures in “See what’s in the game” taken again, wide and tall, so that it shows the streets as they are now"
+      },
+      {
+        "file": "apps/frontend/src/three/arm-backdrop.ts",
+        "action": "deleted",
+        "summary": "The flat photographs for the ends of the streets, which nothing used"
+      },
+      {
+        "file": "apps/frontend/src/three/streetscape.ts",
+        "action": "deleted",
+        "summary": "The plain beacon, phone box and traffic light. Detailed ones took their place"
+      }
+    ],
+    "issues": [
+      "Frontend only. No change to shared-utils, the socket messages or the server, no new package and nothing downloaded: every surface, sky and figure is made in code",
+      "Phones get the same streets with simpler houses, painted windows, one light pass and drawn cabins, so that they run no slower than before",
+      "The first street takes longer to appear than before: 2.2 s instead of 0.8 s after a page load, 1.2 s instead of 0.5 s when coming from the title. Later stops do not: after a skipped ride the next street is there in 0.9 s, 2.9 s before",
+      "On a first visit ever the browser has to prepare every shader. The first street then takes 5.3 s instead of 1.5 s on desktop and 3.6 s instead of 1.5 s at the phone setting, but the page freezes less meanwhile: 1.4 s instead of 1.8 s, and 0.6 s instead of 2.0 s. The title’s backdrop takes 7.7 s instead of 3.8 s, but a click on its buttons waits 0.6 s at most, 2.8 s before",
+      "Oxford Circus and Bond Street have a bus stop post and no shelter: a shelter would stand in the way of the crowd",
+      "The scripts and styles are 1,160 KB compressed, 737 KB before. The 416 KB sky picture is no longer loaded",
+      "The sky picture in apps/frontend/public/skybox is not used any more. The other sky there and the pictures in apps/frontend/public/london-photos were not used before either. 4.7 MB in all, not deleted here",
+      "Not tried on a real phone or on another graphics card. Every picture and timing is from Chrome on one Mac, the phone setting included"
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Tests",
+        "method": "bun nx test frontend, bun nx test backend",
+        "passed": true,
+        "evidence": "Frontend: 232 files, 4,912 tests pass. Backend: 22 files, 143 tests pass"
+      },
+      {
+        "check": "Lint, types and build",
+        "method": "bun run check, bun nx typecheck frontend, bun nx build frontend",
+        "passed": true,
+        "evidence": "Biome clean on 1,099 files, no type errors, production build succeeds, and the built title and game page open without an error or a warning"
+      },
+      {
+        "check": "React Doctor",
+        "method": "react-doctor --scope changed --base main, telemetry off",
+        "passed": true,
+        "evidence": "No real fault in the changed files. Its five errors ask for an upload flag on meshes that are filled before their first draw, when Three.js uploads them anyway"
+      },
+      {
+        "check": "Every stop",
+        "method": "All 199 stops built in the three themes for desktop and phone, and the four ferry stops as Mr. X sees them too",
+        "passed": true,
+        "evidence": "1,218 streets and 5,724 rides without an error or a broken shape. Nothing solid stands within 2.2 m of the player. Scenery hides no more than a ninth of any taxi, bus or station and a fifth of any ferry"
+      },
+      {
+        "check": "Speed",
+        "method": "Graphics card time for one 1440x900 frame at 39 stops, against the version before",
+        "passed": true,
+        "evidence": "37 of the 38 scenes timed are faster on desktop and Westminster is level: 8.7 to 13.8 ms a frame, 12.7 to 24.7 ms before. At the phone setting 37 are faster too: 0.9 to 3.2 ms, 1.0 to 8.3 ms before"
+      },
+      {
+        "check": "Looks",
+        "method": "Before and after pictures of all landmarks and districts, on desktop and at phone size, in the three themes; the four rides, the title, the CCTV picture and the closing film",
+        "passed": true,
+        "evidence": "Richer than before in every one of 76 pairs on desktop and 152 at phone size, and no console errors"
+      }
+    ],
+    "audit": {
+      "intent_ref": "graphics-realism",
+      "timestamp": "2026-12-24T15:27:05Z",
+      "agent_version": "1.0"
+    }
   }
 ]

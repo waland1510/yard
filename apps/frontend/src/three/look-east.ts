@@ -1,17 +1,24 @@
+import { awning } from './awnings';
 import { brickwork } from './brickwork';
+import { cord } from './cord';
 import type { DistrictLook, Dressing, Rng } from './district-look';
+import { entrance } from './house-doors';
+import { freshPaint, type GroundFloor, type House } from './house-plan';
+import { type Casement, fitWindow } from './house-windows';
+import { loadingDoor, rollerShutter } from './loading-doors';
 import type { UvRect } from './mesh-batch';
 import { MURALS } from './murals';
 import { pickFloat, pickFrom, pickInt } from './rng';
+import { premises, shopFloor } from './shop-fronts';
 import type { Painter, StreetAtlas } from './street-atlas';
-import { awning, type GroundFloor, type House } from './street-houses';
+import { aBoard, cabinet, cycleStands, nearKerb, parkingSign } from './street-furniture';
 import { lit, type StreetKit } from './street-kit';
 import { FRONTAGE } from './street-plan';
-import { bin, bollard, cornerFace, festoon, lantern, leafPicture, ledge, tree } from './street-props';
-import { board, lettering, type Shop, shopfront } from './street-shops';
-import { door, homely, quiet } from './street-windows';
+import { bin, bollard, festoon, lantern, leafPicture, ledge, tree } from './street-props';
+import { board, lettering, type Shop, shopLight } from './street-shops';
+import { homely, quiet } from './street-windows';
 
-const BRICK = [0xb5654a, 0xc98a5a, 0xa4543f, 0xd0a878, 0x94584a, 0xbf7550];
+const BRICK = [0xb29c76, 0x8f5546, 0x87735f, 0xab6b50, 0xc2b08c, 0x75594c];
 const SHOPS: readonly Shop[] = [
   { name: 'GUMSHOE REPAIRS', goods: 'shoes', paint: '#23474f', letters: '#ffd98a' },
   { name: 'COME CLEAN LAUNDERETTE', goods: 'washing', paint: '#e9b23c', letters: '#28313e' },
@@ -58,13 +65,23 @@ const GARMENTS: readonly Painter[] = [
   },
 ];
 
+const CASEMENT: Casement = {
+  panes: [4, 5],
+  frame: 0x2a3135,
+  head: 'bricks',
+  rise: 0.24,
+  drapes: 0,
+  guests: ['plant', 'reader', 'dancers', 'lookout'],
+  reveal: 0.2,
+};
+
 function dress(atlas: StreetAtlas, rng: Rng): Dressing {
   const pick = pickInt(rng, 0, MURALS.length);
   const murals = [0, 1].map((i) => atlas.cell(`mural-${i}`, 500, 500, MURALS[(pick + i) % MURALS.length]));
-  const entrance = atlas.cell('door', 170, 380, door('#c2452e', '#2c2a2c', '7', '#ffcf86'));
+  const front = entrance(atlas, 'door', { paint: '#a63a28', surround: '#2c2a2c', number: '7', light: '#ffcf86' });
   const first = pickInt(rng, 0, SHOPS.length);
-  const fronts = [0, 1, 2, 3].map((i) =>
-    atlas.cell(`shop-${i}`, 660, 330, shopfront(SHOPS[(first + i) % SHOPS.length], true, i % 2 === 1))
+  const shops = [0, 1, 2, 3].map((i) =>
+    premises(atlas, `shop-${i}`, SHOPS[(first + i) % SHOPS.length], { night: true, mirrored: i % 2 === 1 })
   );
   const iron = { frame: '#26323a', columns: 4, rows: 5, arch: 0.14, bar: 5, glass: ['#e8b79c', '#4a4450'] as const };
   const dark = [
@@ -104,8 +121,21 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
   const leaf = atlas.cell('leaf', 256, 256, leafPicture('leaf'));
 
   let count = pickInt(rng, 0, 4);
-  const yard: GroundFloor = (kit, width, height, random, near) => {
+  const yard: GroundFloor = (kit, width, height, random, near, carve) => {
     const n = count++;
+    if (n % 3 === 2 && carve) {
+      const gate = { x: 0, y: 0, w: 3.2, h: height - 0.5, rise: 0.3 };
+      const beside = width < 7.2 ? [] : [-width / 2 + 1.3, width / 2 - 1.3];
+      const windows = beside.map((x) => ({ x, y: 1.1, w: 1.4, h: 1.9, rise: 0.2 }));
+      carve([gate, ...windows]);
+      rollerShutter(kit, gate, 0x3c4a50, 0xb5654a);
+      for (const hole of windows) {
+        const [lit, luck] = [kit.extra() < 0.3, kit.extra()];
+        const casement = { ...CASEMENT, panes: [3, 4] as const, guests: undefined };
+        fitWindow(kit, hole, { casement, brick: 0x9a4a36, trim: 0xb89a78, lit, luck, room: [2.6, height, 1.1] });
+      }
+      return;
+    }
     if (n % 3 === 2) {
       kit.box('solid', 0x3c4a50, [0, 0, 0.03], [3.4, height - 0.5, 0.1]);
       for (let y = 0.25; near && y < height - 0.7; y += 0.24)
@@ -114,7 +144,8 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
       return;
     }
     const w = Math.min(width - 0.4, 6.8);
-    kit.pane(fronts[n % 4], 0, 0.02, 0.05, w, height - 0.35);
+    shopFloor(kit, shops[n % 4], { width: w, height: height - 0.35 }, carve);
+    shopLight(kit, 0.5);
     ledge(kit, 0x33383c, [0, height - 0.32, 0], [w + 0.1, 0.16, 0.3]);
     if (near)
       awning(
@@ -129,27 +160,31 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
         w * 0.95
       );
   };
-  const house = (random: Rng): House => {
+  const house = (random: Rng, beside?: House): House => {
     const tall = random() < 0.55;
     const ghost = random() < 0.4 ? pickFrom(random, ghosts) : null;
+    const size = tall ? pickFloat(random, 7.5, 9.6) : pickFloat(random, 5.4, 6.6);
+    const paint = freshPaint(random, BRICK, beside);
     return {
-      width: tall ? pickFloat(random, 7.5, 9.6) : pickFloat(random, 5.4, 6.6),
+      width: size,
       depth: 8,
       floors: tall ? 3 : 2,
       groundHeight: 3.8,
       floorHeight: 3.25,
-      wall: pickFrom(random, BRICK),
+      paint,
+      wall: paint,
       trim: 0xe0b68a,
       roof: 0x54535c,
       windows: { every: 2.5, width: 1.7, height: 2, rise: 0.55 },
       dark,
       lit: home,
+      casement: CASEMENT,
       home: 0.24,
       top: tall ? pickFrom(random, ['gable', 'parapet'] as const) : 'parapet',
       chimneys: !tall,
       ground: yard,
-      extra: (kit, { width }, height) => {
-        if (ghost && tall)
+      extra: (kit, { width, floors, groundHeight, floorHeight }, height, _, built) => {
+        if (ghost && floors > 2)
           kit.sheet(
             'cutout',
             0xffffff,
@@ -160,9 +195,13 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
             ghost
           );
         if (!tall) return;
-        for (const y of [4.1, 7.35]) kit.pane(loading, 0, y, 0.06, 1.7, 2.35);
+        for (let floor = 0; floor < Math.min(floors, 2); floor++) {
+          const y = groundHeight + floor * floorHeight + 0.3;
+          if (kit.fine && built) loadingDoor(kit, { x: 0, y, w: 1.7, h: 2.35 }, 0x3b5d5a);
+          else kit.pane(loading, 0, y, 0.06, 1.7, 2.35);
+        }
         kit.slab('solid', 0x2a2c30, [0, height - 0.15, 0.85], [0.18, 0.22, 1.9]);
-        kit.rod('solid', 0x2a2c30, [0, height - 0.2, 1.7], [0, height - 2.2, 1.7], 0.02);
+        cord(kit, 0x2a2c30, [0, height - 0.2, 1.7], [0, height - 2.3, 1.7], 0.02);
         kit.slab('solid', 0xa9733f, [0, height - 2.6, 1.7], [0.7, 0.7, 0.7], [0, 0.4, 0]);
       },
     };
@@ -184,30 +223,35 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
             : {
                 ...base,
                 home: 0,
-                windows: { ...base.windows, every: 90, width: 0.01, height: 0.01 },
+                windows: { ...base.windows, width: 0 },
                 extra: (kit: StreetKit, _: House, height: number) =>
                   kit.pane(murals[(turn >> 1) % 2], 0, 3.95, 0.04, 7.1, height - 4.3),
               },
+        front: {
+          entrance: front,
+          name: names[turn],
+          windows: [dark[turn % 3], home[turn % 3]],
+          trim: 0xd2ab84,
+          from: 4.4,
+          storey: 3.25,
+        },
         face: (kit, width, height) => {
-          cornerFace(kit, {
-            width,
-            height,
-            entrance,
-            name: names[turn],
-            windows: [dark[turn % 3], home[turn % 3]],
-            trim: 0xe0b68a,
-            from: 4.4,
-            storey: 3.25,
-          });
           ledge(kit, 0xe0b68a, [0, height - 0.1, 0], [width, 0.3, 0.4]);
           if (turn % 2 === 0) herring(kit, 5.6);
         },
       };
     },
     court: (kit, random) => market(kit, random, murals[1], house, leaf),
-    lamp: (kit, near) => lantern(kit, 0x24413c, lit(0xffd9a0, 1.5), near),
+    lamp: (kit, near) => lantern(kit, 0x24413c, lit(0xffd9a0, 2.4), near),
     furniture: (kit, random, spot) => {
-      if (spot === 1) crates(kit, random, 0, 0);
+      if (spot === 0)
+        nearKerb(kit, [
+          () => cycleStands(kit, 2),
+          () => aBoard(kit, 0, 0),
+          () => cabinet(kit, 0, 0, 0x4a4f4c),
+          () => parkingSign(kit, 0, 0.1),
+        ]);
+      else if (spot === 1) crates(kit, random, 0, 0);
       else if (spot === 2) bin(kit, 0, 0);
       else for (const x of [-1, 1]) bollard(kit, x, 0);
     },
@@ -230,7 +274,7 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
             washing[(i * 3 + Math.floor(z)) % 4]
           );
         },
-        (a, b) => kit.rod('trim', 0xe8e0cc, a, b, 0.012),
+        (a, b) => cord(kit, 0xe8e0cc, a, b, 0.012),
         z
       );
     },
@@ -299,7 +343,7 @@ function market(kit: StreetKit, rng: Rng, mural: UvRect, house: (rng: Rng) => Ho
     [0x7a4a86, 0xfff2d8],
   ] as const;
   const shift = pickInt(rng, 0, 4);
-  [-5.7, -2.1, 2.1, 5.7].forEach((x, i) => {
+  [-5.1, -1.95, 1.95, 5.1].forEach((x, i) => {
     kit.at(x, 0.05, 13.4 + (i % 2) * 0.7, Math.PI, () => stall(kit, rng, covers[(i + shift) % 4]));
   });
   kit.at(0, 0, 20.5, Math.PI, () => {
@@ -321,7 +365,7 @@ function market(kit: StreetKit, rng: Rng, mural: UvRect, house: (rng: Rng) => Ho
       0.9,
       20,
       (x, y, i) => kit.bud(i % 2 ? 'pulse' : 'glow', lit(0xffcf86, 2), [x, y - 0.1, z], 0.075, i),
-      (a, b) => kit.rod('trim', 0x2a2628, a, b, 0.013),
+      (a, b) => cord(kit, 0x2a2628, a, b, 0.013),
       z
     );
   }
@@ -333,7 +377,7 @@ export const EAST: DistrictLook = {
   paving: 0xf4e2d4,
   night: true,
   shine: 0.62,
-  lamps: { colour: 0xffbe7c, intensity: 5, reach: 12 },
+  lamps: { colour: 0xffbe7c, intensity: 0.9, reach: 11 },
   setback: 0,
   dress,
 };

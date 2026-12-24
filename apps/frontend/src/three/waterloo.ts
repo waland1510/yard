@@ -1,19 +1,87 @@
 import * as THREE from 'three';
+import { raiseFronts } from './carved-front';
+import { clockTower, DIAL, parliamentFront } from './clock-tower';
 import { disposeLandmark } from './dispose-landmark';
+import { farBank, TERRACE } from './far-bank';
+import { Grove } from './foliage';
+import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
 import { eveningClouds } from './liverpool-art';
 import { londonEye } from './london-eye';
+import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
 import { lampHalo, stationClock } from './station-textures';
+import { StreetKit } from './street-kit';
 import { BANK_DEPTH, QUAY, thames } from './thames';
+import { thamesWalk } from './thames-walk';
 
 export const WATERLOO_YAW = (-3 * Math.PI) / 4;
 
-export function buildWaterloo() {
+const FLOODS = [
+  { colour: 0xffc684, intensity: 2.6, reach: 19, size: 1.6, key: true, x: 21.4, y: 7.8, z: -43 },
+  { colour: 0xffbe74, intensity: 1.2, reach: 14, size: 1.4, x: 14, y: 2, z: -41.6 },
+  { colour: 0xffbe74, intensity: 1.2, reach: 14, size: 1.4, x: 28, y: 2, z: -41.6 },
+  { colour: 0xffcf94, intensity: 2.8, reach: 21, size: 1.6, key: true, x: -26, y: 2.6, z: -46.5 },
+  { colour: 0xff6fb4, intensity: 0.8, reach: 18, size: 2.4, key: true, x: -1.6, y: 12, z: -42.5 },
+] as const;
+
+function riverside(group: THREE.Group, clock: THREE.Texture) {
+  const kit = new StreetKit(true, makeRng(1894));
+  const grove = new Grove(makeRng(1951), 2);
+  farBank(kit, grove, makeRng(165));
+  thamesWalk(kit, grove, group, makeRng(1814));
+  const [x, z, turn] = [22, -49, -0.2];
+  const dial = new THREE.MeshBasicMaterial({ map: clock, color: new THREE.Color(1.25, 1.08, 0.8) });
+  const disk = new THREE.CircleGeometry(DIAL.radius, 40);
+  kit.at(x, 0, z, turn, () => {
+    clockTower(kit);
+    for (const yaw of [0, -Math.PI / 2]) {
+      const face = new THREE.Mesh(disk, dial);
+      face.position.copy(kit.world(Math.sin(yaw) * DIAL.out, DIAL.y, Math.cos(yaw) * DIAL.out));
+      face.rotation.y = turn + yaw;
+      group.add(face);
+    }
+  });
+  kit.at(10, TERRACE - 0.2, -45.4, 0, () => parliamentFront(kit, 14, makeRng(1840)));
+  const sun = new THREE.Mesh(
+    new THREE.CircleGeometry(1.35, 32),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(2.5, 0.86, 0.3), fog: false })
+  );
+  sun.position.set(-27.4, 16.6, -88);
+  group.add(sun);
+  for (const { x: across, y, z: deep, ...lamp } of FLOODS) markLamp(group, lamp, { x: across, y, z: deep });
+  raiseFronts(kit, { recipe: { kind: 'stone', seed: 1922, wear: 0.7 }, shine: 1.2 }, group);
+  return grove.addTo(group);
+}
+
+export function buildWaterloo(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'waterloo';
   group.rotation.y = WATERLOO_YAW;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clock = stationClock();
+  const textures: THREE.Texture[] = [clock];
+  const eye = londonEye(quality);
+  const river = thames(quality);
+  const clouds = eveningClouds();
+  group.add(eye.frame, river.group, clouds);
+  const stir = quality === 'high' ? riverside(group, clock) : plainRiverside(group, clock, textures);
+  return {
+    group,
+    tick(t: number) {
+      if (reduced) return;
+      eye.tick(t);
+      river.tick(t);
+      stir?.(t);
+      clouds.material.uniforms.time.value = t * 0.36;
+    },
+    dispose() {
+      disposeLandmark(group, textures);
+    },
+  };
+}
+
+function plainRiverside(group: THREE.Group, clock: THREE.Texture, textures: THREE.Texture[]): undefined {
   const rng = makeRng(165);
   const { block, round, addTo } = landmarkDetails();
   const plane = new THREE.PlaneGeometry();
@@ -22,8 +90,8 @@ export function buildWaterloo() {
   const leaf = new THREE.IcosahedronGeometry(1, 0);
   const plum = new THREE.MeshBasicMaterial({ color: 0x261f42 });
   const spire = new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4);
-  const clock = stationClock();
   const halo = lampHalo();
+  textures.push(halo);
   const face = new THREE.MeshBasicMaterial({ map: clock, color: new THREE.Color(2, 1.6, 1.15) });
   const glow = new THREE.MeshBasicMaterial({
     map: halo,
@@ -42,10 +110,6 @@ export function buildWaterloo() {
   const night = new THREE.MeshBasicMaterial({ color: 0x17223f });
   const roof = new THREE.MeshBasicMaterial({ color: 0x342544 });
   const tower = new THREE.MeshBasicMaterial({ color: 0x303960 });
-  const eye = londonEye();
-  const river = thames();
-  const clouds = eveningClouds();
-  group.add(eye.frame, river.group, clouds);
 
   // Long sunset behind the roofs, with successively hazier layers of high rises.
   const sun = new THREE.MeshBasicMaterial({ color: new THREE.Color(4.8, 2.36, 0.77) });
@@ -175,22 +239,11 @@ export function buildWaterloo() {
       for (const y of [1.39, 3.94, 4.74]) block(trim, x, y, z, 0.14, 0.089, 0.14, 0, round);
       block(iron, x, 4.98, z, 0.344, 0.21, 0.344, 0, round);
       block(gold, x, 5.34, z, 0.326, 0.44, 0.326, 0, ball);
+      markLamp(group, { colour: 0xffb866, intensity: 1.1, reach: 12 }, { x, y: 5.34, z });
       block(iron, x, 5.71, z, 0.294, 0.123, 0.294, 0, round);
       block(iron, x, 5.86, z, 0.11, 0.25, 0.11, 0, ball);
       block(glow, x, 5.34, z + 0.45, 4.21, 4.21, 1, 0, plane);
     }
   }
   addTo(group);
-  return {
-    group,
-    tick(t: number) {
-      if (reduced) return;
-      eye.tick(t);
-      river.tick(t);
-      clouds.material.uniforms.time.value = t * 0.36;
-    },
-    dispose() {
-      disposeLandmark(group, [clock, halo]);
-    },
-  };
 }

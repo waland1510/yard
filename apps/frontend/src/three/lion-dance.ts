@@ -1,131 +1,274 @@
 import * as THREE from 'three';
 import { DANCE_LENGTH } from '../core/lion-drums';
-import { landmarkDetails } from './landmark-details';
+import type { Vec } from './figure-maths';
+import { mix, Sculpt, smooth, type Tone } from './figure-sculpt';
+import { footwear } from './figure-shoes';
+import { tuft } from './figure-tufts';
+import { lionCape } from './lion-cape';
+import { HINGE, lionJaw, lionMask } from './lion-mask';
+import { markRestless } from './mesh-flags';
+import type { QualityTier } from './post-processing';
+import { WARDROBES } from './street-cast';
+import { Mannequin } from './street-mannequin';
+import { Onlookers, type Place } from './street-onlookers';
+import { type Prop, Puppets } from './street-puppets';
+import { castAs, type Stance, strike } from './street-stance';
 
-const paint = (color: number, emissive: number) => new THREE.MeshStandardMaterial({ color, emissive, roughness: 0.48 });
+const TAU = Math.PI * 2;
+const LION: Vec = [-0.31, 0.084, -7.53];
+const REAR: Vec = [1.2, 0, -1.42];
+const REAR_YAW = Math.atan2(0.12 - REAR[0], -0.22 - REAR[2]);
 
-export function lionDance(group: THREE.Group) {
+const GOLD: Tone = [0.62, 0.38, 0.07];
+
+const SLIPPER = footwear('lion-slipper', (sculpt, near) => {
+  for (let i = 0; i < (near ? 12 : 5); i++) {
+    const angle = (i / (near ? 12 : 5)) * TAU;
+    tuft(sculpt, near, {
+      root: [Math.sin(angle) * 0.045, 0.045, Math.cos(angle) * 0.05],
+      reach: [Math.sin(angle) * 0.04, -0.07, Math.cos(angle) * 0.045],
+      wide: near ? 0.018 : 0.04,
+      tone: i % 2 ? [0.75, 0.68, 0.5] : GOLD,
+    });
+  }
+});
+
+const DRUM: Prop = {
+  name: 'lion-drum',
+  model: (grain) => {
+    const near = grain === 'near';
+    const columns = near ? 28 : 12;
+    const [red, hide, wood]: Tone[] = [
+      [0.3, 0.014, 0.018],
+      [0.58, 0.5, 0.36],
+      [0.09, 0.03, 0.016],
+    ];
+    const rings: readonly (readonly [y: number, r: number, tone: Tone])[] = [
+      [0.36, 0, hide],
+      [0.36, 0.27, hide],
+      [0.38, 0.285, hide],
+      [0.42, 0.3, hide],
+      [0.421, 0.302, red],
+      [0.62, 0.345, red],
+      [0.82, 0.302, red],
+      [0.821, 0.3, hide],
+      [0.86, 0.287, hide],
+      [0.88, 0.272, hide],
+      [0.875, 0, [0.66, 0.58, 0.44]],
+    ];
+    const sculpt = new Sculpt().sheet(rings.length, columns, (r, c) => {
+      const [y, wide, tone] = rings[r];
+      const angle = (c / columns) * TAU;
+      return { x: Math.sin(angle) * wide, y, z: Math.cos(angle) * wide, tone };
+    });
+    const studs = near ? 30 : 10;
+    for (let i = 0; i < studs; i++) {
+      const angle = (i / studs) * TAU;
+      for (const y of near ? [0.437, 0.805] : [0.805]) {
+        sculpt.ball(Math.sin(angle) * 0.304, y, Math.cos(angle) * 0.304, 0.012, 0.012, 0.012, 5, 3, GOLD);
+      }
+    }
+    for (const [sx, sz] of [
+      [1, 1],
+      [1, -1],
+      [-1, 1],
+      [-1, -1],
+    ]) {
+      sculpt.bar([sx * 0.27, 0, sz * 0.27], [sx * 0.24, 0.66, sz * 0.24], 0.022, 0.018, near ? 7 : 4, wood);
+    }
+    for (const side of [1, -1]) {
+      sculpt.bar([side * 0.265, 0.2, -0.265], [side * 0.265, 0.2, 0.265], 0.015, 0.015, 5, wood);
+      sculpt.bar([-0.265, 0.24, side * 0.265], [0.265, 0.24, side * 0.265], 0.015, 0.015, 5, wood);
+    }
+    return sculpt.finish();
+  },
+};
+
+const CYMBAL: Prop = {
+  name: 'lion-cymbal',
+  model: (grain) => {
+    const columns = grain === 'near' ? 24 : 10;
+    const rings = [
+      [0, -0.05, 0.9],
+      [0.035, -0.045, 1],
+      [0.055, -0.012, 0.7],
+      [0.1, -0.006, 1.05],
+      [0.17, 0.002, 0.92],
+      [0.176, 0.004, 1.2],
+      [0.17, 0.006, 0.8],
+      [0.055, 0, 0.6],
+      [0, -0.03, 0.4],
+    ];
+    return new Sculpt()
+      .sheet(rings.length, columns, (r, c) => {
+        const [wide, z, light] = rings[r];
+        const angle = (c / columns) * TAU;
+        const shine = light * (0.9 + 0.14 * Math.sin(angle * 2 + r));
+        return {
+          x: Math.sin(angle) * wide,
+          y: Math.cos(angle) * wide,
+          z,
+          tone: [0.66 * shine, 0.46 * shine, 0.18 * shine],
+        };
+      })
+      .ball(0, 0, -0.06, 0.02, 0.02, 0.02, 6, 4, [0.4, 0.02, 0.02])
+      .finish();
+  },
+};
+
+const dancer = (skin: number) =>
+  castAs('man', { cut: 'fringes', coat: 0xc9b98f, legs: 0xa31f18, trim: 0xc98a22, skin, hair: 0x15100e });
+
+const player = (skin: number, sex: 'man' | 'woman') =>
+  castAs(sex, {
+    cut: 'tee',
+    coat: 0x8f1a1c,
+    trim: 0xc98a22,
+    legs: 0x1a1a20,
+    shoes: 0xc9c4b8,
+    skin,
+    hair: 0x14100f,
+    hairstyle: sex === 'man' ? 'crop' : 'tail',
+  });
+
+const BAND = [
+  { x: -2.75, z: -8.7, yaw: 0.38 },
+  { x: -3.75, z: -8.55, yaw: 0.62 },
+] as const;
+
+const AUDIENCE = (
+  [
+    { x: 2.75, z: -8.35, manner: 'film' },
+    { x: 3.4, z: -8.0, manner: 'clap' },
+    { x: 3.05, z: -8.95, child: true, manner: 'clap' },
+    { x: 4.05, z: -8.45, manner: 'fold' },
+    { x: -4.75, z: -8.3, manner: 'clap' },
+  ] satisfies Omit<Place, 'facing'>[]
+).map((spot): Place => ({ ...spot, facing: { x: LION[0], z: LION[2] } }));
+
+/** `beat` has to count quarter seconds: the strikes in `core/lion-drums` fall on them. */
+const lifted = (beat: number, hand: number) => {
+  const since = (((beat + hand) / 2) % 1) * 2;
+  return since < 1 ? 0.06 * Math.sin(since * Math.PI) : 0.3 * Math.sin((since - 1) * Math.PI) ** 0.8;
+};
+
+export function lionDance(group: THREE.Group, quality: QualityTier = 'high') {
+  const grain = quality === 'high' ? 'near' : 'far';
   const lion = new THREE.Group();
-  lion.position.set(-0.31, 0.084, -7.53);
+  lion.position.set(...LION);
   group.add(lion);
   const head = new THREE.Group();
   head.name = 'festival-lion';
   const jaw = new THREE.Group();
   jaw.name = 'lion-jaw';
-  jaw.position.set(0, -0.235, 0.155);
+  jaw.position.set(...HINGE);
+  const lacquer = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
+  const silk = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, side: THREE.DoubleSide });
+  const cape = lionCape(grain);
+  const parts = [
+    { parent: head, mesh: new THREE.Mesh(lionMask(), lacquer) },
+    { parent: jaw, mesh: new THREE.Mesh(lionJaw(), lacquer) },
+    { parent: lion, mesh: new THREE.Mesh(cape.geometry, silk) },
+  ];
+  for (const { parent, mesh } of parts) {
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    mesh.material.userData.surface = 'none';
+    markRestless(mesh);
+    parent.add(mesh);
+  }
   head.add(jaw);
   lion.add(head);
-  const scarlet = paint(0xf41528, 0x950510);
-  const wine = paint(0x721029, 0x290020);
-  const gold = paint(0xffcb3d, 0xba5d07);
-  const white = paint(0xfff9e1, 0x826563);
-  const jade = paint(0x0ac3ae, 0x03565a);
-  const black = paint(0x100a20, 0x060417);
-  const ball = new THREE.SphereGeometry(1, 16, 12);
-  const curl = new THREE.SphereGeometry(1, 9, 7);
-  const horn = new THREE.ConeGeometry(1, 1, 10);
-  const ring = new THREE.TorusGeometry(1, 0.105, 7, 32);
-  const { block, addTo } = landmarkDetails();
-  block(scarlet, 0, 0, 0, 0.732, 0.598, 0.594, 0, ball);
-  block(wine, 0, -0.207, 0.322, 0.609, 0.249, 0.362, 0, ball);
-  for (const side of [-1, 1]) {
-    block(scarlet, side * 0.721, 0.309, -0.114, 0.273, 0.19, 0.134, 0, ball, side * 0.46);
-    block(gold, side * 0.766, 0.319, 0.002, 0.178, 0.124, 0.063, 0, ball, side * 0.46);
-    block(white, side * 0.326, 0.149, 0.491, 0.339, 0.323, 0.141, 0, ball);
-    block(gold, side * 0.326, 0.149, 0.573, 0.283, 0.283, 0.076, 0, ring);
-    block(jade, side * 0.326, 0.149, 0.62, 0.237, 0.237, 0.089, 0, ball);
-    block(black, side * 0.296, 0.128, 0.684, 0.172, 0.178, 0.065, 0, ball);
-    block(white, side * 0.296 + 0.059, 0.201, 0.747, 0.047, 0.045, 0.017, 0, curl);
-    block(white, side * 0.296 - 0.063, 0.079, 0.747, 0.017, 0.018, 0.01, 0, curl);
-    for (let i = 0; i <= 16; i++) {
-      const a = (i * Math.PI) / 16;
-      block(
-        white,
-        side * (0.381 + 0.324 * Math.cos(a)),
-        0.295 + 0.233 * Math.sin(a) + 0.103 * Math.cos(a),
-        0.518,
-        0.088,
-        0.094,
-        0.091,
-        0,
-        curl
-      );
-      block(
-        gold,
-        side * (0.4 + 0.269 * Math.cos(a)),
-        -0.152 - 0.131 * Math.sin(a),
-        0.569,
-        0.043,
-        0.044,
-        0.057,
-        0,
-        curl
-      );
-    }
-    for (let i = 0; i < 9; i++) {
-      block(white, side * (0.674 + 0.047 * Math.sin(i * 1.96)), 0.274 - 0.079 * i, 0.206, 0.135, 0.131, 0.159, 0, curl);
-    }
-    block(scarlet, side * 0.126, -0.104, 0.694, 0.171, 0.131, 0.154, 0, ball);
-    block(black, side * 0.119, -0.096, 0.833, 0.061, 0.039, 0.035, 0, ball, -side * 0.37);
-  }
-  block(gold, 0, 0.699, -0.123, 0.123, 0.487, 0.137, 0, horn);
-  block(scarlet, 0, 0.891, -0.123, 0.103, 0.115, 0.113, 0, curl);
-  block(gold, 0, 0.439, 0.566, 0.135, 0.135, 0.105, 0, ring);
-  block(jade, 0, 0.439, 0.565, 0.123, 0.123, 0.061, 0, ball);
-  block(black, 0, -0.306, 0.507, 0.572, 0.094, 0.268, 0, ball);
-  for (let i = -3; i <= 3; i++)
-    block(white, i * 0.108, -0.302 - 0.021 * Math.cos(i), 0.744 - 0.015 * i * i, 0.103, 0.091, 0.091);
-  addTo(head);
 
-  const chin = landmarkDetails();
-  chin.block(scarlet, 0, -0.132, 0.315, 0.595, 0.124, 0.371, 0, ball);
-  chin.block(gold, 0, -0.117, 0.322, 0.603, 0.069, 0.382, 0, ball);
-  chin.block(wine, 0, -0.066, 0.322, 0.543, 0.063, 0.309, 0, ball);
-  for (let i = -9; i <= 9; i++) {
-    const x = i * 0.059;
-    chin.block(white, x, -0.202, 0.533 - x * x, 0.086, 0.089, 0.103, 0, curl);
-    chin.block(white, x, -0.284, 0.527 - x * x, 0.037, 0.251 - 0.433 * x * x, 0.03, 0, curl, x * 0.22);
-  }
-  chin.addTo(jaw);
-  const coat = new THREE.InstancedMesh(curl, scarlet, 11);
-  const edging = new THREE.InstancedMesh(curl, gold, 42);
-  const fringe = new THREE.InstancedMesh(curl, white, 22);
-  const brocade = new THREE.InstancedMesh(curl, jade, 20);
-  const legs = new THREE.InstancedMesh(curl, wine, 8);
-  const cuffs = new THREE.InstancedMesh(curl, white, 4);
-  const feet = new THREE.InstancedMesh(ball, gold, 4);
-  feet.name = 'lion-shoes';
-  const pieces = [coat, edging, fringe, brocade, legs, cuffs, feet];
-  for (const mesh of pieces) {
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.frustumCulled = false;
-    lion.add(mesh);
-  }
-  const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(1, 36),
-    new THREE.MeshBasicMaterial({ color: 0x1a0417, transparent: true, opacity: 0.65, depthWrite: false })
+  const puppets = new Puppets();
+  const [front, rear] = [dancer(0xc79a72), dancer(0xb98a63)].map((outfit) => new Mannequin(puppets, outfit));
+  const slippers = Array.from({ length: 4 }, () => puppets.piece(SLIPPER, 0xa3271c));
+  const [drummer, cymbalist] = [player(0xcda27c, 'man'), player(0xd3aa86, 'woman')].map(
+    (outfit) => new Mannequin(puppets, outfit)
   );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.set(0.52, 0.017, -0.66);
-  lion.add(shadow);
-  const part = new THREE.Object3D();
-  function pose(
-    mesh: THREE.InstancedMesh,
-    i: number,
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    angle = 0
-  ) {
-    part.position.set(x, y, z);
-    part.scale.set(w, h, d);
-    part.rotation.set(angle, 0, 0);
-    part.updateMatrix();
-    mesh.setMatrixAt(i, part.matrix);
+  const drum = puppets.piece(DRUM, 0xffffff, 'gloss');
+  const sticks = [0, 1].map(() => puppets.piece('limb', 0x9a6a3c));
+  const cymbals = [0, 1].map(() => puppets.piece(CYMBAL, 0xffffff, 'gloss'));
+  const audience = new Onlookers(puppets, quality === 'high' ? AUDIENCE : AUDIENCE.slice(0, 2), {
+    seed: 44,
+    wardrobe: WARDROBES.soho,
+  });
+  puppets.raise(group, grain, { mixed: true, names: { [SLIPPER.name]: 'lion-shoes' } });
+
+  function step(figure: Mannequin, first: number, feet: readonly Vec[], stance: Stance) {
+    strike(figure, {
+      ...stance,
+      feet: [
+        { at: feet[0], out: 0.3 },
+        { at: feet[1], out: 0.3 },
+      ],
+    });
+    for (const [i, at] of feet.entries()) puppets.put(slippers[first + i], ...at, 1, 0, (i ? -1 : 1) * 0.3);
   }
+
+  function beatTheDrum(seconds: number) {
+    const beat = seconds * 4;
+    const { x, z, yaw } = BAND[0];
+    const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
+    const bob = Math.cos(seconds * TAU);
+    drummer.stand(x, LION[1], z, yaw);
+    const grip = (i: number): Vec => [(i ? -1 : 1) * 0.17, 1.03 + lifted(beat, i) * 0.6, 0.31];
+    const palms = strike(drummer, {
+      hips: [0.02 * Math.sin(seconds * Math.PI), -0.05 + 0.008 * bob, -0.02],
+      chest: [0.13 + 0.03 * bob, 0.05 * Math.sin(seconds * TAU), 0],
+      head: [0.06 + 0.07 * bob, 0.35 * smooth(-0.2, 0.4, Math.sin(seconds * 0.7)), 0],
+      feet: [
+        { at: [0.19, 0.08, 0.08], out: 0.25 },
+        { at: [-0.19, 0.08, -0.1], out: 0.3 },
+      ],
+      hands: [
+        { at: grip(0), still: true, curl: 1.5, pole: [0.9, -0.5, -0.5] },
+        { at: grip(1), still: true, curl: 1.5, pole: [-0.9, -0.5, -0.5] },
+      ],
+    });
+    for (const [i, [px, py, pz]] of palms.entries()) {
+      const tip: Vec = [(i ? -1 : 1) * 0.07, 0.9 + lifted(beat, i), 0.62];
+      const back: Vec = [mix(px, tip[0], -0.35), mix(py, tip[1], -0.35), mix(pz, tip[2], -0.35)];
+      puppets.rod(sticks[i], back, tip, 0.012);
+    }
+    drummer.darken(0, 0, 0.4, 0.36);
+    puppets.frame(x + sin * 0.72, LION[1], z + cos * 0.72, yaw);
+    puppets.put(drum, 0, 0, 0);
+  }
+
+  function clashTheCymbals(seconds: number) {
+    const { x, z, yaw } = BAND[1];
+    const since = (seconds * 2) % 1;
+    const apart = 0.03 + 0.2 * Math.sin(Math.min(1, since * 1.15) * Math.PI) ** 0.7;
+    const bob = Math.cos(seconds * TAU);
+    const hold = (side: number) => ({
+      at: [side * (apart + 0.06), 1.17 + 0.05 * (0.2 - apart), 0.25] as Vec,
+      curl: 1.3,
+      pole: [side, -0.45, -0.3] as Vec,
+    });
+    cymbalist.stand(x, LION[1], z, yaw);
+    const palms = strike(cymbalist, {
+      hips: [0.025 * Math.sin(seconds * Math.PI), -0.02 + 0.01 * bob, 0],
+      chest: [0.03, 0.06 * Math.sin(seconds * Math.PI), 0],
+      head: [0.03 * bob, 0.3, 0.06 * Math.sin(seconds * Math.PI)],
+      hands: [hold(1), hold(-1)],
+    });
+    for (const [i, [, y, pz]] of palms.entries()) {
+      const side = i ? -1 : 1;
+      puppets.put(
+        cymbals[i],
+        side * (apart * 0.5 + 0.012),
+        y + 0.03,
+        pz + 0.05,
+        1,
+        0,
+        -side * (Math.PI / 2 + 0.35 * apart)
+      );
+    }
+    cymbalist.darken(0, 0, 0.36, 0.36);
+  }
+
   return (seconds: number) => {
     const time = seconds % DANCE_LENGTH;
     const t = time % 8;
@@ -140,74 +283,73 @@ export function lionDance(group: THREE.Group) {
     const sway = sign * Math.sin((t * Math.PI) / 4);
     const y = 1.87 + 0.061 * pulse - 0.579 * bow - 0.289 * crouch + jump;
     head.position.set(0.244 * sway, y, 0.23 * bow);
-    head.rotation.set(
-      0.36 * bow - 0.11 * pulse,
-      -0.035 + 0.535 * sway,
-      0.19 * sway + 0.065 * Math.sin(t * Math.PI * 2)
-    );
+    head.rotation.set(0.36 * bow - 0.11 * pulse, -0.035 + 0.535 * sway, 0.19 * sway + 0.065 * Math.sin(t * TAU));
     jaw.rotation.x = 0.153 + 0.153 * Math.cos(t * 4 * Math.PI) + jump * 0.58;
-    shadow.scale.set(1.31 - jump, 0.89 - jump * 0.66, 1);
-    // A striped cloth trails the head, rippling down to the second performer.
-    const back = 1.096 + jump - 0.11 * bow - 0.28 * crouch;
-    for (let i = 0; i <= 10; i++) {
-      const u = i / 10;
-      const x = 0.244 * sway * (1 - u) + 1.283 * u + 0.115 * Math.sin(u * Math.PI) * sway;
-      const height =
-        THREE.MathUtils.lerp(y - 0.348, back, u) +
-        0.199 * Math.sin(Math.PI * u) +
-        0.061 * Math.sin(t * 4 * Math.PI - 6 * u);
-      const z = -0.191 - u * 1.34;
-      pose(coat, i, x, height, z, 0.512, 0.494, 0.469);
-      for (let side = 0; side < 2; side++) {
-        const s = side ? 1 : -1;
-        pose(fringe, i * 2 + side, x + s * 0.275, height - 0.312, z + s * 0.253, 0.145, 0.157, 0.138);
-        if (i % 2 === 1) {
-          const j = (i - 1) * 2 + side * 2;
-          pose(brocade, j, x + s * 0.35, height - 0.118, z + s * 0.344, 0.099, 0.083, 0.092);
-          pose(brocade, j + 1, x + s * 0.292, height + 0.252, z + s * 0.294, 0.103, 0.105, 0.099);
-        }
+
+    const lift = (side: number) => 0.08 + jump + 0.12 * Math.max(0, side * pulse) * (1 - bow);
+    const { scale } = front.outfit;
+    const yaw = -0.2 + 0.25 * sway;
+    front.stand(LION[0] + 0.244 * sway * 0.6, LION[1], LION[2] - 0.13, yaw);
+    const lean = 0.12 + 0.62 * bow + 0.2 * crouch;
+    const neck = y / scale - 0.3;
+    const hips = Math.min(neck - 0.62 * Math.cos(lean), front.rig.hipHeight - 0.02 + jump);
+    const hold = (side: number): Vec => [side * 0.3, y / scale - 0.1 + 0.06 * side * sway, 0.22 + 0.24 * bow];
+    step(
+      front,
+      0,
+      [
+        [0.26, lift(1), 0.1],
+        [-0.26, lift(-1), -0.08],
+      ],
+      {
+        hips: [0.05 * sway, hips - front.rig.hipHeight, -0.06 - 0.2 * bow],
+        pelvis: [lean * 0.5, 0, 0],
+        chest: [lean, 0.2 * sway, 0],
+        head: [0.1, 0.2 * sway, 0],
+        hands: [
+          { at: hold(1), still: true, curl: 1.4, pole: [1, -0.4, -0.2] },
+          { at: hold(-1), still: true, curl: 1.4, pole: [-1, -0.4, -0.2] },
+        ],
       }
-      if (i % 2 === 0)
-        for (let j = 0; j < 7; j++) {
-          const a = (j / 6) * Math.PI;
-          pose(
-            edging,
-            (i / 2) * 7 + j,
-            x + 0.377 * Math.cos(a),
-            height + 0.452 * Math.sin(a),
-            z + 0.332 * Math.cos(a),
-            0.126,
-            0.128,
-            0.125
-          );
-        }
-    }
-    for (let i = 0; i < 4; i++) {
-      const front = i < 2;
-      const side = i % 2 ? 1 : -1;
-      const x = (front ? 0.101 : 1.249) + side * 0.269;
-      const z = (front ? -0.233 : -1.47) + side * 0.157;
-      const lift = jump + 0.12 * Math.max(0, side * pulse) * (1 - bow);
-      const hip = front ? y - 0.524 : back;
-      const knee = (lift + hip) / 2;
-      const bend = 0.19 + 0.169 * (1.36 - hip + jump);
-      pose(feet, i, x, lift + 0.081, z + 0.064, 0.167, 0.097, 0.271);
-      pose(cuffs, i, x, lift + 0.197, z, 0.182, 0.096, 0.185);
-      for (let j = 0; j < 2; j++) {
-        const mid = j ? (hip + knee) / 2 : (knee + lift) / 2;
-        pose(
-          legs,
-          2 * i + j,
-          x,
-          mid,
-          z + bend / 2,
-          0.151,
-          0.62 * Math.hypot(knee - lift, bend),
-          0.156,
-          (j ? -1 : 1) * Math.atan2(bend, knee - lift)
-        );
+    );
+    front.darken(0, 0, 0.55, 0.45, jump);
+
+    const back = 1.0 + jump - 0.13 * bow - 0.26 * crouch;
+    rear.stand(LION[0] + REAR[0], LION[1], LION[2] + REAR[2], REAR_YAW);
+    step(
+      rear,
+      2,
+      [
+        [0.24, lift(1), -0.12],
+        [-0.24, lift(-1), 0.12],
+      ],
+      {
+        hips: [0.04 * pulse, back - 0.14 - rear.rig.hipHeight, -0.12],
+        pelvis: [0.75, 0, 0.05 * pulse],
+        chest: [1.4, 0, 0.04 * pulse],
+        head: [1.75, 0, 0],
+        hands: [
+          { at: [0.13, back - 0.2, 0.86], still: true, curl: 1.4, pole: [-0.1, -1, 0] },
+          { at: [-0.13, back - 0.2, 0.86], still: true, curl: 1.4, pole: [0.1, -1, 0] },
+        ],
       }
-    }
-    for (const mesh of pieces) mesh.instanceMatrix.needsUpdate = true;
+    );
+    rear.darken(0, 0.1, 0.5, 0.55, jump);
+
+    cape.hang(
+      (u) => [
+        head.position.x * (1 - u) + 1.36 * u + 0.115 * Math.sin(u * Math.PI) * sway,
+        mix(y + 0.18, back + 0.36, smooth(0, 0.45, u)) -
+          0.42 * smooth(0.8, 1, u) +
+          0.03 * Math.sin(t * 4 * Math.PI - 6 * u),
+        -0.17 - u * 1.48 + 0.23 * bow * (1 - u),
+      ],
+      [0.72, 0.69],
+      t
+    );
+    beatTheDrum(seconds);
+    clashTheCymbals(seconds);
+    audience.pose(seconds, LION[1]);
+    puppets.commit();
   };
 }

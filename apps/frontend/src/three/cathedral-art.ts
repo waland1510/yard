@@ -1,4 +1,5 @@
 import { paintTexture } from './canvas-textures';
+import { makeRng } from './rng';
 
 export function cathedralClock() {
   return paintTexture(512, 512, (ctx) => {
@@ -30,29 +31,32 @@ export function cathedralClock() {
 }
 
 export function cathedralInscription() {
-  return paintTexture(1536, 96, (ctx) => {
-    ctx.fillStyle = '#392922';
-    ctx.fillRect(0, 0, 1536, 96);
-    ctx.fillStyle = '#ffeab2';
+  return paintTexture(1536, 82, (ctx) => {
     ctx.textAlign = 'center';
-    ctx.font = 'bold 78px Georgia, serif';
-    ctx.fillText('ST PAUL’S  CATHEDRAL', 768, 75, 1460);
+    ctx.font = 'bold 84px Georgia, serif';
+    ctx.fillStyle = 'rgba(255, 240, 212, 0.75)';
+    ctx.fillText('ST PAUL’S  CATHEDRAL', 769, 73, 1500);
+    ctx.fillStyle = '#2b201b';
+    ctx.fillText('ST PAUL’S  CATHEDRAL', 768, 70, 1500);
   });
 }
 
-export function cathedralGlass() {
-  return paintTexture(128, 256, (ctx) => {
-    ctx.fillStyle = '#352237';
-    ctx.fillRect(0, 0, 128, 256);
-    for (let row = 0; row < 14; row++) {
-      for (let col = 0; col < 7; col++) {
-        ctx.fillStyle = ['#ffd689', '#ad6437', '#ea964b', '#6d4440'][(row * row + col * 3) % 4];
-        ctx.fillRect(4 + 17 * col, 4 + 18 * row, 14, 15);
+export function cathedralGlass(sharpness: number) {
+  const rng = makeRng(1675);
+  return paintTexture(256 * sharpness, 512 * sharpness, (ctx) => {
+    const pane = (x: number, y: number, w: number, h: number) =>
+      ctx.fillRect(x * sharpness, y * sharpness, w * sharpness, h * sharpness);
+    ctx.fillStyle = '#17181d';
+    pane(0, 0, 256, 512);
+    for (let row = 0; row < 26; row++) {
+      for (let col = 0; col < 12; col++) {
+        const [warm, tone] = [Math.max(0, (row - 9) / 17) * (0.35 + 0.65 * rng()), 26 + rng() * 30];
+        ctx.fillStyle = `rgb(${Math.round(tone + warm * 118)}, ${Math.round(tone * 1.04 + warm * 66)}, ${Math.round(tone * 1.16 + warm * 16)})`;
+        pane(3 + 21 * col, 3 + 19.6 * row, 19, 17.4);
       }
     }
-    ctx.fillStyle = '#25191a';
-    ctx.fillRect(59, 0, 10, 256);
-    ctx.fillRect(0, 68, 128, 8);
-    ctx.fillRect(0, 169, 128, 8);
+    ctx.fillStyle = '#1b1715';
+    for (const x of [80, 164]) pane(x, 0, 9, 512);
+    for (const y of [120, 238, 356]) pane(0, y, 256, 7);
   });
 }

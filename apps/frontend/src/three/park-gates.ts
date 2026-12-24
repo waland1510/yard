@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { markLamp } from './lamp-light';
+import { parkIronwork } from './park-ironwork';
+import type { QualityTier } from './post-processing';
 
 // Curve the nameplate itself, so the gold trim follows the iron arch even
 // when viewed from an oblique angle during a ride.
@@ -24,7 +27,10 @@ function nameplate() {
   return map;
 }
 
-export function buildParkGates(group: THREE.Group) {
+const archY = (x: number) => 5.3 - 0.091 * x * x;
+const DEPTH = -10;
+
+function plainGates(group: THREE.Group) {
   const stone = new THREE.MeshStandardMaterial({ color: 0xe0cba7 });
   const edge = new THREE.MeshStandardMaterial({ color: 0xaa8c66 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x11332f, metalness: 0.47, roughness: 0.37 });
@@ -58,7 +64,7 @@ export function buildParkGates(group: THREE.Group) {
     shapes.set(shape, materials);
   }
 
-  const depth = -10;
+  const depth = DEPTH;
   for (const side of [-1, 1]) {
     const x = side * 3.92;
     piece(stone, x, 2.03, depth, 0.93, 4, 0.93);
@@ -74,9 +80,7 @@ export function buildParkGates(group: THREE.Group) {
     piece(gold, x, 5.52, depth, 0.07, 0.17, 0.07, point);
     piece(iron, x, 2.38, depth + 0.49, 0.54, 0.76, 0.06);
     piece(gold, x, 2.38, depth + 0.54, 0.19, 0.28, 0.04, point);
-    const light = new THREE.PointLight(0xffb752, 6, 4);
-    light.position.set(x, 4.65, depth + 0.63);
-    group.add(light);
+    markLamp(group, { colour: 0xffb752, intensity: 0.1, reach: 4 }, { x, y: 4.65, z: depth + 0.63 });
 
     // Fixed perimeter, with a pair of open leaves angled into the park.
     for (const y of [0.38, 1.77, 2.04]) piece(iron, side * 32.2, y, depth, 55.7, 0.073, 0.08);
@@ -122,7 +126,6 @@ export function buildParkGates(group: THREE.Group) {
     piece(stone, side * 2.48, 0.17, -14.5, 0.14, 0.2, 5.3);
   }
 
-  const archY = (x: number) => 5.3 - 0.091 * x * x;
   for (let i = 0; i <= 28; i++) {
     const x = (i - 14) * 0.24;
     const y = archY(x);
@@ -131,13 +134,6 @@ export function buildParkGates(group: THREE.Group) {
     if (i % 2 === 0) piece(iron, x, y + 0.51, depth, 0.145, 0.145, 0.155, ring);
   }
   piece(gold, 0, 6.15, depth, 0.115, 0.115, 0.115, ball);
-  const map = nameplate();
-  const arch = new THREE.PlaneGeometry(7, 0.86, 64);
-  const positions = arch.getAttribute('position');
-  for (let i = 0; i < positions.count; i++) positions.setY(i, positions.getY(i) + archY(positions.getX(i)));
-  const sign = new THREE.Mesh(arch, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }));
-  sign.position.z = depth + 0.03;
-  group.add(sign);
 
   for (const [geometry, materials] of shapes) {
     for (const [material, matrices] of materials) {
@@ -148,5 +144,30 @@ export function buildParkGates(group: THREE.Group) {
       group.add(mesh);
     }
   }
+}
+
+/** Returns the sign's texture, which the caller frees. */
+export function buildParkGates(group: THREE.Group, quality: QualityTier) {
+  const fine = quality === 'high';
+  if (fine) parkIronwork(group, archY);
+  else plainGates(group);
+  const map = nameplate();
+  const arch = new THREE.PlaneGeometry(7, 0.86, 64);
+  const positions = arch.getAttribute('position');
+  for (let i = 0; i < positions.count; i++) positions.setY(i, positions.getY(i) + archY(positions.getX(i)));
+  const paint = fine
+    ? new THREE.MeshStandardMaterial({
+        map,
+        emissiveMap: map,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.3,
+        roughness: 0.45,
+        side: THREE.DoubleSide,
+      })
+    : new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide });
+  paint.userData.surface = 'none';
+  const sign = new THREE.Mesh(arch, paint);
+  sign.position.z = DEPTH + 0.03;
+  group.add(sign);
   return map;
 }

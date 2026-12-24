@@ -1,8 +1,23 @@
 import * as THREE from 'three';
+import { bushInStreet, type Species, treeInStreet } from './foliage';
+import { ledge } from './front-shapes';
 import type { UvRect } from './mesh-batch';
 import { makeRng, pickFloat, pickFrom } from './rng';
 import type { Painter } from './street-atlas';
-import { ledge } from './street-houses';
+import { cafeTable } from './street-cafe';
+import {
+  castBin,
+  castBollard,
+  castLantern,
+  castPhoneBox,
+  castPillarBox,
+  clipped,
+  plainCastLantern,
+  signBracket,
+  slattedBench,
+  treePit,
+  windowBox,
+} from './street-furniture';
 import { BULB, lit, type Shade, type StreetKit, shade, tinted } from './street-kit';
 
 type Rng = () => number;
@@ -49,6 +64,10 @@ export function lantern(kit: StreetKit, iron: Shade, glass: Shade, near = true, 
     kit.at(x, 0, 0, 0, () => lantern(kit, iron, glass, near, height));
     return;
   }
+  if (kit.fine) {
+    (near ? castLantern : plainCastLantern)(kit, iron, glass, height);
+    return;
+  }
   if (!near) {
     kit.box('trim', iron, [0, 0, 0], [0.16, height, 0.16]);
     kit.box('glow', glass, [0, height, 0], [0.3, 0.45, 0.3]);
@@ -68,12 +87,16 @@ export function lantern(kit: StreetKit, iron: Shade, glass: Shade, near = true, 
   ]) {
     kit.rod('solid', iron, [x * 0.12, height + 0.05, z * 0.12], [x * 0.17, height + 0.5, z * 0.17], 0.018);
   }
-  kit.box('solid', iron, [0, height + 0.48, 0], [0.46, 0.06, 0.46]);
+  kit.slab('solid', iron, [0, height + 0.51, 0], [0.46, 0.06, 0.46]);
   kit.box('solid', iron, [0, height + 0.54, 0], [0.24, 0.12, 0.24]);
   kit.ball('solid', iron, [0, height + 0.72, 0], [0.05, 0.08, 0.05]);
 }
 
 export function pillarBox(kit: StreetKit, x: number, z: number) {
+  if (kit.fine) {
+    castPillarBox(kit, x, z);
+    return;
+  }
   const red = 0xc01f22;
   kit.post('solid', IRON, [x, 0, z], 0.3, 0.13);
   kit.post('solid', red, [x, 0.13, z], 0.26, 1.2);
@@ -84,6 +107,10 @@ export function pillarBox(kit: StreetKit, x: number, z: number) {
 }
 
 export function phoneBox(kit: StreetKit, x: number, z: number, shine: number) {
+  if (kit.fine) {
+    castPhoneBox(kit, x, z, shine);
+    return;
+  }
   const red = 0xc4201f;
   kit.box('solid', red, [x, 0, z], [0.94, 0.42, 0.94]);
   kit.box('solid', red, [x, 2.08, z], [0.98, 0.34, 0.98]);
@@ -106,6 +133,10 @@ export function phoneBox(kit: StreetKit, x: number, z: number, shine: number) {
 }
 
 export function bench(kit: StreetKit, x: number, z: number, wood: Shade = 0x7a4f2e) {
+  if (kit.fine) {
+    slattedBench(kit, x, z, wood);
+    return;
+  }
   for (const [y, dz] of [
     [0.44, 0.2],
     [0.44, 0.04],
@@ -122,12 +153,20 @@ export function bench(kit: StreetKit, x: number, z: number, wood: Shade = 0x7a4f
 }
 
 export function bin(kit: StreetKit, x: number, z: number) {
+  if (kit.fine) {
+    castBin(kit, x, z);
+    return;
+  }
   kit.post('solid', IRON, [x, 0, z], 0.25, 0.92);
   kit.post('solid', 0xc59a45, [x, 0.72, z], 0.258, 0.045);
   kit.ball('solid', IRON, [x, 0.92, z], [0.25, 0.13, 0.25]);
 }
 
 export function bollard(kit: StreetKit, x: number, z: number, band: Shade = 0xe8e2d2) {
+  if (kit.fine) {
+    castBollard(kit, x, z, band);
+    return;
+  }
   kit.post('solid', IRON, [x, 0, z], 0.095, 0.86);
   kit.post('solid', band, [x, 0.66, z], 0.101, 0.07);
   kit.ball('solid', IRON, [x, 0.88, z], [0.115, 0.09, 0.115]);
@@ -169,7 +208,18 @@ export function leafPicture(shape: 'leaf' | 'maple' | 'blossom'): Painter {
   };
 }
 
+/** One draw from the street's rng on either tier, or the layouts drift apart. */
+const ownRng = (rng: Rng) => makeRng(rng() * 2 ** 32);
+
 const facing = new THREE.Euler();
+const EYE = new THREE.Vector3(0, 1.7, 0);
+
+function eyeIn(kit: StreetKit) {
+  const foot = kit.world(0, 0, 0);
+  const sight = EYE.clone().sub(foot);
+  const along = (x: number, y: number, z: number) => kit.world(x, y, z).sub(foot).dot(sight);
+  return new THREE.Vector3(along(1, 0, 0), along(0, 1, 0), along(0, 0, 1));
+}
 
 export function crown(
   kit: StreetKit,
@@ -181,6 +231,30 @@ export function crown(
   size: number,
   colours: readonly number[]
 ) {
+  const own = ownRng(rng);
+  if (kit.fine) {
+    const bushes = Math.max(1, Math.round(w / (Math.max(h, d) * 1.6)));
+    for (let i = 0; i < bushes; i++) {
+      const half = [(w / bushes) * 1.2, h * pickFloat(own, 0.85, 1.2), d] as const;
+      const spot = [x + ((i + 0.5) / bushes - 0.5) * 2 * w, y, z] as const;
+      bushInStreet(kit, own, { size: half, colours, spray: 'broad', cards: 70 }, spot);
+    }
+    return;
+  }
+  leafCards(kit, own, leaf, [x, y, z], [w, h, d], count, size, colours);
+}
+
+function leafCards(
+  kit: StreetKit,
+  rng: Rng,
+  leaf: UvRect,
+  [x, y, z]: readonly [number, number, number],
+  [w, h, d]: readonly [number, number, number],
+  count: number,
+  size: number,
+  colours: readonly number[]
+) {
+  const eye = eyeIn(kit);
   for (let i = 0; i < count; i++) {
     const rise = 1 - (2 * (i + 0.5)) / count;
     const angle = i * 2.399 + rng();
@@ -191,9 +265,19 @@ export function crown(
     const turn = new THREE.Quaternion().setFromEuler(
       facing.set(-rise * 0.9 + pickFloat(rng, -0.4, 0.4), Math.PI / 2 - angle + pickFloat(rng, -0.5, 0.5), rng() * 6)
     );
+    // The player never leaves the crossing: a card that shows its edge from there is a stick for good.
+    const face = new THREE.Vector3(0, 0, 1).applyQuaternion(turn);
+    const sight = eye.clone().sub(centre).normalize();
+    const open = face.dot(sight);
+    const narrow = Math.abs(open) < 0.5;
+    if (narrow) {
+      const opened = face.clone().addScaledVector(sight, open < 0 ? -0.7 : 0.7);
+      turn.premultiply(new THREE.Quaternion().setFromUnitVectors(face, opened.normalize()));
+    }
     normal.y += 0.45;
     const tone = tinted(pickFrom(rng, colours), 0.72 + 0.2 * reach + 0.24 * rise);
-    kit.card(tone, centre, normal.normalize(), turn, size * pickFloat(rng, 0.85, 1.2), leaf);
+    const width = size * pickFloat(rng, 0.85, 1.2) * (narrow ? 0.75 : 1);
+    kit.card(tone, centre, normal.normalize(), turn, width, leaf);
   }
 }
 
@@ -205,15 +289,22 @@ export function tree(
   z: number,
   scale: number,
   colours: readonly number[],
-  bark = 0x6d5c4c
+  bark = 0x6d5c4c,
+  species: Species = 'plane'
 ) {
-  const lean = pickFloat(rng, -0.25, 0.25);
+  const own = ownRng(rng);
+  if (kit.fine) {
+    if (Math.abs(z) < 0.2) treePit(kit, x, z);
+    treeInStreet(kit, own, { species, height: 6.6 * scale, colours, bark }, [x, 0, z]);
+    return;
+  }
+  const lean = pickFloat(own, -0.25, 0.25);
   const fork = 2.6 * scale;
   kit.rod('solid', bark, [x, 0, z], [x + lean, fork, z], 0.15 * scale);
   for (let i = 0; i < 4; i++) {
-    const angle = (i / 4) * Math.PI * 2 + rng();
-    const reach = pickFloat(rng, 0.75, 1.2) * scale;
-    const top = fork + pickFloat(rng, 1.1, 1.9) * scale;
+    const angle = (i / 4) * Math.PI * 2 + own();
+    const reach = pickFloat(own, 0.75, 1.2) * scale;
+    const top = fork + pickFloat(own, 1.1, 1.9) * scale;
     kit.rod(
       'solid',
       bark,
@@ -222,9 +313,9 @@ export function tree(
       0.06 * scale
     );
   }
-  crown(
+  leafCards(
     kit,
-    rng,
+    own,
     leaf,
     [x + lean, fork + 1.7 * scale, z],
     [1.75 * scale, 1.5 * scale, 1.75 * scale],
@@ -235,6 +326,10 @@ export function tree(
 }
 
 export function topiary(kit: StreetKit, x: number, y: number, z: number, planter: Shade, spiral = false) {
+  if (kit.fine) {
+    clipped(kit, x, y, z, planter, spiral);
+    return;
+  }
   kit.box('solid', planter, [x, y, z], [0.46, 0.42, 0.46]);
   if (spiral) for (let i = 0; i < 4; i++) kit.bud('trim', 0x2f5c34, [x, y + 0.6 + i * 0.27, z], 0.32 - i * 0.06, i);
   else kit.ball('trim', 0x356638, [x, y + 0.72, z], [0.34, 0.34, 0.34]);
@@ -249,12 +344,17 @@ export function flowerBox(
   width: number,
   blooms: readonly number[]
 ) {
+  const own = ownRng(rng);
+  if (kit.fine) {
+    windowBox(kit, own, [x, y, z], width, blooms);
+    return;
+  }
   kit.box('trim', 0x2b2a2c, [x, y, z], [width, 0.2, 0.24]);
   const plants = Math.max(3, Math.round(width / 0.2));
   for (let i = 0; i < plants; i++) {
     const px = x + ((i + 0.5) / plants - 0.5) * width;
-    kit.shape(BULB, 'trim', i % 2 ? 0x3c6e35 : 0x55883f, [px, y + 0.24, z], [0.15, 0.16, 0.15], [0, rng() * 6, 0]);
-    kit.bud('trim', pickFrom(rng, blooms), [px, y + 0.33, z + pickFloat(rng, -0.05, 0.12)], 0.085, rng() * 6);
+    kit.shape(BULB, 'trim', i % 2 ? 0x3c6e35 : 0x55883f, [px, y + 0.24, z], [0.15, 0.16, 0.15], [0, own() * 6, 0]);
+    kit.bud('trim', pickFrom(own, blooms), [px, y + 0.33, z + pickFloat(own, -0.05, 0.12)], 0.085, own() * 6);
   }
 }
 
@@ -280,6 +380,10 @@ export function festoon(
 }
 
 export function table(kit: StreetKit, x: number, z: number, cloth: Shade, chair: Shade) {
+  if (kit.fine) {
+    cafeTable(kit, x, z, cloth, chair);
+    return;
+  }
   kit.post('solid', IRON, [x, 0, z], 0.035, 0.72);
   kit.post('solid', cloth, [x, 0.72, z], 0.36, 0.035);
   kit.post('solid', 0xf8f4ea, [x + 0.1, 0.755, z + 0.05], 0.045, 0.08);
@@ -301,8 +405,11 @@ export function hangingSign(
   h: number,
   frame: Shade = IRON
 ) {
-  kit.rod('solid', frame, [x, y + h + 0.12, 0], [x, y + h + 0.12, w + 0.35], 0.025);
-  kit.slab('solid', frame, [x, y + h / 2, 0.25 + w / 2], [0.07, h + 0.08, w + 0.08]);
+  if (kit.fine && kit.world(x, 0, 0).length() < 40) signBracket(kit, x, y, w, h, frame);
+  else {
+    kit.rod('solid', frame, [x, y + h + 0.12, 0], [x, y + h + 0.12, w + 0.35], 0.025);
+    kit.slab('solid', frame, [x, y + h / 2, 0.25 + w / 2], [0.07, h + 0.08, w + 0.08]);
+  }
   kit.sheet('pane', 0xffffff, [x + 0.045, y, 0.25 + w], [0, 0, -w], [0, h, 0], 0xffffff, picture);
   kit.sheet('pane', 0xffffff, [x - 0.045, y, 0.25], [0, 0, w], [0, h, 0], 0xffffff, picture);
 }
@@ -334,37 +441,3 @@ export function steps(kit: StreetKit, colour: Shade, x: number, width: number, z
 }
 
 export { ledge };
-
-export function cornerFace(
-  kit: StreetKit,
-  {
-    width,
-    height,
-    entrance,
-    name,
-    windows,
-    trim,
-    from,
-    storey,
-    signHeight = 3.1,
-  }: {
-    width: number;
-    height: number;
-    entrance: UvRect;
-    name: UvRect;
-    windows: readonly UvRect[];
-    trim: Shade;
-    from: number;
-    storey: number;
-    signHeight?: number;
-  }
-) {
-  kit.pane(entrance, 0, 0.08, 0.03, 1.36, signHeight - 0.2);
-  kit.box('trim', trim, [0, signHeight - 0.06, 0.09], [width - 0.12, 0.66, 0.16]);
-  kit.pane(name, 0, signHeight, 0.18, width - 0.3, 0.54);
-  for (let y = from, i = 0; y < height - 1.6; y += storey, i++) {
-    kit.pane(windows[i % windows.length], 0, y, 0.03, 1.24, 2);
-    ledge(kit, trim, [0, y - 0.14, 0], [1.54, 0.14, 0.18]);
-    ledge(kit, trim, [0, y + 2, 0], [1.5, 0.2, 0.14]);
-  }
-}

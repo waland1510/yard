@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { HYDE_PARK, landmarkScene } from '../core/map-data';
 import { installMatchMedia } from '../test/match-media';
 import { buildHydePark } from './hyde-park';
+import type { WaterMaterial } from './water-surface';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -21,8 +22,8 @@ it.each([true, false])('hydePark_waterAndRowing_respectReducedMotion=%s', (reduc
   const boat = scene.group.getObjectByName('rowing-boat') as THREE.Group;
   const oars = boat.getObjectsByProperty('name', 'rowlock');
   const swan = scene.group.getObjectByName('swan') as THREE.Group;
-  const lake = scene.group.getObjectByName('serpentine') as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
-  const { time, flock, boat: reflection } = lake.material.uniforms;
+  const lake = scene.group.getObjectByName('serpentine') as THREE.Mesh<THREE.PlaneGeometry, WaterMaterial>;
+  const { time, bird1, boat: reflection } = lake.material.uniforms;
   const dispose = vi.spyOn(lake.material, 'dispose');
   expect(scene.group.getObjectsByProperty('name', 'cygnet')).toHaveLength(3);
   expect(oars).toHaveLength(2);
@@ -33,10 +34,22 @@ it.each([true, false])('hydePark_waterAndRowing_respectReducedMotion=%s', (reduc
   expect(oars[0].rotation.y).toBeCloseTo(-oars[1].rotation.y);
   expect(oars[0].rotation.y === original).toBe(reduced);
   expect(swan.position.x === first).toBe(reduced);
+  expect(bird1.value).toMatchObject({ x: swan.position.x, y: -swan.position.z });
+  expect(reflection.value).toMatchObject({ x: boat.position.x, y: -boat.position.z });
+  scene.dispose();
+  expect(dispose).toHaveBeenCalledTimes(1);
+});
+
+it('hydePark_onLow_paintsTheFlockIntoTheLake', () => {
+  installMatchMedia(false);
+  const scene = buildHydePark('low');
+  const [boat, swan] = ['rowing-boat', 'swan'].map((name) => scene.group.getObjectByName(name) as THREE.Group);
+  const lake = scene.group.getObjectByName('serpentine') as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  scene.tick(88, 1);
+  const { flock, boat: reflection } = lake.material.uniforms;
   expect(flock.value[0]).toEqual(new THREE.Vector2(swan.position.x, -swan.position.z));
   expect(reflection.value).toEqual(new THREE.Vector2(boat.position.x, -boat.position.z));
   scene.dispose();
-  expect(dispose).toHaveBeenCalledTimes(1);
 });
 
 it.each([390, 1280])('hydePark_flockAndBoat_stayInSeparateLanesAtWidth%s', (width) => {

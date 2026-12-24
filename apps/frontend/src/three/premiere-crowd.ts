@@ -1,209 +1,251 @@
 import * as THREE from 'three';
 import { premiereTiming } from '../core/premiere-timing';
+import { bearing, type Vec } from './figure-maths';
+import { mix, smooth } from './figure-sculpt';
+import { markLamp } from './lamp-light';
+import type { QualityTier } from './post-processing';
+import { BOW_TIE, CAMERA, EARRINGS, FLASH, LADDER, LADDER_FRAME, TRIPOD } from './premiere-gear';
 import { makeRng, pickFrom } from './rng';
+import { createDresser, WARDROBES } from './street-cast';
+import { Mannequin } from './street-mannequin';
+import { Onlookers, type Place } from './street-onlookers';
+import { type Piece, Puppets } from './street-puppets';
+import { castAs, type Stance, strike } from './street-stance';
 
-type XYZ = [number, number, number];
+const TAU = Math.PI * 2;
+const PAVING = 0.082;
+const CARPET = 0.223;
+const PRESS = 12;
+const CLIMBERS: ReadonlySet<number> = new Set([3, 8]);
+const COUPLE = { x: 0.02, z: -13.25 } as const;
+const HER = castAs('woman', {
+  cut: 'gown',
+  scale: 1.0,
+  coat: 0x0b6e61,
+  trim: 0xc9973f,
+  skin: 0xdca583,
+  hair: 0x2a1519,
+  hairstyle: 'bun',
+  shoes: 0xb98a3a,
+});
 
-// Bake each person's local pose once. Only their group transform and waving
-// arms change during the shot. One instanced draw per shape across the crowd.
-export function premiereCrowd(group: THREE.Group, reduced: boolean) {
+const HIM = castAs('man', {
+  cut: 'jacket',
+  scale: 1.04,
+  coat: 0xd9cda9,
+  shirt: 0xf1eee6,
+  trim: 0xf1eee6,
+  legs: 0x111115,
+  shoes: 0x0b0b0d,
+  skin: 0x8d5139,
+  hair: 0x120e0d,
+});
+
+interface Reporter {
+  figure: Mannequin;
+  camera: Piece;
+  x: number;
+  z: number;
+  yaw: number;
+  step: number;
+  quirk: number;
+}
+
+type Shot = 'aim' | 'reach' | 'check';
+
+function shotOf(t: number, quirk: number): { shot: Shot; into: number } {
+  const time = (t + quirk * 7) / 9;
+  const share = time - Math.floor(time);
+  const kind = (Math.floor(time) * 5 + Math.floor(quirk * 9)) % 3;
+  if (share < 0.72 || kind === 2) return { shot: 'aim', into: 0 };
+  return { shot: kind ? 'reach' : 'check', into: smooth(0.72, 0.77, share) * smooth(1, 0.95, share) };
+}
+
+const towards = (a: Vec, b: Vec, k: number): Vec => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
+
+interface PressLamp {
+  side: number;
+  stand: Piece;
+  frame: Piece;
+  panel: Piece;
+}
+
+export function premiereCrowd(group: THREE.Group, reduced: boolean, quality: QualityTier = 'high') {
+  const fine = quality === 'high';
   const rng = makeRng(897);
-  const sphere = new THREE.SphereGeometry(1, 10, 8);
-  const cube = new THREE.BoxGeometry();
-  const taper = new THREE.CylinderGeometry(0.86, 1, 1, 9);
-  const skirt = new THREE.CylinderGeometry(0.31, 1, 1, 16);
-  const cylinder = new THREE.CylinderGeometry(1, 1, 1, 10);
-  const pool = new THREE.CircleGeometry(1, 16);
-  const glow = new THREE.MeshBasicMaterial();
-  const fabric = new THREE.MeshStandardMaterial({ roughness: 0.64 });
-  const dummy = new THREE.Object3D();
-  const up = new THREE.Vector3(0, 1, 0);
-  const direction = new THREE.Vector3();
-  const actors: THREE.Object3D[] = [];
-  const cameras: { person: THREE.Object3D; position: THREE.Vector3 }[] = [];
-  const actions: ((t: number) => void)[] = [];
-  interface Part {
-    parent: THREE.Object3D;
-    matrix: THREE.Matrix4;
-    colour: THREE.Color;
-  }
-  const parts = new Map<THREE.BufferGeometry, Part[]>();
-  const lamp = cube.clone();
-  let person: THREE.Object3D;
-  function put(geometry: THREE.BufferGeometry, colour: number, pos: XYZ, size: XYZ, angle: XYZ = [0, 0, 0]) {
-    dummy.position.set(...pos);
-    dummy.scale.set(...size);
-    dummy.rotation.set(...angle);
-    dummy.updateMatrix();
-    register(geometry, colour);
-  }
-  function register(geometry: THREE.BufferGeometry, colour: number) {
-    const batch = parts.get(geometry) ?? [];
-    const matrix = dummy.matrix.clone();
-    batch.push({ parent: person, matrix, colour: new THREE.Color(colour) });
-    parts.set(geometry, batch);
-  }
-  function limb(colour: number, a: XYZ, b: XYZ, r: number) {
-    dummy.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-    direction.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    dummy.scale.set(r, direction.length() + 0.048, r);
-    dummy.quaternion.setFromUnitVectors(up, direction.normalize());
-    dummy.updateMatrix();
-    register(taper, colour);
-  }
-  const black = 0x10101b;
-  const skin = [0xf2b58c, 0xaa6450, 0x714136, 0xc38964];
-  const hair = [0x120e1b, 0x391f25, 0x723626, 0xb68344];
-  const coats = [0x143245, 0x392247, 0x962735, 0x293052, 0x39665f, 0xb58058, 0x382641];
-  function figure(
-    x: number,
-    y: number,
-    z: number,
-    yaw: number,
-    height: number,
-    face: number,
-    hairColour: number,
-    coat: number,
-    dress = false
-  ) {
-    person = new THREE.Object3D();
-    person.position.set(x, y, z);
-    person.rotation.y = yaw;
-    person.scale.setScalar(height);
-    actors.push(person);
-    put(pool, 0x180d19, [0, 0.007, 0], [dress ? 0.54 : 0.36, 0.235, 1], [-Math.PI / 2, 0, 0]);
-    if (dress) {
-      put(skirt, coat, [0, 0.505, 0], [0.515, 1, 0.42]);
-      put(taper, 0xe6ac4c, [0, 0.976, 0], [0.185, 0.047, 0.146]);
-      put(sphere, hairColour, [0, 1.77, -0.101], [0.103, 0.12, 0.115]);
-    } else {
-      for (const s of [-1, 1]) {
-        limb(black, [s * 0.12, 0.1, 0.02], [s * 0.095, 0.91, 0], 0.09);
-        put(sphere, black, [s * 0.12, 0.067, 0.06], [0.1, 0.068, 0.173]);
-      }
-    }
-    put(taper, coat, [0, 1.129, 0], [dress ? 0.187 : 0.231, dress ? 0.33 : 0.615, 0.156]);
-    put(sphere, coat, [0, 1.324, 0], [0.241, 0.15, 0.162]);
-    put(cylinder, face, [0, 1.48, 0], [0.079, 0.158, 0.079]);
-    put(sphere, face, [0, 1.654, 0.019], [0.145, 0.19, 0.154]);
-    put(sphere, hairColour, [0, 1.743, -0.013], [0.153, 0.126, 0.163]);
-    put(sphere, face, [0, 1.643, 0.161], [0.03, 0.035, 0.033]);
-    return person;
-  }
-  // Four rows fanning out behind each line of velvet ropes.
+  const front = new Puppets();
+  const behind = fine ? new Puppets() : front;
+
+  const dresser = createDresser(rng, WARDROBES.city);
+  const press: Reporter[] = [];
+  const fans: Place[] = [];
   for (const side of [-1, 1]) {
     for (let row = 0; row < 4; row++) {
-      for (let i = 0; i < 12; i++) {
-        const depth = 11.43 + row * 0.91 + i * (0.846 - row * 0.077) + rng() * 0.13;
+      for (let i = 0; i < PRESS; i++) {
+        const z = -(11.43 + row * 0.91 + i * (0.846 - row * 0.077) + rng() * 0.13);
         const x = side * (2.77 + row * 0.83 + i * (0.047 + row * 0.078) + rng() * 0.16);
-        const face = pickFrom(rng, skin);
-        const press = row === 0;
-        const coat = press ? pickFrom(rng, [black, 0x293042, 0x322432]) : pickFrom(rng, coats);
-        const yaw = -side * (1.31 - 0.073 * i + rng() * 0.18);
-        const base = figure(x, 0.082, -depth, yaw, 0.89 + rng() * 0.19, face, pickFrom(rng, hair), coat);
-        const phase = rng() * 6.28;
-        actions.push((t) => {
-          base.rotation.y = yaw + 0.115 * Math.sin(t * 1.52 + phase);
-          base.rotation.z = 0.046 * Math.sin(phase + 0.98 * t);
-        });
-        if (press) {
-          for (const arm of [-1, 1]) {
-            limb(coat, [arm * 0.197, 1.35, 0], [arm * 0.256, 1.24, 0.275], 0.081);
-            limb(coat, [arm * 0.256, 1.24, 0.275], [arm * 0.132, 1.59, 0.34], 0.069);
-            put(sphere, face, [arm * 0.132, 1.59, 0.34], [0.068, 0.082, 0.07]);
-          }
-          put(cube, black, [0, 1.633, 0.316], [0.32, 0.208, 0.165]);
-          put(cylinder, 0x151827, [0, 1.636, 0.47], [0.093, 0.27, 0.093], [Math.PI / 2, 0, 0]);
-          put(cylinder, 0x44738f, [0, 1.636, 0.61], [0.075, 0.015, 0.075], [Math.PI / 2, 0, 0]);
-          put(cube, black, [0, 1.825, 0.305], [0.11, 0.22, 0.096]);
-          put(lamp, 0xc5ddff, [0, 1.905, 0.356], [0.18, 0.103, 0.089]);
-          cameras.push({ person: base, position: new THREE.Vector3(0, 1.905, 0.424) });
-        } else {
-          const arm = i % 2 === 0 ? 1 : -1;
-          limb(coat, [-arm * 0.2, 1.35, 0], [-arm * 0.26, 0.825, 0.14], 0.072);
-          if ((i + row) % 3 === 0) {
-            limb(coat, [arm * 0.19, 1.35, 0], [arm * 0.21, 1.01, 0.28], 0.073);
-          } else {
-            limb(coat, [arm * 0.192, 1.34, 0], [arm * 0.29, 1.618, 0.18], 0.078);
-            const joint = new THREE.Object3D();
-            joint.position.set(arm * 0.29, 1.618, 0.18);
-            base.add(joint);
-            person = joint;
-            limb(coat, [0, 0, 0], [0, 0.285, 0.115], 0.063);
-            put(sphere, face, [0, 0.355, 0.14], [0.06, 0.103, 0.056]);
-            if (i % 2) {
-              put(cube, black, [0, 0.466, 0.161], [0.133, 0.23, 0.03]);
-              put(lamp, 0x92bfff, [0, 0.47, 0.14], [0.114, 0.19, 0.02]);
-            }
-            actions.push((t) => {
-              joint.rotation.z = arm * 0.26 + 0.38 * Math.sin(phase + t * (i % 2 ? 1.9 : 4.15));
-            });
-          }
+        const quirk = rng() * TAU;
+        if (row > 0) {
+          const manner = (['film', 'wave', 'film', 'clap', 'rest', 'film', 'wave', 'fold'] as const)[(i * 3 + row) % 8];
+          fans.push({ x, z, manner, facing: { x: COUPLE.x, z: mix(COUPLE.z, z, 0.35) } });
+          continue;
         }
+        const cut = pickFrom(rng, ['jacket', 'parka', 'jacket'] as const);
+        const outfit = dresser.dress(
+          {
+            cut: fine ? cut : 'jacket',
+            weave: 'plain',
+            coat: pickFrom(rng, [0x17181d, 0x232a35, 0x2e2a2c, 0x33362f, 0x1d2430]),
+            legs: pickFrom(rng, [0x16171b, 0x232a3a, 0x2a2622]),
+            cowl: undefined,
+            umbrella: undefined,
+            phone: false,
+            balloon: undefined,
+            bag: undefined,
+            gloves: undefined,
+          },
+          i % 3 === 1
+        );
+        press.push({
+          figure: new Mannequin(front, outfit),
+          camera: front.piece(CAMERA, 0xffffff, 'gloss'),
+          x,
+          z,
+          yaw: Math.atan2(COUPLE.x - x, COUPLE.z - z),
+          step: CLIMBERS.has(i) ? LADDER : 0,
+          quirk,
+        });
       }
     }
   }
+  const cuts = fine ? undefined : (['coat', 'jacket'] as const);
+  const audience = new Onlookers(behind, fans, { seed: 898, wardrobe: WARDROBES.soho, cuts });
+  const ladders = press
+    .filter(({ step }) => step > 0)
+    .map((reporter) => ({ reporter, frame: front.piece(LADDER_FRAME, 0xffffff, 'metal') }));
+  const her = new Mannequin(front, HER);
+  const him = new Mannequin(front, HIM);
+  const tie = front.piece(BOW_TIE, 0xffffff);
+  const earrings = front.piece(EARRINGS, 0xffffff, 'metal');
+  const lamps = [-1, 1].map((side) => ({
+    side,
+    stand: front.piece(TRIPOD, 0xffffff, 'metal'),
+    frame: front.piece('box', 0x0b0b0c),
+    panel: front.piece('box', 0xfff6e8, 'glow'),
+  }));
 
-  // Two guests pose for the cameras. The tuxedo guest turns towards each
-  // bank of photographers, while the other waves above her shoulder.
-  function portrait() {
-    for (const s of [-1, 1]) {
-      put(sphere, black, [s * 0.06, 1.665, 0.16], [0.013, 0.018, 0.011]);
-    }
-    put(sphere, 0x762830, [0, 1.595, 0.164], [0.037, 0.008, 0.007]);
-  }
-  const tux = figure(0.51, 0.23, -13.32, 0.32, 1.08, 0x9b5942, black, 0xeee1bd);
-  portrait();
-  put(cube, black, [0, 1.216, 0.155], [0.016, 0.335, 0.018]);
-  for (const s of [-1, 1]) {
-    put(cube, black, [s * 0.081, 1.29, 0.16], [0.056, 0.325, 0.035], [0, 0, -s * 0.39]);
-    put(sphere, black, [s * 0.052, 1.431, 0.13], [0.058, 0.039, 0.033]);
-    limb(0xeee1bd, [s * 0.214, 1.37, 0], [s * 0.276, 0.862, 0.068], 0.084);
-    put(sphere, 0x9b5942, [s * 0.276, 0.775, 0.068], [0.065, 0.105, 0.062]);
-  }
-  const teal = 0x0a937f;
-  const guest = figure(-0.45, 0.23, -13.17, -0.41, 1.025, 0xe1a07d, 0x2a1519, teal, true);
-  portrait();
-  for (const s of [-1, 1]) put(sphere, 0xfbc35c, [s * 0.145, 1.592, 0.04], [0.02, 0.045, 0.022]);
-  limb(0xe1a07d, [0.195, 1.36, 0], [0.332, 1.103, 0.048], 0.065);
-  limb(0xe1a07d, [0.332, 1.103, 0.048], [0.157, 0.978, 0.135], 0.057);
-  limb(0xe1a07d, [-0.189, 1.351, 0], [-0.433, 1.47, 0], 0.063);
-  put(sphere, 0xffde74, [0, 1.32, 0.166], [0.036, 0.055, 0.024]);
-  const wave = new THREE.Object3D();
-  wave.position.set(-0.433, 1.47, 0);
-  guest.add(wave);
-  person = wave;
-  limb(0xe1a07d, [0, 0, 0], [0, 0.308, 0.06], 0.057);
-  put(sphere, 0xe1a07d, [0, 0.399, 0.08], [0.059, 0.108, 0.044]);
-  actions.push((t) => {
-    wave.rotation.z = 0.47 + 0.27 * Math.sin(t * 4.31);
-    guest.rotation.y = -0.33 + 0.41 * Math.sin(t * 0.94);
-    tux.rotation.y = 0.24 + 0.56 * Math.sin(t * 0.81 + 0.38);
+  front.raise(group, fine ? 'near' : 'far', {
+    mixed: true,
+    shadowless: true,
+    names: { head: 'premiere-crowd', [CAMERA.name]: 'press-cameras' },
   });
+  if (behind !== front) behind.raise(group, 'far', { mixed: true, distant: true, shadowless: true });
+  for (const lamp of lamps) pressLamp(front, group, lamp);
 
-  const batches = Array.from(parts, ([geometry, items]) => {
-    const mesh = new THREE.InstancedMesh(geometry, geometry === lamp ? glow : fabric, items.length);
-    mesh.name = geometry === lamp ? 'press-cameras' : 'premiere-crowd';
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.frustumCulled = false;
-    items.forEach(({ colour }, i) => mesh.setColorAt(i, colour));
-    group.add(mesh);
-    return { mesh, items };
-  });
   const flash = reduced ? null : cameraFlash(group);
-  const world = new THREE.Matrix4();
+
+  function shoot({ figure, camera, x, z, yaw, step, quirk }: Reporter, t: number) {
+    const { shot, into } = shotOf(t, quirk);
+    const sway = Math.sin(t * 0.7 + quirk);
+    const breath = 0.005 * Math.sin(t * 1.5 + quirk * 2);
+    const [reach, check] = [shot === 'reach' ? into : 0, shot === 'check' ? into : 0];
+    figure.stand(x, PAVING + step, z, yaw + 0.05 * sway);
+    const { rig } = figure;
+    const lean = 0.12 - 0.13 * reach + breath;
+    const tilt = 0.02 + 0.42 * reach + 0.5 * check;
+    const spot = () =>
+      towards(towards(rig.onChest(0.012, 1.632, 0.125), [0, 2.02, 0.24], reach), [0.01, 1.32, 0.36], check);
+    const grip = (side: number) => {
+      const [x, y, z] = spot();
+      return {
+        at: [x + side * 0.085, y - 0.09, z - 0.01] as const,
+        still: true,
+        curl: 1.1,
+        pole: [side * 0.35, -1, 0] as const,
+      };
+    };
+    strike(figure, {
+      hips: [0.02 * sway, -0.05 * (1 - reach) + breath, -0.02],
+      pelvis: [lean * 0.4, 0, -0.03 * sway],
+      chest: [lean, 0.03 * sway, 0.02 * sway],
+      head: [mix(0.02, -0.3, reach) + 0.5 * check, 0, 0.03 * sway],
+      feet: [
+        { at: [step ? 0.1 : 0.14, 0.08, step ? 0.03 : 0.14], out: 0.18 },
+        { at: [step ? -0.1 : -0.13, 0.08, step ? 0 : -0.12], out: 0.35 },
+      ],
+      hands: () => [grip(1), grip(-1)],
+    });
+    front.put(camera, ...spot(), 1, tilt);
+    figure.darken(0, 0.01, 0.38, 0.42, step);
+  }
+
+  function pose(t: number) {
+    const look = Math.sin(t * 0.81);
+    const turn = smooth(-0.75, 0.75, look) * 2 - 1;
+    const later = smooth(-0.75, 0.75, Math.sin(t * 0.81 - 0.45)) * 2 - 1;
+    const breath = 0.004 * Math.sin(t * 1.4);
+    const wave = Math.sin(t * 4.31) * smooth(-0.5, -0.1, Math.sin(t * 0.52));
+
+    him.stand(0.36, CARPET, -13.3, -0.1);
+    const his: Stance = {
+      hips: [0.03 * turn, breath - 0.008, 0],
+      pelvis: [0, 0.12 * turn, -0.03 * turn],
+      chest: [-0.02, 0.26 * turn, 0.02 * turn],
+      head: [0.02, 0.72 * turn, 0.03 * turn],
+      feet: [
+        { at: [0.13, 0.08, 0.05], out: 0.32 },
+        { at: [-0.1, 0.08, -0.02], out: 0.12 },
+      ],
+      hands: [
+        { at: [0.25, 0.9, 0.05], curl: 0.5 },
+        { at: [-0.5, 1.09, -0.1], still: true, curl: 0.35, pole: [-0.3, -1, -0.7] },
+      ],
+    };
+    strike(him, his);
+    front.fix(tie, him.rig.back.at, him.rig.back.way);
+    him.darken(0, 0, 0.36, 0.38);
+
+    her.stand(-0.24, CARPET, -13.2, 0.06);
+    const palm: Vec = [-0.36 - 0.07 * wave, 1.6, 0.16];
+    strike(her, {
+      hips: [-0.025 * later, breath, 0],
+      pelvis: [0, 0.14 * later, 0.05],
+      chest: [-0.03, 0.3 * later, -0.03],
+      head: [-0.02, 0.62 * later, -0.06 + 0.03 * wave],
+      feet: [
+        { at: [0.08, 0.08, 0.05], out: 0.1 },
+        { at: [-0.08, 0.08, -0.03], out: 0.2 },
+      ],
+      hands: [
+        { at: [0.215, 1.0, 0.1], curl: 0.5, pole: [0.9, -0.4, -0.6] },
+        { at: palm, curl: 0.05, pole: [-0.45, -1, -0.35] },
+      ],
+    });
+    front.fix(earrings, her.rig.neck, bearing(-0.02, 0.62 * later, -0.06 + 0.03 * wave), HER.physique.head);
+    her.darken(0, 0, 0.5, 0.52);
+  }
+
+  const lamp = new THREE.Vector3();
   function animate(t: number) {
-    for (const action of actions) action(t);
-    for (const actor of actors) actor.updateMatrixWorld();
-    for (const { mesh, items } of batches) {
-      items.forEach(({ parent, matrix }, i) => mesh.setMatrixAt(i, world.multiplyMatrices(parent.matrixWorld, matrix)));
-      mesh.instanceMatrix.needsUpdate = true;
+    for (const reporter of press) shoot(reporter, t);
+    for (const { reporter, frame } of ladders) {
+      front.frame(reporter.x, PAVING, reporter.z, reporter.yaw);
+      front.put(frame, 0, 0, 0);
     }
+    pose(t);
+    audience.pose(t, PAVING);
+    front.commit();
+    if (behind !== front) behind.commit();
     if (flash) {
       const { shot, age } = premiereTiming(performance.now());
-      const perSide = cameras.length / 2;
-      const camera = cameras[(shot % 2) * perSide + ((shot * 5 + 2) % perSide)];
-      flash.position.copy(camera.position).applyMatrix4(camera.person.matrixWorld);
+      const { pool, index } = press[(shot % 2) * PRESS + ((shot * 5 + 2) % PRESS)].camera;
+      const m = pool.matrices.subarray(index * 16, index * 16 + 16);
+      lamp.set(...FLASH);
+      flash.position.set(
+        m[0] * lamp.x + m[4] * lamp.y + m[8] * lamp.z + m[12],
+        m[1] * lamp.x + m[5] * lamp.y + m[9] * lamp.z + m[13],
+        m[2] * lamp.x + m[6] * lamp.y + m[10] * lamp.z + m[14]
+      );
       flash.material.uniforms.strength.value = Math.exp(-Math.max(0, age - 62) / 97);
     }
   }
@@ -211,8 +253,22 @@ export function premiereCrowd(group: THREE.Group, reduced: boolean) {
   return animate;
 }
 
-// One local flash at a time. Only the tiny lens flare brightens, never the
-// entire screen. Keep the illuminated camera heads in reduced motion.
+function pressLamp(front: Puppets, group: THREE.Group, { side, stand, frame, panel }: PressLamp) {
+  const [x, z] = [side * 2.62, -11.05];
+  const yaw = Math.atan2(COUPLE.x - x, COUPLE.z - z);
+  const [tilt, tall] = [0.32, 2.3];
+  front.frame(x, PAVING, z, yaw);
+  front.put(stand, 0, 0, 0);
+  front.put(frame, 0, tall, 0, [0.42, 0.3, 0.05], tilt);
+  front.put(panel, 0, tall - 0.026 * Math.sin(tilt), 0.026 * Math.cos(tilt), [0.38, 0.26, 0.02], tilt);
+  markLamp(
+    group,
+    { colour: 0xfff0dc, intensity: 0.42, reach: 5.6, size: 0.45 },
+    { x: x + 0.2 * Math.sin(yaw), y: PAVING + tall, z: z + 0.2 * Math.cos(yaw) }
+  );
+}
+
+/** One small flare at a time may flash, never the whole screen. */
 function cameraFlash(group: THREE.Group) {
   const flare = new THREE.Mesh(
     new THREE.PlaneGeometry(2.66, 2.66),

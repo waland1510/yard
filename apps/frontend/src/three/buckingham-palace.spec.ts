@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { BUCKINGHAM_PALACE, landmarkScene } from '../core/map-data';
 import { installMatchMedia } from '../test/match-media';
 import { buildBuckinghamPalace } from './buckingham-palace';
+import { LANDMARKS } from './landmarks';
+import { isRestless } from './mesh-flags';
 
 beforeEach(() => {
   const draw = () => undefined;
@@ -44,6 +46,7 @@ it.each([true, false])('buckinghamPalace_ceremony_respectsReducedMotion=%s', (re
   const release = vi.spyOn(gloves, 'dispose');
   const start = flag.array.slice();
   expect(gates).toHaveLength(2);
+  expect(gates.every(isRestless)).toBe(true);
   expect(marchers).toHaveLength(10);
   expect(scene.group.getObjectsByProperty('name', 'palace-sentry')).toHaveLength(2);
   expect(gates[0].rotation.y).toBe(0);
@@ -64,6 +67,23 @@ it.each([true, false])('buckinghamPalace_ceremony_respectsReducedMotion=%s', (re
   scene.dispose();
   expect(lower).toHaveBeenCalledTimes(1);
   expect(release).toHaveBeenCalledTimes(1);
+});
+
+it('buckinghamPalace_planeTrees_keepClearOfTheHousesBesideIt', () => {
+  installMatchMedia(true);
+  const scene = buildBuckinghamPalace();
+  const { terracesFrom } = LANDMARKS['buckingham-palace'];
+  const place = new THREE.Matrix4();
+  const spots: number[] = [];
+  for (const wood of scene.group.getObjectsByProperty('name', 'grove-wood') as THREE.InstancedMesh[]) {
+    for (let i = 0; i < wood.count; i++) {
+      wood.getMatrixAt(i, place);
+      spots.push(Math.abs(place.elements[12]));
+    }
+  }
+  expect(spots).toHaveLength(14);
+  expect(Math.max(...spots)).toBeLessThan((terracesFrom ?? 0) - 2);
+  scene.dispose();
 });
 
 it('buckinghamPalace_march_keepsTheSupportingFootPlantedBetweenBeats', () => {

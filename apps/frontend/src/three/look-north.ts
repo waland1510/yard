@@ -1,14 +1,18 @@
 import { brickwork } from './brickwork';
 import type { DistrictLook, Dressing, Rng } from './district-look';
+import { entrance, panelledDoor } from './house-doors';
+import { freshPaint, type GroundFloor, type House } from './house-plan';
+import type { Casement } from './house-windows';
 import type { UvRect } from './mesh-batch';
 import { pickFloat, pickFrom, pickInt } from './rng';
+import { premises, shopFloor } from './shop-fronts';
 import type { StreetAtlas } from './street-atlas';
-import { buildHouse, type GroundFloor, type House } from './street-houses';
+import { cabinet, cycleStands, fingerPost, nearKerb, planter } from './street-furniture';
+import { buildHouse } from './street-houses';
 import { lit, type StreetKit } from './street-kit';
 import { FRONTAGE } from './street-plan';
 import {
   bench,
-  cornerFace,
   crown,
   flowerBox,
   hangingSign,
@@ -21,15 +25,23 @@ import {
   table,
   tree,
 } from './street-props';
-import { board, lettering, shopfront } from './street-shops';
-import { door, homely, quiet } from './street-windows';
+import { board, lettering } from './street-shops';
+import { homely, quiet } from './street-windows';
 
-const BRICK = [0xb45a42, 0xc0664a, 0xa85540, 0xd2ab74, 0xc99a62, 0xb86a4c];
+const BRICK = [0xa35f4a, 0xb0705a, 0x93584a, 0xccae80, 0xbf9c6e, 0xa87058];
 const DOORS = ['#1f3f5c', '#7d1f2b', '#2f5a3f', '#e0a52e', '#3a3a44', '#b5533a'];
 const AUTUMN = [0xf0a63a, 0xe2792c, 0xf6c94c, 0xc9562a, 0xe9b545];
 const BASKET = [0xe8476a, 0xffd257, 0x9b6bd0, 0xff8a4a, 0xffffff];
 
 const PUBS = ['THE FOX & FINGERPRINT', 'THE MISSING DETECTIVE', 'THE HOUND & HAT'];
+
+const CASEMENT: Casement = {
+  panes: [1, 2],
+  frame: 0xf4ecdc,
+  head: 'keystone',
+  guests: ['cat', 'plant', 'reader'],
+  reveal: 0.13,
+};
 
 function dress(atlas: StreetAtlas, rng: Rng): Dressing {
   const sash = { frame: '#fdf6e6', columns: 1, rows: 2, glass: ['#e6cfa6', '#4c5560'] as const };
@@ -44,21 +56,26 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
     atlas.cell('home-reader', 140, 250, homely(sash, 'reader', '#ffd790', '#7a4a5a')),
   ];
   const doors = [0, 1, 2, 3].map((i) =>
-    atlas.cell(`door-${i}`, 170, 380, door(pickFrom(rng, DOORS), '#fdf6e6', String(pickInt(rng, 3, 199)), '#ffe0a0'))
+    entrance(atlas, `door-${i}`, {
+      paint: pickFrom(rng, DOORS),
+      surround: '#fdf6e6',
+      number: String(pickInt(rng, 3, 199)),
+      light: '#ffe0a0',
+    })
   );
   const pub = pickFrom(rng, PUBS);
-  const bar = atlas.cell(
+  const bar = premises(
+    atlas,
     'pub',
-    660,
-    330,
-    shopfront({ name: pub, goods: 'pub', paint: '#17392f', letters: '#f3cd77' }, true)
+    { name: pub, goods: 'pub', paint: '#17392f', letters: '#f3cd77' },
+    { night: true, mirrored: false }
   );
   const plate = atlas.cell('pub-name', 500, 90, board(pub, '#17392f', '#f3cd77', true));
   const corners = [
     { name: 'PAGE & TURNER', goods: 'books', paint: '#7a2732', letters: '#f8e2b2' },
     { name: 'HOT OFF THE PRESS', goods: 'tea', paint: '#214b63', letters: '#ffe39c' },
   ] as const;
-  const fronts = corners.map((shop, i) => atlas.cell(`shop-${i}`, 660, 330, shopfront(shop, true, i === 1)));
+  const shops = corners.map((shop, i) => premises(atlas, `shop-${i}`, shop, { night: true, mirrored: i === 1 }));
   const plates = corners.map(({ name, paint, letters }, i) =>
     atlas.cell(`name-${i}`, 440, 84, board(name, paint, letters, true))
   );
@@ -111,10 +128,14 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
   const ivy = atlas.cell('ivy', 256, 256, leafPicture('leaf'));
 
   let count = 0;
-  const villa: GroundFloor = (kit, width, height, random, near) => {
+  const villa: GroundFloor = (kit, width, height, random, near, carve) => {
     const n = count++;
     const doorX = width / 2 - 1.05;
-    kit.pane(doors[n % 4], doorX, 0.3, 0.03, 1.22, height - 0.62);
+    if (carve) {
+      const doorway = { x: doorX, y: 0.3, w: 1.1, h: height - 0.62 };
+      carve([doorway]);
+      panelledDoor(kit, doorway, doors[n % 4], { trim: 0xf4ecdc, lit: n % 2 === 0, back: 0.34 });
+    } else kit.pane(doors[n % 4].picture, doorX, 0.3, 0.03, 1.22, height - 0.62);
     if (!near) return;
     steps(kit, 0xd8c6a8, doorX, 1.5, 0.66, 2);
     for (const side of [-1, 1]) kit.box('solid', 0xfdf3df, [doorX + side * 0.78, 0, 0.42], [0.16, height - 0.35, 0.2]);
@@ -140,24 +161,30 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
     if (n % 4 === 1) kit.ball('solid', 0xe07b1f, [doorX - 0.5, 0.44, 0.95], [0.2, 0.16, 0.2]);
   };
   const terraceTop = pickFrom(rng, ['gable', 'gable', 'pitched'] as const);
-  const house = (random: Rng): House => ({
-    width: pickFloat(random, 5.5, 6.2),
-    depth: 8,
-    floors: 2,
-    groundHeight: 3.3,
-    floorHeight: 2.95,
-    wall: pickFrom(random, BRICK),
-    trim: 0xf8ead0,
-    roof: 0x5d5a66,
-    windows: { every: 2.1, width: 0.98, height: 1.8, rise: 0.55 },
-    dark,
-    lit: home,
-    home: 0.26,
-    top: terraceTop,
-    chimneys: true,
-    bay: true,
-    ground: villa,
-  });
+  const house = (random: Rng, beside?: House): House => {
+    const width = pickFloat(random, 5.5, 6.2);
+    const paint = freshPaint(random, BRICK, beside);
+    return {
+      width,
+      depth: 8,
+      floors: 2,
+      groundHeight: 3.3,
+      floorHeight: 2.95,
+      paint,
+      wall: paint,
+      trim: 0xf8ead0,
+      roof: 0x5d5a66,
+      windows: { every: 2.1, width: 0.98, height: 1.8, rise: 0.55 },
+      dark,
+      lit: home,
+      casement: CASEMENT,
+      home: 0.26,
+      top: terraceTop,
+      chimneys: true,
+      bay: true,
+      ground: villa,
+    };
+  };
   return {
     house,
     corner: (random, turn) => {
@@ -171,8 +198,8 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
         bay: false,
         chimneys: true,
         windows: { every: 2.2, width: 1.05, height: 1.9, rise: 0.6 },
-        ground: (kit, width, height, r) => {
-          kit.pane(local ? bar : fronts[shop], 0, 0.02, 0.05, width - 0.2, height - 0.15);
+        ground: (kit, width, height, r, _, carve) => {
+          shopFloor(kit, local ? bar : shops[shop], { width: width - 0.2, height: height - 0.15 }, carve);
           ledge(kit, local ? 0x17392f : 0xf8ead0, [0, height - 0.16, 0], [width, 0.18, 0.34]);
           if (!local) return;
           for (let x = -width / 2 + 0.9; x < width / 2; x += 1.8) hangingBasket(kit, r, x, height - 0.95);
@@ -181,28 +208,38 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
       };
       return {
         house: base,
+        front: {
+          entrance: doors[turn % 4],
+          name: local ? plate : plates[shop],
+          windows: [home[turn % 3], dark[1]],
+          trim: 0xf8ead0,
+          from: 4.3,
+          storey: 2.95,
+        },
         face: (kit, width, height) => {
-          cornerFace(kit, {
-            width,
-            height,
-            entrance: doors[turn % 4],
-            name: local ? plate : plates[shop],
-            windows: [home[turn % 3], dark[1]],
-            trim: 0xf8ead0,
-            from: 4.3,
-            storey: 2.95,
-          });
           ledge(kit, 0xf8ead0, [0, height - 0.1, 0], [width, 0.3, 0.4]);
           for (const x of [-1.2, 1.2]) flowerBox(kit, random, x, 0, 0.45, 0.9, BASKET);
           if (!local) return;
           hangingSign(kit, sign, 1.5, 4.5, 1.3, 1.7, 0x2a2018);
-          for (const x of [-1.5, 1.5]) kit.ball('glow', lit(0xffdc9a, 1.5), [x, 2.6, 0.3], [0.13, 0.18, 0.13]);
+          for (const x of [-1.5, 1.5]) {
+            kit.ball('glow', lit(0xffdc9a, 1.5), [x, 2.6, 0.3], [0.13, 0.18, 0.13]);
+            kit.rod('solid', 0x1c1a18, [x, 2.95, 0], [x, 2.76, 0.3], 0.02);
+          }
         },
       };
     },
     court: (kit, random) => green(kit, random, house, leaf, ivy),
     lamp: (kit, near) => lantern(kit, 0x1d3128, 0xffefc4, near),
     furniture: (kit, random, spot) => {
+      if (spot === 0) {
+        nearKerb(kit, [
+          () => cycleStands(kit, 1),
+          () => cabinet(kit, 0, 0),
+          () => planter(kit, 0, 0, BASKET, 0x5a4634),
+          () => fingerPost(kit, 0, 0, 0x1d3128),
+        ]);
+        return;
+      }
       if (spot === 1) pillarBox(kit, 0.4, 0);
       else tree(kit, random, leaf, 0, -0.05, pickFloat(random, 1.25, 1.55), AUTUMN, 0x8a7a66);
       leaves(kit, random, spot);
@@ -248,8 +285,8 @@ function green(kit: StreetKit, rng: Rng, house: (rng: Rng) => House, leaf: UvRec
   kit.floor('grass', 0xf2f0b4, -half, 8.6, half, 21, 0.07);
   kit.floor('paving', 0xf3dcb4, -1, 8.4, 1, 21, 0.08);
   for (const [x, z, s] of [
-    [-5.4, 12.6, 1.8],
-    [5.2, 15.2, 2],
+    [-5, 15.4, 1.8],
+    [4.8, 15.8, 2],
     [-7.4, 18, 1.5],
     [7.8, 10.6, 1.3],
   ]) {

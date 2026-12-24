@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
+import { markLamp } from './lamp-light';
 import { piccadillyLights } from './piccadilly-lights';
+import type { QualityTier } from './post-processing';
 import { shaftesburyFountain } from './shaftesbury-fountain';
-import { streetCrowd } from './street-crowd';
+import { detour, streetCrowd } from './street-crowd';
 
 export const PICCADILLY_YAW = Math.PI / 4;
 
-export function buildPiccadillyCircus() {
+export function buildPiccadillyCircus(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'piccadilly-circus';
   group.rotation.y = PICCADILLY_YAW;
@@ -21,24 +23,29 @@ export function buildPiccadillyCircus() {
   square.receiveShadow = true;
   group.add(square);
 
-  const screens = piccadillyLights(group);
-  const jets = shaftesburyFountain(group);
+  const screens = piccadillyLights(group, quality === 'high');
+  const jets = shaftesburyFountain(group, quality);
   jets(0);
-  // The first lane passes in front of the steps, the others arc behind.
+  // The first lane passes in front of the steps and behind the bus shelter, the others arc behind the steps.
   const walk = streetCrowd(group, {
+    quality,
     seed: 79,
     count: 78,
     path(x, lane) {
       const curve = lane === 0 ? 1 : 0.8;
       const bend = Math.hypot(x * curve, lane === 0 ? 2.35 : 10.75);
-      return { depth: 8.48 + lane * 0.82 + bend, slope: (x * curve * curve) / bend };
+      const round = detour(x, 8.4, lane === 0 ? 1.3 : 0);
+      return { depth: 8.48 + lane * 0.76 + bend + round.depth, slope: (x * curve * curve) / bend + round.slope };
     },
   });
   for (const side of [-1, 1]) {
-    const wash = new THREE.PointLight(side < 0 ? 0xff471d : 0x279aff, 87, 15);
-    wash.position.set(side * 9.5, 4.65, -19.8);
-    group.add(wash);
+    markLamp(
+      group,
+      { colour: side < 0 ? 0xff5a30 : 0x3aa2ff, intensity: 1.9, reach: 18, size: 3, key: true },
+      { x: side * 9.5, y: 4.65, z: -19.8 }
+    );
   }
+  markLamp(group, { colour: 0xff9a5c, intensity: 1.3, reach: 17, size: 3 }, { x: 0, y: 4.6, z: -20.5 });
   return {
     group,
     tick(time: number) {

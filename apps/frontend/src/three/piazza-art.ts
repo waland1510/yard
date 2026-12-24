@@ -1,7 +1,8 @@
-import * as THREE from 'three';
 import { paintTexture } from './canvas-textures';
-import { noise, vertexShader } from './night-shaders';
-import { makeRng } from './rng';
+import type { UvRect } from './mesh-batch';
+import { cutLetters } from './raised-word';
+import type { Painter, StreetAtlas } from './street-atlas';
+import { clockDial } from './wall-clock';
 
 export function gildedSign(word: string) {
   return paintTexture(1536, 192, (ctx) => {
@@ -29,60 +30,75 @@ export function gildedSign(word: string) {
   });
 }
 
-// Individual panes catch the last violet light and the amber glow inside.
-export function fanlight() {
-  const rng = makeRng(88);
-  return paintTexture(1024, 512, (ctx) => {
-    ctx.translate(512, 512);
-    const glass = ctx.createLinearGradient(0, -512, 0, 0);
-    glass.addColorStop(0, '#634579');
-    glass.addColorStop(0.42, '#e59079');
-    glass.addColorStop(1, '#ffd795');
-    ctx.fillStyle = glass;
-    ctx.beginPath();
-    ctx.arc(0, 0, 512, Math.PI, 2 * Math.PI);
-    ctx.fill();
-    for (let i = 0; i < 36; i++) {
-      const start = Math.PI + (i * Math.PI) / 36;
-      for (let r = 100; r < 512; r += 69) {
-        ctx.beginPath();
-        ctx.arc(0, 0, r, start, start + Math.PI / 36);
-        ctx.arc(0, 0, Math.min(512, r + 69), start + Math.PI / 36, start, true);
-        ctx.closePath();
-        ctx.fillStyle = rng() > 0.5 ? 'rgba(255,241,202,.22)' : 'rgba(61,31,79,.15)';
-        ctx.fill();
-        ctx.strokeStyle = '#29514a';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-      }
-    }
+const SERIF = '700 {} Georgia, "Times New Roman", serif';
+
+const gilded = (text: string, glow: number) =>
+  cutLetters({ text, face: '#e9c473', edge: '#5a3d16', font: SERIF, glow });
+
+const fascia =
+  (text: string, ground: string): Painter =>
+  (ctx, glow, w, h) => {
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#b08a48';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `600 ${h * 0.56}px Georgia, serif`;
+    ctx.fillStyle = '#1a1412';
+    ctx.fillText(text, w / 2 + 2, h * 0.55 + 2, w * 0.86);
+    ctx.fillStyle = '#e3c27c';
+    ctx.fillText(text, w / 2, h * 0.55, w * 0.86);
+    glow.fillStyle = 'rgba(80, 52, 26, .4)';
+    glow.fillRect(0, 0, w, h);
+  };
+
+const priceBoard: Painter = (ctx, glow, w, h) => {
+  ctx.fillStyle = '#23282a';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#7a5434';
+  ctx.lineWidth = 9;
+  ctx.strokeRect(0, 0, w, h);
+  ctx.fillStyle = '#efe8d8';
+  ctx.textAlign = 'center';
+  ctx.font = '700 27px "Marker Felt", "Comic Sans MS", cursive';
+  ctx.fillText('CUT FLOWERS', w / 2, h * 0.24, w * 0.82);
+  ctx.font = '500 23px "Marker Felt", "Comic Sans MS", cursive';
+  ['roses  £6', 'peonies  £8', 'lavender  £4'].forEach((line, i) => {
+    ctx.fillText(line, w / 2, h * (0.44 + i * 0.18), w * 0.8);
   });
+  glow.fillStyle = 'rgba(60, 46, 30, .3)';
+  glow.fillRect(0, 0, w, h);
+};
+
+export interface PiazzaArt {
+  name: UvRect;
+  apples: UvRect;
+  flowers: UvRect;
+  dial: UvRect;
+  shops: readonly UvRect[];
+  prices: UvRect;
 }
 
-export function lanternReflections(group: THREE.Group) {
-  const plane = new THREE.Mesh(
-    new THREE.PlaneGeometry(40, 24),
-    new THREE.ShaderMaterial({
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      vertexShader,
-      fragmentShader: `
-      varying vec2 vUv;
-      ${noise}
-      void main(){
-        vec2 p=vec2((vUv.x-.5)*40.,vUv.y*24.);
-        float grain=noiseAt(p*vec2(10.,80.));
-        float rain=noiseAt(p*vec2(1.8,5.));
-        float x=abs(p.x+.49*(grain-.5)+.39*(rain-.5))*10./max(p.y,1.);
-        float streak=exp(-abs(x-4.32)*1.86)+.7*exp(-abs(x-7.6)*1.7)+.69*exp(-abs(x-2.35)*2.6);
-        float wet=smoothstep(.19,.93,.61*grain+.39*rain);
-        vec3 light=vec3(1.65,.64,.18)*streak+vec3(.53,.12,.22)*exp(-x*.55);
-        gl_FragColor=vec4(light,(.04+.68*wet)*smoothstep(1.,4.,p.y)*(1.-smoothstep(9.,17.,p.y)));
-      }`,
-    })
-  );
-  plane.rotation.x = -Math.PI / 2;
-  plane.position.set(0, 0.079, -12);
-  group.add(plane);
+export function piazzaArt(atlas: StreetAtlas): PiazzaArt {
+  return {
+    name: atlas.cell('name', 1180, 150, gilded('COVENT GARDEN', 0.5)),
+    dial: atlas.cell('dial', 260, 260, clockDial),
+    prices: atlas.cell('prices', 200, 170, priceBoard),
+    apples: atlas.cell('apples', 640, 92, gilded('APPLE MARKET', 0.36)),
+    flowers: atlas.cell('flowers', 440, 92, gilded('FLOWERS', 0.36)),
+    shops: (
+      [
+        ['Pippin & Rose', '#1d3b35'],
+        ['The Tea Loft', '#4a1f2c'],
+        ['Marlow Prints', '#243246'],
+        ['Finch Toys', '#5a3a1c'],
+        ['Quill & Co', '#2c2a36'],
+        ['Honey & Rye', '#4a2c1a'],
+        ['Larkspur', '#2d3f2a'],
+        ['Hallam Gloves', '#3a1c22'],
+      ] as const
+    ).map(([text, ground]) => atlas.cell(text, 320, 56, fascia(text, ground))),
+  };
 }

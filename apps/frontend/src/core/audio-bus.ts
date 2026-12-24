@@ -803,7 +803,7 @@ function arrivalBuffer(audio: AudioContext) {
   return loop;
 }
 
-function startRushHour() {
+function startRushHour(elapsed: number) {
   const audio = muted ? null : getContext();
   if (!audio) return;
   const mix = fadeIn(audio, 0.6);
@@ -812,7 +812,7 @@ function startRushHour() {
   arrivals.loop = true;
   const crowd = crowdNoise(audio, mix);
   arrivals.connect(mix);
-  arrivals.start(0, (performance.now() / 1000) % ARRIVAL_INTERVAL);
+  arrivals.start(0, elapsed % ARRIVAL_INTERVAL);
   return () => fadeOut(audio, mix, arrivals, crowd);
 }
 
@@ -877,20 +877,21 @@ function startWaterAmbience(location: 'thames' | 'canal' | 'bridge', elapsed = 0
 let salonLoop: AudioBuffer | null = null;
 function salonMusic(audio: AudioContext) {
   if (salonLoop) return salonLoop;
+  const rate = audio.sampleRate;
   const chords = [
     [50, 57, 61, 66, 69, 73],
     [47, 54, 57, 62, 66, 69],
     [43, 50, 54, 59, 62, 66],
     [45, 52, 55, 59, 61, 64],
   ];
-  const loop = audio.createBuffer(1, audio.sampleRate * 12, audio.sampleRate);
+  const loop = audio.createBuffer(1, rate * 12, rate);
   const out = loop.getChannelData(0);
   chords.forEach((notes, bar) => {
     notes.forEach((note, i) => {
-      const start = Math.round(audio.sampleRate * (bar * 3 + [0, 1, 1.02, 1.04, 2, 2.5][i]));
+      const start = Math.round(rate * (bar * 3 + [0, 1, 1.02, 1.04, 2, 2.5][i]));
       const pitch = 440 * 2 ** ((note - 69) / 12);
-      for (let j = 0; j < 3 * audio.sampleRate; j++) {
-        const t = j / audio.sampleRate;
+      for (let j = 0; j < 3 * rate; j++) {
+        const t = j / rate;
         const phase = t * 2 * Math.PI * pitch;
         const envelope = 0.031 * Math.min(1, t * 75) * Math.exp(-t * 2.37);
         out[(start + j) % out.length] +=
@@ -919,7 +920,8 @@ function startMusicAmbience(buffer: (audio: AudioContext) => AudioBuffer, offset
 let cafeLoop: AudioBuffer | null = null;
 function cafeWaltz(audio: AudioContext) {
   if (cafeLoop) return cafeLoop;
-  const loop = audio.createBuffer(1, audio.sampleRate * 12, audio.sampleRate);
+  const rate = audio.sampleRate;
+  const loop = audio.createBuffer(1, rate * 12, rate);
   const data = loop.getChannelData(0);
   const bars = [
     [48, 64, 67, 71, 67, 64],
@@ -933,10 +935,10 @@ function cafeWaltz(audio: AudioContext) {
   ];
   bars.forEach((bar, i) =>
     bar.forEach((note, j) => {
-      const start = Math.round((6 * i + j) * audio.sampleRate * 0.25);
-      const f = (2 * Math.PI * 440 * 2 ** ((note - 69) / 12)) / audio.sampleRate;
-      for (let k = 0; k < audio.sampleRate; k++) {
-        const t = k / audio.sampleRate;
+      const start = Math.round((6 * i + j) * rate * 0.25);
+      const f = (2 * Math.PI * 440 * 2 ** ((note - 69) / 12)) / rate;
+      for (let k = 0; k < rate; k++) {
+        const t = k / rate;
         const envelope = Math.min(1, t * 128) * Math.exp(-6 * t) * (j === 0 ? 0.044 : 0.025);
         data[(start + k) % data.length] +=
           envelope * (Math.sin(f * k) + 0.34 * Math.sin(2 * f * k) + 0.19 * Math.sin(3 * f * k));

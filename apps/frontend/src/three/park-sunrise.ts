@@ -21,11 +21,11 @@ export function addSunrise(group: THREE.Group) {
       void main() {
         vec2 p = garden - vec2(1.95,.25);
         float radius = length(p);
-        float sun = 1. - smoothstep(.49,.52,radius);
+        float sun = (1. - smoothstep(.36, .53, radius)) * (.25+.75*sqrt(max(0.,1.-3.6*radius*radius)));
         float corona = exp(-radius * 1.65);
         float angle = atan(p.x,-p.y);
         float flicker = .03*sin(time*.31);
-        float shafts = pow(.5 + .5*cos(27.*angle + .4*sin(11.*angle)+flicker), 4.);
+        float shafts = pow(max(0., .5 + .5*cos(27.*angle + .4*sin(11.*angle)+flicker)), 4.);
         float mist = smoothstep(-.95,-.42,angle)*(1.-smoothstep(-.08,.36,angle));
         float glow = exp(-radius*.38) * (.31 + mist*(.35+shafts));
         vec3 color = vec3(6.,4.3,2.2) * sun + vec3(1.,.52,.13) * (glow + corona*2.);

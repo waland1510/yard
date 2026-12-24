@@ -3,6 +3,7 @@ import type * as THREE from 'three';
 import { HOLBORN, landmarkScene } from '../core/map-data';
 import { installMatchMedia } from '../test/match-media';
 import { buildHolborn } from './holborn';
+import { lampsUnder } from './lamp-light';
 
 beforeEach(() => {
   const draw = () => undefined;
@@ -33,18 +34,18 @@ it.each([true, false])('holborn_reducedMotion_%s_controlsTheCourtyard', (reduced
   const scene = buildHolborn();
   const watchman = scene.group.getObjectByName('night-watchman') as THREE.Group;
   const hand = scene.group.getObjectByName('clock-second-hand') as THREE.Mesh;
-  const light = scene.group.getObjectByName('gaslight') as THREE.PointLight;
+  const lamps = lampsUnder(scene.group).map(({ mark }) => mark);
   const leaves = scene.group.getObjectByName('court-leaves') as THREE.InstancedMesh;
   const fog = scene.group.getObjectByName('court-mist') as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   const position = watchman.position.clone();
-  const initial = light.intensity;
+  const initial = lamps.map(({ intensity }) => intensity);
   const version = leaves.instanceMatrix.version;
   const freeBatch = vi.spyOn(leaves, 'dispose');
   const freeMist = vi.spyOn(fog.material, 'dispose');
   const freeHand = vi.spyOn(hand.geometry, 'dispose');
   scene.tick(5.5);
   expect(watchman.position.equals(position)).toBe(reduced);
-  expect(light.intensity === initial).toBe(reduced);
+  expect(lamps.every(({ intensity }, i) => intensity === initial[i])).toBe(reduced);
   expect(leaves.instanceMatrix.version === version).toBe(reduced);
   expect(hand.rotation.z).toBeCloseTo(reduced ? 0 : -Math.PI / 6);
   expect(fog.material.uniforms.time.value).toBe(reduced ? 0 : 5.5);

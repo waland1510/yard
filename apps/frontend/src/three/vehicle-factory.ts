@@ -1,5 +1,7 @@
 import type { VehicleStyleId } from '../core/wardrobe';
-import { createConvertible, createDreamCamper, createDreamSlide, createPinkYacht } from './barbie-vehicles';
+import { createConvertible, createDreamCamper, createPinkYacht } from './barbie-vehicles';
+import { createDreamSlide } from './dream-slide';
+import type { QualityTier } from './post-processing';
 import { VEHICLE_TAILORS } from './vehicle-styles';
 import {
   createBus,
@@ -11,13 +13,13 @@ import {
 } from './vehicles';
 import { createApparitionPoint, createFlooFireplace, createKnightBus, createPortkey } from './wizarding-vehicles';
 
-type VehicleSet = Record<VehicleKind, (targetNodeId: number) => VehicleHandle>;
+type VehicleSet = Record<VehicleKind, (targetNodeId: number, fine: boolean) => VehicleHandle>;
 
 const LONDON: VehicleSet = {
-  taxi: createTaxi,
-  bus: createBus,
-  underground: createUnderground,
-  river: createFerry,
+  taxi: (node, fine) => createTaxi(node, {}, fine),
+  bus: (node, fine) => createBus(node, {}, fine),
+  underground: (node, fine) => createUnderground(node, {}, fine),
+  river: (node, fine) => createFerry(node, {}, fine),
 };
 
 const VEHICLE_SETS: Record<string, VehicleSet> = {
@@ -41,9 +43,10 @@ export function createVehicle(
   kind: VehicleKind,
   targetNodeId: number,
   themeId: string,
-  style: VehicleStyleId = 'standard'
+  style: VehicleStyleId = 'standard',
+  quality: QualityTier = 'high'
 ): VehicleHandle {
   const set = VEHICLE_SETS[themeId] ?? LONDON;
   const make = (set === LONDON && VEHICLE_TAILORS[kind][style]) || set[kind];
-  return make(targetNodeId);
+  return make(targetNodeId, quality === 'high');
 }

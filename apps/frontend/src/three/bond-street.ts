@@ -1,182 +1,68 @@
 import * as THREE from 'three';
-import { bondPavement, fascia, silk } from './bond-art';
+import { bondPavement, fascia } from './bond-art';
+import { bondFinish } from './bond-finish';
+import { type Boutique, bondFronts } from './bond-front';
+import { plainFronts } from './bond-plain';
 import { makePavingTexture, paintTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
+import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
-import { lampHalo } from './station-textures';
+import type { QualityTier } from './post-processing';
 import { streetCrowd } from './street-crowd';
 
 export const BOND_YAW = -Math.PI / 4;
 const FRONT = 17.65;
 const HALF = 5.9;
+/** Between the bulbs of the chains, so that 383 of them reach from wall to wall. */
+const CHAIN = 0.1306;
 
-export function buildBondStreet() {
+const NAMES = [
+  { name: 'MONTROSE', colour: '#101724', paint: 0x24425f },
+  { name: 'AURELLE', colour: '#07332f', paint: 0x125a48 },
+  { name: 'VALENNE', colour: '#110f19', paint: 0x2c3359 },
+  { name: 'BELMONT', colour: '#470a1c', paint: 0x6a1a2e },
+  { name: 'HART & CO', colour: '#101724', paint: 0x2b5540 },
+] as const;
+
+function boutiques(): Boutique[] {
+  return NAMES.map(({ paint }, i) => {
+    const index = i - 2;
+    const side = Math.sign(index);
+    const along = index ? ((Math.abs(index) * 2 - 1) * HALF) / Math.SQRT2 : 0;
+    return {
+      x: side * (HALF + along),
+      z: -FRONT - along,
+      yaw: (side * Math.PI) / 4,
+      index,
+      height: [12.21, 11.53, 14.92][Math.abs(index)],
+      paint,
+    };
+  });
+}
+
+export function buildBondStreet(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'bond-street';
   group.rotation.y = BOND_YAW;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const { block, round, cube, addTo } = landmarkDetails();
-  const plane = new THREE.PlaneGeometry();
-  const ball = new THREE.SphereGeometry(1, 12, 8);
-  const jewel = new THREE.OctahedronGeometry(1);
-  const handle = new THREE.TorusGeometry(0.22, 0.031, 8, 20, Math.PI);
-  const skirt = new THREE.LatheGeometry(
-    [
-      [0.57, 0],
-      [0.56, 0.12],
-      [0.28, 0.89],
-      [0.178, 1.24],
-      [0.24, 1.61],
-    ].map(([x, y]) => new THREE.Vector2(x, y)),
-    24
-  );
+  const fine = quality === 'high';
+  const details = landmarkDetails();
+  const { block, round, cube, addTo } = details;
   const textures: THREE.Texture[] = [];
-  function art(map: THREE.Texture, brightness = 1) {
-    textures.push(map);
-    return new THREE.MeshBasicMaterial({ map, color: new THREE.Color(brightness, brightness, brightness) });
-  }
-  const finish = (color: number, emissive = 0, metalness = 0.08) =>
-    new THREE.MeshStandardMaterial({ color, emissive, metalness, roughness: 0.38 });
-  const limestone = finish(0xf6dfbc, 0x4e2a19);
-  const stone = finish(0xb79780, 0x291927);
-  const trim = finish(0xffe9ce, 0x573627);
-  const jet = finish(0x151723, 0x09060e);
-  const slate = finish(0x202235, 0x0b0717);
-  const brass = finish(0xf3ac45, 0x85400d, 0.54);
-  const emerald = finish(0x045344, 0x022019);
-  const ruby = finish(0xbf1439, 0x5f0414);
-  const velvet = finish(0x59122d, 0x200414);
-  const pearl = finish(0xffebc3, 0x9b603c);
-  const warm = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.9, 1.29, 0.36) });
-  const flame = new THREE.MeshBasicMaterial({ color: new THREE.Color(4.25, 2.73, 1.08) });
-  const cool = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 2.05, 3.1) });
-  const salon = art(silk(false), 1.28);
-  const upstairs = art(silk(true), 0.73);
-  const halo = art(lampHalo());
-  halo.transparent = true;
-  halo.blending = THREE.AdditiveBlending;
-  halo.depthWrite = false;
-  const glass = art(
-    paintTexture(256, 256, (ctx) => {
-      const pane = ctx.createLinearGradient(0, 0, 243, 126);
-      for (const [x, a] of [
-        [0, 0.31],
-        [0.28, 0.02],
-        [0.29, 0.14],
-        [0.37, 0.04],
-        [0.42, 0.19],
-        [0.58, 0],
-        [0.85, 0],
-        [1, 0.16],
-      ])
-        pane.addColorStop(x, `rgba(255,241,218,${a})`);
-      ctx.fillStyle = pane;
-      ctx.fillRect(0, 0, 256, 256);
-    })
-  );
-  glass.transparent = true;
-  glass.depthWrite = false;
+  const finishes = bondFinish(textures);
+  const { art, halo, plane, ball, jewel, petal, jet, brass, ruby, pearl, leafy, warm, flame, cool } = finishes;
+  const houses = boutiques();
+  const posts = [-1, 1].flatMap((side) => [0, 9].map((offset) => [(5.61 + offset) * side, -13.62 - offset] as const));
+  if (fine) bondFronts(group, houses, posts);
+  else plainFronts(details, finishes, houses);
 
-  const navy = finish(0x153275, 0x071134, 0.32);
-  const leafy = finish(0x17332a, 0x06160e);
-  const petal = new THREE.IcosahedronGeometry(1);
-  const houses = [
-    { name: 'MONTROSE', colour: '#101724', panel: jet },
-    { name: 'AURELLE', colour: '#07332f', panel: emerald },
-    { name: 'VALENNE', colour: '#110f19', panel: jet },
-    { name: 'BELMONT', colour: '#470a1c', panel: velvet },
-    { name: 'HART & CO', colour: '#101724', panel: jet },
-  ];
-  // Each shop has local coordinates along its fascia, with positive z pointing
-  // out of the window. Batch all five fronts by geometry and finish.
-  houses.forEach(({ name, colour, panel }, i) => {
-    const index = i - 2;
-    const central = index === 0;
+  houses.forEach(({ x: originX, z: originZ, yaw, index }, i) => {
+    const { name, colour } = NAMES[i];
     const side = Math.sign(index);
-    const yaw = (side * Math.PI) / 4;
-    const along = central ? 0 : ((Math.abs(index) * 2 - 1) * HALF) / Math.SQRT2;
-    const originX = side * (HALF + along);
-    const originZ = -FRONT - along;
-    const c = Math.cos(yaw),
-      s = Math.sin(yaw);
-    function piece(
-      mat: THREE.Material,
-      x: number,
-      y: number,
-      z: number,
-      w: number,
-      h: number,
-      d: number,
-      geo: THREE.BufferGeometry = cube,
-      roll = 0
-    ) {
-      block(mat, originX + x * c + z * s, y, originZ - x * s + z * c, w, h, d, yaw, geo, roll);
-    }
-    const height = central ? 12.21 : Math.abs(index) === 1 ? 11.53 : 14.92;
-    const facade = i % 2 ? stone : limestone;
-    piece(facade, 0, height / 2, -4.52, 11.8, height, 7.26);
-    piece(panel, 0, 2.49, -0.59, 11.81, 4.98, 0.64);
-    piece(panel, 0, 0.23, 0, 11.79, 0.46, 0.62);
-    piece(panel, 0, 4.41, -0.12, 11.78, 1.17, 0.92);
-    piece(art(fascia(name, colour), 1.9), 0, 4.41, 0.361, 8.06, 0.99, 1, plane);
-    for (const y of [0.41, 3.86, 4.94]) piece(brass, 0, y, 0.34, 11.8, 0.061, 0.12);
-    for (const x of [-5.55, -1.24, 1.24, 5.55]) {
-      piece(panel, x, 2.15, 0.08, 0.51, 3.52, 0.61);
-      for (const dx of [-0.18, 0.18]) piece(brass, x + dx, 2.15, 0.395, 0.037, 3.49, 0.046);
-      for (const y of [0.55, 3.71]) piece(brass, x, y, 0.14, 0.62, 0.13, 0.62);
-    }
-    for (const sign of [-1, 1]) {
-      const x = 3.4 * sign;
-      piece(salon, x, 2.11, -0.244, 3.83, 3.34, 1, plane);
-      piece(glass, x, 2.11, 0.334, 3.83, 3.34, 1, plane);
-      piece(pearl, x, 0.48, 0.018, 3.81, 0.09, 0.53);
-      piece(warm, x, 3.75, 0.29, 3.82, 0.062, 0.07);
-      // Display plinths with silk gowns, necklace busts and structured handbags.
-      for (const offset of [-0.88, 0.88]) {
-        const px = x + offset;
-        const raised = offset * sign > 0;
-        const base = raised ? 0.97 : 0.69;
-        piece(panel, px, (base + 0.5) / 2, 0, 1.31, base - 0.5, 0.59);
-        piece(brass, px, base, 0.02, 1.35, 0.066, 0.62);
-        piece(flame, px, 3.64, 0.07, 0.136, 0.061, 0.136, round);
-        if (central) {
-          const fabric = sign === 1 ? (raised ? emerald : velvet) : raised ? navy : ruby;
-          piece(brass, px, base + 0.26, 0, 0.038, 0.48, 0.038, round);
-          piece(fabric, px, base + 0.24, 0.022, raised ? 0.85 : 1.08, 1, 0.49, skirt);
-          piece(fabric, px, base + 1.81, 0.026, 0.33, 0.102, 0.138, ball);
-          piece(brass, px, base + 0.29, 0.02, raised ? 0.487 : 0.618, 0.037, 0.283, round);
-          for (let j = -3; j <= 3; j++) {
-            piece(warm, px + j * 0.046, base + 1.714 + j * j * 0.013, 0.157, 0.017, 0.025, 0.012, jewel);
-          }
-          piece(brass, px, base + 1.5, 0.022, 0.19, 0.072, 0.11, round);
-          piece(jet, px, base + 1.91, 0, 0.112, 0.19, 0.098, round);
-          piece(brass, px, base + 2.02, 0, 0.12, 0.06, 0.11, round);
-          piece(flame, px, base + 1.74, 0.175, 0.045, 0.083, 0.045, jewel);
-        } else if (index < 0) {
-          piece(jet, px, base + 0.98, 0.005, 0.547, 0.68, 0.25, ball);
-          piece(jet, px, base + 1.54, 0.005, 0.225, 0.49, 0.215, round);
-          for (let k = -7; k <= 7; k++) {
-            piece(k % 2 ? warm : cool, px + 0.052 * k, base + 0.86 + 0.011 * k * k, 0.261, 0.039, 0.046, 0.032, jewel);
-          }
-          piece(raised ? emerald : ruby, px, base + 0.68, 0.26, 0.151, 0.226, 0.129, jewel);
-        } else {
-          const leather = raised ? ruby : jet;
-          piece(trim, px, base + 0.26, 0.031, 1.04, 0.5, 0.48);
-          piece(leather, px, base + 0.91, 0.04, 1.06, 0.76, 0.41);
-          piece(brass, px, base + 0.97, 0.261, 1.04, 0.041, 0.041);
-          piece(brass, px, base + 0.97, 0.29, 0.142, 0.15, 0.052);
-          piece(leather, px, base + 1.29, 0.04, 1, 1, 1, handle);
-        }
-      }
-      piece(upstairs, sign * 0.514, 1.94, -0.23, 0.99, 3.72, 1, plane);
-      for (const dx of [0, 0.98]) piece(brass, sign * (0.04 + dx), 1.96, -0.16, 0.046, 3.77, 0.06);
-      piece(brass, sign * 0.19, 1.66, 0.019, 0.044, 1.08, 0.06);
-      piece(panel, sign * 0.516, 0.43, -0.16, 0.94, 0.79, 0.084);
-    }
-    piece(panel, 0, 3.36, 0.66, 2.98, 0.22, 1.71);
-    piece(brass, 0, 3.29, 1.53, 3.01, 0.073, 0.073);
-    for (let j = -5; j <= 5; j++) piece(warm, j * 0.26, 3.23, 1.43, 0.052, 0.057, 0.052, ball);
-
+    const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+    const out = fine ? 0.325 : 0.361;
+    const sign = art(fascia(name, colour), fine ? 1.5 : 1.9);
+    block(sign, originX + out * s, fine ? 4.29 : 4.41, originZ + out * c, 8.06, fine ? 0.94 : 0.99, 1, yaw, plane);
     if (Math.abs(index) === 1) {
       const banner = art(
         paintTexture(256, 512, (ctx) => {
@@ -204,51 +90,6 @@ export function buildBondStreet() {
       block(brass, x, 5.43, z, 1.76, 0.07, 0.077);
       for (const dx of [-0.77, 0.77]) block(warm, x + dx, 5.29, z, 0.054, 0.153, 0.054, 0, jewel);
     }
-    // Portland stone, lit sash windows, wrought-iron balconies and roof cornices.
-    for (const y of [5.14, 8.47, height]) {
-      piece(trim, 0, y, -0.37, 11.92, 0.236, 1.44);
-      piece(brass, 0, y - 0.155, 0.25, 11.85, 0.054, 0.12);
-    }
-    const floors = height > 14 ? 3 : 2;
-    for (let level = 0; level < floors; level++) {
-      const y = 6.79 + level * 3.18;
-      for (let bay = -2; bay <= 2; bay++) {
-        const x = bay * 2.24;
-        piece(trim, x, y, -0.54, 1.72, 2.65, 0.84);
-        piece(jet, x, y, -0.077, 1.48, 2.44, 0.18);
-        if ((bay + level * 2 + i + 6) % 5 !== 0) piece(upstairs, x, y, 0.018, 1.27, 2.23, 1, plane);
-        piece(jet, x, y, 0.054, 0.073, 2.33, 0.092);
-        for (const dy of [-0.37, 0.56]) piece(jet, x, y + dy, 0.054, 1.39, 0.071, 0.092);
-        piece(trim, x, y + 1.32, -0.1, 1.96, 0.136, 0.62);
-        if (level === 0) {
-          for (const dy of [-1.16, -0.54]) piece(jet, x, y + dy, 0.54, 2.24, 0.061, 0.082);
-          for (let j = -5; j <= 5; j++) piece(jet, x + j * 0.2, y - 0.85, 0.54, 0.04, 0.66, 0.04);
-          piece(trim, x, y - 1.24, 0.136, 2.24, 0.16, 1.06);
-        }
-      }
-    }
-    if (central) {
-      for (const x of [-5.55, -3.36, -1.12, 1.12, 3.36, 5.55]) {
-        piece(limestone, x, 8.59, 0.06, 0.351, 6.67, 0.361);
-        for (const y of [5.49, 8.45, 11.68]) piece(trim, x, y, 0.06, 0.556, 0.25, 0.51);
-      }
-      for (const x of [-4.48, -2.24, 2.24, 4.48]) {
-        piece(jet, x, 5.79, 0.584, 1.6, 0.28, 0.271);
-        for (let j = 0; j < 24; j++) {
-          const u = x - 0.71 + j * 0.062;
-          const y = 6.01 + 0.074 * Math.sin(j * 4);
-          piece(leafy, u, y, 0.597, 0.135, 0.15, 0.166, petal);
-          piece(j % 4 ? ruby : pearl, u, y + 0.042 * Math.sin(j), 0.727, 0.068, 0.067, 0.072, petal);
-        }
-      }
-    }
-    for (let j = -12; j <= 12; j++) piece(trim, j * 0.465, height - 0.22, 0.028, 0.24, 0.28, 0.49);
-    piece(slate, 0, height + 1, -3.31, 11.8, 2.11, 5.44);
-    for (let j = -2; j <= 2; j++) {
-      piece(jet, j * 2.22, height + 0.89, -0.39, 1.25, 1.64, 0.68);
-      piece(upstairs, j * 2.22, height + 0.89, -0.034, 0.9, 1.21, 1, plane);
-      piece(trim, j * 2.22, height + 1.71, -0.26, 1.49, 0.147, 0.76);
-    }
   });
 
   const pavement = new THREE.Shape();
@@ -265,38 +106,34 @@ export function buildBondStreet() {
   group.add(paving, bondPavement(FRONT, HALF));
 
   for (const side of [-1, 1]) {
-    const light = new THREE.PointLight(side === 1 ? 0xffac74 : 0xffc16e, 29, 9);
-    light.position.set(3.8 * side, 3.2, -15.6);
-    group.add(light);
-    for (const offset of [0, 9]) {
-      const x = (5.61 + offset) * side,
-        z = -13.62 - offset;
-      block(jet, x, 2.76, z, 0.077, 5.52, 0.077, 0, round);
-      block(jet, x, 0.66, z, 0.173, 1.32, 0.173, 0, round);
-      for (const y of [1.32, 4.18, 5.39]) block(brass, x, y, z, 0.156, 0.115, 0.156, 0, round);
-      block(jet, x, 4.31, z, 0.34, 0.14, 0.34, 0, round);
-      block(flame, x, 4.79, z, 0.27, 0.83, 0.27, 0, round);
-      for (const dx of [-0.22, 0.22]) block(jet, x + dx, 4.79, z + 0.196, 0.043, 0.84, 0.057);
-      block(jet, x, 5.24, z, 0.37, 0.157, 0.37, 0, round);
-      block(halo, x, 4.78, z + 0.32, 3.3, 3.3, 1, 0, plane);
-      block(jet, x, 0.37, z, 0.91, 0.74, 0.91);
-      block(brass, x, 0.69, z, 0.96, 0.084, 0.96);
-      block(leafy, x, 0.94, z, 0.54, 0.46, 0.54, 0, ball);
-      for (let j = 0; j < 28; j++) {
-        const a = j * 2.4;
-        const r = 0.54 * Math.sqrt(j / 28);
-        block(
-          j % 4 ? ruby : pearl,
-          x + r * Math.cos(a),
-          1.38 - r * r * 1.62,
-          z + r * Math.sin(a),
-          0.096,
-          0.086,
-          0.091,
-          0,
-          petal
-        );
-      }
+    markLamp(
+      group,
+      { colour: side === 1 ? 0xffac74 : 0xffc16e, intensity: 0.55, reach: 10, size: 1.5 },
+      { x: 3.8 * side, y: 2.6, z: -15.6 }
+    );
+    if (fine)
+      markLamp(group, { colour: 0xffd9a8, intensity: 0.5, reach: 9, size: 1.2 }, { x: 7.6 * side, y: 6.9, z: -13 });
+  }
+  if (fine) markLamp(group, { colour: 0xffdfb4, intensity: 0.7, reach: 11, size: 1.2 }, { x: 0, y: 6.6, z: -10.6 });
+  for (const [x, z] of posts) {
+    block(jet, x, 2.76, z, 0.077, 5.52, 0.077, 0, round);
+    block(jet, x, 0.66, z, 0.173, 1.32, 0.173, 0, round);
+    for (const y of [1.32, 4.18, 5.39]) block(brass, x, y, z, 0.156, 0.115, 0.156, 0, round);
+    block(jet, x, 4.31, z, 0.34, 0.14, 0.34, 0, round);
+    block(flame, x, 4.79, z, 0.27, 0.83, 0.27, 0, round);
+    markLamp(group, { colour: 0xffc27e, intensity: 0.8, reach: 11 }, { x, y: 4.79, z });
+    for (const dx of [-0.22, 0.22]) block(jet, x + dx, 4.79, z + 0.196, 0.043, 0.84, 0.057);
+    block(jet, x, 5.24, z, 0.37, 0.157, 0.37, 0, round);
+    block(halo, x, 4.78, z + 0.32, 3.3, 3.3, 1, 0, plane);
+    if (fine) continue;
+    block(jet, x, 0.37, z, 0.91, 0.74, 0.91);
+    block(brass, x, 0.69, z, 0.96, 0.084, 0.96);
+    block(leafy, x, 0.94, z, 0.54, 0.46, 0.54, 0, ball);
+    for (let j = 0; j < 28; j++) {
+      const a = j * 2.4;
+      const r = 0.54 * Math.sqrt(j / 28);
+      const [w, h, d] = [0.096, 0.086, 0.091];
+      block(j % 4 ? ruby : pearl, x + r * Math.cos(a), 1.38 - r * r * 1.62, z + r * Math.sin(a), w, h, d, 0, petal);
     }
   }
   // Suspended crystal pendants, with fine chains of lights draped between them.
@@ -362,25 +199,28 @@ export function buildBondStreet() {
       block(flame, x + k * 0.097 * size, y - drop * size, -depth, 0.034, 0.091, 0.034, 0, jewel);
     }
   }
+  const chain = (x: number, row: number) =>
+    new THREE.Vector3(x, wireHeight(x) + row * 0.48, -10.42 - Math.min(Math.abs(x), 9) * 0.33 - row * 0.28);
   for (let row = 0; row < 3; row++) {
     for (let i = -191; i <= 191; i++) {
-      const x = i * 0.121;
-      const y = wireHeight(x) + row * 0.48;
-      const z = -10.42 - Math.min(Math.abs(x), 9) * 0.33 - row * 0.28;
+      const x = i * CHAIN;
+      const { y, z } = chain(x, row);
       block(i % 5 === 0 ? flame : warm, x, y, z, 0.034, 0.039, 0.034, 0, jewel);
       if (i % 6 === 0) block(halo, x, y, z + 0.09, 0.36, 0.36, 1, 0, plane);
     }
   }
   addTo(group);
   const shoppers = streetCrowd(group, {
+    quality,
     seed: 185,
     count: 26,
+    stray: 0.1,
     shopping: true,
     path(x, lane) {
       // Follow the kerb beyond the rounded corner, leaving the lamp planters clear.
       const span = 3.9;
       const bend = Math.abs(x) > span ? Math.abs(x) : ((x * x) / span + span) / 2;
-      return { depth: 9.17 + lane * 0.825 + bend, slope: THREE.MathUtils.clamp(x / span, -1, 1) };
+      return { depth: 9.36 + lane * 0.63 + bend, slope: THREE.MathUtils.clamp(x / span, -1, 1) };
     },
   });
   const flash = new THREE.Matrix4();

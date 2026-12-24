@@ -1,9 +1,13 @@
 import * as THREE from 'three';
 import { makeTextTexture, paintTexture } from './canvas-textures';
-import { addFace, type Gesture, HEAD_Y, lathe, raiseHand, SHOULDER, type Wearer } from './outfit-kit';
+import { crop } from './figure-heads';
+import { brimGeometry, garment, pinchedCrown, sewn } from './fugitive-cloth';
+import { onFace } from './fugitive-face';
+import { KNEE } from './fugitive-limbs';
+import { addFace, addHair, type Gesture, HEAD_Y, raiseHand, SKIN, SLIM, type Wearer, wear } from './outfit-kit';
 
 export function trench(wearer: Wearer): Gesture {
-  const { torso, hat, arms, paint, put, skin, dressLegs, dressArms } = wearer;
+  const { grain, torso, hat, arms, paint, put, skin, dressLegs, dressArms } = wearer;
   const cloth = paint(0x15151b, { roughness: 0.72, bothSides: true });
   const felt = paint(0x1d1c22, { roughness: 0.9 });
   const ribbon = paint(0x9d2620, { roughness: 0.7 });
@@ -18,9 +22,53 @@ export function trench(wearer: Wearer): Gesture {
     [0.235, 1.46],
     [0.09, 1.56],
   ] as const;
-  put(torso, lathe(coat), cloth, { size: [1, 1, 0.78] });
-  put(torso, new THREE.CylinderGeometry(0.17, 0.12, 0.17, 18, 1, true), cloth, { at: [0, 1.59, 0] });
-  put(torso, new THREE.CylinderGeometry(0.225, 0.222, 0.05, 24), felt, { at: [0, 1.03, 0], size: [1, 1, 0.8] });
+  put(torso, garment(grain, coat), cloth, { size: [SLIM, 1, 0.78] });
+  const squash = { size: [SLIM, 1, 0.78] } as const;
+  put(torso, new THREE.CylinderGeometry(0.118, 0.096, 0.13, 30, 3, true, 0.85, Math.PI * 2 - 1.7), cloth, {
+    at: [0, 1.57, -0.012],
+  });
+  for (const side of [-1, 1]) {
+    const span = (y: number, near: number, far: number) =>
+      side > 0 ? ([y, near, far] as const) : ([y, -far, -near] as const);
+    const lapel = [span(1.24, 0.04, 0.2), span(1.36, 0.16, 0.62), span(1.43, 0.24, 0.7), span(1.49, 0.32, 0.62)];
+    put(torso, sewn(grain, coat, lapel, { out: 0.013 }), cloth, squash);
+    put(torso, sewn(grain, coat, [span(0.8, 0.62, 1.12), span(0.85, 0.6, 1.1)], { out: 0.012 }), cloth, squash);
+    put(torso, new THREE.BoxGeometry(0.05, 0.012, 0.11), cloth, {
+      at: [side * 0.17, 1.488, 0],
+      turn: [0, 0, side * -0.5],
+    });
+  }
+  put(
+    torso,
+    sewn(
+      grain,
+      coat,
+      [
+        [0.43, 0.02, 0.09],
+        [1.0, 0.02, 0.09],
+        [1.24, 0.03, 0.1],
+      ],
+      { out: 0.007 }
+    ),
+    cloth,
+    squash
+  );
+  put(
+    torso,
+    sewn(
+      grain,
+      coat,
+      [
+        [1.24, 1.9, 4.38],
+        [1.3, 1.8, 4.48],
+        [1.48, 1.7, 4.58],
+      ],
+      { out: 0.014, columns: 24 }
+    ),
+    cloth,
+    squash
+  );
+  put(torso, new THREE.CylinderGeometry(0.225, 0.222, 0.05, 24), felt, { at: [0, 1.03, 0], size: [SLIM, 1, 0.8] });
   put(torso, new THREE.BoxGeometry(0.075, 0.06, 0.02), brass, { at: [0, 1.03, 0.18] });
   for (const y of [0.82, 0.93, 1.14, 1.26]) {
     for (const x of [-0.05, 0.05]) {
@@ -29,12 +77,17 @@ export function trench(wearer: Wearer): Gesture {
     }
   }
   addFace(wearer, skin);
+  addHair(wearer, 0x2a1d16);
   const brim = 1.755 - HEAD_Y;
-  put(hat, new THREE.CylinderGeometry(0.225, 0.235, 0.022, 28), felt, { at: [0, brim, 0] });
-  put(hat, new THREE.CylinderGeometry(0.108, 0.135, 0.15, 24), felt, { at: [0, brim + 0.08, 0] });
-  put(hat, new THREE.CylinderGeometry(0.133, 0.138, 0.036, 24), ribbon, { at: [0, brim + 0.029, 0] });
+  put(hat, brimGeometry(0.235, 0.022, grain), felt, { at: [0, brim, 0] });
+  put(hat, pinchedCrown(0.134, 0.158, grain), felt, { at: [0, brim, 0] });
+  put(hat, new THREE.CylinderGeometry(0.134, 0.1365, 0.034, 30), ribbon, {
+    at: [0, brim + 0.021, 0],
+    size: [1, 1, 1.06],
+  });
+  put(hat, new THREE.BoxGeometry(0.012, 0.03, 0.044), ribbon, { at: [0.138, brim + 0.023, 0.01] });
   dressLegs({ thigh: cloth, shoe });
-  dressArms({ sleeve: cloth, hand: leather });
+  dressArms({ sleeve: cloth, hand: leather }, { sleeve: cloth, hand: leather, grip: 1.55 });
   put(arms[1], new THREE.BoxGeometry(0.1, 0.28, 0.42), leather, { at: [0, -0.77, 0] });
   put(arms[1], new THREE.BoxGeometry(0.106, 0.025, 0.424), brass, { at: [0, -0.7, 0] });
   return raiseHand(wearer);
@@ -71,8 +124,8 @@ function mapPicture(): THREE.CanvasTexture {
 }
 
 export function tourist(wearer: Wearer): Gesture {
-  const { torso, hat, elbows, paint, part, put, dressLegs, dressArms } = wearer;
-  const sunburn = paint(0xd98a70);
+  const { grain, torso, hat, elbows, paint, part, put, dressLegs, dressArms } = wearer;
+  const sunburn = paint(0xd98a70, SKIN);
   const anorak = paint(0x14a7bd, { roughness: 0.5, bothSides: true });
   const trim = paint(0xffd23f, { roughness: 0.6 });
   const canvas = paint(0xf26a2e, { roughness: 0.75 });
@@ -90,7 +143,7 @@ export function tourist(wearer: Wearer): Gesture {
     [0.245, 1.45],
     [0.1, 1.555],
   ] as const;
-  put(torso, lathe(jacket), anorak, { size: [1, 1, 0.82] });
+  put(torso, garment(grain, jacket), anorak, { size: [SLIM, 1, 0.82] });
   put(torso, new THREE.TorusGeometry(0.285, 0.018, 8, 28), trim, {
     at: [0, 0.83, 0],
     turn: [Math.PI / 2, 0, 0],
@@ -119,15 +172,20 @@ export function tourist(wearer: Wearer): Gesture {
   });
 
   addFace(wearer, sunburn);
-  put(hat, new THREE.CylinderGeometry(0.1, 0.128, 0.12, 24), cotton, { at: [0, 0.12, 0] });
-  put(hat, new THREE.CylinderGeometry(0.128, 0.205, 0.075, 28, 1, true), cotton, { at: [0, 0.045, 0] });
-  put(hat, new THREE.CylinderGeometry(0.13, 0.132, 0.026, 24), canvas, { at: [0, 0.075, 0] });
+  addHair(wearer, 0x8c6438);
+  put(hat, new THREE.CylinderGeometry(0.1, 0.128, 0.12, 24), cotton, { at: [0, 0.136, 0] });
+  put(hat, new THREE.CylinderGeometry(0.128, 0.205, 0.075, 28, 1, true), cotton, { at: [0, 0.061, 0] });
+  put(hat, new THREE.CylinderGeometry(0.13, 0.132, 0.026, 24), canvas, { at: [0, 0.091, 0] });
 
   dressLegs({ thigh: khaki, shin: sunburn, shoe: sandal, radius: 0.085, flare: 0.05 });
-  for (const leg of wearer.legs) {
-    put(leg, new THREE.CylinderGeometry(0.098, 0.102, 0.2, 14), khaki, { at: [0, -0.2, 0] });
-    put(leg, new THREE.CylinderGeometry(0.059, 0.057, 0.22, 12), sock, { at: [0, -0.55, 0] });
-  }
+  wearer.legs.forEach((leg, i) => {
+    put(leg, new THREE.CylinderGeometry(0.096, 0.106, 0.38, 26), khaki, { at: [0, -0.12, 0] });
+    put(wearer.knees[i], new THREE.CylinderGeometry(0.077, 0.062, 0.17, 24), sock, { at: [0, KNEE - 0.57, -0.006] });
+    put(wearer.knees[i], new THREE.TorusGeometry(0.0765, 0.006, 8, 26), sock, {
+      at: [0, KNEE - 0.487, -0.006],
+      turn: [Math.PI / 2, 0, 0],
+    });
+  });
   dressArms(
     { sleeve: anorak, hand: sunburn, radius: 0.075 },
     { sleeve: anorak, hand: sunburn, radius: 0.075, bend: 1.15 }
@@ -188,12 +246,12 @@ function bib(): THREE.CanvasTexture {
 }
 
 export function jogger(wearer: Wearer): Gesture {
-  const { torso, head, hat, elbows, paint, put, skin, gait, dressLegs, dressArms } = wearer;
+  const { grain, torso, head, hat, elbows, paint, put, skin, gait, dressLegs, dressArms } = wearer;
   const vest = paint(0xff5a1f, { roughness: 0.6, glow: 0.18 });
   const stripe = paint(0xe9ff5a, { roughness: 0.4, glow: 0.5 });
   const shorts = paint(0x1f3fae, { roughness: 0.6 });
   const white = paint(0xf4f4f2);
-  const hair = paint(0x3a2416, { roughness: 0.95 });
+  const hair = paint(0x3a2416, { roughness: 0.55, weave: 'hair' });
   const cans = paint(0xd6332a, { roughness: 0.3 });
   const body = [
     [0.17, 0.83],
@@ -203,7 +261,7 @@ export function jogger(wearer: Wearer): Gesture {
     [0.17, 1.45],
     [0.065, 1.53],
   ] as const;
-  put(torso, lathe(body), vest, { size: [1, 1, 0.74] });
+  put(torso, garment(grain, body), vest, { size: [SLIM, 1, 0.74] });
   put(torso, new THREE.TorusGeometry(0.168, 0.016, 8, 26), stripe, {
     at: [0, 1.0, 0],
     turn: [Math.PI / 2, 0, 0],
@@ -211,41 +269,39 @@ export function jogger(wearer: Wearer): Gesture {
   });
   put(
     torso,
-    lathe([
+    garment(grain, [
       [0.19, 0.66],
       [0.185, 0.78],
       [0.165, 0.87],
     ]),
     shorts,
-    { size: [1, 1, 0.8] }
+    { size: [1, 1, 0.86] }
   );
-  put(torso, new THREE.CylinderGeometry(0.052, 0.062, 0.14, 14), skin, { at: [0, 1.56, 0] });
-  for (const side of [-1, 1])
-    put(torso, new THREE.SphereGeometry(0.078, 14, 10), skin, { at: [side * 0.235, SHOULDER, 0] });
   const number = paint(0xffffff, { picture: bib(), roughness: 0.9 });
   put(torso, new THREE.PlaneGeometry(0.2, 0.2), number, { at: [0, 1.2, 0.16], turn: [-0.04, 0, 0] });
   put(torso, new THREE.PlaneGeometry(0.2, 0.2), number, { at: [0, 1.2, -0.16], turn: [0.04, Math.PI, 0] });
 
   addFace(wearer, skin);
-  put(hat, new THREE.SphereGeometry(0.121, 20, 12, 0, Math.PI * 2, 0, 1.12), hair, { at: [0, 0.006, -0.008] });
-  put(hat, new THREE.TorusGeometry(0.111, 0.017, 10, 28), white, {
-    at: [0, 0.056, 0],
-    turn: [Math.PI / 2 + 0.08, 0, 0],
+  wear(wearer, head, crop(grain), hair);
+  put(hat, new THREE.TorusGeometry(0.112, 0.016, 12, 36), white, {
+    at: [0, 0.053, -0.01],
+    turn: [Math.PI / 2 + 0.12, 0, 0],
+    size: [0.97, 1.13, 1.25],
   });
-  put(head, new THREE.TorusGeometry(0.148, 0.014, 8, 24, Math.PI), cans, { at: [0, 0.01, 0] });
+  put(head, new THREE.TorusGeometry(0.13, 0.01, 8, 30, Math.PI), cans, { at: [0, 0.05, 0], size: [0.86, 1, 1.6] });
   for (const side of [-1, 1]) {
-    put(head, new THREE.CylinderGeometry(0.052, 0.052, 0.045, 18), cans, {
-      at: [side * 0.135, 0, 0],
+    put(head, new THREE.CylinderGeometry(0.036, 0.042, 0.03, 24), cans, {
+      at: [side * 0.106, 0.006, -0.004],
       turn: [0, 0, Math.PI / 2],
     });
   }
 
   const trainers = paint(0xc6ff3a, { roughness: 0.4, glow: 0.35 });
   dressLegs({ thigh: skin, shoe: trainers, radius: 0.07, flare: 0.045 });
-  for (const leg of wearer.legs) {
-    put(leg, new THREE.CylinderGeometry(0.102, 0.112, 0.18, 14), shorts, { at: [0, -0.07, 0] });
-    put(leg, new THREE.CylinderGeometry(0.054, 0.053, 0.12, 12), white, { at: [0, -0.58, 0] });
-  }
+  wearer.legs.forEach((leg, i) => {
+    put(leg, new THREE.CylinderGeometry(0.096, 0.108, 0.18, 26), shorts, { at: [0, -0.07, 0] });
+    put(wearer.knees[i], new THREE.CylinderGeometry(0.059, 0.052, 0.1, 22), white, { at: [0, KNEE - 0.6, 0] });
+  });
   dressArms({ sleeve: skin, hand: skin, radius: 0.05, bend: 1.55, splay: 0.08 });
   put(elbows[0], new THREE.CylinderGeometry(0.055, 0.055, 0.06, 14), white, { at: [0, -0.2, 0] });
   put(elbows[1], new THREE.CapsuleGeometry(0.036, 0.12, 4, 12), stripe, {
@@ -282,7 +338,7 @@ function pinkPaper(): THREE.CanvasTexture {
 }
 
 export function gent(wearer: Wearer): Gesture {
-  const { torso, head, hat, arms, gait, paint, put, skin, dressLegs, dressArms } = wearer;
+  const { grain, torso, head, hat, arms, gait, paint, put, skin, dressLegs, dressArms } = wearer;
   const suit = paint(0xffffff, { picture: pinstripes(), roughness: 0.75, bothSides: true });
   const shirt = paint(0xf6f3ea);
   const tie = paint(0xb3202a, { roughness: 0.5 });
@@ -290,7 +346,7 @@ export function gent(wearer: Wearer): Gesture {
   const shoe = paint(0x08080a, { roughness: 0.15 });
   const wood = paint(0x7a4a22, { roughness: 0.4 });
   const newsprint = paint(0xffffff, { picture: pinkPaper(), roughness: 0.95 });
-  const tache = paint(0x3b2415, { roughness: 0.9 });
+  const tache = paint(0x3b2415, { roughness: 0.6, weave: 'hair' });
   const jacket = [
     [0.265, 0.74],
     [0.24, 0.92],
@@ -299,42 +355,61 @@ export function gent(wearer: Wearer): Gesture {
     [0.225, 1.44],
     [0.085, 1.55],
   ] as const;
-  put(torso, lathe(jacket), suit, { size: [1, 1, 0.76] });
-  const front = new THREE.Shape([
-    new THREE.Vector2(-0.085, 0.2),
-    new THREE.Vector2(0.085, 0.2),
-    new THREE.Vector2(0, -0.17),
-  ]);
-  put(torso, new THREE.ExtrudeGeometry(front, { depth: 0.02, bevelEnabled: false }), shirt, {
-    at: [0, 1.33, 0.168],
-    turn: [-0.02, 0, 0],
+  put(torso, garment(grain, jacket), suit, { size: [SLIM, 1, 0.76] });
+  const cut = { size: [SLIM, 1, 0.76] } as const;
+  const chest = [
+    [1.12, -0.02, 0.02],
+    [1.34, -0.42, 0.42],
+    [1.5, -0.62, 0.62],
+  ] as const;
+  put(torso, sewn(grain, jacket, chest, { out: 0.007 }), shirt, cut);
+  const blade = [
+    [1.14, -0.02, 0.02],
+    [1.18, -0.14, 0.14],
+    [1.46, -0.1, 0.1],
+    [1.51, -0.13, 0.13],
+  ] as const;
+  put(torso, sewn(grain, jacket, blade, { out: 0.013 }), tie, cut);
+  put(torso, new THREE.SphereGeometry(0.024, 14, 10), tie, { at: [0, 1.528, 0.098], size: [1, 1.1, 0.8] });
+  put(torso, new THREE.CylinderGeometry(0.064, 0.078, 0.06, 24, 1, true, 0.16, Math.PI * 2 - 0.32), shirt, {
+    at: [0, 1.552, -0.012],
   });
-  put(torso, new THREE.BoxGeometry(0.036, 0.26, 0.016), tie, { at: [0, 1.36, 0.194] });
-  put(torso, new THREE.SphereGeometry(0.03, 10, 8), tie, { at: [0, 1.5, 0.176], size: [1, 0.8, 0.7] });
-  put(torso, new THREE.CylinderGeometry(0.076, 0.09, 0.09, 18), shirt, { at: [0, 1.565, 0] });
+  for (const side of [-1, 1]) {
+    const span = (y: number, near: number, far: number) =>
+      side > 0 ? ([y, near, far] as const) : ([y, -far, -near] as const);
+    const lapel = [span(1.13, 0.02, 0.1), span(1.33, 0.3, 0.78), span(1.4, 0.4, 0.86), span(1.5, 0.5, 0.9)];
+    put(torso, sewn(grain, jacket, lapel, { out: 0.017 }), suit, cut);
+    put(torso, sewn(grain, jacket, [span(0.9, 0.6, 1.15), span(0.94, 0.58, 1.13)]), suit, cut);
+  }
   put(torso, new THREE.SphereGeometry(0.026, 10, 8), tie, { at: [-0.13, 1.4, 0.158] });
   for (const y of [1.0, 1.1]) put(torso, new THREE.SphereGeometry(0.013, 8, 6), felt, { at: [0, y, 0.158] });
   put(torso, new THREE.BoxGeometry(0.05, 0.24, 0.42), newsprint, {
-    at: [0.262, 1.14, 0.08],
+    at: [0.225, 1.14, 0.08],
     turn: [0.3, 0.06, -0.08],
   });
 
   addFace(wearer, skin);
+  addHair(wearer, 0x3b2415);
   for (const side of [-1, 1]) {
-    put(head, new THREE.CapsuleGeometry(0.014, 0.045, 4, 8), tache, {
-      at: [side * 0.035, -0.05, 0.108],
-      turn: [0, side * 0.4, side * 1.2],
-    });
-    put(head, new THREE.TorusGeometry(0.016, 0.006, 6, 12, Math.PI * 1.3), tache, {
-      at: [side * 0.072, -0.045, 0.092],
-      turn: [0, side * 0.6, side > 0 ? -1.6 : 1.6],
-    });
+    const curl = [
+      [0.002, -0.0415, 0.0065],
+      [0.014, -0.0435, 0.0075],
+      [0.027, -0.049, 0.006],
+      [0.039, -0.052, 0.004],
+      [0.048, -0.048, 0.003],
+      [0.05, -0.041, 0.0022],
+    ];
+    const path = new THREE.CatmullRomCurve3(
+      curl.map(([x, y, r]) => new THREE.Vector3(...onFace(side * x, y, r * 0.6)))
+    );
+    const whisker = new THREE.TubeGeometry(path, grain === 'near' ? 24 : 10, 0.0062, grain === 'near' ? 8 : 5);
+    put(head, whisker, tache);
   }
   for (const [parent, size] of [
     [hat, 1],
     [head, 0.42],
   ] as const) {
-    const y = parent === hat ? 0.062 : 0.108;
+    const y = parent === hat ? 0.062 : 0.135;
     put(parent, new THREE.SphereGeometry(0.128 * size, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), felt, {
       at: [0, y + 0.03 * size, 0],
       size: [1, 1.02, 1.08],
@@ -355,7 +430,10 @@ export function gent(wearer: Wearer): Gesture {
   }
 
   dressLegs({ thigh: suit, shoe, radius: 0.066 });
-  dressArms({ sleeve: suit, hand: shirt, radius: 0.058 }, { sleeve: suit, hand: shirt, radius: 0.058, splay: 0.12 });
+  dressArms(
+    { sleeve: suit, hand: shirt, radius: 0.058 },
+    { sleeve: suit, hand: shirt, radius: 0.058, splay: 0.12, grip: 1.5 }
+  );
   put(arms[1], new THREE.CylinderGeometry(0.036, 0.007, 0.66, 12), felt, { at: [0.0, -0.98, 0.03] });
   put(arms[1], new THREE.CylinderGeometry(0.012, 0.012, 0.14, 8), wood, { at: [0, -0.6, 0.03] });
   put(arms[1], new THREE.TorusGeometry(0.044, 0.012, 8, 16, Math.PI), wood, {

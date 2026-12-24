@@ -1,33 +1,17 @@
 import * as THREE from 'three';
 import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
+import { markLamp } from './lamp-light';
+import { oxfordCorner } from './oxford-front';
 import { addOxfordLights, CENTRE, RADIUS } from './oxford-lights';
 import { oxfordRoads } from './oxford-roads';
-import { marquee, oxfordFront } from './oxford-textures';
+import { marquee, oxfordFront, oxfordRibbon } from './oxford-textures';
+import type { QualityTier } from './post-processing';
 import { streetCrowd } from './street-crowd';
 
 export const OXFORD_YAW = (-3 * Math.PI) / 4;
 
-export function buildOxfordCircus() {
-  const group = new THREE.Group();
-  group.name = 'oxford-circus';
-  group.rotation.y = OXFORD_YAW;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const front = oxfordFront();
-  const lettering = marquee();
-  const animate = addOxfordLights(group, front);
-
-  // Fill the corner up to the two straight runs of paving.
-  const paving = new THREE.PlaneGeometry(24, 24);
-  const uv = paving.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * 6);
-  const square = new THREE.Mesh(paving, new THREE.MeshStandardMaterial({ map: makePavingTexture(), roughness: 0.38 }));
-  square.rotation.set(-Math.PI / 2, 0, Math.PI / 4, 'YXZ');
-  square.position.set(0, 0.055, -19.5 * Math.SQRT2);
-  square.receiveShadow = true;
-  group.add(square);
-
-  // Wrap masonry, copper trim and light strips around the convex shopfront.
+function plainCorner(group: THREE.Group) {
   const slate = new THREE.MeshStandardMaterial({ color: 0x37334e, roughness: 0.46 });
   const ivory = new THREE.MeshStandardMaterial({ color: 0xd6bda3 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xe4a36d, roughness: 0.29, metalness: 0.23 });
@@ -81,38 +65,78 @@ export function buildOxfordCircus() {
       trim(side < 0 ? pink : blue, angle, 15.26, 1.79, 0.084, 3.19, 0.07);
       trim(brass, angle, 15.1, 0.34, 0.45, 0.61, 0.54);
     }
-    const wash = new THREE.PointLight(side < 0 ? 0xff176c : 0x11bfff, 76, 13);
-    wash.position.set(side * 5.9, 3.2, -14.4);
-    group.add(wash);
   }
-  // Recessed entrance with a projecting theatre canopy.
-  const sign = new THREE.Mesh(
-    new THREE.CylinderGeometry(16.66, 16.66, 0.95, 36, 1, true, -0.224, 0.448),
-    new THREE.MeshBasicMaterial({ map: lettering, color: new THREE.Color(1.7, 1.4, 1.2) })
-  );
-  sign.position.set(0, 3.68, -CENTRE);
-  group.add(sign);
   band(3.68, 16.6, 1.14, slate, 0.46);
   for (const y of [3.16, 4.2]) band(y, 16.7, 0.068, gold, 0.46);
   for (let i = -10; i <= 10; i++) trim(gold, i * 0.021, 16.46, 3.05, 0.13, 0.08, 0.14);
-  const foyer = new THREE.PointLight(0xff8c45, 34, 7.4);
-  foyer.position.set(0, 2.65, -15.95);
-  group.add(foyer);
   for (const [mat, matrices] of blocks) {
     const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), mat, matrices.length);
     matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
     group.add(mesh);
   }
+}
+
+export function buildOxfordCircus(quality: QualityTier = 'high') {
+  const group = new THREE.Group();
+  group.name = 'oxford-circus';
+  group.rotation.y = OXFORD_YAW;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = quality === 'high';
+  const front = fine ? oxfordRibbon() : oxfordFront();
+  const lettering = marquee(fine);
+  const animate = addOxfordLights(group, front, fine);
+
+  const paving = new THREE.PlaneGeometry(24, 24);
+  const uv = paving.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * 6);
+  const square = new THREE.Mesh(paving, new THREE.MeshStandardMaterial({ map: makePavingTexture(), roughness: 0.38 }));
+  square.rotation.set(-Math.PI / 2, 0, Math.PI / 4, 'YXZ');
+  square.position.set(0, 0.055, -19.5 * Math.SQRT2);
+  square.receiveShadow = true;
+  group.add(square);
+
+  if (fine) oxfordCorner(group, lettering);
+  else plainCorner(group);
+  const canopy = new THREE.CylinderGeometry(16.66, 16.66, 0.95, 36, 1, true, -0.224, 0.448);
+  if (fine) {
+    const at = canopy.getAttribute('uv');
+    for (let i = 0; i < at.count; i++) at.setY(i, 0.5 + at.getY(i) * 0.5);
+  }
+  const sign = new THREE.Mesh(
+    canopy,
+    new THREE.MeshBasicMaterial({ map: lettering, color: new THREE.Color(1.7, 1.4, 1.2) })
+  );
+  sign.position.set(0, 3.68, -CENTRE);
+  group.add(sign);
+  for (const side of [-1, 1]) {
+    markLamp(
+      group,
+      { colour: side < 0 ? 0xff2e78 : 0x2bc4ff, intensity: 1.2, reach: 13, size: 1.5 },
+      { x: side * 5.9, y: 3.2, z: -14.4 }
+    );
+  }
+  markLamp(group, { colour: 0xff9d58, intensity: 0.6, reach: 9, size: 1.5 }, { x: 0, y: 2.65, z: -15.95 });
+  if (fine) {
+    for (const side of [-1, 1]) {
+      markLamp(
+        group,
+        { colour: side < 0 ? 0xff4f96 : 0x4fc4ff, intensity: 0.75, reach: 10, size: 1.2 },
+        { x: side * 6.4, y: 8.9, z: -15.6 }
+      );
+    }
+  }
 
   const walk = streetCrowd(group, {
+    quality,
     seed: 670,
     count: 60,
+    stray: 0.1,
     path(x, lane) {
-      const bend = Math.hypot(x, 3.9 + lane * 0.55);
-      return { depth: 8.18 + lane * 0.61 + bend, slope: x / bend };
+      const bend = Math.hypot(x, 3.9 + lane * 0.5);
+      return { depth: 7.9 + lane * 0.55 + bend, slope: x / bend };
     },
   });
-  const traffic = oxfordRoads(group);
+  const traffic = oxfordRoads(group, fine);
   return {
     group,
     tick(t: number) {

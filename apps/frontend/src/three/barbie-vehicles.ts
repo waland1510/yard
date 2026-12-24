@@ -1,44 +1,17 @@
-// Barbie World stand-ins for the street transports, each matching its themed name: a pink
-// open-top convertible (taxi), the Dream Camper (bus), a Dream Slide tower whose slide
-// dives underground (underground) and a Pink Yacht (river). Same handle contract and
-// footprints as the London set, so placement, hover and rides work unchanged.
+// Same footprints as the London set: `placeVehicle` spaces its lanes and rows for those.
 
 import * as THREE from 'three';
-import { makeTextTexture } from './canvas-textures';
-import type { TunnelStyle } from './tunnel';
-import {
-  addPane,
-  addWheel,
-  archNotch,
-  cachedTexture,
-  chromeMat,
-  glassMat,
-  LAMP_RED,
-  LAMP_WARM,
-  lampMat,
-  makeHandle,
-  mat,
-  paintMat,
-  profileBody,
-  RUBBER,
-  rbox,
-  shadowed,
-  type VehicleHandle,
-} from './vehicle-kit';
-import { STATION_FOOTPRINT } from './vehicles';
+import { type Chassis, dress, hitBox } from './vehicle-assembly';
+import { cell, lampsMat, partsMat, type Swatch } from './vehicle-atlas';
+import { deckRail, hullShell, layHull } from './vehicle-boats';
+import { type CoachKit, chamfered, coachwork } from './vehicle-coach';
+import { makeHandle, paintMat, type VehicleHandle } from './vehicle-kit';
+import { coachPaint, type PaintPlan, paintPlace } from './vehicle-paint';
+import { every, type Outline, rectangle, rounded, Shell, wheelCuts, wheelHem } from './vehicle-shell';
+import { type CabinPlan, cabinGlass, Glazier } from './vehicle-windows';
 
 const HOT_PINK = 0xff4fa3;
-const SOFT_PINK = 0xffb3d9;
 const PEARL = 0xfdf6f9;
-const SLIDE_AQUA = 0x4fd1c5;
-
-export const DREAM_SLIDE_TUNNEL: TunnelStyle = {
-  wall: 0x6b1e4a,
-  floor: 0x8a2a5e,
-  stripe: 0xff6ec7,
-  light: 0xffc2e6,
-  train: false,
-};
 
 function heartShape(size: number): THREE.Shape {
   const s = size;
@@ -49,461 +22,514 @@ function heartShape(size: number): THREE.Shape {
   return heart;
 }
 
-function textPlate(key: string, text: string, bg: string, fg: string): THREE.MeshStandardMaterial {
-  const tex = cachedTexture(key, () => makeTextTexture(text, { width: 512, height: 112, bg, fg, fontPx: 70 }));
-  return new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.6 });
+const SIDES = [1, -1] as const;
+const { clamp } = THREE.MathUtils;
+const flank = (side: 1 | -1) => (side === 1 ? 'left' : 'right');
+
+function heartPart(size: number, depth: number, fine: boolean): THREE.BufferGeometry {
+  return new THREE.ExtrudeGeometry(heartShape(size), { depth, bevelEnabled: false, curveSegments: fine ? 10 : 4 });
 }
 
-// ---------------------------------------------------------------------------
-// PINK CONVERTIBLE — open-top sports car, white leather seats, chrome trim.
-// ---------------------------------------------------------------------------
-export function createConvertible(targetNodeId: number): VehicleHandle {
-  const WHEEL_R = 0.36;
-  const WHEEL_Z = [1.45, -1.35];
+const ROADSTER_WHEEL = { radius: 0.35, width: 0.2, x: 0.79 };
+const ROADSTER_ARCHES = [1.45, -1.35].map((z) => ({ z, y: ROADSTER_WHEEL.radius, radius: 0.42 }));
+const ROADSTER_SILL = 0.23;
+const COCKPIT = { half: 0.68, rear: -1.12, front: 0.6 };
 
+const ROADSTER = new Shell({
+  width: 1.86,
+  bottom: ROADSTER_SILL,
+  top: 0.94,
+  rear: -2.28,
+  front: 2.32,
+  round: [0.12, 0.09, 0.2],
+  shape: (p) => {
+    const up = (p.y - ROADSTER_SILL) / 0.71;
+    const nose = clamp((p.z - 0.6) / 1.72, 0, 1);
+    const tail = clamp((-p.z - 1) / 1.28, 0, 1);
+    p.x *= 1 - 0.05 * ((up - 0.62) / 0.62) ** 2 - 0.12 * nose ** 2 - 0.1 * tail ** 2;
+    const across = (p.x / 0.9) ** 2;
+    p.z -= Math.sign(p.z) * 0.16 * across * clamp((Math.abs(p.z) - 1.5) / 0.75, 0, 1);
+    p.z -= 0.14 * clamp((up - 0.4) / 0.6, 0, 1) ** 2 * clamp((p.z - 1.9) / 0.4, 0, 1);
+    const high = clamp(up, 0, 1) ** 3;
+    p.y += high * (0.13 * tail ** 2 * clamp((across - 0.45) / 0.4, 0, 1) - 0.12 * nose ** 1.6 - 0.05 * tail);
+    p.y += high * 0.05 * (1 - across) * nose ** 0.6;
+  },
+});
+
+const ROADSTER_PLAN: PaintPlan = {
+  key: 'roadster',
+  width: 1.86,
+  height: 1.05,
+  rear: -2.3,
+  front: 2.35,
+  sill: ROADSTER_SILL,
+  wheels: ROADSTER_ARCHES,
+  seams: {
+    left: [
+      [
+        [0.62, 0.95],
+        [0.6, 0.34],
+        [-0.48, 0.34],
+        [-0.52, 0.95],
+      ],
+    ],
+    rear: [
+      [
+        [-0.56, 0.95],
+        [-0.5, 0.62],
+        [0.5, 0.62],
+        [0.56, 0.95],
+      ],
+    ],
+    top: [
+      [
+        [-0.62, 0.72],
+        [-0.5, 2.1],
+      ],
+      [
+        [0.62, 0.72],
+        [0.5, 2.1],
+      ],
+      [
+        [-0.56, -1.3],
+        [0.56, -1.3],
+      ],
+    ],
+  },
+  grime: 0.25,
+};
+
+function roadsterBody(kit: CoachKit) {
+  const { fine } = kit;
+  const { half, rear, front } = COCKPIT;
+  kit.add(
+    'paint',
+    ROADSTER.skin({
+      x: [-half, half, ...(fine ? [-0.4, -0.2, 0, 0.2, 0.4] : [0])],
+      y: fine ? [0.42, 0.58, 0.72] : [0.6],
+      z: [...wheelCuts(ROADSTER_ARCHES, fine ? 14 : 8), rear, front, ...(fine ? [-0.5, 0, -1.7, -2, 1.7, 2] : [])],
+      curve: fine ? 4 : 2,
+      hem: wheelHem(ROADSTER_ARCHES, ROADSTER_SILL),
+      hemTop: 0.8,
+      hole: (face, a, b) => face === 'top' && Math.abs(a) < half && b > rear && b < front,
+      sheet: paintPlace(ROADSTER_PLAN),
+    })
+  );
+  kit.box('underside', [1.12, 0.1, 4.1], [0, 0.3, 0]);
+  const length = front - rear;
+  const middle = (front + rear) / 2;
+  kit.box('blush', [half * 2 + 0.1, 0.04, length + 0.1], [0, 0.5, middle]);
+  for (const side of SIDES) {
+    kit.box('pearl', [0.05, 0.46, length + 0.1], [side * (half + 0.015), 0.72, middle]);
+    kit.trim(
+      'chrome',
+      ROADSTER.bead(
+        'top',
+        [
+          [side * half, rear],
+          [side * half, 0],
+          [side * half, front],
+        ],
+        0.02,
+        { sides: 5 }
+      )
+    );
+  }
+  for (const z of [rear - 0.02, front + 0.02]) {
+    kit.box('pearl', [half * 2, 0.46, 0.05], [0, 0.72, z]);
+    kit.trim(
+      'chrome',
+      ROADSTER.bead(
+        'top',
+        every(-half, half, half / 2).map((x): [number, number] => [x, z]),
+        0.02,
+        { sides: 5 }
+      )
+    );
+  }
+}
+
+function roadsterSeats(kit: CoachKit) {
+  for (const z of [-0.02, -0.82]) {
+    for (const x of [-0.33, 0.33]) {
+      kit.box('pearl', [0.56, 0.2, 0.52], [x, 0.66, z], { round: 0.07 });
+      kit.box('pearl', [0.56, 0.52, 0.14], [x, 0.94, z - 0.28], { round: 0.06, turn: [-0.18, 0, 0] });
+      kit.box('blush', [0.4, 0.4, 0.02], [x, 0.94, z - 0.2], { round: 0.01, turn: [-0.18, 0, 0] });
+    }
+  }
+  kit.box('blush', [1.3, 0.16, 0.16], [0, 0.88, 0.5], { round: 0.05 });
+  const wheel = new THREE.TorusGeometry(0.16, 0.018, kit.fine ? 8 : 5, kit.fine ? 24 : 12);
+  kit.trim('pink', wheel, new THREE.Matrix4().makeRotationX(-1.1).setPosition(-0.33, 1.0, 0.3));
+  kit.box('chrome', [0.03, 0.03, 0.26], [-0.33, 0.95, 0.4], { turn: [0.47, 0, 0] });
+}
+
+function roadsterTrim(kit: CoachKit) {
+  const { fine } = kit;
+  for (const side of SIDES) {
+    for (const { z, y, radius } of ROADSTER_ARCHES) {
+      kit.well(side, z, y, radius, 0.9, 0.56, ROADSTER_SILL);
+      kit.wheel({ side, at: [side * ROADSTER_WHEEL.x, y, z], ...ROADSTER_WHEEL, rim: 'wireRim', rimShare: 0.68 });
+    }
+    const line = every(-2.05, 1.95, fine ? 0.25 : 1).map((z): [number, number] => [z, 0.6]);
+    kit.trim('chrome', ROADSTER.bead(flank(side), line, 0.016, { sides: 4 }));
+    kit.trim('chrome', chamfered(0.17, 0.03, 0.03, 0.01), ROADSTER.seat(flank(side), -0.36, 0.76, 0.02));
+    const headlamp = ROADSTER.seat('front', side * 0.58, 0.68, 0.02);
+    kit.lamp({ layer: 'lamps', lens: 'headlamp', bezel: 'chrome', radius: 0.12 }, headlamp);
+    const tail = ROADSTER.seat('rear', side * 0.7, 0.76, 0.02);
+    kit.lamp({ layer: 'lamps', lens: 'tail', bezel: 'chrome', radius: 0.07 }, tail);
+    kit.lamp(
+      { layer: 'parts', lens: 'clear', bezel: 'chrome', radius: 0.045 },
+      ROADSTER.seat('rear', side * 0.7, 0.58, 0.02)
+    );
+    const root = ROADSTER.at(flank(side), 0.62, 0.88);
+    const mirror = root.clone().add(new THREE.Vector3(side * 0.12, 0.13, 0));
+    kit.rod('chrome', root, mirror, 0.011);
+    kit.box('chrome', [0.15, 0.1, 0.06], [mirror.x, mirror.y, mirror.z], { round: 0.03 });
+    kit.rod('chrome', new THREE.Vector3(side * 0.74, 0.92, 0.62), new THREE.Vector3(side * 0.66, 1.36, 0.4), 0.018);
+  }
+  kit.rod('chrome', new THREE.Vector3(-0.66, 1.36, 0.4), new THREE.Vector3(0.66, 1.36, 0.4), 0.018);
+  for (const face of ['front', 'rear'] as const) {
+    const bar = every(-0.82, 0.82, fine ? 0.205 : 0.41).map((x): [number, number] => [x, 0.4]);
+    kit.trim('chrome', ROADSTER.bead(face, bar, 0.055, { sides: fine ? 8 : 4, lift: 0.07 }));
+    if (!fine) continue;
+    for (const x of [-0.42, 0.42]) {
+      kit.trim('chrome', chamfered(0.06, 0.2, 0.08, 0.025), ROADSTER.seat(face, x, 0.42, 0.11));
+    }
+  }
+  kit.add('parts', cell(ROADSTER.patch('front', rounded(rectangle(-0.36, 0.54, 0.36, 0.7), 0.05, 2), 0.01), 'mesh'));
+  kit.trim('pearl', heartPart(0.09, 0.03, fine), ROADSTER.seat('front', 0, 0.8, 0.01));
+  kit.trim('pearl', heartPart(0.08, 0.03, fine), ROADSTER.seat('rear', 0, 0.78, 0.01));
+  kit.trim('gloss', chamfered(0.6, 0.15, 0.03, 0.012), ROADSTER.seat('rear', 0, 0.55, 0.01));
+}
+
+export function createConvertible(targetNodeId: number, fine = true): VehicleHandle {
   const group = new THREE.Group();
   group.name = `convertible-${targetNodeId}`;
-
-  const bodyMat = paintMat(HOT_PINK, 0.35);
-  const leatherMat = mat(PEARL, 0.55);
-  const chrome = chromeMat();
-  const glass = glassMat();
-  const tyreMat = mat(RUBBER, 0.95);
-  const hubMat = chromeMat(0xffffff);
-
-  const bodyShape = new THREE.Shape();
-  bodyShape.moveTo(-2.05, WHEEL_R);
-  archNotch(bodyShape, WHEEL_Z[1], WHEEL_R, 0.44, WHEEL_R);
-  archNotch(bodyShape, WHEEL_Z[0], WHEEL_R, 0.44, WHEEL_R);
-  bodyShape.lineTo(2.05, WHEEL_R);
-  bodyShape.quadraticCurveTo(2.3, WHEEL_R, 2.3, 0.55);
-  bodyShape.lineTo(2.25, 0.72);
-  bodyShape.quadraticCurveTo(2.1, 0.86, 1.7, 0.9);
-  bodyShape.lineTo(0.55, 0.98);
-  bodyShape.lineTo(-1.2, 0.98);
-  bodyShape.quadraticCurveTo(-1.9, 1.0, -2.2, 0.85);
-  bodyShape.lineTo(-2.25, 0.6);
-  bodyShape.quadraticCurveTo(-2.25, WHEEL_R, -2.05, WHEEL_R);
-  group.add(shadowed(new THREE.Mesh(profileBody(bodyShape, 1.85, 0.12), bodyMat), true));
-
-  const cockpit = new THREE.Mesh(rbox(1.5, 0.04, 1.9, 0.02), leatherMat);
-  cockpit.position.set(0, 0.99, -0.35);
-  group.add(cockpit);
-  for (const z of [0.0, -0.85]) {
-    for (const x of [-0.42, 0.42]) {
-      const seat = new THREE.Mesh(rbox(0.6, 0.18, 0.55, 0.07), leatherMat);
-      seat.position.set(x, 1.08, z);
-      group.add(seat);
-      const back = new THREE.Mesh(rbox(0.6, 0.55, 0.14, 0.07), leatherMat);
-      back.position.set(x, 1.4, z - 0.28);
-      back.rotation.x = -0.18;
-      group.add(back);
-    }
-  }
-  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 8, 24), chrome);
-  wheel.position.set(-0.42, 1.28, 0.3);
-  wheel.rotation.x = -1.1;
-  group.add(wheel);
-
-  addPane(group, 1.5, 0.42, new THREE.Vector3(0, 1.18, 0.62), 0, glass, -0.5);
-  const screenTop = new THREE.Mesh(rbox(1.56, 0.05, 0.05, 0.02), chrome);
-  screenTop.position.set(0, 1.37, 0.52);
-  group.add(screenTop);
-
-  for (const z of WHEEL_Z) {
-    for (const x of [-0.78, 0.78]) addWheel(group, x, z, WHEEL_R, 0.28, tyreMat, hubMat);
-  }
-  for (const z of [2.33, -2.28]) {
-    const bumper = new THREE.Mesh(rbox(1.8, 0.12, 0.12, 0.05), chrome);
-    bumper.position.set(0, 0.46, z);
-    group.add(bumper);
-  }
-  const headMat = lampMat(LAMP_WARM, 2.8);
-  for (const x of [-0.62, 0.62]) {
-    const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 16), headMat);
-    hl.rotation.x = Math.PI / 2;
-    hl.position.set(x, 0.66, 2.28);
-    group.add(hl);
-  }
-  const tailMat = lampMat(LAMP_RED, 2.6, 0x3a0705);
-  for (const x of [-0.66, 0.66]) {
-    const tl = new THREE.Mesh(rbox(0.24, 0.1, 0.04, 0.015), tailMat);
-    tl.position.set(x, 0.74, -2.26);
-    group.add(tl);
-  }
-
-  const heart = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(heartShape(0.12), { depth: 0.03, bevelEnabled: false }),
-    new THREE.MeshStandardMaterial({ color: PEARL, emissive: 0xffffff, emissiveIntensity: 0.4 })
-  );
-  heart.position.set(0, 0.62, 2.3);
-  group.add(heart);
-
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.8, 4.8), new THREE.MeshBasicMaterial({ visible: false }));
-  hit.position.y = 0.9;
-  hit.userData.vehicleRoot = group;
-  group.add(hit);
-
-  return makeHandle(
+  const paint = coachPaint(HOT_PINK, 0.15, ROADSTER_PLAN, fine);
+  const lamps = lampsMat(fine, 1.7, 0.35);
+  dress(
     group,
-    hit,
+    coachwork('roadster', fine, (kit) => {
+      roadsterBody(kit);
+      roadsterSeats(kit);
+      roadsterTrim(kit);
+    }),
+    { paint, parts: partsMat(fine), lamps }
+  );
+  const screen = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.36, 0.48),
+    new THREE.MeshStandardMaterial({
+      color: 0xd6ecf5,
+      roughness: 0.06,
+      transparent: true,
+      opacity: 0.22,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  );
+  screen.rotation.x = -0.46;
+  screen.position.set(0, 1.14, 0.51);
+  group.add(screen);
+  const handle = makeHandle(
+    group,
+    hitBox(group, [2.3, 1.8, 4.8], 0.9),
     'taxi',
     targetNodeId,
-    {
-      tint: [bodyMat],
-      tintColor: 0xff8cc8,
-      glow: [headMat],
-    },
-    {
-      rideOffsetY: 1.3,
-      rideForwardLocal: new THREE.Vector3(0, 0, 1),
-    }
+    { tint: [paint], tintColor: 0xff8cc8, glow: [lamps] },
+    { rideOffsetY: 1.3, rideForwardLocal: new THREE.Vector3(0, 0, 1) }
   );
+  handle.chassis = ROADSTER_CHASSIS;
+  return handle;
 }
 
-// ---------------------------------------------------------------------------
-// DREAM CAMPER — pearl-white motorhome with a cab-over sleeper, pink stripes and roof.
-// ---------------------------------------------------------------------------
-export function createDreamCamper(targetNodeId: number): VehicleHandle {
-  const WHEEL_R = 0.5;
-  const WHEEL_Z = [2.3, -2.2];
-  const SILL = 0.3;
+const ROADSTER_CHASSIS: Chassis = {
+  width: 1.8,
+  length: 4.5,
+  wheels: SIDES.flatMap((side) => ROADSTER_ARCHES.map(({ z }) => ({ x: side * ROADSTER_WHEEL.x, z }))),
+  tail: { y: 0.75, z: -2.4 },
+  plate: { place: ROADSTER.seat('rear', 0, 0.55, 0.027), height: 0.11 },
+};
 
+const CAMPER_WHEEL = { radius: 0.45, width: 0.28, x: 1.03 };
+const CAMPER_ARCHES = [2.3, -2.1].map((z) => ({ z, y: CAMPER_WHEEL.radius, radius: 0.55 }));
+const CAMPER_SILL = 0.32;
+
+const CAMPER_BODY = new Shell({
+  width: 2.4,
+  bottom: CAMPER_SILL,
+  top: 3.2,
+  rear: -3.6,
+  front: 3.5,
+  round: [0.2, 0.22, 0.2],
+  shape: (p) => {
+    const up = clamp((p.y - 1.2) / 2, 0, 1);
+    const fore = clamp((p.z - 2.2) / 1.3, 0, 1);
+    p.x *= 1 - 0.03 * up ** 2;
+    p.z -= fore * 0.55 * Math.max(0, 1 - Math.abs(p.y - 2.1) / 0.75) ** 0.8;
+    p.y += 0.05 * (1 - (p.x / 1.2) ** 2) * clamp((p.y - 2.8) / 0.4, 0, 1);
+  },
+});
+
+const CAMPER_PLAN: PaintPlan = {
+  key: 'camper',
+  width: 2.4,
+  height: 3.3,
+  rear: -3.6,
+  front: 3.5,
+  sill: CAMPER_SILL,
+  wheels: CAMPER_ARCHES,
+  seams: {
+    left: [
+      [
+        [-0.95, CAMPER_SILL],
+        [-0.95, 2.2],
+        [-0.15, 2.2],
+        [-0.15, CAMPER_SILL],
+      ],
+      [
+        [1.72, 2.25],
+        [1.72, CAMPER_SILL],
+      ],
+      [
+        [-3.6, 2.42],
+        [3.5, 2.42],
+      ],
+    ],
+    rear: [
+      [
+        [-1, CAMPER_SILL + 0.1],
+        [-1, 2.95],
+        [1, 2.95],
+        [1, CAMPER_SILL + 0.1],
+      ],
+    ],
+  },
+  grime: 0.3,
+};
+
+const CAMPER_CABIN: CabinPlan = {
+  key: 'camper',
+  halfWidth: 1.1,
+  rear: -3.4,
+  front: 3.3,
+  decks: [[0.7, 2.9]],
+  aisle: 0.72,
+  rows: [0.7, 1.5],
+  lining: 0xf3b9d2,
+  ceiling: 0xfff2f7,
+  upholstery: '#e85a9c',
+  lit: true,
+  riders: 0,
+};
+
+function camperBody(kit: CoachKit) {
+  const { fine } = kit;
+  kit.add(
+    'paint',
+    CAMPER_BODY.skin({
+      x: fine ? [-0.7, -0.35, 0, 0.35, 0.7] : [0],
+      y: fine ? [0.7, 1.04, 1.35, 1.7, 2.1, 2.45, 2.8] : [1.35, 2.1, 2.85],
+      z: [...wheelCuts(CAMPER_ARCHES, fine ? 14 : 7), ...(fine ? [-1, 0, 1, 3.1] : [0])],
+      curve: fine ? 4 : 2,
+      hem: wheelHem(CAMPER_ARCHES, CAMPER_SILL),
+      hemTop: 1.04,
+      sheet: paintPlace(CAMPER_PLAN),
+    })
+  );
+  kit.box('underside', [1.3, 0.12, 6.6], [0, 0.4, 0]);
+  const stripe = (
+    face: 'left' | 'right' | 'rear',
+    [from, to]: readonly [number, number],
+    name: Swatch,
+    y: readonly [number, number]
+  ) => kit.trim(name, CAMPER_BODY.patch(face, rounded(rectangle(from, y[0], to, y[1]), 0.02, 1, 0.5), 0.006, 1));
+  for (const side of SIDES) {
+    const face = flank(side);
+    stripe(face, [-3.35, 3.2], 'pink', [1.06, 1.3]);
+    stripe(face, [-3.35, 3.2], 'blush', [0.98, 1.03]);
+    stripe(face, [-3.35, 2.5], 'blush', [2.3, 2.4]);
+    for (const { z, y, radius } of CAMPER_ARCHES) {
+      kit.well(side, z, y, radius, 1.17, 0.74, CAMPER_SILL);
+      kit.wheel({ side, at: [side * CAMPER_WHEEL.x, y, z], ...CAMPER_WHEEL, rim: 'wireRim', rimShare: 0.62 });
+    }
+  }
+  stripe('rear', [-0.98, 0.98], 'pink', [1.06, 1.3]);
+  const roof = (w: number, h: number, d: number, y: number, z: number) =>
+    kit.box('pink', [w, h, d], [0, y, z], { round: 0.05 });
+  roof(1.9, 0.12, 5.6, 3.28, -0.3);
+  kit.box('pearl', [0.7, 0.14, 0.7], [0, 3.38, -1.4], { round: 0.05 });
+}
+
+function camperTrim(kit: CoachKit) {
+  const { fine } = kit;
+  const glazier = new Glazier(kit, CAMPER_CABIN);
+  const cut = (box: Outline) => rounded(box, 0.12, fine ? 4 : 2, 0.6);
+  for (const side of SIDES) {
+    const face = flank(side);
+    for (const [from, to] of [
+      [-3.2, -2.2],
+      [-2.05, -1.1],
+      [0, 1.55],
+    ]) {
+      glazier.pane(CAMPER_BODY, face, cut(rectangle(from, 1.48, to, 2.16)), 0.02, 1);
+    }
+    glazier.pane(CAMPER_BODY, face, cut(rectangle(1.86, 1.48, 2.7, 2.1)), 0.02, 2);
+    glazier.pane(CAMPER_BODY, face, cut(rectangle(-0.82, 1.48, -0.28, 2.1)), 0.02, 1);
+    kit.add('lamps', cell(CAMPER_BODY.patch(face, rectangle(-1.6, 2.52, 1.28, 2.98), 0.01, 1), 'camperName'));
+    kit.lamp(
+      { layer: 'lamps', lens: 'headlamp', bezel: 'chrome', radius: 0.14 },
+      CAMPER_BODY.seat('front', side * 0.78, 0.84, 0.03)
+    );
+    const cluster = (y: number) => CAMPER_BODY.seat('rear', side * 0.92, y, 0.03);
+    kit.lamp({ layer: 'lamps', lens: 'tail', bezel: 'chrome', radius: 0.075 }, cluster(0.92));
+    kit.lamp({ layer: 'parts', lens: 'amber', bezel: 'chrome', radius: 0.055 }, cluster(0.74));
+    kit.trim('chrome', chamfered(0.17, 0.03, 0.03, 0.01), CAMPER_BODY.seat(face, 1.86, 1.18, 0.02));
+  }
+  glazier.pane(CAMPER_BODY, 'front', cut(rectangle(-0.92, 1.42, 0.92, 2.1)), 0.02, 3);
+  glazier.pane(CAMPER_BODY, 'front', cut(rectangle(-0.7, 2.5, 0.7, 2.9)), 0.02, 2);
+  glazier.pane(CAMPER_BODY, 'rear', cut(rectangle(-0.72, 1.56, 0.72, 2.22)), 0.02, 1);
+  kit.add('lamps', cell(CAMPER_BODY.patch('rear', rectangle(-0.95, 2.48, 0.72, 2.76), 0.01, 1), 'camperName'));
+  for (const face of ['front', 'rear'] as const) {
+    const bar = every(-1.02, 1.02, 0.34).map((x): [number, number] => [x, 0.46]);
+    kit.trim('chrome', CAMPER_BODY.bead(face, bar, 0.065, { sides: fine ? 8 : 4, lift: 0.08 }));
+  }
+  kit.trim('gloss', chamfered(0.62, 0.17, 0.03, 0.012), CAMPER_BODY.seat('rear', 0, 0.64, 0.004));
+  const grille = rounded(rectangle(-0.42, 0.66, 0.42, 0.98), 0.08, 3, 0.4);
+  kit.add('parts', cell(CAMPER_BODY.patch('front', grille, 0.01), 'mesh'));
+  kit.trim('chrome', CAMPER_BODY.bead('front', grille, 0.02, { sides: 4, closed: true }));
+  if (!fine) return;
+  kit.trim('pearl', heartPart(0.13, 0.03, fine), CAMPER_BODY.seat('rear', 0, 1.18, 0.012));
+  for (const x of [0.88, 1.08]) {
+    kit.rod('chrome', CAMPER_BODY.at('rear', x, 2.44, 0.1), CAMPER_BODY.at('rear', x, 3.08, 0.1), 0.018);
+  }
+  for (const y of every(2.5, 3.0, 0.166)) {
+    kit.rod('chrome', CAMPER_BODY.at('rear', 0.88, y, 0.1), CAMPER_BODY.at('rear', 1.08, y, 0.1), 0.014);
+  }
+}
+
+const CAMPER_CHASSIS: Chassis = {
+  width: 2.35,
+  length: 7,
+  wheels: SIDES.flatMap((side) => CAMPER_ARCHES.map(({ z }) => ({ x: side * CAMPER_WHEEL.x, z }))),
+  tail: { y: 0.9, z: -3.75 },
+  plate: { place: CAMPER_BODY.seat('rear', 0, 0.64, 0.021), height: 0.12 },
+};
+
+export function createDreamCamper(targetNodeId: number, fine = true): VehicleHandle {
   const group = new THREE.Group();
   group.name = `dream-camper-${targetNodeId}`;
-
-  const bodyMat = paintMat(PEARL, 0.1);
-  const pinkMat = paintMat(HOT_PINK, 0.3);
-  const softMat = paintMat(SOFT_PINK, 0.2);
-  const glass = glassMat();
-  const tyreMat = mat(RUBBER, 0.95);
-  const hubMat = chromeMat(0xffffff);
-
-  const bodyShape = new THREE.Shape();
-  bodyShape.moveTo(-3.5, SILL);
-  archNotch(bodyShape, WHEEL_Z[1], WHEEL_R, 0.6, SILL);
-  archNotch(bodyShape, WHEEL_Z[0], WHEEL_R, 0.6, SILL);
-  bodyShape.lineTo(3.45, SILL);
-  bodyShape.quadraticCurveTo(3.65, SILL, 3.65, 0.5);
-  bodyShape.lineTo(3.65, 1.3);
-  bodyShape.lineTo(3.1, 2.15);
-  bodyShape.lineTo(3.55, 2.35);
-  bodyShape.quadraticCurveTo(3.6, 3.2, 3.2, 3.25);
-  bodyShape.lineTo(-3.2, 3.25);
-  bodyShape.quadraticCurveTo(-3.55, 3.25, -3.55, 2.9);
-  bodyShape.lineTo(-3.55, 0.5);
-  bodyShape.quadraticCurveTo(-3.55, SILL, -3.5, SILL);
-  group.add(shadowed(new THREE.Mesh(profileBody(bodyShape, 2.4, 0.16), bodyMat), true));
-
-  const lowerStripe = new THREE.Mesh(rbox(2.44, 0.32, 6.9, 0.06), pinkMat);
-  lowerStripe.position.set(0, 1.0, -0.05);
-  group.add(lowerStripe);
-  const upperStripe = new THREE.Mesh(rbox(2.44, 0.12, 6.9, 0.04), softMat);
-  upperStripe.position.set(0, 2.3, -0.2);
-  group.add(upperStripe);
-  const roof = new THREE.Mesh(rbox(2.2, 0.14, 6.2, 0.06), pinkMat);
-  roof.position.set(0, 3.3, -0.2);
-  group.add(roof);
-
-  for (const side of [-1, 1] as const) {
-    const rotY = (side * Math.PI) / 2;
-    for (const z of [1.2, 0.05, -1.1, -2.25]) {
-      addPane(group, 0.95, 0.7, new THREE.Vector3(side * 1.205, 1.75, z), rotY, glass);
-    }
-    addPane(group, 0.7, 0.5, new THREE.Vector3(side * 1.205, 1.8, 2.65), rotY, glass);
-  }
-  addPane(group, 2.0, 0.85, new THREE.Vector3(0, 1.73, 3.4), 0, glass, -0.575);
-  addPane(group, 1.4, 0.4, new THREE.Vector3(0, 2.72, 3.58), 0, glass);
-  addPane(group, 1.6, 0.6, new THREE.Vector3(0, 1.9, -3.56), Math.PI, glass);
-
-  const door = new THREE.Mesh(rbox(0.05, 1.7, 0.8, 0.02), softMat);
-  door.position.set(1.215, 1.2, -0.52);
-  group.add(door);
-
-  const signMat = textPlate('dream-camper-sign', 'DREAM CAMPER', '#fdf6f9', '#ff3fa4');
-  for (const side of [-1, 1] as const) {
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.5), signMat);
-    sign.position.set(side * 1.215, 2.75, -0.4);
-    sign.rotation.y = (side * Math.PI) / 2;
-    group.add(sign);
-  }
-
-  const headMat = lampMat(LAMP_WARM, 3);
-  for (const x of [-0.82, 0.82]) {
-    const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 16), headMat);
-    hl.rotation.x = Math.PI / 2;
-    hl.position.set(x, 0.72, 3.67);
-    group.add(hl);
-  }
-  const tailMat = lampMat(LAMP_RED, 2.6, 0x3a0705);
-  for (const x of [-0.95, 0.95]) {
-    const tl = new THREE.Mesh(rbox(0.16, 0.3, 0.04, 0.015), tailMat);
-    tl.position.set(x, 0.8, -3.57);
-    group.add(tl);
-  }
-  for (const z of [3.69, -3.6]) {
-    const bumper = new THREE.Mesh(rbox(2.3, 0.14, 0.16, 0.04), chromeMat());
-    bumper.position.set(0, 0.42, z);
-    group.add(bumper);
-  }
-  for (const z of WHEEL_Z) {
-    for (const x of [-1.0, 1.0]) addWheel(group, x, z, WHEEL_R, 0.36, tyreMat, hubMat);
-  }
-
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.6, 7.8), new THREE.MeshBasicMaterial({ visible: false }));
-  hit.position.y = 1.8;
-  hit.userData.vehicleRoot = group;
-  group.add(hit);
-
-  return makeHandle(
+  const paint = coachPaint(PEARL, 0.05, CAMPER_PLAN, fine);
+  const lamps = lampsMat(fine, 1.3, 0.35);
+  dress(
     group,
-    hit,
+    coachwork('camper', fine, (kit) => {
+      camperBody(kit);
+      camperTrim(kit);
+    }),
+    { paint, parts: partsMat(fine), lamps, glass: cabinGlass(CAMPER_CABIN, fine) }
+  );
+  const handle = makeHandle(
+    group,
+    hitBox(group, [2.8, 3.6, 7.8], 1.8),
     'bus',
     targetNodeId,
-    {
-      tint: [bodyMat, pinkMat],
-      tintColor: 0xff8cc8,
-      glow: [headMat, signMat],
-    },
-    {
-      rideOffsetY: 1.9,
-      rideForwardLocal: new THREE.Vector3(0, 0, 1),
-    }
+    { tint: [paint], tintColor: 0xff8cc8, glow: [lamps] },
+    { rideOffsetY: 1.9, rideForwardLocal: new THREE.Vector3(0, 0, 1) }
   );
+  handle.chassis = CAMPER_CHASSIS;
+  return handle;
 }
 
 // ---------------------------------------------------------------------------
 // DREAM SLIDE — a pastel tower set into the frontage with a spiral slide wrapping its
 // turret and a glowing arched entrance where the slide plunges underground.
 // ---------------------------------------------------------------------------
-export function createDreamSlide(targetNodeId: number): VehicleHandle {
-  const W = STATION_FOOTPRINT.width;
-  const D = STATION_FOOTPRINT.depth;
-  const H = 4.8;
-  const ARCH_HALF = 1.35;
-  const ARCH_SPRING = 1.9;
+const YACHT_HULL = hullShell({ width: 2.9, top: 0.98, stern: -3.3, bow: 4.2, sheer: 0.4 });
 
-  const group = new THREE.Group();
-  group.name = `dream-slide-${targetNodeId}`;
+const YACHT_SALOON = new Shell({
+  width: 2.0,
+  bottom: 0.9,
+  top: 2.0,
+  rear: -2.3,
+  front: 1.5,
+  round: [0.18, 0.16, 0.24],
+  shape: (p) => {
+    const up = clamp((p.y - 1) / 1, 0, 1);
+    p.x *= 1 - 0.1 * up ** 1.5;
+    p.z -= 0.75 * up * clamp((p.z + 0.4) / 1.9, 0, 1) ** 1.4;
+  },
+});
 
-  const wallMat = mat(SOFT_PINK, 0.6);
-  const trimMat = mat(PEARL, 0.5);
-  const slideMat = paintMat(SLIDE_AQUA, 0.1);
-  const innerMat = mat(0x5a1a3e, 1);
+const YACHT_CABIN: CabinPlan = {
+  key: 'yacht',
+  halfWidth: 0.95,
+  rear: -2.2,
+  front: 1.3,
+  decks: [[0.95, 1.95]],
+  aisle: 0.6,
+  rows: [0.6, 1.1],
+  lining: 0xf3c4d8,
+  ceiling: 0xfff4f8,
+  upholstery: '#e85a9c',
+  lit: true,
+  riders: 0,
+};
 
-  const facade = new THREE.Shape();
-  facade.moveTo(-W / 2, 0);
-  facade.lineTo(W / 2, 0);
-  facade.lineTo(W / 2, H);
-  facade.lineTo(-W / 2, H);
-  facade.lineTo(-W / 2, 0);
-  const opening = new THREE.Path();
-  opening.moveTo(-ARCH_HALF, 0.15);
-  opening.lineTo(ARCH_HALF, 0.15);
-  opening.lineTo(ARCH_HALF, ARCH_SPRING);
-  opening.absarc(0, ARCH_SPRING, ARCH_HALF, 0, Math.PI, false);
-  opening.lineTo(-ARCH_HALF, 0.15);
-  facade.holes.push(opening);
-  const front = shadowed(
-    new THREE.Mesh(new THREE.ExtrudeGeometry(facade, { depth: 0.4, bevelEnabled: false, curveSegments: 20 }), wallMat),
-    true
+function yacht(kit: CoachKit) {
+  const { fine } = kit;
+  layHull(kit, YACHT_HULL, 'pink');
+  deckRail(kit, YACHT_HULL, 'chrome', -3.0, 0.4);
+  kit.add(
+    'accent',
+    YACHT_SALOON.skin({
+      x: fine ? [-0.5, 0, 0.5] : [],
+      y: fine ? [1.2, 1.5, 1.7] : [1.4],
+      z: fine ? [-1, 0, 0.5, 1] : [0],
+      curve: fine ? 4 : 1,
+    })
   );
-  front.position.z = -0.4;
-  group.add(front);
-
-  for (const sx of [-1, 1]) {
-    const side = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.35, H, D), wallMat), true);
-    side.position.set(sx * (W / 2 - 0.175), H / 2, -D / 2);
-    group.add(side);
+  const glazier = new Glazier(kit, YACHT_CABIN);
+  const cut = (box: Outline) => rounded(box, 0.14, fine ? 4 : 2, 0.4);
+  for (const side of SIDES) {
+    glazier.pane(YACHT_SALOON, flank(side), cut(rectangle(-1.95, 1.35, -0.5, 1.72)), 0.016, 1);
+    glazier.pane(YACHT_SALOON, flank(side), cut(rectangle(-0.35, 1.35, 1.05, 1.72)), 0.016, 2);
+    for (const x of [-0.45, 0.45]) kit.box('pearl', [0.55, 0.14, 1.1], [x, 1.02, -2.75], { round: 0.05 });
   }
-  const back = shadowed(new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.35), wallMat), true);
-  back.position.set(0, H / 2, -D + 0.175);
-  group.add(back);
-  const cornice = shadowed(new THREE.Mesh(rbox(W + 0.3, 0.3, D + 0.3, 0.08), trimMat));
-  cornice.position.set(0, H + 0.1, -D / 2);
-  group.add(cornice);
-  const archTrim = new THREE.Mesh(new THREE.TorusGeometry(ARCH_HALF + 0.08, 0.1, 10, 32, Math.PI), trimMat);
-  archTrim.position.set(0, ARCH_SPRING, 0.02);
-  group.add(archTrim);
-
-  const innerDepth = 2.4;
-  const innerBack = new THREE.Mesh(new THREE.BoxGeometry(ARCH_HALF * 2, 3.4, 0.1), innerMat);
-  innerBack.position.set(0, 1.7, -0.4 - innerDepth);
-  group.add(innerBack);
-  for (const sx of [-1, 1]) {
-    const innerSide = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.4, innerDepth), innerMat);
-    innerSide.position.set(sx * ARCH_HALF, 1.7, -0.4 - innerDepth / 2);
-    group.add(innerSide);
+  glazier.pane(YACHT_SALOON, 'front', cut(rectangle(-0.72, 1.32, 0.72, 1.74)), 0.016, 2);
+  kit.box('pearl', [1.95, 0.09, 2.5], [0, 2.05, -1.1], { round: 0.035 });
+  kit.box('pink', [1.6, 0.16, 0.5], [0, 2.17, -1.9], { round: 0.06 });
+  kit.rod('chrome', new THREE.Vector3(0, 2.05, -2.2), new THREE.Vector3(0, 3.3, -2.35), 0.024);
+  for (const turn of [Math.PI / 2, -Math.PI / 2]) {
+    const flag = new THREE.PlaneGeometry(0.6, 0.36).rotateY(turn).translate(0, 3.08, -2.65);
+    kit.trim('pink', flag);
   }
-  const chute = new THREE.Mesh(
-    new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 2.6, -2.6),
-        new THREE.Vector3(0, 1.8, -1.9),
-        new THREE.Vector3(0, 0.9, -1.3),
-        new THREE.Vector3(0, 0.25, -0.9),
-      ]),
-      24,
-      0.42,
-      12,
-      false
-    ),
-    slideMat
-  );
-  group.add(chute);
-  const glowMat = new THREE.MeshStandardMaterial({ color: 0x3a0f28, emissive: 0xff6ec7, emissiveIntensity: 1.8 });
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(ARCH_HALF * 2 - 0.1, 3.2), glowMat);
-  glow.position.set(0, 1.7, -0.4 - innerDepth + 0.07);
-  group.add(glow);
-  const glowLight = new THREE.PointLight(0xff8ad0, 8, 7, 1.8);
-  glowLight.position.set(0, 1.4, -1.2);
-  group.add(glowLight);
-
-  const turretX = -W / 2 + 1.1;
-  const turretZ = -D / 2;
-  const turret = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 3.2, 24), trimMat));
-  turret.position.set(turretX, H + 1.6, turretZ);
-  group.add(turret);
-  const turretCap = shadowed(new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.1, 24), mat(HOT_PINK, 0.5)));
-  turretCap.position.set(turretX, H + 3.75, turretZ);
-  group.add(turretCap);
-  const helixPoints: THREE.Vector3[] = [];
-  for (let i = 0; i <= 64; i++) {
-    const u = i / 64;
-    const a = u * Math.PI * 4;
-    helixPoints.push(new THREE.Vector3(turretX + Math.cos(a) * 1.05, H + 3.0 - u * 2.8, turretZ + Math.sin(a) * 1.05));
-  }
-  const spiral = shadowed(
-    new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPoints), 128, 0.22, 10, false), slideMat)
-  );
-  group.add(spiral);
-
-  const heartMat = new THREE.MeshStandardMaterial({ color: 0xff2d8f, emissive: 0xff2d8f, emissiveIntensity: 1.2 });
-  const heart = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(heartShape(0.42), {
-      depth: 0.12,
-      bevelEnabled: true,
-      bevelSize: 0.04,
-      bevelThickness: 0.04,
-    }),
-    heartMat
-  );
-  heart.position.set(0, ARCH_SPRING + ARCH_HALF + 0.55, 0.05);
-  group.add(heart);
-
-  const signMat = textPlate('dream-slide-sign', 'DREAM SLIDE', '#fdf6f9', '#ff3fa4');
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.38), signMat);
-  sign.position.set(0, ARCH_SPRING + ARCH_HALF + 1.2, 0.02);
-  group.add(sign);
-
-  const hit = new THREE.Mesh(
-    new THREE.BoxGeometry(W + 0.4, H + 0.6, D + 1.6),
-    new THREE.MeshBasicMaterial({ visible: false })
-  );
-  hit.position.set(0, H / 2, -D / 2 + 0.6);
-  hit.userData.vehicleRoot = group;
-  group.add(hit);
-
-  return makeHandle(
-    group,
-    hit,
-    'underground',
-    targetNodeId,
-    {
-      tint: [wallMat],
-      tintColor: 0xff8cc8,
-      glow: [glowMat, heartMat, signMat],
-    },
-    {
-      rideOffsetY: 0.4,
-      rideForwardLocal: new THREE.Vector3(0, 0, -1),
-      tunnelStyle: DREAM_SLIDE_TUNNEL,
-    }
+  kit.trim('pearl', heartPart(0.16, 0.04, fine), YACHT_HULL.seat('rear', 0, 0.55, 0.01));
+  const bow = YACHT_HULL.at('top', 0, 3.6);
+  kit.lamp(
+    { layer: 'lamps', lens: 'headlamp', bezel: 'chrome', radius: 0.09 },
+    new THREE.Matrix4().setPosition(bow.x, bow.y + 0.12, bow.z)
   );
 }
 
-// ---------------------------------------------------------------------------
-// PINK YACHT — white hull with a pink band, pink cabin and a sun-deck on top.
-// ---------------------------------------------------------------------------
-export function createPinkYacht(targetNodeId: number): VehicleHandle {
+export function createPinkYacht(targetNodeId: number, fine = true): VehicleHandle {
   const group = new THREE.Group();
   group.name = `pink-yacht-${targetNodeId}`;
-
-  const hullMat = paintMat(PEARL, 0.1);
-  const pinkMat = paintMat(HOT_PINK, 0.3);
-  const deckMat = mat(0xe8c9a0, 0.8);
-  const glass = glassMat();
-  const chrome = chromeMat();
-
-  const hullShape = new THREE.Shape();
-  hullShape.moveTo(-3.1, -0.3);
-  hullShape.lineTo(1.6, -0.3);
-  hullShape.quadraticCurveTo(3.1, -0.2, 3.6, 0.95);
-  hullShape.lineTo(-3.2, 0.95);
-  hullShape.lineTo(-3.1, -0.3);
-  group.add(shadowed(new THREE.Mesh(profileBody(hullShape, 2.8, 0.25), hullMat), true));
-
-  const band = new THREE.Mesh(rbox(2.86, 0.18, 6.2, 0.06), pinkMat);
-  band.position.set(0, 0.6, 0.15);
-  group.add(band);
-  const deck = new THREE.Mesh(rbox(2.5, 0.06, 6.3, 0.03), deckMat);
-  deck.position.set(0, 0.98, 0.1);
-  group.add(deck);
-
-  const cabin = shadowed(new THREE.Mesh(rbox(2.0, 1.05, 3.0, 0.2), pinkMat));
-  cabin.position.set(0, 1.52, -0.7);
-  group.add(cabin);
-  for (const side of [-1, 1] as const) {
-    addPane(group, 2.4, 0.42, new THREE.Vector3(side * 1.005, 1.6, -0.7), (side * Math.PI) / 2, glass);
-  }
-  addPane(group, 1.6, 0.45, new THREE.Vector3(0, 1.62, 0.81), 0, glass, -0.2);
-  const sunDeck = shadowed(new THREE.Mesh(rbox(2.2, 0.12, 3.4, 0.05), hullMat));
-  sunDeck.position.set(0, 2.1, -0.8);
-  group.add(sunDeck);
-  for (const side of [-1, 1] as const) {
-    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 5.2, 8), chrome);
-    rail.rotation.x = Math.PI / 2;
-    rail.position.set(side * 1.2, 1.3, 0.3);
-    group.add(rail);
-    for (let z = -2.2; z <= 2.8; z += 1.0) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.32, 6), chrome);
-      post.position.set(side * 1.2, 1.15, z);
-      group.add(post);
-    }
-  }
-
-  const flagMat = new THREE.MeshStandardMaterial({ color: 0xff2d8f, side: THREE.DoubleSide });
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.2, 8), chrome);
-  mast.position.set(0, 2.75, -2.3);
-  group.add(mast);
-  const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.36), flagMat);
-  flag.position.set(0, 3.15, -2.6);
-  flag.rotation.y = Math.PI / 2;
-  group.add(flag);
-
-  const lampMatl = lampMat(LAMP_WARM, 2.6);
-  const bowLamp = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), lampMatl);
-  bowLamp.position.set(0, 1.1, 3.1);
-  group.add(bowLamp);
-
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.6, 8.0), new THREE.MeshBasicMaterial({ visible: false }));
-  hit.position.y = 1.4;
-  hit.userData.vehicleRoot = group;
-  group.add(hit);
-
+  const paint = paintMat(PEARL, 0.05);
+  const pink = paintMat(HOT_PINK, 0.15);
+  const lamps = lampsMat(fine, 1.7, 0.35);
+  dress(group, coachwork('yacht', fine, yacht), {
+    paint,
+    accent: pink,
+    parts: partsMat(fine),
+    lamps,
+    glass: cabinGlass(YACHT_CABIN, fine),
+  });
   return makeHandle(
     group,
-    hit,
+    hitBox(group, [3.4, 3.6, 8], 1.4),
     'river',
     targetNodeId,
-    {
-      tint: [pinkMat, hullMat],
-      tintColor: 0xff8cc8,
-      glow: [lampMatl],
-    },
-    {
-      rideOffsetY: 1.8,
-      rideForwardLocal: new THREE.Vector3(0, 0, 1),
-    }
+    { tint: [pink, paint], tintColor: 0xff8cc8, glow: [lamps] },
+    { rideOffsetY: 1.8, rideForwardLocal: new THREE.Vector3(0, 0, 1) }
   );
 }

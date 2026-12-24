@@ -46,8 +46,8 @@ export function billboardArt() {
     }
     for (let i = 0; i < 120; i++) disk(random() * 342 - 171, random() * 566 - 283, random() * 5 + 1, '#fff5bd6b');
     c.fillStyle = '#ffed91';
-    c.font = 'bold 24px Arial';
-    c.fillText('S P A R K L I N G', 0, -227);
+    c.font = '900 44px Arial';
+    c.fillText('SPARKLING', 0, -222);
     disk(0, 159, 94, '#fff393');
     disk(0, 159, 78, '#ff9514');
     c.strokeStyle = '#fff5a7';
@@ -176,7 +176,7 @@ export function billboardArt() {
     c.fillStyle = '#e4ffff';
     c.font = 'italic 900 108px Arial';
     c.fillText('PULSE', 2560, 833);
-    c.font = 'bold 36px Arial';
+    c.font = '900 52px Arial';
     c.fillText('S T E R E O    /    0 1', 2560, 933);
   });
 }
@@ -231,6 +231,55 @@ export function cinemaArcade() {
       c.font = 'bold 30px Georgia';
       c.textAlign = 'center';
       c.fillText(x === 32 ? 'SUNSET' : 'MIDNIGHT', x + 98, 354);
+    }
+  });
+}
+
+const SHOPS = [
+  { name: 'HUMBUG & CO', neon: '#ff9ac2' },
+  { name: 'CURIOS', neon: '#ffd27a' },
+  { name: 'CAFE LUMEN', neon: '#ffb45e' },
+  { name: 'TICKETS', neon: '#ff6a5c' },
+  { name: 'NIGHT NEWS', neon: '#fff0c4' },
+  { name: 'PULSE HI-FI', neon: '#6fd4ff' },
+  { name: 'TOP HAT', neon: '#9fe8c0' },
+] as const;
+
+export function shopBills() {
+  return paintTexture(1024, 768, (c) => {
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, 1024, 768);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = '700 74px Arial';
+    c.shadowBlur = 16;
+    SHOPS.forEach(({ name, neon }, i) => {
+      c.shadowColor = neon;
+      c.fillStyle = neon;
+      c.fillText(name, 256 + (i % 2) * 512, 52 + Math.floor(i / 2) * 96, 470);
+    });
+    c.shadowBlur = 0;
+    for (const [x, title, sky, disc] of [
+      [512, 'SUNSET', '#4a1d3c', '#fe6a51'],
+      [768, 'MIDNIGHT', '#131f45', '#7fd6ee'],
+    ] as const) {
+      c.fillStyle = sky;
+      c.fillRect(x, 384, 256, 384);
+      c.fillStyle = disc;
+      c.beginPath();
+      c.arc(x + 128, 536, 84, 0, 2 * Math.PI);
+      c.fill();
+      c.fillStyle = '#130d29';
+      for (let i = 0; i < 9; i++) {
+        const h = 50 + 52 * Math.sin(i * 3.8 + x);
+        c.fillRect(x + i * 29, 660 - h, 29, h + 10);
+      }
+      c.fillRect(x, 660, 256, 108);
+      c.fillStyle = '#ffd4a7';
+      c.font = 'bold 40px Georgia, serif';
+      c.fillText(title, x + 128, 702, 230);
+      c.font = '17px Arial';
+      c.fillText('T O N I G H T   A T   8', x + 128, 738, 220);
     }
   });
 }

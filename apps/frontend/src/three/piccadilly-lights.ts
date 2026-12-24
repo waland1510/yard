@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { billboardArt, cinemaArcade } from './piccadilly-art';
+import { LED_PANEL } from './led-panel';
+import { billboardArt, cinemaArcade, shopBills } from './piccadilly-art';
+import { type Facet, piccadillyFront } from './piccadilly-front';
 
 const SHOW = `
   uniform float time;
@@ -58,27 +60,85 @@ const ANGLE = 0.49;
 const WING = 11.65;
 const HEIGHT = 11.8;
 const FOOT = 4.45;
+const PIER = 1.15;
+const LAMP_PITCH = 0.055;
 
-export function piccadillyLights(group: THREE.Group) {
+function facets(): Facet[] {
+  return ([-1, 0, 1] as const).map((side) => ({
+    side,
+    x: side * (HALF_WIDTH + Math.cos(ANGLE) * WING * 0.5),
+    z: -DISTANCE - (side ? Math.sin(ANGLE) * WING * 0.5 : 0),
+    yaw: side * ANGLE,
+    width: side ? WING : HALF_WIDTH * 2,
+  }));
+}
+
+function screen(facet: Facet, common: Record<string, THREE.IUniform>, fine: boolean) {
+  const { side } = facet;
+  const width = facet.width - (fine ? (side ? PIER + 0.12 : 0.24) : 0.11);
+  const height = HEIGHT;
+  const lamps = new THREE.Vector2(Math.round(width / LAMP_PITCH), Math.round(height / LAMP_PITCH));
+  const panel = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, height),
+    new THREE.ShaderMaterial({
+      uniforms: { ...common, side: { value: side }, lamps: { value: lamps } },
+      vertexShader: `varying vec2 vUv;
+        void main(){
+          vUv=uv;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader: `
+          varying vec2 vUv;
+          uniform float side;
+          uniform vec2 lamps;
+          ${SHOW}
+          ${fine ? LED_PANEL : ''}
+          void main(){
+            ${
+              fine
+                ? 'vec3 rgb=display(ledCell(vUv,lamps),side)*ledGlow(vUv,lamps,vec2(22.));'
+                : 'vec3 rgb=display(vUv,side)*(1.-.125*step(.984,fract(vUv.y*12.)));'
+            }
+            gl_FragColor=vec4(rgb,1.);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+    })
+  );
+  panel.name = 'piccadilly-screen';
+  panel.position.set(fine ? (-side * PIER) / 2 : 0, FOOT + HEIGHT / 2, fine ? 0.42 : 0);
+  return panel;
+}
+
+export function piccadillyLights(group: THREE.Group, fine: boolean) {
   const art = billboardArt();
-  const arcade = cinemaArcade();
-  const windows = new THREE.MeshBasicMaterial({ map: arcade });
+  const arcade = fine ? shopBills() : cinemaArcade();
   const time = { value: 0 };
   const common = { time, art: { value: art } };
+  for (const facet of facets()) {
+    const wall = new THREE.Group();
+    wall.rotation.y = facet.yaw;
+    wall.position.set(facet.x, 0, facet.z);
+    wall.add(screen(facet, common, fine));
+    group.add(wall);
+  }
+  if (fine) piccadillyFront(group, facets(), arcade, { foot: FOOT, height: HEIGHT, pier: PIER });
+  else plainArcade(group, arcade);
+  group.add(screenReflections(common));
+  return { art, arcade, time };
+}
+
+function plainArcade(group: THREE.Group, arcade: THREE.Texture) {
+  const windows = new THREE.MeshBasicMaterial({ map: arcade });
   const frame = new THREE.MeshStandardMaterial({ color: 0x141428, roughness: 0.35 });
   const trim = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 1.4, 0.71) });
   const amber = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 0.79, 0.27) });
   const neon = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.14, 1.1, 2.9) });
   const cube = new THREE.BoxGeometry();
-  for (const side of [-1, 0, 1]) {
+  for (const { side, x: left, z: back, yaw, width } of facets()) {
     const wall = new THREE.Group();
-    const width = side ? WING : HALF_WIDTH * 2;
-    wall.rotation.y = side * ANGLE;
-    wall.position.set(
-      side * (HALF_WIDTH + Math.cos(ANGLE) * WING * 0.5),
-      0,
-      -DISTANCE - (side ? Math.sin(ANGLE) * WING * 0.5 : 0)
-    );
+    wall.rotation.y = yaw;
+    wall.position.set(left, 0, back);
     group.add(wall);
     function slab(mat: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number) {
       const mesh = new THREE.Mesh(cube, mat);
@@ -87,31 +147,6 @@ export function piccadillyLights(group: THREE.Group) {
       wall.add(mesh);
     }
     slab(frame, 0, 8.32, -1.8, width + 0.17, 16.64, 3.49);
-    const panel = new THREE.Mesh(
-      new THREE.PlaneGeometry(width - 0.11, HEIGHT),
-      new THREE.ShaderMaterial({
-        uniforms: { ...common, side: { value: side } },
-        vertexShader: `varying vec2 vUv;
-        void main(){
-          vUv=uv;
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-        }`,
-        fragmentShader: `
-          varying vec2 vUv;
-          uniform float side;
-          ${SHOW}
-          void main(){
-            vec3 rgb=display(vUv,side);
-            float seams=step(.984,fract(vUv.y*12.));
-            gl_FragColor=vec4(rgb*(1.-.125*seams),1.);
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
-          }`,
-      })
-    );
-    panel.name = 'piccadilly-screen';
-    panel.position.y = FOOT + HEIGHT / 2;
-    wall.add(panel);
     slab(trim, 0, FOOT - 0.14, 0.04, width, 0.082, 0.13);
     slab(side === 1 ? neon : amber, 0, FOOT + HEIGHT + 0.17, 0.04, width, 0.073, 0.13);
     slab(frame, 0, 3.72, 0.41, width, 0.86, 1.12);
@@ -140,8 +175,9 @@ export function piccadillyLights(group: THREE.Group) {
   const bulbs = new THREE.BufferGeometry();
   bulbs.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
   group.add(new THREE.Points(bulbs, new THREE.PointsMaterial({ color: new THREE.Color(3.9, 1.68, 0.57), size: 0.15 })));
+}
 
-  // Reflect the same three live screens in broken patches of wet asphalt.
+function screenReflections(common: Record<string, THREE.IUniform>) {
   const wet = new THREE.Mesh(
     new THREE.PlaneGeometry(40, DISTANCE),
     new THREE.ShaderMaterial({
@@ -206,6 +242,5 @@ export function piccadillyLights(group: THREE.Group) {
   wet.name = 'screen-reflections';
   wet.rotation.x = -Math.PI / 2;
   wet.position.set(0, 0.074, -DISTANCE / 2);
-  group.add(wet);
-  return { art, arcade, time };
+  return wet;
 }

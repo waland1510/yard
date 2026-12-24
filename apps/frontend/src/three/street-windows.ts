@@ -208,6 +208,12 @@ export function quiet(style: WindowStyle, curtain: string | null = '#c9bfae'): P
   };
 }
 
+export function doorPlate(w: number, h: number): readonly [u0: number, v0: number, u1: number, v1: number] {
+  const top = h * 0.21 + 14;
+  const [foot, half] = [top + (h - top) * 0.4, 25 / w];
+  return [0.5 - half, 1 - (foot + 5) / h, 0.5 + half, 1 - (foot - 19) / h];
+}
+
 export function door(colour: string, surround: string, number: string, light: string): Painter {
   return (ctx, glow, w, h) => {
     ctx.fillStyle = surround;
@@ -246,6 +252,9 @@ export function door(colour: string, surround: string, number: string, light: st
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
       ctx.strokeRect(x + px * dw + 4, y + py * dh + 4, pw * dw, ph * dh);
     }
+    const [u0, v0, u1, v1] = doorPlate(w, h);
+    ctx.fillStyle = colour;
+    ctx.fillRect(u0 * w - 2, (1 - v1) * h - 2, (u1 - u0) * w + 4, (v1 - v0) * h + 4);
     ctx.fillStyle = '#e8bb5c';
     ctx.fillRect(x + dw * 0.37, y + dh * 0.475, dw * 0.26, 6);
     ctx.beginPath();
@@ -254,6 +263,6 @@ export function door(colour: string, surround: string, number: string, light: st
     ctx.fill();
     ctx.font = 'bold 20px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(number, x + dw * 0.5, y + dh * 0.4);
+    ctx.fillText(number, x + dw * 0.5, h - v0 * h - 5);
   };
 }

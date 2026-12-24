@@ -3,13 +3,19 @@ import type { Journey } from '../stores/journey-store';
 
 const styled = (properties: Record<string, string | number>) => properties as CSSProperties;
 
-export const Cabin = memo(function Cabin({ journey }: { journey: Journey }) {
+export const Cabin = memo(function Cabin({ journey, built }: { journey: Journey; built: boolean }) {
   const { ride, theme, hushed } = journey;
   const magic = theme === 'harry-potter' && ride !== 'bus';
   return (
     <div className="journey-cabin" aria-hidden="true">
       {magic || (theme === 'barbie' && ride === 'underground') ? (
         <Whirl ride={ride} theme={theme} />
+      ) : built ? (
+        ride === 'underground' && (
+          <div className="train-header" data-bare="true">
+            <LineMap place={journey.place} />
+          </div>
+        )
       ) : (
         <>
           {ride === 'taxi' && <PassingLights />}
@@ -275,18 +281,24 @@ function Carriage({ place }: { place: string }) {
       <div className="train-pole" data-side="left" />
       <div className="train-pole" data-side="right" />
       <div className="train-header">
-        <div className="train-line">
-          <i />
-          <i />
-          <i />
-          <i data-next="true">
-            <span>{place}</span>
-          </i>
-          <i />
-          <em />
-        </div>
+        <LineMap place={place} />
       </div>
     </>
+  );
+}
+
+function LineMap({ place }: { place: string }) {
+  return (
+    <div className="train-line">
+      <i />
+      <i />
+      <i />
+      <i data-next="true">
+        <span>{place}</span>
+      </i>
+      <i />
+      <em />
+    </div>
   );
 }
 

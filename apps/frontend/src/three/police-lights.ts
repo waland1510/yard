@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DIRECTION_FORWARD, type Direction } from './intersection';
+import { markRestless } from './mesh-flags';
 
 export interface PoliceLights {
   /** Bring the lights up the road from `from`; 0 sends them away. */
@@ -40,6 +41,7 @@ function glowTexture(): THREE.CanvasTexture {
  */
 export function createPoliceLights(scene: THREE.Scene): PoliceLights {
   const car = new THREE.Group();
+  markRestless(car);
   const texture = glowTexture();
   const beams = [0, Math.PI].map((phase) => {
     const light = new THREE.SpotLight(BLUE, 0, BEAM_REACH, 0.5, 0.7, 1.1);
@@ -71,15 +73,16 @@ export function createPoliceLights(scene: THREE.Scene): PoliceLights {
       level += (wanted - level) * (1 - Math.exp(-dt * 1.6));
       distance += ((wanted > 0 ? NEAR : FAR) - distance) * near;
       angle += dt * spin * TURNS_PER_SECOND * Math.PI * 2;
-      car.visible = level > 0.01;
+      const here = level > 0.01;
       car.position.copy(road).multiplyScalar(distance);
       car.rotation.y = Math.atan2(road.x, road.z);
       const home = Math.atan2(-road.x, -road.z) - car.rotation.y;
       for (const { light, glow, phase } of beams) {
         const turn = angle + phase;
         light.target.position.set(Math.sin(turn) * 10, 3.4, Math.cos(turn) * 10);
-        light.intensity = car.visible ? BEAM_CANDELA * level : 0;
+        light.intensity = here ? BEAM_CANDELA * level : 0;
         const facing = Math.max(0, Math.cos(turn - home)) ** 6;
+        glow.visible = here;
         glow.material.opacity = level * (0.12 + 0.88 * facing);
         glow.scale.setScalar(1.2 + facing * 4.2);
       }

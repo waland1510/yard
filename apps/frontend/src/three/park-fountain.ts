@@ -1,7 +1,18 @@
 import * as THREE from 'three';
 import { fountainSpray } from './fountain-spray';
+import { lathed } from './lathe';
+import type { QualityTier } from './post-processing';
+import type { Jets } from './water-jets';
+import { openWater } from './water-surface';
 
-export function buildFountain(parent: THREE.Group) {
+const JETS: readonly Jets[] = [
+  { count: 16, start: 1.13, end: 1.94, y: 2.03, landing: 0.54, lift: 0.23 },
+  { count: 10, start: 0.62, end: 1.05, y: 2.91, landing: 2.04, lift: 0.14 },
+  { count: 12, start: 0.04, end: 0.52, y: 3.12, landing: 2.94, lift: 0.65 },
+];
+const DAYLIT = { hue: new THREE.Color(0.5, 0.58, 0.62), sun: new THREE.Vector3(0.085, 0.2, -1).normalize() };
+
+export function buildFountain(parent: THREE.Group, quality: QualityTier) {
   const group = new THREE.Group();
   group.position.set(0, 0.08, -19);
   parent.add(group);
@@ -15,10 +26,7 @@ export function buildFountain(parent: THREE.Group) {
   });
   // Turn the limestone coping, pedestal and bronze bowls around a common axis.
   function turn(material: THREE.Material, profile: [number, number][]) {
-    const surface = new THREE.LatheGeometry(
-      profile.map(([r, y]) => new THREE.Vector2(r, y)),
-      48
-    );
+    const surface = lathed(profile, 48);
     const mesh = new THREE.Mesh(surface, material);
     mesh.castShadow = material !== water;
     mesh.receiveShadow = true;
@@ -34,10 +42,22 @@ export function buildFountain(parent: THREE.Group) {
     [2.08, 0.62],
     [2.08, 0.25],
   ]);
-  turn(water, [
-    [2.1, 0.53],
-    [0, 0.53],
-  ]);
+  const pool =
+    quality === 'low'
+      ? null
+      : openWater('fountain-basin', new THREE.CircleGeometry(2.1, 48).rotateX(-Math.PI / 2).translate(0, 0.53, 0), {
+          body: 0x4d6a58,
+          bank: 26,
+          chop: 0.04,
+          flow: [0, 0],
+          splashes: [[0, 0, 1.94, 0.14]],
+        });
+  if (pool) group.add(pool);
+  else
+    turn(water, [
+      [2.1, 0.53],
+      [0, 0.53],
+    ]);
   turn(bronze, [
     [0.64, 0.46],
     [0.64, 0.78],
@@ -63,9 +83,9 @@ export function buildFountain(parent: THREE.Group) {
     [0, 3.13],
   ]);
 
-  return fountainSpray(group, [
-    { count: 16, start: 1.13, end: 1.94, y: 2.03, landing: 0.54, lift: 0.23 },
-    { count: 10, start: 0.62, end: 1.05, y: 2.91, landing: 2.04, lift: 0.14 },
-    { count: 12, start: 0.04, end: 0.52, y: 3.12, landing: 2.94, lift: 0.65 },
-  ]);
+  const spray = fountainSpray(group, JETS, { quality, ...DAYLIT });
+  return (t: number) => {
+    if (pool) pool.material.uniforms.time.value = t;
+    spray(t);
+  };
 }

@@ -1,150 +1,247 @@
-import * as THREE from 'three';
-import { paintTexture } from './canvas-textures';
-import { landmarkDetails } from './landmark-details';
+import { type GothicTier, gothicFront } from './gothic-front';
+import {
+  block,
+  course,
+  LANCET_PANE,
+  OCTAGON,
+  OCTAGON_SPIRE,
+  OGEE,
+  PYRAMID,
+  pinnacle,
+  teeth,
+  turretShaft,
+} from './masonry';
 import { makeRng } from './rng';
+import { lit, type StreetKit, tinted } from './street-kit';
 
-// Stained glass, carved stone and tracery share one atlas-sized repeated bay.
-function palaceBay() {
-  const rng = makeRng(115);
-  return paintTexture(384, 1024, (ctx) => {
-    const light = ctx.createLinearGradient(0, 0, 0, 1024);
-    light.addColorStop(0, '#ffd16b');
-    light.addColorStop(0.25, '#94401b');
-    light.addColorStop(0.62, '#e19439');
-    light.addColorStop(0.94, '#713522');
-    light.addColorStop(1, '#ffba48');
-    ctx.fillStyle = light;
-    ctx.fillRect(0, 0, 384, 1024);
-    for (let i = 0; i < 3800; i++) {
-      ctx.fillStyle = rng() > 0.5 ? '#3a171222' : '#ffdc7622';
-      ctx.fillRect(rng() * 384, rng() * 1024, 8 + rng() * 36, 3);
-    }
-    for (const y of [10, 360, 691]) {
-      for (let j = 0; j < 3; j++) {
-        const x = 46 + 98 * j;
-        ctx.fillStyle = '#311523';
-        ctx.strokeStyle = '#ffcf76';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(x, y + 299);
-        ctx.lineTo(x, y + 90);
-        ctx.quadraticCurveTo(x, y + 40, x + 46, y + 12);
-        ctx.quadraticCurveTo(x + 92, y + 40, x + 92, y + 90);
-        ctx.lineTo(x + 92, y + 299);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(x + 46, y + 73, 19, 0, Math.PI * 2);
-        ctx.stroke();
-        for (const offset of [13, 50]) {
-          for (let row = 0; row < 3; row++) {
-            ctx.fillStyle = rng() < 0.34 ? '#482322' : rng() < 0.47 ? '#ffe698' : '#ff9823';
-            ctx.fillRect(x + offset, y + 111 + row * 61, 28, 54);
-          }
-        }
-      }
-      ctx.fillStyle = '#502321';
-      ctx.fillRect(0, y + 318, 384, 15);
-      ctx.fillStyle = '#ffd271';
-      ctx.fillRect(0, y + 311, 384, 9);
-    }
+export const STONE = 0xc6b594;
+export const TRIM = 0xd3c4a4;
+export const GILT = 0xc79a48;
+export const IRON_ROOF = 0x3a424c;
+const GRANITE = 0x77756f;
+const LANTERN = lit(0xffc27a, 1.9);
+const TERRACE = 1.56;
+const RIVER_FRONT = -43.7;
+
+const RANGE: readonly GothicTier[] = [
+  { from: 0, to: 4.5, window: { width: 1.95, sill: 2.1, head: 3.95 }, ribs: 2 },
+  { from: 4.5, to: 8.7, window: { width: 1.95, sill: 5.45, head: 8.3 }, lights: [3, 2], ribs: 2 },
+  { from: 8.7, to: 11.2, window: { width: 1.95, sill: 9.2, head: 10.85 } },
+];
+
+interface Stage {
+  top: number;
+  out: number;
+  width: number;
+}
+
+function buttress(kit: StreetKit, x: number, foot: number, stages: readonly Stage[], z = 0): void {
+  let y = foot;
+  stages.forEach(({ top, out, width }, i) => {
+    kit.box('trim', TRIM, [x, y, z + out / 2], [width, top - y, out]);
+    const next = stages[i + 1]?.out ?? 0;
+    const back = out - next;
+    kit.sheet('trim', TRIM, [x - width / 2, top, z + out], [width, 0, 0], [0, back * 1.1, -back]);
+    y = top;
   });
 }
 
-export function parliament() {
-  const palace = new THREE.Group();
-  const rng = makeRng(115);
-  const { block, round, addTo } = landmarkDetails();
-  const bay = palaceBay();
-  const window = new THREE.MeshBasicMaterial({ map: bay, color: new THREE.Color(1.1, 0.84, 0.64) });
-  const finish = (color: number) => new THREE.MeshBasicMaterial({ color });
-  const copper = finish(0x542620);
-  const sand = finish(0x88431f);
-  const gilded = finish(0xffae43);
-  const slate = finish(0x101728);
-  const teal = finish(0x1d3f49);
-  const light = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.3, 1.54, 0.36) });
-  const face = new THREE.PlaneGeometry();
-  const peak = new THREE.ConeGeometry(1, 1, 8);
-  const ridge = new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4);
-  const stonework = new THREE.CylinderGeometry(1, 1, 1, 8);
-  function pinnacle(x: number, y: number, z: number, r: number) {
-    block(sand, x, y, z, r, 2.9 * r, r, 0, stonework);
-    block(gilded, x, y + 1.25 * r, z, r * 1.14, 0.35 * r, r * 1.14, 0, stonework);
-    block(teal, x, y + 3.6 * r, z, r, 4.6 * r, r, 0, peak);
-    block(gilded, x, y + 6 * r, z, 0.06, 1.65 * r, 0.06);
+function parapet(kit: StreetKit, width: number, y: number) {
+  course(kit, TRIM, [-width / 2, width / 2], y, 0.26, 0.34);
+  kit.box('trim', STONE, [0, y + 0.26, -0.06], [width, 0.62, 0.36]);
+  if (kit.fine) {
+    const ribs = Math.round(width / 0.5);
+    for (let i = 0; i <= ribs; i++)
+      kit.box('trim', TRIM, [(i / ribs - 0.5) * width, y + 0.26, 0.15], [0.06, 0.56, 0.07]);
   }
-  // Riverside façade, deep buttresses and a sawtooth line of dormers.
-  block(copper, -15, 6, -50, 60, 12, 7);
-  block(slate, -15, 12.73, -50, 60, 1.69, 6.97);
-  for (let i = 0; i < 20; i++) {
-    const x = -43.5 + 3 * i;
-    block(window, x, 6.69, -46.46, 2.82, 9.57, 1, 0, face);
-    block(sand, x - 1.5, 7, -46.33, 0.39, 11.73, 0.74);
-    block(gilded, x - 1.56, 6.47, -45.93, 0.147, 11.6, 0.08);
-    block(gilded, x, 12.5, -46.35, 3, 0.22, 0.56);
-    for (let j = -2; j <= 2; j++) block(sand, x + j * 0.58, 12.16, -46.39, 0.29, 0.64, 0.29);
-    block(sand, x, 13, -47.13, 1.3, 1.2, 0.97);
-    block(light, x, 13, -46.62, 0.56, 0.83, 0.05);
-    block(slate, x, 14.22, -47.14, 1.27, 1.6, 1.3, 0, ridge);
-    pinnacle(x - 1.5, 13, -46.34, i % 3 === 0 ? 0.42 : 0.233);
-    if (i % 4 === 1) {
-      block(sand, x, 15, -49, 0.63, 3.86, 0.68);
-      block(gilded, x, 16.83, -49, 0.83, 0.3, 0.85);
-    }
-  }
+  course(kit, TRIM, [-width / 2, width / 2], y + 0.84, 0.12, 0.2);
+  teeth(kit, STONE, [-width / 2, width / 2], Math.round(width / 0.75), y + 0.96, [0.55, 0.46, 0.34], -0.06);
+}
 
-  // Projecting river towers, crowned by the taller Victoria Tower to the west.
-  for (const [x, h, w] of [
-    [-34, 24.6, 7.7],
-    [-23, 15.5, 4.1],
-    [-7.7, 15.5, 4.1],
-    [13.4, 13.9, 4.3],
-  ]) {
-    block(copper, x, h / 2, -46.3, w, h, 5.13);
-    block(window, x + w * 0.5 + 0.025, h / 2, -46.3, 4.55, h - 3.5, 1, Math.PI / 2, face);
-    for (const z of [-48.78, -47.2, -45.5, -43.85]) {
-      block(sand, x + w * 0.5 + 0.074, h / 2, z, 0.16, h, 0.22);
-    }
-    block(slate, x, h + 0.38, -46.3, w * 0.94, 0.78, 4.81);
-    const across = w > 5 ? 2 : 1;
-    for (let col = 0; col < across; col++) {
-      const wx = x + w * ((col + 0.5) / across - 0.5);
-      block(window, wx, h * 0.5, -43.69, w / across - 0.62, h - 3.5, 1, 0, face);
-    }
-    for (const edge of [-1, 1]) {
-      block(gilded, x + edge * w * 0.459, h * 0.5, -43.63, 0.34, h + 0.3, 0.69);
-      block(copper, x + edge * w * 0.405, h * 0.5, -43.26, 0.097, h, 0.06);
-      for (const z of [-43.7, -48.5]) pinnacle(x + edge * w * 0.46, h + 0.43, z, w * 0.091);
-    }
-    for (const y of [h * 0.46, h * 0.8, h - 0.57, h]) block(gilded, x, y, -43.66, w + 0.36, 0.13, 0.44);
-    for (let i = -3; i <= 3; i++) block(sand, x + (w * i) / 8, h + 0.33, -43.68, w * 0.075, 0.71, 0.39);
-  }
-  block(copper, -34, 24.8, -46.3, 6.87, 0.82, 4.1);
-  block(gilded, -34, 27.5, -46, 0.07, 6, 0.07);
-  // The slender central spire sits a court back from the river.
-  block(sand, -14, 15, -53, 2.44, 5, 2.44, 0, stonework);
-  for (let i = -2; i <= 2; i++) block(light, -14 + 0.64 * i, 15.8, -50.66, 0.28, 2.19, 0.45);
-  for (let i = 0; i < 8; i++) {
-    const a = (i * Math.PI) / 4;
-    pinnacle(-14 + 2.2 * Math.cos(a), 17.25, -53 + 2.2 * Math.sin(a), 0.39);
-  }
-  block(teal, -14, 22.1, -53, 2.24, 10.5, 2.24, 0, peak);
-  for (let i = 0; i < 5; i++)
-    block(gilded, -14, 17.6 + i * 1.8, -53, 2.16 - i * 0.39, 0.15, 2.16 - i * 0.39, 0, stonework);
-  block(light, -14, 27.41, -53, 0.087, 0.86, 0.087);
+function saint(kit: StreetKit, x: number, y: number, z: number) {
+  kit.at(x, y, z, 0, () => {
+    block(kit, 'trim', TRIM, [0, -0.2, 0.16], [0.36, 0.2, 0.32]);
+    kit.shape(OCTAGON_SPIRE, 'trim', TRIM, [0, 0, 0.18], [0.17, 1.5, 0.15]);
+    kit.bud('trim', TRIM, [0, 0.98, 0.18], 0.11, 0.3);
+    block(kit, 'trim', TRIM, [0, 1.3, 0.16], [0.4, 0.14, 0.36]);
+    kit.shape(PYRAMID, 'trim', TRIM, [0, 1.44, 0.16], [0.18, 0.7, 0.16]);
+  });
+}
 
-  // The lower embankment and distant roofs extend past the player's peripheral view.
-  block(slate, 0, 0.77, -43.5, 144, 1.59, 5.3);
+function roof(kit: StreetKit, width: number, foot: number, ridge: number, deep: number) {
+  const metal = kit.fine ? tinted(IRON_ROOF, 0.9 + kit.extra() * 0.2) : IRON_ROOF;
+  kit.sheet('solid', metal, [-width / 2, foot, -0.5], [width, 0, 0], [0, ridge - foot, -deep]);
+  kit.box('solid', IRON_ROOF, [0, ridge, -deep - 0.5], [width, 0.16, 0.2]);
+  if (!kit.fine) return;
+  const rolls = Math.round(width / 0.75);
+  for (let i = 0; i <= rolls; i++) {
+    const x = (i / rolls - 0.5) * width;
+    kit.rod('solid', metal, [x, foot, -0.47], [x, ridge, -deep - 0.47], 0.045);
+    kit.shape(PYRAMID, 'solid', GILT, [x, ridge + 0.16, -deep - 0.5], [0.05, 0.42, 0.05]);
+    if (i < rolls) kit.shape(PYRAMID, 'solid', IRON_ROOF, [x + 0.37, ridge + 0.16, -deep - 0.5], [0.09, 0.22, 0.03]);
+  }
+}
+
+function dormer(kit: StreetKit, x: number, y: number, z: number, lamp: boolean) {
+  kit.box('trim', STONE, [x, y, z], [1.15, 1.35, 1]);
+  kit.shape(PYRAMID, 'solid', IRON_ROOF, [x, y + 1.35, z], [0.66, 1.5, 0.66]);
+  kit.rod('solid', GILT, [x, y + 2.7, z], [x, y + 3.1, z], 0.025);
+  kit.shape(LANCET_PANE, 'glow', lamp ? lit(0xffb765, 1.1) : 0x0b1018, [x, y + 0.2, z + 0.51], [0.5, 0.95, 1]);
+}
+
+function ventTurret(kit: StreetKit, x: number, z: number, foot: number, top: number, radius: number) {
+  turretShaft(kit, STONE, [x, foot, z], radius, top, [top - 1.9, top - 0.3]);
+  if (kit.fine) {
+    for (let i = 0; i < 8; i++) {
+      kit.at(x, top - 1.55, z, (i * Math.PI) / 4, () =>
+        kit.shape(LANCET_PANE, 'solid', 0x121418, [0, 0, radius * 0.93], [radius * 0.42, 1.15, 1])
+      );
+    }
+  }
+  kit.shape(OGEE, 'solid', IRON_ROOF, [x, top, z], [radius * 0.98, radius * 3.1, radius * 0.98]);
+  kit.rod('solid', GILT, [x, top + radius * 3, z], [x, top + radius * 3.9, z], 0.03);
+}
+
+interface TowerPlan {
+  x: number;
+  size: readonly [width: number, depth: number, height: number];
+  columns: number;
+  turret: number;
+  tiers: readonly GothicTier[];
+}
+
+function riverTower(kit: StreetKit, plan: TowerPlan, rng: () => number) {
+  const { x, size, columns, turret, tiers } = plan;
+  const [width, depth, height] = size;
+  const side = x < 0 ? 1 : -1;
+  const face = (wide: number, count: number) => {
+    gothicFront(kit, { width: wide, columns: count, tiers, stone: STONE, trim: TRIM, home: 0.36 }, rng);
+    parapet(kit, wide, height);
+    if (!kit.fine) return;
+    for (let i = 1; i < count; i++) {
+      const at = (i / count - 0.5) * wide;
+      buttress(kit, at, 0, [
+        { top: height * 0.5, out: 0.42, width: 0.42 },
+        { top: height - 0.4, out: 0.28, width: 0.36 },
+      ]);
+    }
+  };
+  kit.at(x, 0, RIVER_FRONT, 0, () => face(width, columns));
+  kit.at(x + (side * width) / 2, 0, RIVER_FRONT - depth / 2, (side * Math.PI) / 2, () =>
+    face(depth, Math.max(1, Math.round((columns * depth) / width)))
+  );
+  kit.box('solid', IRON_ROOF, [x, height, RIVER_FRONT - depth / 2], [width, 0.3, depth]);
+  const rings = [...tiers.map(({ from }) => from).filter((y) => y > 1), height, height + 1.5];
+  for (const [across, back] of [[-1, 0], [1, 0], [side, 1], ...(kit.fine ? [[-side, 1]] : [])]) {
+    const [cx, cz] = [x + (across * width) / 2, RIVER_FRONT - back * depth];
+    const top = height + 1.7;
+    turretShaft(kit, STONE, [cx, 0, cz], turret, top, rings);
+    kit.shape(OGEE, 'solid', IRON_ROOF, [cx, top, cz], [turret * 0.95, turret * 4.2, turret * 0.95]);
+    kit.rod('solid', GILT, [cx, top + turret * 4, cz], [cx, top + turret * 5, cz], 0.04);
+    if (!kit.fine) continue;
+    for (let i = 0; i < 8; i += 2) {
+      kit.at(cx, 0, cz, ((i + 0.5) * Math.PI) / 4, () => {
+        for (const y of rings.slice(0, -1))
+          kit.box('trim', TRIM, [0, y + 0.4, turret], [0.09, Math.min(2.6, height * 0.2), 0.12]);
+        kit.shape(OCTAGON_SPIRE, 'trim', TRIM, [0, top, turret * 1.02], [turret * 0.16, turret * 1.5, turret * 0.16]);
+      });
+    }
+  }
+}
+
+function centralLantern(kit: StreetKit) {
+  kit.at(-14, 0, -54, 0, () => {
+    turretShaft(kit, STONE, [0, 12, 0], 2.5, 17.6, [12.9, 17.3]);
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4;
+      kit.at(0, 13.6, 0, angle, () => {
+        kit.shape(LANCET_PANE, 'glow', lit(0xffb35e, 1.15), [0, 0, 2.33], [0.95, 3.1, 1]);
+        kit.box('trim', TRIM, [0, 0, 2.38], [0.1, 2.9, 0.1]);
+      });
+      const [px, pz] = [Math.sin(angle + Math.PI / 8) * 2.5, Math.cos(angle + Math.PI / 8) * 2.5];
+      buttress(kit, px, 12, [{ top: 17.2, out: 0.3, width: 0.3 }], pz);
+      pinnacle(kit, { stone: TRIM, tip: GILT }, [px, 17.2, pz], { r: 0.26, shaft: 1.1, spire: 2 });
+    }
+    kit.shape(OCTAGON, 'trim', STONE, [0, 17.6, 0], [1.7, 1.6, 1.7]);
+    kit.shape(OCTAGON_SPIRE, 'solid', 0x4b4f4c, [0, 19.1, 0], [1.85, 9.4, 1.85]);
+    for (let i = 1; i < 5; i++) {
+      const wide = 1.85 * (1 - i / 5.1) * 1.06;
+      kit.shape(OCTAGON, 'trim', TRIM, [0, 19.1 + i * 1.8, 0], [wide, 0.16, wide]);
+    }
+    kit.rod('solid', GILT, [0, 28.2, 0], [0, 29.4, 0], 0.05);
+    kit.bud('glow', lit(0xffd9a0, 1.6), [0, 29.4, 0], 0.09, 0);
+  });
+}
+
+/** The floodlights stand behind this wall, so it must not go into the kit that they light. */
+export function riverTerrace(kit: StreetKit) {
+  kit.box('trim', GRANITE, [0, -0.2, -43.5], [150, TERRACE + 0.2, 5.3]);
+  course(kit, 0x8d8a82, [-75, 75], TERRACE - 0.16, 0.24, 0.16, -40.85);
+  if (kit.fine) course(kit, 0x6d6b66, [-75, 75], 0.34, 0.2, 0.1, -40.85);
   for (let i = -24; i <= 24; i++) {
-    block(sand, i * 2.8, 1.2, -40.77, 2.78, 0.23, 0.69);
-    block(light, i * 2.8, 1.84, -40.7, 0.097, 0.31, 0.097, 0, round);
-    if (i >= -16 && i <= 5) continue;
-    const h = rng() * 8 + 3;
-    block(slate, i * 2.8, h / 2, -58, 2.8, h, 6);
-    for (let y = 1; y < h; y += 1.15) block(rng() < 0.65 ? sand : gilded, i * 2.8, y, -54.93, 0.57, 0.58, 0.08);
+    const x = i * 2.8;
+    if (kit.fine) kit.box('trim', GRANITE, [x + 1.4, -0.2, -40.8], [0.5, TERRACE + 0.1, 0.2]);
+    kit.box('trim', 0x8d8a82, [x + 1.4, TERRACE + 0.08, -40.95], [0.34, 0.6, 0.34]);
+    if (i % 2) continue;
+    kit.rod('solid', 0x1c2022, [x, TERRACE, -41.2], [x, TERRACE + 1.35, -41.2], 0.045);
+    kit.bud('glow', LANTERN, [x, TERRACE + 1.5, -41.2], 0.17, 0);
   }
-  addTo(palace);
-  return { palace, bay };
+  for (const y of kit.fine ? [0.32, 0.52] : [0.52])
+    kit.box('solid', 0x1c2022, [0, TERRACE + y, -40.95], [150, 0.05, 0.05]);
+}
+
+export function parliament(kit: StreetKit): void {
+  const rng = makeRng(115);
+  kit.at(-15, 0, -46.5, 0, () => {
+    gothicFront(kit, { width: 60, columns: 20, tiers: RANGE, stone: STONE, trim: TRIM, home: 0.4 }, rng);
+    parapet(kit, 60, 11.2);
+    roof(kit, 60, 12.1, 15.4, 3.3);
+    for (let i = 0; i <= 20; i++) {
+      const x = i * 3 - 30;
+      const chief = i % 4 === 0;
+      if (chief) {
+        turretShaft(kit, STONE, [x, 0, 0.12], 0.5, 13.4, [4.45, 8.65, 11.2, 13.1]);
+        kit.shape(OGEE, 'solid', IRON_ROOF, [x, 13.4, 0.12], [0.46, 1.9, 0.46]);
+        kit.rod('solid', GILT, [x, 15.2, 0.12], [x, 15.9, 0.12], 0.03);
+      } else {
+        buttress(kit, x, 0, [
+          { top: 4.5, out: 0.72, width: 0.56 },
+          { top: 8.7, out: 0.56, width: 0.5 },
+          { top: 11.5, out: 0.4, width: 0.44 },
+        ]);
+        pinnacle(kit, { stone: TRIM, tip: GILT }, [x, 11.5, 0.16], { r: 0.25, shaft: 1.5, spire: 1.9 });
+        if (kit.fine) saint(kit, x, 5.7, 0.56);
+      }
+      if (i < 20 && i % 2 === 0) dormer(kit, x + 1.5, 12.2, -1.1, rng() < 0.4);
+      if (i % 4 === 1) ventTurret(kit, x + 1.5, -3.6, 13, 17.4, 0.48);
+    }
+  });
+  const tall: readonly GothicTier[] = [
+    { from: 0, to: 6.2, window: { width: 2.5, sill: 2.4, head: 5.5 }, ribs: 2 },
+    { from: 6.2, to: 13.4, window: { width: 2.5, sill: 7.4, head: 12.8 }, lights: [3, 3], ribs: 2 },
+    { from: 13.4, to: 21, window: { width: 2.5, sill: 14.6, head: 20.2 }, lights: [3, 3], ribs: 2 },
+    { from: 21, to: 24.4, window: { width: 2.5, sill: 21.8, head: 23.8 }, lights: [4, 1] },
+  ];
+  riverTower(kit, { x: -34, size: [7.7, 7.7, 24.4], columns: 2, turret: 0.86, tiers: tall }, rng);
+  const low: readonly GothicTier[] = [
+    { from: 0, to: 4.5, window: { width: 2.4, sill: 2.1, head: 3.95 }, ribs: 2 },
+    { from: 4.5, to: 9.4, window: { width: 2.4, sill: 5.45, head: 8.8 }, lights: [3, 2], ribs: 2 },
+    { from: 9.4, to: 14.6, window: { width: 2.4, sill: 10.6, head: 13.9 }, lights: [3, 2], ribs: 2 },
+  ];
+  for (const x of [-23, -7.7])
+    riverTower(kit, { x, size: [4.4, 4.6, 14.6], columns: 1, turret: 0.52, tiers: low }, rng);
+  riverTower(kit, { x: 13.4, size: [4.4, 4.6, 14.6], columns: 1, turret: 0.52, tiers: low }, rng);
+  centralLantern(kit);
+
+  kit.rod('solid', 0x8a8f94, [-34, 24.6, -47.5], [-34, 33, -47.5], 0.07);
+  kit.at(-34, 31, -47.5, 0.35, () => {
+    for (const [colour, z, w, h] of [
+      [0x1b2f66, 0, 2.7, 1.5],
+      [0xd8d4ca, 0.02, 2.7, 0.44],
+      [0xa8222c, 0.04, 2.7, 0.26],
+    ])
+      kit.box('trim', colour, [1.4, 0.75 - h / 2, z], [w, h, 0.03]);
+    kit.box('trim', 0xd8d4ca, [1.4, 0, 0.03], [0.44, 1.5, 0.03]);
+    kit.box('trim', 0xa8222c, [1.4, 0, 0.05], [0.26, 1.5, 0.03]);
+  });
 }

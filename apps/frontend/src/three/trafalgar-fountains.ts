@@ -1,11 +1,63 @@
 import * as THREE from 'three';
 import { fountainSpray } from './fountain-spray';
+import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
+import { lathed } from './lathe';
 import { noise, vertexShader } from './night-shaders';
+import type { QualityTier } from './post-processing';
+import { openWater } from './water-surface';
 
 const radius = 5.63;
 
-export function trafalgarFountains(group: THREE.Group) {
+const STRANDS = `
+        vec2 p=vec2(vUv.x*150.,fall*3.4-time*3.2);
+        float strand=noiseAt(p*vec2(1.,.45))*.62+noiseAt(p*vec2(2.7,1.1))*.38;
+        float beads=noiseAt(p*vec2(3.1,5.3));
+        float veil=smoothstep(.36,.78,strand+(beads-.5)*.55*fall);
+        vec3 lamp=vec3(.2,.34,.38)*exp(-h*1.7)+vec3(.07,.085,.11);
+        vec3 tint=lamp*(.8+1.1*veil)+vec3(.4,.44,.47)*veil*(.35+.65*beads);
+        gl_FragColor=vec4(tint,veil*(.74-.3*fall)+.05);`;
+/** A fall is some fifty pixels wide on a phone, where finer strands turn into specks. */
+const SHEETS = `
+        vec2 p=vec2(vUv.x*64.,fall*2.6-time*2.8);
+        float veil=smoothstep(.3,1.05,noiseAt(p)+noiseAt(p*vec2(2.1,1.7))*.45);
+        gl_FragColor=vec4(mix(vec3(.05,.48,.76),vec3(.62,1.5,1.95),veil),.5+veil*(.2+.25*h));`;
+
+function twilightSheen(time: THREE.IUniform<number>, reflection: THREE.IUniform<number>) {
+  const sheen = new THREE.Mesh(
+    new THREE.PlaneGeometry(44, 24),
+    new THREE.ShaderMaterial({
+      uniforms: { time, reflection },
+      vertexShader,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fragmentShader: `
+    varying vec2 vUv;
+    uniform float time;
+    uniform float reflection;
+    ${noise}
+    void main(){
+      vec2 p=vec2((vUv.x-.5)*44.,vUv.y*24.);
+      float grain=noiseAt(p*vec2(9.,80.));
+      float wet=noiseAt(p*vec2(1.7,4.3));
+      float x=abs(p.x+(grain-.5)*.47+(wet-.5)*.55);
+      float pool=exp(-abs(x-reflection*p.y)*1.28);
+      float lamp=exp(-abs(x-.859*p.y)*3.6);
+      float column=exp(-x*1.73);
+      float shimmer=.68+.45*noiseAt(p*vec2(3.,19.)-time*.82);
+      vec3 glow=vec3(.02,.86,1.6)*pool*shimmer+vec3(1.2,.49,.107)*(lamp+.54*column);
+      gl_FragColor=vec4(glow,(.037+.69*smoothstep(.25,.82,wet*.44+grain*.56))*smoothstep(1.,4.,p.y)*(1.-smoothstep(13.,20.,p.y)));
+    }`,
+    })
+  );
+  sheen.name = 'twilight-reflections';
+  sheen.position.set(0, 0.077, -12);
+  sheen.rotation.x = -Math.PI / 2;
+  return sheen;
+}
+
+export function trafalgarFountains(group: THREE.Group, quality: QualityTier) {
   const time = { value: 0 };
   const granite = new THREE.MeshStandardMaterial({ color: 0xb39986, emissive: 0x312235 });
   const bronze = new THREE.MeshStandardMaterial({
@@ -15,9 +67,11 @@ export function trafalgarFountains(group: THREE.Group) {
     roughness: 0.38,
   });
   const lip = new THREE.MeshStandardMaterial({ color: 0xf7d7b1, emissive: 0x604542, roughness: 0.33 });
-  const light = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.03, 1.76, 3.25) });
+  const light = new THREE.MeshBasicMaterial({
+    color: quality === 'low' ? new THREE.Color(0.3, 1.35, 2.1) : new THREE.Color(0.62, 0.98, 1.08),
+  });
   const basin = new THREE.CircleGeometry(radius, 92).rotateX(-Math.PI / 2);
-  const tier = new THREE.LatheGeometry(
+  const tier = lathed(
     [
       [0.24, 0],
       [0.425, 0.176],
@@ -28,7 +82,7 @@ export function trafalgarFountains(group: THREE.Group) {
       [0.936, 0.619],
       [0.88, 0.464],
       [0, 0.428],
-    ].map(([x, y]) => new THREE.Vector2(x, y)),
+    ],
     48
   );
   const ring = new THREE.TorusGeometry(1, 0.047, 8, 80).rotateX(Math.PI / 2);
@@ -53,8 +107,8 @@ export function trafalgarFountains(group: THREE.Group) {
         float crest=sin(24.*r-time*6.+wave*2.);
         float foam=smoothstep(.69,.97,wave+.16*crest);
         float splash=exp(-abs(r-2.47)*2.6)+exp(-abs(r-4.45)*3.9);
-        vec3 c=mix(vec3(.008,.085,.22),vec3(.013,.69,.96),wave*.57+splash*.52);
-        c+=vec3(.17,1.4,1.95)*(foam+.43*exp(-abs(r-5.45)*9.));
+        vec3 c=mix(vec3(.012,.08,.18),vec3(.05,.58,.8),wave*.57+splash*.52);
+        c+=vec3(.35,1.2,1.6)*(foam+.43*exp(-abs(r-5.45)*9.));
         gl_FragColor=vec4(c,1.);
       }`,
   });
@@ -70,11 +124,8 @@ export function trafalgarFountains(group: THREE.Group) {
       ${noise}
       void main(){
         float h=vUv.y;
-        vec2 p=vec2(vUv.x*168.,sqrt(1.-h)*5.-time*4.);
-        float ribbon=noiseAt(p)+noiseAt(p*vec2(3.,1.9))*.45;
-        float veil=smoothstep(.29,.95,ribbon);
-        vec3 tint=mix(vec3(.04,.51,.86),vec3(.47,1.57,2.29),veil);
-        gl_FragColor=vec4(tint,veil*(.34+.45*h)+.069);
+        float fall=sqrt(max(0.,1.-h));
+        ${quality === 'low' ? SHEETS : STRANDS}
       }`,
   });
   const pools: THREE.Group[] = [];
@@ -86,7 +137,22 @@ export function trafalgarFountains(group: THREE.Group) {
     const { block, round, addTo } = landmarkDetails();
     block(granite, 0, 0.371, 0, radius + 0.23, 0.637, radius + 0.23, 0, new THREE.CylinderGeometry(1, 1, 1, 92));
     block(lip, 0, 0.7, 0, radius + 0.103, 2.94, radius + 0.103, 0, ring);
-    block(water, 0, 0.725, 0, 1, 1, 1, 0, basin);
+    if (quality === 'low') block(water, 0, 0.725, 0, 1, 1, 1, 0, basin);
+    else
+      pool.add(
+        openWater('fountain-basin', new THREE.CircleGeometry(radius, 64).rotateX(-Math.PI / 2).translate(0, 0.725, 0), {
+          body: 0x2f4c4a,
+          bank: 26,
+          chop: 0.05,
+          flow: [0, 0],
+          time,
+          glow: new THREE.Color(0.02, 0.06, 0.07),
+          splashes: [
+            [0, 0, 2.47, 0.3],
+            [0, 0, 4.1, 0.4],
+          ],
+        })
+      );
     block(bronze, 0, 1.954, 0, 0.392, 3.3, 0.392, 0, round);
     block(granite, 0, 0.952, 0, 1.058, 0.534, 1.058, 0, round);
     for (const [y, r, h] of [
@@ -103,9 +169,7 @@ export function trafalgarFountains(group: THREE.Group) {
       const a = (i * Math.PI) / 8;
       block(light, 5.117 * Math.cos(a), 0.733, 5.117 * Math.sin(a), 0.132, 0.071, 0.132, 0, round);
     }
-    const spill = new THREE.PointLight(0x16daff, 16, 8.7, 1.8);
-    spill.position.set(-s * 1.46, 1.45, 1.749);
-    pool.add(spill);
+    markLamp(pool, { colour: 0xa8e4ee, intensity: 0.35, reach: 9, size: 1 }, { x: -s * 1.46, y: 1.45, z: 1.749 });
     addTo(pool);
     return fountainSpray(
       pool,
@@ -114,7 +178,7 @@ export function trafalgarFountains(group: THREE.Group) {
         { count: 12, start: 1.593, end: 4.45, y: 0.868, landing: 0.733, lift: 2.104 },
         { count: 16, start: 4.95, end: 3.651, y: 0.75, landing: 0.733, lift: 0.816 },
       ],
-      0.088
+      { quality, size: 0.088 }
     );
   });
   // On narrow displays the smaller basins sit in the gap beside the
@@ -133,37 +197,7 @@ export function trafalgarFountains(group: THREE.Group) {
   }
   framePools();
   window.addEventListener('resize', framePools);
-  const sheen = new THREE.Mesh(
-    new THREE.PlaneGeometry(44, 24),
-    new THREE.ShaderMaterial({
-      uniforms: { time, reflection },
-      vertexShader,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      fragmentShader: `
-    varying vec2 vUv;
-    uniform float time;
-    uniform float reflection;
-    ${noise}
-    void main(){
-      vec2 p=vec2((vUv.x-.5)*44.,vUv.y*24.);
-      float grain=noiseAt(p*vec2(9.,80.));
-      float wet=noiseAt(p*vec2(1.7,4.3));
-      float x=abs(p.x+(grain-.5)*.47+(wet-.5)*.55);
-      float pool=exp(-abs(x-reflection*p.y)*1.28);
-      float lamp=exp(-abs(x-.859*p.y)*3.6);
-      float column=exp(-x*1.73);
-      float shimmer=.68+.45*noiseAt(p*vec2(3.,19.)-time*.82);
-      vec3 glow=vec3(.026,.71,1.3)*pool*shimmer+vec3(1.2,.49,.107)*(lamp+.54*column);
-      gl_FragColor=vec4(glow,(.037+.69*smoothstep(.25,.82,wet*.44+grain*.56))*smoothstep(1.,4.,p.y)*(1.-smoothstep(13.,20.,p.y)));
-    }`,
-    })
-  );
-  sheen.name = 'twilight-reflections';
-  sheen.position.set(0, 0.077, -12);
-  sheen.rotation.x = -Math.PI / 2;
-  group.add(sheen);
+  if (quality === 'low') group.add(twilightSheen(time, reflection));
   return {
     tick(t: number) {
       time.value = t;

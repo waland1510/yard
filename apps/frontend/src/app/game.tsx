@@ -26,6 +26,7 @@ import { JourneyView } from '../hud/journey-view';
 import { MapSurface } from '../hud/map-surface';
 import { ServerWait } from '../hud/server-wait';
 import { SquadLobby } from '../hud/squad-lobby';
+import { StreetWait } from '../hud/street-wait';
 import { useBlockedStops } from '../hud/use-blocked-stops';
 import { useLandmarkAudio } from '../hud/use-landmark-audio';
 import { VehicleLabels } from '../hud/vehicle-labels';
@@ -50,16 +51,13 @@ import { atmosphereFor } from '../three/districts';
 import {
   BUILDING_LINE,
   buildIntersection,
-  buildingPalette,
   DIRECTION_FORWARD,
   type Direction,
   type IntersectionBuild,
-  type Quadrant,
   quadrantAt,
 } from '../three/intersection';
 import { LANDMARKS, type LandmarkStaging } from '../three/landmarks';
 import { mergeStatic } from '../three/merge-static';
-import { skipContactShadows } from '../three/mesh-flags';
 import { type ArrivalAnchor, playRide } from '../three/ride';
 import { createTouchControls } from '../three/touch-controls';
 import { createVehicle } from '../three/vehicle-factory';
@@ -127,6 +125,7 @@ export function Game() {
   // VehicleLabels pass-through reads through this ref so labels can fire it.
   const vehicleClickRef = useRef<((v: VehicleHandle) => void) | null>(null);
   const [sceneVersion, setSceneVersion] = useState(0);
+  const [streetReady, setStreetReady] = useState(false);
 
   // Store subscriptions — all UI drives off these
   const players = useGameStateStore((s) => s.players);
@@ -138,8 +137,6 @@ export function Game() {
   // Which surface this device shows by default (#2): desktop → strategic map,
   // phone → immersive FPV; overridable via the surface switch in <TopPills/>.
   const activeSurface = useRunnerStore(selectActiveSurface);
-  const graphicsQuality = useRunnerStore((s) => s.graphicsQuality);
-  const deviceType = useRunnerStore((s) => s.deviceType);
   const unreachable = useGameStateStore(
     (s) => s.players.length === 0 && (s.connection === 'connecting' || s.connection === 'disconnected')
   );
@@ -202,17 +199,10 @@ export function Game() {
     return () => window.removeEventListener('resize', update);
   }, []);
 
-  // Apply the resolved post-processing tier whenever the graphics pref or device class changes.
-  useEffect(() => {
-    worldRef.current?.setQuality(resolveQualityTier(graphicsQuality, deviceType));
-  }, [graphicsQuality, deviceType]);
-
   // The getaway film and the sightings cover the street and need the GPU to themselves.
   useEffect(() => {
     worldRef.current?.setPaused(gameStatus === 'finished' || revealing);
   }, [gameStatus, revealing]);
-
-  useManhuntStreet(worldRef, myPosition, theme);
 
   // A demo has no server to notice that he has been cornered.
   useEffect(() => {
@@ -576,19 +566,18 @@ export function Game() {
 
     const world = createWorld(canvas);
     worldRef.current = world;
-    // Apply the device-appropriate fidelity tier immediately (world defaults to high).
-    world.setQuality(
-      resolveQualityTier(useRunnerStore.getState().graphicsQuality, useRunnerStore.getState().deviceType)
-    );
     let currentIntersection: IntersectionBuild | null = null;
     const stopTick = world.addTick((_, t) => {
       const start = visitStart.current;
       currentIntersection?.tick?.(t, start === null ? 0 : (performance.now() - start) / 1000);
     });
     let vehicles: VehicleHandle[] = [];
+    let visible: VehicleHandle[] = [];
     let lastBuiltForNode: number | null = null;
     let lastBuiltTheme: string | null = null;
     let lastAtmosphere: string | null = null;
+    let lastBuiltTier = chosenTier();
+    world.setQuality(lastBuiltTier);
 
     function rebuildScene(nodeId: number) {
       if (currentIntersection) currentIntersection.dispose();
@@ -604,6 +593,11 @@ export function Game() {
         });
       }
       vehicles = [];
+      visible = [];
+
+      const quality = chosenTier();
+      if (quality !== lastBuiltTier) world.setQuality(quality);
+      lastBuiltTier = quality;
 
       // In replay mode we're viewing the culprit's path, so river always renders.
       // Otherwise show river only when the VIEWER (impersonation-aware) is the culprit.
@@ -631,34 +625,26 @@ export function Game() {
       const landmark = landmarkScene(nodeId, themeId);
       const staging = landmark ? LANDMARKS[landmark] : null;
       const stations = planStations(connections, staging?.stationSides);
-      const stationQuadrants = new Set<Quadrant>(
-        [...stations.values()].map(({ position }) => quadrantAt(position.x, position.z))
-      );
       const built = buildIntersection(
         world.scene,
         nodeId,
         getActiveDirections(nodeId, includeRiver),
         riverDirs,
         stopsByDirection,
-        stationQuadrants,
-        buildingPalette(themeId),
+        [...stations.values()].map(({ position }) => position),
         landmark,
-        {
-          theme: themeId,
-          quality: resolveQualityTier(runner.graphicsQuality, runner.deviceType),
-          life: true,
-          parked: connections.length,
-        }
+        { theme: themeId, quality, life: true, parked: connections.length }
       );
       currentIntersection = built;
 
+      const sameStop = nodeId === lastBuiltForNode && themeId === lastBuiltTheme;
       const atmosphere = atmosphereFor(nodeId, themeId);
       if (themeId !== lastBuiltTheme || atmosphere !== lastAtmosphere) world.setAtmosphere(atmosphere);
       lastAtmosphere = atmosphere;
       lastBuiltTheme = themeId;
       const { vehicles: styles } = currentLook(runner.myRole, themeId);
       for (const conn of connections) {
-        const v = createVehicle(conn.kind, conn.targetNodeId, themeId, styles[conn.kind]);
+        const v = createVehicle(conn.kind, conn.targetNodeId, themeId, styles[conn.kind], quality);
         const station = stations.get(conn);
         if (station) {
           v.group.position.copy(station.position);
@@ -668,25 +654,30 @@ export function Game() {
           placeVehicle(v, built.exitAnchors[conn.direction], conn.direction, slot);
           if (staging?.plate && v.kind === 'bus')
             v.group.position.addScaledVector(DIRECTION_FORWARD[conn.direction], 3);
-          if (themeId === 'classic') addEveningDetails(v, staging?.plate);
+          addEveningDetails(v, staging?.plate);
         }
         const animated = themeId === 'harry-potter' && conn.kind !== 'bus';
-        if (!animated) {
-          for (const part of mergeStatic(v.group, (mesh) => mesh === v.hitMesh)) {
-            if (!landmark && !part.castShadow) skipContactShadows(part);
-          }
-        }
+        if (!animated) mergeStatic(v.group, (mesh) => mesh === v.hitMesh);
         world.scene.add(v.group);
         vehicles.push(v);
       }
 
       // Frame the local landmark on arrival, otherwise face the busiest road.
-      if (staging) controls?.resetView(staging.view.yaw, staging.view.pitch, staging.view.height);
-      else controls?.resetView(spawnYaw(connections));
+      if (!sameStop) {
+        if (staging) controls?.resetView(staging.view.yaw, staging.view.pitch, staging.view.height);
+        else controls?.resetView(spawnYaw(connections));
+      }
 
       lastBuiltForNode = nodeId;
       vehiclesRef.current = vehicles;
       setSceneVersion((v) => v + 1);
+      void raiseFog(vehicles);
+    }
+
+    async function raiseFog(parked: VehicleHandle[]) {
+      await world.prepare();
+      if (vehicles === parked) visible = parked;
+      if (worldRef.current === world) setStreetReady(true);
     }
 
     let controls: PovControls | null = null;
@@ -702,7 +693,8 @@ export function Game() {
         const position = new THREE.Vector3();
         back.group.getWorldPosition(position);
         const forward = back.rideForwardLocal.clone().applyQuaternion(back.group.quaternion).negate();
-        return { kind: back.kind, position, forward, hide: back.kind === 'underground' ? undefined : back.group };
+        if (back.kind === 'underground') return { kind: back.kind, position, forward, room: back.tunnelStyle?.room };
+        return { kind: back.kind, position, forward, hide: back.group };
       }
       const from = getNode(fromNode);
       const to = getNode(toNode);
@@ -797,7 +789,9 @@ export function Game() {
           setRiding(true);
           useJourneyStore.getState().board({ ride: v.kind, role, destination: target, secret: useSecret }, ride);
         }
-        await playRide(world, v, overlay, journeyMode, () => {
+        const setting =
+          chosenTier() === 'high' ? { theme: useGameStateStore.getState().theme, hushed: useSecret } : undefined;
+        const swapScene = () => {
           if (activeRide.current !== ride) return;
           rebuildScene(target);
           if (journeyMode !== 'cinematic' || ride.signal.aborted) return;
@@ -806,7 +800,8 @@ export function Game() {
             anchor.establishingShot = true;
           }
           return anchor;
-        });
+        };
+        await playRide(world, v, overlay, journeyMode, swapScene, setting, vehicles);
         if (activeRide.current !== ride) return;
 
         const move = {
@@ -908,6 +903,7 @@ export function Game() {
             setRiding(false);
           }
           controls?.enable();
+          maybeRebuild();
         }
       }
     }
@@ -926,7 +922,7 @@ export function Game() {
     const controlsOpts = {
       canvas,
       camera: world.camera,
-      getVehicles: () => vehicles,
+      getVehicles: () => visible,
       onVehicleClick,
       onHoverChange: (v: VehicleHandle | null) => {
         setHoveredKind(v?.kind ?? null);
@@ -965,6 +961,14 @@ export function Game() {
     };
     window.addEventListener('keydown', keyHandler);
 
+    const stands = (nodeId: number) => {
+      const { theme, status } = useGameStateStore.getState();
+      if (nodeId !== lastBuiltForNode || theme !== lastBuiltTheme) return false;
+      // A rebuild would freeze the film that covers the street.
+      const hidden = status === 'finished' || useRunnerStore.getState().revealing;
+      return hidden || chosenTier() === lastBuiltTier;
+    };
+
     // Build the scene whenever the VIEWER (myRole or impersonated detective) moves or
     // their identity becomes known. In REPLAY mode, route to the snapshot's culprit
     // position instead — the scrubber drives the FPV.
@@ -973,8 +977,7 @@ export function Game() {
       if (replay.isActive()) {
         const snap = replay.current();
         const pos = snap?.culpritActualPosition;
-        if (pos == null) return;
-        if (pos === lastBuiltForNode && useGameStateStore.getState().theme === lastBuiltTheme) return;
+        if (pos == null || stands(pos)) return;
         rebuildScene(pos);
         return;
       }
@@ -982,8 +985,7 @@ export function Game() {
       const role = runner.viewingAs ?? runner.myRole;
       if (!role) return;
       const me = useGameStateStore.getState().players.find((p) => p.role === role);
-      if (!me) return;
-      if (me.position === lastBuiltForNode && useGameStateStore.getState().theme === lastBuiltTheme) return;
+      if (!me || stands(me.position)) return;
       rebuildScene(me.position);
     };
 
@@ -1010,6 +1012,9 @@ export function Game() {
       world.destroy();
     };
   }, []);
+
+  // After the effect that creates the world, or a second game as Mr. X would find none to light.
+  useManhuntStreet(worldRef, myPosition, theme);
 
   useEffect(() => {
     worldRef.current?.setCovered(activeSurface !== 'fpv' && myPosition !== null && !riding);
@@ -1073,6 +1078,7 @@ export function Game() {
         />
       )}
       {!needsJoin && <SquadLobby onStart={() => getWebSocketClient().send('fillSeats', {})} />}
+      {(isFpv || riding) && myPosition !== null && <StreetWait ready={streetReady} />}
       {/* FPV-surface HUD — only while street view owns the viewport. */}
       {isFpv && (
         <>
@@ -1188,6 +1194,11 @@ const phonePairStatus: React.CSSProperties = {
   textAlign: 'center',
   zIndex: 32,
 };
+
+function chosenTier() {
+  const { graphicsQuality, deviceType } = useRunnerStore.getState();
+  return resolveQualityTier(graphicsQuality, deviceType);
+}
 
 function placeVehicle(handle: VehicleHandle, anchor: THREE.Vector3, dir: Direction, slotIndex: number) {
   // Ferry placement: ride on the water, centered along the river, ~13m forward from

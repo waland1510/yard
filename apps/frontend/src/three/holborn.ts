@@ -1,10 +1,16 @@
 import * as THREE from 'three';
+import { Ashlar } from './ashlar';
 import { brickwork, sashGlass } from './baker-textures';
 import { makeTextTexture, paintTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
+import { courtRanges } from './holborn-fronts';
 import { holbornNight, LAMPS } from './holborn-night';
+import { plainRanges } from './holborn-plain';
 import { courtTrees } from './holborn-trees';
+import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
+import { lathed } from './lathe';
+import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
 import { lampHalo } from './station-textures';
 import { limestone } from './tower-art';
@@ -37,18 +43,34 @@ function courtClock() {
   });
 }
 
-export function buildHolborn() {
+const GATE_BRICK = 0x8c5144;
+
+function plainWalls() {
+  const [brick, glass] = [brickwork(), sashGlass()];
+  brick.wrapS = brick.wrapT = THREE.RepeatWrapping;
+  brick.repeat.set(3.4, 3.9);
+  const red = new THREE.MeshStandardMaterial({
+    map: brick,
+    bumpMap: brick,
+    bumpScale: 0.089,
+    emissiveMap: brick,
+    emissive: 0x592323,
+  });
+  return { red, glass, textures: [brick, glass] };
+}
+
+export function buildHolborn(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'holborn';
   group.rotation.y = Math.PI;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const random = makeRng(199);
+  const fine = quality === 'high';
+  const plain = fine ? null : plainWalls();
+  const bricks = new Ashlar();
   const details = landmarkDetails();
   const { block, cube, round, addTo } = details;
-  courtTrees(details);
-  const brick = brickwork(),
-    stone = limestone(),
-    glass = sashGlass(),
+  courtTrees(details, group, quality);
+  const stone = limestone(),
     face = courtClock(),
     halo = lampHalo();
   const plate = makeTextTexture('H O L B O R N    C O U R T', {
@@ -60,26 +82,20 @@ export function buildHolborn() {
     border: '#c99851',
     fontPx: 104,
   });
-  const textures = [brick, stone, glass, face, halo, plate];
-  brick.wrapS = brick.wrapT = stone.wrapS = stone.wrapT = THREE.RepeatWrapping;
-  brick.repeat.set(3.4, 3.9);
-  const red = new THREE.MeshStandardMaterial({
-    map: brick,
-    bumpMap: brick,
-    bumpScale: 0.089,
-    emissiveMap: brick,
-    emissive: 0x592323,
-  });
+  const textures = [stone, face, halo, plate, ...(plain?.textures ?? [])];
+  stone.wrapS = stone.wrapT = THREE.RepeatWrapping;
   const ashlar = new THREE.MeshStandardMaterial({ map: stone, bumpMap: stone, bumpScale: 0.14, color: 0xcac6ac });
   const iron = new THREE.MeshStandardMaterial({ color: 0x101821, roughness: 0.36, metalness: 0.49 });
   const slate = new THREE.MeshStandardMaterial({ color: 0x16283a, roughness: 0.37 });
   const trim = new THREE.MeshStandardMaterial({ color: 0xd1c7ac });
   const copper = new THREE.MeshStandardMaterial({ color: 0x346360, roughness: 0.42, metalness: 0.29 });
-  const brass = new THREE.MeshStandardMaterial({ color: 0xe19c44, emissive: 0x532004, metalness: 0.44 });
+  const brass = new THREE.MeshStandardMaterial({
+    color: fine ? 0xb98544 : 0xe19c44,
+    emissive: fine ? 0x120700 : 0x532004,
+    metalness: 0.44,
+  });
   const oak = new THREE.MeshStandardMaterial({ color: 0x412322 });
   const dark = new THREE.MeshBasicMaterial({ color: 0x08121c });
-  const amber = new THREE.MeshBasicMaterial({ map: glass, color: new THREE.Color(1.59, 1.04, 0.6) });
-  const shaded = new THREE.MeshBasicMaterial({ map: glass, color: new THREE.Color(0.39, 0.18, 0.14) });
   const gold = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.06, 0.19) });
   const flame = new THREE.MeshBasicMaterial({ color: new THREE.Color(4.2, 2.25, 0.71) });
   const glow = new THREE.MeshBasicMaterial({
@@ -97,6 +113,11 @@ export function buildHolborn() {
   const hip = new THREE.CylinderGeometry(0.49, 1, 1, 4).rotateY(Math.PI / 4);
   const ring = new THREE.TorusGeometry(1, 0.064, 8, 48);
   const crown = new THREE.CylinderGeometry(0.22, 1, 1, 6);
+
+  function brickBlock(x: number, y: number, z: number, w: number, h: number, d: number) {
+    if (plain) block(plain.red, x, y, z, w, h, d);
+    else bricks.box(GATE_BRICK, [x, y, z], [w, h, d]);
+  }
 
   // Deep stone vault, open from the outer quadrangle through to the inner court.
   const arch = new THREE.Shape();
@@ -155,7 +176,7 @@ export function buildHolborn() {
     }
     for (const y of [0.34, 4.4, 7.76, 8.11]) block(trim, side * 4.65, y, -19.85, 1.32, 0.23, 1.03);
   }
-  block(red, 0, 10.9, -23.28, 10.34, 5.68, 6.56);
+  brickBlock(0, 10.9, -23.28, 10.34, 5.68, 6.56);
   block(trim, 0, 8.14, -19.93, 10.9, 0.34, 0.66);
   block(new THREE.MeshBasicMaterial({ map: plate }), 0, 8.67, -19.79, 6.52, 0.68, 1, 0, pane);
   block(trim, 0, 13.36, -23, 10.85, 0.36, 6.64);
@@ -186,77 +207,18 @@ export function buildHolborn() {
 
   for (const side of [-1, 1]) {
     const x = side * 4.64;
-    block(red, x, 11, -20.36, 0.82, 5.64, 1.16);
+    brickBlock(x, 11, -20.36, 0.82, 5.64, 1.16);
     for (const y of [9.14, 12.88, 13.65]) block(trim, x, y, -20.36, 1.1, 0.21, 1.55);
     block(copper, x, 14.96, -20.36, 0.81, 2.62, 0.81, 0, cone);
     block(brass, x, 16.38, -20.36, 0.128, 0.27, 0.128, 0, sphere);
-    for (let j = 0; j < 3; j++) {
+    for (let j = 0; j < 3 && !fine; j++) {
       block(dark, side * (2.68 + j * 0.42), 11.1, -19.95, 0.26, 2.68, 0.11);
       block(j === 1 ? gold : brass, side * (2.68 + j * 0.42), 11.1, -19.87, 0.097, 2.35, 0.06);
     }
   }
 
-  // Repeated bays face inwards along both sides of the quadrangle.
-  function wing(cx: number, cz: number, yaw: number, width: number, bays: number, height: number) {
-    const c = Math.cos(yaw),
-      s = Math.sin(yaw);
-    function part(
-      mat: THREE.Material,
-      x: number,
-      y: number,
-      z: number,
-      w: number,
-      h: number,
-      d: number,
-      shape: THREE.BufferGeometry = cube,
-      roll = 0
-    ) {
-      block(mat, cx + x * c + z * s, y, cz - x * s + z * c, w, h, d, yaw, shape, roll);
-    }
-    part(red, 0, height / 2, -2.28, width, height, 4.56);
-    part(slate, 0, height + 0.86, -2.22, width * 0.75, 1.85, 3.68, hip);
-    for (const y of [0.48, 4.21, 7.65, height]) {
-      part(trim, 0, y, 0.11, width + 0.24, 0.16, 0.48);
-      part(ashlar, 0, y - 0.19, 0.04, width + 0.13, 0.18, 0.24);
-    }
-    for (let i = 0; i < bays; i++) {
-      const spacing = width / bays;
-      const x = (i - (bays - 1) / 2) * spacing;
-      part(ashlar, x - spacing / 2, height / 2, 0.14, 0.29, height, 0.43);
-      if (i % 3 === 1) {
-        part(red, x, height + 1.23, -1.78, 1.54, 3.94, 0.93);
-        part(trim, x, height + 3.12, -1.78, 1.78, 0.19, 1.14);
-        for (const k of [-1, 0, 1]) part(oak, x + k * 0.46, height + 3.55, -1.78, 0.172, 0.72, 0.172, round);
-      } else {
-        part(slate, x, height + 0.74, -0.46, 1.56, 1.61, 1.2);
-        part(trim, x, height + 1.57, -0.2, 1.7, 0.13, 1.05);
-        part(random() > 0.66 ? amber : dark, x, height + 0.78, 0.16, 1.01, 1.07, 1, pane);
-        part(iron, x, height + 0.78, 0.19, 0.079, 1.09, 0.06);
-      }
-      for (let floor = 0; floor < 3; floor++) {
-        const y = [2.27, 5.93, 9.21][floor];
-        const h = floor === 0 ? 2.96 : 2.35;
-        const w = 1.79;
-        part(trim, x, y, 0.13, w + 0.29, h + 0.24, 0.24);
-        part(iron, x, y, 0.262, w, h, 0.105);
-        const brightness = random();
-        part(brightness > 0.67 ? amber : brightness > 0.35 ? shaded : dark, x, y, 0.32, w - 0.14, h - 0.11, 1, pane);
-        for (const dx of [-0.42, 0, 0.42]) part(iron, x + dx, y, 0.36, 0.057, h, 0.094);
-        for (const dy of [-0.25, 0, 0.25]) part(iron, x, y + dy * h, 0.36, w, 0.073, 0.08);
-        part(trim, x, y - h / 2 - 0.1, 0.27, w + 0.52, 0.19, 0.57);
-        if (floor === 0) {
-          for (let j = -5; j <= 5; j++)
-            part(ashlar, x + j * 0.19, y + 1.72 - j * j * 0.006, 0.24, 0.181, 0.314, 0.31, cube, -j * 0.06);
-        }
-      }
-    }
-  }
-  for (const side of [-1, 1]) {
-    wing(10.14 * side, -23.92, 0, 10.1, 3, 11.42);
-    wing(14.28 * side, -16, (-side * Math.PI) / 2, 16.3, 5, 11.15);
-  }
-  wing(0, -43, 0, 29, 9, 12.32);
-  for (const side of [-1, 1]) wing(side * 9.8, -34, (-side * Math.PI) / 2, 17.7, 6, 11.1);
+  if (plain) plainRanges(details, { red: plain.red, ashlar, trim, slate, oak, iron, glass: plain.glass }, makeRng(199));
+  else courtRanges(group);
 
   const paving = new THREE.PlaneGeometry(44, 38);
   const uv = paving.getAttribute('uv');
@@ -270,9 +232,6 @@ export function buildHolborn() {
   court.receiveShadow = true;
   group.add(court);
   for (const side of [-1, 1]) {
-    for (let j = 0; j < 17; j++) {
-      block(ashlar, side * 3.29, 0.067, -5.76 - j * 0.855, 0.23, 0.021, 0.823);
-    }
     block(slate, side * 3.48, 0.065, -12.63, 0.21, 0.019, 14.67);
     block(ashlar, side * 9.26, 0.18, -15.42, 7.98, 0.36, 13.74);
     for (let j = 0; j <= 27; j++) {
@@ -298,7 +257,7 @@ export function buildHolborn() {
   // Cast iron standards with hexagonal glass lanterns and domed caps.
   const lantern = new THREE.CylinderGeometry(0.316, 0.227, 0.79, 6);
   const lampGlass = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.96, 1.29, 0.32) });
-  const shaft = new THREE.LatheGeometry(
+  const shaft = lathed(
     [
       [0.37, 0],
       [0.37, 0.21],
@@ -308,7 +267,7 @@ export function buildHolborn() {
       [0.09, 1.18],
       [0.067, 2.74],
       [0.27, 2.91],
-    ].map(([r, y]) => new THREE.Vector2(r, y)),
+    ],
     16
   );
   function gasLamp(x: number, z: number) {
@@ -347,11 +306,13 @@ export function buildHolborn() {
   for (const side of [-1, 1]) {
     for (const lamp of LAMPS) gasLamp(lamp.x * side, -lamp.y);
     gasLamp(2.91 * side, -31.87);
+    markLamp(group, { colour: 0xffa04a, intensity: 0.7, reach: 11 }, { x: 2.91 * side, y: 3.39, z: -31.87 });
   }
   for (const depth of [21.2, 24.75]) {
     block(iron, 0, 6.53, -depth, 0.032, 1.76, 0.032, 0, round);
     block(iron, 0, 5.69, -depth, 0.42, 0.33, 0.42, 0, crown);
     block(flame, 0, 5.21, -depth, 0.261, 0.66, 0.261, 0, round);
+    markLamp(group, { colour: 0xffa04a, intensity: 0.7, reach: 10 }, { x: 0, y: 5.21, z: -depth });
     block(brass, 0, 4.88, -depth, 0.31, 0.08, 0.31, 0, round);
     block(glow, 0, 5.21, -depth + 0.32, 3.4, 3.4, 1, 0, pane);
   }
@@ -369,6 +330,7 @@ export function buildHolborn() {
   block(brass, 0, 3.38, -35.1, 0.86, 0.86, 0.86, 1.36, ring);
   block(brass, 0, 3.38, -35.1, 0.041, 2.44, 0.041, 0, round, -0.65);
   addTo(group);
+  if (fine) bricks.raise({ kind: 'brick', seed: 199, wear: 0.7 }, group);
   const night = holbornNight(group);
   const walker = nightWatchman(group, iron, flame, glow);
   walker(reduced ? 3 : 0);
@@ -399,6 +361,7 @@ function nightWatchman(group: THREE.Group, coat: THREE.Material, light: THREE.Ma
   block(coat, 0.24, 1.27, 0.13, 0.079, 0.64, 0.079, 0, round, 0.82);
   block(coat, 0.48, 1.01, 0.13, 0.022, 0.31, 0.022, 0, round);
   block(light, 0.48, 0.82, 0.13, 0.081, 0.21, 0.081, 0, round);
+  markLamp(man, { colour: 0xffa04a, intensity: 0.14, reach: 5 }, { x: 0.48, y: 0.82, z: 0.13 });
   block(halo, 0.48, 0.82, 0, 1.73, 1.73, 1, 0, new THREE.PlaneGeometry());
   addTo(man);
   const leg = new THREE.CylinderGeometry(0.087, 0.069, 0.84, 8).translate(0, -0.42, 0);

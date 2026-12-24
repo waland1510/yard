@@ -18,7 +18,7 @@ export class MeshBatch {
   }
 
   add(source: THREE.BufferGeometry, matrix: THREE.Matrix4, colour: THREE.Color, rect: UvRect = FULL) {
-    const { position, normal, uv } = source.attributes;
+    const { position, normal, uv, color } = source.attributes;
     const base = this.positions.length / 3;
     const [u0, v0, u1, v1] = rect;
     this.turn.getNormalMatrix(matrix);
@@ -27,7 +27,11 @@ export class MeshBatch {
       this.positions.push(this.point.x, this.point.y, this.point.z);
       this.point.fromBufferAttribute(normal, i).applyMatrix3(this.turn).normalize();
       this.normals.push(this.point.x, this.point.y, this.point.z);
-      this.colours.push(colour.r, colour.g, colour.b);
+      this.colours.push(
+        colour.r * (color?.getX(i) ?? 1),
+        colour.g * (color?.getY(i) ?? 1),
+        colour.b * (color?.getZ(i) ?? 1)
+      );
       this.uvs.push(u0 + (u1 - u0) * (uv?.getX(i) ?? 0), v0 + (v1 - v0) * (uv?.getY(i) ?? 0));
     }
     const { index } = source;
@@ -72,6 +76,24 @@ export class MeshBatch {
       this.uvs.push(s ? rect[2] : rect[0], t ? rect[3] : rect[1]);
     }
     this.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+
+  fan(
+    matrix: THREE.Matrix4,
+    points: readonly (readonly [number, number, number])[],
+    colour: THREE.Color,
+    tile: number
+  ) {
+    const base = this.positions.length / 3;
+    const up = new THREE.Vector3(0, 1, 0).transformDirection(matrix);
+    for (const [x, y, z] of points) {
+      this.point.set(x, y, z).applyMatrix4(matrix);
+      this.positions.push(this.point.x, this.point.y, this.point.z);
+      this.normals.push(up.x, up.y, up.z);
+      this.colours.push(colour.r, colour.g, colour.b);
+      this.uvs.push(x / tile, -z / tile);
+    }
+    for (let i = 2; i < points.length; i++) this.indices.push(base, base + i - 1, base + i);
   }
 
   card(

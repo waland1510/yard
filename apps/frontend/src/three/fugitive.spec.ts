@@ -36,6 +36,18 @@ describe.each(IDS)('fugitive dressed as %s', (id) => {
     expect(max.x - min.x).toBeLessThan(1.3);
   });
 
+  it('buildFugitive_coarse_keepsHisOutlineForFarFewerTriangles', () => {
+    const [near, far] = (['near', 'far'] as const).map((grain) => {
+      const { group, dispose } = buildFugitive(id, grain);
+      const { min, max } = new THREE.Box3().setFromObject(group, true);
+      const triangles = meshesOf(group).reduce((sum, { geometry }) => sum + (geometry.index?.count ?? 0) / 3, 0);
+      dispose();
+      return { outline: [...min.toArray(), ...max.toArray()], triangles };
+    });
+    far.outline.forEach((edge, i) => expect(Math.abs(edge - near.outline[i])).toBeLessThan(0.02));
+    expect(far.triangles).toBeLessThan(near.triangles * 0.4);
+  });
+
   it('tipHat_raisedAndLowered_movesHimAndPutsEverythingBack', () => {
     const { group, tipHat } = buildFugitive(id);
     tipHat(0);

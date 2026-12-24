@@ -7,6 +7,8 @@ export const ARM_LENGTH = 90;
 export const BUILDING_LINE = ROAD_HALF + SIDEWALK;
 
 export const FRONTAGE = 8.2;
+/** Feet and the sets' plazas have their own heights, set to fit this one. */
+export const PAVEMENT_Y = 0.05;
 export const SIDE_STREET = { from: 44, to: 54 } as const;
 
 export const ALL_DIRS: readonly Direction[] = ['north', 'south', 'east', 'west'];

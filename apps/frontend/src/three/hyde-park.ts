@@ -1,10 +1,19 @@
 import * as THREE from 'three';
+import { bandstand, crowdsBandstand } from './bandstand';
+import { boardwalk } from './boardwalk';
+import { raiseFronts } from './carved-front';
 import { disposeLandmark } from './dispose-landmark';
+import { fallenLeaf, Grove, LEAF_CUTOUT } from './foliage';
+import { foliageSheet } from './foliage-sheet';
 import { landmarkDetails } from './landmark-details';
+import { parkBanks, plantBanks } from './park-bank';
 import { parkBoat } from './park-boat';
 import { parkSwans } from './park-swans';
+import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
 import { ARCH_SPAN, BRIDGE_DISTANCE, serpentine, WATER_LEVEL } from './serpentine';
+import { StreetKit } from './street-kit';
+import { waterLilies } from './water-lilies';
 
 const surface = (color: number, emissive = 0) => new THREE.MeshStandardMaterial({ color, emissive, roughness: 0.86 });
 
@@ -60,7 +69,24 @@ function bridge(group: THREE.Group) {
   addTo(group);
 }
 
-function shore(group: THREE.Group) {
+function woodland(group: THREE.Group) {
+  const rng = makeRng(77);
+  const grove = new Grove(rng);
+  plantBanks(grove, rng, crowdsBandstand);
+  const kit = new StreetKit(true, makeRng(6));
+  boardwalk(kit);
+  bandstand(kit);
+  raiseFronts(kit, { recipe: { kind: 'stone', seed: 1 }, shine: 0 }, group);
+  waterLilies(group, makeRng(1899));
+  const sway = grove.addTo(group, false);
+  const stir = parkBanks(group);
+  return (t: number) => {
+    sway?.(t);
+    stir(t);
+  };
+}
+
+function shore(group: THREE.Group): undefined {
   const { block, cube, round, addTo } = landmarkDetails();
   const rng = makeRng(62);
   const timber = surface(0x623726, 0x221720);
@@ -169,7 +195,7 @@ function shore(group: THREE.Group) {
       const angle = (rng() - 0.5) * 0.65;
       block(grass, x, h * 0.5, z, 0.028, h, 0.037, 0, cube, angle);
       if (i % 7 === 0)
-        block(timber, x - 0.5 * h * Math.sin(angle), h * Math.cos(angle / 2), z, 0.065, 0.31, 0.065, 0, round, angle);
+        block(timber, x - 0.5 * h * Math.sin(angle), h * Math.cos(angle / 2), z, 0.065, 0.27, 0.065, 0, round, angle);
     }
     for (let i = 0; i < 39; i++) {
       const x = s * (2.47 + rng() * 5.98);
@@ -186,7 +212,7 @@ function shore(group: THREE.Group) {
   addTo(group);
 }
 
-function fallingLeaves(group: THREE.Group) {
+function fallingLeaves(group: THREE.Group, planted: boolean) {
   const rng = makeRng(621);
   const flights = Array.from({ length: 48 }, (_, i) => ({
     side: i % 2 ? 1 : -1,
@@ -196,8 +222,8 @@ function fallingLeaves(group: THREE.Group) {
     depth: 9.8 + rng() * 4.1,
   }));
   const leaves = new THREE.InstancedMesh(
-    new THREE.OctahedronGeometry(1),
-    new THREE.MeshBasicMaterial(),
+    planted ? fallenLeaf(1).rotateX(Math.PI / 2) : new THREE.OctahedronGeometry(1),
+    new THREE.MeshBasicMaterial(planted ? { map: foliageSheet().texture, ...LEAF_CUTOUT } : {}),
     flights.length
   );
   const palette = [0xffc851, 0xcc4813, 0xff9235].map((c) => new THREE.Color(c));
@@ -213,7 +239,7 @@ function fallingLeaves(group: THREE.Group) {
       // Flutter down, then settle on the surface before sinking.
       const fall = Math.min(1, u / 0.79);
       const size = 0.068 * Math.min(1, u * 9, (1 - u) * 8);
-      leaf.scale.set(size, size * 0.48, size * 0.096);
+      leaf.scale.set(size, size * (planted ? 0.9 : 0.48), size * 0.096);
       leaf.position.set(
         side * (reach - 3.46 * u) + 0.38 * Math.sin(spin),
         WATER_LEVEL + 0.04 + (1 - fall) * (7.32 + 0.65 * Math.sin(spin)),
@@ -227,22 +253,24 @@ function fallingLeaves(group: THREE.Group) {
   };
 }
 
-export function buildHydePark() {
+export function buildHydePark(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'hyde-park';
   group.rotation.y = -Math.PI / 2;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   bridge(group);
-  shore(group);
+  const planted = quality === 'high';
+  const sway = planted ? woodland(group) : shore(group);
   const { boat, row } = parkBoat(group);
-  const { birds, glide } = parkSwans(group);
-  const drift = fallingLeaves(group);
-  const reflect = serpentine(group, boat, birds);
+  const { birds, glide } = parkSwans(group, quality);
+  const drift = fallingLeaves(group, planted);
+  const reflect = serpentine(group, boat, birds, quality);
   function pose(t: number) {
     row(t);
     glide(t);
     reflect(t);
     drift(t);
+    sway?.(t);
   }
   pose(0);
   return {

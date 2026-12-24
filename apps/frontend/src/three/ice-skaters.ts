@@ -1,179 +1,296 @@
 import * as THREE from 'three';
 import { SKATE_BAR } from '../core/skating-waltz';
+import { bearing, type Vec } from './figure-maths';
+import { mix, Sculpt, smooth, type Tone } from './figure-sculpt';
+import type { QualityTier } from './post-processing';
+import { makeRng } from './rng';
+import { createDresser, WARDROBES } from './street-cast';
+import { Mannequin, type Outfit } from './street-mannequin';
+import { type Piece, type Prop, Puppets } from './street-puppets';
+import { castAs, type Stance, strike } from './street-stance';
 
 export const ICE_LEVEL = 0.203;
 export const CENTRE_POSE = 3;
-const PAIR_SCALE = 1.187;
-const REACH = 0.881;
-const TURN_RADIUS = PAIR_SCALE * REACH;
 const COUNT = 16;
-const costumes = [0xf61347, 0x067477, 0x8b2554, 0x4655b8, 0xf09627, 0x314673, 0x9869d7, 0x2183b1];
-const skin = [0xe39d72, 0x754334, 0xfaaf8b, 0x9f5844];
-const cream = 0xfff3d7;
-const navy = 0x191631;
+const TAU = Math.PI * 2;
+const BLADE = 0.055;
+const SKATE = 0.09;
+const REACH = 0.7;
+const GRIP = 1.2;
 
-// Batch the cast by geometry. Limb endpoints are computed in each skater's
-// local frame, then rotated into the direction of travel.
-export function iceSkaters(group: THREE.Group) {
-  const vertex = new THREE.Vector3();
-  const axis = new THREE.Vector3(0, 1, 0);
-  const part = new THREE.Object3D();
-  const tint = new THREE.Color();
-  const fabric = new THREE.MeshStandardMaterial({ roughness: 0.65, emissive: 0x1b1222 });
-  const shade = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.223, depthWrite: false });
-  const batches: THREE.InstancedMesh[] = [];
-  function batch(name: string, geometry: THREE.BufferGeometry, n: number, material: THREE.Material = fabric) {
-    const mesh = new THREE.InstancedMesh(geometry, material, n * COUNT);
-    mesh.name = name;
-    mesh.frustumCulled = false;
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    group.add(mesh);
-    batches.push(mesh);
-    return mesh;
+const SKATE_BLADE: Prop = {
+  name: 'skate-blade',
+  model: (grain) => {
+    const near = grain === 'near';
+    const [steel, holder]: Tone[] = [
+      [0.55, 0.58, 0.64],
+      [0.06, 0.06, 0.07],
+    ];
+    const edge: readonly (readonly [number, number])[] = [
+      [-0.115, -0.055],
+      [0.13, -0.055],
+      [0.165, -0.048],
+      [0.187, -0.025],
+      [0.18, -0.012],
+      [-0.118, -0.012],
+    ];
+    const sculpt = new Sculpt().sheet(4, edge.length, (r, c) => {
+      const [z, y] = edge[c];
+      const [x, size] = [(r < 2 ? -1 : 1) * 0.0022, r === 0 || r === 3 ? 0 : 1];
+      return { x, y: mix(-0.034, y, size), z: mix(0.03, z, size), tone: steel };
+    });
+    for (const z of near ? [-0.05, 0.11] : [0.03]) {
+      sculpt.block([0, -0.016, z], [0.022, 0.05, near ? 0.06 : 0.2], { tone: holder, top: 2.1, belly: -0.2 });
+    }
+    return sculpt.finish();
+  },
+};
+
+const MITTEN: Prop = {
+  name: 'mitten',
+  model: (grain) => {
+    const near = grain === 'near';
+    const rows = [
+      [0.12, 0.034, 0.038, 0.8],
+      [0.1, 0.038, 0.042, 1],
+      [0.066, 0.036, 0.04, 0.9],
+      [0.06, 0.027, 0.034, 0.72],
+      [0.03, 0.026, 0.044, 1],
+      [-0.03, 0.023, 0.049, 1.02],
+      [-0.08, 0.019, 0.041, 1],
+      [-0.108, 0.008, 0.018, 0.95],
+      [-0.111, 0, 0, 0.95],
+    ].filter((_, r) => near || r % 2 === 0);
+    const columns = near ? 10 : 6;
+    return new Sculpt()
+      .sheet(rows.length, columns, (r, c) => {
+        const [y, thick, wide, light] = rows[r];
+        const angle = (c / columns) * TAU;
+        const rib = near && y > 0.06 ? 1 - 0.12 * (c % 2) : 1;
+        return { x: Math.sin(angle) * thick * rib, y, z: Math.cos(angle) * wide * rib, tone: light * rib };
+      })
+      .bar([0, 0.02, 0.036], [0, -0.03, 0.066], 0.019, 0.012, near ? 6 : 4)
+      .finish();
+  },
+};
+
+const LEADERS: readonly Outfit[] = [
+  castAs('woman', {
+    cut: 'skater',
+    coat: 0x8e1830,
+    trim: 0xd9d2c4,
+    legs: 0x2a1c22,
+    shoes: 0xd6d0c6,
+    gloves: 0xd8cdb8,
+    scarf: 0xd2c6ae,
+    skin: 0xdba888,
+    hair: 0x4a2a1a,
+    hat: { kind: 'beanie', colour: 0xcfc2a8 },
+  }),
+  castAs('man', {
+    cut: 'jacket',
+    weave: 'plain',
+    coat: 0x1c4146,
+    shirt: 0xb9b2a2,
+    trim: 0x2a2a30,
+    legs: 0x1c2029,
+    shoes: 0x17171b,
+    gloves: 0xb8862c,
+    scarf: 0xb8862c,
+    skin: 0x7a4c34,
+    hair: 0x14100e,
+    beard: true,
+    hat: { kind: 'beanie', colour: 0xb8862c },
+  }),
+];
+
+type Manner = 'stride' | 'stroll' | 'lead' | 'follow' | 'wobble';
+
+const COUPLES: ReadonlyMap<number, number> = new Map([
+  [6, 4],
+  [13, 11],
+]);
+const BEGINNER = 9;
+
+const mannerOf = (i: number): Manner => {
+  if (i === BEGINNER) return 'wobble';
+  if (COUPLES.has(i)) return 'follow';
+  if ([...COUPLES.values()].includes(i)) return 'lead';
+  return i % 5 === 0 ? 'stroll' : 'stride';
+};
+
+interface Skater {
+  figure: Mannequin;
+  blades: Piece[];
+  mittens: Piece[];
+}
+
+function stroke(beat: number, lean: number, manner: Manner): Stance {
+  const calm = manner === 'stride' ? 1 : 0.72;
+  const foot = (side: number) => {
+    const push = Math.max(0, side * beat) * calm;
+    const lifted = smooth(0.55, 1, push);
+    const at: Vec = [
+      side * (0.06 + 0.3 * push) - 0.03 * beat,
+      0.08 + SKATE + 0.11 * lifted,
+      0.07 - 0.36 * push - 0.05 * lifted,
+    ];
+    return { at, toe: 0.1 * push + 0.45 * lifted, out: 0.08 + 0.55 * push };
+  };
+  const arm = (side: number) => {
+    if (manner === 'stroll') return { at: [side * 0.05, 1.02, -0.17] as Vec, pole: [side, -0.2, -0.4] as Vec };
+    const inner = (manner === 'lead' && side > 0) || (manner === 'follow' && side < 0);
+    if (inner) return { at: [side * 0.33, 0.95, 0.1] as Vec, curl: 0.7 };
+    const swing = -side * beat * 0.75;
+    return {
+      at: [side * (0.29 - 0.12 * Math.max(0, swing)), 1.0 + 0.12 * Math.abs(swing), 0.05 + 0.3 * swing] as Vec,
+      curl: 0.5,
+    };
+  };
+  return {
+    hips: [-0.055 * beat * calm, SKATE - 0.075 - 0.04 * Math.abs(beat), -0.05],
+    pelvis: [0.16, 0.14 * beat, lean * 0.7 + 0.05 * beat],
+    chest: [0.27 * calm, -0.17 * beat * calm, lean + 0.04 * beat],
+    head: [-0.02, -0.03 * beat, lean * 0.3],
+    feet: [foot(1), foot(-1)],
+    hands: [arm(1), arm(-1)],
+  };
+}
+
+function wobble(t: number): Stance {
+  const [tip, sway] = [Math.sin(t * 2.3) + 0.5 * Math.sin(t * 3.7 + 1), Math.sin(t * 1.4)];
+  const slip = 0.07 * Math.sin(t * 1.9);
+  return {
+    hips: [0.03 * sway, SKATE - 0.13, -0.06 - 0.03 * tip],
+    pelvis: [0.3 + 0.05 * tip, 0.1 * sway, 0.05 * sway],
+    chest: [0.42 + 0.13 * tip, -0.14 * sway, -0.09 * sway],
+    head: [0.3, 0.12 * sway, 0.05 * sway],
+    feet: [
+      { at: [0.17, 0.08 + SKATE, 0.07 + slip], out: -0.22, pole: [-0.35, 0, 1] },
+      { at: [-0.17, 0.08 + SKATE, 0.02 - slip], out: -0.22, pole: [0.35, 0, 1] },
+    ],
+    hands: [
+      { at: [0.5, 1.2 + 0.13 * sway, 0.14 - 0.1 * tip], curl: 0.1, pole: [0.3, -1, -0.4] },
+      { at: [-0.5, 1.2 - 0.15 * sway, 0.14 + 0.08 * tip], curl: 0.1, pole: [-0.3, -1, -0.4] },
+    ],
+  };
+}
+
+function waltz(turn: number, scale: number): Stance {
+  const lift = 0.5 + 0.5 * Math.cos(turn);
+  const bend = 0.035 * Math.cos(turn * 2) ** 2;
+  const lean = 0.06 + 0.4 * lift;
+  return {
+    hips: [-0.03, SKATE - 0.05 - bend, -0.02 + 0.06 * lift],
+    pelvis: [0.06 + 0.42 * lift, 0, 0.08 * lift],
+    chest: [lean * 0.72, 0.12 * lift, 0.03],
+    head: [-0.1 - 0.12 * lift, -0.05, 0.05],
+    feet: [
+      {
+        at: [mix(0.11, 0.05, lift), 0.08 + SKATE + 0.66 * lift, -0.05 - 0.72 * lift],
+        toe: 0.15 + 1.35 * lift,
+        out: 0.35,
+        pole: [0.45, -0.3, 1],
+      },
+      { at: [-0.045, 0.08 + SKATE, 0.015], out: 0.1 },
+    ],
+    hands: [
+      { at: [0.52, 1.28 + 0.16 * lift, -0.02], curl: 0.15, pole: [0.2, -0.6, -1], twist: 0.6 },
+      { at: [0, GRIP / scale - 0.012, REACH / scale - 0.092], still: true, curl: 0.9, pole: [-0.9, -0.6, 0] },
+    ],
+  };
+}
+
+export function iceSkaters(group: THREE.Group, quality: QualityTier = 'high') {
+  const rng = makeRng(1816);
+  const dresser = createDresser(rng, WARDROBES.kensington);
+  const puppets = new Puppets();
+  const skaters = Array.from({ length: COUNT }, (_, i): Skater => {
+    const child = i === 7 || i === 12;
+    const plain: Partial<Outfit> = {
+      cowl: undefined,
+      umbrella: undefined,
+      phone: false,
+      bag: undefined,
+      rucksack: undefined,
+      balloon: undefined,
+      hat: { kind: 'beanie', colour: [0x8a2a34, 0x2d4a63, 0xb8862c, 0xcfc6b4, 0x2f5a4a][i % 5] },
+      scarf: [0xb8862c, 0xcfc6b4, 0x8a2a34][i % 3],
+      cut: i % 2 ? 'jacket' : i % 4 ? 'skater' : 'parka',
+      weave: i % 2 || i % 4 ? 'plain' : 'quilt',
+    };
+    const outfit =
+      LEADERS[i] ?? (child ? dresser.child({ ...plain, cut: 'parka' }) : dresser.dress(plain, i % 2 === 0));
+    const knitted = outfit.gloves ?? outfit.scarf ?? 0xcfc6b4;
+    return {
+      figure: new Mannequin(puppets, { ...outfit, gloves: knitted }),
+      blades: [0, 1].map(() => puppets.piece(SKATE_BLADE, 0xffffff, 'metal')),
+      mittens: [0, 1].map(() => puppets.piece(MITTEN, knitted)),
+    };
+  });
+  puppets.raise(group, quality === 'high' ? 'near' : 'far', {
+    mixed: true,
+    shadowless: quality === 'low',
+    names: { [SKATE_BLADE.name]: 'skate-blades', [MITTEN.name]: 'mittens' },
+  });
+
+  function pose({ figure, blades, mittens }: Skater, stance: Stance, joined = false) {
+    const { rig, outfit } = figure;
+    strike(figure, stance);
+    for (const [i, { at, toe = 0, out = 0 }] of (stance.feet ?? []).entries()) {
+      const way = bearing(toe, (i ? -1 : 1) * out);
+      const [, up, front] = way;
+      const drop = 0.08 + SKATE - BLADE / outfit.scale;
+      const sole: Vec = [at[0] - up[0] * drop, at[1] - up[1] * drop, at[2] - up[2] * drop + front[2] * 0.02];
+      puppets.fix(blades[i], sole, way);
+    }
+    for (const [i, { at, way }] of rig.hands.entries()) {
+      const palm: Vec = joined && i === 1 ? [0, GRIP / outfit.scale, REACH / outfit.scale] : at;
+      puppets.fix(mittens[i], palm, way);
+    }
+    figure.darken(0, -0.02, 0.36, 0.42);
   }
-  const coats = batch('skating-coats', new THREE.CylinderGeometry(0.196, 0.239, 0.622, 12), 1);
-  const skirts = batch('skating-hems', new THREE.CylinderGeometry(0.214, 0.324, 0.289, 12), 1);
-  const hats = batch('woolly-hats', new THREE.SphereGeometry(1, 10, 7), 3);
-  const faces = batch('skating-faces', new THREE.SphereGeometry(1, 12, 8), 2);
-  const eyes = batch('skater-eyes', new THREE.SphereGeometry(1, 8, 6), 2);
-  const ribbons = batch('scarf-ends', new THREE.BoxGeometry(), 2);
-  const limbs = batch('skating-limbs', new THREE.CylinderGeometry(1, 1, 1, 8), 8);
-  const gloves = batch('mittens', new THREE.SphereGeometry(1, 9, 6), 2);
-  const boots = batch('skate-boots', new THREE.BoxGeometry(), 2);
-  const blades = batch('skate-blades', new THREE.BoxGeometry(), 2);
-  const cuffs = batch('winter-scarves', new THREE.CylinderGeometry(0.165, 0.201, 0.147, 12), 1);
-  const patches = batch('ice-shadows', new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), 2, shade);
-  const origin = new THREE.Object3D();
-  const matrix = new THREE.Matrix4();
-  function set(mesh: THREE.InstancedMesh, index: number, color: number) {
-    part.updateMatrix();
-    matrix.multiplyMatrices(origin.matrix, part.matrix);
-    mesh.setMatrixAt(index, matrix);
-    if (initial) mesh.setColorAt(index, tint.setHex(color));
-  }
-  function place(
-    mesh: THREE.InstancedMesh,
-    index: number,
-    color: number,
-    x: number,
-    y: number,
-    z: number,
-    w = 1,
-    h = 1,
-    d = 1,
-    angle = 0
-  ) {
-    part.position.set(x, y, z);
-    part.rotation.set(0, 0, angle);
-    part.scale.set(w, h, d);
-    set(mesh, index, color);
-  }
-  function bone(
-    index: number,
-    color: number,
-    r: number,
-    x: number,
-    y: number,
-    z: number,
-    u: number,
-    v: number,
-    w: number
-  ) {
-    vertex.set(u - x, v - y, w - z);
-    part.scale.set(r, vertex.length() + 0.04, r);
-    part.position.set((x + u) / 2, (y + v) / 2, (z + w) / 2);
-    part.quaternion.setFromUnitVectors(axis, vertex.normalize());
-    set(limbs, index, color);
-  }
-  let initial = true;
+
   return (t: number) => {
     const turn = ((t - CENTRE_POSE) * Math.PI) / SKATE_BAR;
     // On portrait screens tighten the path without shrinking either partner.
     const width = THREE.MathUtils.smoothstep(window.innerWidth / window.innerHeight, 0.41, 0.82);
     const centre = (0.234 + 1.466 * width) * Math.sin(turn * 0.5);
-    for (let i = 0; i < COUNT; i++) {
-      const pair = i < 2;
-      const lane = i % 2;
-      const a = pair
-        ? turn + Math.PI * i
-        : ((i - 1.5) / (COUNT - 2)) * Math.PI * 2 + (t - CENTRE_POSE) * (lane ? 0.272 : 0.332);
-      const dx = lane ? 14.31 : 11.42;
-      const dz = lane ? 5.211 : 3.146;
-      const x = pair ? centre - TURN_RADIUS * Math.cos(a) : dx * Math.sin(a);
-      const z = pair
-        ? -9.763 - 0.64 * (1 - width) + TURN_RADIUS * Math.sin(a) - 0.481 * Math.sin(turn)
-        : -18 + dz * Math.cos(a);
-      const bearing = pair ? a : Math.atan2(dz * Math.sin(a), dx * Math.cos(a));
-      const scale = pair ? PAIR_SCALE : i % 4 === 2 ? 0.902 : 1.04;
-      origin.position.set(x, ICE_LEVEL, z);
-      origin.rotation.y = bearing;
-      origin.scale.setScalar(scale);
-      origin.updateMatrix();
-      const stride = pair ? Math.cos(turn * 2) : Math.sin(3.571 * t + i * 1.842);
-      const lift = pair ? 0.5 + 0.5 * Math.cos(turn) : 0;
-      const coat = costumes[i % costumes.length];
-      const scarf = i % 3 === 1 ? 0xffb620 : cream;
-      const hip = 0.88 - 0.064 * stride * stride;
-      const shoulder = hip + 0.51;
-      const lean = pair ? 0.07 + 0.19 * lift : 0.121;
-      const face = skin[i % skin.length];
-      place(coats, i, coat, lean * 0.5, hip + 0.269, 0, 1, 1, 1, -lean * 1.55);
-      place(skirts, i, coat, -0.021, hip + 0.017, 0, lane ? 0.81 : 1, lane ? 0.62 : 1, lane ? 0.86 : 1);
-      place(faces, 2 * i, face, lean, hip + 0.784, 0, 0.166, 0.198, 0.161);
-      place(faces, 2 * i + 1, face, lean + 0.16, hip + 0.77, 0, 0.034, 0.043, 0.042);
-      place(hats, 3 * i, coat, lean - 0.022, hip + 0.925, 0, 0.178, 0.153, 0.179);
-      place(hats, 3 * i + 1, scarf, lean - 0.062, hip + 1.082, 0, 0.078, 0.078, 0.078);
-      place(hats, 3 * i + 2, scarf, lean - 0.009, hip + 0.89, 0, 0.188, 0.06, 0.186);
-      place(cuffs, i, scarf, lean * 0.86, hip + 0.593, 0);
-      const flutter = 0.101 * Math.sin(6 * t + i);
-      const neck = lean * 0.86;
-      place(ribbons, 2 * i, scarf, neck - 0.314, hip + 0.537, 0, 0.414, 0.095, 0.142, 0.317 + flutter);
-      place(
-        ribbons,
-        2 * i + 1,
-        scarf,
-        neck - 0.648,
-        hip + 0.493 - 0.32 * flutter,
-        0,
-        0.291,
-        0.089,
-        0.137,
-        -0.101 - 0.93 * flutter
-      );
-      place(patches, 2 * i, 0x1c1c4f, -0.04, 0.006, 0, 0.469, 1, 0.241);
-      place(patches, 2 * i + 1, coat, -0.042, 0.004, 0, 0.62, 1, 0.326);
-      for (let j = 0; j < 2; j++) {
-        const s = j === 0 ? -1 : 1;
-        const k = 2 * i + j;
-        place(eyes, k, 0x231427, lean + 0.132, hip + 0.793, s * 0.091, 0.022, 0.026, 0.022);
-        const pushing = pair ? (j === 0 ? lift : 0) : Math.max(0, s * stride);
-        const toe = pair ? (j === 0 ? -0.247 - 0.496 * lift : 0.052) : 0.147 - 0.548 * pushing;
-        const rise = pair ? 0.555 * pushing : 0.137 * pushing;
-        const spread = s * (0.129 + (pair ? 0.047 : 0.273) * pushing);
-        const ankle = 0.169 + rise;
-        const kneeX = (toe - 0.057) * 0.5 + 0.154 * (1 - pushing);
-        const kneeY = (hip + ankle) * 0.5 - 0.112 * pushing;
-        bone(4 * k, navy, 0.091, 0, hip, s * 0.101, kneeX, kneeY, spread * 0.87);
-        bone(4 * k + 1, navy, 0.068, kneeX, kneeY, spread * 0.87, toe - 0.058, ankle, spread);
-        place(boots, k, lane ? navy : cream, toe, 0.154 + rise, spread, 0.294, 0.167, 0.143, -0.3 * pushing);
-        place(blades, k, 0xb2daf4, toe, 0.046 + rise, spread, 0.339, 0.076, 0.024, -0.3 * pushing);
-        // Both partners reach to exactly the same world point.
-        const join = pair && j === 1;
-        const handX = join ? REACH : pair ? -0.345 : -s * 0.389 * stride;
-        const handY = join ? 1.32 : pair ? 1.337 + 0.214 * lift : 1.052 + 0.102 * s * stride;
-        const handZ = join ? 0 : s * (pair ? 0.554 : 0.392);
-        const elbowX = (lean + handX) * 0.5 - 0.071;
-        const elbowY = (shoulder + handY) * 0.5 - 0.099;
-        const elbowZ = (s * 0.281 + handZ) * 0.5;
-        bone(4 * k + 2, coat, 0.084, lean, shoulder, s * 0.134, elbowX, elbowY, elbowZ);
-        bone(4 * k + 3, coat, 0.073, elbowX, elbowY, elbowZ, handX, handY, handZ);
-        place(gloves, k, scarf, handX, handY, handZ, 0.09, 0.081, 0.084);
+    const depth = -9.763 - 0.64 * (1 - width) - 0.481 * Math.sin(turn);
+    for (const [i, skater] of skaters.entries()) {
+      const { figure } = skater;
+      if (i < 2) {
+        const a = turn + Math.PI * i;
+        figure.stand(centre - REACH * Math.cos(a), ICE_LEVEL, depth + REACH * Math.sin(a), a + Math.PI / 2);
+        pose(skater, waltz(turn, figure.outfit.scale), true);
+        continue;
       }
+      if (i === BEGINNER) {
+        const along = Math.sin(t * 0.21);
+        figure.stand(-5.6 + 1.3 * along, ICE_LEVEL, -11.9 + 0.35 * Math.cos(t * 0.21), 0.35 + 0.5 * along);
+        pose(skater, wobble(t));
+        continue;
+      }
+      const leader = COUPLES.get(i);
+      const at = leader ?? i;
+      const lane = at % 2;
+      const a = ((at - 1.5) / (COUNT - 2)) * TAU + (t - CENTRE_POSE) * (lane ? 0.272 : 0.332);
+      const [dx, dz] = lane ? [14.31, 5.211] : [11.42, 3.146];
+      const yaw = Math.atan2(dx * Math.cos(a), -dz * Math.sin(a));
+      const inwards = leader === undefined ? 0 : 0.66;
+      const speed = Math.hypot(dx * Math.cos(a), dz * Math.sin(a)) * (lane ? 0.272 : 0.332);
+      const bend = (dx * dz) / Math.hypot(dx * Math.cos(a), dz * Math.sin(a)) ** 3;
+      const manner = mannerOf(i);
+      const lean = Math.min(0.24, (speed * speed * bend) / 9.8);
+      const beat = Math.sin((manner === 'stroll' ? 2.3 : 3.571) * t + at * 1.842);
+      figure.stand(
+        dx * Math.sin(a) + inwards * Math.cos(yaw),
+        ICE_LEVEL,
+        -18 + dz * Math.cos(a) - inwards * Math.sin(yaw),
+        yaw
+      );
+      pose(skater, stroke(beat, -lean, manner));
     }
-    for (const batch of batches) {
-      batch.instanceMatrix.needsUpdate = true;
-      if (initial && batch.instanceColor) batch.instanceColor.needsUpdate = true;
-    }
-    initial = false;
+    puppets.commit();
   };
 }

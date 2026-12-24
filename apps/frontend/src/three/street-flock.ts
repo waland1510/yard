@@ -35,8 +35,8 @@ export class Flock {
       const angle = i * 2.4;
       const reach = 0.28 * Math.sqrt(i + 0.4);
       return {
-        body: puppets.piece('pigeon', [0x9aa3b2, 0x7f8a9c, 0xb9bcc6, 0xa58f86][i % 4]),
-        wings: [0, 1].map(() => puppets.piece('wing', [0xb4bbc8, 0x98a2b3, 0xd6d8de, 0xb9a59c][i % 4], 'thin')),
+        body: puppets.piece('pigeon', [0x8f96a2, 0x767d8a, 0xa9abb2, 0x8d7c74][i % 4]),
+        wings: [0, 1].map(() => puppets.piece('wing', [0x9ea4ae, 0x868d98, 0xb8babf, 0x9c8a80][i % 4], 'thin')),
         shade: puppets.piece('shade', 0xffffff, 'shade'),
         x: cx + Math.cos(angle) * reach,
         z: cz + Math.sin(angle) * reach,

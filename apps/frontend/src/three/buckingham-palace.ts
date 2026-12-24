@@ -1,11 +1,15 @@
 import * as THREE from 'three';
 import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
+import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
 import { noise, vertexShader } from './night-shaders';
-import { palaceFront } from './palace-front';
+import { palaceFlag, palaceFront } from './palace-front';
 import { palaceGates } from './palace-gates';
+import { palaceGrounds } from './palace-grounds';
 import { palaceGuards } from './palace-guards';
+import { metalFinishes } from './palace-ironwork';
+import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
 import { lampHalo } from './station-textures';
 
@@ -77,17 +81,11 @@ function evening(group: THREE.Group) {
   return time;
 }
 
-export function buildBuckinghamPalace() {
-  const group = new THREE.Group();
-  group.name = 'buckingham-palace';
-  group.rotation.y = Math.PI / 2;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function plainPalace(group: THREE.Group, textures: THREE.Texture[]) {
   const halo = lampHalo();
-  const textures: THREE.Texture[] = [halo];
+  textures.push(halo);
   const sky = evening(group);
-  const flag = palaceFront(group, textures);
-  const gate = palaceGates(group, textures);
-  const parade = palaceGuards(group);
+  palaceFront(group, textures);
   const { block, round, cube, addTo } = landmarkDetails();
   const paint = (color: number, emissive: number) =>
     new THREE.MeshStandardMaterial({ color, emissive, roughness: 0.52 });
@@ -132,6 +130,8 @@ export function buildBuckinghamPalace() {
       block(iron, x, h + 0.262, z, 0.441, 0.329, 0.441, 0, round);
       block(gold, x, h + 0.431, z, 0.292, 0.128, 0.292, 0, round);
       lantern(x, h + 0.528, z, 1.238);
+      if (offset < 20)
+        markLamp(group, { colour: 0xffc070, intensity: 0.7, reach: 11, size: 0.5 }, { x, y: h + 1.2, z });
       if (offset < 6) {
         for (const s of [-1, 1]) {
           block(iron, x + s * 0.478, h + 0.517, z, 1.106, 0.086, 0.09, 0, cube, s * 0.18);
@@ -161,9 +161,7 @@ export function buildBuckinghamPalace() {
       block(green, u, 0.353, z, 0.413, 0.297, 0.359, 0, foliage);
       block(flowers[j % 3], u, 0.553 + rng() * 0.21, z, 0.137, 0.136, 0.123, 0, globe);
     }
-    const flood = new THREE.PointLight(0xffbf65, 17, 8.65, 1.87);
-    flood.position.set(side * 4.82, 3.62, -11.57);
-    group.add(flood);
+    markLamp(group, { colour: 0xffbf65, intensity: 0.28, reach: 9 }, { x: side * 4.82, y: 3.62, z: -11.57 });
   }
   const points = new THREE.BufferGeometry();
   points.setAttribute('position', new THREE.Float32BufferAttribute(halos, 3));
@@ -179,10 +177,24 @@ export function buildBuckinghamPalace() {
       })
     )
   );
-  const fill = new THREE.PointLight(0xffdfa3, 8.37, 5.8);
-  fill.position.set(0, 3.321, -6.96);
-  group.add(fill);
   addTo(group);
+  return (t: number) => {
+    sky.value = t;
+  };
+}
+
+export function buildBuckinghamPalace(quality: QualityTier = 'high') {
+  const group = new THREE.Group();
+  group.name = 'buckingham-palace';
+  group.rotation.y = Math.PI / 2;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const textures: THREE.Texture[] = [];
+  const finishes = quality === 'high' ? metalFinishes() : null;
+  const air = finishes ? palaceGrounds(group, finishes) : plainPalace(group, textures);
+  const flag = palaceFlag(group, textures, finishes !== null);
+  const gate = palaceGates(group, textures, finishes);
+  const parade = palaceGuards(group, quality);
+  markLamp(group, { colour: 0xffdfa3, intensity: 0.13, reach: 6 }, { x: 0, y: 3.321, z: -6.96 });
   function pose(t: number) {
     flag(t);
     gate(t);
@@ -193,7 +205,7 @@ export function buildBuckinghamPalace() {
     group,
     tick(t: number, visitSeconds = t) {
       if (reduced) return;
-      sky.value = t;
+      air(t);
       pose(visitSeconds);
     },
     dispose() {

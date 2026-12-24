@@ -1,8 +1,38 @@
 import { paintTexture } from './canvas-textures';
 import { makeRng, pickFrom } from './rng';
 
-// Painted directly on the stock brickwork. Both walls share the same aerosol palette.
-export function towpathMural(bird: boolean) {
+type Ctx = CanvasRenderingContext2D;
+
+function wear(ctx: Ctx, rng: () => number) {
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = '#000';
+  const [wide, tall] = [24.6, 8.35];
+  for (let row = 0; row < 77; row++) {
+    const shift = row % 2 ? wide / 2 : 0;
+    for (let i = -1; i < 43; i++) {
+      const [x, y] = [i * wide + shift, row * tall];
+      const edge = Math.min(x / 1024 + 0.012, 1 - x / 1024, (y / 640) * 0.8, (1 - y / 640) * 0.55);
+      if (rng() < 0.012 + 0.7 * Math.max(0, 1 - edge * 34)) ctx.fillRect(x, y, wide * (0.5 + rng() * 0.5), tall);
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function mortar(ctx: Ctx, rng: () => number) {
+  for (let row = 0; row < 48; row++) {
+    for (let col = -1; col < 30; col++) {
+      const x = (col + (row % 2) * 0.5) * 35;
+      const y = row * 13.5;
+      ctx.fillStyle = 'rgba(14,12,34,.27)';
+      ctx.fillRect(x, y, 35, 1.4);
+      ctx.fillRect(x, y, 1.4, 14);
+      ctx.fillStyle = `rgba(14,12,34,${rng() * 0.13})`;
+      ctx.fillRect(x, y, 35, 13);
+    }
+  }
+}
+
+export function towpathMural(bird: boolean, bare = false) {
   const rng = makeRng(bird ? 111 : 112);
   return paintTexture(1024, 640, (ctx) => {
     const ink = '#181331';
@@ -105,17 +135,7 @@ export function towpathMural(bird: boolean) {
       ctx.restore();
       piece(chalk, 120, 627, 912, 527, 814, 577);
     }
-    // Broken mortar lines let the wall read through the paint.
-    for (let row = 0; row < 48; row++) {
-      for (let col = -1; col < 30; col++) {
-        const x = (col + (row % 2) * 0.5) * 35;
-        const y = row * 13.5;
-        ctx.fillStyle = 'rgba(14,12,34,.27)';
-        ctx.fillRect(x, y, 35, 1.4);
-        ctx.fillRect(x, y, 1.4, 14);
-        ctx.fillStyle = `rgba(14,12,34,${rng() * 0.13})`;
-        ctx.fillRect(x, y, 35, 13);
-      }
-    }
+    if (bare) wear(ctx, rng);
+    else mortar(ctx, rng);
   });
 }

@@ -831,6 +831,35 @@
   animation: train-drop 0.32s ease-out calc(var(--doors) - 420ms) backwards;
 }
 
+.train-header[data-bare] {
+  background: none;
+  box-shadow: none;
+  transition: transform 0.4s ease-in;
+}
+
+.journey:is([data-phase="arriving"], [data-phase="alighting"]) .train-header[data-bare] {
+  transform: translateY(-110%);
+}
+
+.train-header[data-bare] .train-line::before {
+  content: "";
+  position: absolute;
+  inset: -17px -46px -36px;
+  border-radius: 5px;
+  background: linear-gradient(#ebe8dc, #d6d2c4);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(60, 60, 50, 0.35);
+}
+
+.train-header[data-bare] .train-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background: #b5322a;
+}
+
 @keyframes train-drop {
   from {
     transform: translateY(-110%);
@@ -852,6 +881,7 @@
 
 .train-line > i {
   position: relative;
+  z-index: 1;
   width: 19px;
   height: 19px;
   margin-top: -5px;
@@ -888,6 +918,7 @@
 
 .train-line em {
   position: absolute;
+  z-index: 1;
   top: -8px;
   left: 50%;
   width: 34px;

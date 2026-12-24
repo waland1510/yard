@@ -1,5 +1,9 @@
 import * as THREE from 'three';
+import { GROUND_TILE } from './ground-surfaces';
+import type { LampSpec, LampSpot } from './lamp-light';
 import { MeshBatch, type UvRect } from './mesh-batch';
+import { Glazing, type Outlook } from './room-glass';
+import { WALL_TILE } from './wall-relief';
 
 export type Layer =
   | 'road'
@@ -10,15 +14,29 @@ export type Layer =
   | 'trim'
   | 'pane'
   | 'cutout'
+  | 'leaf'
+  | 'bark'
+  | 'iron'
+  | 'mark'
   | 'cloth'
+  | 'ware'
+  | 'glass'
   | 'glow'
   | 'pulse'
   | 'beat'
   | 'offbeat';
+export const LIT_LAYERS: ReadonlySet<Layer> = new Set(['glow', 'pulse', 'beat', 'offbeat']);
+
 export type Point = readonly [number, number, number];
 export type Shade = number | THREE.Color;
 
-const TILE: Partial<Record<Layer, number>> = { road: 8, paving: 4, grass: 6, wall: 3 };
+const UPRIGHT = new THREE.Matrix4().makeRotationX(Math.PI / 2);
+const TILE: Partial<Record<Layer, number>> = {
+  road: GROUND_TILE.asphalt,
+  paving: GROUND_TILE.paving,
+  grass: GROUND_TILE.grass,
+  wall: WALL_TILE,
+};
 
 const CUBE = new THREE.BoxGeometry();
 const BALL = new THREE.SphereGeometry(1, 8, 5);
@@ -41,6 +59,13 @@ export function shade(colour: Shade): THREE.Color {
   return made;
 }
 
+export const wallUv = (x0: number, y0: number, x1: number, y1: number): UvRect => [
+  x0 / WALL_TILE,
+  y0 / WALL_TILE,
+  x1 / WALL_TILE,
+  y1 / WALL_TILE,
+];
+
 export function lit(colour: number, strength: number): THREE.Color {
   return new THREE.Color(colour).multiplyScalar(strength);
 }
@@ -55,12 +80,20 @@ export function tinted(colour: number, by: number): THREE.Color {
  */
 export class StreetKit {
   readonly layers = new Map<Layer, MeshBatch>();
+  readonly lamps: LampSpot[] = [];
+  readonly glazing = new Glazing();
   private frame = new THREE.Matrix4();
   private readonly local = new THREE.Matrix4();
   private readonly spot = new THREE.Vector3();
   private readonly size = new THREE.Vector3();
   private readonly turn = new THREE.Quaternion();
   private readonly euler = new THREE.Euler();
+
+  /** `extra` feeds the detail that only the fine tier draws, so that both tiers lay out the same street. */
+  constructor(
+    readonly fine = false,
+    readonly extra: () => number = () => 0.5
+  ) {}
 
   layer(name: Layer): MeshBatch {
     const known = this.layers.get(name);
@@ -77,8 +110,19 @@ export class StreetKit {
     this.frame = outer;
   }
 
+  within(local: THREE.Matrix4, draw: () => void) {
+    const outer = this.frame;
+    this.frame = outer.clone().multiply(local);
+    draw();
+    this.frame = outer;
+  }
+
   world(x: number, y: number, z: number): THREE.Vector3 {
     return new THREE.Vector3(x, y, z).applyMatrix4(this.frame);
+  }
+
+  light(spec: LampSpec, [x, y, z]: Point) {
+    if (spec.intensity > 0) this.lamps.push({ ...spec, position: this.world(x, y, z) });
   }
 
   private put(source: THREE.BufferGeometry, layer: Layer, colour: Shade, rect?: UvRect) {
@@ -117,8 +161,27 @@ export class StreetKit {
     ]);
   }
 
+  /** Points run anticlockwise from above, and the first must see all the others. */
+  ground(layer: Layer, colour: Shade, points: readonly Point[]) {
+    this.layer(layer).fan(this.frame, points, shade(colour), TILE[layer] ?? 1);
+  }
+
+  outline(layer: Layer, colour: Shade, points: readonly (readonly [x: number, y: number])[]) {
+    this.within(UPRIGHT, () =>
+      this.ground(
+        layer,
+        colour,
+        points.map(([x, y]) => [x, 0, -y] as const)
+      )
+    );
+  }
+
   pane(rect: UvRect, x: number, y: number, z: number, w: number, h: number, colour: Shade = 0xffffff) {
     this.layer('pane').face(this.frame, [x - w / 2, y, z], [w, 0, 0], [0, h, 0], shade(colour), shade(colour), rect);
+  }
+
+  room(outlook: Outlook, at: Point, size: readonly [width: number, height: number], luck = this.extra()) {
+    this.glazing.pane(this.frame, outlook, at, size, luck);
   }
 
   /** Four corners in any plane, anticlockwise from the bottom left. */
