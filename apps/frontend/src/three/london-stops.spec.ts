@@ -45,7 +45,7 @@ function cutsThroughTaxiBoards(id: number, quality: QualityTier) {
     undefined,
     stops,
     [],
-    landmarkScene(id, 'classic'),
+    landmarkScene(id),
     { quality, life: false }
   );
   const boards = ALL_DIRS.flatMap((dir) => group.getObjectByName(`taxi-stop-${id}-${dir}`) ?? []);
@@ -68,5 +68,32 @@ it.each(TIERS)('taxiBoard_on_%s_isNotCutByTheAwningsBehindIt', (quality) => {
     const through = cutsThroughTaxiBoards(id, quality);
     expect(through.length).toBeGreaterThan(0);
     expect(through).toEqual(through.map(() => 0));
+  }
+});
+
+function wordsOn(kind: 'taxi' | 'bus' | 'river', theme: string, fine: boolean) {
+  const words: string[] = [];
+  const page = { fillText: (text: string) => words.push(text), measureText: () => ({ width: 10 }) };
+  const ctx: unknown = new Proxy(page, {
+    get: (known, key) => Reflect.get(known, key) ?? (() => undefined),
+    set: () => true,
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as CanvasRenderingContext2D);
+  const kept = <T>(made: T) => made;
+  buildStop(kind, 40, 'east', kept, kept, [], fine, theme);
+  return words.join(' ');
+}
+
+it.each([
+  ['classic', 'TAXI', 'BUS', 'PIER|KATHARINE|WHARF'],
+  ['harry-potter', 'APPARATE', 'KNIGHT .*[½¾⅓]', 'PIER'],
+  ['barbie', 'Pink Cars', 'CAMPER', 'PIER'],
+])('stopSigns_in_%s_nameThatWorldsRides', (theme, taxi, bus, pier) => {
+  for (const fine of [true, false]) {
+    expect(wordsOn('taxi', theme, fine)).toMatch(new RegExp(taxi));
+    expect(wordsOn('bus', theme, fine)).toMatch(new RegExp(bus));
+    expect(wordsOn('river', theme, fine)).toMatch(new RegExp(pier));
+    if (theme !== 'classic')
+      expect(wordsOn('taxi', theme, fine) + wordsOn('bus', theme, fine)).not.toMatch(/TAXI|BUS STOP/);
   }
 });

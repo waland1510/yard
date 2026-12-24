@@ -33,8 +33,9 @@ export function buildLeicesterSquare(quality: QualityTier = 'high') {
   const wine = new THREE.MeshStandardMaterial({ color: 0x7c0921, roughness: 0.73 });
   for (const finish of [brass, wine]) finish.userData.surface = 'none';
   const details = landmarkDetails();
-  function art(map: THREE.Texture, x: number, y: number, z: number, w: number, h: number) {
+  function art(name: string, map: THREE.Texture, x: number, y: number, z: number, w: number, h: number) {
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: owned(map) }));
+    panel.name = name;
     panel.position.set(x, y, z);
     group.add(panel);
   }
@@ -48,15 +49,15 @@ export function buildLeicesterSquare(quality: QualityTier = 'high') {
   court.receiveShadow = true;
   group.add(court);
 
-  art(cinemaName(), 0, 8.31, fine ? -22.58 : -22.23, 13.18, 1.75);
-  art(premiereSign(), 0, 5.31, fine ? -19.6 : -19.46, 13.42, 2.09);
+  art('premiere-name', cinemaName(), 0, 8.31, fine ? -22.58 : -22.23, 13.18, 1.75);
+  art('premiere-sign', premiereSign(), 0, 5.31, fine ? -19.6 : -19.46, 13.42, 2.09);
   for (const side of [-1, 1]) {
-    art(alibiPoster(side === 1), side * 9.66, 6.17, fine ? -22.06 : -21.58, 3.84, 6.84);
+    art('premiere-poster', alibiPoster(side === 1), side * 9.66, 6.17, fine ? -22.06 : -21.58, 3.84, 6.84);
     markLamp(group, { colour: 0xff9f55, intensity: 1, reach: 12, size: 1.8 }, { x: side * 3.32, y: 3.31, z: -19.37 });
   }
   const chase = fine ? premiereFront(group, owned(oneSheets())) : null;
   if (!fine) {
-    art(lobby(), 0, 2.06, -22.95, 8.12, 3.78);
+    art('premiere-lobby', lobby(), 0, 2.06, -22.95, 8.12, 3.78);
     plainPremiere(group, details, brass, wine);
   }
   premiereCarpet(group, details, { brass, wine, pile: owned(redCarpet()) }, fine);

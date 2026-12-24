@@ -1,0 +1,53 @@
+import * as THREE from 'three';
+import type { Paint, Part } from './repaint';
+
+const PLANT = /leaf|grass|hedge|bark|foliage|tree/;
+/** Lifts dark London paving to pale pink stone. */
+const BLUSH = new THREE.Color(1.75, 1.36, 1.42);
+const PAINTED_BRICK = new THREE.Color(2.3, 1.42, 1.66);
+const hsl = { h: 0, s: 0, l: 0 };
+const mix = THREE.MathUtils.lerp;
+
+/** Lamps and neon are brighter than white, so their strength is put back after the hue changes. */
+function recolour(colour: THREE.Color, change: (h: number, s: number, l: number) => readonly [number, number, number]) {
+  const strength = Math.max(1, colour.r, colour.g, colour.b);
+  colour.multiplyScalar(1 / strength).getHSL(hsl, THREE.SRGBColorSpace);
+  colour.setHSL(...change(hsl.h, hsl.s, hsl.l), THREE.SRGBColorSpace).multiplyScalar(strength);
+}
+
+const isWarm = (h: number) => h < 0.14 || h > 0.9;
+const isGreen = (h: number) => h > 0.2 && h < 0.45;
+
+function dreamed({ glows, pictured }: Part, h: number, s: number, l: number): readonly [number, number, number] {
+  if (glows) return s < 0.2 ? [0.08, 0.5, l] : [isWarm(h) ? 0.94 : h, Math.min(1, s * 1.05), mix(l, 0.72, 0.35)];
+  if (pictured) return [isWarm(h) ? mix(0.95, 1, 0.4) : h, Math.min(0.5, s * 0.6 + 0.16), mix(l, 1, 0.42)];
+  if (s < 0.14) return [0.96, 0.42, 0.6 + l * 0.36];
+  if (isWarm(h)) return [0.945, 0.58, 0.56 + l * 0.38];
+  if (isGreen(h)) return [0.42, 0.34, 0.5 + l * 0.42];
+  return [h, Math.min(0.62, s), 0.56 + l * 0.38];
+}
+
+export const dreamPaint: Paint = (colour, part) => {
+  if (part.ground && part.pictured && !part.glows) {
+    colour.lerp(BLUSH, 0.75);
+    return;
+  }
+  if (part.pictured && /wall/.test(part.name)) {
+    colour.lerp(PAINTED_BRICK, 0.62);
+    return;
+  }
+  if (PLANT.test(part.name)) recolour(colour, (h, s, l) => [h, Math.min(0.62, s * 1.05), Math.min(0.72, l * 1.18)]);
+  else recolour(colour, (h, s, l) => dreamed(part, h, s, l));
+};
+
+function enchanted({ glows, pictured }: Part, h: number, s: number, l: number): readonly [number, number, number] {
+  if (glows) return isWarm(h) || s < 0.25 ? [0.09, Math.max(0.7, s), l] : [mix(h, 0.76, 0.35), s * 0.62, l * 0.86];
+  if (pictured) return [mix(h, 0.08, 0.3), s * 0.7, l * 0.9];
+  if (s < 0.14) return [0.72, 0.09, l * 0.78];
+  return [h, Math.min(0.46, s * 0.72), l * 0.8];
+}
+
+export const wizardingPaint: Paint = (colour, part) => {
+  if (PLANT.test(part.name)) recolour(colour, (h, s, l) => [h, s * 0.72, l * 0.82]);
+  else recolour(colour, (h, s, l) => enchanted(part, h, s, l));
+};

@@ -9,10 +9,8 @@ import { buildTowerHill } from './tower-hill';
 beforeEach(installFakeCanvas);
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_towerHill_onlyAppearsInClassic', () => {
-  expect(landmarkScene(TOWER_HILL, 'classic')).toBe('tower-hill');
-  expect(landmarkScene(TOWER_HILL, 'barbie')).toBeNull();
-  expect(landmarkScene(TOWER_HILL, 'harry-potter')).toBeNull();
+it('landmarkScene_towerHill_isFoundAtItsStop', () => {
+  expect(landmarkScene(TOWER_HILL)).toBe('tower-hill');
 });
 
 it.each([true, false])('towerHill_reducedMotion_%s_controlsWeatherFireAndFlight', (reduced) => {

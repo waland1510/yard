@@ -23,11 +23,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('landmarkScene_nottingHill_playsItsOwnScoreOnlyInClassic', () => {
-  expect(landmarkScene(NOTTING_HILL, 'classic')).toBe('notting-hill');
+it('landmarkScene_nottingHill_playsItsOwnScore', () => {
+  expect(landmarkScene(NOTTING_HILL)).toBe('notting-hill');
   expect(MUSICAL_LANDMARKS.has('notting-hill')).toBe(true);
-  expect(landmarkScene(NOTTING_HILL, 'barbie')).toBeNull();
-  expect(landmarkScene(NOTTING_HILL, 'harry-potter')).toBeNull();
 });
 
 it.each([false, true])('nottingHill_market_respectsReducedMotion=%s', (reduced) => {

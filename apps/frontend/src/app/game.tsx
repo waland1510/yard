@@ -58,13 +58,14 @@ import {
   type IntersectionBuild,
   quadrantAt,
 } from '../three/intersection';
-import { LANDMARKS, type LandmarkStaging } from '../three/landmarks';
+import type { LandmarkStaging } from '../three/landmarks';
 import { mergeStatic } from '../three/merge-static';
 import { type ArrivalAnchor, playRide } from '../three/ride';
 import { createTouchControls } from '../three/touch-controls';
 import { createVehicle } from '../three/vehicle-factory';
 import { addEveningDetails, STATION_FOOTPRINT, type VehicleHandle, type VehicleKind } from '../three/vehicles';
 import { createWorld, type World } from '../three/world';
+import { hasWorld, landmarkStaging, loadWorld } from '../three/worlds';
 import { initializeMockSession, isShowcase } from './mock-session';
 import { hearPins } from './squad-pins';
 import { parseUrlSession } from './url-params';
@@ -627,8 +628,8 @@ export function Game() {
         }
       }
       const themeId = useGameStateStore.getState().theme;
-      const landmark = landmarkScene(nodeId, themeId);
-      const staging = landmark ? LANDMARKS[landmark] : null;
+      const landmark = landmarkScene(nodeId);
+      const staging = landmark ? landmarkStaging(landmark, themeId) : null;
       const stations = planStations(connections, staging?.stationSides);
       const built = buildIntersection(
         world.scene,
@@ -802,7 +803,7 @@ export function Game() {
           rebuildScene(target);
           if (journeyMode !== 'cinematic' || ride.signal.aborted) return;
           const anchor = arrivalAnchor(fromNode, target, v.kind);
-          if (anchor && landmarkScene(target, useGameStateStore.getState().theme)) {
+          if (anchor && landmarkScene(target)) {
             anchor.establishingShot = true;
           }
           return anchor;
@@ -975,11 +976,21 @@ export function Game() {
       return hidden || chosenTier() === lastBuiltTier;
     };
 
+    async function enterWorld(theme: string) {
+      await loadWorld(theme);
+      if (worldRef.current === world) maybeRebuild();
+    }
+
     // Build the scene whenever the VIEWER (myRole or impersonated detective) moves or
     // their identity becomes known. In REPLAY mode, route to the snapshot's culprit
     // position instead — the scrubber drives the FPV.
     const maybeRebuild = () => {
       if (activeRide.current) return; // don't yank the scene out from under a ride animation
+      const { theme } = useGameStateStore.getState();
+      if (!hasWorld(theme)) {
+        void enterWorld(theme);
+        return;
+      }
       if (replay.isActive()) {
         const snap = replay.current();
         const pos = snap?.culpritActualPosition;
@@ -1051,7 +1062,7 @@ export function Game() {
   // viewport. During a ride the cinematic always plays on the FPV canvas, so the map
   // surface hides itself rather than unmounting (keeps Google Maps warm).
   const isFpv = activeSurface === 'fpv';
-  const landmark = isFpv ? landmarkScene(myPosition, theme) : null;
+  const landmark = isFpv ? landmarkScene(myPosition) : null;
   const activeLandmark = !showIntro && !riding && gameStatus === 'active' ? landmark : null;
   const streetTune = useLandmarkAudio(activeLandmark, visitStart);
   // FPV is "engaged" (labels up) once past the intro. With the mouse released, they can be clicked.

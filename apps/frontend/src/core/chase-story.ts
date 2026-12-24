@@ -159,10 +159,10 @@ export function buildChaseStory(
   };
 }
 
-function pickCutaways(story: ChaseStory, themeId: string): Map<number, LandmarkScene> {
+function pickCutaways(story: ChaseStory): Map<number, LandmarkScene> {
   const best = new Map<LandmarkScene, { leg: number; score: number }>();
   story.legs.forEach((leg, i) => {
-    const landmark = landmarkScene(leg.to, themeId);
+    const landmark = landmarkScene(leg.to);
     if (!landmark) return;
     const score =
       (i === story.closeCall ? 4 : 0) + (i === story.legs.length - 1 ? 3 : 0) + (leg.revealed ? 1 : 0) + i / 100;
@@ -176,8 +176,8 @@ function pickCutaways(story: ChaseStory, themeId: string): Map<number, LandmarkS
   );
 }
 
-export function buildStoryboard(story: ChaseStory, themeId: string): Beat[] {
-  const cutaways = pickCutaways(story, themeId);
+export function buildStoryboard(story: ChaseStory): Beat[] {
+  const cutaways = pickCutaways(story);
   const pace = Math.min(1.7, Math.max(0.95, 25 / Math.max(1, story.legs.length)));
   const beats: Beat[] = [{ kind: 'title', duration: 4 }];
   story.legs.forEach((leg, i) => {

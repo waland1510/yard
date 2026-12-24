@@ -25,11 +25,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('landmarkScene_battersea_playsItsOwnScoreOnlyInClassic', () => {
-  expect(landmarkScene(BATTERSEA, 'classic')).toBe('battersea');
+it('landmarkScene_battersea_playsItsOwnScore', () => {
+  expect(landmarkScene(BATTERSEA)).toBe('battersea');
   expect(MUSICAL_LANDMARKS.has('battersea')).toBe(true);
-  expect(landmarkScene(BATTERSEA, 'barbie')).toBeNull();
-  expect(landmarkScene(BATTERSEA, 'harry-potter')).toBeNull();
 });
 
 it.each([false, true])('battersea_show_respectsReducedMotion=%s', (reduced) => {

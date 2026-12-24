@@ -158,6 +158,7 @@ export function buildKingsCross(quality: QualityTier = 'high') {
       new THREE.PlaneGeometry(HALL_WIDTH, HALL_HEIGHT),
       new THREE.MeshBasicMaterial({ map: front })
     );
+    facade.name = 'station-facade';
     facade.position.set(0, HALL_HEIGHT / 2, 0.02 - DISTANCE);
     group.add(facade);
     const reflection = wetSquare(front, DISTANCE);

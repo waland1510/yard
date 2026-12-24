@@ -22,10 +22,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_coventGarden_onlyAppearsInClassic', () => {
-  expect(landmarkScene(COVENT_GARDEN, 'classic')).toBe('covent-garden');
-  expect(landmarkScene(COVENT_GARDEN, 'barbie')).toBeNull();
-  expect(landmarkScene(COVENT_GARDEN, 'harry-potter')).toBeNull();
+it('landmarkScene_coventGarden_isFoundAtItsStop', () => {
+  expect(landmarkScene(COVENT_GARDEN)).toBe('covent-garden');
 });
 
 it.each([true, false])('coventGarden_piazzaShow_respectsReducedMotion=%s', (reduced) => {

@@ -22,10 +22,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_camdenMarket_onlyAppearsInClassic', () => {
-  expect(landmarkScene(CAMDEN_MARKET, 'classic')).toBe('camden-market');
-  expect(landmarkScene(CAMDEN_MARKET, 'barbie')).toBeNull();
-  expect(landmarkScene(CAMDEN_MARKET, 'harry-potter')).toBeNull();
+it('landmarkScene_camdenMarket_isFoundAtItsStop', () => {
+  expect(landmarkScene(CAMDEN_MARKET)).toBe('camden-market');
 });
 
 it.each([true, false])('camdenMarket_bandCrowdAndSteam_respectReducedMotion=%s', (reduced) => {

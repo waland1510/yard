@@ -30,10 +30,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_liverpoolStreet_onlyAppearsInClassic', () => {
-  expect(landmarkScene(LIVERPOOL_STREET, 'classic')).toBe('liverpool-street');
-  expect(landmarkScene(LIVERPOOL_STREET, 'barbie')).toBeNull();
-  expect(landmarkScene(LIVERPOOL_STREET, 'harry-potter')).toBeNull();
+it('landmarkScene_liverpoolStreet_isFoundAtItsStop', () => {
+  expect(landmarkScene(LIVERPOOL_STREET)).toBe('liverpool-street');
 });
 
 it('platformDistance_rushHour_brakesAndAlternatesAtTheBuffers', () => {

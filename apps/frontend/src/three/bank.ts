@@ -95,6 +95,14 @@ export function buildBank(quality: QualityTier = 'high') {
     markLamp(group, { colour: 0xffb866, intensity: 0.7, reach: 10, size: 0.6 }, { x, y: 4.35, z: -19 });
   }
   addTo(group);
+  const names = new Map([
+    [art.sign, 'bank-sign'],
+    [art.ribbon, 'bank-tape'],
+    [art.face, 'bank-dial'],
+  ]);
+  for (const part of group.children) {
+    if (part instanceof THREE.Mesh) part.name ||= names.get(part.material) ?? '';
+  }
   const reflections = bankReflections();
   group.add(reflections);
   const walk = streetCrowd(group, {

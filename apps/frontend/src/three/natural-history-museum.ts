@@ -44,18 +44,11 @@ function exhibit(group: THREE.Group, textures: THREE.Texture[], fine: boolean) {
   const velvet = new THREE.MeshStandardMaterial({ color: 0x98142a, emissive: fine ? 0x000000 : 0x430a1b });
   block(dark, 0, 0.572, -9.74, 2.299, 1.02, 0.528);
   block(gold, 0, 0.792, -9.441, 2.419, 0.816, 0.11);
-  block(
-    new THREE.MeshBasicMaterial({
-      map: label,
-      color: fine ? new THREE.Color(0.86, 0.79, 0.7) : new THREE.Color(1.37, 1.22, 1.1),
-    }),
-    0,
-    0.792,
-    -9.373,
-    2.35,
-    0.746,
-    0.06
-  );
+  const card = new THREE.MeshBasicMaterial({
+    map: label,
+    color: fine ? new THREE.Color(0.86, 0.79, 0.7) : new THREE.Color(1.37, 1.22, 1.1),
+  });
+  block(card, 0, 0.792, -9.373, 2.35, 0.746, 0.06);
   block(dark, 0, 0.171, -9.762, 2.663, 0.21, 0.868);
   const knob = new THREE.SphereGeometry(1, 12, 9);
   const rope = new THREE.TubeGeometry(
@@ -79,6 +72,9 @@ function exhibit(group: THREE.Group, textures: THREE.Texture[], fine: boolean) {
     }
   }
   addTo(group);
+  for (const part of group.children) {
+    if (part instanceof THREE.Mesh && part.material === card) part.name = 'whale-label';
+  }
 }
 
 function plainFloor(group: THREE.Group, { time, sea }: Tide) {
@@ -119,6 +115,7 @@ function plainFloor(group: THREE.Group, { time, sea }: Tide) {
       }`,
     })
   );
+  floor.name = 'museum-floor';
   floor.position.set(0, 0.072, -25.33);
   floor.rotation.x = -Math.PI / 2;
   group.add(floor);
@@ -196,6 +193,7 @@ function terracottaHall(group: THREE.Group, textures: THREE.Texture[], tide: Tid
   for (const side of [-1, 1]) {
     for (const depth of [10, 25.73]) {
       const hung = new THREE.Mesh(cloth, silk);
+      hung.name = 'gallery-banner';
       hung.position.set(side * 9.6, 5.22, -depth);
       hung.castShadow = true;
       group.add(hung);
@@ -220,7 +218,9 @@ function terracottaHall(group: THREE.Group, textures: THREE.Texture[], tide: Tid
     group.add(pane);
   }
   raiseFronts(kit, { recipe: { kind: 'stone', seed: 1881, wear: 0.6 }, shine: 0.95 }, group);
-  group.add(museumFloor(tide));
+  const floor = museumFloor(tide);
+  floor.name = 'museum-floor';
+  group.add(floor);
 }
 
 function hungCloth(width: number, height: number): THREE.PlaneGeometry {

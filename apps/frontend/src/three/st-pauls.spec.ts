@@ -25,10 +25,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_stPauls_onlyAppearsInClassic', () => {
-  expect(landmarkScene(ST_PAULS, 'classic')).toBe('st-pauls');
-  expect(landmarkScene(ST_PAULS, 'barbie')).toBeNull();
-  expect(landmarkScene(ST_PAULS, 'harry-potter')).toBeNull();
+it('landmarkScene_stPauls_isFoundAtItsStop', () => {
+  expect(landmarkScene(ST_PAULS)).toBe('st-pauls');
 });
 
 it.each([true, false])('stPauls_reducedMotion_%s_controlsFlightAndClouds', (reduced) => {

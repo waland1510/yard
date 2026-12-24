@@ -330,6 +330,16 @@ export function buildHolborn(quality: QualityTier = 'high') {
   block(brass, 0, 3.38, -35.1, 0.86, 0.86, 0.86, 1.36, ring);
   block(brass, 0, 3.38, -35.1, 0.041, 2.44, 0.041, 0, round, -0.65);
   addTo(group);
+  const pictures = new Map<unknown, string>([
+    [plate, 'court-name'],
+    [face, 'court-clock'],
+    [halo, 'gaslight-halo'],
+    [plain?.red.map, 'court-brick'],
+    [plain?.glass, 'court-window'],
+  ]);
+  for (const part of group.children) {
+    if (part instanceof THREE.Mesh && part.material.map) part.name ||= pictures.get(part.material.map) ?? '';
+  }
   if (fine) bricks.raise({ kind: 'brick', seed: 199, wear: 0.7 }, group);
   const night = holbornNight(group);
   const walker = nightWatchman(group, iron, flame, glow);

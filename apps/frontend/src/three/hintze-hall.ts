@@ -248,4 +248,8 @@ export function hintzeHall(group: THREE.Group, textures: THREE.Texture[]) {
     block(sand, side * 8.545, 3.927, -41.251, 8.366, 0.221, 0.571);
   }
   addTo(group);
+  for (const part of group.children) {
+    if (part instanceof THREE.Mesh && part.material === silk) part.name = 'gallery-banner';
+    if (part instanceof THREE.Mesh && part.material === stonework) part.name = 'gallery-brick';
+  }
 }

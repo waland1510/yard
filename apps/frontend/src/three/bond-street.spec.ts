@@ -22,10 +22,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_bondStreet_onlyAppearsInClassic', () => {
-  expect(landmarkScene(BOND_STREET, 'classic')).toBe('bond-street');
-  expect(landmarkScene(BOND_STREET, 'barbie')).toBeNull();
-  expect(landmarkScene(BOND_STREET, 'harry-potter')).toBeNull();
+it('landmarkScene_bondStreet_isFoundAtItsStop', () => {
+  expect(landmarkScene(BOND_STREET)).toBe('bond-street');
 });
 
 it.each([true, false])('bondStreet_reducedMotion_%s_controlsShoppersAndCrystalLights', (reduced) => {

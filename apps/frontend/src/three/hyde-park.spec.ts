@@ -10,10 +10,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('landmarkScene_hydePark_onlyAppearsInClassic', () => {
-  expect(landmarkScene(HYDE_PARK, 'classic')).toBe('hyde-park');
-  expect(landmarkScene(HYDE_PARK, 'barbie')).toBeNull();
-  expect(landmarkScene(HYDE_PARK, 'harry-potter')).toBeNull();
+it('landmarkScene_hydePark_isFoundAtItsStop', () => {
+  expect(landmarkScene(HYDE_PARK)).toBe('hyde-park');
 });
 
 it.each([true, false])('hydePark_waterAndRowing_respectReducedMotion=%s', (reduced) => {

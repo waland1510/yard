@@ -33,6 +33,7 @@ export function addSunrise(group: THREE.Group) {
       }`,
   });
   const sunrise = new THREE.Mesh(new THREE.PlaneGeometry(18, 12), light);
+  sunrise.name = 'park-sunrise';
   sunrise.position.set(0, 6, -22);
   group.add(sunrise);
 
@@ -62,6 +63,7 @@ export function addSunrise(group: THREE.Group) {
       }`,
   });
   const path = new THREE.Mesh(new THREE.PlaneGeometry(13, 7.5), glints);
+  path.name = 'park-dapples';
   path.rotation.x = -Math.PI / 2;
   path.position.set(-0.68, 0.088, -9.1);
   group.add(path);

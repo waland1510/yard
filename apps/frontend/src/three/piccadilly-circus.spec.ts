@@ -13,10 +13,8 @@ vi.mock('./canvas-textures', async () => ({
 beforeEach(installFakeCanvas);
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_piccadillyCircus_onlyAppearsInClassic', () => {
-  expect(landmarkScene(PICCADILLY_CIRCUS, 'classic')).toBe('piccadilly-circus');
-  expect(landmarkScene(PICCADILLY_CIRCUS, 'barbie')).toBeNull();
-  expect(landmarkScene(PICCADILLY_CIRCUS, 'harry-potter')).toBeNull();
+it('landmarkScene_piccadillyCircus_isFoundAtItsStop', () => {
+  expect(landmarkScene(PICCADILLY_CIRCUS)).toBe('piccadilly-circus');
 });
 
 it.each([true, false])('piccadillyCircus_reducedMotion_%s_controlsScreensWaterAndPedestrians', (reduced) => {

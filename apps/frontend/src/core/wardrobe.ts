@@ -3,8 +3,10 @@ import { wording } from '../i18n/wording';
 import { type CareerSide, type CaseRecord, pointsOn, standingFor } from './career';
 import type { ThemeName } from './theme-registry';
 
-export type OutfitId =
-  'trench' | 'tourist' | 'jogger' | 'sweep' | 'gent' | 'pearly' | 'beefeater' | 'phone-box' | 'witch' | 'pink';
+type LondonOutfit = 'trench' | 'tourist' | 'jogger' | 'sweep' | 'gent' | 'pearly' | 'beefeater' | 'phone-box';
+type WizardingOutfit = 'dark-robes' | 'witch' | 'prisoner' | 'seeker' | 'armour';
+type DreamOutfit = 'stage' | 'pink' | 'roller' | 'astronaut' | 'flamingo';
+export type OutfitId = LondonOutfit | WizardingOutfit | DreamOutfit;
 export type VehicleStyleId = 'standard' | 'black' | 'jack' | 'wartime' | 'christmas' | 'steam' | 'barge';
 
 type Unlock = { kind: 'start' } | { kind: 'rank'; side: CareerSide; rank: number } | { kind: 'medal'; id: string };
@@ -54,16 +56,16 @@ const START: Pick<Garment, 'how' | 'unlock'> = { how: '', unlock: { kind: 'start
 const rank = (side: CareerSide, needed: number): Unlock => ({ kind: 'rank', side, rank: needed });
 const medal = (id: string): Unlock => ({ kind: 'medal', id });
 
-const TRENCH: Omit<Outfit, 'world'> = {
-  type: 'outfit',
-  id: 'trench',
-  icon: '🕵️',
-  ...outfits.trench,
-  ...START,
-};
-
+/** The first of each world is what everybody else sees on Mr. X there. */
 export const OUTFITS: readonly Outfit[] = [
-  { ...TRENCH, world: 'classic' },
+  {
+    type: 'outfit',
+    id: 'trench',
+    world: 'classic',
+    icon: '🕵️',
+    ...outfits.trench,
+    ...START,
+  },
   {
     type: 'outfit',
     id: 'tourist',
@@ -120,7 +122,14 @@ export const OUTFITS: readonly Outfit[] = [
     ...outfits['phone-box'],
     unlock: medal('ghost'),
   },
-  { ...TRENCH, world: 'harry-potter' },
+  {
+    type: 'outfit',
+    id: 'dark-robes',
+    world: 'harry-potter',
+    icon: '🖤',
+    ...outfits['dark-robes'],
+    ...START,
+  },
   {
     type: 'outfit',
     id: 'witch',
@@ -129,7 +138,38 @@ export const OUTFITS: readonly Outfit[] = [
     ...outfits.witch,
     ...START,
   },
-  { ...TRENCH, world: 'barbie' },
+  {
+    type: 'outfit',
+    id: 'prisoner',
+    world: 'harry-potter',
+    icon: '⛓️',
+    ...outfits.prisoner,
+    unlock: rank('fugitive', 1),
+  },
+  {
+    type: 'outfit',
+    id: 'seeker',
+    world: 'harry-potter',
+    icon: '🥽',
+    ...outfits.seeker,
+    unlock: rank('fugitive', 3),
+  },
+  {
+    type: 'outfit',
+    id: 'armour',
+    world: 'harry-potter',
+    icon: '🛡️',
+    ...outfits.armour,
+    unlock: medal('grand-tour'),
+  },
+  {
+    type: 'outfit',
+    id: 'stage',
+    world: 'barbie',
+    icon: '🎤',
+    ...outfits.stage,
+    ...START,
+  },
   {
     type: 'outfit',
     id: 'pink',
@@ -137,6 +177,30 @@ export const OUTFITS: readonly Outfit[] = [
     icon: '👒',
     ...outfits.pink,
     ...START,
+  },
+  {
+    type: 'outfit',
+    id: 'roller',
+    world: 'barbie',
+    icon: '🛼',
+    ...outfits.roller,
+    unlock: rank('fugitive', 1),
+  },
+  {
+    type: 'outfit',
+    id: 'astronaut',
+    world: 'barbie',
+    icon: '👩‍🚀',
+    ...outfits.astronaut,
+    unlock: rank('fugitive', 3),
+  },
+  {
+    type: 'outfit',
+    id: 'flamingo',
+    world: 'barbie',
+    icon: '🦩',
+    ...outfits.flamingo,
+    unlock: medal('double-trouble'),
   },
 ];
 
@@ -207,15 +271,18 @@ export const VEHICLE_STYLES: readonly VehicleStyle[] = [
 const ITEMS: readonly WardrobeItem[] = [...OUTFITS, ...VEHICLE_STYLES];
 
 export const STANDARD_WARDROBE: Wardrobe = {
-  outfits: { classic: 'trench', 'harry-potter': 'trench', barbie: 'trench' },
+  outfits: { classic: 'trench', 'harry-potter': 'dark-robes', barbie: 'stage' },
   vehicles: { taxi: 'standard', bus: 'standard', underground: 'standard', river: 'standard' },
 };
 
-export const STANDARD_LOOK: Look = { outfit: 'trench', vehicles: STANDARD_WARDROBE.vehicles };
+export const standardLook = (theme: ThemeName): Look => ({
+  outfit: STANDARD_WARDROBE.outfits[theme],
+  vehicles: STANDARD_WARDROBE.vehicles,
+});
 
 /** Only Mr. X sees what he chose to wear. For anybody else it would be a clue. */
 export function lookFor(viewer: RoleType | null, { outfits, vehicles }: Wardrobe, theme: ThemeName): Look {
-  return viewer === 'culprit' ? { outfit: outfits[theme], vehicles } : STANDARD_LOOK;
+  return viewer === 'culprit' ? { outfit: outfits[theme], vehicles } : standardLook(theme);
 }
 
 export function outfitsIn(world: ThemeName): Outfit[] {

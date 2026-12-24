@@ -236,13 +236,13 @@ describe('street lamps', () => {
   afterEach(() => vi.restoreAllMocks());
 
   const landmarks = allNodes().flatMap(({ id }) => {
-    const name = landmarkScene(id, 'classic');
+    const name = landmarkScene(id);
     return name ? [[name, id] as const] : [];
   });
 
   const buildOnAPhone = (id: number, theme = 'classic') => {
     const scene = new THREE.Scene();
-    buildIntersection(scene, id, getActiveDirections(id), undefined, undefined, undefined, landmarkScene(id, theme), {
+    buildIntersection(scene, id, getActiveDirections(id), undefined, undefined, undefined, landmarkScene(id), {
       theme,
       quality: 'low',
     });

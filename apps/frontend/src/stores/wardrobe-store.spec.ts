@@ -1,4 +1,4 @@
-import { OUTFITS, STANDARD_LOOK, STANDARD_WARDROBE, VEHICLE_STYLES, type WardrobeItem } from '../core/wardrobe';
+import { OUTFITS, STANDARD_WARDROBE, standardLook, VEHICLE_STYLES, type WardrobeItem } from '../core/wardrobe';
 
 const item = (id: string) => [...OUTFITS, ...VEHICLE_STYLES].find((each) => each.id === id) as WardrobeItem;
 const saved = () => JSON.parse(window.localStorage.getItem('yard-wardrobe') ?? 'null');
@@ -71,8 +71,8 @@ describe('wardrobeStore', () => {
     const { currentLook, useWardrobeStore } = await start();
     useWardrobeStore.getState().wear(item('tourist'));
     useWardrobeStore.getState().wear(item('black'));
-    expect(currentLook('detective3', 'classic')).toEqual(STANDARD_LOOK);
-    expect(currentLook(null, 'classic')).toEqual(STANDARD_LOOK);
+    expect(currentLook('detective3', 'classic')).toEqual(standardLook('classic'));
+    expect(currentLook(null, 'classic')).toEqual(standardLook('classic'));
     expect(currentLook('culprit', 'classic')).toMatchObject({ outfit: 'tourist', vehicles: { taxi: 'black' } });
   });
 

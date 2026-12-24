@@ -95,6 +95,7 @@ export function marqueeReflections() {
     })
   );
   pool.rotation.x = -Math.PI / 2;
+  pool.name = 'marquee-reflection';
   pool.position.set(0, 0.072, -7.5);
   return pool;
 }

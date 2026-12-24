@@ -22,10 +22,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_marylebone_onlyAppearsInClassic', () => {
-  expect(landmarkScene(MARYLEBONE, 'classic')).toBe('marylebone');
-  expect(landmarkScene(MARYLEBONE, 'barbie')).toBeNull();
-  expect(landmarkScene(MARYLEBONE, 'harry-potter')).toBeNull();
+it('landmarkScene_marylebone_isFoundAtItsStop', () => {
+  expect(landmarkScene(MARYLEBONE)).toBe('marylebone');
 });
 
 it.each([true, false])('marylebone_reducedMotion_%s_controlsTheCafeTerrace', (reduced) => {

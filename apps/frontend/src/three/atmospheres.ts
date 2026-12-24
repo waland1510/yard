@@ -64,6 +64,95 @@ const DREAM_DAY: Atmosphere = {
   ],
 };
 
+const DREAM_SUNSET: Atmosphere = {
+  clouds: [0.62, 0.7],
+  disc: true,
+  londonGrade: 0,
+  vivid: 0.3,
+  zenith: 0x5a6fc4,
+  horizon: 0xffb7b0,
+  ground: 0xe9b7bd,
+  sunColor: 0xffb489,
+  sunIntensity: 2.5,
+  sunPosition: [34, 22, -26],
+  hemiSky: 0xd9b8ee,
+  hemiGround: 0xe0a3a8,
+  hemiIntensity: 1,
+  fogRange: [55, 220],
+  sky: [
+    [0.22, '#6a78cc'],
+    [0.34, '#a48bd4'],
+    [0.42, '#e79cc4'],
+    [0.47, '#ffb3ac'],
+    [0.51, '#ffd2a8'],
+  ],
+};
+
+const DREAM_NIGHT: Atmosphere = {
+  clouds: [0.3, 0.35],
+  disc: true,
+  londonGrade: 0,
+  vivid: 0.28,
+  zenith: 0x2a1f5c,
+  horizon: 0xb665a8,
+  ground: 0x6d4478,
+  sunColor: 0xd9c4ff,
+  sunIntensity: 1.25,
+  sunPosition: [26, 34, -24],
+  hemiSky: 0xa88ae0,
+  hemiGround: 0x9a5a88,
+  hemiIntensity: 0.95,
+  fogRange: [45, 200],
+  sky: [
+    [0.22, '#31246a'],
+    [0.36, '#5c3a8e'],
+    [0.45, '#9d57a4'],
+    [0.51, '#e58bb2'],
+  ],
+};
+
+const WIZARDING_FROST: Atmosphere = {
+  clouds: [0.75, 0.6],
+  disc: true,
+  zenith: 0x8fa3c0,
+  horizon: 0xd9d5da,
+  ground: 0xc9c4c8,
+  sunColor: 0xffe2bd,
+  sunIntensity: 2.1,
+  sunPosition: [32, 26, 22],
+  hemiSky: 0xcdd6ea,
+  hemiGround: 0x9d938f,
+  hemiIntensity: 0.85,
+  fogRange: [40, 180],
+  sky: [
+    [0.24, '#8ba0c0'],
+    [0.38, '#b4c0d2'],
+    [0.47, '#dcd8dc'],
+    [0.51, '#f0ddc8'],
+  ],
+};
+
+const WIZARDING_NIGHT: Atmosphere = {
+  clouds: [0.45, 0.4],
+  disc: true,
+  zenith: 0x0c1030,
+  horizon: 0x39345e,
+  ground: 0x2a2540,
+  sunColor: 0xb9c6ff,
+  sunIntensity: 1.05,
+  sunPosition: [28, 36, -26],
+  hemiSky: 0x6a70b4,
+  hemiGround: 0x3a3040,
+  hemiIntensity: 0.68,
+  fogRange: [34, 170],
+  sky: [
+    [0.2, '#10163c'],
+    [0.36, '#232450'],
+    [0.46, '#3d3866'],
+    [0.51, '#5d4d74'],
+  ],
+};
+
 const RUSH_HOUR: Atmosphere = {
   clouds: [0.45, 0.65],
   zenith: 0x10103a,
@@ -667,7 +756,13 @@ const ATMOSPHERES: Record<string, Atmosphere> = {
   ...LANDMARK_ATMOSPHERES,
   ...DISTRICT_SKIES,
   'harry-potter': WIZARDING_DUSK,
+  'harry-potter-day': WIZARDING_FROST,
+  'harry-potter-night': WIZARDING_NIGHT,
+  'harry-potter-moonless': { ...WIZARDING_NIGHT, disc: false },
   barbie: DREAM_DAY,
+  'barbie-dusk': DREAM_SUNSET,
+  'barbie-night': DREAM_NIGHT,
+  'barbie-moonless': { ...DREAM_NIGHT, disc: false },
 };
 export function atmosphereNamed(name: string): Atmosphere {
   return ATMOSPHERES[name] ?? LONDON_DAY;

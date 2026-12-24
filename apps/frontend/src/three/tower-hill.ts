@@ -133,6 +133,7 @@ export function buildTowerHill(quality: QualityTier = 'high') {
   }
   for (let i = 0; i <= 4; i++) block(iron, 0, 2.74 + i * 0.42, -21.35, 4.42, 0.083, 0.12);
   const nameplate = new THREE.Mesh(new THREE.PlaneGeometry(6.33, 0.79), new THREE.MeshBasicMaterial({ map: title }));
+  nameplate.name = 'gate-name';
   nameplate.position.set(0, 5.64, -20.84);
   group.add(nameplate);
 

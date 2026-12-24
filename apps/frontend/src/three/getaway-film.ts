@@ -5,7 +5,6 @@ import type { Look } from '../core/wardrobe';
 import { getActiveDirections } from '../game/connections';
 import { buildFugitive, type Fugitive } from './fugitive';
 import { buildIntersection, type IntersectionBuild } from './intersection';
-import { LANDMARKS } from './landmarks';
 import { markRestless } from './mesh-flags';
 import { buildNightCity } from './night-city';
 import { CITY_HAZE_RANGE, cityPosition, NIGHT_HAZE } from './night-scale';
@@ -16,6 +15,7 @@ import { createVehicle } from './vehicle-factory';
 import { addEveningDetails, type VehicleHandle } from './vehicles';
 import { wetUniforms } from './wet-ground';
 import { createWorld } from './world';
+import { landmarkStaging } from './worlds';
 
 export interface GetawayFilmOptions {
   canvas: HTMLCanvasElement;
@@ -181,8 +181,9 @@ function buildStreetScene(
   { themeId, look, quality }: Pick<GetawayFilmOptions, 'themeId' | 'look' | 'quality'>
 ): StreetScene {
   const { landmark } = beat;
-  const staging = LANDMARKS[landmark];
+  const staging = landmarkStaging(landmark, themeId);
   const set = buildIntersection(scene, leg.to, getActiveDirections(leg.to), undefined, undefined, undefined, landmark, {
+    theme: themeId,
     quality,
   });
   const { yaw, pitch, height = 1.7 } = staging.view;
@@ -336,7 +337,7 @@ export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
   }
 
   function playStreet({ beat, fugitive, from, to, tilt }: StreetScene, t: number) {
-    const { yaw, height = 1.7 } = LANDMARKS[beat.landmark].view;
+    const { yaw, height = 1.7 } = landmarkStaging(beat.landmark, options.themeId).view;
     const progress = beatTime / beat.duration;
     fugitive.walk(beatTime);
     const { y } = fugitive.group.position;

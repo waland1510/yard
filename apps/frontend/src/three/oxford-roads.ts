@@ -114,9 +114,13 @@ export function oxfordRoads(group: THREE.Group, fine: boolean) {
   cars.forEach((car, i) => fleet.setColorAt(i, paint.set(car.paint)));
   const moving = [fleet];
   if (fine) {
-    moving.push(
-      new THREE.InstancedMesh(saloonLamps(), new THREE.MeshBasicMaterial({ vertexColors: true }), cars.length)
+    const lamps = new THREE.InstancedMesh(
+      saloonLamps(),
+      new THREE.MeshBasicMaterial({ vertexColors: true }),
+      cars.length
     );
+    lamps.name = 'cross-traffic-lamps';
+    moving.push(lamps);
   }
   for (const mesh of moving) {
     mesh.frustumCulled = false;

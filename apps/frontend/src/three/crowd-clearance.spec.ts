@@ -37,7 +37,7 @@ const CROWDED = [
   OXFORD_CIRCUS,
   PICCADILLY_CIRCUS,
   TRAFALGAR_SQUARE,
-].map((id) => [landmarkScene(id, 'classic'), id] as const);
+].map((id) => [landmarkScene(id), id] as const);
 /** An ordinary junction with three bus stops and a taxi rank. */
 const WHITECHAPEL = 72;
 
@@ -60,7 +60,7 @@ function arrive(id: number, quality: QualityTier) {
     undefined,
     stops,
     [],
-    landmarkScene(id, 'classic'),
+    landmarkScene(id),
     { quality, life: true, parked: connections.length }
   );
   place.tick(0, 0);

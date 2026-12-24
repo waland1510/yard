@@ -36,8 +36,40 @@ const outfits = {
     line: 'Stands perfectly still until you’ve finished your call.',
     how: 'Win The Ghost medal. Nobody looks twice at a phone box.',
   },
+  'dark-robes': { name: 'Darkest Robes', line: 'Laughs at her own jokes. Nobody asks which.' },
   witch: { name: 'Midnight Robes', line: 'The broom is for emergencies. And corners.' },
+  prisoner: {
+    name: 'Last Season’s Stripes',
+    line: 'Left the island without checking out.',
+    how: 'Become a Fare Dodger. The prison boat hasn’t been paid either.',
+  },
+  seeker: {
+    name: 'Reserve Seeker',
+    line: 'Catches small, shiny things. Sometimes even at the match.',
+    how: 'Become a Safe-Cracker. Both jobs are all in the fingers.',
+  },
+  armour: {
+    name: 'Suit of Armour',
+    line: 'Stands in a corridor for centuries. Squeaks once.',
+    how: 'Win The Grand Tour medal. Every castle has room for one more.',
+  },
+  stage: { name: 'The Encore', line: 'Left by the stage door. Still in costume.' },
   pink: { name: 'Hot Pink Getaway', line: 'If you can’t hide, coordinate.' },
+  roller: {
+    name: 'Roller Disco',
+    line: 'Eight wheels. No brakes.',
+    how: 'Become a Fare Dodger. Skates don’t need a ticket.',
+  },
+  astronaut: {
+    name: 'Pink Astronaut',
+    line: 'One small step. Then a very long run.',
+    how: 'Become a Safe-Cracker. The helmet shuts like one.',
+  },
+  flamingo: {
+    name: 'Pool Party',
+    line: 'The flamingo saw nothing.',
+    how: 'Win the Double Trouble medal. One for you, one for the flamingo.',
+  },
 };
 
 const vehicles = {
@@ -86,7 +118,7 @@ const room = {
   locked: 'Not yet yours',
   disguises: 'Disguises',
   disguisesFor: (culprit: Person) => `Disguises for ${culprit.name}`,
-  disguisesNote: 'Only you see these. To the detectives it’s always the trench coat.',
+  disguisesNote: 'Only you see these. The detectives always see the first one.',
   vehicles: 'Vehicles',
   fleet: 'Your getaway fleet',
   garage: { taxi: 'Taxis', bus: 'Buses', underground: 'Underground', river: 'River' },

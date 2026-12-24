@@ -23,10 +23,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_holborn_onlyAppearsInClassic', () => {
-  expect(landmarkScene(HOLBORN, 'classic')).toBe('holborn');
-  expect(landmarkScene(HOLBORN, 'barbie')).toBeNull();
-  expect(landmarkScene(HOLBORN, 'harry-potter')).toBeNull();
+it('landmarkScene_holborn_isFoundAtItsStop', () => {
+  expect(landmarkScene(HOLBORN)).toBe('holborn');
 });
 
 it.each([true, false])('holborn_reducedMotion_%s_controlsTheCourtyard', (reduced) => {

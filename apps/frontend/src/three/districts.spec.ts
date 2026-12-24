@@ -15,7 +15,7 @@ import { THEME_LOOKS } from './theme-looks';
 
 const UNNAMED = allNodes()
   .map(({ id }) => id)
-  .filter((id) => landmarkScene(id, 'classic') === null);
+  .filter((id) => landmarkScene(id) === null);
 
 const THEMES = Object.keys(THEME_LOOKS);
 const STREETS = [
@@ -53,9 +53,9 @@ it('districtFor_everyUnnamedStop_hasADistrictAndEveryDistrictHasStops', () => {
 });
 
 it('districtFor_namedPlacesAndOtherThemes_keepTheirOwnLook', () => {
-  const named = allNodes().find(({ id }) => landmarkScene(id, 'classic') !== null)?.id ?? 0;
+  const named = allNodes().find(({ id }) => landmarkScene(id) !== null)?.id ?? 0;
   expect(districtFor(named, 'classic')).toBeNull();
-  expect(atmosphereFor(named, 'classic')).toBe(landmarkScene(named, 'classic'));
+  expect(atmosphereFor(named, 'classic')).toBe(landmarkScene(named));
   for (const theme of ['harry-potter', 'barbie']) {
     expect(districtFor(UNNAMED[0], theme)).toBeNull();
     expect(atmosphereFor(UNNAMED[0], theme)).toBe(theme);

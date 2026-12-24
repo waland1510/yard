@@ -127,6 +127,7 @@ export function palaceGates(group: THREE.Group, textures: THREE.Texture[], finis
     if (finishes) raiseMetal(gateLeaf(SPAN, -s), finishes, gate);
     else plain?.(gate, s);
     const shield = new THREE.Mesh(new THREE.PlaneGeometry(2.563, 2.697), crest);
+    shield.name = 'palace-crest';
     shield.position.set(-s * (finishes ? SPAN / 2 : 2.804), finishes ? 2.12 : 2.493, finishes ? 0.06 : 0.185);
     if (finishes) shield.scale.setScalar(0.72);
     gate.add(shield);

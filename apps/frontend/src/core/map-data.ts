@@ -122,8 +122,7 @@ export type LandmarkScene =
   | 'regents-park'
   | 'kings-cross';
 
-export function landmarkScene(nodeId: number | null, theme: string): LandmarkScene | null {
-  if (theme !== 'classic') return null;
+export function landmarkScene(nodeId: number | null): LandmarkScene | null {
   if (nodeId === SOMERSET_HOUSE) return 'somerset-house';
   if (nodeId === BATTERSEA) return 'battersea';
   if (nodeId === NOTTING_HILL) return 'notting-hill';

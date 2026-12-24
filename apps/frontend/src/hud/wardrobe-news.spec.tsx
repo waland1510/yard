@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { RoleType } from '@yard/shared-utils';
 import { getawayDemoState } from '../core/getaway-demo';
-import { STANDARD_LOOK, STANDARD_WARDROBE } from '../core/wardrobe';
+import type { ThemeName } from '../core/theme-registry';
+import { STANDARD_WARDROBE, standardLook } from '../core/wardrobe';
 import { useCareerStore } from '../stores/career-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useMedalStore } from '../stores/medal-store';
@@ -18,10 +19,10 @@ vi.mock('../three/getaway-film', () => ({
   createGetawayFilm: vi.fn(() => ({ still: () => null, dispose: vi.fn() })),
 }));
 
-function finish(channel: string, role: RoleType) {
+function finish(channel: string, role: RoleType, theme: ThemeName = 'classic') {
   act(() => {
     useGameStateStore.getState().reset();
-    useGameStateStore.getState().applyServerState({ ...getawayDemoState(), channel });
+    useGameStateStore.getState().applyServerState({ ...getawayDemoState(), channel, theme });
     useRunnerStore.setState({ myRole: role, myName: 'Val' });
   });
   return render(<VictoryOverlay />);
@@ -43,8 +44,17 @@ describe('WardrobeNews', () => {
     expect(
       news()
         .getAllByRole('listitem')
-        .map((item) => within(item).getByText(/Jogger|Gent/).textContent)
+        .map((item) => item.querySelector('strong')?.textContent)
     ).toEqual(['Midnight JoggerNew disguise', 'City GentNew disguise']);
+  });
+
+  it('wardrobeNews_afterAFirstEscapeInAnotherWorld_addsItsOwnDisguiseAndNamesLondons', () => {
+    finish('real1', 'culprit', 'barbie');
+    expect(
+      news()
+        .getAllByRole('listitem')
+        .map((item) => item.querySelector('strong')?.textContent)
+    ).toEqual(['Midnight JoggerNew disguise · London', 'City GentNew disguise · London', 'Roller DiscoNew disguise']);
   });
 
   it('wardrobeNews_wearIt_putsItOnThereAndThen', () => {
@@ -89,7 +99,7 @@ describe('GetawayFilm outfits', () => {
   it.each(['detective1', 'detective5'] as const)('getawayFilm_watchedBy_%s_showsTheTrenchCoat', async (role) => {
     finish('mock-getaway', role);
     await waitFor(() => expect(createGetawayFilm).toHaveBeenCalled());
-    expect(vi.mocked(createGetawayFilm).mock.calls[0][0].look).toEqual(STANDARD_LOOK);
+    expect(vi.mocked(createGetawayFilm).mock.calls[0][0].look).toEqual(standardLook('classic'));
   });
 
   it('getawayFilm_watchedByMrX_showsWhatHeWore', async () => {

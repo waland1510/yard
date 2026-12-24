@@ -119,7 +119,7 @@ export function makeRoundelTexture(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `700 ${Math.floor(barH * 0.62)}px Helvetica, Arial, sans-serif`;
-    ctx.fillText(opts.barText, size / 2, size / 2);
+    ctx.fillText(opts.barText, size / 2, size / 2, size * 0.74);
   }
   return finalize(c);
 }
@@ -171,7 +171,7 @@ export function makePierSignTexture(name: string): THREE.CanvasTexture {
   return finalize(c);
 }
 
-/** Route flag plate (white background, three route numbers stacked, black border). */
+/** Route flag plate (white background, three routes stacked, black border). */
 export function makeRouteFlagTexture(routes: readonly (string | number)[]): THREE.CanvasTexture {
   const w = 256;
   const h = 320;
@@ -189,7 +189,7 @@ export function makeRouteFlagTexture(routes: readonly (string | number)[]): THRE
   for (let i = 0; i < routes.length; i++) {
     const fontPx = Math.min(Math.floor(slotH * 0.65), 96);
     ctx.font = `800 ${fontPx}px Helvetica, Arial, sans-serif`;
-    ctx.fillText(String(routes[i]), w / 2, slotH * (i + 0.5));
+    ctx.fillText(String(routes[i]), w / 2, slotH * (i + 0.5), w - 36);
   }
   return finalize(c);
 }

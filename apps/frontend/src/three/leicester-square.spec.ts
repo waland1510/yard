@@ -31,10 +31,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('landmarkScene_leicesterSquare_onlyAppearsInClassic', () => {
-  expect(landmarkScene(LEICESTER_SQUARE, 'classic')).toBe('leicester-square');
-  expect(landmarkScene(LEICESTER_SQUARE, 'barbie')).toBeNull();
-  expect(landmarkScene(LEICESTER_SQUARE, 'harry-potter')).toBeNull();
+it('landmarkScene_leicesterSquare_isFoundAtItsStop', () => {
+  expect(landmarkScene(LEICESTER_SQUARE)).toBe('leicester-square');
 });
 
 it.each([true, false])('leicesterSquare_reducedMotion_%s_controlsThePressAndLights', (reduced) => {

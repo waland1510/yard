@@ -149,9 +149,9 @@ function lettering(
     cut(3.1, 0.58, [(bay % 2) / 2, 1 - (Math.floor(bay / 2) + 1) / 8, 0.5, 0.125], at)
   );
   const posters = bills.map((at, i) => cut(0.72, 1.08, [0.5 + (i % 2) / 4, 0, 0.25, 0.5], at));
-  for (const [cards, glow] of [
-    [names, true],
-    [posters, false],
+  for (const [name, cards, glow] of [
+    ['piccadilly-shop-names', names, true],
+    ['piccadilly-bills', posters, false],
   ] as const) {
     const material = new THREE.MeshBasicMaterial({
       map: sheet,
@@ -160,7 +160,9 @@ function lettering(
       depthWrite: !glow,
       blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
-    group.add(new THREE.Mesh(mergeGeometries([...cards]), material));
+    const sheets = new THREE.Mesh(mergeGeometries([...cards]), material);
+    sheets.name = name;
+    group.add(sheets);
     for (const card of cards) card.dispose();
   }
 }

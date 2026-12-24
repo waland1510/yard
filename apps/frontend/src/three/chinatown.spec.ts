@@ -21,10 +21,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('landmarkScene_chinatown_onlyAppearsInClassic', () => {
-  expect(landmarkScene(CHINATOWN, 'classic')).toBe('chinatown');
-  expect(landmarkScene(CHINATOWN, 'barbie')).toBeNull();
-  expect(landmarkScene(CHINATOWN, 'harry-potter')).toBeNull();
+it('landmarkScene_chinatown_isFoundAtItsStop', () => {
+  expect(landmarkScene(CHINATOWN)).toBe('chinatown');
 });
 
 it.each([true, false])('chinatown_danceCrowdAndConfetti_respectReducedMotion=%s', (reduced) => {

@@ -14,8 +14,8 @@ import {
   progressFrom,
   putOn,
   readWardrobe,
-  STANDARD_LOOK,
   STANDARD_WARDROBE,
+  standardLook,
   VEHICLE_STYLES,
   type WardrobeItem,
 } from './wardrobe';
@@ -54,8 +54,11 @@ describe('wardrobe unlocks', () => {
       ITEMS.filter(({ unlock }) => unlock.kind === 'rank')
         .filter((item) => isEarned(item, progress))
         .map(({ id }) => id);
-    expect(owned(at('fugitive', 2))).toEqual(['jogger', 'sweep']);
-    expect(owned(at('fugitive', 8))).toEqual(['jogger', 'sweep', 'pearly', 'beefeater']);
+    expect(owned(at('fugitive', 2))).toEqual(['jogger', 'sweep', 'prisoner', 'roller']);
+    expect(owned(at('fugitive', 8))).toEqual([
+      ...['jogger', 'sweep', 'pearly', 'beefeater'],
+      ...['prisoner', 'seeker', 'roller', 'astronaut'],
+    ]);
     expect(owned(at('detective', 3))).toEqual(['jack', 'wartime', 'steam']);
   });
 
@@ -64,6 +67,8 @@ describe('wardrobe unlocks', () => {
     ['ghost', 'phone-box'],
     ['team-effort', 'christmas'],
     ['river-rat', 'barge'],
+    ['grand-tour', 'armour'],
+    ['double-trouble', 'flamingo'],
   ])('isEarned_withTheMedal_%s_opens_%s', (medal, id) => {
     const opened = newlyEarned(FRESH, progressFrom([], [medal]));
     expect(opened.map((item) => item.id)).toEqual([id]);
@@ -78,7 +83,8 @@ describe('wardrobe unlocks', () => {
   });
 
   it('newlyEarned_whenARankIsSkipped_givesBothRanksWorth', () => {
-    expect(newlyEarned(FRESH, at('fugitive', 2)).map(({ id }) => id)).toEqual(['jogger', 'sweep']);
+    const both = ['jogger', 'sweep', 'prisoner', 'roller'];
+    expect(newlyEarned(FRESH, at('fugitive', 2)).map(({ id }) => id)).toEqual(both);
     expect(newlyEarned(at('fugitive', 2), at('fugitive', 2))).toEqual([]);
   });
 });
@@ -122,13 +128,21 @@ describe('lookFor', () => {
     'detective5',
   ];
 
-  it.each(HUNTERS)('lookFor_%s_seesTheTrenchCoatAndPlainVehicles', (viewer) => {
-    for (const theme of THEME_NAMES) expect(lookFor(viewer, DRESSED, theme)).toEqual(STANDARD_LOOK);
+  it.each(HUNTERS)('lookFor_%s_seesTheWorldsOwnMrXAndPlainVehicles', (viewer) => {
+    const wearing = ['armour', 'flamingo'].reduce((worn, id) => putOn(find(id), worn), DRESSED);
+    for (const theme of THEME_NAMES) expect(lookFor(viewer, wearing, theme)).toEqual(standardLook(theme));
+  });
+
+  it('standardLook_inEachWorld_isTheFirstOutfitOnItsRail', () => {
+    for (const theme of THEME_NAMES) expect(standardLook(theme).outfit).toBe(outfitsIn(theme)[0].id);
+    expect(THEME_NAMES.map((theme) => standardLook(theme).outfit)).toEqual(
+      expect.arrayContaining(['trench', 'dark-robes', 'stage'])
+    );
   });
 
   it('lookFor_mrX_seesWhatHePutOnInThatWorld', () => {
     expect(lookFor('culprit', DRESSED, 'classic')).toEqual({ outfit: 'phone-box', vehicles: DRESSED.vehicles });
-    expect(lookFor('culprit', DRESSED, 'barbie').outfit).toBe('trench');
+    expect(lookFor('culprit', DRESSED, 'barbie').outfit).toBe('stage');
   });
 
   it('putOn_oneThing_changesNothingElse', () => {

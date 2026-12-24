@@ -1,4 +1,5 @@
 import { getNode, landmarkScene } from '../core/map-data';
+import { worldSky } from './worlds';
 
 export type District = 'city' | 'soho' | 'kensington' | 'east' | 'southbank' | 'north' | 'bloomsbury';
 
@@ -56,11 +57,13 @@ function districtAt(x: number, y: number): District {
 }
 
 export function districtFor(nodeId: number, theme: string): District | null {
-  if (theme !== 'classic' || landmarkScene(nodeId, theme)) return null;
+  if (theme !== 'classic' || landmarkScene(nodeId)) return null;
   const node = getNode(nodeId);
   return node ? districtAt(node.x, node.y) : null;
 }
 
 export function atmosphereFor(nodeId: number, theme: string): string {
-  return landmarkScene(nodeId, theme) ?? districtFor(nodeId, theme) ?? theme;
+  return theme === 'classic'
+    ? (landmarkScene(nodeId) ?? districtFor(nodeId, theme) ?? theme)
+    : worldSky(landmarkScene(nodeId), theme);
 }

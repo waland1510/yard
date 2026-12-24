@@ -74,11 +74,12 @@ describe('Wardrobe', () => {
     expect(wardrobe().getByRole('button', { name: /^Beefeater\s?Become/ })).toBeTruthy();
   });
 
-  it('wardrobe_inAnotherWorld_showsItsOwnPairAndNoVehicles', async () => {
+  it('wardrobe_inAnotherWorld_showsItsOwnRailAndNoVehicles', async () => {
     await openWardrobe();
     fireEvent.click(wardrobe().getByRole('button', { name: 'Barbie World' }));
     const disguises = within(wardrobe().getByRole('region', { name: 'Disguises' }));
-    expect(disguises.getAllByRole('button')).toHaveLength(2);
+    expect(disguises.getAllByRole('button')).toHaveLength(5);
+    expect(disguises.getByRole('button', { name: 'The Encore' })).toBeTruthy();
     expect(wardrobe().queryByRole('region', { name: 'Vehicles' })).toBeNull();
     fireEvent.click(disguises.getByRole('button', { name: 'Hot Pink Getaway' }));
     expect(worn().outfits).toEqual({ ...STANDARD_WARDROBE.outfits, barbie: 'pink' });

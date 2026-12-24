@@ -106,6 +106,7 @@ export function buildOxfordCircus(quality: QualityTier = 'high') {
     canopy,
     new THREE.MeshBasicMaterial({ map: lettering, color: new THREE.Color(1.7, 1.4, 1.2) })
   );
+  sign.name = 'oxford-marquee';
   sign.position.set(0, 3.68, -CENTRE);
   group.add(sign);
   for (const side of [-1, 1]) {

@@ -26,11 +26,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('landmarkScene_somersetHouse_playsItsOwnScoreOnlyInClassic', () => {
-  expect(landmarkScene(SOMERSET_HOUSE, 'classic')).toBe('somerset-house');
+it('landmarkScene_somersetHouse_playsItsOwnScore', () => {
+  expect(landmarkScene(SOMERSET_HOUSE)).toBe('somerset-house');
   expect(MUSICAL_LANDMARKS.has('somerset-house')).toBe(true);
-  expect(landmarkScene(SOMERSET_HOUSE, 'barbie')).toBeNull();
-  expect(landmarkScene(SOMERSET_HOUSE, 'harry-potter')).toBeNull();
 });
 
 function position(batch: THREE.InstancedMesh, index: number) {

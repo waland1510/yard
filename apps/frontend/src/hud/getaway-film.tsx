@@ -13,6 +13,7 @@ import { useRunnerStore } from '../stores/runner-store';
 import { currentLook } from '../stores/wardrobe-store';
 import { createGetawayFilm } from '../three/getaway-film';
 import type { QualityTier } from '../three/post-processing';
+import { hasWorld, loadWorld } from '../three/worlds';
 import { PLAYER_COLOR } from './tokens';
 
 interface GetawayFilmProps {
@@ -55,7 +56,7 @@ export function GetawayFilm({ story, players, theme, quality, onEnd }: GetawayFi
   const skipRef = useRef<HTMLButtonElement>(null);
   const finishRef = useRef<() => void>(() => undefined);
   const [shot, setShot] = useState<{ beat: Beat; index: number } | null>(null);
-  const storyboard = useMemo(() => buildStoryboard(story, theme.id), [story, theme.id]);
+  const storyboard = useMemo(() => buildStoryboard(story), [story]);
   const onEndRef = useRef(onEnd);
   onEndRef.current = onEnd;
   const firstQuality = useRef(quality);
@@ -65,6 +66,7 @@ export function GetawayFilm({ story, players, theme, quality, onEnd }: GetawayFi
     if (!canvas) return;
     const score = createChaseScore();
     let handedOver = false;
+    let left = false;
     let stopAmbience: (() => void) | undefined;
     let film: ReturnType<typeof createGetawayFilm> | null = null;
     const finish = () => {
@@ -75,37 +77,43 @@ export function GetawayFilm({ story, players, theme, quality, onEnd }: GetawayFi
     finishRef.current = finish;
     skipRef.current?.focus();
 
-    try {
-      film = createGetawayFilm({
-        canvas,
-        story,
-        storyboard,
-        themeId: theme.id,
-        look: currentLook(useRunnerStore.getState().myRole, theme.id),
-        quality: firstQuality.current,
-        routeColor: theme.id === 'classic' ? '#ff3b26' : theme.palette.reveal,
-        detectiveColors: DETECTIVE_COLORS,
-        onBeat: (beat, index) => {
-          setShot({ beat, index });
-          scoreBeat(score, beat, story.legs.length);
-          stopAmbience?.();
-          stopAmbience = beat.kind === 'cutaway' ? startLandmarkAmbience(beat.landmark) : undefined;
-        },
-        onSuspect: (at) => {
-          const bracket = bracketRef.current;
-          if (!bracket) return;
-          bracket.style.opacity = at ? '1' : '0';
-          if (at) bracket.style.transform = `translate(${at.x * 100}vw, ${at.y * 100}vh) translate(-50%, -50%)`;
-        },
-        onEnd: finish,
-      });
-      mixStreetSounds(storyboard);
-    } catch (error) {
-      console.error('Getaway film: could not start', error);
-      finish();
-    }
+    const roll = () => {
+      if (left || handedOver) return;
+      try {
+        film = createGetawayFilm({
+          canvas,
+          story,
+          storyboard,
+          themeId: theme.id,
+          look: currentLook(useRunnerStore.getState().myRole, theme.id),
+          quality: firstQuality.current,
+          routeColor: theme.id === 'classic' ? '#ff3b26' : theme.palette.reveal,
+          detectiveColors: DETECTIVE_COLORS,
+          onBeat: (beat, index) => {
+            setShot({ beat, index });
+            scoreBeat(score, beat, story.legs.length);
+            stopAmbience?.();
+            stopAmbience = beat.kind === 'cutaway' ? startLandmarkAmbience(beat.landmark) : undefined;
+          },
+          onSuspect: (at) => {
+            const bracket = bracketRef.current;
+            if (!bracket) return;
+            bracket.style.opacity = at ? '1' : '0';
+            if (at) bracket.style.transform = `translate(${at.x * 100}vw, ${at.y * 100}vh) translate(-50%, -50%)`;
+          },
+          onEnd: finish,
+        });
+        mixStreetSounds(storyboard);
+      } catch (error) {
+        console.error('Getaway film: could not start', error);
+        finish();
+      }
+    };
+    if (hasWorld(theme.id)) roll();
+    else void loadWorld(theme.id).then(roll);
 
     return () => {
+      left = true;
       stopAmbience?.();
       film?.dispose();
       if (!handedOver) score.stop();

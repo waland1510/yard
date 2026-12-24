@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { STANDARD_LOOK } from '../core/wardrobe';
+import { standardLook } from '../core/wardrobe';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { createTitleScene } from './title-scene';
 
@@ -34,7 +34,7 @@ function openTitle() {
   const title = createTitleScene({
     canvas: document.createElement('canvas'),
     quality: 'low',
-    outfit: STANDARD_LOOK.outfit,
+    outfit: standardLook('classic').outfit,
     still: false,
     onReady,
     onSound: vi.fn(),
