@@ -2,12 +2,14 @@
 // appears on reveal rounds, and a secret ticket hides which transport was used.
 
 import type { GameRules, Move, Player, RoleType, SquadPin } from '@yard/shared-utils';
-import { placeOf, stopLabel } from './chase-story';
-import { castName } from './front-page-copy';
+import { wording } from '../i18n/wording';
+import { characterPerson, personOf } from './cast';
 import { isRevealRound, landmarkScene } from './map-data';
 import { culpritMoveCount } from './move-validator';
 import type { NotificationKind } from './notification-service';
-import { characterFor, type Theme, transportLabel } from './theme-registry';
+import type { Theme } from './theme-registry';
+
+const { feed } = wording().chase;
 
 export interface FeedLine {
   kind: NotificationKind;
@@ -20,27 +22,20 @@ export function describeMove(
   theme: Theme,
   rules: GameRules
 ): FeedLine {
-  const who = characterFor(theme, move.role).name;
-  const transport = move.secret ? transportLabel(theme, 'secret') : transportLabel(theme, move.type);
-  if (move.role !== 'culprit') {
-    return { kind: 'info', message: `${who} took the ${transport} to ${stopLabel(move.position, theme.id)}` };
-  }
+  const who = characterPerson(theme, move.role);
+  const by = move.secret ? 'secret' : move.type;
+  const stop = { node: move.position, theme: theme.id };
+  if (move.role !== 'culprit') return { kind: 'info', message: feed.moved(who, by, stop) };
   const round = culpritMoveCount(movesIncludingThis);
-  if (isRevealRound(round, rules)) {
-    if (landmarkScene(move.position, theme.id) === 'kings-cross') {
-      return { kind: 'station-sighting', message: `${who} spotted at King’s Cross · Round ${round}` };
-    }
-    const { at, label } = placeOf(move.position, theme.id);
-    return { kind: 'reveal', message: `${who} surfaced ${at} ${label} (round ${round})` };
+  if (!isRevealRound(round, rules)) return { kind: 'info', message: feed.used(who, by, !!move.double) };
+  if (landmarkScene(move.position, theme.id) === 'kings-cross') {
+    return { kind: 'station-sighting', message: feed.spottedAtKingsCross(who, round) };
   }
-  const double = move.double ? ` and plays a ${transportLabel(theme, 'double')}` : '';
-  return { kind: 'info', message: `${who} used the ${transport}${double}` };
+  return { kind: 'reveal', message: feed.surfaced(who, stop, round) };
 }
 
 export function describeJoin(role: RoleType, username: string | undefined, theme: Theme): FeedLine {
-  const character = characterFor(theme, role).name;
-  const name = username?.trim();
-  return { kind: 'info', message: name ? `${name} joined as ${character}` : `${character} joined` };
+  return { kind: 'info', message: feed.joined(characterPerson(theme, role), username?.trim() || null) };
 }
 
 /** Tells the others when the AI steps in for someone who has gone. */
@@ -49,12 +44,11 @@ export function describeCover(before: readonly Player[], after: readonly Player[
     .filter(({ role, isAI }) => isAI && before.some((player) => player.role === role && !player.isAI))
     .flatMap(({ role, username }) =>
       username && !username.startsWith('AI_')
-        ? [{ kind: 'info', message: `${username} stepped out, so the AI is playing ${characterFor(theme, role).name}` }]
+        ? [{ kind: 'info', message: feed.covered(characterPerson(theme, role), username) }]
         : []
     );
 }
 
 export function pinLine({ role, node }: SquadPin, players: readonly Player[], theme: Theme): string {
-  const { at, label } = placeOf(node, theme.id);
-  return `${castName(role, players, theme)} thinks ${characterFor(theme, 'culprit').name} is ${at} ${label}`;
+  return feed.pinned(personOf(role, players, theme), characterPerson(theme, 'culprit'), { node, theme: theme.id });
 }

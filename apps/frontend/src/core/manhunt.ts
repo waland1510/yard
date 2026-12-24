@@ -6,8 +6,8 @@ import {
   type Player,
   type RoleType,
 } from '@yard/shared-utils';
-import { placeOf } from './chase-story';
-import { castName } from './front-page-copy';
+import { wording } from '../i18n/wording';
+import { personOf } from './cast';
 import { isRevealRound } from './map-data';
 import { culpritMoveCount } from './move-validator';
 import type { Theme } from './theme-registry';
@@ -77,21 +77,11 @@ export function readCloseCall(
     const hunter = nearestTo(hideout, before);
     const now = nearestTo(move.position, before);
     if (hunter?.stops !== 1 || !now || now.stops < 2) return null;
-    return {
-      round,
-      kicker: 'Too close',
-      headline: `${castName(hunter.hunter, before, theme)} was one stop away`,
-      line: 'You got out just in time.',
-    };
+    return { round, ...wording().chase.closeCall.narrow(personOf(hunter.hunter, before, theme)) };
   }
 
   const left = moves.filter((m) => m.role === 'culprit').at(-2)?.position;
   if (move.position !== left || move.position === hideout) return null;
-  const place = placeOf(left, theme.id);
-  return {
-    round,
-    kicker: 'Right behind you',
-    headline: `${castName(move.role, before, theme)} is ${place.at} ${place.name}`,
-    line: 'You left there one move ago.',
-  };
+  const hunter = personOf(move.role, before, theme);
+  return { round, ...wording().chase.closeCall.behind(hunter, { node: left, theme: theme.id }) };
 }

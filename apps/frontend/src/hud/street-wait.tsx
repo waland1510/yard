@@ -1,5 +1,8 @@
 import './street-wait.css';
 import { useEffect, useState } from 'react';
+import { wording } from '../i18n/wording';
+
+const t = wording().table.street;
 
 const NOTICED_MS = 500;
 const LONG_MS = 4000;
@@ -21,8 +24,8 @@ export function StreetWait({ ready }: { ready: boolean }) {
       <p role="status">
         {!ready && stage !== 'unnoticed' && (
           <>
-            <strong>The fog is lifting…</strong>
-            {stage === 'long' && <span>The first visit takes a moment. After that, the streets come up at once.</span>}
+            <strong>{t.preparing}</strong>
+            {stage === 'long' && <span>{t.preparingLong}</span>}
           </>
         )}
       </p>

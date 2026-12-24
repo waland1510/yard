@@ -1,6 +1,9 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import type { EvidenceCopy } from '../core/daily-share';
+import { wording } from '../i18n/wording';
 import { paintEvidence } from './evidence-picture';
+
+const { picture: words } = wording().casePage;
 
 interface EvidenceCardProps {
   copy: EvidenceCopy;
@@ -52,20 +55,16 @@ export function EvidenceCard({ copy, fileName, text, onNews, children }: Evidenc
     link.href = picture.url;
     link.download = fileName;
     link.click();
-    onNews('Picture saved. It gives nothing away.');
+    onNews(words.saved);
   };
 
   return (
     <div className="evidence">
-      <img
-        className="evidence-picture"
-        src={picture?.url}
-        alt={`To share: ${copy.caseName}. ${copy.outcome}. ${copy.dare}`}
-      />
+      <img className="evidence-picture" src={picture?.url} alt={words.alt(copy.caseName, copy.outcome, copy.dare)} />
       <div className="evidence-actions">
         {children}
         <button type="button" className="daily-plain" disabled={!picture} onClick={hand}>
-          {shares ? 'Share the picture' : 'Save the picture'}
+          {shares ? words.share : words.save}
         </button>
       </div>
     </div>

@@ -4,8 +4,9 @@ import { CityGround, CityRoads, CityStops } from '../board/city';
 import { at } from '../board/geometry';
 import { type MapView, useMapView } from '../board/use-map-view';
 import type { CaseStep } from '../core/case-review';
-import { stopLabel } from '../core/chase-story';
 import { characterFor, type Theme } from '../core/theme-registry';
+import type { Person } from '../i18n/facts';
+import { wording } from '../i18n/wording';
 import {
   ghostCorner,
   type Offset,
@@ -16,6 +17,8 @@ import {
 } from './case-review-layout';
 import { SuspectLamps } from './suspect-lamps';
 import { PLAYER_COLOR } from './tokens';
+
+const t = wording().endgame.reviewMap;
 
 export interface CaseReviewMapProps {
   theme: Theme;
@@ -29,7 +32,6 @@ export interface CaseReviewMapProps {
   describedBy: string;
 }
 
-const MOTTO = 'after the chase';
 const place = (node: number): CSSProperties => ({ transform: `translate(${at(node).x}px, ${at(node).y}px)` });
 const line = (stops: readonly number[]) =>
   stops.map((stop, i) => `${i ? 'L' : 'M'}${at(stop).x} ${at(stop).y}`).join('');
@@ -65,7 +67,7 @@ export const CaseReviewMap = memo(function CaseReviewMap({
           <circle r={13} />
         </clipPath>
       </defs>
-      <CityGround motto={MOTTO} />
+      <CityGround motto={t.motto} />
       <SuspectLamps possible={step.lit} />
       <CityRoads numbered />
       {rides.map(
@@ -146,6 +148,12 @@ interface PieceProps {
 
 function Piece({ theme, seat, stop, name, nearest = false, corner = PIECE_AT, ghost = false }: PieceProps) {
   const character = characterFor(theme, seat);
+  const who: Person = {
+    role: seat,
+    theme: theme.id,
+    name: name ?? character.name,
+    human: name !== undefined && name !== character.name,
+  };
   return (
     <g
       className="review-piece"
@@ -154,7 +162,7 @@ function Piece({ theme, seat, stop, name, nearest = false, corner = PIECE_AT, gh
       data-ghost={ghost || undefined}
       style={place(stop)}
     >
-      <title>{`${name ?? character.name}, ${ghost ? 'set out from ' : ''}${stopLabel(stop, theme.id)}`}</title>
+      <title>{(ghost ? t.setOut : t.piece)(who, { node: stop, theme: theme.id })}</title>
       <g className="review-piece-body">
         <g transform={`translate(${corner.x} ${corner.y})`}>
           {nearest && <circle className="review-piece-ring" r={20} />}

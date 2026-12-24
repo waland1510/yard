@@ -1,8 +1,11 @@
 import './city.css';
 import { type ComponentType, lazy, memo, Suspense } from 'react';
 import { ALL_EDGES, ALL_NODE_IDS } from '../game/london-coords';
+import { wording } from '../i18n/wording';
 import { at, has } from './geometry';
 import { BareRiver } from './river';
+
+const { mottoes } = wording().table.map;
 
 const ROADS = ['underground', 'bus', 'taxi'] as const;
 const FERRIES_TOO = ['river', ...ROADS] as const;
@@ -17,7 +20,7 @@ interface GroundProps {
 }
 
 /** The drawn sheet everything else lies on. Lamps belong between this and the roads. */
-export const CityGround = memo(function CityGround({ motto = 'by night', wheelTurns }: Partial<GroundProps>) {
+export const CityGround = memo(function CityGround({ motto = mottoes.classic, wheelTurns }: Partial<GroundProps>) {
   return (
     <Suspense fallback={<BareRiver />}>
       <Scenery motto={motto} wheelTurns={wheelTurns} />

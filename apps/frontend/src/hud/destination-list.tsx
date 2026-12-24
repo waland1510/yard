@@ -5,8 +5,10 @@
 import { useEffect, useId, useMemo, useRef } from 'react';
 import { nodeDisplayName } from '../core/map-data';
 import { type BlockedStops, type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
-import { characterFor, getTheme } from '../core/theme-registry';
+import { rideOf } from '../core/ride';
+import { getTheme } from '../core/theme-registry';
 import type { Connection, TransportKind } from '../game/connections';
+import { wording } from '../i18n/wording';
 import { useGameStateStore } from '../stores/game-state-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { GuardBadge } from './guard-badge';
@@ -14,6 +16,8 @@ import { Icon, ticketIcon } from './icons';
 import { COLOR, FONT, RADIUS, SHADOW, TAP, TRANSPORT_CHIP } from './tokens';
 import { isNarrowViewport, useNarrowViewport } from './use-viewport';
 import './destination-list.css';
+
+const { moves: t, rides } = wording().table;
 
 interface DestinationListProps {
   connections: readonly Connection[];
@@ -124,7 +128,7 @@ export function DestinationList({
   return (
     <nav
       className={onStreet && !open ? 'hud-destinations hud-quiet' : 'hud-destinations'}
-      aria-label="Available moves"
+      aria-label={t.label}
       data-surface={surface}
       data-open={open}
       style={onStreet ? undefined : panel}
@@ -139,12 +143,12 @@ export function DestinationList({
         ref={toggleRef}
         type="button"
         style={iconOnly ? { ...header, padding: '0 10px', gap: 6 } : header}
-        aria-label={iconOnly ? `Moves: ${playable}` : undefined}
+        aria-label={iconOnly ? t.count(playable) : undefined}
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         onClick={() => setMovesPanel(surface, !open)}
       >
-        {iconOnly ? <Icon name="stops" size={18} /> : <span>Moves</span>}
+        {iconOnly ? <Icon name="stops" size={18} /> : <span>{t.title}</span>}
         <span style={headerCount}>{playable}</span>
         {!touch && !iconOnly && <kbd style={kbd}>M</kbd>}
         {!iconOnly && (
@@ -155,17 +159,13 @@ export function DestinationList({
       </button>
       {open && (
         <>
-          {!canMove && <div style={waiting}>Not your turn — moves unlock when it is.</div>}
+          {!canMove && <div style={waiting}>{t.notYet}</div>}
           <ul id={listId} ref={listRef} className="hud-scroll" style={list} onKeyDown={onListKeyDown}>
             {sorted.map((c) => {
-              const ticketKind = moveTicketKind(c.kind, secretArmed);
-              const remaining = tickets[ticketKind];
-              const noTicket = remaining <= 0;
+              const ride = rideOf(c, { tickets, blocked, secretArmed }, theme);
+              const noTicket = ride.left <= 0;
               const guard = blocked.get(c.targetNodeId);
-              const guardName = guard && characterFor(theme, guard).name;
               const tone = TRANSPORT_CHIP[c.kind];
-              const transport = theme.transportation[c.kind];
-              const ticketName = theme.transportation[ticketKind];
               const name = nodeDisplayName(c.targetNodeId, themeId);
               return (
                 <li key={`${c.kind}-${c.targetNodeId}`}>
@@ -182,24 +182,18 @@ export function DestinationList({
                     onMouseLeave={(event) => {
                       if (event.currentTarget !== document.activeElement) onHighlight?.(null);
                     }}
-                    aria-label={
-                      guardName
-                        ? `${transport} to ${name}, stop ${c.targetNodeId} — blocked, ${guardName} is standing there`
-                        : noTicket
-                          ? `${transport} to ${name}, stop ${c.targetNodeId} — no ${ticketName} ticket`
-                          : `${transport} to ${name}, stop ${c.targetNodeId} — ${remaining} ${ticketName} ticket${remaining === 1 ? '' : 's'} left`
-                    }
+                    aria-label={rides.row(ride)}
                   >
                     <span style={{ color: tone.color, opacity: guard && 0.5 }}>
                       <Icon name={ticketIcon(c.kind, themeId)} size={24} />
                     </span>
                     <span style={itemBody}>
                       <span style={{ ...itemName, opacity: guard && 0.5 }}>
-                        <span style={itemTitle}>{name}</span>
-                        <span style={itemId}>#{c.targetNodeId}</span>
+                        {name}
+                        <span style={itemId}>{wording().places.number(c.targetNodeId)}</span>
                       </span>
-                      {guardName ? (
-                        <span style={itemGuard}>{guardName} is there</span>
+                      {ride.guard ? (
+                        <span style={itemGuard}>{t.guarded(ride.guard)}</span>
                       ) : (
                         <span style={{ ...itemMeta, color: tone.color }}>{theme.transportationShort[c.kind]}</span>
                       )}
@@ -208,7 +202,7 @@ export function DestinationList({
                       <GuardBadge role={guard} theme={theme} />
                     ) : (
                       <span style={{ ...itemCount, color: noTicket ? COLOR.redTint : COLOR.fg2 }}>
-                        {noTicket ? 'no ticket' : `×${remaining}`}
+                        {noTicket ? t.noTicket : t.left(ride.left)}
                       </span>
                     )}
                   </button>
@@ -314,19 +308,11 @@ const itemBody: React.CSSProperties = {
 };
 
 const itemName: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'baseline',
-  font: `600 13px ${FONT.ui}`,
-  whiteSpace: 'nowrap',
-};
-
-const itemTitle: React.CSSProperties = {
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
+  font: `600 13px / 1.25 ${FONT.ui}`,
+  overflowWrap: 'anywhere',
 };
 
 const itemId: React.CSSProperties = {
-  flexShrink: 0,
   marginLeft: 6,
   font: `500 11px ${FONT.mono}`,
   color: COLOR.fg2,
@@ -339,10 +325,7 @@ const itemMeta: React.CSSProperties = {
 };
 
 const itemGuard: React.CSSProperties = {
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  font: `500 11.5px ${FONT.ui}`,
+  font: `500 11.5px / 1.3 ${FONT.ui}`,
   color: COLOR.redTint,
 };
 

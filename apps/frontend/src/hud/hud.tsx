@@ -1,5 +1,6 @@
 import './hud.css';
 import { getTheme } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { useGameStateStore } from '../stores/game-state-store';
 import { Icon, ticketIcon } from './icons';
 import { useCornerWidth } from './system-bar';
@@ -13,6 +14,7 @@ interface HudProps {
   showLookHint: boolean;
 }
 
+const t = wording().table.street;
 const TICKET_KINDS = ['taxi', 'bus', 'underground'] as const;
 
 /** Where you stand in the street and what you can still spend. */
@@ -27,12 +29,12 @@ export function Hud({ nodeId, nodeName, tickets, showLookHint }: HudProps) {
         className="street-strip hud-glass hud-quiet"
         style={{ '--corner': `calc${cornerWidth}` } as React.CSSProperties}
       >
-        <p className="street-place" title="You are here">
+        <p className="street-place" title={t.here}>
           <Icon name="place" size={17} />
           <strong>{nodeName}</strong>
-          <small>#{nodeId}</small>
+          <small>{wording().places.number(nodeId)}</small>
         </p>
-        <ul aria-label="Your tickets">
+        <ul aria-label={t.tickets}>
           {TICKET_KINDS.map((kind) => (
             <li
               key={kind}
@@ -47,7 +49,7 @@ export function Hud({ nodeId, nodeName, tickets, showLookHint }: HudProps) {
           ))}
         </ul>
       </div>
-      {showLookHint && <p className="street-hint hud-glass">Click the street to look around</p>}
+      {showLookHint && <p className="street-hint hud-glass">{t.lookHint}</p>}
     </>
   );
 }

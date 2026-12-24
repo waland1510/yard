@@ -1,0 +1,148 @@
+import { capital, uncapital } from '../grammar';
+import type { Wording } from '../wording';
+import { genitive } from './cases';
+import { allOf, kilometres, rounds } from './numbers';
+import { boardForms, labelOf, nameOf } from './places';
+import { nameOfRide, rideForms } from './rides';
+
+type Endgame = Wording['endgame'];
+
+const figures = new Intl.NumberFormat('de-DE');
+const onDay = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+const distance = (miles: number) => `${kilometres(miles)}\u00a0km`;
+const points = (amount: number) => `${figures.format(amount)}\u00a0${amount === 1 ? 'Punkt' : 'Punkte'}`;
+
+const ENDED = { cornered: 'Umzingelt', caught: 'Gefasst', escaped: 'Entwischt' };
+
+const page: Endgame['page'] = {
+  cornered: 'Umzingelt!',
+  victory: 'Sieg',
+  wins: (winner) => `${winner.name} gewinnt`,
+  share: 'Titelseite teilen',
+  challenge: 'Jemanden herausfordern',
+  watch: 'Flucht ansehen',
+  again: 'Neues Spiel',
+  medals: 'Verdiente Medaillen',
+  saved: 'Titelseite gespeichert',
+  notPrinted: 'Papierstau in der Druckerei. Diesmal keine Titelseite.',
+  challengeCopied: 'Herausforderung kopiert. Schick sie jemandem, der sie verdient.',
+  challengeFailed: 'Die Herausforderung ließ sich nicht teilen',
+};
+
+const film: Endgame['film'] = {
+  label: 'Der Film zur Flucht',
+  skip: 'Direkt zur Titelseite',
+  suspect: 'Gesucht',
+  opening: {
+    kicker: (cornered) => (cornered ? 'Umzingelt! Jeder Ausweg war dicht.' : 'Eine Nacht. Ein Phantom.'),
+    title: 'Die Flucht',
+    route: (fugitive) => `Die wahre Route von ${fugitive.name}, nie zuvor gezeigt`,
+  },
+  finale: {
+    title: ({ kind }) =>
+      kind === 'cornered' ? 'Umzingelt!' : kind === 'caught' ? 'Das Netz ist zu' : 'Spurlos verschwunden',
+    facts: ({ rounds: lasted, miles, ending }) => {
+      const end =
+        ending.kind === 'cornered'
+          ? `kein Ausweg mehr, dank ${allOf(ending.wall.map(({ name }) => name))}`
+          : ending.kind === 'caught'
+            ? `gefasst von ${ending.captor.name}`
+            : 'nie gefasst';
+      return `${rounds(lasted)} · ${distance(miles)} · ${end}`;
+    },
+  },
+  recording: 'Rec',
+  camera: (number, at) => `Kamera ${number} · ${nameOf(at)}`,
+  round: (round) => `Runde ${round}`,
+  ride: (theme, by, secretly) =>
+    secretly
+      ? `${nameOfRide(theme, 'secret')} · in Wahrheit ${rideForms(theme, by).by}`
+      : capital(rideForms(theme, by).by),
+  close: (gap) => (gap === 1 ? 'Nur 1 Haltestelle' : 'Nur 2 Haltestellen'),
+  unaware: (hunter) => `${hunter.name} hat nichts gemerkt`,
+};
+
+const keepsake: Endgame['keepsake'] = {
+  chart: { open: 'Sternkarte ansehen', title: 'Sternkarte' },
+  album: { open: 'Stickeralbum öffnen', title: 'Stickeralbum' },
+  save: 'Bild speichern',
+  saved: 'Bild gespeichert',
+  failed: 'Das Bild ließ sich nicht speichern',
+  close: 'Schließen',
+  stars: {
+    kicker: 'EIN NEUES STERNBILD',
+    drawnBy: (fugitive) => `Über London gezeichnet von ${fugitive.name}`,
+    star: (seen, ended) =>
+      [...(seen.length ? [`Runde ${seen.join(', ')}`] : []), ...(ended ? [ENDED[ended]] : [])].join(' · '),
+    facts: ({ rounds: lasted, miles, sightings, ending }, date) =>
+      [
+        rounds(lasted),
+        distance(miles),
+        `${sightings} ${sightings === 1 ? 'Sichtung' : 'Sichtungen'}`,
+        ending.kind === 'escaped'
+          ? 'nie gefasst'
+          : ending.kind === 'caught'
+            ? `gefasst von ${ending.captor.name}`
+            : `umzingelt von ${ending.wall[0].name}`,
+        onDay.format(date),
+      ].join('  ·  '),
+    label: (name, fugitive, facts) =>
+      `${name}: das Sternbild, das ${fugitive.name} über London gezeichnet hat. ${facts}.`,
+  },
+  stickers: {
+    title: (fugitive) => `${genitive(fugitive.name)} große Flucht`,
+    tally: (earned, of, lasted, date) => `${earned} von ${of} Stickern  ·  ${rounds(lasted)}  ·  ${onDay.format(date)}`,
+    label: (fugitive, of, earned) =>
+      `Stickeralbum von ${fugitive.name}, ${earned.length} von ${of}: ${earned.map(({ title, note }) => `${title}, ${note}`).join('; ')}.`,
+  },
+};
+
+export const endgame: Endgame = {
+  page,
+  film,
+  keepsake,
+  medal: {
+    fresh: 'Neu',
+    label: (name, how, fresh) => `${name}, ${fresh ? 'neue Medaille' : 'verdient'}. ${how}`,
+    locked: 'Noch nicht verdient:',
+    how: 'Dafür gab es sie',
+    close: 'Medaille schließen',
+  },
+  career: {
+    label: 'Deine Laufbahn',
+    promotion: 'Beförderung',
+    points,
+    gained: (amount) => `+${points(amount)}`,
+    top: 'Höher geht es nicht',
+    toNext: (amount, title) => `Noch ${points(amount)} bis „${title}“`,
+    warrantCard: 'Dienstausweis',
+    promoted: 'Befördert',
+    wanted: 'Gesucht',
+    alias: (fugitive) => `${fugitive.name}, alias`,
+    reward: 'Belohnung',
+  },
+  orders: {
+    label: 'Versiegelte Befehle',
+    done: 'Befehl erledigt',
+    allDone: 'Alles erledigt',
+    tally: (count, of) => `${count} von ${of} Befehlen erledigt`,
+    earned: (seal) => `Dein neues Siegel: ${uncapital(seal)}. Es liegt in deiner Akte.`,
+    share: 'Siegel herzeigen',
+    copied: 'Kopiert. Füg es ein, wo du willst.',
+  },
+  wardrobe: {
+    label: 'Neu in deinem Schrank',
+    newOutfit: 'Neue Verkleidung',
+    newVehicle: 'Neues Fahrzeug',
+    wear: 'Anziehen',
+    use: 'Nehmen',
+    worn: 'Sitzt',
+    outfitOn: 'Und jetzt sieh dir die Flucht noch mal an.',
+    vehicleOn: 'Fährt für dich, sobald du wieder Mister X bist.',
+  },
+  reviewMap: {
+    motto: 'nach der Jagd',
+    piece: (who, at) => `${who.name}, ${labelOf(at)}`,
+    setOut: (who, from) => `${who.name}, losgezogen ${boardForms(from).in}`,
+  },
+};

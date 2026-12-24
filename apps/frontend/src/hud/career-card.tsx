@@ -4,7 +4,11 @@ import { type CSSProperties, useEffect, useState } from 'react';
 import type { CareerSide, CaseOutcome, Standing } from '../core/career';
 import { formatReward, issuerFor, rankFor, rewardFor } from '../core/career-ranks';
 import { playRewardRising, playStamp } from '../core/career-sound';
+import { characterPerson } from '../core/cast';
 import { characterFor, getTheme, type ThemeName } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
+
+const t = wording().endgame.career;
 
 const STAMP_LANDS_MS = 1500;
 const REWARD_STARTS_MS = 1300;
@@ -38,9 +42,9 @@ export function CareerNews({ outcome, seat, name, theme }: CareerNewsProps) {
       titled={!promoted}
     />
   );
-  if (!promoted) return <section aria-label="Your career">{progress}</section>;
+  if (!promoted) return <section aria-label={t.label}>{progress}</section>;
   return (
-    <section className="promotion" aria-label="Promotion">
+    <section className="promotion" aria-label={t.promotion}>
       {record.side === 'detective' ? (
         <WarrantCard rank={after.rank} seat={seat} name={name} theme={theme} stamped />
       ) : (
@@ -63,7 +67,6 @@ interface CareerProgressProps {
 
 export function CareerProgress({ side, standing, theme, gained, from, titled = false }: CareerProgressProps) {
   const { rank, toNext, progress, points } = standing;
-  const total = `${points.toLocaleString('en-GB')} points`;
   return (
     <div className="career-progress" data-side={side}>
       {titled && <strong>{rankFor(side, rank, theme).title}</strong>}
@@ -71,8 +74,8 @@ export function CareerProgress({ side, standing, theme, gained, from, titled = f
         <span style={{ '--to': progress, '--from': from ?? progress } as CSSProperties} />
       </span>
       <span className="career-points">
-        <b>{gained === undefined ? total : `+${gained} points`}</b>
-        <span>{toNext === null ? 'Top of the ladder' : `${toNext} to ${rankFor(side, rank + 1, theme).title}`}</span>
+        <b>{gained === undefined ? t.points(points) : t.gained(gained)}</b>
+        <span>{toNext === null ? t.top : t.toNext(toNext, rankFor(side, rank + 1, theme).title)}</span>
       </span>
     </div>
   );
@@ -100,7 +103,7 @@ export function WarrantCard({ rank, seat, name, theme = 'classic', stamped = fal
         </svg>
         <span>
           <b>{issuerFor(theme)}</b>
-          Warrant card
+          {t.warrantCard}
         </span>
       </div>
       <img src={characterFor(getTheme(theme), seat).image} alt="" />
@@ -109,7 +112,7 @@ export function WarrantCard({ rank, seat, name, theme = 'classic', stamped = fal
         <span className="warrant-name">{name}</span>
         <span>{remark}</span>
       </div>
-      {stamped && <span className="warrant-stamp">Promoted</span>}
+      {stamped && <span className="warrant-stamp">{t.promoted}</span>}
     </div>
   );
 }
@@ -123,18 +126,19 @@ interface WantedPosterProps {
 
 export function WantedPoster({ rank, raisedFrom = rank, theme = 'classic' }: WantedPosterProps) {
   const { title, remark } = rankFor('fugitive', rank, theme);
-  const { name, image } = characterFor(getTheme(theme), 'culprit');
+  const world = getTheme(theme);
+  const { image } = characterFor(world, 'culprit');
   return (
     <div className="wanted">
-      <span className="wanted-head">Wanted</span>
+      <span className="wanted-head">{t.wanted}</span>
       <img src={image} alt="" />
       <div className="wanted-text">
-        <span className="wanted-alias">{name}, alias</span>
+        <span className="wanted-alias">{t.alias(characterPerson(world, 'culprit'))}</span>
         <strong>{title}</strong>
         <span>{remark}</span>
       </div>
       <span className="wanted-reward">
-        Reward <Reward from={rewardFor(raisedFrom)} to={rewardFor(rank)} theme={theme} />
+        {t.reward} <Reward from={rewardFor(raisedFrom)} to={rewardFor(rank)} theme={theme} />
       </span>
     </div>
   );

@@ -4,9 +4,11 @@ import './challenge-page.css';
 import { RULES, rulesFor } from '@yard/shared-utils';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { characterPerson } from '../core/cast';
 import { gotAway, readChallenge, readStarts } from '../core/challenge';
 import { describeLength, LENGTH_NAMES } from '../core/game-length';
 import { characterFor, getTheme } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { openGame } from '../net/open-game';
 import { isServerAwake, recordVisit } from '../net/rest-client';
 import { noteGame } from '../stores/challenge-store';
@@ -14,7 +16,7 @@ import { useRunnerStore } from '../stores/runner-store';
 import { useWaitingRoom, WaitingRoom } from '../tour/waiting-room';
 import { TitleBackdrop } from './title-backdrop';
 
-const UNNAMED = 'Rookie';
+const { challenge: t, newPlayer } = wording().setup;
 const quiet = () => undefined;
 
 export function ChallengePage() {
@@ -34,7 +36,7 @@ export function ChallengePage() {
 
   const accept = async (event: FormEvent) => {
     event.preventDefault();
-    const player = name.trim() || UNNAMED;
+    const player = name.trim() || newPlayer;
     if (!challenge || status === 'opening') return;
     setStatus('opening');
     const { from, rounds, starts, theme, length } = challenge;
@@ -54,7 +56,9 @@ export function ChallengePage() {
   };
 
   const rules = RULES[challenge?.length ?? 'full'];
-  const fugitive = characterFor(getTheme(challenge?.theme ?? 'classic'), 'culprit');
+  const theme = getTheme(challenge?.theme ?? 'classic');
+  const away = !!challenge && gotAway(challenge.rounds, rules);
+  const ran = t.ran(away ? rules.rounds : (challenge?.rounds ?? 0), away);
   return (
     <div className="setup setup--classic" data-step="welcome">
       <div className="setup-grid" aria-hidden="true" />
@@ -63,60 +67,46 @@ export function ChallengePage() {
         {challenge ? (
           <>
             <article className="challenge-poster">
-              <p className="challenge-wanted">Wanted</p>
-              <img src={fugitive.image} alt="" />
+              <p className="challenge-wanted">{t.wanted}</p>
+              <img src={characterFor(theme, 'culprit').image} alt="" />
               <h1>{challenge.from}</h1>
               <p>
-                {gotAway(challenge.rounds, rules) ? (
-                  <>
-                    Got clean away after <b>{rules.rounds} rounds</b>
-                  </>
-                ) : (
-                  <>
-                    On the run for{' '}
-                    <b>
-                      {challenge.rounds} {challenge.rounds === 1 ? 'round' : 'rounds'}
-                    </b>
-                  </>
-                )}
+                {ran.before}
+                <b>{ran.strong}</b>
+                {ran.after}
               </p>
             </article>
             <form className="challenge-form" onSubmit={accept}>
-              <h2>{gotAway(challenge.rounds, rules) ? 'Can you get away too?' : 'Can you last longer?'}</h2>
-              <p>
-                You are {fugitive.name}. Same starting stop, same five detectives on your tail. Survive {rules.rounds}{' '}
-                rounds and London is yours.
-              </p>
-              <p>
-                {LENGTH_NAMES[rules.length]}: {describeLength(rules.length)}.
-              </p>
+              <h2>{away ? t.dare.gotAway : t.dare.caught}</h2>
+              <p>{t.terms(characterPerson(theme, 'culprit'), rules.rounds)}</p>
+              <p>{t.length(LENGTH_NAMES[rules.length], describeLength(rules.length))}</p>
               <label className="setup-fieldLabel" htmlFor="challenge-name">
-                Your name
+                {t.name}
               </label>
               <input
                 id="challenge-name"
                 className="setup-nameInput"
                 autoComplete="nickname"
                 maxLength={32}
-                placeholder={UNNAMED}
+                placeholder={newPlayer}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
               />
               <div className="challenge-actions">
                 <button type="submit" className="setup-primaryBtn" disabled={status === 'opening'}>
-                  {status === 'opening' ? 'Opening London…' : 'Start running'}
+                  {status === 'opening' ? t.opening : t.start}
                 </button>
                 <button type="button" className="setup-ghostBtn" onClick={() => navigate('/')}>
-                  Main menu
+                  {t.menu}
                 </button>
               </div>
               <p className="challenge-status" role="status">
-                {status === 'failed' && 'The Yard couldn’t open your case. Please try again.'}
+                {status === 'failed' && t.refused}
               </p>
             </form>
             <WaitingRoom
               room={room}
-              leaveLabel="Back"
+              leaveLabel={t.back}
               onLeave={() => {
                 opening.current?.abort();
                 setStatus('ready');
@@ -125,11 +115,11 @@ export function ChallengePage() {
           </>
         ) : (
           <div className="challenge-form">
-            <h1>The trail has gone cold</h1>
-            <p>This challenge link is incomplete. Ask your friend to send it again, or start a chase of your own.</p>
+            <h1>{t.broken.title}</h1>
+            <p>{t.broken.about}</p>
             <div className="challenge-actions">
               <button type="button" className="setup-primaryBtn" onClick={() => navigate('/')}>
-                Main menu
+                {t.menu}
               </button>
             </div>
           </div>

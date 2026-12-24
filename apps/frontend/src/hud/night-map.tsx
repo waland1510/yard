@@ -8,15 +8,17 @@ import { RouteGlow, RouteLights } from '../board/route-lights';
 import { nameSpot } from '../board/stop-names';
 import { Traffic } from '../board/traffic';
 import { useMapView } from '../board/use-map-view';
-import { stopLabel } from '../core/chase-story';
+import { characterPerson } from '../core/cast';
 import { lastSeen } from '../core/last-seen';
 import { isRevealRound, LANDMARK_NAMES, nodeDisplayName } from '../core/map-data';
 import { type BlockedStops, type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
+import { rideOf } from '../core/ride';
 import { sightings } from '../core/sightings';
-import { characterFor, getTheme, type ThemeName } from '../core/theme-registry';
+import { characterFor, getTheme } from '../core/theme-registry';
 import { whereabouts } from '../core/whereabouts';
 import type { Connection, TransportKind } from '../game/connections';
 import { ALL_NODE_IDS } from '../game/london-coords';
+import { wording } from '../i18n/wording';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
@@ -57,11 +59,7 @@ const MAX_TEXT_SCALE = 1.7;
 const ROUTE_ORDER: readonly TransportKind[] = ['underground', 'river', 'bus', 'taxi'];
 const NAMED_STOPS = Object.entries(LANDMARK_NAMES).map(([id, name]) => ({ name, spot: nameSpot(Number(id)) }));
 
-const MOTTO: Record<ThemeName, string> = {
-  classic: 'by night',
-  'harry-potter': 'for wizards only',
-  barbie: 'by dreamlight',
-};
+const { map: t, rides } = wording().table;
 
 const place = (node: number): CSSProperties => ({ transform: `translate(${at(node).x}px, ${at(node).y}px)` });
 
@@ -94,7 +92,6 @@ export function NightMap({
 
   const routes = ROUTE_ORDER.flatMap((kind) => connections.filter((conn) => conn.kind === kind)).map((conn) => ({
     conn,
-    ticket: moveTicketKind(conn.kind, secretArmed),
     open: interactive && tickets[moveTicketKind(conn.kind, secretArmed)] > 0 && !blocked.has(conn.targetNodeId),
   }));
   const stops = [...new Set(routes.map(({ conn }) => conn.targetNodeId))].map((node) => {
@@ -166,7 +163,7 @@ export function NightMap({
         <div className="night-frame">
           <div ref={stageRef} className="map-stage">
             <svg className="lamp-map" aria-hidden="true">
-              <CityGround motto={MOTTO[theme.id]} wheelTurns />
+              <CityGround motto={t.mottoes[theme.id]} wheelTurns />
               <SuspectLamps possible={lit} dying={closing?.over ? undefined : closing?.dying} />
               <CityRoads numbered />
               {!isReplay && <WorldTrail moves={moves} theme={theme.id} />}
@@ -189,7 +186,7 @@ export function NightMap({
               <Traffic view={frame} small={closeUp} />
               <RouteLights from={currentNodeId} open={openRoutes} pointed={pointed} />
             </div>
-            <svg ref={svgRef} className="lamp-map" role="img" aria-label="Map of London at night">
+            <svg ref={svgRef} className="lamp-map" role="img" aria-label={t.label}>
               <defs>
                 <radialGradient id="night-glow">
                   <stop offset="0" stopColor="#ffd894" stopOpacity="0.95" />
@@ -236,16 +233,10 @@ export function NightMap({
                   onPointerLeave={() => setPointedAt((now) => (now === node ? null : now))}
                 >
                   <title>
-                    {[
-                      stopLabel(node, theme.id),
-                      ...ways.map(({ conn, ticket }) =>
-                        blocked.has(node)
-                          ? `${theme.transportation[conn.kind]}, blocked`
-                          : tickets[ticket] > 0
-                            ? `${theme.transportation[conn.kind]}, ${tickets[ticket] - 1} left after`
-                            : `${theme.transportation[conn.kind]}, no ticket`
-                      ),
-                    ].join('\n')}
+                    {rides.tooltip(
+                      { node, theme: theme.id },
+                      ways.map(({ conn }) => rideOf(conn, { tickets, blocked, secretArmed }, theme))
+                    )}
                   </title>
                   {best && <circle className="lamp-glow" r={40} fill="url(#night-glow)" />}
                   <circle className="night-disc" r={14} />
@@ -274,7 +265,7 @@ export function NightMap({
               )}
               {shown.map(({ role, position }) => (
                 <g key={role} className="night-player" style={place(position)}>
-                  <title>{`${characterFor(theme, role).name}, ${stopLabel(position, theme.id)}`}</title>
+                  <title>{t.piece(characterPerson(theme, role), { node: position, theme: theme.id })}</title>
                   <g transform="translate(15 -17)">
                     <circle r={16} fill={PLAYER_COLOR[role]} />
                     <image
@@ -296,12 +287,10 @@ export function NightMap({
       </div>
       <NetCaption closing={closing} lit={lit} />
       <MapCorner>
-        {possible && possible.size > 0 && (
-          <SuspectSearch name={characterFor(theme, 'culprit').name} possible={possible} />
-        )}
+        {possible && possible.size > 0 && <SuspectSearch possible={possible} />}
         {pins && <PinButton />}
       </MapCorner>
-      <MapLegend note={googleFailed ? 'Google Maps isn’t loading, so this is the night map' : undefined} />
+      <MapLegend note={googleFailed ? t.googleFailed : undefined} />
     </>
   );
 }

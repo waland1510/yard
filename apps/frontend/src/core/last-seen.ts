@@ -1,4 +1,5 @@
 import { expand, GAME_GRAPH, type GameRules, type Move, type Player } from '@yard/shared-utils';
+import { wording } from '../i18n/wording';
 import { isRevealRound } from './map-data';
 import { whereabouts } from './whereabouts';
 
@@ -24,10 +25,7 @@ export function lastSeen(moves: readonly Move[], rules: GameRules): Sighting | n
   return surfaced && { node: surfaced.node, roundsAgo: round - surfaced.round };
 }
 
-export function lastSeenLine({ roundsAgo }: Sighting): string {
-  if (roundsAgo === 0) return 'Seen here just now';
-  return `Seen here, ${roundsAgo} ${roundsAgo === 1 ? 'round' : 'rounds'} ago`;
-}
+export const lastSeenLine = ({ roundsAgo }: Sighting): string => wording().table.map.lastSeen(roundsAgo);
 
 /**
  * Every road Mr. X could have taken since he last surfaced, one list per move. Only roads

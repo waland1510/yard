@@ -18,14 +18,17 @@ import { importLibrary, setOptions } from '@googlemaps/js-api-loader';
 import type { Player, RoleType } from '@yard/shared-utils';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { characterPerson } from '../core/cast';
 import { stopLabel } from '../core/chase-story';
 import { lastSeen } from '../core/last-seen';
 import { isRevealRound } from '../core/map-data';
-import { type BlockedStops, type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
+import type { BlockedStops, MoveTicketInventory } from '../core/move-validator';
+import { rideOf } from '../core/ride';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { whereabouts } from '../core/whereabouts';
 import type { Connection, TransportKind } from '../game/connections';
 import { ALL_NODE_IDS, coordsForNode } from '../game/london-coords';
+import { language, wording } from '../i18n/wording';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { dockWidth, GoogleLamps, GoogleLastSeen, useCoveredByRide } from './google-lamps';
@@ -71,15 +74,6 @@ const HIGHLIGHT_WEIGHT: Record<TransportKind, number> = {
   river: 10,
 };
 
-const ROLE_LABEL: Record<string, string> = {
-  culprit: 'Mr. X',
-  detective1: 'Detective 1',
-  detective2: 'Detective 2',
-  detective3: 'Detective 3',
-  detective4: 'Detective 4',
-  detective5: 'Detective 5',
-};
-
 const ROLE_COLOR: Record<string, string> = {
   culprit: '#1a1a1a',
   detective1: '#5a8dde',
@@ -87,15 +81,6 @@ const ROLE_COLOR: Record<string, string> = {
   detective3: '#e25555',
   detective4: '#6cb8d6',
   detective5: '#a06bd8',
-};
-
-const ROLE_SHORT: Record<string, string> = {
-  culprit: 'X',
-  detective1: 'D1',
-  detective2: 'D2',
-  detective3: 'D3',
-  detective4: 'D4',
-  detective5: 'D5',
 };
 
 // Desaturated Google Maps style — gives the muted board-game feel while keeping
@@ -109,6 +94,13 @@ const BW_STYLES: google.maps.MapTypeStyle[] = [
   { featureType: 'administrative.land_parcel', stylers: [{ visibility: 'off' }] },
   { featureType: 'administrative.neighborhood', stylers: [{ visibility: 'off' }] },
 ];
+
+const { map: t, rides } = wording().table;
+
+const pieceTitle = (themeId: string, { role, position }: Player) => {
+  const theme = getTheme(themeId);
+  return t.piece(characterPerson(theme, role), { node: position, theme: theme.id });
+};
 
 const LOAD_PATIENCE_MS = 8000;
 const TOP_HUD_CLEARANCE = 96;
@@ -155,7 +147,7 @@ let mapsApiPromise: Promise<{
 }> | null = null;
 function loadMapsApi(apiKey: string) {
   if (!mapsApiPromise) {
-    setOptions({ key: apiKey, v: 'weekly' });
+    setOptions({ key: apiKey, v: 'weekly', language: language() });
     mapsApiPromise = Promise.all([importLibrary('maps'), importLibrary('streetView')]).then(([maps, streetView]) => ({
       maps,
       streetView,
@@ -206,7 +198,7 @@ function makeNodeIcon(
  *  themed character portrait loads in the background. */
 function makePlayerIcon(role: string): google.maps.Icon {
   const color = ROLE_COLOR[role] ?? '#555';
-  const label = ROLE_SHORT[role] ?? '?';
+  const label = t.coin(role === 'culprit' ? null : Number(role.replace('detective', '')));
   const size = 36;
   const half = size / 2;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">
@@ -339,7 +331,6 @@ export function MapView({
   const lastSpotlightPosRef = useRef<number | null>(null);
   const lastTurnZoomRef = useRef<string | null>(null);
   const themeId = useGameStateStore((s) => s.theme);
-  const transportLabels = getTheme(themeId).transportation;
   const status = useGameStateStore((s) => s.status);
 
   const [mapReady, setMapReady] = useState(false);
@@ -358,7 +349,7 @@ export function MapView({
     setStreetViewLocation({
       lat: coords.lat,
       lng: coords.lng,
-      label: `Node ${id} (${idx + 1}/${ALL_NODE_IDS.length})`,
+      label: t.tours.place(stopLabel(id, themeId), idx + 1, ALL_NODE_IDS.length),
     });
   };
 
@@ -367,7 +358,7 @@ export function MapView({
     if (!pub) return;
     setPubIndex(idx);
     setTourIndex(null);
-    setStreetViewLocation({ lat: pub.lat, lng: pub.lng, label: `${pub.name} (${idx + 1}/${pubs.length})` });
+    setStreetViewLocation({ lat: pub.lat, lng: pub.lng, label: t.tours.place(pub.name, idx + 1, pubs.length) });
   };
 
   const startPubTour = () => {
@@ -382,7 +373,11 @@ export function MapView({
         if (data.length > 0) {
           setPubIndex(0);
           setTourIndex(null);
-          setStreetViewLocation({ lat: data[0].lat, lng: data[0].lng, label: `${data[0].name} (1/${data.length})` });
+          setStreetViewLocation({
+            lat: data[0].lat,
+            lng: data[0].lng,
+            label: t.tours.place(data[0].name, 1, data.length),
+          });
         }
       })
       .catch(() => console.error('Could not load london-pubs.json'));
@@ -405,7 +400,6 @@ export function MapView({
   const lit = searching && possible?.size ? possible : null;
   const seen = useMemo(() => (lit ? lastSeen(moves, rules) : null), [lit, moves, rules]);
   const closing = useNetClosing(lit, moves, rules, useCoveredByRide(containerRef));
-  const culpritName = characterFor(getTheme(themeId), 'culprit').name;
 
   const inReach = useMemo(
     () => [...new Set([currentNodeId, ...connections.map(({ targetNodeId }) => targetNodeId)])],
@@ -520,7 +514,7 @@ export function MapView({
       map,
       icon: makeNodeIcon(currentNodeId, '#ff6b35', 38, 13),
       zIndex: 200,
-      title: `YOU — ${stopLabel(currentNodeId, themeId)}`,
+      title: t.youAreHere({ node: currentNodeId, theme: getTheme(themeId).id }),
     });
     currentMarkerRef.current.addListener('rightclick', () => {
       setStreetViewLocation({
@@ -533,8 +527,8 @@ export function MapView({
     // Bold edges from current to each reachable destination + large destination markers
     for (const conn of connections) {
       const target = coordsForNode(conn.targetNodeId);
-      const ticketKind = moveTicketKind(conn.kind, secretArmed);
-      const remaining = tickets[ticketKind];
+      const ride = rideOf(conn, { tickets, blocked, secretArmed }, getTheme(themeId));
+      const remaining = ride.left;
       const empty = remaining <= 0;
       const guard = blocked.get(conn.targetNodeId);
       const shut = empty || guard !== undefined;
@@ -556,13 +550,7 @@ export function MapView({
         map,
         icon: makeNodeIcon(conn.targetNodeId, ringColor, 30, 12, guard ? '#d3d5dc' : '#fff', guard !== undefined),
         zIndex: 100,
-        title: `${stopLabel(conn.targetNodeId, themeId)} — ${
-          guard
-            ? `${characterFor(getTheme(themeId), guard).name} is standing there`
-            : empty
-              ? `no ${transportLabels[ticketKind]} ticket`
-              : `${transportLabels[conn.kind]} · ${transportLabels[ticketKind]} ticket · ${remaining - 1} left after`
-        }`,
+        title: rides.tooltip(ride.to, [ride]),
         cursor: shut || !interactive ? 'not-allowed' : 'pointer',
       });
       if (interactive && (guard || !empty)) {
@@ -586,18 +574,7 @@ export function MapView({
         pulseHandlesRef.current.push(spawnPulse(map, target, lowTicket ? '#ff9f43' : KIND_COLOR[conn.kind]));
       }
     }
-  }, [
-    mapReady,
-    currentNodeId,
-    connections,
-    interactive,
-    tickets,
-    blocked,
-    secretArmed,
-    onConnectionClick,
-    transportLabels,
-    themeId,
-  ]);
+  }, [mapReady, currentNodeId, connections, interactive, tickets, blocked, secretArmed, onConnectionClick, themeId]);
 
   // Player avatars (detectives always; Mr. X only on reveal rounds OR to himself).
   // Markers persist across re-renders so we can animate them smoothly when a
@@ -618,7 +595,7 @@ export function MapView({
           map,
           icon: makePlayerIcon(p.role),
           zIndex: 260,
-          title: `${ROLE_LABEL[p.role] ?? p.role} — ${stopLabel(p.position, themeId)}`,
+          title: pieceTitle(themeId, p),
         });
         playerMarkersRef.current.set(p.role, {
           marker,
@@ -656,7 +633,7 @@ export function MapView({
         existing.animDuration = 1400;
         // Bump zIndex while moving so the avatar slides above other props
         existing.marker.setZIndex(280);
-        existing.marker.setTitle(`${ROLE_LABEL[p.role] ?? p.role} — ${stopLabel(p.position, themeId)}`);
+        existing.marker.setTitle(pieceTitle(themeId, p));
       }
     }
 
@@ -918,9 +895,9 @@ export function MapView({
                 })
               }
               style={mapPill}
-              title="Right-click any node to look there"
+              title={t.lookAroundHint}
             >
-              <IconLabel icon="eye">Look around</IconLabel>
+              <IconLabel icon="eye">{t.lookAround}</IconLabel>
             </button>
           </div>
           <div style={cornerRow}>
@@ -929,24 +906,24 @@ export function MapView({
                 type="button"
                 onClick={() => goToTourNode(0)}
                 style={tourBtn}
-                title="Cycle through all 217 game nodes"
+                title={t.tours.stopsHint(ALL_NODE_IDS.length)}
               >
-                <IconLabel icon="stops">Nodes</IconLabel>
+                <IconLabel icon="stops">{t.tours.stops}</IconLabel>
               </button>
               <button
                 type="button"
                 onClick={startPubTour}
                 style={{ ...tourBtn, borderLeft: '1px solid rgba(255,255,255,0.15)' }}
-                title="Street view tour of 815 London pubs"
+                title={t.tours.pubsHint}
               >
-                <IconLabel icon="pint">Pubs</IconLabel>
+                <IconLabel icon="pint">{t.tours.pubs}</IconLabel>
               </button>
             </div>
           </div>
-          {possible && possible.size > 0 && <SuspectSearch name={culpritName} possible={possible} />}
+          {possible && possible.size > 0 && <SuspectSearch possible={possible} />}
           {pins && <PinButton />}
         </MapCorner>
-        <MapLegend note={touch ? undefined : 'Right-click any node for Street View'} />
+        <MapLegend note={touch ? undefined : t.streetViewHint} />
       </div>
       {streetViewLocation &&
         createPortal(
@@ -954,7 +931,7 @@ export function MapView({
             <div ref={streetViewContainerRef} style={streetViewPanel} />
             <div style={streetViewHeader}>
               <div>
-                <div style={streetViewKicker}>Street view</div>
+                <div style={streetViewKicker}>{t.streetView}</div>
                 <div style={streetViewTitle}>
                   {pubIndex === null ? (
                     streetViewLocation.label
@@ -974,7 +951,7 @@ export function MapView({
                       onClick={() => goToTourNode((tourIndex - 1 + ALL_NODE_IDS.length) % ALL_NODE_IDS.length)}
                     >
                       <IconLabel icon="arrowLeft" size={13}>
-                        Prev
+                        {t.tours.previous}
                       </IconLabel>
                     </button>
                     <button
@@ -983,7 +960,7 @@ export function MapView({
                       onClick={() => goToTourNode((tourIndex + 1) % ALL_NODE_IDS.length)}
                     >
                       <span className="icon-label">
-                        Next <Icon name="arrowRight" size={13} />
+                        {t.tours.next} <Icon name="arrowRight" size={13} />
                       </span>
                     </button>
                   </>
@@ -996,12 +973,12 @@ export function MapView({
                       onClick={() => goToPub((pubIndex - 1 + pubs.length) % pubs.length)}
                     >
                       <IconLabel icon="arrowLeft" size={13}>
-                        Prev
+                        {t.tours.previous}
                       </IconLabel>
                     </button>
                     <button type="button" style={streetViewClose} onClick={() => goToPub((pubIndex + 1) % pubs.length)}>
                       <span className="icon-label">
-                        Next <Icon name="arrowRight" size={13} />
+                        {t.tours.next} <Icon name="arrowRight" size={13} />
                       </span>
                     </button>
                   </>
@@ -1016,7 +993,7 @@ export function MapView({
                   style={streetViewClose}
                 >
                   <IconLabel icon="close" size={13}>
-                    Close
+                    {t.close}
                   </IconLabel>
                 </button>
               </div>

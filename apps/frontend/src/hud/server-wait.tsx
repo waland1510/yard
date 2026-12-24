@@ -1,6 +1,8 @@
 import './server-wait.css';
 import { useEffect, useState } from 'react';
+import { wording } from '../i18n/wording';
 
+const t = wording().table.serverWait;
 const SLOW_MS = 2500;
 const VERY_SLOW_MS = 60_000;
 
@@ -18,15 +20,11 @@ export function ServerWait({ onCancel, floating = false }: { onCancel?: () => vo
     <div className="server-wait" data-floating={floating} data-shown={stage !== 'quick'} role="status">
       {stage !== 'quick' && (
         <>
-          <strong>Waking up Scotland Yard…</strong>
-          <span>
-            {stage === 'slow'
-              ? 'The night desk nods off when it’s quiet. This can take up to a minute.'
-              : 'This is taking longer than usual. Your game will start as soon as the server answers.'}
-          </span>
+          <strong>{t.title}</strong>
+          <span>{stage === 'slow' ? t.slow : t.verySlow}</span>
           {onCancel && (
             <button type="button" onClick={onCancel}>
-              Back to the menu
+              {t.cancel}
             </button>
           )}
         </>

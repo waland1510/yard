@@ -3,11 +3,13 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { type GraphicsQuality, resolveQualityTier } from '../core/device-surface';
 import type { JourneyMode } from '../core/journey-timing';
+import { wording } from '../i18n/wording';
 import { selectCallAvailable, selectCallJoined, selectOthersInCall, useCallStore } from '../stores/call-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { type MapChoice, selectActiveSurface, selectNightMap, useRunnerStore } from '../stores/runner-store';
 import { Icon, type IconName } from './icons';
 import { isShared, useInvite } from './invite-button';
+import { LanguagePicker } from './language-picker';
 import { PairPhone, useCanPair } from './pair-control';
 import { SoundSettings, Switch } from './sound-settings';
 import { useTouchPrimary } from './use-viewport';
@@ -17,31 +19,13 @@ interface SettingsPanelProps {
   onRules: () => void;
 }
 
-const JOURNEYS: readonly { value: JourneyMode; name: string; says: string }[] = [
-  { value: 'cinematic', name: 'Cinematic', says: 'Enjoy the full ride. Skip whenever you like.' },
-  { value: 'quick', name: 'Quick', says: 'A brief fade between stops.' },
-  { value: 'instant', name: 'Instant', says: 'Go straight to the next stop.' },
-];
+const t = wording().settings;
 
-const PICTURES: readonly { value: GraphicsQuality; name: string; says: string }[] = [
-  { value: 'auto', name: 'Automatic', says: 'Picks for you' },
-  { value: 'low', name: 'Smooth', says: 'Simpler lighting. Helps if the street stutters or the battery is low.' },
-  { value: 'high', name: 'Beautiful', says: 'Glowing lamps, soft shadows and rain. Asks more of your device.' },
-];
-
-const MAPS: readonly { value: Exclude<MapChoice, 'auto'>; name: string; says: string }[] = [
-  { value: 'night', name: 'Night map', says: 'London after dark, drawn for the game' },
-  { value: 'google', name: 'Google map', says: 'Real streets, with photos to walk around in' },
-];
-
-const KEYS: readonly [string, string][] = [
-  ['Tab', 'Open the map from the street'],
-  ['M', 'List your moves'],
-  ['Space', 'Skip this ride'],
-  ['S', 'Sound on or off'],
-  ['O', 'These settings'],
-  ['Esc', 'Let go of the mouse'],
-];
+const JOURNEYS: readonly JourneyMode[] = ['cinematic', 'quick', 'instant'];
+const PICTURES: readonly GraphicsQuality[] = ['auto', 'low', 'high'];
+const MAPS: readonly Exclude<MapChoice, 'auto'>[] = ['night', 'google'];
+const KEYS = ['tab', 'm', 'space', 's', 'o', 'esc'] as const;
+const STREET_KEYS: readonly string[] = ['tab', 'esc'];
 
 /** Everything needed now and then. It sits at the side, so changes to picture and sound are seen and heard at once. */
 export function SettingsPanel({ onClose, onRules }: SettingsPanelProps) {
@@ -73,12 +57,12 @@ export function SettingsPanel({ onClose, onRules }: SettingsPanelProps) {
       <div ref={sheetRef} className="settings-sheet hud-scroll" tabIndex={-1}>
         <header>
           {view === 'pair' && (
-            <button type="button" className="settings-round" onClick={toMain} aria-label="Back to settings">
+            <button type="button" className="settings-round" onClick={toMain} aria-label={t.back}>
               <Icon name="arrowLeft" size={16} />
             </button>
           )}
-          <h2 id="settings-title">{view === 'pair' ? 'Pair your phone' : 'Settings'}</h2>
-          <button type="button" className="settings-round" onClick={close} aria-label="Close settings">
+          <h2 id="settings-title">{view === 'pair' ? t.atTheTable.pair : t.title}</h2>
+          <button type="button" className="settings-round" onClick={close} aria-label={t.close}>
             <Icon name="close" size={15} />
           </button>
         </header>
@@ -90,6 +74,7 @@ export function SettingsPanel({ onClose, onRules }: SettingsPanelProps) {
             <JourneySettings />
             <PictureSettings />
             <TableSettings onPair={() => setView('pair')} onClose={close} />
+            <LanguageSettings />
             <Help onRules={onRules} />
             {view === 'leave' ? <Leaving onStay={toMain} /> : <LeaveButton onClick={() => setView('leave')} />}
           </>
@@ -128,13 +113,12 @@ function JourneySettings() {
   const setMode = useRunnerStore((s) => s.setJourneyMode);
   return (
     <fieldset>
-      <legend>Journeys</legend>
-      {JOURNEYS.map(({ value, name, says }) => (
+      <legend>{t.journeys.title}</legend>
+      {JOURNEYS.map((value) => (
         <Choice
           key={value}
           group="journey"
-          name={name}
-          says={says}
+          {...t.journeys[value]}
           checked={mode === value}
           onPick={() => setMode(value)}
         />
@@ -150,33 +134,33 @@ function PictureSettings() {
   const nightMap = useRunnerStore(selectNightMap);
   const googleFailed = useRunnerStore((s) => s.googleFailed);
   const setMapChoice = useRunnerStore((s) => s.setMapChoice);
-  const automatic = resolveQualityTier('auto', deviceType) === 'high' ? 'Beautiful' : 'Smooth';
+  const automatic = resolveQualityTier('auto', deviceType) === 'high' ? 'high' : 'low';
   return (
     <>
       <fieldset>
-        <legend>Street view</legend>
-        {PICTURES.map(({ value, name, says }) => (
+        <legend>{t.pictures.title}</legend>
+        {PICTURES.map((value) => (
           <Choice
             key={value}
             group="picture"
-            name={name}
-            says={value === 'auto' ? `${says}. On this device: ${automatic}.` : says}
+            name={t.pictures[value].name}
+            says={value === 'auto' ? t.pictures.auto.says(automatic) : t.pictures[value].says}
             checked={quality === value}
             onPick={() => setQuality(value)}
           />
         ))}
       </fieldset>
       <fieldset>
-        <legend>Map</legend>
+        <legend>{t.maps.title}</legend>
         <div className="settings-pair">
-          {MAPS.map(({ value, name, says }) => {
+          {MAPS.map((value) => {
             const missing = value === 'google' && googleFailed;
             return (
               <Choice
                 key={value}
                 group="map"
-                name={name}
-                says={missing ? 'Google Maps isn’t loading right now' : says}
+                name={t.maps[value].name}
+                says={missing ? t.maps.googleFailed : t.maps[value].says}
                 disabled={missing}
                 checked={(nightMap || googleFailed) === (value === 'night')}
                 onPick={() => setMapChoice(value)}
@@ -200,6 +184,7 @@ function Row({ icon, onClick, children }: { icon: IconName; onClick: () => void;
 }
 
 function TableSettings({ onPair, onClose }: { onPair: () => void; onClose: () => void }) {
+  const words = t.atTheTable;
   const { channel, copied, invite } = useInvite();
   const radioOn = useRunnerStore((s) => s.radioOn);
   const setRadioOn = useRunnerStore((s) => s.setRadioOn);
@@ -210,11 +195,11 @@ function TableSettings({ onPair, onClose }: { onPair: () => void; onClose: () =>
   const shared = isShared(channel);
   return (
     <section>
-      <h3>At the table</h3>
+      <h3>{words.title}</h3>
       {shared && (
         <Row icon={copied ? 'check' : 'link'} onClick={invite}>
-          {copied ? 'Link copied' : 'Invite a friend'}
-          <small>Game {channel}</small>
+          {copied ? words.copied : words.invite}
+          <small>{words.game(channel)}</small>
         </Row>
       )}
       {canCall && !onPhone && (
@@ -225,24 +210,40 @@ function TableSettings({ onPair, onClose }: { onPair: () => void; onClose: () =>
             onClose();
           }}
         >
-          Join the call
-          <small>{others > 0 ? `${others} already talking` : 'Voice and video with your friends'}</small>
+          {words.call}
+          <small>{others > 0 ? words.talking(others) : words.callAbout}</small>
         </Row>
       )}
       {shared && canPair && (
         <Row icon="phone" onClick={onPair}>
-          Pair your phone
-          <small>Walk the street on your phone, keep the map here</small>
+          {words.pair}
+          <small>{words.pairAbout}</small>
         </Row>
       )}
       <div className="settings-line">
         <Icon name="speech" size={20} />
         <div className="settings-words">
-          <strong>Squad chatter</strong>
-          <small id="chatter-says">Remarks from the AI players on the police radio</small>
+          <strong>{words.chatter.name}</strong>
+          <small id="chatter-says">{words.chatter.says}</small>
         </div>
-        <Switch on={radioOn} label="Squad chatter" describedBy="chatter-says" onToggle={() => setRadioOn(!radioOn)} />
+        <Switch
+          on={radioOn}
+          label={words.chatter.name}
+          describedBy="chatter-says"
+          onToggle={() => setRadioOn(!radioOn)}
+        />
       </div>
+    </section>
+  );
+}
+
+function LanguageSettings() {
+  const { language, languageAbout } = wording().site;
+  return (
+    <section>
+      <h3>{language}</h3>
+      <LanguagePicker />
+      <small>{languageAbout}</small>
     </section>
   );
 }
@@ -252,28 +253,31 @@ function Help({ onRules }: { onRules: () => void }) {
   const onStreet = useRunnerStore(selectActiveSurface) === 'fpv';
   return (
     <section>
-      <h3>Help</h3>
+      <h3>{t.help.title}</h3>
       <Row icon="book" onClick={onRules}>
-        How to play
+        {t.help.rules}
       </Row>
       <a className="settings-row" href="/tour" target="_blank" rel="noreferrer">
         <Icon name="play" size={20} />
         <span>
-          Take the tour
-          <small>A minute’s walk through the game, in a new tab</small>
+          {t.help.tour}
+          <small>{t.help.tourAbout}</small>
         </span>
         <Icon name="chevronRight" size={13} />
       </a>
       {!touch && (
         <dl className="settings-keys">
-          {KEYS.filter(([key]) => onStreet || !['Tab', 'Esc'].includes(key)).map(([key, does]) => (
-            <div key={key}>
-              <dt>
-                <kbd>{key}</kbd>
-              </dt>
-              <dd>{does}</dd>
-            </div>
-          ))}
+          {KEYS.filter((key) => onStreet || !STREET_KEYS.includes(key)).map((key) => {
+            const [cap, does] = t.help.keys[key];
+            return (
+              <div key={key}>
+                <dt>
+                  <kbd>{cap}</kbd>
+                </dt>
+                <dd>{does}</dd>
+              </div>
+            );
+          })}
         </dl>
       )}
     </section>
@@ -284,7 +288,7 @@ function LeaveButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" className="settings-row settings-leave" onClick={onClick}>
       <Icon name="door" size={20} />
-      <span>Leave the game</span>
+      <span>{t.leaving.open}</span>
     </button>
   );
 }
@@ -299,18 +303,14 @@ function Leaving({ onStay }: { onStay: () => void }) {
   }, []);
   return (
     <section className="settings-leaving" aria-labelledby="leaving-title">
-      <h3 id="leaving-title">Leave this game?</h3>
-      <p>
-        {shared
-          ? 'The AI looks after your seat while you’re away. “Continue game” on the start page brings you back.'
-          : 'This is a demo, so the game ends here.'}
-      </p>
+      <h3 id="leaving-title">{t.leaving.title}</h3>
+      <p>{shared ? t.leaving.about : t.leaving.aboutDemo}</p>
       <div className="settings-pair">
         <button ref={stayRef} type="button" onClick={onStay}>
-          Keep playing
+          {t.leaving.stay}
         </button>
         <button type="button" data-danger onClick={() => navigate('/')}>
-          Leave
+          {t.leaving.leave}
         </button>
       </div>
     </section>

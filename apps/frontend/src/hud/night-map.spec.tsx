@@ -164,7 +164,7 @@ describe('NightMap', () => {
 
   it('nightMap_whereADetectiveStands_isBarredAndATapStillAsksForIt', () => {
     render(board({ guards: [[23, 'detective4']] }));
-    const stop = stopNamed(/Taxi, blocked/);
+    const stop = stopNamed(/Detective 4 is standing there/);
     expect(stop.getAttribute('data-blocked')).toBe('true');
     expect(stop.getAttribute('data-open')).toBe('false');
 

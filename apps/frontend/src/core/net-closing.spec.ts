@@ -81,7 +81,7 @@ describe('netLine', () => {
   it('netLine_withOneLeft_namesTheStop', () => {
     expect(lineFor(3, new Set([KINGS_CROSS]))).toEqual({
       title: 'Nowhere left to hide',
-      detail: "Bellatrix must be at King's Cross",
+      detail: 'Bellatrix must be at King’s Cross',
       mood: 'cornered',
     });
   });

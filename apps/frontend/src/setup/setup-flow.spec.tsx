@@ -62,7 +62,7 @@ describe('SetupFlow', () => {
     expect(screen.getByText('Enter a name to continue')).toBeTruthy();
 
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Player name' }), { key: 'Enter' });
-    expect(heading()).toBe("What's your name?");
+    expect(heading()).toBe('What’s your name?');
   });
 
   it('setupFlow_onEnterInNameField_advancesToRoleStep', async () => {
@@ -110,7 +110,7 @@ describe('SetupFlow', () => {
     fireEvent.click(button(/Detective 2/));
     fireEvent.click(button('Next'));
 
-    expect(document.activeElement).toBe(button('Start Game'));
+    expect(document.activeElement).toBe(button('Start game'));
     await act(async () => {
       pressEnterOnFocused();
     });
@@ -202,7 +202,7 @@ describe('SetupFlow quick play', () => {
     fireEvent.click(button(/Gather friends first/));
     fireEvent.click(button(/Quick game/));
     await act(async () => {
-      fireEvent.click(button('Start Game'));
+      fireEvent.click(button('Start game'));
     });
     expect(createGame).toHaveBeenLastCalledWith({ theme: 'classic', withAI: false, length: 'quick' });
   });

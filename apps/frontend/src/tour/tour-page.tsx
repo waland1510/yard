@@ -1,14 +1,17 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { wording } from '../i18n/wording';
 import { isServerAwake } from '../net/rest-client';
 import { Tour } from './tour';
+
+const t = wording().tour;
 
 export function TourPage() {
   const navigate = useNavigate();
   useEffect(() => {
     void isServerAwake();
     const before = document.title;
-    document.title = 'A look around Scotland Yard';
+    document.title = t.tab;
     return () => {
       document.title = before;
     };
@@ -16,17 +19,17 @@ export function TourPage() {
   return (
     <Tour
       onLeave={() => navigate('/')}
-      leaveLabel="Close"
+      leaveLabel={t.close}
       finale={
         <>
           <button type="button" data-primary onClick={() => navigate('/')}>
-            Start playing
+            {t.startPlaying}
           </button>
           <button type="button" onClick={() => navigate('/training')}>
-            Take your first case
+            {t.firstCase}
           </button>
           <button type="button" onClick={() => navigate('/daily')}>
-            Today’s case
+            {t.today}
           </button>
         </>
       }

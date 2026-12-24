@@ -1,5 +1,6 @@
 import './system-bar.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { wording } from '../i18n/wording';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { Icon } from './icons';
@@ -7,6 +8,8 @@ import { InviteButton, useInviteOpen } from './invite-button';
 import { RulesModal } from './rules-panel';
 import { SettingsPanel } from './settings-panel';
 import { TAP } from './tokens';
+
+const t = wording().table.system;
 
 const GAP = 6;
 
@@ -60,8 +63,8 @@ export function SystemBar() {
         <button
           type="button"
           onClick={() => setMuted(!muted)}
-          title={muted ? 'Turn the sound on (S)' : 'Turn the sound off (S)'}
-          aria-label="Mute all sound"
+          title={muted ? t.soundOn : t.soundOff}
+          aria-label={t.mute}
           aria-keyshortcuts="S"
           aria-pressed={muted}
         >
@@ -71,8 +74,8 @@ export function SystemBar() {
           ref={settingsRef}
           type="button"
           onClick={openSettings}
-          title="Settings (O)"
-          aria-label="Settings"
+          title={t.settingsHint}
+          aria-label={t.settings}
           aria-keyshortcuts="O"
           aria-haspopup="dialog"
         >

@@ -4,15 +4,18 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ChaseStory } from '../core/chase-story';
 import type { KeepsakeKind } from '../core/keepsake';
 import type { Theme } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { useGameStateStore } from '../stores/game-state-store';
 import { KeepsakePage, PAGE } from './keepsake-page';
 import { photograph, savePicture } from './save-picture';
 
+const t = wording().endgame.keepsake;
+
 const SHARPNESS = 2;
 
 export const KEEPSAKE_COPY: Record<KeepsakeKind, { open: string; title: string; file: string }> = {
-  chart: { open: 'See your star chart', title: 'Star chart', file: 'star-chart.png' },
-  album: { open: 'Open your sticker album', title: 'Sticker album', file: 'sticker-album.png' },
+  chart: { ...t.chart, file: 'star-chart.png' },
+  album: { ...t.album, file: 'sticker-album.png' },
 };
 
 interface KeepsakeDialogProps {
@@ -56,10 +59,10 @@ function Keepsake({ kind, story, players, theme, onClose }: KeepsakeDialogProps)
     if (!pageRef.current) return;
     setSaving(true);
     setStatus('');
-    let news = 'Could not save the picture';
+    let news = t.failed;
     try {
       const picture = await photograph(pageRef.current, PAGE.width * SHARPNESS, PAGE.height * SHARPNESS);
-      if (picture) news = (await savePicture(picture, file, { title })) === 'saved' ? 'Picture saved' : '';
+      if (picture) news = (await savePicture(picture, file, { title })) === 'saved' ? t.saved : '';
     } catch (error) {
       console.error('Keepsake: no picture', error);
     }
@@ -78,10 +81,10 @@ function Keepsake({ kind, story, players, theme, onClose }: KeepsakeDialogProps)
           disabled={saving}
           onClick={() => void save()}
         >
-          Save the picture
+          {t.save}
         </button>
         <button type="button" className="endgame-button" onClick={() => dialogRef.current?.close()}>
-          Close
+          {t.close}
         </button>
         <p className="endgame-status" role="status">
           {status}

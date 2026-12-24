@@ -112,7 +112,7 @@ describe('getaway demo', () => {
 
 describe('places', () => {
   it('placeOf_landmark_needsNeitherNumberNorNeighbour', () => {
-    expect(placeOf(BANK, 'classic')).toEqual({ name: 'Bank', label: 'Bank', at: 'at', near: null });
+    expect(placeOf(BANK, 'classic')).toEqual({ name: 'Bank', label: 'Bank', where: 'at Bank', near: null });
     expect(stopLabel(TOWER_HILL, 'barbie')).toBe('Tower Hill');
   });
 
@@ -120,9 +120,9 @@ describe('places', () => {
     expect(placeOf(84, 'classic')).toEqual({
       name: 'Pickpocket Lane',
       label: 'Pickpocket Lane #84',
-      at: 'on',
+      where: 'on Pickpocket Lane',
       near: 'Oxford Circus',
     });
-    expect(placeOf(184, 'classic')).toMatchObject({ at: 'at', label: 'Custard Row #184' });
+    expect(placeOf(184, 'classic')).toMatchObject({ where: 'at Custard Row', label: 'Custard Row #184' });
   });
 });

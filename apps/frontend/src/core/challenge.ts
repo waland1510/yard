@@ -7,6 +7,7 @@ import {
   RULES,
   VALID_STARTING_NODES,
 } from '@yard/shared-utils';
+import { wording } from '../i18n/wording';
 import { THEME_NAMES, type ThemeName } from './theme-registry';
 
 /** The order the starting stops travel in: in the link, and to the server. */
@@ -72,13 +73,9 @@ export function roundsSurvived(moves: number, caught: boolean, rules: GameRules)
 }
 
 export const gotAway = (rounds: number, rules: GameRules) => rounds >= rules.rounds;
-const count = (rounds: number) => `${rounds} ${rounds === 1 ? 'round' : 'rounds'}`;
 
-export function challengeText(rounds: number, fugitive: string, rules: GameRules): string {
-  return gotAway(rounds, rules)
-    ? `I got clean away as ${fugitive}. Can you?`
-    : `I lasted ${count(rounds)} as ${fugitive}. Can you beat that?`;
-}
+export const challengeText = (rounds: number, theme: ThemeName, rules: GameRules): string =>
+  wording().chase.duel.dare(rounds, theme, gotAway(rounds, rules));
 
 export function settleDuel(rival: Rival, rounds: number): Duel {
   if (rounds === rival.rounds) return 'level';
@@ -86,17 +83,16 @@ export function settleDuel(rival: Rival, rounds: number): Duel {
 }
 
 export function duelLine(rival: Rival, rounds: number, rules: GameRules): string {
-  const gap = count(Math.abs(rounds - rival.rounds));
+  const { duel } = wording().chase;
+  const gap = Math.abs(rounds - rival.rounds);
   const outcome = settleDuel(rival, rounds);
-  if (outcome === 'won') return `You outlasted ${rival.from} by ${gap}`;
-  if (outcome === 'lost') return `${rival.from} outlasted you by ${gap}`;
-  return gotAway(rounds, rules) ? `You and ${rival.from} both got away` : `A dead heat with ${rival.from}`;
+  if (outcome === 'level') return gotAway(rounds, rules) ? duel.bothFree(rival.from) : duel.level(rival.from);
+  return duel[outcome](rival.from, gap);
 }
 
 /** The newspaper's version, which names both players because it gets shared. */
-export function duelHeadline(rival: Rival, name: string, rounds: number, rules: GameRules): string {
-  const other = rival.from === name ? `The other ${name}` : rival.from;
-  const fate = (who: string, lasted: number) =>
-    gotAway(lasted, rules) ? `${who} still at large` : `${who} caught in round ${lasted}`;
-  return `${fate(other, rival.rounds)}. ${fate(name, rounds)}.`;
-}
+export const duelHeadline = (rival: Rival, name: string, rounds: number, rules: GameRules): string =>
+  wording().chase.duel.headline(
+    { name: rival.from, rounds: rival.rounds, free: gotAway(rival.rounds, rules) },
+    { name, rounds, free: gotAway(rounds, rules) }
+  );

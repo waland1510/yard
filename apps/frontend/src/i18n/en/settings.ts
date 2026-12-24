@@ -1,0 +1,189 @@
+import type { GameLength, GameRules } from '@yard/shared-utils';
+import type { ThemeName } from '../../core/theme-registry';
+import { allOf, ticket } from './numbers';
+import { themes } from './themes';
+
+/** A choice, with a line about it underneath. */
+interface Choice {
+  name: string;
+  says: string;
+}
+
+const sound = {
+  title: 'Sound',
+  allMuted: 'All sound is muted.',
+  unmute: 'Unmute',
+  music: { name: 'Music', says: 'The jazz band behind the chase', volume: 'Music volume' },
+  effects: { name: 'Sound effects', says: 'Streets, landmarks, tickets and alarms', volume: 'Sound effects volume' },
+  voices: { name: 'Voices', says: 'The dispatcher and the squad', volume: 'Voices volume' },
+  /** Read aloud for the slider. */
+  percent: (amount: number) => `${amount} percent`,
+  off: 'Off',
+};
+
+const journeys: { title: string } & Record<'cinematic' | 'quick' | 'instant', Choice> = {
+  title: 'Journeys',
+  cinematic: { name: 'Cinematic', says: 'Enjoy the full ride. Skip whenever you like.' },
+  quick: { name: 'Quick', says: 'A brief fade between stops.' },
+  instant: { name: 'Instant', says: 'Go straight to the next stop. No dawdling.' },
+};
+
+const PICTURES = { low: 'Smooth', high: 'Beautiful' };
+
+const pictures = {
+  title: 'Street view',
+  auto: {
+    name: 'Automatic',
+    says: (picked: keyof typeof PICTURES) => `Picks for you. On this device: ${PICTURES[picked]}.`,
+  },
+  low: {
+    name: PICTURES.low,
+    says: 'Simpler lighting. Helps if the street stutters or the battery is low.',
+  },
+  high: {
+    name: PICTURES.high,
+    says: 'Glowing lamps, soft shadows and rain. Asks more of your device.',
+  },
+};
+
+/** Two side by side, so the lines underneath are best kept under 45 letters. */
+const maps = {
+  title: 'Map',
+  night: { name: 'Night map', says: 'London after dark, drawn for the game' },
+  google: { name: 'Google map', says: 'Real streets, with photos to walk around in' },
+  googleFailed: 'Google Maps isn’t loading right now',
+};
+
+const atTheTable = {
+  title: 'At the table',
+  invite: 'Invite a friend',
+  copied: 'Link copied',
+  game: (code: string) => `Game ${code}`,
+  call: 'Join the call',
+  callAbout: 'Voice and video with your friends',
+  talking: (count: number) => `${count} already talking`,
+  pair: 'Pair your phone',
+  pairAbout: 'Walk the street on your phone, keep the map here',
+  chatter: { name: 'Squad chatter', says: 'Remarks from the AI players on the police radio' },
+};
+
+const help = {
+  title: 'Help',
+  rules: 'How to play',
+  tour: 'Take the tour',
+  tourAbout: 'A minute’s walk through the game, in a new tab',
+  /** What to press, as printed on this language's keyboards, and what it does. */
+  keys: {
+    tab: ['Tab', 'Open the map from the street'],
+    m: ['M', 'List your moves'],
+    space: ['Space', 'Skip this ride'],
+    s: ['S', 'Sound on or off'],
+    o: ['O', 'These settings'],
+    esc: ['Esc', 'Let go of the mouse'],
+  } as Record<'tab' | 'm' | 'space' | 's' | 'o' | 'esc', readonly [string, string]>,
+};
+
+const leaving = {
+  open: 'Leave the game',
+  title: 'Leave this game?',
+  /** “Continue game” is the button on the start page. */
+  about: 'The AI looks after your seat while you’re away. “Continue game” on the start page brings you back.',
+  aboutDemo: 'This is a demo, so the game ends here.',
+  /** Two buttons side by side, up to 18 letters each. */
+  stay: 'Keep playing',
+  leave: 'Leave',
+};
+
+const pairing = {
+  needsServer: 'Join a live game first. Pairing needs the server.',
+  asking: 'Asking for a code…',
+  picture: 'Pairing QR code',
+  about: 'Point your phone’s camera at this code, or open the link on it.',
+  link: 'Pairing link',
+  copy: 'Copy',
+  copied: 'Copied',
+  waiting: 'Waiting for your phone…',
+  offline: 'The desktop has lost its connection. Try again once it’s back.',
+  /** Pills beneath the turn, up to 20 letters. */
+  paired: 'Phone paired',
+  lost: 'Phone disconnected',
+  unpair: 'Unpair',
+  unpairHint: 'Stop playing on two screens',
+};
+
+const LENGTHS: Record<GameLength, string> = { quick: 'Quick game', full: 'Full game' };
+
+/** The rules in full. The colours are those of the lines on the map. */
+const rules = {
+  title: 'How to play',
+  close: 'Close rules',
+  lesson: 'Rather learn on the job? Play your first case',
+  sections: (theme: ThemeName, game: GameRules, other: GameRules): readonly { title: string; items: string[] }[] => {
+    const x = themes[theme].culprit;
+    const t = themes[theme].transportation;
+    const { detective, culprit } = game.tickets;
+    return [
+      {
+        title: 'Goal',
+        items: [
+          `${x} is hiding somewhere in London, and up to five detectives are out looking.`,
+          `The detectives win by landing on ${x}’s stop, or by cornering ${x}: no move left when it’s ${x}’s turn.`,
+          `${x} wins by staying free for all ${game.rounds} rounds, or if every detective is stuck without a move.`,
+        ],
+      },
+      {
+        title: 'Turns',
+        items: [
+          `${x} moves first in every round, then each detective in order.`,
+          `A move takes you along one line to the next stop, for one ticket of that kind: ${t.taxi} (yellow), ${t.bus} (green) or ${t.underground} (red).`,
+          'Two detectives can’t share a stop. A detective who can’t afford any move sits the turn out.',
+        ],
+      },
+      {
+        title: 'Tickets',
+        items: [
+          `Each detective starts with ${detective.taxiTickets} ${t.taxi}, ${detective.busTickets} ${t.bus} and ${detective.undergroundTickets} ${t.underground} tickets. When they’re gone, they’re gone.`,
+          `${x} starts with ${culprit.taxiTickets} ${t.taxi}, ${culprit.busTickets} ${t.bus}, ${culprit.undergroundTickets} ${t.underground}, ${culprit.secretTickets} ${t.secret} and ${culprit.doubleTickets} ${t.double}.`,
+        ],
+      },
+      {
+        title: `${x}’s tricks`,
+        items: [
+          `Nobody sees ${x}, except on rounds ${allOf(game.reveals.map(String))}, when everybody does.`,
+          `A ${ticket(theme, 'secret')} ticket hides which transport ${x} took.`,
+          `A ${ticket(theme, 'double')} ticket lets ${x} move twice in a row.`,
+          `The ${ticket(theme, 'river')} (blue, dashed) is for ${x} alone, and always costs a ${ticket(theme, 'secret')} ticket.`,
+        ],
+      },
+      {
+        title: LENGTHS[other.length],
+        items: [
+          `A ${other.length} game lasts ${other.rounds} rounds, with sightings on rounds ${allOf(other.reveals.map(String))} and ${other.length === 'quick' ? 'fewer' : 'more'} tickets.`,
+        ],
+      },
+      {
+        title: 'Controls',
+        items: [
+          'In the street, look around and click a vehicle or a station to ride it.',
+          'On the map, click a highlighted stop to move. On the Google map, right-click any stop for Street View.',
+          'Switch between the two at the top of the screen, or press Tab in the street. Press M to list your moves.',
+        ],
+      },
+    ];
+  },
+};
+
+export const settings = {
+  title: 'Settings',
+  back: 'Back to settings',
+  close: 'Close settings',
+  sound,
+  journeys,
+  pictures,
+  maps,
+  atTheTable,
+  help,
+  leaving,
+  pairing,
+  rules,
+};

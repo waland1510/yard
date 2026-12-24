@@ -9,12 +9,14 @@ import { type Order, type OrderSide, ordersFor } from '../core/weekly-orders';
 import { sealFor } from '../core/weekly-seals';
 import { ShareSeal } from '../hud/share-seal';
 import { WaxSeal } from '../hud/wax-seal';
+import { wording } from '../i18n/wording';
 import { ordersCarriedOut, useWeeklyStore, weekFile } from '../stores/weekly-store';
-import { CHIEF } from '../training/chief-lines';
 import { ChiefPortrait } from '../training/chief-portrait';
 import { isNewcomer } from '../training/first-case-record';
 import { Envelope } from './envelope';
 import { useThisWeek } from './use-this-week';
+
+const { envelope, letter } = wording().orders;
 
 const LETTER_OUT_MS = 1580;
 
@@ -39,7 +41,7 @@ export function SealedOrders({ onPlay }: { onPlay: OnPlay }) {
   const orders = ordersFor(week);
   const finished = orders.filter(({ id }) => done[id] !== undefined).length;
   const complete = finished === orders.length;
-  const news = !opened ? 'New this week' : complete ? 'All done' : `${finished} of ${orders.length} done`;
+  const news = !opened ? envelope.fresh : complete ? envelope.complete : envelope.progress(finished, orders.length);
   return (
     <>
       <button
@@ -51,7 +53,7 @@ export function SealedOrders({ onPlay }: { onPlay: OnPlay }) {
       >
         <Envelope week={week} state={!opened ? 'sealed' : complete ? 'stamped' : 'opened'} />
         <span className="orders-envelopeText">
-          <strong>Sealed orders</strong>
+          <strong>{envelope.name}</strong>
           <span>{news}</span>
         </span>
       </button>
@@ -98,7 +100,7 @@ function OrdersDialog({ week, days, onPlay, onClose }: OrdersDialogProps) {
 
   const close = useCallback(() => ref.current?.close(), []);
   return (
-    <dialog ref={ref} className="orders" data-stage={stage} aria-label="Sealed orders" onClose={onClose}>
+    <dialog ref={ref} className="orders" data-stage={stage} aria-label={envelope.name} onClose={onClose}>
       {stage === 'letter' ? (
         <OrdersLetter week={week} days={days} onPlay={onPlay} onClose={close} />
       ) : (
@@ -108,13 +110,13 @@ function OrdersDialog({ week, days, onPlay, onClose }: OrdersDialogProps) {
             className="orders-break"
             disabled={stage === 'breaking'}
             onClick={breakSeal}
-            aria-label="Break the seal"
+            aria-label={envelope.breakSeal}
           >
             <Envelope week={week} state={stage} />
           </button>
-          <p aria-hidden="true">Break the seal</p>
+          <p aria-hidden="true">{envelope.breakSeal}</p>
           <button type="button" className="orders-later" onClick={close}>
-            Leave it for later
+            {envelope.later}
           </button>
         </div>
       )}
@@ -122,35 +124,28 @@ function OrdersDialog({ week, days, onPlay, onClose }: OrdersDialogProps) {
   );
 }
 
-const PLAY_AS: Record<OrderSide, string> = {
-  fugitive: 'Play as Mr. X',
-  detective: 'Play as a detective',
-  either: 'Play on either side',
-};
-
 function OrdersLetter({ week, days, onPlay, onClose }: OrdersDialogProps) {
   const file = useWeeklyStore((s) => weekFile(s, week));
   const headingRef = useRef<HTMLHeadingElement>(null);
   const orders = ordersFor(week);
   const complete = ordersCarriedOut(file, week) === orders.length;
   const opening = complete ? signOffFor(week) : openingFor(week);
+  const earned = letter.earned(sealFor(week).emblem);
   useEffect(() => headingRef.current?.focus({ preventScroll: true }), []);
   return (
     <article className="orders-letter" data-complete={complete}>
       <header>
         <div>
-          <p>From {CHIEF}</p>
+          <p>{letter.from}</p>
           <h2 ref={headingRef} tabIndex={-1}>
-            Your orders
+            {letter.title}
           </h2>
-          <p>
-            Week {week}: {weekDates(week)}
-          </p>
+          <p>{letter.week(week, weekDates(week))}</p>
         </div>
         <span className="orders-stamp">
           <ChiefPortrait line={opening} />
         </span>
-        <button type="button" className="orders-close" onClick={onClose} aria-label="Put the letter away">
+        <button type="button" className="orders-close" onClick={onClose} aria-label={letter.close}>
           ✕
         </button>
       </header>
@@ -172,7 +167,9 @@ function OrdersLetter({ week, days, onPlay, onClose }: OrdersDialogProps) {
           <WaxSeal week={week} className="orders-award" />
           <div>
             <p>
-              You’ve earned <strong>{sealFor(week).name}</strong>. It’s in your file.
+              {earned.before}
+              <strong>{earned.strong}</strong>
+              {earned.after}
             </p>
             <ShareSeal week={week} className="orders-share" />
           </div>
@@ -181,11 +178,8 @@ function OrdersLetter({ week, days, onPlay, onClose }: OrdersDialogProps) {
         <p className="orders-postscript">{postscriptFor(week)}</p>
       )}
       <footer>
-        <span className="orders-signature">Mudge</span>
-        <span>
-          {complete ? 'New orders ' : ''}
-          {days === 1 ? (complete ? 'tomorrow' : 'Last day') : complete ? `in ${days} days` : `${days} days left`}
-        </span>
+        <span className="orders-signature">{letter.signature}</span>
+        <span>{letter.daysLeft(days, complete)}</span>
       </footer>
     </article>
   );
@@ -207,7 +201,7 @@ function OrderLine({ order, week, number, done, onPlay }: OrderLineProps) {
       <div>
         <span className="orders-side">
           {addressedTo(side)}
-          {done && <b>Done</b>}
+          {done && <b>{letter.done}</b>}
         </span>
         <p>{task}</p>
         {done && <q>{praise}</q>}
@@ -216,9 +210,9 @@ function OrderLine({ order, week, number, done, onPlay }: OrderLineProps) {
         <button
           type="button"
           onClick={() => onPlay(ROLE_FOR[side](), world, length)}
-          aria-label={`${PLAY_AS[side]}: ${order.name}`}
+          aria-label={letter.playLabel(side, order.name)}
         >
-          Play
+          {letter.play}
         </button>
       )}
     </li>

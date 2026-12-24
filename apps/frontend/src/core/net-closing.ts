@@ -1,7 +1,8 @@
 import type { GameRules, Move } from '@yard/shared-utils';
-import { placeOf } from './chase-story';
+import { wording } from '../i18n/wording';
+import { characterPerson } from './cast';
 import { getNode, isRevealRound } from './map-data';
-import { characterFor, type Theme } from './theme-registry';
+import type { Theme } from './theme-registry';
 
 export interface Ring {
   x: number;
@@ -88,14 +89,12 @@ export function watchNet(
 }
 
 export function netLine({ from, to }: NetClosing, lit: ReadonlySet<number>, theme: Theme): NetLine {
+  const { net } = wording().chase;
   if (to === 1) {
     const [only] = lit;
-    const { at, label } = placeOf(only, theme.id);
-    const suspect = characterFor(theme, 'culprit').name;
-    return { title: 'Nowhere left to hide', detail: `${suspect} must be ${at} ${label}`, mood: 'cornered' };
+    const suspect = characterPerson(theme, 'culprit');
+    return { ...net.cornered(suspect, { node: only, theme: theme.id }), mood: 'cornered' };
   }
-  if (to <= FEW) {
-    return { title: `Only ${to} places left to hide`, detail: `The net closes: ${from} to ${to}`, mood: 'tight' };
-  }
-  return { title: `The net closes: ${from} to ${to}`, mood: 'closing' };
+  if (to <= FEW) return { ...net.tight(from, to), mood: 'tight' };
+  return { title: net.closing(from, to), mood: 'closing' };
 }

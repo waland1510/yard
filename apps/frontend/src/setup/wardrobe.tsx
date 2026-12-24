@@ -2,6 +2,7 @@ import './wardrobe.css';
 import type { MoveType } from '@yard/shared-utils';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { playClothes } from '../core/career-sound';
+import { characterPerson } from '../core/cast';
 import { detectDeviceProfile, deviceTypeFromProfile, resolveQualityTier } from '../core/device-surface';
 import { THEME_NAMES, THEMES, type ThemeName } from '../core/theme-registry';
 import {
@@ -13,18 +14,15 @@ import {
   type WardrobeItem,
   type Wardrobe as Worn,
 } from '../core/wardrobe';
+import { wording } from '../i18n/wording';
 import { useCareerStore } from '../stores/career-store';
 import { useMedalStore } from '../stores/medal-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { useWardrobeStore } from '../stores/wardrobe-store';
 import type { WardrobeStage } from '../three/wardrobe-stage';
 
-const GARAGE: readonly { kind: MoveType; title: string }[] = [
-  { kind: 'taxi', title: 'Taxis' },
-  { kind: 'bus', title: 'Buses' },
-  { kind: 'underground', title: 'Underground' },
-  { kind: 'river', title: 'River' },
-];
+const { room } = wording().wardrobe;
+const GARAGE: readonly MoveType[] = ['taxi', 'bus', 'underground', 'river'];
 
 const keyOf = (item: WardrobeItem) => (item.type === 'outfit' ? item.id : `${item.kind}-${item.id}`);
 const outfitWorn = (world: ThemeName, worn: Worn): WardrobeItem => {
@@ -109,11 +107,11 @@ export function Wardrobe({ onClose }: { onClose: () => void }) {
   return (
     <dialog ref={dialogRef} className="wardrobe" aria-labelledby="wardrobe-title" onClose={onClose}>
       <header>
-        <h2 id="wardrobe-title">Wardrobe</h2>
+        <h2 id="wardrobe-title">{room.title}</h2>
         <button
           type="button"
           className="cabinet-close"
-          aria-label="Close the wardrobe"
+          aria-label={room.close}
           onClick={() => dialogRef.current?.close()}
         >
           ✕
@@ -124,37 +122,35 @@ export function Wardrobe({ onClose }: { onClose: () => void }) {
         <div className="wardrobe-card" aria-live="polite">
           <strong>{shown.name}</strong>
           <span>{earned ? shown.line : shown.how}</span>
-          <em data-earned={earned}>{earned ? (isWorn(shown, worn) ? 'In use' : 'Yours') : 'Not yet yours'}</em>
+          <em data-earned={earned}>{earned ? (isWorn(shown, worn) ? room.inUse : room.owned) : room.locked}</em>
         </div>
       </div>
       <div className="wardrobe-rails">
         {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's default border and min-width would break this layout */}
-        <div className="wardrobe-worlds" role="group" aria-label="World">
+        <div className="wardrobe-worlds" role="group" aria-label={room.worlds}>
           {THEME_NAMES.map((name) => (
             <button key={name} type="button" aria-pressed={name === world} onClick={() => visit(name)}>
-              {name === 'classic' ? 'London' : THEMES[name].name}
+              {room.world(name)}
             </button>
           ))}
         </div>
-        <section aria-label="Disguises">
-          <h3>Disguises for {THEMES[world].characters.culprit.name}</h3>
+        <section aria-label={room.disguises}>
+          <h3>{room.disguisesFor(characterPerson(THEMES[world], 'culprit'))}</h3>
           <ul className="wardrobe-rail">{rail(outfitsIn(world))}</ul>
-          <p className="wardrobe-secret">Only you see these. To the detectives it’s always the trench coat.</p>
+          <p className="wardrobe-secret">{room.disguisesNote}</p>
         </section>
         {world === 'classic' && (
-          <section aria-label="Vehicles">
-            <h3>Your getaway fleet</h3>
+          <section aria-label={room.vehicles}>
+            <h3>{room.fleet}</h3>
             <div className="wardrobe-garage">
-              {GARAGE.map(({ kind, title }) => (
+              {GARAGE.map((kind) => (
                 <div key={kind}>
-                  <h4>{title}</h4>
+                  <h4>{room.garage[kind]}</h4>
                   <ul className="wardrobe-rail">{rail(VEHICLE_STYLES.filter((style) => style.kind === kind))}</ul>
                 </div>
               ))}
             </div>
-            <p className="wardrobe-secret">
-              They’re on the streets whenever you play as Mr. X. Detectives get plain ones.
-            </p>
+            <p className="wardrobe-secret">{room.fleetNote}</p>
           </section>
         )}
       </div>

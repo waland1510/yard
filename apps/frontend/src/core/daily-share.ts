@@ -1,3 +1,4 @@
+import { wording } from '../i18n/wording';
 import { type DailyCase, PRACTICE_FROM, RAIDS, stopsBetween, type Ticket } from './daily-case';
 import { verdictLine } from './daily-verdict';
 
@@ -12,13 +13,14 @@ function heatIcon(stops: number): string {
 
 export function shareText(dailyCase: DailyCase, raids: readonly number[], streak: number, url: string): string {
   const caught = raids.includes(dailyCase.hideout);
-  const title = dailyCase.number >= PRACTICE_FROM ? 'Mr. X practice case' : `Daily Mr. X No. ${dailyCase.number}`;
+  const { share } = wording().daily;
+  const title = share.title(dailyCase.number >= PRACTICE_FROM ? null : dailyCase.number);
   const lines = [
-    `${title}: ${caught ? `caught him in ${raids.length}/${Math.max(RAIDS, raids.length)}` : 'he got away'}`,
+    `${title}: ${caught ? share.caught(raids.length, Math.max(RAIDS, raids.length)) : share.escaped}`,
     dailyCase.tickets.map((ticket) => TICKET_ICON[ticket]).join(''),
     raids.map((raid) => heatIcon(stopsBetween(raid, dailyCase.hideout))).join(''),
   ];
-  if (caught && streak > 1) lines.push(`${streak} days running`);
+  if (caught && streak > 1) lines.push(share.streak(streak));
   lines.push(url);
   return lines.join('\n');
 }
@@ -39,14 +41,15 @@ export function evidenceCopy(
   streak: number,
   url: string
 ): EvidenceCopy {
+  const { evidence } = wording().daily;
   const caught = raids.includes(dailyCase.hideout);
   return {
-    caseName: dailyCase.number >= PRACTICE_FROM ? 'Practice case' : `Case No. ${dailyCase.number}`,
+    caseName: evidence.caseName(dailyCase.number >= PRACTICE_FROM ? null : dailyCase.number),
     caught,
-    outcome: caught ? `Got him in ${raids.length === 1 ? '1 raid' : `${raids.length} raids`}` : 'He got away',
+    outcome: caught ? evidence.caught(raids.length) : evidence.escaped,
     verdict: verdictLine(dailyCase.number, caught, raids.length),
-    streak: caught && streak > 0 ? (streak === 1 ? 'Day one of a new streak' : `${streak} days running`) : null,
-    dare: 'Can you catch him?',
+    streak: caught && streak > 0 ? evidence.streak(streak) : null,
+    dare: evidence.dare,
     address: url.replace(/^https?:\/\//, ''),
   };
 }

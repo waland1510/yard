@@ -2,10 +2,10 @@ import { type CSSProperties, type KeyboardEvent, type RefObject, useEffect, useM
 import { CityGround, CityRoads, CityStops } from '../board/city';
 import { at, frameOf, has } from '../board/geometry';
 import { useMapView } from '../board/use-map-view';
-import { stopLabel } from '../core/chase-story';
 import { BUCKINGHAM_PALACE, CAMDEN_MARKET, CHINATOWN, COVENT_GARDEN, LANDMARK_NAMES } from '../core/map-data';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { PLAYER_COLOR } from '../hud/tokens';
+import { wording } from '../i18n/wording';
 import { COLLEAGUES } from './chief-lines';
 import { type FirstCase, type Ride, ROOKIE, standing } from './first-case';
 
@@ -30,13 +30,14 @@ interface TrainingMapProps {
   onPick: ((node: number, byKeyboard: boolean) => void) | null;
 }
 
+const { map } = wording().training;
+
 const TAP_REACH_PX = 32;
-const RIDE_NAME: Record<Ride, string> = { taxi: 'Taxi', bus: 'Bus', underground: 'Underground' };
 const WIDEST_FIRST: readonly Ride[] = ['underground', 'bus', 'taxi'];
 const PIECES = [
   { role: 'detective3', name: COLLEAGUES.detective3 },
   { role: 'detective2', name: COLLEAGUES.detective2 },
-  { role: ROOKIE, name: 'You' },
+  { role: ROOKIE, name: map.you },
 ] as const;
 
 /** Stops whose neighbour would run into their name. */
@@ -74,8 +75,6 @@ export function TrainingMap({
   const isTaught = (rides: readonly Ride[]) => rides.some((ride) => taught.includes(ride));
   const open = destinations.filter(({ rides }) => isTaught(rides)).map(({ node }) => node);
   const named = new Set([here, ...open, ...lit, ...tips]);
-  const label = (node: number, rides: readonly Ride[]) =>
-    `${rides.map((ride) => RIDE_NAME[ride]).join(' or ')} to ${stopLabel(node, 'classic')}${lit.has(node) ? ', lamp lit' : ''}`;
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG drawing cannot be a fieldset
     <svg
@@ -84,7 +83,7 @@ export function TrainingMap({
       role="group"
       tabIndex={-1}
       onMouseDown={(event) => event.preventDefault()}
-      aria-label={`Map of London at night, ${lit.size} lamps lit. You are at ${stopLabel(here, 'classic')}`}
+      aria-label={map.label({ node: here, theme: 'classic' }, lit.size)}
       data-lamps={lit.size > 0}
     >
       <defs>
@@ -145,7 +144,7 @@ export function TrainingMap({
           data-taught={isTaught(rides)}
           role="button"
           tabIndex={0}
-          aria-label={label(node, rides)}
+          aria-label={map.stop(rides, { node, theme: 'classic' }, lit.has(node))}
           style={place(node)}
           onKeyDown={(event: KeyboardEvent) => {
             if (event.key !== 'Enter' && event.key !== ' ') return;

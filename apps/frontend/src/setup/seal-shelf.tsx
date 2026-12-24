@@ -1,8 +1,11 @@
 import './seal-shelf.css';
 import { sealFor } from '../core/weekly-seals';
 import { WaxSeal } from '../hud/wax-seal';
+import { wording } from '../i18n/wording';
 import { sealedWeeks, useWeeklyStore } from '../stores/weekly-store';
 import { useThisWeek } from './use-this-week';
+
+const { shelf } = wording().orders;
 
 export function SealShelf() {
   const { week: thisWeek } = useThisWeek();
@@ -11,14 +14,14 @@ export function SealShelf() {
   const waiting = !earned.includes(thisWeek);
   return (
     <section className="seal-shelf" aria-labelledby="seal-shelf-title">
-      <h3 id="seal-shelf-title">Mudge’s seals: {earned.length}</h3>
+      <h3 id="seal-shelf-title">{shelf.title(earned.length)}</h3>
       <ul>
         {waiting && (
           <li data-waiting="true">
             <WaxSeal week={thisWeek} />
             <span>
               <strong>{sealFor(thisWeek).name}</strong>
-              <span>Finish this week’s three sealed orders to earn it.</span>
+              <span>{shelf.waiting}</span>
             </span>
           </li>
         )}
@@ -27,7 +30,7 @@ export function SealShelf() {
             <WaxSeal week={week} />
             <span>
               <strong>{sealFor(week).name}</strong>
-              <span>Week {week}</span>
+              <span>{shelf.week(week)}</span>
             </span>
           </li>
         ))}

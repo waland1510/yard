@@ -5,14 +5,17 @@
 
 import type { GameRules, Move, Player, RoleType } from '@yard/shared-utils';
 import { useEffect, useMemo, useState } from 'react';
+import { characterPerson } from '../core/cast';
 import { stopLabel } from '../core/chase-story';
 import { isRevealRound } from '../core/map-data';
 import { culpritMoveCount } from '../core/move-validator';
 import { type RoundClock, roundClock } from '../core/round-clock';
-import { characterFor, getTheme } from '../core/theme-registry';
+import { characterFor, getTheme, type Theme } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { Icon, type TicketIconKind, ticketIcon } from './icons';
+import { seatName } from './seat-name';
 import {
   COLOR,
   DOCK_RAIL_WIDTH,
@@ -27,6 +30,8 @@ import {
 } from './tokens';
 
 type DockTab = 'squad' | 'trail';
+
+const t = wording().table;
 
 const STORAGE_KEY = 'yard.dock';
 const NARROW_VIEWPORT = 900;
@@ -112,14 +117,14 @@ export function Dock() {
     channel === 'mock' || channel.startsWith('mock-')
       ? 'Mock game'
       : channel
-        ? `Case ${channel.toUpperCase()}`
+        ? t.dock.caseName(channel.toUpperCase())
         : theme.name;
 
   return (
     <aside
       className="hud-quiet"
       style={{ ...dock, width: open ? `min(${DOCK_WIDTH}px, calc(100vw - ${SCREEN_MARGIN * 2}px))` : DOCK_RAIL_WIDTH }}
-      aria-label="Game dock"
+      aria-label={t.dock.label}
     >
       <div style={head}>
         <button
@@ -127,16 +132,12 @@ export function Dock() {
           className="hud-collapse"
           style={collapseBtn}
           onClick={() => update({ open: !open })}
-          title={open ? 'Collapse panel' : 'Expand panel'}
-          aria-label={open ? 'Collapse panel' : 'Expand panel'}
+          title={open ? t.dock.collapse : t.dock.expand}
+          aria-label={open ? t.dock.collapse : t.dock.expand}
         >
           <Icon name={open ? 'chevronLeft' : 'chevronRight'} size={15} />
         </button>
-        {open && (
-          <div style={title}>
-            {caseLabel} · Round {round} of {rules.rounds}
-          </div>
-        )}
+        {open && <div style={title}>{t.dock.title(caseLabel, round, rules.rounds)}</div>}
       </div>
 
       {open ? (
@@ -149,7 +150,7 @@ export function Dock() {
               aria-pressed={tab === 'squad'}
               onClick={() => update({ tab: 'squad' })}
             >
-              Squad
+              {t.dock.squad}
             </button>
             <button
               type="button"
@@ -157,9 +158,9 @@ export function Dock() {
               aria-pressed={tab === 'trail'}
               onClick={() => update({ tab: 'trail' })}
             >
-              Trail
+              {t.dock.trail}
               <span style={trailBadge(soon)}>
-                R{round}
+                {t.dock.trailRound(round)}
                 {soon && <i style={trailBadgeDot} />}
               </span>
             </button>
@@ -213,31 +214,33 @@ function Briefing({
   const since = culpritMoves.slice(lastSeenIndex + 1);
 
   return (
-    <dl style={briefing} aria-label="Turn briefing">
-      <dt style={briefLabel}>Next reveal</dt>
-      <dd style={{ ...briefValue, color: soon ? COLOR.redTint : COLOR.fg }}>{nextSighting ?? 'none left'}</dd>
+    <dl style={briefing} aria-label={t.briefing.label}>
+      <dt style={briefLabel}>{t.briefing.nextReveal}</dt>
+      <dd style={{ ...briefValue, color: soon ? COLOR.redTint : COLOR.fg }}>
+        {nextSighting ? t.briefing.wait(nextSighting) : t.briefing.noneLeft}
+      </dd>
 
-      <dt style={briefLabel}>Last seen</dt>
-      <dd style={briefValue}>
+      <dt style={briefLabel}>{t.briefing.lastSeen}</dt>
+      <dd style={{ ...briefValue, whiteSpace: 'normal' }}>
         {lastSeen ? (
           <>
-            {stopLabel(lastSeen.position, theme.id)}
-            <span style={briefDim}> · round {lastSeenIndex + 1}</span>
+            {stopLabel(lastSeen.position, theme.id)}{' '}
+            <span style={{ ...briefDim, whiteSpace: 'nowrap' }}>· {t.briefing.round(lastSeenIndex + 1)}</span>
           </>
         ) : (
-          <span style={briefDim}>not yet</span>
+          <span style={briefDim}>{t.briefing.notYet}</span>
         )}
       </dd>
 
-      <dt style={briefLabel}>{lastSeen ? 'Since then' : 'Moves so far'}</dt>
+      <dt style={briefLabel}>{lastSeen ? t.briefing.since : t.briefing.soFar}</dt>
       <dd style={briefChips}>
         {since.length === 0 ? (
-          <span style={briefDim}>none</span>
+          <span style={briefDim}>{t.briefing.none}</span>
         ) : (
           since.map((move, i) => {
             const moveNumber = lastSeenIndex + 2 + i;
             const tone = TRANSPORT_CHIP[ticketKind(move)];
-            const label = `Round ${moveNumber}: ${describeTicket(move, theme)}`;
+            const label = t.trail.paidIn(moveNumber, theme.id, ticketKind(move), !!move.double);
             return (
               <span
                 key={moveNumber}
@@ -255,7 +258,7 @@ function Briefing({
 
       {viewer && (
         <>
-          <dt style={briefLabel}>Your tickets</dt>
+          <dt style={briefLabel}>{t.briefing.tickets}</dt>
           <dd style={briefChips}>
             <TicketChip kind="taxi" count={viewer.taxiTickets} />
             <TicketChip kind="bus" count={viewer.busTickets} />
@@ -289,7 +292,7 @@ function Squad({
   const revealedAt = useMemo(() => lastRevealNode(moves, rules), [moves, rules]);
   const onRevealRound = isRevealRound(culpritMoveCount(moves), rules);
 
-  if (players.length === 0) return <div style={emptyState}>Waiting for game state…</div>;
+  if (players.length === 0) return <div style={emptyState}>{t.dock.waiting}</div>;
 
   return (
     <>
@@ -303,8 +306,7 @@ function Squad({
         const character = characterFor(theme, p.role);
         const isCulprit = p.role === 'culprit';
         const accent = PLAYER_COLOR[p.role] ?? COLOR.fg2;
-        const roleLabel =
-          p.username && !p.isAI ? p.username : isCulprit ? 'Mr. X' : `Detective ${p.role.replace('detective', '')}`;
+        const roleLabel = p.username && !p.isAI ? p.username : seatName(p.role);
 
         let position: string;
         if (!isCulprit || isMe) position = stopLabel(p.position, theme.id);
@@ -324,18 +326,18 @@ function Squad({
             style={card(isMe, isCurrent, isViewedAs, canClick)}
             title={
               isReturnTarget
-                ? 'Return to your seat'
+                ? t.seats.backToYours
                 : canImpersonate
-                  ? `View the board as ${character.name}`
+                  ? t.seats.viewAs(characterPerson(theme, p.role))
                   : undefined
             }
           >
             <Avatar src={character.image} alt={character.name} size={42} ring={accent} />
             <div style={nameRow}>
               <span style={name}>{character.name}</span>
-              {p.isAI && <span style={tag(COLOR.blueTint, 'rgba(79,143,216,.18)')}>AI</span>}
-              {isMe && <span style={tag(COLOR.redTint, 'rgba(224,85,69,.2)')}>YOU</span>}
-              {isCurrent && <span style={tag(COLOR.gold, 'rgba(232,182,76,.16)')}>TURN</span>}
+              {p.isAI && <span style={tag(COLOR.blueTint, 'rgba(79,143,216,.18)')}>{t.seats.ai}</span>}
+              {isMe && <span style={tag(COLOR.redTint, 'rgba(224,85,69,.2)')}>{t.seats.you}</span>}
+              {isCurrent && <span style={tag(COLOR.gold, 'rgba(232,182,76,.16)')}>{t.seats.turn}</span>}
             </div>
             <div style={location}>
               <span style={place}>
@@ -366,7 +368,7 @@ function Squad({
 function TicketChip({ kind, count }: { kind: TicketIconKind; count: number }) {
   const themeId = useGameStateStore((s) => s.theme);
   const tone = TRANSPORT_CHIP[kind];
-  const label = `${getTheme(themeId).transportation[kind]}: ${count}`;
+  const label = t.seats.tickets(getTheme(themeId).id, kind, count);
   const empty = count <= 0;
   return (
     <span
@@ -459,8 +461,8 @@ function Trail({ culpritMoves, round, gameOver }: { culpritMoves: Move[]; round:
   return (
     <>
       <div style={trailHead}>
-        <span>Mr. X's trail</span>
-        <span>Reveals: {rules.reveals.join(' · ')}</span>
+        <span>{t.trail.title(characterPerson(theme, 'culprit'))}</span>
+        <span>{t.trail.reveals(rules.reveals)}</span>
       </div>
       <div style={trailGrid}>
         {Array.from({ length: rules.rounds }, (_, i) => {
@@ -473,17 +475,13 @@ function Trail({ culpritMoves, round, gameOver }: { culpritMoves: Move[]; round:
             <div
               key={r}
               style={cell(move != null, reveal, current)}
-              title={
-                move
-                  ? describeTicket(move, theme) + (showPosition ? `, ${stopLabel(move.position, theme.id)}` : '')
-                  : undefined
-              }
+              title={move && describeMove(move, theme, showPosition)}
             >
               <span style={cellNumber(reveal, current)}>{r}</span>
               {move ? (
                 <span
                   role="img"
-                  aria-label={describeTicket(move, theme)}
+                  aria-label={describeMove(move, theme, false)}
                   style={{ ...cellMark, color: TRANSPORT_CHIP[ticketKind(move)].color }}
                 >
                   <TicketMark move={move} themeId={themeId} size={24} />
@@ -491,7 +489,7 @@ function Trail({ culpritMoves, round, gameOver }: { culpritMoves: Move[]; round:
               ) : (
                 <span style={cellMark}>{reveal ? <Icon name="eye" /> : '—'}</span>
               )}
-              {showPosition && <span style={cellPosition}>#{move.position}</span>}
+              {showPosition && <span style={cellPosition}>{wording().places.number(move.position)}</span>}
             </div>
           );
         })}
@@ -499,15 +497,15 @@ function Trail({ culpritMoves, round, gameOver }: { culpritMoves: Move[]; round:
       <div style={legend}>
         <span style={legendItem}>
           <i style={{ ...swatch, background: COLOR.raised, border: '1px solid rgba(255,255,255,.15)' }} />
-          played
+          {t.trail.played}
         </span>
         <span style={legendItem}>
           <i style={{ ...swatch, background: 'rgba(224,85,69,.35)' }} />
-          reveal
+          {t.trail.reveal}
         </span>
         <span style={legendItem}>
           <i style={{ ...swatch, border: `1px solid ${COLOR.gold}` }} />
-          current
+          {t.trail.current}
         </span>
       </div>
     </>
@@ -518,9 +516,11 @@ function ticketKind(move: Move): TicketIconKind {
   return move.secret ? 'secret' : move.type;
 }
 
-function describeTicket(move: Move, theme: ReturnType<typeof getTheme>): string {
-  const { transportation } = theme;
-  return `${transportation[ticketKind(move)]}${move.double ? `, ${transportation.double}` : ''}`;
+function describeMove(move: Move, { id }: Theme, showPosition: boolean): string {
+  const by = ticketKind(move);
+  return showPosition
+    ? t.trail.paidAt({ node: move.position, theme: id }, by, !!move.double)
+    : t.trail.paid(id, by, !!move.double);
 }
 
 function TicketMark({ move, themeId, size }: { move: Move; themeId: string; size?: number }) {
@@ -577,11 +577,9 @@ function Rail({
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') onExpand();
       }}
-      title="Expand panel"
+      title={t.dock.expand}
     >
-      <div style={roundChip}>
-        R {round} / {rounds}
-      </div>
+      <div style={roundChip}>{t.dock.rail(round, rounds)}</div>
       <div style={sep} />
       {detectives.map(mini)}
       {culprit && (
@@ -794,11 +792,9 @@ function tag(color: string, background: string): React.CSSProperties {
 const location: React.CSSProperties = {
   font: `500 11.5px ${FONT.ui}`,
   color: COLOR.fg2,
-  whiteSpace: 'nowrap',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
   display: 'flex',
-  gap: 8,
+  flexWrap: 'wrap',
+  gap: '2px 8px',
   alignItems: 'center',
 };
 

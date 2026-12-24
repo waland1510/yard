@@ -1,4 +1,5 @@
 import { FULL_GAME, QUICK_GAME, type RoleType } from '@yard/shared-utils';
+import { wording } from '../i18n/wording';
 import { roundClock } from './round-clock';
 
 const at = (culpritMoves: number, currentTurn: RoleType, rules = FULL_GAME, finished = false) =>
@@ -9,14 +10,16 @@ describe('roundClock', () => {
     [0, 'culprit', 1, 'in 2 rounds'],
     [1, 'detective1', 1, 'in 2 rounds'],
     [1, 'culprit', 2, 'next round'],
-    [2, 'detective5', 2, 'on his next move'],
+    [2, 'detective5', 2, 'on the next move'],
     [2, 'culprit', 3, 'this round'],
-    [7, 'detective1', 7, 'on his next move'],
+    [7, 'detective1', 7, 'on the next move'],
     [7, 'culprit', 8, 'this round'],
     [8, 'detective1', 8, 'in 5 rounds'],
     [24, 'detective1', 24, null],
-  ] as const)('roundClock_after%iMovesOn%ssTurn_isRound%i', (moves, turn, round, nextSighting) => {
-    expect(at(moves, turn)).toMatchObject({ round, nextSighting });
+  ] as const)('roundClock_after%iMovesOn%ssTurn_isRound%i', (moves, turn, round, said) => {
+    const clock = at(moves, turn);
+    expect(clock.round).toBe(round);
+    expect(clock.nextSighting && wording().table.briefing.wait(clock.nextSighting)).toBe(said);
   });
 
   it.each([FULL_GAME, QUICK_GAME])('roundClock_throughAWholeGame_showsHimOnTheListedRoundsAlone', (rules) => {

@@ -37,7 +37,7 @@ describe('TopPills', () => {
   it('topPills_onAnotherPlayersTurn_namesThatPlayer', () => {
     seed('detective2');
     render(<TopPills />);
-    expect(screen.getByRole('status').textContent).toBe("Detective 2's turn");
+    expect(screen.getByRole('status').textContent).toBe('Detective 2’s turn');
   });
 
   it('topPills_onSwitchActivated_togglesBetweenMapAndStreetView', () => {
@@ -48,7 +48,7 @@ describe('TopPills', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Switch to street view' }));
     expect(selectActiveSurface(useRunnerStore.getState())).toBe('fpv');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to strategic map' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the map' }));
     expect(selectActiveSurface(useRunnerStore.getState())).toBe('map');
   });
 

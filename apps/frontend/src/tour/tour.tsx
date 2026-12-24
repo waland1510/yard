@@ -1,7 +1,10 @@
 import './tour.css';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Icon } from '../hud/icons';
+import { wording } from '../i18n/wording';
 import { picture, SCENES, TALL } from './scenes';
+
+const t = wording().tour;
 
 const SCENE_MS = 6500;
 
@@ -66,7 +69,7 @@ export function Tour({ game, onPlay, onLeave, leaveLabel, finale, startAt = 0, o
     <dialog
       ref={rootRef}
       className="tour"
-      aria-label="A look around the game"
+      aria-label={t.label}
       tabIndex={-1}
       data-paused={paused || over}
       style={{ '--scene': `${SCENE_MS}ms` } as CSSProperties}
@@ -117,7 +120,7 @@ export function Tour({ game, onPlay, onLeave, leaveLabel, finale, startAt = 0, o
         </div>
         {game && (
           <p className="tour-wait" role="status" data-ready={game === 'ready'}>
-            {game === 'ready' ? 'Your game is ready' : 'Waking up Scotland Yard. Your game is next…'}
+            {game === 'ready' ? t.ready : t.waking}
           </p>
         )}
         <button type="button" className="tour-leave" onClick={onLeave}>
@@ -128,7 +131,7 @@ export function Tour({ game, onPlay, onLeave, leaveLabel, finale, startAt = 0, o
       <div className="tour-words">
         {over ? (
           <>
-            <h2>The city is waiting</h2>
+            <h2>{t.over}</h2>
             <div className="tour-finale">{finale}</div>
           </>
         ) : (
@@ -140,25 +143,25 @@ export function Tour({ game, onPlay, onLeave, leaveLabel, finale, startAt = 0, o
         <div className="tour-controls">
           <button
             type="button"
-            aria-label="Previous"
+            aria-label={t.previous}
             disabled={at === 0 && !over}
             onClick={() => (over ? show(at) : browse(-1))}
           >
             <Icon name="chevronLeft" size={20} />
           </button>
           {!still && !over && (
-            <button type="button" aria-label={paused ? 'Carry on' : 'Pause'} onClick={() => setPaused(!paused)}>
+            <button type="button" aria-label={paused ? t.carryOn : t.pause} onClick={() => setPaused(!paused)}>
               <Icon name={paused ? 'play' : 'pause'} size={20} />
             </button>
           )}
           {!over && (
-            <button type="button" aria-label="Next" onClick={() => browse(1)}>
+            <button type="button" aria-label={t.next} onClick={() => browse(1)}>
               <Icon name="chevronRight" size={20} />
             </button>
           )}
           {game === 'ready' && (
             <button type="button" className="tour-play" onClick={onPlay}>
-              Play now
+              {t.playNow}
             </button>
           )}
         </div>

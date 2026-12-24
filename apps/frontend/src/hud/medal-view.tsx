@@ -2,8 +2,11 @@ import './medal-view.css';
 import { type SyntheticEvent, useEffect, useId, useRef } from 'react';
 import { medalLore } from '../core/medal-lore';
 import type { Medal } from '../core/medals';
+import { wording } from '../i18n/wording';
 import { MedalArt } from './medal-art';
 import { useLean } from './use-lean';
+
+const t = wording().endgame.medal;
 
 /** One medal, held up to the light. */
 export function MedalView({ medal, onClose }: { medal: Medal; onClose: () => void }) {
@@ -19,7 +22,7 @@ export function MedalView({ medal, onClose }: { medal: Medal; onClose: () => voi
   };
   return (
     <dialog ref={ref} className="medal-view" aria-labelledby={title} onClose={close}>
-      <button type="button" className="medal-view-close" aria-label="Close medal" onClick={() => ref.current?.close()}>
+      <button type="button" className="medal-view-close" aria-label={t.close} onClick={() => ref.current?.close()}>
         ✕
       </button>
       <div className="medal-view-stage" {...lean}>
@@ -30,7 +33,7 @@ export function MedalView({ medal, onClose }: { medal: Medal; onClose: () => voi
       <h2 id={title}>{medal.name}</h2>
       {lore && <p className="medal-view-story">{lore.story}</p>}
       <p className="medal-view-how">
-        <span>How you earned it</span>
+        <span>{t.how}</span>
         {medal.how}
       </p>
     </dialog>

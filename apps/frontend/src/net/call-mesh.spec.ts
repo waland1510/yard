@@ -159,7 +159,7 @@ describe('CallMesh', () => {
     await h.mesh.join();
 
     expect(h.states).toEqual([{ inCall: true, mic: true, cam: false }]);
-    expect(h.mesh.snapshot().error).toMatch(/audio only/);
+    expect(h.mesh.snapshot().error).toMatch(/joined by voice/);
   });
 
   it('callMesh_joinWithAllMediaDenied_joinsWithoutTracks', async () => {

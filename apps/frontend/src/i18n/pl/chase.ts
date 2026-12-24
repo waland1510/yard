@@ -1,0 +1,97 @@
+import type { ThemeName } from '../../core/theme-registry';
+import type { Wording } from '../wording';
+import { form, rounds, stops } from './numbers';
+import { agree, declined, fugitiveOf } from './people';
+import { boardForms, placeForms, whereIs, whereOnTheBoard } from './places';
+import { pass, ticket } from './tickets';
+
+const HAILS: Record<ThemeName, string> = {
+  classic: 'Do wszystkich patroli, do wszystkich patroli.',
+  'harry-potter': 'Do wszystkich aurorów, do wszystkich aurorów.',
+  barbie: 'Wzywam całą ekipę!',
+};
+
+const feed: Wording['chase']['feed'] = {
+  moved: (who, by, to) => `${who.name} ${ticket(who.theme, by).goes} ${boardForms(to).to}`,
+  spottedAtKingsCross: (who, round) => `Widziano ${declined(who).acc} na King’s Cross · Runda ${round}`,
+  surfaced: (who, at, round) => `${who.name} pokazuje się ${whereOnTheBoard(at)} (runda ${round})`,
+  used: (who, by, double) =>
+    `${who.name} pokazuje ${pass(who.theme, by)}${double ? ` i dorzuca ${pass(who.theme, 'double')}` : ''}`,
+  joined: (character, player) =>
+    player ? `${player} dołącza jako ${character.name}` : `${character.name} dołącza do gry`,
+  covered: (character, player) => `${player} wychodzi, więc ${declined(character).ins} gra teraz AI`,
+  pinned: (who, fugitive, at) => `${who.name} obstawia, że ${fugitive.name} jest ${whereOnTheBoard(at)}`,
+};
+
+const callingCard: Wording['chase']['callingCard'] = {
+  kicker: (finder, suspect, reader) => {
+    if (reader === 'fugitive') return `${finder.name} znajduje twoją wizytówkę`;
+    return reader === 'finder' ? `${suspect.name} zostawia ci wizytówkę` : `${finder.name} znajduje wizytówkę`;
+  },
+  clue: (suspect, round, reader) => {
+    if (reader === 'fugitive')
+      return round === 0 ? 'Teraz wiedzą, skąd ruszasz.' : `Teraz wiedzą, że w rundzie ${round} jesteś właśnie tu.`;
+    return round === 0
+      ? `${suspect.name} ${agree(suspect, 'zaczynał', 'zaczynała')} właśnie tutaj.`
+      : `${suspect.name} ${agree(suspect, 'był', 'była')} tu w rundzie ${round}.`;
+  },
+};
+
+const dispatch: Wording['chase']['dispatch'] = (suspect, at, near, stopsAway) => [
+  HAILS[suspect.theme],
+  `Widziano ${declined(suspect).acc} ${whereIs(at)}${near ? `, niedaleko ${placeForms(near).gen}` : ''}.`,
+  ...(stopsAway === null
+    ? []
+    : [
+        stopsAway <= 1
+          ? `Najbliższy patrol: jeden przystanek. Brać ${agree(suspect, 'go', 'ją')}!`
+          : `Najbliższy patrol: ${stops(stopsAway)}. Naprzód!`,
+      ]),
+];
+
+const closeCall: Wording['chase']['closeCall'] = {
+  narrow: (hunter) => ({
+    kicker: 'Za blisko',
+    headline: `${hunter.name} o jeden przystanek od ciebie`,
+    line: 'Znikasz w ostatniej chwili.',
+  }),
+  behind: (hunter, at) => ({
+    kicker: 'Tuż za tobą',
+    headline: `${hunter.name} jest ${whereIs(at)}`,
+    line: 'Jeszcze ruch temu to było twoje miejsce.',
+  }),
+};
+
+const closing = (from: number, to: number) => `Sieć się zaciska: z ${from} na ${to}`;
+
+const net: Wording['chase']['net'] = {
+  cornered: (suspect, at) => ({
+    title: 'Nie ma się gdzie schować',
+    detail: `${suspect.name} musi być ${whereOnTheBoard(at)}`,
+  }),
+  tight: (from, to) => ({
+    title: `${form(to, { one: 'Została', few: 'Zostały', other: 'Zostało' })} tylko ${to} ${form(to, { one: 'kryjówka', few: 'kryjówki', other: 'kryjówek' })}`,
+    detail: closing(from, to),
+  }),
+  closing,
+};
+
+const lasted = (name: string, at: number, free: boolean) =>
+  free ? `${name}: nadal na wolności` : `${name}: wpadka w rundzie ${at}`;
+
+const duel: Wording['chase']['duel'] = {
+  dare: (lastedFor, theme, free) =>
+    free
+      ? `Jako ${fugitiveOf(theme).nom} jestem nie do złapania. A ty?`
+      : `Jako ${fugitiveOf(theme).nom} daję radę przez ${rounds(lastedFor, 'acc')}. Przebijesz to?`,
+  won: (rival, by) => `${rival} zostaje w tyle o ${rounds(by, 'acc')}`,
+  lost: (rival, by) => `${rival} ucieka dłużej o ${rounds(by, 'acc')}`,
+  bothFree: (rival) => `${rival} i ty: dwie udane ucieczki`,
+  level: (rival) => `Idealny remis. Rywal: ${rival}`,
+  headline: (rival, player) => {
+    const other = rival.name === player.name ? `Drugi gracz ${rival.name}` : rival.name;
+    return `${lasted(other, rival.rounds, rival.free)}. ${lasted(player.name, player.rounds, player.free)}.`;
+  },
+};
+
+export const chase: Wording['chase'] = { feed, callingCard, dispatch, closeCall, net, duel };

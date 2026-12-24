@@ -2,9 +2,13 @@
 // Visible perspective-switch indicator with a single-click "return to your view" button.
 
 import { characterFor, getTheme } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { seatName } from './seat-name';
 import { COLOR, centeredX, FONT, RADIUS, SHADOW } from './tokens';
+
+const t = wording().table.impersonation;
 
 export function ImpersonationBanner() {
   const myRole = useRunnerStore((s) => s.myRole);
@@ -16,7 +20,6 @@ export function ImpersonationBanner() {
   if (!viewingAs || !myRole || viewingAs === myRole) return null;
 
   const character = characterFor(theme, viewingAs);
-  const roleLabel = `Detective ${viewingAs.replace('detective', '')}`;
 
   return (
     <div style={container}>
@@ -29,13 +32,13 @@ export function ImpersonationBanner() {
         }}
       />
       <div style={text}>
-        <div style={kicker}>PLAYING AS</div>
+        <div style={kicker}>{t.kicker}</div>
         <div style={name}>
-          {character.name} <span style={subRole}>· {roleLabel}</span>
+          {character.name} <span style={subRole}>· {seatName(viewingAs)}</span>
         </div>
       </div>
       <button type="button" onClick={() => setViewingAs(myRole)} style={returnButton}>
-        Return to your seat
+        {t.back}
       </button>
     </div>
   );

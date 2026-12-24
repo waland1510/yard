@@ -6,6 +6,7 @@ import { useMapView } from '../board/use-map-view';
 import { LANDMARKS, stopsBetween, type Ticket } from '../core/daily-case';
 import { nodeDisplayName } from '../core/map-data';
 import { ALL_EDGES, ALL_NODE_IDS } from '../game/london-coords';
+import { wording } from '../i18n/wording';
 
 export interface LampMapProps {
   start: number;
@@ -20,6 +21,8 @@ export interface LampMapProps {
   route: readonly number[] | null;
   onPick: ((node: number) => void) | null;
 }
+
+const { map } = wording().casePage;
 
 const LAMP_REACH_PX = 30;
 const CLOSEST_VIEW = 480;
@@ -72,13 +75,7 @@ export function LampMap({ start, lit, leg, raids, hideout, selected, route, onPi
   useMapView(svgRef, frame, pickRef);
 
   return (
-    <svg
-      ref={svgRef}
-      className="lamp-map"
-      data-lamplit
-      role="img"
-      aria-label={`Map of London with ${lit.size} lamps lit`}
-    >
+    <svg ref={svgRef} className="lamp-map" data-lamplit role="img" aria-label={map.label(lit.size)}>
       <defs>
         <radialGradient id="lamp-glow">
           <stop offset="0" stopColor="#ffd894" stopOpacity="0.85" />
@@ -119,7 +116,7 @@ export function LampMap({ start, lit, leg, raids, hideout, selected, route, onPi
       })}
       <g className="lamp-start" transform={`translate(${at(start).x} ${at(start).y})`}>
         <circle r={12} />
-        <text y={27}>Last seen</text>
+        <text y={27}>{map.lastSeen}</text>
       </g>
       {raids.map((node) => {
         const stops = stopsBetween(node, hideout);

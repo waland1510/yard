@@ -3,12 +3,15 @@ import type { FoundCard } from '@yard/shared-utils';
 import { useEffect, useMemo } from 'react';
 import { writeCallingCard } from '../core/calling-card-copy';
 import { playCallingCard } from '../core/calling-card-sound';
+import { readTaunt } from '../core/taunts';
 import { getTheme } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useManhuntStore } from '../stores/manhunt-store';
 import { useRunnerStore } from '../stores/runner-store';
 
+const t = wording().table.cards;
 const SHOWN_MS = 7000;
 
 /** Everyone sees a card when a detective finds it. It waits for whatever else has the screen. */
@@ -43,13 +46,13 @@ function Card({ card }: { card: FoundCard }) {
   return (
     <div className="calling-card" role="status">
       <p className="calling-card-kicker">{copy.kicker}</p>
-      <button type="button" className="calling-card-paper" onClick={dismiss} title="Put the card away">
+      <button type="button" className="calling-card-paper" onClick={dismiss} title={t.putAway}>
         <span className="calling-card-postmark">
-          <span>{card.round === 0 ? 'Start' : 'Round'}</span>
+          <span>{card.round === 0 ? t.postmarkAtStart : t.postmark}</span>
           {card.round > 0 && <strong>{card.round}</strong>}
         </span>
         <span className="calling-card-place">{copy.place}</span>
-        <span className="calling-card-text">{card.text}</span>
+        <span className="calling-card-text">{readTaunt(card.text)}</span>
         <span className="calling-card-signature">
           <img src={copy.portrait} alt="" />
           {copy.signature}

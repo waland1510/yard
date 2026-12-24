@@ -2,8 +2,11 @@ import './pair-control.css';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { notifications } from '../core/notification-service';
+import { wording } from '../i18n/wording';
 import { getCompanionSession } from '../net/companion-session';
 import { useRunnerStore } from '../stores/runner-store';
+
+const t = wording().settings.pairing;
 
 const COPIED_MS = 1500;
 
@@ -52,7 +55,7 @@ export function PairPhone({ onPaired }: { onPaired: () => void }) {
   useEffect(() => {
     const session = getCompanionSession();
     if (!session) {
-      notifications.push('warning', 'Connect to a live game first. Pairing needs the server.');
+      notifications.push('warning', t.needsServer);
       return;
     }
     let left = false;
@@ -80,26 +83,24 @@ export function PairPhone({ onPaired }: { onPaired: () => void }) {
     }
   };
 
-  if (!code) return <p role="status">Asking for a code…</p>;
+  if (!code) return <p role="status">{t.asking}</p>;
   return (
     <div className="pair-phone">
-      <div className="pair-phone-qr">
-        {qrCode && <img src={qrCode} alt="Pairing QR code" width={180} height={180} />}
-      </div>
-      <p>Point your phone’s camera at this code, or open the link on it.</p>
+      <div className="pair-phone-qr">{qrCode && <img src={qrCode} alt={t.picture} width={180} height={180} />}</div>
+      <p>{t.about}</p>
       <p className="pair-phone-code">{code}</p>
       <div className="pair-phone-link">
         <input
           readOnly
-          aria-label="Pairing link"
+          aria-label={t.link}
           value={pairingLink(code)}
           onFocus={(event) => event.currentTarget.select()}
         />
         <button type="button" onClick={copyLink}>
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t.copied : t.copy}
         </button>
       </div>
-      <p role="status">Waiting for your phone…</p>
+      <p role="status">{t.waiting}</p>
     </div>
   );
 }
@@ -117,7 +118,7 @@ export function PairStatus() {
 
   const unpair = () => {
     if (!getCompanionSession()?.unpair()) {
-      notifications.push('warning', 'Reconnect the desktop before unpairing.');
+      notifications.push('warning', t.offline);
       return;
     }
     const runner = useRunnerStore.getState();
@@ -128,9 +129,9 @@ export function PairStatus() {
   };
   return (
     <div className="pair-status" data-connected={peerConnected}>
-      {peerConnected ? 'Phone paired' : 'Phone disconnected'}
-      <button type="button" onClick={unpair} title="End the companion session">
-        Unpair
+      {peerConnected ? t.paired : t.lost}
+      <button type="button" onClick={unpair} title={t.unpairHint}>
+        {t.unpair}
       </button>
     </div>
   );

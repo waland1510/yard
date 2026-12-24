@@ -1,9 +1,11 @@
 import './top-pills.css';
 import { useEffect } from 'react';
+import { characterPerson } from '../core/cast';
 import { culpritMoveCount } from '../core/move-validator';
 import { useReplay } from '../core/replay-singleton';
 import { roundClock } from '../core/round-clock';
-import { characterFor, getTheme } from '../core/theme-registry';
+import { getTheme } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
@@ -11,6 +13,8 @@ import { usePointerLocked } from './calm';
 import { Icon } from './icons';
 import { PairStatus } from './pair-control';
 import { COLOR, PLAYER_COLOR } from './tokens';
+
+const { pills: t, turn } = wording().table;
 
 function SkipRide({ controller }: { controller: AbortController }) {
   useEffect(() => {
@@ -34,12 +38,12 @@ function SkipRide({ controller }: { controller: AbortController }) {
     <button
       type="button"
       className="hud-switch hud-skip"
-      aria-label="Skip ride"
+      aria-label={t.skipRide}
       aria-keyshortcuts="Space"
       onClick={() => controller.abort()}
     >
-      Skip <Icon name="arrowRight" size={16} />
-      <kbd>Space</kbd>
+      {t.skip} <Icon name="arrowRight" size={16} />
+      <kbd>{t.spaceKey}</kbd>
     </button>
   );
 }
@@ -63,13 +67,14 @@ export function TopPills() {
 
   const viewer = viewingAs ?? myRole;
   const isMyTurn = status === 'active' && viewer != null && currentTurn === viewer;
-  const turnLabel = isMyTurn ? 'Your turn' : `${characterFor(theme, currentTurn).name}'s turn`;
+  const turnLabel = isMyTurn ? turn.yours : turn.of(characterPerson(theme, currentTurn));
 
   const { round, nextSighting, soon, seenNow } = roundClock(
     { culpritMoves: culpritMoveCount(moves), currentTurn, finished: status === 'finished' },
     rules
   );
-  const sighting = seenNow ? `Mr. X revealed · round ${round}` : nextSighting && `Mr. X is revealed ${nextSighting}`;
+  const fugitive = characterPerson(theme, 'culprit');
+  const sighting = seenNow ? t.seenNow(fugitive, round) : nextSighting && t.seenNext(fugitive, nextSighting);
 
   if (replayView.isActive) return null;
 
@@ -78,15 +83,15 @@ export function TopPills() {
   return (
     <div className="hud-top" data-surface={activeSurface}>
       <div className="hud-top-pill">
-        <span className="hud-round" title={`Round ${round} of ${rules.rounds}`}>
-          <span>Round</span> {round}
+        <span className="hud-round" title={t.roundOf(round, rules.rounds)}>
+          <span>{t.round}</span> {round}
           <span>/{rules.rounds}</span>
         </span>
         <span className="hud-turn" data-mine={isMyTurn} role="status">
           {!isMyTurn && status !== 'finished' && (
             <i style={{ background: PLAYER_COLOR[currentTurn] ?? COLOR.fg2 }} aria-hidden />
           )}
-          <span className="hud-turn-label">{status === 'finished' ? 'Game over' : turnLabel}</span>
+          <span className="hud-turn-label">{status === 'finished' ? t.over : turnLabel}</span>
         </span>
         {ride ? (
           <SkipRide controller={ride} />
@@ -95,11 +100,11 @@ export function TopPills() {
             type="button"
             className={onStreet ? 'hud-switch hud-quiet' : 'hud-switch'}
             onClick={toggleSurface}
-            aria-label={onStreet ? 'Switch to strategic map' : 'Switch to street view'}
+            aria-label={onStreet ? t.toMap : t.toStreet}
           >
             <Icon name={onStreet ? 'map' : 'streetLamp'} />
-            {onStreet ? 'Map' : 'Street'}
-            {onStreet && locked && <kbd>Tab</kbd>}
+            {onStreet ? t.map : t.street}
+            {onStreet && locked && <kbd>{t.tabKey}</kbd>}
           </button>
         )}
       </div>
@@ -110,8 +115,8 @@ export function TopPills() {
           </span>
         )}
         {demo && (
-          <span className="hud-demo" title="No server and no AI players in this one">
-            Demo
+          <span className="hud-demo" title={t.demoHint}>
+            {t.demo}
           </span>
         )}
         <PairStatus />

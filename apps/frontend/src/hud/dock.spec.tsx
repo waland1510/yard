@@ -41,7 +41,7 @@ describe('Dock', () => {
   it('dock_whileTheDetectivesAnswer_agreesWithTheTopOfTheScreen', () => {
     render(<Dock />);
     expect(screen.getByText(/Round 2 of 24/)).toBeTruthy();
-    expect(screen.getByText('on his next move')).toBeTruthy();
+    expect(screen.getByText('on the next move')).toBeTruthy();
     act(() => useGameStateStore.setState({ currentTurn: 'culprit' }));
     expect(screen.getByText(/Round 3 of 24/)).toBeTruthy();
     expect(screen.getByText('this round')).toBeTruthy();

@@ -176,13 +176,17 @@
     max-width: calc(100vw - 112px);
   }
 
+  .hud-top-pill {
+    gap: 2px;
+  }
+
   .hud-round {
-    padding: 0 4px 0 12px;
+    padding: 0 4px 0 10px;
   }
 
   .hud-turn,
   .hud-switch {
-    padding: 0 11px;
+    padding: 0 8px;
   }
 
   .hud-reveal {

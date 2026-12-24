@@ -1,8 +1,19 @@
 import { type GameRules, type Move, type MoveType, type Player, type RoleType, rulesFor } from '@yard/shared-utils';
-import { placeOf } from './chase-story';
+import { fill } from '../i18n/grammar';
+import { wording } from '../i18n/wording';
+import { characterPerson, gendersOf } from './cast';
 import { isRevealRound, LANDMARK_NAMES, movesUntilReveal } from './map-data';
-import { CASTING, type Cue, PLACE_LINES, SHARED_SCRIPT, TEMPERAMENT, THEME_SCRIPTS, type Voice } from './radio-lines';
-import { characterFor, type Theme, type ThemeName } from './theme-registry';
+import {
+  CASTING,
+  type Cue,
+  PLACE_LINES,
+  type RadioFacts,
+  SHARED_SCRIPT,
+  TEMPERAMENT,
+  THEME_SCRIPTS,
+  type Voice,
+} from './radio-lines';
+import { characterFor, type Theme } from './theme-registry';
 
 export interface Remark {
   /** The length of the log it answers, so each is unique within a game. */
@@ -36,23 +47,15 @@ interface PublicMove {
   round: number;
 }
 
-type Words = Readonly<Record<string, string>>;
-
 interface Moment {
   cue: Cue;
   weight: number;
-  words?: Words;
+  about?: Omit<RadioFacts, 'theme'>;
   speakers: readonly RoleType[];
   /** Lines anyone may use here, on top of the speaker's own. */
   extra?: readonly string[];
 }
 
-const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-const PRONOUNS: Record<ThemeName, Words> = {
-  classic: { he: 'he', him: 'him', his: 'his' },
-  'harry-potter': { he: 'she', him: 'her', his: 'her' },
-  barbie: { he: 'she', him: 'her', his: 'her' },
-};
 const DETECTIVES: readonly RoleType[] = ['detective1', 'detective2', 'detective3', 'detective4', 'detective5'];
 
 const REST = { least: 5, spread: 4 };
@@ -112,20 +115,6 @@ function pick<T>(options: readonly T[], roll: number): T {
   return options[Math.floor(roll * options.length)];
 }
 
-const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
-
-function rideWord(theme: Theme, ride: Ride): string {
-  const label = theme.transportation[ride];
-  return theme.id === 'classic' && ride !== 'underground' ? label.toLowerCase() : label;
-}
-
-function fill(line: string, words: Words): string {
-  return line.replace(/\{(\w+)\}/g, (_, key: string) => {
-    const word = words[key.toLowerCase()] ?? '';
-    return key === key.toLowerCase() ? word : capital(word);
-  });
-}
-
 function voiceOf(role: RoleType, theme: Theme): Voice {
   return role === 'culprit' ? 'fugitive' : CASTING[theme.id][DETECTIVES.indexOf(role)];
 }
@@ -148,9 +137,7 @@ function fugitiveMoments(log: readonly PublicMove[], { name: code, theme, automa
   const { ride, node, round } = trail[trail.length - 1];
   const speakers = [...automated];
   if (node !== null) {
-    const { name, at } = placeOf(node, theme.id);
-    const words = { place: name, where: `${at} ${name}` };
-    return [{ cue: 'sighting', weight: 1, words, speakers }];
+    return [{ cue: 'sighting', weight: 1, about: { stop: { node, theme: theme.id } }, speakers }];
   }
   if (trail[trail.length - 2]?.double) return [{ cue: 'double', weight: 1, speakers }];
   if (!ride) return [{ cue: 'secret', weight: 1, speakers }];
@@ -159,16 +146,13 @@ function fugitiveMoments(log: readonly PublicMove[], { name: code, theme, automa
   const moments: Moment[] = [{ cue: ride, weight: 2, speakers }];
   const streak = runOf(trail, (move) => move.ride === ride);
   if (streak >= STREAK) {
-    const words = { ride: rideWord(theme, ride), n: NUMBERS[streak] ?? 'countless' };
-    moments.push({ cue: 'streak', weight: 5, words, speakers });
+    moments.push({ cue: 'streak', weight: 5, about: { ride, count: streak }, speakers });
   }
   const unseen = runOf(trail, (move) => move.node === null);
-  if (unseen >= QUIET_ROUNDS) moments.push({ cue: 'quiet', weight: 2, words: { n: NUMBERS[unseen] }, speakers });
+  if (unseen >= QUIET_ROUNDS) moments.push({ cue: 'quiet', weight: 2, about: { count: unseen }, speakers });
   if (movesUntilReveal(round, rules) === 1) moments.push({ cue: 'soon', weight: 3, speakers });
   if (round >= rules.rounds * LATE) {
-    const left = rules.rounds - round;
-    const words = { rounds: `${NUMBERS[left]} ${left === 1 ? 'round' : 'rounds'}` };
-    moments.push({ cue: 'late', weight: 4, words, speakers });
+    moments.push({ cue: 'late', weight: 4, about: { roundsLeft: rules.rounds - round }, speakers });
   }
   return moments;
 }
@@ -185,13 +169,12 @@ function detectiveMoments(
   const left = ride && ticketsLeft(log, role, ride, rulesFor(code));
   if (ride && (left === 0 || left === 1)) {
     const cue = left ? 'last-ticket' : 'out-of-tickets';
-    moments.push({ cue, weight: 4, words: { ride: rideWord(theme, ride) }, speakers: itself });
+    moments.push({ cue, weight: 4, about: { ride }, speakers: itself });
   }
-  const place = node === null ? undefined : LANDMARK_NAMES[node];
-  if (node !== null && place) {
-    const words = { place, mate: characterFor(theme, role).name };
-    moments.push({ cue: 'arrive', weight: 4, words, speakers: itself, extra: PLACE_LINES[node] });
-    moments.push({ cue: 'colleague', weight: 2, words, speakers: squad.filter((seat) => seat !== role) });
+  if (node !== null && LANDMARK_NAMES[node]) {
+    const about = { stop: { node, theme: theme.id }, mate: characterPerson(theme, role) };
+    moments.push({ cue: 'arrive', weight: 4, about, speakers: itself, extra: PLACE_LINES[node] });
+    moments.push({ cue: 'colleague', weight: 2, about, speakers: squad.filter((seat) => seat !== role) });
   }
   return moments;
 }
@@ -224,7 +207,6 @@ export function remarkAfter(moves: readonly Move[], channel: Channel): Remark | 
   const seats = [...DETECTIVES, 'culprit' as const].filter((role) => automated.has(role));
   const log = publicLog(moves, rulesFor(seed));
   const said = new Set<string>();
-  const words: Words = { ...PRONOUNS[theme.id], x: characterFor(theme, 'culprit').name };
   let recent: RoleType[] = [];
   let spokeAt = Number.NEGATIVE_INFINITY;
   let remark: Remark | null = null;
@@ -234,7 +216,7 @@ export function remarkAfter(moves: readonly Move[], channel: Channel): Remark | 
     const moments = momentsAt(log.slice(0, id), { ...channel, automated: new Set(seats) }, spokeAt)
       .map((moment) => ({ ...moment, rank: chance(seed, id, moment.cue) ** (1 / moment.weight) }))
       .sort((a, b) => b.rank - a.rank);
-    for (const { cue, speakers, extra = [], words: details } of moments) {
+    for (const { cue, speakers, extra = [], about } of moments) {
       const options = speakers
         .map((role) => {
           const voice = voiceOf(role, theme);
@@ -250,7 +232,8 @@ export function remarkAfter(moves: readonly Move[], channel: Channel): Remark | 
       said.add(line);
       recent = [role, ...recent].slice(0, 2);
       spokeAt = cue === 'sighting' ? id + FILM_MOVES : id;
-      const text = fill(line, { ...words, ...details });
+      const genders = gendersOf(theme.id, { me: role, x: 'culprit', mate: about?.mate?.role });
+      const text = fill(line, wording().radio.words({ theme: theme.id, ...about }), genders);
       remark = { id, role, name, temperament: TEMPERAMENT[voice], portrait: image, text };
       break;
     }

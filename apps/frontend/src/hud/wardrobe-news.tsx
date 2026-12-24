@@ -4,9 +4,12 @@ import type { CaseOutcome } from '../core/career';
 import { playClothes } from '../core/career-sound';
 import type { Medal } from '../core/medals';
 import { isEarned, isWorn, newlyEarned, progressFrom, type WardrobeItem } from '../core/wardrobe';
+import { wording } from '../i18n/wording';
 import { useCareerStore } from '../stores/career-store';
 import { useMedalStore } from '../stores/medal-store';
 import { useWardrobeStore } from '../stores/wardrobe-store';
+
+const t = wording().endgame.wardrobe;
 
 interface WardrobeNewsProps {
   outcome: CaseOutcome | null;
@@ -25,7 +28,7 @@ export function WardrobeNews({ outcome, medals, wonBefore }: WardrobeNewsProps) 
   }, [outcome, medals, wonBefore]);
   if (fresh.length === 0) return null;
   return (
-    <ul className="medal-list wardrobe-news" aria-label="New in your wardrobe">
+    <ul className="medal-list wardrobe-news" aria-label={t.label}>
       {fresh.map((item) => (
         <News key={`${item.type}-${item.id}`} item={item} />
       ))}
@@ -49,11 +52,9 @@ function News({ item }: { item: WardrobeItem }) {
       <span className="medal-text">
         <strong>
           {item.name}
-          <em className="medal-new">New {outfit ? 'disguise' : 'vehicle'}</em>
+          <em className="medal-new">{outfit ? t.newOutfit : t.newVehicle}</em>
         </strong>
-        <span>
-          {changed ? (outfit ? 'Now watch the getaway again.' : 'Yours the next time you’re Mr. X.') : item.line}
-        </span>
+        <span>{changed ? (outfit ? t.outfitOn : t.vehicleOn) : item.line}</span>
       </span>
       {kept && (
         <button
@@ -66,7 +67,7 @@ function News({ item }: { item: WardrobeItem }) {
             playClothes();
           }}
         >
-          {worn ? 'On' : outfit ? 'Wear it' : 'Use it'}
+          {worn ? t.worn : outfit ? t.wear : t.use}
         </button>
       )}
     </li>

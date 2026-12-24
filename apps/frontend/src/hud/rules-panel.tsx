@@ -4,11 +4,13 @@
 import './rules-panel.css';
 import { type GameLength, RULES } from '@yard/shared-utils';
 import { useEffect, useRef, useState } from 'react';
-import { LENGTH_NAMES } from '../core/game-length';
 import type { ThemeName } from '../core/theme-registry';
 import { getTheme } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { Icon } from './icons';
 import { COLOR, RADIUS } from './tokens';
+
+const t = wording().settings.rules;
 
 interface RulesButtonProps {
   themeId: ThemeName | string | undefined;
@@ -35,67 +37,14 @@ interface RulesModalProps {
 
 export function RulesModal({ themeId, length, onClose }: RulesModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
-  const theme = getTheme(themeId);
-  const x = theme.characters.culprit.name;
-  const t = theme.transportation;
-  const { rounds, reveals, tickets } = RULES[length];
-  const other = length === 'full' ? 'quick' : 'full';
-  const { detective, culprit } = tickets;
-
   const playing = window.location.pathname.startsWith('/game/');
 
   useEffect(() => {
     if (!ref.current?.open) ref.current?.showModal();
   }, []);
 
-  const sections: { title: string; items: string[] }[] = [
-    {
-      title: 'Goal',
-      items: [
-        `${x} hides somewhere in London; up to five detectives hunt them down.`,
-        `Detectives win by landing on ${x}'s junction, or by cornering ${x}: no move left on ${x}'s turn.`,
-        `${x} wins by staying free for all ${rounds} rounds, or if every detective is stuck with no legal move.`,
-      ],
-    },
-    {
-      title: 'Turns',
-      items: [
-        `Each round ${x} moves first, then every detective in order.`,
-        `A move follows one connection from your junction, paying one ticket of that kind: ${t.taxi} (yellow), ${t.bus} (green) or ${t.underground} (red).`,
-        'Detectives cannot share a junction. A detective with no affordable move is skipped.',
-      ],
-    },
-    {
-      title: 'Tickets',
-      items: [
-        `Detectives start with ${detective.taxiTickets} ${t.taxi}, ${detective.busTickets} ${t.bus} and ${detective.undergroundTickets} ${t.underground} tickets, and they run out.`,
-        `${x} starts with ${culprit.taxiTickets} ${t.taxi}, ${culprit.busTickets} ${t.bus}, ${culprit.undergroundTickets} ${t.underground}, ${culprit.secretTickets} ${t.secret} and ${culprit.doubleTickets} ${t.double}.`,
-      ],
-    },
-    {
-      title: `${x}'s tricks`,
-      items: [
-        `${x} is invisible except on rounds ${reveals.join(', ')}, when their position is revealed.`,
-        `A ${t.secret} ticket hides which transport ${x} used.`,
-        `A ${t.double} ticket lets ${x} move twice in a row.`,
-        `The ${t.river} (blue, dashed) is ${x}'s alone and always costs a ${t.secret} ticket.`,
-      ],
-    },
-    {
-      title: LENGTH_NAMES[other],
-      items: [
-        `A ${other} game lasts ${RULES[other].rounds} rounds, with sightings on rounds ${RULES[other].reveals.join(', ')} and ${other === 'quick' ? 'fewer' : 'more'} tickets.`,
-      ],
-    },
-    {
-      title: 'Controls',
-      items: [
-        'Street view: look around and click a vehicle or station to ride it.',
-        'Map: click a highlighted junction to move; on the Google map, right-click any junction for Street View.',
-        'Switch between street and map at the top of the screen, or press Tab in the street. Press M to list your moves.',
-      ],
-    },
-  ];
+  const other = length === 'full' ? 'quick' : 'full';
+  const sections = t.sections(getTheme(themeId).id, RULES[length], RULES[other]);
 
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the click only closes from the backdrop; Escape does the same natively
@@ -112,16 +61,16 @@ export function RulesModal({ themeId, length, onClose }: RulesModalProps) {
       <div style={panel}>
         <div style={header}>
           <h2 id="rules-title" style={title}>
-            How to play
+            {t.title}
           </h2>
-          <button type="button" style={close} onClick={() => ref.current?.close()} aria-label="Close rules">
+          <button type="button" style={close} onClick={() => ref.current?.close()} aria-label={t.close}>
             <Icon name="close" size={15} />
           </button>
         </div>
         <div style={body}>
           <a href="/training" style={lesson} target={playing ? '_blank' : undefined} rel="noreferrer">
             <Icon name="torch" size={22} />
-            Rather learn on the job? Play your first case
+            {t.lesson}
           </a>
           {sections.map((section) => (
             <section key={section.title} style={sectionStyle}>

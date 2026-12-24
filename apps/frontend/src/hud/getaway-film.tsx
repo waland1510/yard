@@ -2,11 +2,13 @@ import './getaway-film.css';
 import type { Player, RoleType } from '@yard/shared-utils';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { silenceLocationAudio, startLandmarkAmbience } from '../core/audio-bus';
+import { characterPerson, personOf } from '../core/cast';
+import { endingOf } from '../core/chase-ending';
 import { type ChaseScore, createChaseScore } from '../core/chase-score';
 import { type Beat, buildStoryboard, type ChaseStory } from '../core/chase-story';
-import { castList, castName } from '../core/front-page-copy';
 import { nodeDisplayName } from '../core/map-data';
-import { characterFor, type Theme, transportLabel } from '../core/theme-registry';
+import type { Theme } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { useRunnerStore } from '../stores/runner-store';
 import { currentLook } from '../stores/wardrobe-store';
 import { createGetawayFilm } from '../three/getaway-film';
@@ -20,6 +22,8 @@ interface GetawayFilmProps {
   quality: QualityTier;
   onEnd: (still: HTMLCanvasElement | null, score: ChaseScore | null) => void;
 }
+
+const t = wording().endgame.film;
 
 const DETECTIVE_COLORS: Partial<Record<RoleType, string>> = PLAYER_COLOR;
 
@@ -109,17 +113,17 @@ export function GetawayFilm({ story, players, theme, quality, onEnd }: GetawayFi
   }, [story, storyboard, theme]);
 
   return (
-    <section className="getaway" aria-label="The getaway film">
+    <section className="getaway" aria-label={t.label}>
       <canvas ref={canvasRef} className="getaway-canvas" data-ready={shot !== null} />
       <div className="getaway-vignette" aria-hidden="true" />
       {shot && (
         <Caption key={shot.index} beat={shot.beat} index={shot.index} story={story} players={players} theme={theme} />
       )}
       <div ref={bracketRef} className="getaway-bracket" aria-hidden="true">
-        <span>Suspect</span>
+        <span>{t.suspect}</span>
       </div>
       <button ref={skipRef} type="button" className="getaway-skip" onClick={() => finishRef.current()}>
-        Skip to the front page
+        {t.skip}
       </button>
     </section>
   );
@@ -134,28 +138,21 @@ interface CaptionProps {
 }
 
 function Caption({ beat, index, story, players, theme }: CaptionProps) {
-  const fugitive = characterFor(theme, 'culprit').name;
   if (beat.kind === 'title') {
     return (
       <div className="getaway-title">
-        <p>{story.cornered ? 'Cornered! Every way out was blocked.' : 'One night. One fugitive.'}</p>
-        <h2>The Getaway</h2>
-        <p>The true route of {fugitive}, never seen before</p>
+        <p>{t.opening.kicker(story.cornered !== null)}</p>
+        <h2>{t.opening.title}</h2>
+        <p>{t.opening.route(characterPerson(theme, 'culprit'))}</p>
       </div>
     );
   }
   if (beat.kind === 'finale') {
+    const ending = endingOf(story, players, theme);
     return (
       <div className="getaway-title getaway-title--finale">
-        <h2>{story.cornered ? 'Cornered!' : story.captor ? 'The net closes' : 'Gone without a trace'}</h2>
-        <p>
-          {story.legs.length} rounds · {story.miles.toFixed(1)} miles ·{' '}
-          {story.cornered
-            ? `nowhere left to go, thanks to ${castList(story.cornered, players, theme)}`
-            : story.captor
-              ? `caught by ${castName(story.captor, players, theme)}`
-              : 'never caught'}
-        </p>
+        <h2>{t.finale.title(ending)}</h2>
+        <p>{t.finale.facts({ rounds: story.legs.length, miles: story.miles, ending })}</p>
       </div>
     );
   }
@@ -167,10 +164,8 @@ function Caption({ beat, index, story, players, theme }: CaptionProps) {
       <>
         <div className="getaway-flash" />
         <div className="getaway-camera">
-          <span className="getaway-rec">Rec</span>
-          <span>
-            Cam {String(leg.to).padStart(3, '0')} · {nodeDisplayName(leg.to, theme.id)}
-          </span>
+          <span className="getaway-rec">{t.recording}</span>
+          <span>{t.camera(String(leg.to).padStart(3, '0'), { node: leg.to, theme: theme.id })}</span>
           <span>
             {clock}:{String(minutes % 60).padStart(2, '0')}
           </span>
@@ -178,21 +173,18 @@ function Caption({ beat, index, story, players, theme }: CaptionProps) {
       </>
     );
   }
-  const transport = transportLabel(theme, leg.transport);
   return (
     <>
       {index === 1 && <div className="getaway-flash getaway-flash--dark" />}
       <div className="getaway-leg">
-        <span className="getaway-round">Round {leg.round}</span>
+        <span className="getaway-round">{t.round(leg.round)}</span>
         <strong>{nodeDisplayName(leg.to, theme.id)}</strong>
-        <span>
-          {leg.secret ? `${transportLabel(theme, 'secret')} ticket · it was the ${transport}` : `By ${transport}`}
-        </span>
+        <span>{t.ride(theme.id, leg.transport, leg.secret)}</span>
       </div>
       {beat.closeCall && leg.hunter && leg.gap && (
         <div className="getaway-close">
-          <strong>{leg.gap === 1 ? 'One stop away' : 'Two stops away'}</strong>
-          <span>{castName(leg.hunter, players, theme)} had no idea</span>
+          <strong>{t.close(leg.gap)}</strong>
+          <span>{t.unaware(personOf(leg.hunter, players, theme))}</span>
         </div>
       )}
     </>

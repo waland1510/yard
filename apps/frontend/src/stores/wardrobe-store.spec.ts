@@ -7,6 +7,7 @@ async function start(save: Record<string, string> = {}) {
   window.localStorage.clear();
   for (const [key, value] of Object.entries(save)) window.localStorage.setItem(key, value);
   vi.resetModules();
+  await import('../test/english');
   return import('./wardrobe-store');
 }
 

@@ -1,5 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ServerWait } from '../hud/server-wait';
+import { wording } from '../i18n/wording';
+
+const { toMenu } = wording().tour;
 
 const SLOW_MS = 2500;
 const SCENE_KEY = 'yard-tour-scene';
@@ -55,7 +58,7 @@ interface WaitingRoomProps {
   leaveLabel?: string;
 }
 
-export function WaitingRoom({ room: { open, enter }, onLeave, leaveLabel = 'Back to the menu' }: WaitingRoomProps) {
+export function WaitingRoom({ room: { open, enter }, onLeave, leaveLabel = toMenu }: WaitingRoomProps) {
   const [startAt] = useState(lastScene);
   if (!open) return null;
   return (

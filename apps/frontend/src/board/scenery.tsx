@@ -3,6 +3,7 @@ import { type CSSProperties, memo } from 'react';
 import { RIVER_PATH } from '../core/daily-case';
 import { LANDMARK_NAMES } from '../core/map-data';
 import { ALL_NODE_IDS } from '../game/london-coords';
+import { wording } from '../i18n/wording';
 import { makeRng } from '../three/rng';
 import { at } from './geometry';
 import { EYE_HUB, eyeWheel, WATERLOO_FOOT } from './landmark-art';
@@ -171,7 +172,7 @@ export default memo(function Scenery({ motto, wheelTurns = false }: SceneryProps
         <path className="scenery-paper" d={tornPaper(146, 82, 5)} />
         <path className="scenery-title-rule" d="M-61 -27H61M-61 26H61M-14 9H14" />
         <text className="scenery-title-name" y={1}>
-          London
+          {wording().table.map.city}
         </text>
         <text className="scenery-title-motto" y={20}>
           {motto}

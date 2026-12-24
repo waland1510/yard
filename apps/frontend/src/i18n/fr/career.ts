@@ -1,0 +1,97 @@
+import type { ThemeName } from '../../core/theme-registry';
+import type { Wording } from '../wording';
+
+const ranks: Wording['career']['ranks'] = {
+  detective: [
+    { title: 'Agent', remark: 'Équipement fourni : un sifflet et un plan.' },
+    { title: 'Détective', remark: 'On lui confie un carnet. Et même un crayon.' },
+    { title: 'Sergent-détective', remark: 'Fait le thé. Fait aussi les arrestations.' },
+    { title: 'Inspecteur', remark: 'Un long manteau et une intuition.' },
+    { title: 'Inspecteur principal', remark: 'Travaille en solitaire, à cinq.' },
+    { title: 'Commissaire', remark: 'Plus grand bureau. Même thé froid.' },
+    { title: 'Commissaire divisionnaire', remark: 'Dit « Bouclez les ponts », et on les boucle.' },
+    { title: 'Directeur adjoint', remark: 'Sait où était chaque taxi hier soir.' },
+    { title: 'Directeur du Yard', remark: 'Londres dort parce que toi, non.' },
+  ],
+  fugitive: [
+    { title: 'Pickpocket', remark: 'Lit très bien l’heure. Sur ta montre.' },
+    { title: 'Resquilleur', remark: 'Doit un penny au métro de Londres.' },
+    { title: 'Monte-en-l’air', remark: 'Passe par les toits. Salue les chats.' },
+    { title: 'Perceur de coffres', remark: 'Écoute aux portes. Surtout les blindées.' },
+    { title: 'As de la cavale', remark: 'N’attend jamais la monnaie.' },
+    { title: 'Roi du déguisement', remark: 'A peut-être collé cette affiche en personne.' },
+    { title: 'Joaillier de la Couronne', remark: 'A pris les joyaux pour les astiquer.' },
+    { title: 'Ennemi public nº\u00a01', remark: 'Ne pas approcher. De toute façon, personne n’y arrive.' },
+    { title: 'Le Fantôme de Londres', remark: 'Toutes les photos sont floues. Toutes.' },
+  ],
+};
+
+const themedTitles: Wording['career']['themedTitles'] = {
+  'harry-potter': {
+    detective: [
+      'Préfet',
+      'Élève Auror',
+      'Auror',
+      'Auror d’élite',
+      'Terreur des mages noirs',
+      'Chef des Aurors',
+      'Chef de la Justice magique',
+      'Sous-secrétaire d’État',
+      'Ministre de la Magie',
+    ],
+    fugitive: [
+      'Pique-baguette',
+      'Chipe-balai',
+      'As du trafic de potions',
+      'Pilier des Embrumes',
+      'Terreur de Gringotts',
+      'Animagus clandestin',
+      'Courant d’air d’Azkaban',
+      'Indésirable nº\u00a01',
+      'Le Fantôme des Embrumes',
+    ],
+  },
+  barbie: {
+    detective: [
+      'Patrouille de plage',
+      'Fin limier en herbe',
+      'Superlimier',
+      'Police du style',
+      'Capitaine des indices',
+      'Chef des paillettes',
+      'Commando glamour',
+      'Tête de la Maison de rêve',
+      'Chef de tout',
+    ],
+    fugitive: [
+      'Pique-assiette',
+      'Chipe-lunettes',
+      'Bandit à paillettes',
+      'Terreur des dressings',
+      'As du défilé-poursuite',
+      'Reine du déguisement',
+      'Croqueuse de diadèmes',
+      'Fabuleuse nº\u00a01',
+      'La Panthère pailletée',
+    ],
+  },
+};
+
+const issuers: Record<ThemeName, string> = {
+  classic: 'Scotland Yard',
+  'harry-potter': 'Ministère de la Magie',
+  barbie: 'QG de la Maison de rêve',
+};
+
+function reward(amount: number, theme: ThemeName): string {
+  const figure = amount.toLocaleString('fr-FR');
+  return theme === 'harry-potter' ? `${figure}\u00a0Gallions` : `${figure}\u00a0£`;
+}
+
+export const career: Wording['career'] = {
+  ranks,
+  themedTitles,
+  issuers,
+  reward,
+  atTheYard: (title) => `Au Yard : ${title}`,
+};

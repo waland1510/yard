@@ -380,6 +380,12 @@ const GLYPHS = {
       <path d="M5 2.2v19.6" />
     </>
   ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" />
+    </>
+  ),
   check: <path d="M4 12.8l5.3 5.3L20 6.8" />,
   close: <path d="M5.4 5.4l13.2 13.2M18.6 5.4L5.4 18.6" />,
   arrowLeft: <path d="M20.4 12H3.6M10 5.6L3.6 12l6.4 6.4" />,

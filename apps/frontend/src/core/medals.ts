@@ -1,6 +1,9 @@
 import type { GameLength, RoleType } from '@yard/shared-utils';
+import { wording } from '../i18n/wording';
 import { type ChaseStory, closestDetective } from './chase-story';
 import { LANDMARK_NAMES } from './map-data';
+
+const written = wording().medals;
 
 export type MedalSide = 'fugitive' | 'detective' | 'daily';
 
@@ -41,32 +44,32 @@ const FUGITIVE: readonly GameMedal[] = [
   {
     id: 'gone-by-morning',
     icon: '🌅',
-    name: 'Gone by Morning',
-    how: 'Get away as the fugitive',
+    name: written['gone-by-morning'].name,
+    how: written['gone-by-morning'].how,
     side: 'fugitive',
     earned: escaped,
   },
   {
     id: 'close-shave',
     icon: '🪒',
-    name: 'Close Shave',
-    how: 'Get away after a detective was one stop behind',
+    name: written['close-shave'].name,
+    how: written['close-shave'].how,
     side: 'fugitive',
     earned: (story) => escaped(story) && gaps(story).includes(1),
   },
   {
     id: 'ghost',
     icon: '👻',
-    name: 'The Ghost',
-    how: 'Get away without a detective ever being one stop behind',
+    name: written.ghost.name,
+    how: written.ghost.how,
     side: 'fugitive',
     earned: (story) => escaped(story) && gaps(story).every((gap) => gap > 1),
   },
   {
     id: 'double-trouble',
     icon: '⏱️',
-    name: 'Double Trouble',
-    how: 'Use both double moves in one game, or use a quick game’s only one and get away',
+    name: written['double-trouble'].name,
+    how: written['double-trouble'].how,
     side: 'fugitive',
     earned: (story) => {
       const doubles = story.legs.filter(({ double }) => double).length;
@@ -76,16 +79,16 @@ const FUGITIVE: readonly GameMedal[] = [
   {
     id: 'river-rat',
     icon: '⛴️',
-    name: 'River Rat',
-    how: 'Slip away on the ferry',
+    name: written['river-rat'].name,
+    how: written['river-rat'].how,
     side: 'fugitive',
     earned: ({ legs }) => legs.some(({ transport }) => transport === 'river'),
   },
   {
     id: 'grand-tour',
     icon: '🎡',
-    name: 'The Grand Tour',
-    how: `Visit ${TOUR_STOPS.full} famous places in one game, or ${TOUR_STOPS.quick} in a quick one`,
+    name: written['grand-tour'].name,
+    how: written['grand-tour'].how(TOUR_STOPS),
     side: 'fugitive',
     earned: ({ legs, rules }) =>
       new Set(legs.map(({ to }) => to).filter((to) => LANDMARK_NAMES[to])).size >= TOUR_STOPS[rules.length],
@@ -96,40 +99,40 @@ const DETECTIVE: readonly GameMedal[] = [
   {
     id: 'gotcha',
     icon: '🚨',
-    name: 'Gotcha!',
-    how: 'Make the arrest yourself',
+    name: written.gotcha.name,
+    how: written.gotcha.how,
     side: 'detective',
     earned: (story, role) => story.captor === role && !together(story),
   },
   {
     id: 'team-effort',
     icon: '🤝',
-    name: 'Team Effort',
-    how: 'Be on the squad when a teammate makes the arrest, or when you corner the fugitive together',
+    name: written['team-effort'].name,
+    how: written['team-effort'].how,
     side: 'detective',
     earned: (story, role) => story.captor !== null && (story.captor !== role || together(story)),
   },
   {
     id: 'quick-work',
     icon: '⚡',
-    name: 'Quick Work',
-    how: `Catch the fugitive within ${QUICK_ROUNDS.full} rounds, or ${QUICK_ROUNDS.quick} in a quick game`,
+    name: written['quick-work'].name,
+    how: written['quick-work'].how(QUICK_ROUNDS),
     side: 'detective',
     earned: ({ captor, legs, rules }) => captor !== null && legs.length <= QUICK_ROUNDS[rules.length],
   },
   {
     id: 'eleventh-hour',
     icon: '⏰',
-    name: 'The Eleventh Hour',
-    how: `Catch the fugitive in round ${LATE_ROUND.full} or later, or ${LATE_ROUND.quick} in a quick game`,
+    name: written['eleventh-hour'].name,
+    how: written['eleventh-hour'].how(LATE_ROUND),
     side: 'detective',
     earned: ({ captor, legs, rules }) => captor !== null && legs.length >= LATE_ROUND[rules.length],
   },
   {
     id: 'hot-on-the-trail',
     icon: '🔥',
-    name: 'Hot on the Trail',
-    how: `Be one stop behind ${HEELS} times in one game`,
+    name: written['hot-on-the-trail'].name,
+    how: written['hot-on-the-trail'].how(HEELS),
     side: 'detective',
     earned: ({ legs }, role) =>
       legs.filter(({ to, after }) => {
@@ -140,8 +143,8 @@ const DETECTIVE: readonly GameMedal[] = [
   {
     id: 'picture-postcard',
     icon: '📸',
-    name: 'Picture Postcard',
-    how: 'Catch the fugitive at a famous place',
+    name: written['picture-postcard'].name,
+    how: written['picture-postcard'].how,
     side: 'detective',
     earned: ({ captor, finalNode }) => captor !== null && LANDMARK_NAMES[finalNode] !== undefined,
   },
@@ -151,16 +154,16 @@ const DAILY: readonly DailyMedal[] = [
   {
     id: 'sharp-eye',
     icon: '🎯',
-    name: 'Sharp Eye',
-    how: 'Solve today’s case with your first raid',
+    name: written['sharp-eye'].name,
+    how: written['sharp-eye'].how,
     side: 'daily',
     earned: ({ spread }) => (spread[0] ?? 0) > 0,
   },
   {
     id: 'on-the-case',
     icon: '📅',
-    name: 'On the Case',
-    how: 'Solve the daily case three days running',
+    name: written['on-the-case'].name,
+    how: written['on-the-case'].how,
     side: 'daily',
     earned: ({ bestStreak }) => bestStreak >= 3,
   },

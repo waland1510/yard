@@ -1,9 +1,10 @@
 import type { GameRules, Move, MoveType, Player, RoleType } from '@yard/shared-utils';
-import { closestDetective, type Place, placeOf } from './chase-story';
-import { castName } from './front-page-copy';
+import { wording } from '../i18n/wording';
+import { characterPerson, personOf } from './cast';
+import { closestDetective, landmarkNear, type Place, placeOf } from './chase-story';
 import { isRevealRound, movesUntilReveal } from './map-data';
 import { culpritMoveCount } from './move-validator';
-import { characterFor, type Theme, type ThemeName, transportLabel } from './theme-registry';
+import { type Theme, transportLabel } from './theme-registry';
 
 export interface RevealReport {
   round: number;
@@ -20,12 +21,6 @@ export interface RevealReport {
   dispatch: readonly string[];
 }
 
-const HAILS: Record<ThemeName, string> = {
-  classic: 'All units, all units.',
-  'harry-potter': 'All Aurors, all Aurors.',
-  barbie: 'Calling the whole squad!',
-};
-
 /**
  * The sighting `after` adds to `before`, if any. A log that grew by more than one Mr. X move
  * is a player joining or reconnecting, and old news is not replayed to them.
@@ -33,11 +28,6 @@ const HAILS: Record<ThemeName, string> = {
 export function freshSighting(before: readonly Move[], after: readonly Move[], rules: GameRules): number | null {
   const round = culpritMoveCount(after);
   return round === culpritMoveCount(before) + 1 && isRevealRound(round, rules) ? round : null;
-}
-
-function rangeCall(stops: number): string {
-  if (stops <= 1) return 'Nearest unit, one stop away. Go, go, go!';
-  return `Nearest unit, ${stops} stops away. Move in!`;
 }
 
 export function writeRevealReport(
@@ -49,8 +39,9 @@ export function writeRevealReport(
   const move = moves.filter((m) => m.role === 'culprit').at(-1);
   if (!move) return null;
   const round = culpritMoveCount(moves);
-  const place = placeOf(move.position, theme.id);
-  const suspect = characterFor(theme, 'culprit').name;
+  const suspect = characterPerson(theme, 'culprit');
+  const near = landmarkNear(move.position);
+  const stopAt = (node: number) => ({ node, theme: theme.id });
   const hidden = !!move.secret || move.type === 'river';
   const threat = closestDetective(
     move.position,
@@ -59,16 +50,17 @@ export function writeRevealReport(
   return {
     round,
     node: move.position,
-    place,
-    suspect,
+    place: placeOf(move.position, theme.id),
+    suspect: suspect.name,
     transport: hidden ? null : move.type,
     arrival: transportLabel(theme, hidden ? 'secret' : move.type),
-    nearest: threat && { role: threat.hunter, name: castName(threat.hunter, players, theme), stops: threat.gap },
+    nearest: threat && { role: threat.hunter, name: personOf(threat.hunter, players, theme).name, stops: threat.gap },
     nextIn: movesUntilReveal(round, rules),
-    dispatch: [
-      HAILS[theme.id],
-      `${suspect} spotted ${place.at} ${place.name}${place.near ? `, near ${place.near}` : ''}.`,
-      ...(threat ? [rangeCall(threat.gap)] : []),
-    ],
+    dispatch: wording().chase.dispatch(
+      suspect,
+      stopAt(move.position),
+      near === null ? null : stopAt(near),
+      threat?.gap ?? null
+    ),
   };
 }

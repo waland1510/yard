@@ -7,6 +7,7 @@ import {
   type RoleType,
   RULES,
 } from '@yard/shared-utils';
+import { wording } from '../i18n/wording';
 import { FULL_ARREST, FULL_STRANDED, QUICK_ARREST, QUICK_CORNERED, QUICK_ESCAPE } from '../test/recorded-games';
 import {
   HEURISTIC_V_CRAFTY_FULL_4,
@@ -1776,10 +1777,10 @@ describe('writeReviewCopy', () => {
     for (const theme of THEME_NAMES) {
       const [lineUp] = writeReviewCopy(review, castOf(players, theme)).rounds;
       const fugitive = characterFor(getTheme(theme), 'culprit').name;
-      const { at, label } = placeOf(starts[0], theme);
+      const where = wording().places.whereOnTheBoard({ node: starts[0], theme });
 
       expect(lineUp).toMatchObject({
-        text: `Nobody had moved yet. ${fugitive} was ${at} ${label}, and the squad had 13 lamps lit.`,
+        text: `Nobody had moved yet. ${fugitive} was ${where}, and the squad had 13 lamps lit.`,
         lamps: '13',
       });
     }
@@ -1872,7 +1873,7 @@ describe('writeReviewCopy', () => {
       gap: '3 stops',
     });
     expect(rounds[7].text).toBe(
-      "Mr. X took the Bus to St. Paul's. The Double ticket made it the first of two moves. By the end of the round the squad had 15 lamps lit. Nearest detective: Bram, one stop away."
+      'Mr. X took the Bus to St. Paul’s. The Double ticket made it the first of two moves. By the end of the round the squad had 15 lamps lit. Nearest detective: Bram, one stop away.'
     );
     expect(rounds[8]).toEqual({
       name: 'Round 8 of 24, a sighting',
@@ -2372,10 +2373,11 @@ describe('writeReviewCopy', () => {
             const { round, double, hideout } = review.steps[step];
             const before = review.steps[step - 1].lit.size;
             const after = review.steps[step].lit.size;
-            const { at: preposition, label } = placeOf(hideout, theme);
+            const { labelOf, whereOnTheBoard } = wording().places;
+            const stop = { node: hideout, theme };
             const facts: Words = {
-              stop: label,
-              where: `${preposition} ${label}`,
+              stop: labelOf(stop),
+              where: whereOnTheBoard(stop),
               round: String(round),
               span: `rounds ${round - 1} and ${round}`,
               count: String(after),

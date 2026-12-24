@@ -6,14 +6,17 @@
 import { type RoleType, rulesFor } from '@yard/shared-utils';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { describeLength, LENGTH_NAMES } from '../core/game-length';
+import { lengthLine } from '../core/game-length';
 import { getTheme, THEME_NAMES } from '../core/theme-registry';
+import { wording } from '../i18n/wording';
 import { recordVisit } from '../net/rest-client';
 import { type Seats, watchSeats } from '../net/watch-seats';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { seatName } from './seat-name';
 import { COLOR, PLAYER_COLOR } from './tokens';
 
+const t = wording().table.join;
 const ROLES: readonly RoleType[] = ['culprit', 'detective1', 'detective2', 'detective3', 'detective4', 'detective5'];
 
 interface JoinOverlayProps {
@@ -56,16 +59,12 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
   return (
     <div style={backdrop}>
       <div style={card}>
-        <div style={kicker}>You were invited to channel</div>
+        <div style={kicker}>{t.invited}</div>
         <div style={channelTag}>{channel}</div>
-        <div style={lengthLine}>
-          {LENGTH_NAMES[length]}: {describeLength(length)}
-        </div>
+        <div style={lengthStyle}>{lengthLine(length)}</div>
 
         <div style={{ marginTop: 20, marginBottom: 12, fontSize: 14, color: 'rgba(255,255,255,0.65)' }}>
-          {seats && free.length === 0
-            ? 'Every seat is taken. One opens up here if somebody leaves.'
-            : 'Pick a free seat. If the AI is playing it, it hands over to you.'}
+          {seats && free.length === 0 ? t.full : t.pick}
         </div>
         <div style={roleGrid}>
           {ROLES.map((r) => {
@@ -74,7 +73,7 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
             const character = isCulprit ? theme.characters.culprit : theme.characters.detectives[idx];
             const color = PLAYER_COLOR[r] ?? COLOR.fg2;
             const isSel = role === r;
-            const roleLabel = isCulprit ? 'Mr. X' : `Detective ${idx + 1}`;
+            const roleLabel = seatName(r);
             const takenBy = seats?.people.get(r);
             const isTaken = !free.includes(r);
             return (
@@ -84,7 +83,7 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
                 style={roleCard(isSel, color, isTaken)}
                 onClick={() => setPicked(r)}
                 disabled={isTaken}
-                title={isTaken ? `Taken by ${takenBy || 'another player'}` : undefined}
+                title={isTaken ? t.takenBy(takenBy || null) : undefined}
               >
                 <img
                   src={character.image}
@@ -100,8 +99,8 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
                 />
                 <div style={roleName}>{character.name}</div>
                 {roleLabel !== character.name && <div style={roleSub}>{roleLabel}</div>}
-                {!isTaken && seats?.keptByAI.has(r) && <div style={roleSub}>AI is playing</div>}
-                {isTaken && <div style={takenBadge}>{takenBy ? `taken · ${takenBy}` : 'taken'}</div>}
+                {!isTaken && seats?.keptByAI.has(r) && <div style={roleSub}>{t.aiPlays}</div>}
+                {isTaken && <div style={takenBadge}>{t.taken(takenBy || null)}</div>}
               </button>
             );
           })}
@@ -111,7 +110,7 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Your name"
+          placeholder={t.name}
           maxLength={32}
           style={nameInput}
         />
@@ -122,14 +121,14 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
           disabled={!canJoin}
           onClick={handleJoin}
         >
-          Join Game
+          {t.enter}
         </button>
       </div>
     </div>
   );
 }
 
-const lengthLine: React.CSSProperties = { marginTop: 8, fontSize: 14 };
+const lengthStyle: React.CSSProperties = { marginTop: 8, fontSize: 14 };
 
 const backdrop: React.CSSProperties = {
   position: 'fixed',

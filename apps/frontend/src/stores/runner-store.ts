@@ -1,6 +1,6 @@
 // Local-player view state. Not authoritative game state — just what the LOCAL viewer is
 // looking at and doing right now: their seat, their pending move draft, HUD toggles,
-// magnify, language, sound levels.
+// magnify, sound levels.
 //
 // Persisted slice (settings) is stored in localStorage; transient slice (pending move)
 // is in-memory only.
@@ -31,7 +31,6 @@ const STORAGE_KEY = 'yard-fpv-runner-prefs';
 export type MapChoice = 'auto' | 'night' | 'google';
 
 interface PersistedPrefs {
-  language: string;
   /** Silences the whole game and leaves the mix as it was. */
   muted: boolean;
   mix: SoundMix;
@@ -48,7 +47,6 @@ interface PersistedPrefs {
 }
 
 const DEFAULT_PREFS: PersistedPrefs = {
-  language: 'en',
   muted: false,
   mix: DEFAULT_MIX,
   lastUsername: '',
@@ -118,7 +116,6 @@ export interface RunnerStore {
   googleFailed: boolean;
 
   /** Persisted prefs. */
-  language: string;
   muted: boolean;
   mix: SoundMix;
   lastUsername: string;
@@ -150,7 +147,6 @@ export interface RunnerStore {
   setMovesPanel(surface: Surface, open: boolean): void;
   setRevealing(v: boolean): void;
   setGoogleFailed(): void;
-  setLanguage(lang: string): void;
   setMuted(v: boolean): void;
   setChannel(channel: SoundChannel, change: Partial<ChannelSetting>): void;
   setMapChoice(v: MapChoice): void;
@@ -211,7 +207,6 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
   revealing: false,
   googleFailed: false,
 
-  language: persisted.language,
   muted: persisted.muted,
   mix: persisted.mix,
   lastUsername: persisted.lastUsername,
@@ -322,11 +317,6 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
     set({ googleFailed: true });
   },
 
-  setLanguage(lang) {
-    set({ language: lang });
-    savePrefs({ ...currentPrefs(get), language: lang });
-  },
-
   setMuted(v) {
     set({ muted: v });
     savePrefs({ ...currentPrefs(get), muted: v });
@@ -401,7 +391,6 @@ useRunnerStore.subscribe((s, before) => {
 function currentPrefs(get: () => RunnerStore): PersistedPrefs {
   const s = get();
   return {
-    language: s.language,
     muted: s.muted,
     mix: s.mix,
     lastUsername: s.lastUsername,

@@ -2,6 +2,36 @@
 // Pure: no React, no Three.js, no I/O.
 
 import { type GameRules, mapData, type Node } from '@yard/shared-utils';
+import { wording } from '../i18n/wording';
+import {
+  BAKER_STREET,
+  BANK,
+  BATTERSEA,
+  BOND_STREET,
+  BUCKINGHAM_PALACE,
+  CAMDEN_MARKET,
+  CHINATOWN,
+  COVENT_GARDEN,
+  HOLBORN,
+  HYDE_PARK,
+  KINGS_CROSS,
+  LEICESTER_SQUARE,
+  LIVERPOOL_STREET,
+  MARYLEBONE,
+  MILE_END,
+  NATURAL_HISTORY_MUSEUM,
+  NOTTING_HILL,
+  OXFORD_CIRCUS,
+  PICCADILLY_CIRCUS,
+  REGENTS_PARK,
+  SOMERSET_HOUSE,
+  ST_PAULS,
+  TOWER_BRIDGE,
+  TOWER_HILL,
+  TRAFALGAR_SQUARE,
+  WATERLOO,
+  WESTMINSTER,
+} from './landmark-nodes';
 import { streetName } from './street-names';
 import type { ThemeName } from './theme-registry';
 
@@ -61,33 +91,7 @@ export function compassFromDelta(dx: number, dy: number): Direction {
   return dy >= 0 ? 'south' : 'north';
 }
 
-export const REGENTS_PARK = 1;
-export const MARYLEBONE = 3;
-export const BAKER_STREET = 13;
-export const CAMDEN_MARKET = 14;
-export const KINGS_CROSS = 46;
-export const NOTTING_HILL = 59;
-export const HYDE_PARK = 62;
-export const OXFORD_CIRCUS = 67;
-export const CHINATOWN = 70;
-export const PICCADILLY_CIRCUS = 79;
-export const TRAFALGAR_SQUARE = 87;
-export const COVENT_GARDEN = 88;
-export const LEICESTER_SQUARE = 89;
-export const NATURAL_HISTORY_MUSEUM = 93;
-export const BUCKINGHAM_PALACE = 102;
-export const SOMERSET_HOUSE = 104;
-export const MILE_END = 111;
-export const WESTMINSTER = 115;
-export const TOWER_BRIDGE = 118;
-export const TOWER_HILL = 128;
-export const ST_PAULS = 140;
-export const BANK = 153;
-export const LIVERPOOL_STREET = 159;
-export const WATERLOO = 165;
-export const BOND_STREET = 185;
-export const BATTERSEA = 192;
-export const HOLBORN = 199;
+export * from './landmark-nodes';
 
 export type LandmarkScene =
   | 'somerset-house'
@@ -150,36 +154,8 @@ export function landmarkScene(nodeId: number | null, theme: string): LandmarkSce
   return null;
 }
 
-// Named London landmarks. Everything else gets an invented street from street-names.ts.
-export const LANDMARK_NAMES: Record<number, string> = {
-  [REGENTS_PARK]: "Regent's Park",
-  [MARYLEBONE]: 'Marylebone',
-  [BAKER_STREET]: 'Baker Street',
-  [CAMDEN_MARKET]: 'Camden Market',
-  [KINGS_CROSS]: "King's Cross",
-  [NOTTING_HILL]: 'Notting Hill',
-  [HYDE_PARK]: 'Hyde Park',
-  [OXFORD_CIRCUS]: 'Oxford Circus',
-  [CHINATOWN]: 'Chinatown',
-  [PICCADILLY_CIRCUS]: 'Piccadilly Circus',
-  [TRAFALGAR_SQUARE]: 'Trafalgar Square',
-  [COVENT_GARDEN]: 'Covent Garden',
-  [LEICESTER_SQUARE]: 'Leicester Square',
-  [NATURAL_HISTORY_MUSEUM]: 'Natural History Museum',
-  [BUCKINGHAM_PALACE]: 'Buckingham Palace',
-  [SOMERSET_HOUSE]: 'Somerset House',
-  [MILE_END]: 'Mile End',
-  [WESTMINSTER]: 'Westminster',
-  [TOWER_BRIDGE]: 'Tower Bridge',
-  [TOWER_HILL]: 'Tower Hill',
-  [ST_PAULS]: "St. Paul's",
-  [BANK]: 'Bank',
-  [LIVERPOOL_STREET]: 'Liverpool Street',
-  [WATERLOO]: 'Waterloo',
-  [BOND_STREET]: 'Bond Street',
-  [BATTERSEA]: 'Battersea',
-  [HOLBORN]: 'Holborn',
-};
+/** Everything else gets an invented street from street-names.ts. */
+export const LANDMARK_NAMES: Record<number, string> = wording().places.landmarks;
 
 export function nodeDisplayName(nodeId: number, theme: ThemeName): string {
   return LANDMARK_NAMES[nodeId] ?? streetName(nodeId, theme);

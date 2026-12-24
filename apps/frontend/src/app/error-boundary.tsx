@@ -3,6 +3,9 @@
 
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { COLOR, FONT, RADIUS } from '../hud/tokens';
+import { wording } from '../i18n/wording';
+
+const t = wording().table.crash;
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -29,14 +32,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return (
       <div style={overlay} role="alert">
         <div style={panel}>
-          <div style={kicker}>Something went wrong</div>
-          <div style={message}>{error.message || 'The game hit an unexpected error.'}</div>
+          <div style={kicker}>{t.title}</div>
+          <div style={message}>{t.text}</div>
+          {error.message && <code style={details}>{error.message}</code>}
           <div style={actions}>
             <button type="button" style={primary} onClick={() => window.location.reload()}>
-              Reload game
+              {t.reload}
             </button>
             <button type="button" style={secondary} onClick={() => window.location.assign('/')}>
-              Back to lobby
+              {t.leave}
             </button>
           </div>
         </div>
@@ -78,6 +82,14 @@ const message: React.CSSProperties = {
   marginTop: 10,
   fontSize: 14,
   lineHeight: 1.5,
+  color: COLOR.fg2,
+  wordBreak: 'break-word',
+};
+
+const details: React.CSSProperties = {
+  display: 'block',
+  marginTop: 12,
+  font: `500 12px ${FONT.mono}`,
   color: COLOR.fg2,
   wordBreak: 'break-word',
 };

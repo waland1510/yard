@@ -89,7 +89,7 @@ describe('TrainingPage', () => {
     }
     expect(says()).toBe(BRIEFING.arrest.says);
     expect(hasClosedFirstCase()).toBe(false);
-    fireEvent.keyDown(button(/to King's Cross/), { key: ' ' });
+    fireEvent.keyDown(button(/to King’s Cross/), { key: ' ' });
     wait();
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'You nicked him!' }));
     expect(hasClosedFirstCase()).toBe(true);
@@ -124,7 +124,7 @@ describe('TrainingPage', () => {
     [/^Be Mr\. X/, 'culprit', 1],
   ])('trainingPage_atTheEnd_opensARealGameInTheChosenSeat (%s)', async (choice, role, ai) => {
     open();
-    playTo([...ANSWERS, /to King's Cross/]);
+    playTo([...ANSWERS, /to King’s Cross/]);
     await act(async () => click(choice));
     expect(createGame).toHaveBeenCalledWith({ theme: 'classic', withAI: true, length: 'quick' });
     expect(updatePlayer).toHaveBeenCalledTimes(1);
