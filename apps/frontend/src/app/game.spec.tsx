@@ -1,8 +1,9 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
-import type { Player } from '@yard/shared-utils';
+import type { GameState, Player } from '@yard/shared-utils';
 import { MemoryRouter } from 'react-router-dom';
 import * as THREE from 'three';
-import { updatePlayer } from '../net/rest-client';
+import { getGame, updatePlayer } from '../net/rest-client';
+import { getWebSocketClient } from '../net/websocket-singleton';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { installFakeCanvas } from '../test/fake-canvas';
@@ -49,7 +50,14 @@ vi.mock('../three/intersection', async (load) => ({
 vi.mock('../three/vehicle-factory', { spy: true });
 vi.mock('../three/controls', { spy: true });
 vi.mock('../net/websocket-singleton', () => {
-  const client = { setHandlers: vi.fn(), connect: vi.fn(), disconnect: vi.fn(), send: vi.fn(), rename: vi.fn() };
+  const client = {
+    setHandlers: vi.fn(),
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+    send: vi.fn(() => true),
+    rename: vi.fn(),
+    isCompanionReady: () => true,
+  };
   return { getWebSocketClient: () => client };
 });
 vi.mock('../net/rest-client', async (load) => ({
@@ -177,18 +185,108 @@ it('game_rideFromTheMapBeforeTheFirstStreetIsReady_passesThroughTheFog', async (
   expect((await screen.findByText('The fog is lifting…')).textContent).toBeTruthy();
 });
 
-it('game_aCopyFromBeforeYouSatDown_doesNotGiveYourSeatBackToTheAi', () => {
+describe('an answer on its way while the table goes on', () => {
+  const tickets = { taxiTickets: 9, busTickets: 9, undergroundTickets: 9 };
+  const seats: Player[] = [
+    { id: 1, role: 'culprit', position: 13, username: 'Val', doubleTickets: 2, ...tickets },
+    { id: 2, role: 'detective1', position: 26, username: 'Ada', ...tickets },
+    { id: 3, role: 'detective2', position: 29, isAI: true, username: 'AI_Biscuit', ...tickets },
+  ];
+  const before: GameState = {
+    id: 1,
+    channel: 'quick-abc12',
+    theme: 'classic',
+    status: 'active',
+    currentTurn: 'culprit',
+    isDoubleMove: false,
+    moves: [],
+    players: seats,
+  };
+  const move = { role: 'culprit', type: 'taxi', position: 14 } as const;
+  const after: GameState = { ...before, moves: [move], currentTurn: 'detective1' };
+  const yourTurn = { currentTurn: 'detective1', moves: [move] };
+  const answers: ((game: GameState) => void)[] = [];
+  const answer = (game: GameState) => act(async () => answers.shift()?.(game));
+  const open = (role = 'detective1') => {
+    render(
+      <MemoryRouter initialEntries={[`/game/quick-abc12?role=${role}&name=Ada&theme=classic`]}>
+        <Game />
+      </MemoryRouter>
+    );
+    const hears = vi.mocked(getWebSocketClient().setHandlers).mock.lastCall?.[0];
+    act(() => hears?.onConnectionStatus?.('connected'));
+    return hears;
+  };
+
+  beforeEach(() => {
+    answers.length = 0;
+    vi.mocked(getGame).mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+  });
+  afterEach(() => {
+    vi.mocked(getGame).mockImplementation(async () => null);
+  });
+
+  it('game_answerFromBeforeTheLastMove_leavesYouYourTurn', async () => {
+    const hears = open();
+    act(() => hears?.onMakeMove?.({ ...move, currentTurn: 'detective1' }));
+    await answer(before);
+    expect(useGameStateStore.getState()).toMatchObject(yourTurn);
+    await answer(after);
+    expect(useGameStateStore.getState()).toMatchObject({ ...yourTurn, players: [{ username: 'Val' }, {}, {}] });
+  });
+
+  it('game_answerFromBeforeTheLastCopy_isNotNeededAnyMore', async () => {
+    const hears = open();
+    act(() => hears?.onUpdateGameState?.(after));
+    await answer(before);
+    expect(useGameStateStore.getState()).toMatchObject(yourTurn);
+    expect(answers).toEqual([]);
+  });
+
+  it.each([
+    ['detective1', false, 'detective2'],
+    ['culprit', false, 'detective1'],
+    ['culprit', true, 'culprit'],
+  ] as const)('game_%sHasMoved_double%s_theTurnGoesOnAtOnce', async (role, double, next) => {
+    vi.mocked(playRide).mockImplementationOnce(async () => undefined);
+    open(role);
+    await answer(role === 'culprit' ? before : after);
+    act(() => useRunnerStore.getState().setPendingDouble(double));
+    const [move] = screen.getAllByRole('button', { name: /^Taxi to/ });
+    await act(async () => move.click());
+    const { send } = getWebSocketClient();
+    expect(send).toHaveBeenCalledWith('makeMove', expect.objectContaining({ role, double }));
+    expect(useGameStateStore.getState().currentTurn).toBe(next);
+  });
+});
+
+describe('a copy from before you sat down', () => {
   const tickets = { taxiTickets: 9, busTickets: 9, undergroundTickets: 9 };
   const keptWarm: Player = { id: 7, role: 'detective2', position: 10, isAI: true, username: 'AI_Biscuit', ...tickets };
   const arrives = () => act(() => useGameStateStore.getState().applyServerState({ players: [keptWarm] }));
-  render(
-    <MemoryRouter initialEntries={['/game/quick-abc12?role=detective2&name=Bram&theme=classic']}>
-      <Game />
-    </MemoryRouter>
-  );
-  for (const time of ['first', 'late']) {
+  const open = (address: string) =>
+    render(
+      <MemoryRouter initialEntries={[address]}>
+        <Game />
+      </MemoryRouter>
+    );
+
+  it('game_aCopyFromBeforeYouSatDown_doesNotGiveYourSeatBackToTheAi', () => {
+    open('/game/quick-abc12?role=detective2&name=Bram&theme=classic');
+    for (const time of ['first', 'late']) {
+      arrives();
+      expect(useGameStateStore.getState().players[0], time).toMatchObject({ username: 'Bram', isAI: false });
+    }
+    expect(updatePlayer).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['aPairedPhone', '/game/quick-abc12?pair=ABCD23&theme=classic'],
+    ['theDemoGame', '/game/mock-trafalgar-square?role=detective2&theme=classic'],
+  ])('game_aCopyOn_%s_isTakenAsItIs', (_, address) => {
+    open(address);
+    act(() => useRunnerStore.setState({ myRole: 'detective2', myName: 'Bram' }));
     arrives();
-    expect(useGameStateStore.getState().players[0], time).toMatchObject({ username: 'Bram', isAI: false });
-  }
-  expect(vi.mocked(updatePlayer).mock.calls).toEqual([[7, { username: 'Bram', isAI: false }]]);
+    expect(useGameStateStore.getState().players[0]).toMatchObject({ username: 'AI_Biscuit', isAI: true });
+  });
 });

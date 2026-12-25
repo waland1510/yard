@@ -41,7 +41,7 @@ import { CompanionSession, getCompanionSession, setCompanionSession } from '../n
 import { readIceServers } from '../net/ice-servers';
 import { LivenessMonitor } from '../net/liveness-monitor';
 import { MoveAuthority } from '../net/move-authority';
-import { getGame, updatePlayer } from '../net/rest-client';
+import { getGame } from '../net/rest-client';
 import { getWebSocketClient } from '../net/websocket-singleton';
 import { connectCallMesh } from '../stores/call-store';
 import { useCallingCardStore } from '../stores/calling-card-store';
@@ -102,26 +102,16 @@ export function Game() {
   const gameStatus = useGameStateStore((s) => s.status);
   const revealing = useRunnerStore((s) => s.revealing);
   useEffect(guardHalfTypedWords, []);
-  // Claim the seat: record the player's name and take it off AI control (an invite joiner
-  // may pick a seat the AI was filling).
+  // The server gives the seat to whoever joins, but a copy of the game from before that may still arrive.
   const myName = useRunnerStore((s) => s.myName);
   const seatRole = useRunnerStore((s) => s.myRole);
   const seatPlayers = useGameStateStore((s) => s.players);
   const seatChannel = useGameStateStore((s) => s.channel);
-  const claimedSeatRef = useRef('');
   useEffect(() => {
-    const role = seatRole;
-    if (urlSession?.pairCode || !role || !myName || seatChannel.startsWith('mock')) return;
-    const me = seatPlayers.find((p) => p.role === role);
-    if (!me?.id) return;
-    const key = `${seatChannel}:${me.id}:${myName}`;
-    const claimed = claimedSeatRef.current === key;
-    if (claimed && me.username === myName && !me.isAI) return;
-    // A copy of the game from before the claim may still arrive after it.
-    useGameStateStore.getState().patchPlayer(role, { username: myName, isAI: false });
-    if (claimed) return;
-    claimedSeatRef.current = key;
-    updatePlayer(me.id, { username: myName, isAI: false });
+    if (urlSession?.pairCode || !seatRole || !myName || seatChannel.startsWith('mock')) return;
+    const me = seatPlayers.find((p) => p.role === seatRole);
+    if (!me || (me.username === myName && !me.isAI)) return;
+    useGameStateStore.getState().patchPlayer(seatRole, { username: myName, isAI: false });
   }, [seatPlayers, seatChannel, seatRole, myName, urlSession?.pairCode]);
   useEffect(() => {
     if (!urlSession || urlSession.isMock || !urlSession.roleExplicit || urlSession.pairCode) return;
@@ -347,10 +337,13 @@ export function Game() {
       }, 2000);
       let syncVersion = 0;
       let resumedFromSnapshot = false;
-      const syncGame = async () => {
+      const syncGame = async (): Promise<void> => {
         const version = ++syncVersion;
+        const known = useGameStateStore.getState().moves;
         const game = await getGame(urlSession.channel);
         if (version !== syncVersion || !game) return;
+        // Somebody has moved in the meantime, and the answer may be from before that.
+        if (known !== useGameStateStore.getState().moves) return syncGame();
         const moves = game.moves ?? [];
         useGameStateStore.getState().applyServerState({
           ...game,
@@ -377,6 +370,8 @@ export function Game() {
           runner.setPeerPendingMove(null);
         },
         onUpdateGameState: (state) => {
+          // Whatever answer is still on its way isn't needed any more.
+          syncVersion += 1;
           const store = useGameStateStore.getState();
           const lines = describeCover(store.players, state.players ?? store.players, getTheme(store.theme));
           for (const { kind, message } of lines) notifications.push(kind, message);
@@ -891,6 +886,10 @@ export function Game() {
           } else {
             store.setCurrentTurn(pickNextTurn(role));
           }
+        } else {
+          // The server's answer can take a while, and "your turn" would invite a second move.
+          const { turn } = nextStep({ players: useGameStateStore.getState().players, moves: movesNow }, rules);
+          if (turn) store.setCurrentTurn(turn);
         }
 
         // Auto-clear the toggles so the next click doesn't reuse them by accident.
