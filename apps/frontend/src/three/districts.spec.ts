@@ -6,6 +6,7 @@ import { getActiveDirections, getConnections } from '../game/connections';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
 import { outline, survey } from '../test/set-contract';
+import { atmosphereNamed } from './atmospheres';
 import type { Direction } from './directions';
 import { atmosphereFor, DISTRICTS, districtFor } from './districts';
 import { buildIntersection } from './intersection';
@@ -56,10 +57,18 @@ it('districtFor_namedPlacesAndOtherThemes_keepTheirOwnLook', () => {
   const named = allNodes().find(({ id }) => landmarkScene(id) !== null)?.id ?? 0;
   expect(districtFor(named, 'classic')).toBeNull();
   expect(atmosphereFor(named, 'classic')).toBe(landmarkScene(named));
-  for (const theme of ['harry-potter', 'barbie', 'hunger-games']) {
-    expect(districtFor(UNNAMED[0], theme)).toBeNull();
-    expect(atmosphereFor(UNNAMED[0], theme)).toBe(theme);
-  }
+  for (const theme of ['harry-potter', 'barbie', 'hunger-games']) expect(districtFor(UNNAMED[0], theme)).toBeNull();
+  for (const theme of ['harry-potter', 'barbie']) expect(atmosphereFor(UNNAMED[0], theme)).toBe(theme);
+});
+
+it('atmosphereFor_hungerGames_keepsDaylightForItsStreetsAndTheEveningForItsLandmarks', () => {
+  const named = allNodes().find(({ id }) => landmarkScene(id) !== null)?.id ?? 0;
+  expect(atmosphereFor(UNNAMED[0], 'hunger-games')).toBe('hunger-games-street');
+  expect(atmosphereFor(named, 'hunger-games')).toBe('hunger-games');
+  expect(atmosphereNamed('hunger-games-street')).not.toBe(atmosphereNamed('hunger-games'));
+  expect(atmosphereNamed('hunger-games-street').sunIntensity).toBeGreaterThan(
+    atmosphereNamed('hunger-games').sunIntensity
+  );
 });
 
 it.each(['classic', ...THEMES])('intersection_twoCrossroadsAlikeIn_%s_haveHousesOfTheirOwn', (theme) => {

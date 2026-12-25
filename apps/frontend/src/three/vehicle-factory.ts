@@ -1,7 +1,10 @@
 import type { VehicleStyleId } from '../core/wardrobe';
 import { createConvertible, createDreamCamper, createPinkYacht } from './barbie-vehicles';
-import { createChariot, createHovercraft, createPeacekeeperTruck, createTributeStation } from './capitol-vehicles';
 import { createDreamSlide } from './dream-slide';
+import { createMarigold } from './panem-boat';
+import { createSunwheel } from './panem-chariot';
+import { createSkimmer } from './panem-hovercraft';
+import { createCometStation } from './panem-station';
 import type { QualityTier } from './post-processing';
 import { VEHICLE_TAILORS } from './vehicle-styles';
 import {
@@ -38,10 +41,10 @@ const VEHICLE_SETS: Record<string, VehicleSet> = {
     river: createPinkYacht,
   },
   'hunger-games': {
-    taxi: createChariot,
-    bus: createPeacekeeperTruck,
-    underground: createTributeStation,
-    river: createHovercraft,
+    taxi: createSunwheel,
+    bus: createSkimmer,
+    underground: createCometStation,
+    river: createMarigold,
   },
 };
 

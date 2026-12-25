@@ -143,6 +143,36 @@ const specials: Table['specials'] = {
   secretHint: 'Ukryj, czym jedziesz w tym ruchu',
   doubleHint: 'Zrób dwa ruchy w jednej turze',
   secondMove: 'Zrób drugi ruch',
+  gifts: {
+    classic: [
+      { note: 'Zapasowe wąsy. Nie nosić obu par naraz.', from: 'Twój krawiec' },
+      { note: 'Kanapki. Te z serem są dla zmyłki.', from: 'Mama' },
+      { note: 'Po przeczytaniu spalić. Uwaga na firanki.', from: 'Przyjaciel z Yardu' },
+      { note: 'Parasol, nieodebrany od 1887 roku. Do twarzy ci z nim.', from: 'Biuro Rzeczy Znalezionych' },
+      { note: 'Czynsz w piątek. Proszę do tego czasu pozostać na wolności.', from: 'Twoja gospodyni' },
+    ],
+    'harry-potter': [
+      { note: 'Włóż pelerynę, Bella. Śmiech zostaw w domu.', from: 'Narcyza' },
+      { note: 'Niewidzialna nie znaczy cicha.', from: 'Lucjusz' },
+      { note: 'Peleryna z wypożyczalni. Za przypalenia doliczamy.', from: 'Borgin i Burkes' },
+      { note: 'Widać ci buty. Bardzo w twoim stylu.', from: 'Narcyza' },
+      { note: 'Nie rzucaj uroków na sowę. Ona tylko nosi pocztę.', from: 'Sowia Poczta' },
+    ],
+    barbie: [
+      { note: 'Ciemne okulary pod dachem. Nikt nie zapyta.', from: 'Twoja stylistka' },
+      { note: 'Wąsy nosimy pod nosem, skarbie.', from: 'Perukarnia' },
+      { note: 'Nowe włosy, nowe imię, ten sam błysk.', from: 'Twoja stylistka' },
+      { note: 'Jakby ktoś pytał, jesteś lampą.', from: 'Twoja psiapsiółka' },
+      { note: 'Brokat to nie przebranie. Włóż go mimo wszystko.', from: 'Twoja psiapsiółka' },
+    ],
+    'hunger-games': [
+      { note: 'Świeża róża. Poprzednia wyglądała na zdenerwowaną.', from: 'Pański ogrodnik' },
+      { note: 'Proszę zniknąć z klasą, panie prezydencie. Broda do góry!', from: 'Effie' },
+      { note: 'To zupa. Została skosztowana. Dwukrotnie.', from: 'Kuchnia' },
+      { note: 'Białe rękawiczki. Proszę nie dotykać Kapitolu.', from: 'Pański krawiec' },
+      { note: 'Uśmiech, proszę. Jest pan na żywo w dwunastu dystryktach.', from: 'Caesar' },
+    ],
+  },
 };
 
 const cards: Table['cards'] = {
@@ -256,6 +286,12 @@ const sighting: Table['sighting'] = {
   camera: (number) => `Kam. ${number}`,
   searching: 'Szukam…',
   skip: 'Pomiń',
+  portrait: {
+    classic: 'Poszukiwany przez Yard',
+    'harry-potter': 'List gończy Ministerstwa',
+    barbie: 'Przyłapana!',
+    'hunger-games': 'Prezydent Panem',
+  },
 };
 
 const toasts: Table['toasts'] = {
@@ -369,7 +405,7 @@ const cabin: Table['cabin'] = {
   doors: 'Nie opierać kapeluszy o drzwi',
   boat: 'CICHA FALA',
   pinkBoat: 'PERŁA RÓŻU',
-  capitolBoat: 'PANEM I',
+  capitolBoat: 'NAGIETEK',
   headline: 'ŚLAD ZAGINĄŁ',
   story: 'Policja bezradna. Winne kapelusze.',
 };

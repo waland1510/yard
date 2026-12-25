@@ -6,7 +6,7 @@ import type { ThemeName } from './theme-registry';
 type LondonOutfit = 'trench' | 'tourist' | 'jogger' | 'sweep' | 'gent' | 'pearly' | 'beefeater' | 'phone-box';
 type WizardingOutfit = 'dark-robes' | 'witch' | 'prisoner' | 'seeker' | 'armour';
 type DreamOutfit = 'stage' | 'pink' | 'roller' | 'astronaut' | 'flamingo';
-type CapitolOutfit = 'president' | 'peacekeeper' | 'gamemaker' | 'stylist' | 'victor';
+type CapitolOutfit = 'president' | 'usher' | 'grand-wig' | 'candelabra' | 'weathercock';
 export type OutfitId = LondonOutfit | WizardingOutfit | DreamOutfit | CapitolOutfit;
 export type VehicleStyleId = 'standard' | 'black' | 'jack' | 'wartime' | 'christmas' | 'steam' | 'barge';
 
@@ -213,34 +213,34 @@ export const OUTFITS: readonly Outfit[] = [
   },
   {
     type: 'outfit',
-    id: 'peacekeeper',
+    id: 'usher',
     world: 'hunger-games',
-    icon: '🪖',
-    ...outfits.peacekeeper,
+    icon: '🎟️',
+    ...outfits.usher,
     ...START,
   },
   {
     type: 'outfit',
-    id: 'gamemaker',
+    id: 'grand-wig',
     world: 'hunger-games',
-    icon: '🎛️',
-    ...outfits.gamemaker,
+    icon: '🎀',
+    ...outfits['grand-wig'],
     unlock: rank('fugitive', 1),
   },
   {
     type: 'outfit',
-    id: 'stylist',
+    id: 'candelabra',
     world: 'hunger-games',
-    icon: '💅',
-    ...outfits.stylist,
+    icon: '🕯️',
+    ...outfits.candelabra,
     unlock: rank('fugitive', 3),
   },
   {
     type: 'outfit',
-    id: 'victor',
+    id: 'weathercock',
     world: 'hunger-games',
-    icon: '👑',
-    ...outfits.victor,
+    icon: '🐓',
+    ...outfits.weathercock,
     unlock: medal('gone-by-morning'),
   },
 ];

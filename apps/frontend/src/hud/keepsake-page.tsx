@@ -1,46 +1,20 @@
-import type { Player } from '@yard/shared-utils';
-import type { ReactNode, Ref } from 'react';
 import { characterPerson } from '../core/cast';
 import { endingOf } from '../core/chase-ending';
-import type { ChaseStory } from '../core/chase-story';
 import { drawStarChart, fillAlbum, type KeepsakeKind, type Sticker, type StickerArt } from '../core/keepsake';
 import { seededRandom } from '../core/street-ambience';
 import { characterFor, type Theme } from '../core/theme-registry';
 import { wording } from '../i18n/wording';
 import { Icon, type IconName, ticketIcon } from './icons';
 import { fitInCircle, placeLabels } from './keepsake-layout';
+import { PAGE, Page, SANS, SERIF, type SheetProps } from './keepsake-sheet';
+import { ScorecardPage } from './scorecard-page';
 import { PLAYER_COLOR } from './tokens';
 import { sparkle } from './world-trail';
 
 const t = wording().endgame.keepsake;
 
-export const PAGE = { width: 800, height: 1000 };
-const SERIF = "Georgia, 'Times New Roman', serif";
-const SANS = "'Inter Tight', Inter, -apple-system, 'Segoe UI', sans-serif";
-
 // Everything is styled on the element itself: the page is also saved as a picture, which leaves the stylesheets behind.
-export interface KeepsakePageProps {
-  kind: KeepsakeKind;
-  story: ChaseStory;
-  players: readonly Player[];
-  theme: Theme;
-  date: Date;
-  ref?: Ref<SVGSVGElement>;
-}
-
-function Page({ label, ref, children }: { label: string; ref?: Ref<SVGSVGElement>; children: ReactNode }) {
-  return (
-    <svg
-      ref={ref}
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox={`0 0 ${PAGE.width} ${PAGE.height}`}
-      role="img"
-      aria-label={label}
-    >
-      {children}
-    </svg>
-  );
-}
+export type KeepsakePageProps = SheetProps & { kind: KeepsakeKind };
 
 const SKY = { x: 400, y: 505, radius: 330 };
 /** Leaves the rim free for labels. */
@@ -64,7 +38,7 @@ const backdrop = (() => {
   })).filter(({ cy }) => WRITING.every(([top, bottom]) => cy < top || cy > bottom));
 })();
 
-function StarChartPage({ story, players, theme, date, ref }: Omit<KeepsakePageProps, 'kind'>) {
+function StarChartPage({ story, players, theme, date, ref }: SheetProps) {
   const { name, route, stars } = drawStarChart(story);
   const { spot } = fitInCircle(route, SKY, ROUTE_RADIUS);
   const line = route.map((node) => `${spot(node).x.toFixed(1)} ${spot(node).y.toFixed(1)}`).join('L');
@@ -254,7 +228,7 @@ function StickerFrame({ sticker, index, theme }: { sticker: Sticker; index: numb
   );
 }
 
-function StickerAlbumPage({ story, players, theme, date, ref }: Omit<KeepsakePageProps, 'kind'>) {
+function StickerAlbumPage({ story, players, theme, date, ref }: SheetProps) {
   const stickers = fillAlbum(story, players, theme);
   const earned = stickers.filter((sticker) => sticker.earned);
   const fugitive = characterPerson(theme, 'culprit');
@@ -293,5 +267,6 @@ function StickerAlbumPage({ story, players, theme, date, ref }: Omit<KeepsakePag
 
 /** Shows Mr. X's whole route, so it belongs after the end of a game. */
 export function KeepsakePage({ kind, ...page }: KeepsakePageProps) {
+  if (kind === 'score') return <ScorecardPage {...page} />;
   return kind === 'chart' ? <StarChartPage {...page} /> : <StickerAlbumPage {...page} />;
 }

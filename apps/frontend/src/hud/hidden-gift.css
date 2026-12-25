@@ -1,0 +1,196 @@
+.gift {
+  --gift-paper: #f4ecd8;
+  --gift-ink: #2b2620;
+  --gift-from: #8a2f22;
+  --gift-swing: 4deg;
+  --gift-beat: 2.6s;
+  position: fixed;
+  z-index: 28;
+  bottom: 148px;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  width: min(290px, 84vw);
+  margin-left: max(-145px, -42vw);
+  pointer-events: none;
+  animation: gift-fall 5.4s cubic-bezier(0.3, 0.1, 0.4, 1) both;
+}
+
+.gift-art {
+  width: 118px;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
+  transform-origin: 50% 0;
+  animation: gift-swing var(--gift-beat) ease-in-out infinite alternate;
+}
+
+.gift-note {
+  margin: 4px 0 0;
+  padding: 8px 14px 9px;
+  border-radius: 3px;
+  color: var(--gift-ink);
+  background: var(--gift-paper);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  font:
+    italic 400 16px / 1.3 Georgia,
+    "Times New Roman",
+    serif;
+  text-align: center;
+  text-wrap: balance;
+  transform: rotate(-1.5deg);
+}
+
+.gift-note span {
+  display: block;
+  color: var(--gift-from);
+  font-weight: 700;
+}
+
+.gift[data-theme="harry-potter"] {
+  --gift-paper: #ead9a9;
+  --gift-ink: #2c2113;
+  --gift-from: #2f6a45;
+  --gift-swing: 6deg;
+  --gift-beat: 0.42s;
+  animation-name: gift-swoop;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.gift[data-theme="harry-potter"] .gift-art {
+  transform-origin: 50% 40%;
+}
+
+.gift[data-theme="barbie"] {
+  --gift-paper: #fff0f8;
+  --gift-ink: #5a1140;
+  --gift-from: #e02a8c;
+  --gift-swing: 5deg;
+  --gift-beat: 1.7s;
+  animation-name: gift-rise;
+}
+
+.gift[data-theme="barbie"] .gift-art {
+  transform-origin: 50% 100%;
+}
+
+.gift[data-theme="barbie"] .gift-note {
+  border-radius: 14px;
+  font:
+    600 15px / 1.3 var(--font-ui),
+    sans-serif;
+}
+
+.gift[data-theme="hunger-games"] {
+  --gift-from: #a5512a;
+  --gift-swing: 7deg;
+  --gift-beat: 2.1s;
+}
+
+@keyframes gift-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-62vh);
+  }
+  12% {
+    opacity: 1;
+  }
+  46%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(8px);
+    visibility: hidden;
+  }
+}
+
+@keyframes gift-swoop {
+  0% {
+    opacity: 0;
+    transform: translate(-58vw, -46vh) rotate(-16deg);
+  }
+  10% {
+    opacity: 1;
+  }
+  30% {
+    transform: translate(-9vw, 14px) rotate(-5deg);
+  }
+  44%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px);
+    visibility: hidden;
+  }
+}
+
+@keyframes gift-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(46vh);
+  }
+  12% {
+    opacity: 1;
+  }
+  40% {
+    transform: translateY(-14px);
+  }
+  52%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px);
+    visibility: hidden;
+  }
+}
+
+@keyframes gift-swing {
+  from {
+    transform: rotate(calc(var(--gift-swing) * -1));
+  }
+  to {
+    transform: rotate(var(--gift-swing));
+  }
+}
+
+@media (max-width: 600px) {
+  .gift {
+    bottom: 196px;
+    left: calc(50% + 40px);
+    width: min(270px, 68vw);
+    margin-left: max(-135px, -34vw);
+  }
+
+  .gift-art {
+    width: 92px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift,
+  .gift[data-theme] {
+    animation-name: gift-note-only;
+  }
+
+  .gift-art {
+    animation: none;
+  }
+
+  @keyframes gift-note-only {
+    0%,
+    90% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+}

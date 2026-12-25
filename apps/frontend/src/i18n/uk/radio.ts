@@ -28,6 +28,7 @@ import type { ThemeName } from '../../core/theme-registry';
 import type { Words } from '../facts';
 import type { Wording } from '../wording';
 import { type Cases, slots } from './cases';
+import { show } from './live-show';
 import { form, rounds, times } from './numbers';
 import { casesOf as casesOfPerson, fugitiveOf } from './people';
 import { afterVowel, casesOf as casesOfPlace, placeSlots, together } from './places';
@@ -448,51 +449,11 @@ const barbie: RadioScript = {
   },
 };
 
-const hungerGames: RadioScript = {
-  taxi: {
-    veteran: ['Колісниця. Я в такій {me:їхав|їхала} у вогні. Нічого, і він доїде.'],
-    rookie: ['Колісниця! Я на своїй {me:був неперевершений|була неперевершена}. З одягу, щоправда, була сама сітка.'],
-    stickler: ['Колісниця. Махати з неї обов’язково. Я {me:перевірив|перевірила}. І не {me:махав|махала}.'],
-    theorist: ['Колісниця. Двоє коней, одна дорога. А на дорогу можна поставити сильце.'],
-    hungry: ['Він узяв колісницю. У них кидають троянди. Хліб — ніколи. Ані разу.'],
-  },
-  bus: {
-    veteran: ['Фургон миротворців. Ну звісно, його підвезли.'],
-    rookie: ['Фургон миротворців! Я {me:помахав|помахала}. Мені не помахали. Невиховані.'],
-    stickler: ['Фургон миротворців. Мені потрібен його номер. А потім сокира.'],
-    theorist: ['Білий фургон, білий костюм. Він сховався серед білизни.'],
-    hungry: ['Фургон миротворців. Їх там годують гарячим обідом. Я просто кажу.'],
-  },
-  underground: {
-    veteran: ['Потяг трибутів. Мене в ньому теж ніхто не питав, куди я хочу.'],
-    rookie: ['Потяг трибутів! Там досі дають цукор кубиками? Спитайте про цукор.'],
-    stickler: ['Потяг трибутів. Місця розподіляють на Жнивах. Квитки не повертають. Я {me:питав|питала}.'],
-    theorist: ['Потяг трибутів. Він їздить лише у два боки, і на обидва в мене є план.'],
-    hungry: ['Потяг трибутів. Там є вагон-ресторан. Цілий вагон, щоб їсти.'],
-  },
-  secret: {
-    stickler: ['Він розфарбувався під живопліт. Гаразд. Підстрижу кожен кущ. Сокирою.'],
-    theorist: ['Камуфляж. Шукайте ту частину міста, що пахне трояндами.'],
-    hungry: [
-      'Камуфляж. Я б і {me:сам|сама} глазур’ю {me:розписав|розписала} його під стіну. Тільки глазурі треба чимало.',
-    ],
-  },
-  double: {
-    veteran: ['Дарунок спонсорів. Хтось там нагорі його любить. Я б із тим кимось {me:поговорив|поговорила}.'],
-    rookie: ['Два ходи! Йому прислали парашут! Мені за втечу ще ніхто нічого не присилав.'],
-  },
-  idle: {
-    veteran: ['Якщо хтось знайде лук, він мій. Якщо хтось знайде моє терпіння, теж несіть.'],
-    stickler: ['Ліфт знову стоїть. Я {me:поскаржився|поскаржилася}. Гучно. Просто в ліфті.'],
-    hungry: ['Я {me:вивів|вивела} кремом мапу міста на торті. Річку поки що не їсти.'],
-  },
-};
-
 const themed: Record<ThemeName, RadioScript> = {
   classic,
   'harry-potter': harryPotter,
   barbie,
-  'hunger-games': hungerGames,
+  'hunger-games': {},
 };
 
 const places: Wording['radio']['places'] = {
@@ -523,4 +484,4 @@ const places: Wording['radio']['places'] = {
 
 const speech: Wording['radio']['speech'] = { lang: 'uk-UA', prefer: /lesya|леся|ostap|остап/i, avoid: /compact/i };
 
-export const radio: Wording['radio'] = { temperament, shared, themed, places, words, speech };
+export const radio: Wording['radio'] = { temperament, shared, themed, places, show, words, speech };

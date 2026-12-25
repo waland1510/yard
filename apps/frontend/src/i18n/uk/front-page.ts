@@ -33,7 +33,7 @@ const PAPERS: Record<ThemeName, Pick<FrontPageCopy, 'masthead' | 'strapline'> & 
   'hunger-games': {
     masthead: 'Капітолійський вісник',
     strapline: 'Читати обов’язково · Ціна одна тесера',
-    secrets: 'Виходів у камуфляжі',
+    secrets: 'Срібних парашутів',
     shame: 'Штаб Округу 13 піймав облизня',
   },
 };

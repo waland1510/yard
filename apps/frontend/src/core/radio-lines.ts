@@ -26,6 +26,11 @@ export type Cue =
 
 export type RadioScript = Partial<Record<Cue, Partial<Record<Voice, readonly string[]>>>>;
 
+/** What one presenter says and what the other makes of it. */
+export type Exchange = readonly [opener: string, reply: string];
+
+export type ShowScript = Readonly<Record<Exclude<Cue, 'colleague'>, readonly Exchange[]>>;
+
 /** What a remark may be about, for a language to turn into the words in its lines. */
 export interface RadioFacts {
   theme: ThemeName;
@@ -56,3 +61,7 @@ export const SHARED_SCRIPT = radio.shared;
 export const THEME_SCRIPTS = radio.themed;
 /** For whichever detective is standing there. */
 export const PLACE_LINES = radio.places;
+
+/** Where the chase is on television, two presenters talk in place of the AI players. */
+export const isTelevised = (theme: ThemeName) => theme === 'hunger-games';
+export const LIVE_SHOW = radio.show;

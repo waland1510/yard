@@ -54,11 +54,11 @@ describe('wardrobe unlocks', () => {
       ITEMS.filter(({ unlock }) => unlock.kind === 'rank')
         .filter((item) => isEarned(item, progress))
         .map(({ id }) => id);
-    expect(owned(at('fugitive', 2))).toEqual(['jogger', 'sweep', 'prisoner', 'roller', 'gamemaker']);
+    expect(owned(at('fugitive', 2))).toEqual(['jogger', 'sweep', 'prisoner', 'roller', 'grand-wig']);
     expect(owned(at('fugitive', 8))).toEqual([
       ...['jogger', 'sweep', 'pearly', 'beefeater'],
       ...['prisoner', 'seeker', 'roller', 'astronaut'],
-      ...['gamemaker', 'stylist'],
+      ...['grand-wig', 'candelabra'],
     ]);
     expect(owned(at('detective', 3))).toEqual(['jack', 'wartime', 'steam']);
   });
@@ -70,7 +70,7 @@ describe('wardrobe unlocks', () => {
     ['river-rat', 'barge'],
     ['grand-tour', 'armour'],
     ['double-trouble', 'flamingo'],
-    ['gone-by-morning', 'victor'],
+    ['gone-by-morning', 'weathercock'],
   ])('isEarned_withTheMedal_%s_opens_%s', (medal, id) => {
     const opened = newlyEarned(FRESH, progressFrom([], [medal]));
     expect(opened.map((item) => item.id)).toEqual([id]);
@@ -85,7 +85,7 @@ describe('wardrobe unlocks', () => {
   });
 
   it('newlyEarned_whenARankIsSkipped_givesBothRanksWorth', () => {
-    const both = ['jogger', 'sweep', 'prisoner', 'roller', 'gamemaker'];
+    const both = ['jogger', 'sweep', 'prisoner', 'roller', 'grand-wig'];
     expect(newlyEarned(FRESH, at('fugitive', 2)).map(({ id }) => id)).toEqual(both);
     expect(newlyEarned(at('fugitive', 2), at('fugitive', 2))).toEqual([]);
   });

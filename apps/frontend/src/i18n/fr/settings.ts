@@ -3,7 +3,7 @@ import { capital } from '../grammar';
 import type { Wording } from '../wording';
 import { allOf } from './numbers';
 import { themes } from './themes';
-import { countTickets, rideForms, ticketForms } from './tickets';
+import { countTickets, ofRide, rideForms, ticketForms } from './tickets';
 
 type Settings = Wording['settings'];
 
@@ -61,6 +61,7 @@ const atTheTable: Settings['atTheTable'] = {
   pair: 'Associer ton téléphone',
   pairAbout: 'La rue sur ton téléphone, le plan ici',
   chatter: { name: 'Bavardages de l’équipe', says: 'Les remarques des joueurs IA sur la radio de la police' },
+  commentary: { name: 'Commentaire en direct', says: 'Caesar et Claudius commentent toute la poursuite' },
 };
 
 const help: Settings['help'] = {
@@ -137,8 +138,8 @@ const rules: Settings['rules'] = {
       {
         title: 'Tickets',
         items: [
-          `Chaque détective commence avec ${countTickets(theme, 'taxi', detective.taxiTickets)}, ${detective.busTickets} de ${bus.name} et ${detective.undergroundTickets} de ${underground.name}. Quand il n’y en a plus, il n’y en a plus.`,
-          `${x} commence avec ${countTickets(theme, 'taxi', culprit.taxiTickets)}, ${culprit.busTickets} de ${bus.name}, ${culprit.undergroundTickets} de ${underground.name}, ${countTickets(theme, 'secret', culprit.secretTickets ?? 0)} et ${countTickets(theme, 'double', culprit.doubleTickets ?? 0)}.`,
+          `Chaque détective commence avec ${countTickets(theme, 'taxi', detective.taxiTickets)}, ${detective.busTickets} ${ofRide(theme, 'bus')} et ${detective.undergroundTickets} ${ofRide(theme, 'underground')}. Quand il n’y en a plus, il n’y en a plus.`,
+          `${x} commence avec ${countTickets(theme, 'taxi', culprit.taxiTickets)}, ${culprit.busTickets} ${ofRide(theme, 'bus')}, ${culprit.undergroundTickets} ${ofRide(theme, 'underground')}, ${countTickets(theme, 'secret', culprit.secretTickets ?? 0)} et ${countTickets(theme, 'double', culprit.doubleTickets ?? 0)}.`,
         ],
       },
       {

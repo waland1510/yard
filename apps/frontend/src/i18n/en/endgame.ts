@@ -78,10 +78,14 @@ const film = {
 
 const ENDED = { cornered: 'Cornered', caught: 'Caught', escaped: 'Gone' };
 
-/** Two souvenirs, painted as pictures: a star chart in the Harry Potter world and a sticker album in Barbie's. */
+/**
+ * Three souvenirs, painted as pictures: a star chart in the Harry Potter world, a sticker album in Barbie's
+ * and the Gamemakers' scorecard in the Hunger Games.
+ */
 const keepsake = {
   chart: { open: 'See your star chart', title: 'Star chart' },
   album: { open: 'Open your sticker album', title: 'Sticker album' },
+  score: { open: 'See the Gamemakers’ scorecard', title: 'Gamemakers’ scorecard' },
   save: 'Save the picture',
   saved: 'Picture saved',
   failed: 'Could not save the picture',
@@ -118,6 +122,29 @@ const keepsake = {
       `${earned} of ${of} stickers  ·  ${rounds(lasted)}  ·  ${onDay.format(date)}`,
     label: (fugitive: Person, of: number, earned: readonly { title: string; note: string }[]) =>
       `${fugitive.name}’s sticker album, ${earned.length} of ${of}: ${earned.map(({ title, note }) => `${title}, ${note}`).join('; ')}.`,
+  },
+  scorecard: {
+    /** Small capitals set wide, up to 30 letters. */
+    kicker: 'THE GAMEMAKERS’ SCORECARD',
+    /** Under the fugitive's name, up to 40 letters. */
+    title: 'President of Panem, at large',
+    /** Under a large figure, up to 12 letters. */
+    outOf: (top: number) => `out of ${top}`,
+    /** Beside a stop, up to 24 letters. */
+    spot: (seen: readonly number[], ended: Ending['kind'] | null) =>
+      [...(seen.length ? [`round ${seen.join(', ')}`] : []), ...(ended ? [ENDED[ended]] : [])].join(' · '),
+    /** In bold before what the judge wrote. */
+    judge: (name: string) => `${name}:`,
+    /** One line of up to 80 letters. */
+    facts: ({ rounds: lasted, miles: covered, ending }: ChaseFacts, date: Date) =>
+      [
+        rounds(lasted),
+        miles(covered),
+        ending.kind === 'escaped' ? 'never caught' : ending.kind === 'caught' ? 'caught' : 'cornered',
+        onDay.format(date),
+      ].join('  ·  '),
+    label: (fugitive: Person, score: number, top: number, facts: string) =>
+      `The Gamemakers give ${fugitive.name} ${score} out of ${top}. ${facts}.`,
   },
 };
 

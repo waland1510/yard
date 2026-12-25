@@ -3,6 +3,7 @@ import type { ThemeName } from '../../core/theme-registry';
 import type { Ride, Wait } from '../en/table';
 import type { Person, Ticket } from '../facts';
 import type { Wording } from '../wording';
+import { de } from './grammar';
 import { rounds, roundsInFigures, stops, stopsInFigures } from './numbers';
 import { called, fugitiveGender } from './people';
 import { placeOf, places } from './places';
@@ -31,7 +32,7 @@ const length: Table['length'] = {
 };
 
 const isStanding = (guard: Person) => `${called(guard).opening} est déjà sur place`;
-const noTicketFor = ({ paying, to }: Ride) => `Plus de ${ticketForms(to.theme, [paying]).name}`;
+const noTicketFor = ({ paying, to }: Ride) => `Plus ${de(ticketForms(to.theme, [paying]).name)}`;
 const leftAfter = ({ left, paying, to }: Ride) =>
   left === 1 ? ticketForms(to.theme, [paying]).last : `il en restera ${left - 1}`;
 const way = ({ by, to }: Ride) => `${label(to.theme, by)} vers ${placeOf(to).le}, arrêt ${to.node}`;
@@ -55,7 +56,7 @@ const rides: Table['rides'] = {
     const lines = ways.map((ride) => {
       const own = ride.paying === ride.by;
       const paidWith = own ? 'ticket' : ticketForms(to.theme, [ride.paying]).name;
-      if (ride.left <= 0) return `${label(to.theme, ride.by)}, plus de ${paidWith}`;
+      if (ride.left <= 0) return `${label(to.theme, ride.by)}, plus ${de(paidWith)}`;
       return `${label(to.theme, ride.by)}, ${own ? '' : `${paidWith}, `}${leftAfter(ride)}`;
     });
     return [labelOf(to), ...lines].join('\n');
@@ -149,6 +150,36 @@ const specials: Table['specials'] = {
   secretHint: 'Cache ton moyen de transport pour ce déplacement',
   doubleHint: 'Joue deux déplacements d’affilée à ce tour',
   secondMove: 'Joue ton second déplacement',
+  gifts: {
+    classic: [
+      { note: 'Une moustache de rechange. Ne portez pas les deux.', from: 'Votre tailleur' },
+      { note: 'Des sandwichs. Ceux au fromage sont des leurres.', from: 'Maman' },
+      { note: 'À brûler après lecture. Attention aux rideaux.', from: 'Un ami au Yard' },
+      { note: 'Un parapluie, non réclamé depuis 1887. Il vous va bien.', from: 'Les Objets trouvés' },
+      { note: 'Le loyer, c’est vendredi. Tâchez de rester en liberté.', from: 'Votre logeuse' },
+    ],
+    'harry-potter': [
+      { note: 'Sors la cape, Bella. Pas le rire.', from: 'Narcissa' },
+      { note: 'Invisible ne veut pas dire silencieuse.', from: 'Lucius' },
+      { note: 'Cape en prêt. Toute trace de brûlure sera facturée.', from: 'Barjow et Beurk' },
+      { note: 'On voit tes bottes. Elles te ressemblent.', from: 'Narcissa' },
+      { note: 'Cessez d’ensorceler le hibou. Ce n’est que le courrier.', from: 'La Poste aux hiboux' },
+    ],
+    barbie: [
+      { note: 'Lunettes de soleil à l’intérieur. Personne ne demandera.', from: 'Ta styliste' },
+      { note: 'La moustache, c’est sous le nez, ma belle.', from: 'Le bar à perruques' },
+      { note: 'Nouvelle coiffure, nouveau nom, même éclat.', from: 'Ta styliste' },
+      { note: 'Si on te demande, tu es une lampe.', from: 'Ta meilleure amie' },
+      { note: 'Les paillettes ne déguisent personne. Mets-en quand même.', from: 'Ta meilleure amie' },
+    ],
+    'hunger-games': [
+      { note: 'Une rose fraîche. L’ancienne avait l’air nerveuse.', from: 'Votre jardinier' },
+      { note: 'Disparaissez avec élégance, monsieur. Menton levé !', from: 'Effie' },
+      { note: 'C’est de la soupe. Elle a été goûtée. Deux fois.', from: 'Les cuisines' },
+      { note: 'Des gants blancs. Évitez de toucher au Capitole.', from: 'Votre tailleur' },
+      { note: 'Souriez, monsieur. Vous êtes en direct dans douze districts.', from: 'Caesar' },
+    ],
+  },
 };
 
 const cards: Table['cards'] = {
@@ -262,6 +293,12 @@ const sighting: Table['sighting'] = {
   camera: (number) => `Cam ${number}`,
   searching: 'Recherche…',
   skip: 'Passer',
+  portrait: {
+    classic: 'Recherché par le Yard',
+    'harry-potter': 'Recherchée par le ministère',
+    barbie: 'Paparazzée !',
+    'hunger-games': 'Président de Panem',
+  },
 };
 
 const toasts: Table['toasts'] = {
@@ -376,7 +413,7 @@ const cabin: Table['cabin'] = {
   doors: 'Gare aux chapeaux pincés',
   boat: 'MARÉE BASSE',
   pinkBoat: 'PERLE ROSE',
-  capitolBoat: 'PANEM UN',
+  capitolBoat: 'SANS SOUCI',
   headline: 'COURT TOUJOURS',
   story: 'La police sèche. On accuse les chapeaux.',
 };

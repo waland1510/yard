@@ -13,6 +13,8 @@ import { characterPerson, DETECTIVES, gendersOf, personOf } from './cast';
 import { isRevealRound, LANDMARK_NAMES, movesUntilReveal } from './map-data';
 import {
   type Cue,
+  isTelevised,
+  LIVE_SHOW,
   PLACE_LINES,
   type RadioFacts,
   SHARED_SCRIPT,
@@ -20,16 +22,20 @@ import {
   THEME_SCRIPTS,
   voiceOf,
 } from './radio-lines';
-import { characterFor, type Theme } from './theme-registry';
+import { characterFor, type Theme, type ThemeName } from './theme-registry';
 
 export interface Remark {
   /** The length of the log it answers, so each is unique within a game. */
   id: number;
-  role: RoleType;
+  /** Null for a presenter, who has no seat in the game. */
+  role: RoleType | null;
   name: string;
   temperament: string;
+  /** Empty for a presenter, whom the screen draws itself. */
   portrait: string;
   text: string;
+  /** The second presenter's answer. */
+  reply?: { name: string; text: string };
 }
 
 export interface Channel {
@@ -171,7 +177,7 @@ function detectiveMoments(log: readonly PublicMove[], channel: Channel, idle: bo
   const left = ride && ticketsLeft(log, role, ride, rulesFor(code));
   if (ride && (left === 0 || left === 1)) {
     const cue = left ? 'last-ticket' : 'out-of-tickets';
-    moments.push({ cue, weight: 4, about: { ride }, speakers: itself });
+    moments.push({ cue, weight: 4, about: { ride, mate: onAir(role, channel) }, speakers: itself });
   }
   if (node !== null && LANDMARK_NAMES[node]) {
     const about = { stop: { node, theme: theme.id }, mate: onAir(role, channel) };
@@ -198,46 +204,94 @@ function momentsAt(log: readonly PublicMove[], channel: Channel, spokeAt: number
   return striking && since >= SHORT_REST && chance(seed, log.length, 'prompt') < PROMPT_CHANCE ? moments : [];
 }
 
+interface Airtime {
+  channel: Channel;
+  /** A number from 0 to 1 for each purpose, the same on every device. */
+  roll: (purpose: string) => number;
+  said: Set<string>;
+  recent: RoleType[];
+}
+
+type Words = Omit<Remark, 'id'>;
+
+function seatSpeaks(
+  { cue, speakers, extra = [], about }: Moment,
+  { channel, roll, said, recent }: Airtime
+): Words | null {
+  const { theme } = channel;
+  const options = speakers
+    .map((role) => {
+      const voice = voiceOf(role, theme.id);
+      const own = [...(SHARED_SCRIPT[cue]?.[voice] ?? []), ...(THEME_SCRIPTS[theme.id][cue]?.[voice] ?? [])];
+      return { role, voice, lines: [...own, ...extra].filter((line) => !said.has(line)) };
+    })
+    .filter(({ lines }) => lines.length > 0);
+  if (options.length === 0) return null;
+  const fresh = options.filter(({ role }) => !recent.includes(role));
+  const { role, voice, lines } = pick(fresh.length > 0 ? fresh : options, roll('who'));
+  const line = pick(lines, roll('line'));
+  said.add(line);
+  recent.unshift(role);
+  recent.length = Math.min(recent.length, 2);
+  const genders = gendersOf(theme.id, { me: role, x: 'culprit', mate: about?.mate?.role });
+  const text = fill(line, wording().radio.words({ theme: theme.id, ...about }), genders);
+  const { name } = onAir(role, channel);
+  const { image } = characterFor(theme, role);
+  return { role, name, temperament: TEMPERAMENT[voice], portrait: image, text };
+}
+
+function presentersSpeak({ cue, about }: Moment, { channel, roll, said }: Airtime): Words | null {
+  if (cue === 'colleague') return null;
+  const { theme } = channel;
+  const here = cue === 'arrive' && about?.stop ? (LIVE_SHOW.places[about.stop.node] ?? []) : [];
+  const [local, general] = [here, LIVE_SHOW.script[cue]].map((lines) => lines.filter(([opener]) => !said.has(opener)));
+  const lines = local.length > 0 ? local : general;
+  if (lines.length === 0) return null;
+  const [opener, answer] = pick(lines, roll('line'));
+  said.add(opener);
+  const words = wording().radio.words({ theme: theme.id, ...about });
+  const genders = gendersOf(theme.id, { x: 'culprit', mate: about?.mate?.role });
+  return {
+    role: null,
+    name: LIVE_SHOW.caesar,
+    temperament: '',
+    portrait: '',
+    text: fill(opener, words, genders),
+    reply: { name: LIVE_SHOW.claudius, text: fill(answer, words, genders) },
+  };
+}
+
+/** Whether anything can ever be said: by an AI player, or by the presenters, who need nobody's seat. */
+export const isOnAir = (theme: ThemeName, automated: ReadonlySet<RoleType>) => isTelevised(theme) || automated.size > 0;
+
 /**
  * What comes over the radio once these moves have been played, or null for silence. The game so far
  * is replayed each time, so everyone hears the same remark however late they joined.
  */
 export function remarkAfter(moves: readonly Move[], channel: Channel): Remark | null {
   const { theme, automated, name: seed } = channel;
-  if (automated.size === 0) return null;
+  if (!isOnAir(theme.id, automated)) return null;
+  const speak = isTelevised(theme.id) ? presentersSpeak : seatSpeaks;
   // The roster may arrive in another order on another device.
   const seats = [...DETECTIVES, 'culprit' as const].filter((role) => automated.has(role));
+  const ordered = { ...channel, automated: new Set(seats) };
   const log = publicLog(moves, rulesFor(seed));
   const said = new Set<string>();
-  let recent: RoleType[] = [];
+  const recent: RoleType[] = [];
   let spokeAt = Number.NEGATIVE_INFINITY;
   let remark: Remark | null = null;
 
   for (let id = 1; id <= log.length; id++) {
     remark = null;
-    const moments = momentsAt(log.slice(0, id), { ...channel, automated: new Set(seats) }, spokeAt)
-      .map((moment) => ({ ...moment, rank: chance(seed, id, moment.cue) ** (1 / moment.weight) }))
+    const roll = (purpose: string) => chance(seed, id, purpose);
+    const moments = momentsAt(log.slice(0, id), ordered, spokeAt)
+      .map((moment) => ({ ...moment, rank: roll(moment.cue) ** (1 / moment.weight) }))
       .sort((a, b) => b.rank - a.rank);
-    for (const { cue, speakers, extra = [], about } of moments) {
-      const options = speakers
-        .map((role) => {
-          const voice = voiceOf(role, theme.id);
-          const own = [...(SHARED_SCRIPT[cue]?.[voice] ?? []), ...(THEME_SCRIPTS[theme.id][cue]?.[voice] ?? [])];
-          return { role, voice, lines: [...own, ...extra].filter((line) => !said.has(line)) };
-        })
-        .filter(({ lines }) => lines.length > 0);
-      if (options.length === 0) continue;
-      const fresh = options.filter(({ role }) => !recent.includes(role));
-      const { role, voice, lines } = pick(fresh.length > 0 ? fresh : options, chance(seed, id, 'who'));
-      const line = pick(lines, chance(seed, id, 'line'));
-      said.add(line);
-      recent = [role, ...recent].slice(0, 2);
-      spokeAt = cue === 'sighting' ? id + FILM_MOVES : id;
-      const genders = gendersOf(theme.id, { me: role, x: 'culprit', mate: about?.mate?.role });
-      const text = fill(line, wording().radio.words({ theme: theme.id, ...about }), genders);
-      const { name } = onAir(role, channel);
-      const { image } = characterFor(theme, role);
-      remark = { id, role, name, temperament: TEMPERAMENT[voice], portrait: image, text };
+    for (const moment of moments) {
+      const words = speak(moment, { channel: ordered, roll, said, recent });
+      if (!words) continue;
+      spokeAt = moment.cue === 'sighting' ? id + FILM_MOVES : id;
+      remark = { id, ...words };
       break;
     }
   }

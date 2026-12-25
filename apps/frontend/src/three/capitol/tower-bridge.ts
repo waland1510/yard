@@ -69,11 +69,11 @@ export const towerBridge: Restyle = {
           ['DISTRICT FOUR', 4],
           ['DISTRICT TWELVE', 12],
         ],
-        'DEPARTURES  ·  PAD'
+        'DEPARTURES  ·  PIER'
       )
     );
 
-    const board = atlas.cell('hoverport', 768, 96, noticePicture('CAPITOL  HOVERPORT', { size: 0.62 }));
+    const board = atlas.cell('river-gate', 768, 96, noticePicture('CAPITOL  RIVER  GATE', { size: 0.62 }));
     screen(kit, board, [0, 18.72, -BRIDGE_DEPTH + 2.95], [12.4, 1.55]);
     for (const side of [-1, 1]) {
       kit.at(side * TOWER_CENTER, 17.1, -BRIDGE_DEPTH + 3.5, 0, () => {

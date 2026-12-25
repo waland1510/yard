@@ -11,6 +11,7 @@ import { PLAYER_COLOR } from './tokens';
 /** Whole trails would bury the board by round ten. */
 const STARS_KEPT = 6;
 const STICKERS_KEPT = 2;
+const CELLS_KEPT = 4;
 const STICKER_AT = { x: 18, y: 16, fan: 8 };
 const TILTS = [-14, 9, -5, 16, -10];
 
@@ -21,6 +22,16 @@ export function sparkle(reach: number): string {
 }
 
 const STAR = sparkle(32);
+
+/** Standing on a corner. */
+export const hexagon = (reach: number) =>
+  `M${Array.from({ length: 6 }, (_, i) => {
+    const turn = ((i + 0.5) / 6) * Math.PI * 2;
+    return `${(Math.cos(turn) * reach).toFixed(2)} ${(Math.sin(turn) * reach).toFixed(2)}`;
+  }).join('L')}Z`;
+
+const CELL = hexagon(24);
+const CELL_RIM = hexagon(17);
 
 interface TrailsProps {
   trails: readonly DetectiveTrail[];
@@ -85,9 +96,37 @@ function Stickers({ trails, latest, theme }: TrailsProps & { theme: ThemeName })
   );
 }
 
+/** Cells of the arena that a hunter has set off, still glowing. */
+function Cells({ trails, latest }: TrailsProps) {
+  return (
+    <g className="cell-trail">
+      {trails.map(({ role, stops }) => {
+        const kept = stops.slice(-CELLS_KEPT);
+        return (
+          <g key={role} data-role={role} style={{ color: PLAYER_COLOR[role] }}>
+            {kept.map(({ node, turn }, i) => (
+              <g
+                key={turn}
+                transform={`translate(${at(node).x} ${at(node).y})`}
+                opacity={0.25 + (0.75 * (i + 1)) / kept.length}
+              >
+                <g className={turn === latest ? 'cell-new' : undefined}>
+                  <path className="cell" d={CELL} />
+                  <path className="cell-rim" d={CELL_RIM} />
+                </g>
+              </g>
+            ))}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 function Trails({ kind, moves, theme }: { kind: KeepsakeKind; moves: readonly Move[]; theme: ThemeName }) {
   const trails = useMemo(() => detectiveTrails(moves), [moves]);
   const latest = Math.max(-1, ...trails.map(({ stops }) => stops.at(-1)?.turn ?? -1));
+  if (kind === 'score') return <Cells trails={trails} latest={latest} />;
   return kind === 'chart' ? (
     <Stars trails={trails} latest={latest} />
   ) : (
@@ -95,7 +134,7 @@ function Trails({ kind, moves, theme }: { kind: KeepsakeKind; moves: readonly Mo
   );
 }
 
-/** What the detectives leave behind them on the night map: stars in one world, stickers in another. */
+/** What the detectives leave behind them on the night map: stars, stickers or glowing cells. */
 export const WorldTrail = memo(function WorldTrail({ moves, theme }: { moves: readonly Move[]; theme: ThemeName }) {
   const kind = keepsakeFor(theme);
   return kind && <Trails kind={kind} moves={moves} theme={theme} />;

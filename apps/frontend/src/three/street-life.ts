@@ -7,19 +7,26 @@ import { makeRng, pickFloat, pickFrom, pickInt } from './rng';
 import { Animal } from './street-animals';
 import { Beginner, HUG } from './street-beginner';
 import { BroomRider } from './street-broom';
-import { createDresser, type Dresser, WARDROBES, type Wardrobe } from './street-cast';
+import { createDresser, type Dresser, type ThemedScene, WARDROBES, type Wardrobe } from './street-cast';
 import { Cyclist } from './street-cyclist';
+import { finery } from './street-finery';
 import { Flamingos } from './street-flamingos';
 import { Flock } from './street-flock';
+import { GEESE, GooseParade } from './street-geese';
+import { GiftBalloon } from './street-hamper';
 import { Mannequin, type Outfit } from './street-mannequin';
 import { MINUTE, OwlPost } from './street-owl-post';
 import { type Carriage, Person } from './street-person';
+import { Pipers } from './street-pipers';
 import { armSideQuadrant, type Quadrant, quadrantSign } from './street-plan';
+import { Procession } from './street-procession';
 import { type Piece, Puppets } from './street-puppets';
 import { type Circuit, RollerCrew, rink } from './street-roller-crew';
 import { PAW_SKATE, skate, skates } from './street-skates';
 import { OVERALLS, Sweeper } from './street-sweeper';
 import { Traffic } from './street-traffic';
+import { USHERS, Ushers } from './street-ushers';
+import { Patrol, Poser, WindyWig } from './street-vanity';
 import {
   type Act,
   armSpot,
@@ -36,9 +43,12 @@ import {
   stroll,
 } from './street-walks';
 
+const THEMED: readonly string[] = ['harry-potter', 'barbie', 'hunger-games'] satisfies ThemedScene[];
+export const isThemedScene = (scene: string): scene is ThemedScene => THEMED.includes(scene);
+
 export interface StreetLifeOptions {
   nodeId: number;
-  scene: District | 'harry-potter' | 'barbie' | 'hunger-games';
+  scene: District | ThemedScene;
   plan: StreetPlan;
   quality: QualityTier;
   parked: number;
@@ -73,7 +83,8 @@ class Casting {
     readonly puppets: Puppets,
     readonly plan: StreetPlan,
     readonly rng: Rng,
-    readonly wardrobe: Wardrobe
+    readonly wardrobe: Wardrobe,
+    private readonly style: (outfit: Outfit) => Outfit = (outfit) => outfit
   ) {
     this.dresser = createDresser(rng, wardrobe);
   }
@@ -86,7 +97,7 @@ class Casting {
   }
 
   person(outing: Outing, change: Partial<Outfit> = {}, carriage: Carriage = 'plain', beside = 0) {
-    this.play(outing, this.dresser.dress(change), carriage, beside);
+    this.play(outing, this.style(this.dresser.dress(change)), carriage, beside);
   }
 
   private play(outing: Outing, outfit: Outfit, carriage: Carriage = 'plain', beside = 0) {
@@ -131,32 +142,13 @@ class Casting {
     this.person(outing, { ...bare, umbrella: shared, scale: 0.94 }, 'linkRight', 0.23);
   }
 
-  /** Peacekeepers in step, all in white. */
-  patrol(strength: number) {
-    const outing = this.walk({ speed: 1.25, crossings: 1 });
-    if (!outing) return;
-    const white = {
-      coat: 0xf1f2f0,
-      cut: 'jacket',
-      weave: 'plain',
-      shirt: 0x1d1f24,
-      trim: 0x1d1f24,
-      legs: 0xe9eae7,
-      shoes: 0x16171a,
-      gloves: 0x16171a,
-      hat: { kind: 'helmet', colour: 0xf6f6f3 },
-      ...{ scarf: undefined, umbrella: undefined, bag: undefined, rucksack: undefined, phone: false, beard: false },
-    } satisfies Partial<Outfit>;
-    for (let i = 0; i < strength; i++) this.person(outing, white, 'plain', (i - (strength - 1) / 2) * 0.62);
-  }
-
   family() {
     const outing = this.walk({ speed: 1.05 });
     if (!outing) return;
     const colour = pickFrom(this.rng, [0xc8404c, 0xd9a02e, 0x3a86c0]);
     const pushing = this.rng() < 0.4 ? { bag: undefined } : null;
     this.person(outing, { ...pushing, umbrella: undefined, phone: false }, pushing ? 'push' : 'plain', 0.24);
-    this.play(outing, this.dresser.child({ balloon: colour }), 'plain', pushing ? -0.42 : -0.27);
+    this.play(outing, this.style(this.dresser.child({ balloon: colour })), 'plain', pushing ? -0.42 : -0.27);
   }
 
   dogWalker(breed: keyof typeof BREEDS) {
@@ -440,6 +432,71 @@ class Casting {
     this.actors.push((t) => novice.tick(t));
   }
 
+  private procession(rng: Rng, speed: number, tail: number): Procession | null {
+    let best: Procession | null = null;
+    let fewest = Infinity;
+    let company: Outing[] = [];
+    for (let i = 0; i < 10 && fewest > 0; i++) {
+      const outing = stroll(this.plan, rng, { speed, crossings: 1 }) ?? stroll(this.plan, rng, { speed, crossings: 0 });
+      if (!outing) continue;
+      const line = new Procession(outing, speed, tail);
+      const ghosts = [0, tail / 2, tail].map((behind) => line.ghost(behind));
+      const bumps = ghosts.reduce(
+        (sum, ghost) => sum + this.company.reduce((all, other) => all + ghost.bumps(other), 0),
+        0
+      );
+      if (bumps >= fewest) continue;
+      [fewest, best, company] = [bumps, line, ghosts];
+    }
+    this.company.push(...company);
+    return best;
+  }
+
+  /** The corners are shuffled before anything depends on the tier, so both tiers fill the same ones. */
+  showDay(fine: boolean, rng: Rng) {
+    const { plan, puppets } = this;
+    const corners = openCorners(plan);
+    for (let i = corners.length - 1; i > 0; i--) {
+      const j = pickInt(rng, 0, i + 1);
+      [corners[i], corners[j]] = [corners[j], corners[i]];
+    }
+    const [gift, stage, chorus, gale] = corners;
+    const angle = (corner: Quadrant) => Math.atan2(quadrantSign(corner).sx, quadrantSign(corner).sz);
+    const seeds = [rng(), rng()];
+    if (gift && plan.roads.length > 0) {
+      const balloon = new GiftBalloon(puppets, plan.roads, quadrantSign(gift), makeRng(seeds[0] * 2 ** 32));
+      this.actors.push((t) => balloon.tick(t));
+    }
+    if (stage) {
+      const poser = new Poser(puppets, angle(stage), fine);
+      this.actors.push((t) => poser.tick(t));
+    }
+    if (chorus) {
+      const pipers = new Pipers(puppets, fine ? 6 : 3, quadrantSign(chorus));
+      this.actors.push((t) => pipers.tick(t));
+    }
+    if (fine && gale) {
+      const wig = new WindyWig(puppets, angle(gale));
+      this.actors.push((t) => wig.tick(t));
+    }
+    if (fine) {
+      const patrol = new Patrol(puppets, Math.floor(seeds[1] * 4));
+      this.actors.push((t) => patrol.tick(t));
+    }
+    const ground = (x: number, z: number) => footing(plan, x, z);
+    const [geese, ushers] = fine ? [5, 5] : [3, 3];
+    const gaggle = this.procession(rng, GEESE.speed, 4 * GEESE.apart + GEESE.crew);
+    if (gaggle) {
+      const parade = new GooseParade(puppets, gaggle, geese, ground, fine);
+      this.actors.push((t) => parade.tick(t));
+    }
+    const column = this.procession(rng, USHERS.speed, 4 * USHERS.apart);
+    if (column) {
+      const guard = new Ushers(puppets, column, ushers, ground);
+      this.actors.push((t) => guard.tick(t));
+    }
+  }
+
   drift({ colours }: NonNullable<Wardrobe['drifting']>, count: number) {
     const leaves = Array.from({ length: count }, () => {
       const angle = this.rng() * Math.PI * 2;
@@ -504,13 +561,14 @@ const SIGNATURES: Record<StreetLifeOptions['scene'], (cast: Casting) => void> = 
   bloomsbury: (cast) => cast.cyclist('books'),
   'harry-potter': (cast) => cast.prowler('cat'),
   barbie: (cast) => cast.poodleOnSkates(),
-  'hunger-games': (cast) => cast.hatChase(),
+  'hunger-games': (cast) => cast.couple(),
 };
 
 /** How many passers-by stay at home to make room for a world's own performers, on high and on low. */
 const PERFORMERS: Partial<Record<StreetLifeOptions['scene'], readonly [number, number]>> = {
   'harry-potter': [3, 0],
   barbie: [6, 3],
+  'hunger-games': [7, 2],
 };
 
 export function buildStreetLife({ nodeId, scene, plan, quality, parked }: StreetLifeOptions): StreetLife {
@@ -519,9 +577,10 @@ export function buildStreetLife({ nodeId, scene, plan, quality, parked }: Street
   const rng = makeRng(nodeId * 6151 + 47);
   const puppets = new Puppets();
   const wardrobe = WARDROBES[scene];
-  const cast = new Casting(puppets, plan, rng, wardrobe);
+  const style = scene === 'hunger-games' ? finery(nodeId * 3571 + 29, quality === 'high') : undefined;
+  const cast = new Casting(puppets, plan, rng, wardrobe, style);
   const busy = quality === 'high';
-  const themed = scene === 'harry-potter' || scene === 'barbie' || scene === 'hunger-games';
+  const themed = isThemedScene(scene);
 
   const walkers = busy ? 12 - 2 * Math.max(0, parked - 7) : 4;
   const [fewer, fewerOnLow] = PERFORMERS[scene] ?? [0, 0];
@@ -534,9 +593,7 @@ export function buildStreetLife({ nodeId, scene, plan, quality, parked }: Street
     } else if (scene === 'barbie') {
       const show = cast.rollerCrew(busy, own);
       cast.beginner(cast.flamingos(busy ? 3 : 2, show, own), own);
-    } else {
-      cast.patrol(busy ? 3 : 2);
-    }
+    } else cast.showDay(busy, own);
   }
   if (busy) {
     cast.queue();

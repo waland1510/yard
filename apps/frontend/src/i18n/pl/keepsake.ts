@@ -55,4 +55,34 @@ const stickers: Wording['keepsake']['stickers'] = {
   escaped: 'Udało się!',
 };
 
-export const keepsake: Wording['keepsake'] = { constellation, stickers };
+const judges: Wording['keepsake']['judges'] = {
+  seneca: {
+    name: 'Seneca',
+    remarks: [
+      'Śmiała gra scenografią. Przestawił drzewo, które lubiłem.',
+      'Pomysłowe. Podwyższamy ogrodzenie.',
+      'Dodatkowy punkt za brodę. Jego, nie moją.',
+      'Zerknąłem na bufet. Na sekundę.',
+    ],
+  },
+  effie: {
+    name: 'Effie',
+    remarks: [
+      'Maniery! Ale cóż to za wspaniały krok.',
+      'Przemknął obok mnie bez słowa. I to w bieli!',
+      'Punktualny jak zawsze. W złą stronę, ale punktualnie.',
+      'To mahoń! A on po nim przeszedł.',
+    ],
+  },
+  claudius: {
+    name: 'Claudius',
+    remarks: [
+      'Hm.',
+      'Wszystko zgodnie z regulaminem. Sam go napisał.',
+      'Proszono mnie, żebym zaokrąglił w górę. Zaokrągliłem.',
+      'Kto mu dał pociąg?',
+    ],
+  },
+};
+
+export const keepsake: Wording['keepsake'] = { constellation, stickers, judges };

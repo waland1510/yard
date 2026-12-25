@@ -52,24 +52,7 @@ const DREAMY: Trim = {
   candles: false,
 };
 
-const PEACEKEEPING: Trim = {
-  panel: 0xd9dde2,
-  surround: 0xeef0f2,
-  ceiling: 0xf4f5f6,
-  rail: 0x8a9098,
-  timber: 0x3a3d44,
-  letters: '#1d2026',
-  serif: false,
-  notice: 'HALT',
-  candles: false,
-};
-
-const TRIMS: Record<string, Trim> = {
-  classic: LONDON,
-  'harry-potter': KNIGHTLY,
-  barbie: DREAMY,
-  'hunger-games': PEACEKEEPING,
-};
+const TRIMS: Record<string, Trim> = { classic: LONDON, 'harry-potter': KNIGHTLY, barbie: DREAMY };
 
 const FRONT = -1.24;
 const PANES = [

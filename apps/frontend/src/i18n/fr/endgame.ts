@@ -19,8 +19,8 @@ const kilometres = (miles: number) => `${distance.format(miles * KM_PER_MILE)}\u
 const points = (count: number) => figures(count, { one: 'point', other: 'points' });
 
 /** "pincée par Hermione": the hunter's world says who was being hunted. */
-const by = (hunter: Person, he: string, she: string) =>
-  `${fugitiveGender(hunter.theme) === 'f' ? she : he} par ${called(hunter).le}`;
+const agreed = (hunter: Person, he: string, she: string) => (fugitiveGender(hunter.theme) === 'f' ? she : he);
+const by = (hunter: Person, he: string, she: string) => `${agreed(hunter, he, she)} par ${called(hunter).le}`;
 
 const page: Endgame['page'] = {
   cornered: 'Dos au mur !',
@@ -83,12 +83,19 @@ function chartFacts({ rounds: lasted, miles, sightings, ending }: ChaseFacts, da
   return [rounds(lasted), kilometres(miles), seen, end, onDay(date)].join('  ·  ');
 }
 
+const seenAndEnded = (seen: readonly number[], ended: Ending['kind'] | null) =>
+  [
+    ...(seen.length ? [`${seen.length === 1 ? 'tour' : 'tours'} ${seen.join(', ')}`] : []),
+    ...(ended ? [ENDED[ended]] : []),
+  ].join(' · ');
+
 const stickersOf = (earned: number, of: number) =>
   `${figures(earned, { one: 'autocollant', other: 'autocollants' })} sur ${of}`;
 
 const keepsake: Endgame['keepsake'] = {
   chart: { open: 'Voir ta carte du ciel', title: 'Carte du ciel' },
   album: { open: 'Ouvrir ton album d’autocollants', title: 'Album d’autocollants' },
+  score: { open: 'Voir la note des Juges', title: 'La note des Juges' },
   save: 'Enregistrer l’image',
   saved: 'Image enregistrée',
   failed: 'Impossible d’enregistrer l’image',
@@ -96,11 +103,7 @@ const keepsake: Endgame['keepsake'] = {
   stars: {
     kicker: 'UNE NOUVELLE CONSTELLATION',
     drawnBy: (fugitive) => `Tracée au-dessus de Londres par ${fugitive.name}`,
-    star: (seen, ended) =>
-      [
-        ...(seen.length ? [`${seen.length === 1 ? 'tour' : 'tours'} ${seen.join(', ')}`] : []),
-        ...(ended ? [ENDED[ended]] : []),
-      ].join(' · '),
+    star: seenAndEnded,
     facts: chartFacts,
     label: (name, fugitive, facts) =>
       `${name} : la constellation que ${fugitive.name} a tracée au-dessus de Londres. ${facts}.`,
@@ -110,6 +113,23 @@ const keepsake: Endgame['keepsake'] = {
     tally: (earned, of, lasted, date) => `${stickersOf(earned, of)}  ·  ${rounds(lasted)}  ·  ${onDay(date)}`,
     label: (fugitive, of, earned) =>
       `Album ${called(fugitive).de}, ${stickersOf(earned.length, of)} : ${earned.map(({ title, note }) => `${title}, ${note}`).join(' ; ')}.`,
+  },
+  scorecard: {
+    kicker: 'LA NOTE DES JUGES',
+    title: 'Président de Panem, en cavale',
+    outOf: (top) => `sur ${top}`,
+    spot: seenAndEnded,
+    judge: (name) => `${name}\u00a0:`,
+    facts: ({ rounds: lasted, miles, ending }, date) => {
+      const end =
+        ending.kind === 'escaped'
+          ? 'toujours en fuite'
+          : ending.kind === 'caught'
+            ? agreed(ending.captor, 'rattrapé', 'rattrapée')
+            : agreed(ending.wall[0], 'acculé', 'acculée');
+      return [rounds(lasted), kilometres(miles), end, onDay(date)].join('  ·  ');
+    },
+    label: (fugitive, score, top, facts) => `Les Juges accordent ${score} sur ${top} à ${fugitive.name}. ${facts}.`,
   },
 };
 

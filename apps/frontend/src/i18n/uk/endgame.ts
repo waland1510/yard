@@ -68,10 +68,16 @@ const film: Endgame['film'] = {
 };
 
 const ENDED = { cornered: 'Глухий кут', caught: 'Арешт', escaped: 'Утеча' };
+const spot = (seen: readonly number[], ended: keyof typeof ENDED | null) =>
+  [
+    ...(seen.length ? [`${seen.length === 1 ? 'раунд' : 'раунди'} ${seen.join(', ')}`] : []),
+    ...(ended ? [ENDED[ended]] : []),
+  ].join(' · ');
 
 const keepsake: Endgame['keepsake'] = {
   chart: { open: 'Глянути зоряну мапу', title: 'Зоряна мапа' },
   album: { open: 'Відкрити альбом наліпок', title: 'Альбом наліпок' },
+  score: { open: 'Глянути оцінки продюсерів', title: 'Оцінки продюсерів' },
   save: 'Зберегти картинку',
   saved: 'Картинку збережено',
   failed: 'Не вдалося зберегти картинку',
@@ -79,11 +85,7 @@ const keepsake: Endgame['keepsake'] = {
   stars: {
     kicker: 'НОВЕ СУЗІР’Я',
     drawnBy: (fugitive) => `Малюнок над Лондоном: ${casesOf(fugitive).nom}`,
-    star: (seen, ended) =>
-      [
-        ...(seen.length ? [`${seen.length === 1 ? 'раунд' : 'раунди'} ${seen.join(', ')}`] : []),
-        ...(ended ? [ENDED[ended]] : []),
-      ].join(' · '),
+    star: spot,
     facts: ({ rounds, miles, sightings, ending }, date) =>
       [
         roundsShort(rounds),
@@ -100,6 +102,21 @@ const keepsake: Endgame['keepsake'] = {
     tally: (earned, of, lasted, date) => `${earned} з ${of} наліпок  ·  ${roundsShort(lasted)}  ·  ${onDay(date)}`,
     label: (fugitive, of, earned) =>
       `Альбом наліпок ${casesOf(fugitive).gen}, ${earned.length} з ${of}: ${earned.map(({ title, note }) => `${title}, ${note}`).join('; ')}.`,
+  },
+  scorecard: {
+    kicker: 'ОЦІНКИ ПРОДЮСЕРІВ',
+    title: 'Президент Панему в бігах',
+    outOf: (top) => `з ${top}`,
+    spot,
+    judge: (name) => `${name}:`,
+    facts: ({ rounds, miles, ending }, date) =>
+      [
+        roundsShort(rounds),
+        kilometres(miles),
+        ending.kind === 'escaped' ? 'так і не спіймано' : ending.kind === 'caught' ? 'спіймано' : 'загнано в кут',
+        onDay(date),
+      ].join('  ·  '),
+    label: (fugitive, score, top, facts) => `Продюсери ставлять ${casesOf(fugitive).dat} ${score} з ${top}. ${facts}.`,
   },
 };
 

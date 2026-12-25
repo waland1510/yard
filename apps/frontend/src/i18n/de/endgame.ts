@@ -65,6 +65,7 @@ const film: Endgame['film'] = {
 const keepsake: Endgame['keepsake'] = {
   chart: { open: 'Sternkarte ansehen', title: 'Sternkarte' },
   album: { open: 'Stickeralbum öffnen', title: 'Stickeralbum' },
+  score: { open: 'Wertung der Spielmacher ansehen', title: 'Wertung der Spielmacher' },
   save: 'Bild speichern',
   saved: 'Bild gespeichert',
   failed: 'Das Bild ließ sich nicht speichern',
@@ -94,6 +95,23 @@ const keepsake: Endgame['keepsake'] = {
     tally: (earned, of, lasted, date) => `${earned} von ${of} Stickern  ·  ${rounds(lasted)}  ·  ${onDay.format(date)}`,
     label: (fugitive, of, earned) =>
       `Stickeralbum von ${fugitive.name}, ${earned.length} von ${of}: ${earned.map(({ title, note }) => `${title}, ${note}`).join('; ')}.`,
+  },
+  scorecard: {
+    kicker: 'DIE WERTUNG DER SPIELMACHER',
+    title: 'Präsident von Panem, auf der Flucht',
+    outOf: (top) => `von ${top}`,
+    spot: (seen, ended) =>
+      [...(seen.length ? [`Runde ${seen.join(', ')}`] : []), ...(ended ? [ENDED[ended]] : [])].join(' · '),
+    judge: (name) => `${name}:`,
+    facts: ({ rounds: lasted, miles, ending }, date) =>
+      [
+        rounds(lasted),
+        distance(miles),
+        ending.kind === 'escaped' ? 'nie gefasst' : ending.kind === 'caught' ? 'gefasst' : 'umzingelt',
+        onDay.format(date),
+      ].join('  ·  '),
+    label: (fugitive, score, top, facts) =>
+      `Die Spielmacher geben ${fugitive.name} ${score} von ${top} Punkten. ${facts}.`,
   },
 };
 
