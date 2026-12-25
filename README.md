@@ -70,6 +70,14 @@ There isn't a single 3D model or sound recording in this repository. Every build
     <td valign="top"><b>Or be the one they're hunting</b><br>Your heart pounds as they close in. Leave a calling card, if you dare.</td>
   </tr>
   <tr>
+    <td><img src="apps/frontend/public/tour/known-wide.webp" alt="Mr. X at St. Paul's, with every stop where the detectives could look for him glowing red"></td>
+    <td><img src="apps/frontend/public/tour/roads-wide.webp" alt="The night map with every road from Leicester Square lit and the rest faded"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Know what they know</b><br>As Mr. X, see every stop where they could look for you, and how many there would be after each ticket.</td>
+    <td valign="top"><b>Look a step ahead</b><br>Point at any stop on the night map to see where it leads. On a phone, press and hold it.</td>
+  </tr>
+  <tr>
     <td><img src="apps/frontend/public/tour/paper-wide.webp" alt="The Evening Lamplighter reports that Mr. X has vanished at Marylebone"></td>
     <td><img src="docs/images/case-review.webp" alt="The case review, with the map, a chart of every round and the turning points"></td>
   </tr>
@@ -105,7 +113,7 @@ Each one is written for its own players, with its own jokes, street names and ra
 
 ## Rules in a minute
 
-1. **Mr. X moves first** each round, then the detectives. Every ride costs a ticket.
+1. **Everyone starts on a different stop**, dealt at random. Mr. X moves first each round, then the detectives, and every ride costs a ticket.
 2. **Detectives win** by landing on his stop, or by leaving him nowhere to go.
 3. **Mr. X wins** by staying free until the last round, or if every detective is stuck.
 4. **He has tricks.** A secret ticket hides how he travelled and is the only way onto the ferry. A double ticket gives him two moves in a row.

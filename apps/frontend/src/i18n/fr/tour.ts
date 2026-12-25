@@ -22,6 +22,10 @@ const scenes: Wording['tour']['scenes'] = {
     title: 'Ou change de camp',
     says: 'Joue Mister X. Ton cœur cogne quand l’équipe approche, et les gyrophares balaient la rue.',
   },
+  ahead: {
+    title: 'Garde une longueur d’avance',
+    says: 'Vois ce que les détectives ont déjà deviné sur toi. Puis regarde où mène chaque route.',
+  },
   card: {
     title: 'Laisse-leur un petit mot',
     says: 'Dépose une carte à l’arrêt que tu viens de quitter. Avec un peu de chance, un détective la trouve.',

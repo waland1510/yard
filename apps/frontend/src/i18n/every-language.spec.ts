@@ -45,6 +45,22 @@ describe.each(LANGUAGE_CODES)('the wording in %s', (code) => {
     expect(untidy).toEqual([]);
   });
 
+  it('howToPlay_inEveryWorld_readsWellAndNamesTheMapsOwnButtons', () => {
+    for (const theme of THEME_NAMES) {
+      for (const [game, other] of [
+        [FULL_GAME, QUICK_GAME],
+        [QUICK_GAME, FULL_GAME],
+      ]) {
+        const items = wording.settings.rules.sections(theme, game, other).flatMap((section) => section.items);
+        const fugitive: Person = { role: 'culprit', theme, name: wording.themes[theme].culprit, typed: false };
+        expect(items.filter((item) => BROKEN.test(item))).toEqual([]);
+        for (const reader of ['fugitive', 'squad'] as const) {
+          expect(items.some((item) => item.includes(wording.table.map.whereIs(fugitive, reader)))).toBe(true);
+        }
+      }
+    }
+  });
+
   it('radioScript_everySlot_isFilled', () => {
     const about: Record<Cue, Omit<RadioFacts, 'theme'>> = {
       opening: {},

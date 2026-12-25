@@ -1,4 +1,5 @@
 import type { GameLength } from '@yard/shared-utils';
+import type { Reader } from '../facts';
 import { capital } from '../grammar';
 import type { Wording } from '../wording';
 import { allOf } from './cases';
@@ -6,6 +7,7 @@ import { count, roundsShort } from './numbers';
 import { fugitiveOf } from './people';
 import { cityOf } from './places';
 import { rideOf } from './rides';
+import { table } from './table';
 
 type Settings = Wording['settings'];
 
@@ -121,6 +123,7 @@ const rules: Settings['rules'] = {
     const ride = (kind: Parameters<typeof rideOf>[1]) => rideOf(theme, kind);
     const [taxi, bus, underground] = [ride('taxi').nom, ride('bus').nom, ride('underground').nom];
     const { detective, culprit } = game.tickets;
+    const button = (reader: Reader) => table.map.whereIs({ role: 'culprit', theme, name: x.nom, typed: false }, reader);
     return [
       {
         title: 'Мета',
@@ -133,6 +136,7 @@ const rules: Settings['rules'] = {
       {
         title: 'Ходи',
         items: [
+          'Кожен починає на своїй зупинці, а на якій саме, вирішує жереб.',
           `Кожен раунд починає ${x.nom}, а далі по черзі ходять детективи.`,
           `Хід — це поїздка однією лінією до сусідньої зупинки. Коштує він один відповідний квиток: ${taxi} (жовта лінія), ${bus} (зелена) або ${underground} (червона).`,
           'Двом детективам на одній зупинці не можна. Хто не має квитка на жоден хід, пропускає чергу.',
@@ -152,6 +156,14 @@ const rules: Settings['rules'] = {
           `${capital(ride('secret').nom)} приховує, чим саме їде ${x.nom}.`,
           `${capital(ride('double').nom)} дозволяє ходити двічі поспіль.`,
           `${capital(ride('river').nom)} (синій пунктир) возить лише ${x.acc} і щоразу забирає ${ride('secret').acc}.`,
+        ],
+      },
+      {
+        title: 'Що видно на мапі',
+        items: [
+          `Граєш за детектива? Натисни «${button('squad')}», і засвітяться всі зупинки, де може бути ${x.nom}.`,
+          `Граєш за ${x.acc}? Кнопка «${button('fugitive')}» засвітить ті самі ліхтарі й підкаже, скільки зупинок детективам доведеться обшукати після кожного з твоїх квитків.`,
+          'На нічній мапі наведи на будь-яку зупинку, щоб побачити, куди з неї можна поїхати далі. На сенсорному екрані натисни її й утримуй.',
         ],
       },
       {

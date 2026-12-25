@@ -1,7 +1,9 @@
 import type { GameLength } from '@yard/shared-utils';
+import type { Reader } from '../facts';
 import type { Wording } from '../wording';
 import { allOf, form, rounds } from './numbers';
 import { agree, fugitiveOf } from './people';
+import { table } from './table';
 import { ticket, ticketName } from './tickets';
 
 type Settings = Wording['settings'];
@@ -120,6 +122,7 @@ const rules: Settings['rules'] = {
     const x = fugitiveOf(theme);
     const by = (he: string, she: string) => agree({ role: 'culprit', theme }, he, she);
     const { detective, culprit } = game.tickets;
+    const button = (reader: Reader) => table.map.whereIs({ role: 'culprit', theme, name: x.nom, typed: false }, reader);
     const taxi = ticketName(theme, 'taxi');
     const bus = ticketName(theme, 'bus');
     const underground = ticketName(theme, 'underground');
@@ -135,6 +138,7 @@ const rules: Settings['rules'] = {
       {
         title: 'Kolejność',
         items: [
+          'Każdy zaczyna na innym przystanku, wylosowanym przed grą.',
           `W każdej rundzie najpierw rusza się ${x.nom}, a potem po kolei detektywi.`,
           `Ruch to przejazd jedną linią do następnego przystanku, za jeden bilet tego rodzaju: ${taxi} (żółta linia), ${bus} (zielona) albo ${underground} (czerwona).`,
           'Dwóch detektywów nie może stać na jednym przystanku. Kogo nie stać na żaden ruch, ten czeka.',
@@ -154,6 +158,14 @@ const rules: Settings['rules'] = {
           `${ticketName(theme, 'secret')} ukrywa, czym jedzie ${x.nom}.`,
           `${ticketName(theme, 'double')} pozwala ruszyć się dwa razy z rzędu.`,
           `${ticketName(theme, 'river')} (niebieska, przerywana linia) jest tylko dla ${x.gen} i zawsze kosztuje ${ticket(theme, 'secret').acc}.`,
+        ],
+      },
+      {
+        title: 'Czytanie mapy',
+        items: [
+          `Jako detektyw naciśnij „${button('squad')}”, a zapalą się wszystkie przystanki, na których może być ${x.nom}.`,
+          `Jako ${x.nom} naciśnij „${button('fugitive')}”. Zobaczysz te same latarnie i dowiesz się, ile przystanków detektywi będą mieć do przeszukania po każdym z twoich biletów.`,
+          'Na mapie nocnej wskaż dowolny przystanek, żeby zobaczyć, dokąd można z niego pojechać dalej. Na ekranie dotykowym przytrzymaj go palcem.',
         ],
       },
       {

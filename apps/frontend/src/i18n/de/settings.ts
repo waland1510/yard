@@ -1,3 +1,4 @@
+import type { Reader } from '../facts';
 import { capital } from '../grammar';
 import type { Wording } from '../wording';
 import { allOf } from './numbers';
@@ -18,6 +19,7 @@ const rules: Settings['rules'] = {
     const x = themes[theme].culprit;
     const t = themes[theme].transportation;
     const { detective, culprit } = game.tickets;
+    const button = (reader: Reader) => table.map.whereIs({ role: 'culprit', theme, name: x, typed: false }, reader);
     const secret = rideForms(theme, 'secret');
     const held = ({ taxiTickets, busTickets, undergroundTickets }: typeof detective | typeof culprit) => [
       ticketCount(theme, 'taxi', taxiTickets),
@@ -41,6 +43,7 @@ const rules: Settings['rules'] = {
       {
         title: 'Ablauf',
         items: [
+          'Alle starten an verschiedenen Haltestellen. Welche das sind, entscheidet das Los.',
           `In jeder Runde zieht zuerst ${x}, dann ein Detektiv nach dem anderen.`,
           `Ein Zug bringt dich auf einer Linie zur nächsten Haltestelle und kostet ein passendes Ticket: ${t.taxi} (gelb), ${t.bus} (grün) oder ${t.underground} (rot).`,
           'Zwei Detektive dürfen nie an derselben Haltestelle stehen. Wer sich keinen Zug mehr leisten kann, setzt aus.',
@@ -60,6 +63,14 @@ const rules: Settings['rules'] = {
           `${capital(secret.ein)} verbirgt, womit ${x} unterwegs ist.`,
           `${capital(rideForms(theme, 'double').ein)} erlaubt ${x} zwei Züge hintereinander.`,
           `${capital(rideForms(theme, 'river').der)} (blau, gestrichelt) gehört ${x} allein und kostet immer ${secret.einen}.`,
+        ],
+      },
+      {
+        title: 'Die Karte lesen',
+        items: [
+          `Als Detektiv drückst du „${button('squad')}“, und jede Haltestelle leuchtet, an der ${x} sein könnte.`,
+          `Als ${x} drückst du „${button('fugitive')}“. Dann siehst du dieselben Laternen und dazu, wie viele Haltestellen die Detektive nach jedem deiner Tickets absuchen müssten.`,
+          'Zeig auf der Nachtkarte auf eine Haltestelle, um zu sehen, wohin es von dort weitergeht. Auf dem Touchscreen hältst du sie gedrückt.',
         ],
       },
       {

@@ -1,8 +1,10 @@
 import type { GameLength } from '@yard/shared-utils';
+import type { Reader } from '../facts';
 import { capital } from '../grammar';
 import type { Wording } from '../wording';
 import { allOf } from './numbers';
 import { cityOf } from './places';
+import { table } from './table';
 import { themes } from './themes';
 import { countTickets, ofRide, rideForms, ticketForms } from './tickets';
 
@@ -121,6 +123,7 @@ const rules: Settings['rules'] = {
       rideForms(theme, kind)
     );
     const { detective, culprit } = game.tickets;
+    const button = (reader: Reader) => table.map.whereIs({ role: 'culprit', theme, name: x, typed: false }, reader);
     const secret = ticketForms(theme, ['secret']);
     const double = ticketForms(theme, ['double']);
     return [
@@ -135,6 +138,7 @@ const rules: Settings['rules'] = {
       {
         title: 'Déroulement',
         items: [
+          'Chacun commence sur un arrêt différent, tiré au sort.',
           `À chaque tour, ${x} joue en premier, puis chaque détective dans l’ordre.`,
           `Un déplacement suit une ligne jusqu’à l’arrêt voisin et coûte le ticket qui va avec : ${taxi.name} (jaune), ${bus.name} (vert) ou ${underground.name} (rouge).`,
           'Deux détectives ne peuvent pas occuper le même arrêt. Un détective sans ticket utile passe son tour.',
@@ -154,6 +158,14 @@ const rules: Settings['rules'] = {
           `${capital(secret.un)} cache le transport choisi par ${x}.`,
           `${capital(double.un)} permet à ${x} de jouer deux déplacements d’affilée.`,
           `${capital(river.le)} (ligne bleue en pointillé) est réservé à ${x}, et coûte toujours ${secret.un}.`,
+        ],
+      },
+      {
+        title: 'Lire le plan',
+        items: [
+          `Côté détectives, appuie sur « ${button('squad')} » : tous les arrêts où ${x} pourrait être s’allument.`,
+          `Dans la peau de ${x}, appuie sur « ${button('fugitive')} » : tu vois les mêmes lampes, et combien d’arrêts les détectives auraient à fouiller après chaque ticket.`,
+          'Sur le plan de nuit, survole un arrêt pour voir où l’on peut aller ensuite. Sur un écran tactile, appuie longuement dessus.',
         ],
       },
       {
