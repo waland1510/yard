@@ -5443,7 +5443,7 @@
       {
         "file": "apps/backend/src/main.ts",
         "action": "modified",
-        "summary": "Players may rename themselves or a detective nobody plays, and any other request gets the current name back. Saves a newcomer's name as they sit down, and sends out the names of the people at the table"
+        "summary": "Players may rename themselves or a detective nobody plays, and any other request gets the current name back. Saves a newcomer's name as they sit down, takes it off the seat they left, and sends out the names of the people at the table"
       },
       {
         "file": "apps/backend/src/app/routes/games.ts",
@@ -5495,14 +5495,18 @@
       "nameSeat is a new WebSocket message. Older pages and servers ignore it, so the two apps can be deployed in either order. Until both are out, a name changed during a game reaches nobody else",
       "A letter from another alphabet that looks like a Latin one makes a different name, so a Cyrillic X still gets a detective past the rule that there is only one Mr. X",
       "A friend who opens a player's own address instead of the invitation shares that seat, and a new name typed there changes for both",
-      "A player who changes their own name within about a tenth of a second of reconnecting may leave the others with the old name"
+      "A player who changes their own name within about a tenth of a second of reconnecting may leave the others with the old name",
+      "If a seat is open on two devices that are not paired, one that was offline brings its old name back",
+      "The seat a friend has left in the waiting room cannot be named until the game has started",
+      "The browser's Back button, used to return to an earlier visit of the same game, brings back the name from then",
+      "Two tabs of one browser save their settings over each other's, as before, and the nicknames with them"
     ],
     "acceptance_checks": [
       {
         "check": "Tests",
         "method": "vitest run in both apps",
         "passed": true,
-        "evidence": "5,706 page tests and 202 server tests. In the full run film-cities.spec.ts and world-sets.spec.ts timed out on a busy computer, and both passed on their own"
+        "evidence": "5,711 page tests and 204 server tests"
       },
       {
         "check": "Several players",
@@ -5518,7 +5522,7 @@
       },
       {
         "check": "Independent review",
-        "method": "Six reviewers who did not write the code: server, screens and controls, code, four languages (two reviewers), a whole game in English. A seventh, on state and network, had not finished when this was written",
+        "method": "Seven reviewers who did not write the code: server, screens and controls, code, four languages (two reviewers), a whole game in English, state and network",
         "passed": true,
         "evidence": "What they found in this feature is fixed, except for the limits listed under issues"
       },

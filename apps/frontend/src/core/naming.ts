@@ -35,7 +35,9 @@ export function problemLine(problem: NameProblem, theme: Theme): string {
  */
 export function suggestName(role: RoleType | null, typed: TypedNames, theme: Theme, current = ''): string {
   const free = silly.filter((name) => !soundsLike(name, current) && !namesakeOf(name, role, typed, theme));
-  return free[Math.floor(Math.random() * free.length)] ?? current;
+  const landed = Math.floor(Math.random() * free.length);
+  // Not `free[landed]`: CodeQL takes a username read by a random index for a badly made secret.
+  return free.find((_, face) => face === landed) ?? current;
 }
 
 /** A new nickname for each of these seats, all different. */

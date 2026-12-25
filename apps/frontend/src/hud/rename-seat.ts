@@ -24,7 +24,10 @@ function goBy(name: string): void {
   if (!url.searchParams.has('name')) return;
   url.searchParams.set('name', name);
   window.history.replaceState(window.history.state, '', url);
-  if (lastGamePath.split('?')[0] === url.pathname) setLastGamePath(url.pathname + url.search);
+  if (lastGamePath.split('?')[0] !== url.pathname) return;
+  // A phone that comes back with its old pairing code waits for the other screen for ever.
+  url.searchParams.delete('pair');
+  setLastGamePath(url.pathname + url.search);
 }
 
 /** Changes the name for everybody at the table, or says why it can't. Nothing typed gives a detective their own name back. */
@@ -37,17 +40,17 @@ export function renameSeat(role: RoleType, typed: string): NameProblem | null {
   const problem = mine && !name ? 'empty' : nameProblem(name, role, typedNames(players), theme);
   if (problem) return problem;
 
+  const client = getWebSocketClient();
+  // Your own name comes along when you rejoin, except on a paired phone. Of an AI's, nobody would ever hear.
+  if (mine ? !client.isCompanionReady() : isOffline(useGameStateStore.getState())) return 'offline';
   if (mine) {
     patchPlayer(role, { username: name });
     goBy(name);
-    getWebSocketClient().send('nameSeat', { role, username: name });
-    return null;
+  } else {
+    patchPlayer(role, { username: aiUsername(role, name) });
+    nameSquad(world, { [role]: name });
   }
-  // Rejoining brings your own name along, but nobody would ever hear of this one.
-  if (isOffline(useGameStateStore.getState())) return 'offline';
-  patchPlayer(role, { username: aiUsername(role, name) });
-  nameSquad(world, { [role]: name });
-  getWebSocketClient().send('nameSeat', { role, username: name });
+  client.send('nameSeat', { role, username: name });
   return null;
 }
 

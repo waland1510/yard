@@ -42,7 +42,7 @@ import { NetCaption, useNetClosing } from './net-closing';
 import { PinButton, useSquadPins } from './squad-pins';
 import { SuspectSearch } from './suspect-lamps';
 import { SCREEN_MARGIN } from './tokens';
-import { useTypedNames } from './use-typed-names';
+import { useGuardNames } from './use-typed-names';
 import { useNarrowViewport, useTouchPrimary } from './use-viewport';
 import { visiblePlayers } from './visible-players';
 
@@ -297,7 +297,7 @@ export function MapView({
 }: MapViewProps) {
   const narrow = useNarrowViewport();
   const touch = useTouchPrimary();
-  const names = useTypedNames();
+  const names = useGuardNames(blocked);
   const namesDrawn = useRef(names);
   const containerRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);

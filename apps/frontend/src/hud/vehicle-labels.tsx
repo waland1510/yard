@@ -17,7 +17,7 @@ import type { World } from '../three/world';
 import { Icon, ticketIcon } from './icons';
 import { type LabelBox, layOutLabels } from './label-layout';
 import { TRANSPORT_CHIP } from './tokens';
-import { useTypedNames } from './use-typed-names';
+import { useGuardNames } from './use-typed-names';
 import { useNarrowViewport } from './use-viewport';
 
 interface VehicleLabelsProps {
@@ -78,7 +78,7 @@ export function VehicleLabels({
   const containerRef = useRef<HTMLDivElement>(null);
   const iconsRef = useRef<HTMLDivElement>(null);
   const themeId = useGameStateStore((s) => s.theme);
-  const names = useTypedNames();
+  const names = useGuardNames(blocked);
   const narrow = useNarrowViewport();
 
   useEffect(() => {

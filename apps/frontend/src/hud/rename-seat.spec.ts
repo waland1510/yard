@@ -123,6 +123,21 @@ describe('renameSeat', () => {
     expect(address()).toBe('/game/abc12?role=detective1');
   });
 
+  it('renameSeat_yourselfOnAPairedPhone_keepsThePairingCodeOutOfContinueGame', () => {
+    window.history.replaceState(null, '', `${ADDRESS}&pair=FTESBK`);
+    renameSeat('detective1', 'Ace');
+    expect(address()).toBe('/game/abc12?role=detective1&name=Ace&theme=classic&pair=FTESBK');
+    expect(runner().lastGamePath).toBe('/game/abc12?role=detective1&name=Ace&theme=classic');
+  });
+
+  it('renameSeat_yourselfOnAPhoneThatLostItsDesktop_changesNothingNobodyWouldHearOf', () => {
+    getWebSocketClient().connect({ channel: 'abc12', name: 'Ada', clientId: 'phone', pairCode: 'FTESBK' });
+    expect(renameSeat('detective1', 'Ace')).toBe('offline');
+    expect(useGameStateStore.getState().players).toBe(TABLE);
+    expect(runner()).toMatchObject({ myName: 'Ada', lastGamePath: ADDRESS });
+    expect(sent('nameSeat')).toEqual([]);
+  });
+
   it('renameSeat_anAiDetective_isRememberedForTheNextGameInThisWorld', () => {
     useRunnerStore.setState({ squadNames: { barbie: { detective2: 'Kipper' } } });
     expect(renameSeat('detective2', ' Tea  Leaf ')).toBeNull();

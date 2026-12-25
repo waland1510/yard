@@ -301,10 +301,16 @@ function awaitPlayer(channel: string, game: GameState, role: RoleType): void {
 
 /** Someone who sits down plays the seat themselves and under their own name, whoever was keeping it warm. */
 async function takeSeat(channel: string, game: GameState, role: RoleType, username?: string): Promise<void> {
-  const seat = game.players.find((player) => player.role === role);
-  if (!game.id || !seat) return;
+  const { id, players } = game;
+  const seat = players.find((player) => player.role === role);
+  if (!id || !seat) return;
   if (!seat.isAI && (!username || username === seat.username)) return;
-  await setSeat(game.id, role, username ? { isAI: false, username } : { isAI: false });
+  // Whoever changes seats takes their name along. With it on two seats, the table would call neither by it.
+  const left = players.filter((other) => other.username === username && !isSeated(channel, other.role));
+  await Promise.all([
+    setSeat(id, role, username ? { isAI: false, username } : { isAI: false }),
+    ...(username ? left.map((other) => setSeat(id, other.role, { username: aiUsername(other.role) })) : []),
+  ]);
   seat.isAI = false;
   await shareGame(channel);
 }

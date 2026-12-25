@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { FULL_GAME, type Move, type Player, type RoleType } from '@yard/shared-utils';
 import { isRevealRound } from '../core/map-data';
+import type { BlockedStops } from '../core/move-validator';
 import { whereabouts } from '../core/whereabouts';
 import { getConnections } from '../game/connections';
 import { ALL_NODE_IDS, coordsForNode } from '../game/london-coords';
@@ -26,6 +27,7 @@ const PX_PER_DEGREE = 9000;
 
 function fakeMaps() {
   const drawn = new Set<object>();
+  let made = 0;
   let listeners = 0;
   const fitted: Coords[][] = [];
   const panTo = vi.fn();
@@ -42,7 +44,10 @@ function fakeMaps() {
     lng = () => this.at.lng;
   }
   class Shape {
-    constructor(options: { map?: unknown }) {
+    readonly title?: string;
+    constructor(options: { map?: unknown; title?: string }) {
+      made++;
+      this.title = options.title;
       if (options.map) drawn.add(this);
     }
     addListener = listen;
@@ -108,7 +113,8 @@ function fakeMaps() {
     Size: class {},
     event: { trigger: vi.fn(), addListenerOnce: vi.fn() },
   };
-  return { maps, panes, fitted, panTo, view, left: () => ({ drawn: drawn.size, listeners }) };
+  const titles = () => [...drawn].flatMap((shape) => (shape instanceof Shape && shape.title) || []).join();
+  return { maps, panes, fitted, panTo, view, titles, made: () => made, left: () => ({ drawn: drawn.size, listeners }) };
 }
 
 const PLAYERS = [
@@ -120,11 +126,18 @@ const ours = (position: number): Move => ({ role: 'detective1', type: 'taxi', po
 /** Seen at Holborn on move three, then one taxi ride: 188 or 200. */
 const ONE_ON = [ours(13), his(171), his(188), his(199), his(188)];
 const REACHABLE = getConnections(13);
+const NOBODY: BlockedStops = new Map();
+const IN_THE_WAY: BlockedStops = new Map([[REACHABLE[0].targetNodeId, 'detective2']]);
 
 // Shared, because the map view asks Google for its library only once.
 const google_ = fakeMaps();
 
-function Board({ viewer = 'detective1', hidden = false }: { viewer?: RoleType; hidden?: boolean }) {
+interface BoardProps {
+  viewer?: RoleType;
+  hidden?: boolean;
+  blocked?: BlockedStops;
+}
+function Board({ viewer = 'detective1', hidden = false, blocked = NOBODY }: BoardProps) {
   const moves = useGameStateStore((s) => s.moves);
   return (
     <MapSurface
@@ -136,7 +149,7 @@ function Board({ viewer = 'detective1', hidden = false }: { viewer?: RoleType; h
       players={PLAYERS}
       culpritMoveCount={moves.filter(({ role }) => role === 'culprit').length}
       tickets={{ taxi: 1, bus: 1, underground: 1, secret: 0 }}
-      blocked={new Map()}
+      blocked={blocked}
       secretArmed={false}
       hidden={hidden}
       onConnectionClick={() => undefined}
@@ -145,7 +158,7 @@ function Board({ viewer = 'detective1', hidden = false }: { viewer?: RoleType; h
 }
 
 const settle = (ms = 50) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
-async function open(props: Parameters<typeof Board>[0] = {}) {
+async function open(props: BoardProps = {}) {
   const view = render(<Board {...props} />);
   await settle();
   return view;
@@ -183,16 +196,33 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('googleMap_whenSomebodyIsRenamed_staysWhereThePlayerScrolledIt', async () => {
-  const { rerender } = await open();
-  google_.view.inSight = false;
-  act(() => useGameStateStore.getState().patchPlayer('culprit', { username: 'Nell' }));
-  await settle();
-  expect(google_.panTo).not.toHaveBeenCalled();
-  rerender(<Board />);
-  await settle();
-  expect(google_.panTo).toHaveBeenCalledTimes(1);
-  google_.view.inSight = true;
+describe('googleMap', () => {
+  const rename = async (role: RoleType, username: string) => {
+    act(() => useGameStateStore.getState().patchPlayer(role, { username }));
+    await settle();
+  };
+  beforeEach(() => {
+    useGameStateStore.setState({ players: [...PLAYERS, { ...PLAYERS[1], id: 3, role: 'detective2' }] });
+  });
+
+  it('googleMap_whenTheDetectiveInTheWayIsRenamed_saysSoWhereThePlayerScrolledIt', async () => {
+    const { rerender } = await open({ blocked: IN_THE_WAY });
+    google_.view.inSight = false;
+    await rename('detective2', 'Nell');
+    expect(google_.titles()).toContain('Nell is standing there');
+    expect(google_.panTo).not.toHaveBeenCalled();
+    rerender(<Board blocked={IN_THE_WAY} />);
+    await settle();
+    expect(google_.panTo).toHaveBeenCalledTimes(1);
+    google_.view.inSight = true;
+  });
+
+  it('googleMap_whenSomebodyElseIsRenamed_isNotDrawnAgain', async () => {
+    await open({ blocked: IN_THE_WAY });
+    const before = google_.made();
+    await rename('culprit', 'Nell');
+    expect(google_.made()).toBe(before);
+  });
 });
 
 describe('googleLamps', () => {

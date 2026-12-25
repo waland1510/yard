@@ -219,6 +219,32 @@ it.each([
   expect(nameOf('detective2')).toBe('Bram');
 });
 
+it('joinGame_afterSittingSomewhereElse_takesTheirNameAlong', async () => {
+  const ai = (username: string) => ({ isAI: true, username });
+  deal({ culprit: { username: 'Val' }, detective2: ai('AI_Biscuit'), detective3: ai('AI_detective3') });
+  const mrX = await join('culprit', 'Val');
+  const cleo = await join('detective2', 'Cleo');
+  await vi.waitFor(() => expect(nameOf('detective2')).toBe('Cleo'));
+  cleo.leave();
+  await vi.waitFor(() => expect(mrX.of('presence').at(-1)?.members).toHaveLength(1));
+  await join('detective3', 'Cleo');
+  const names = () =>
+    mrX
+      .of('updateGameState')
+      .at(-1)
+      ?.gameState?.players.map(({ username }) => username);
+  await vi.waitFor(() => expect(names()?.slice(0, 4)).toEqual(['Val', undefined, 'AI_detective2', 'Cleo']));
+});
+
+it('joinGame_underAColleaguesName_leavesTheColleagueTheirs', async () => {
+  deal({ culprit: { username: 'Val' }, detective2: { username: 'Cleo' }, detective3: { username: 'AI_detective3' } });
+  await join('culprit', 'Val');
+  await join('detective2', 'Cleo');
+  await join('detective3', 'Cleo');
+  await vi.waitFor(() => expect(nameOf('detective3')).toBe('Cleo'));
+  expect(nameOf('detective2')).toBe('Cleo');
+});
+
 it('joinGame_underTheNameTheyAlreadyHad_changesNothing', async () => {
   deal({ culprit: { username: 'Val' }, detective2: { username: 'Bram' } });
   const mrX = await join('culprit', 'Val');
