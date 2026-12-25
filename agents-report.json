@@ -6455,5 +6455,63 @@
       "timestamp": "2026-12-25T22:53:17Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.99,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/public/images/classic/",
+        "action": "created",
+        "summary": "Six 448 × 448 WebP portraits of the original London cast with film noir lighting and London backdrops. Older PNG links remain available."
+      },
+      {
+        "file": "apps/frontend/src/core/theme-registry.ts",
+        "action": "modified",
+        "summary": "Use the new portraits in Classic London."
+      },
+      {
+        "file": "shared-utils/src/lib/themes.ts",
+        "action": "modified",
+        "summary": "Use matching portrait URLs when creating games."
+      },
+      {
+        "file": "apps/frontend/src/training/training-map.tsx",
+        "action": "modified",
+        "summary": "Get the detective and fugitive images from the Classic theme."
+      },
+      {
+        "file": "apps/frontend/src/training/training-page.tsx",
+        "action": "modified",
+        "summary": "Use the current Mr. X portrait for the arrest photo."
+      },
+      {
+        "file": "apps/frontend/src/hud/map-surface.spec.tsx",
+        "action": "modified",
+        "summary": "Check visibility of the configured Mr. X portrait and keep the check for a hidden role."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Portraits in the production build",
+        "method": "Chrome at 1140 × 780 and 390 × 844",
+        "passed": true,
+        "evidence": "Verified the six WebP portraits in cast order in the world picker and role picker. Played the training case through arrest and checked the map pieces and mugshot."
+      },
+      {
+        "check": "Tests and compilation",
+        "method": "Nx tests, builds and type checks",
+        "passed": true,
+        "evidence": "6,494 frontend and 305 backend tests passed. Builds and type checks passed. React Doctor reported no issues in the changed code."
+      }
+    ],
+    "audit": {
+      "intent_ref": "classic-london-noir-portraits",
+      "timestamp": "2026-12-25T23:32:53Z",
+      "agent_version": "1.0"
+    }
   }
 ]

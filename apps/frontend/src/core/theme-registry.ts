@@ -58,12 +58,12 @@ export interface Theme {
 
 const PORTRAITS: Record<ThemeName, readonly [string, string, string, string, string, string]> = {
   classic: [
-    '/images/culprit.png',
-    '/images/detective1.png',
-    '/images/detective2.png',
-    '/images/detective3.png',
-    '/images/detective4.png',
-    '/images/detective5.png',
+    '/images/classic/mr-x.webp',
+    '/images/classic/hunch.webp',
+    '/images/classic/pearl.webp',
+    '/images/classic/bailey.webp',
+    '/images/classic/docket.webp',
+    '/images/classic/trifle.webp',
   ],
   'harry-potter': [
     '/images/harry-potter/bellatrix.webp',

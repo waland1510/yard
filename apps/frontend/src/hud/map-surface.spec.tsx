@@ -218,7 +218,8 @@ describe('MapSurface', () => {
     vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', '');
     await renderMap(viewer, moves);
     expect(screen.queryByText(/^Mr\. X, /) !== null).toBe(shown);
-    expect(document.body.innerHTML.includes('culprit')).toBe(shown);
+    expect(document.body.innerHTML.includes(getTheme('classic').characters.culprit.image)).toBe(shown);
+    if (!shown) expect(document.body.innerHTML).not.toContain('culprit');
     expect(screen.getByText(`${getTheme('classic').characters.detectives[0].name}, Baker Street`)).toBeTruthy();
   });
 });

@@ -7,6 +7,7 @@ import { playStamp } from '../core/career-sound';
 import { isRevealRound, KINGS_CROSS, neighborsOf, nodeDisplayName } from '../core/map-data';
 import { speakOnRadio, warmUpRadioVoice } from '../core/radio-voice';
 import { routeEffects } from '../core/sound-levels';
+import { THEMES } from '../core/theme-registry';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { Icon, type IconName } from '../hud/icons';
 import { wording } from '../i18n/wording';
@@ -415,7 +416,7 @@ function Arrest({ cuffed }: { cuffed: boolean }) {
     <div className="training-arrest" data-cuffed={cuffed} aria-hidden="true">
       {cuffed && (
         <div className="training-mugshot">
-          <img src="/images/culprit.png" alt="" />
+          <img src={THEMES.classic.characters.culprit.image} alt="" />
           <div className="training-bars" />
           <span className="training-stamp">{t.stamp}</span>
         </div>
