@@ -198,7 +198,7 @@ export function paintFrontPage(
   for (const paragraph of copy.article) {
     for (const text of wrap(ctx, paragraph, columnWidth)) {
       if (line > height - 46) break;
-      ctx.fillText(text, MARGIN, line);
+      ctx.fillText(text, MARGIN, line, columnWidth);
       line += 33;
     }
     line += 13;

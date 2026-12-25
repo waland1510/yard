@@ -73,9 +73,10 @@ A line in a world's own script may simply use the right form.
 
 ## Names and grammar
 
-- A `Person` with `human: true` is a real player. Their name can't be declined and their gender is unknown.
-  Keep it in the nominative (or behind a noun that declines for it, "від гравця Val"), and use the present
-  tense or an impersonal form where a past tense would show gender.
+- A `Person` with `typed: true` goes by a name somebody typed: a player's own, or a nickname for a detective
+  nobody plays. It can't be declined, and no gender goes with it. Keep it in the nominative (or behind a noun
+  that declines for it, "від гравця Val"), and use the present tense or an impersonal form where a past tense
+  would show gender.
 - In the case review, a detective may be a person or a part. Never let a verb or adjective agree with
   `{detective}`: write the review in the present tense where the past would show gender.
 - Characters do decline. Keep their forms in a private table in the language's own files, and give scripts
@@ -106,6 +107,18 @@ A line in a world's own script may simply use the right form.
 | Underground, Tube | метро | metro | métro | U-Bahn |
 
 A better word found while writing is welcome, as long as the whole language then uses it.
+
+**Classic London**: each detective is named after the temperament of their voice on the radio. The joke is
+the language's own, but the man or woman in the portrait stays the same. A name also stands in the language's
+case tables, and some of them in plain text in `training.ts` and `orders.ts`.
+
+| Voice | English | Українська | Polski | Français | Deutsch |
+|---|---|---|---|---|---|
+| theorist | Hunch | Здогад | Pewniak | Dupif | Riecher |
+| rookie | Pearl | Вишня | Nowina | Perle | Flause |
+| veteran | Bailey | Рутина | Rutyna | Orfèvre | Hase |
+| stickler | Docket | Дефіс | Druczek | Cerfa | Stempel |
+| hungry | Trifle | Неїжборщ | Gołąbek | Gratin | Kohldampf |
 
 **Harry Potter world**: use the names of the published translation. Ukrainian (А-ба-ба-га-ла-ма-га):
 Гаррі, Герміона, Рон, Дикозор, Тонкс, Белатриса, Лицарський автобус, порошок флу, Плащ-невидимка,

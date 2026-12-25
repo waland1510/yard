@@ -42,6 +42,8 @@ export interface GameSession {
   /** Roles currently held by a connected client in this channel (presence broadcast
    *  from the backend). Used by the JoinOverlay to disable already-taken seats. */
   occupiedRoles: ReadonlySet<string>;
+  /** What the people at the table go by, by role. Newer than any name in a snapshot of the game. */
+  namesAtTable: ReadonlyMap<string, string>;
 
   /** Debug-only ring buffer of AI decider comparisons (last MAX_AI_DECISIONS). */
   aiDecisions: AiDecisionComparison[];
@@ -90,18 +92,25 @@ const INITIAL: GameSession = {
   isDoubleMove: false,
   connection: 'idle',
   occupiedRoles: new Set<string>(),
+  namesAtTable: new Map<string, string>(),
   aiDecisions: [],
 };
 
 /** How long this game is, when Mr. X is seen and what everyone was dealt. */
 export const selectRules = ({ channel }: Pick<GameSession, 'channel'>) => rulesFor(channel);
 
+const callByName = (players: Player[], names: ReadonlyMap<string, string>): Player[] =>
+  players.map((player) => {
+    const username = names.get(player.role);
+    return username && !player.isAI && player.username !== username ? { ...player, username } : player;
+  });
+
 export const useGameStateStore = create<GameStateStore>((set) => ({
   ...INITIAL,
 
   applyServerState(snapshot) {
     set((s) => {
-      const players = snapshot.players ?? s.players;
+      const players = callByName(snapshot.players ?? s.players, s.namesAtTable);
       const moves = snapshot.moves ?? s.moves;
       const channel = snapshot.channel ?? s.channel;
       // A game never un-finishes; a stale REST response must not reopen it.
@@ -125,17 +134,12 @@ export const useGameStateStore = create<GameStateStore>((set) => ({
   },
 
   nameSeats(members) {
-    const names = new Map(
+    const namesAtTable = new Map(
       members.flatMap(({ role, username, surface }) =>
         username && surface !== 'fpv-companion' ? [[role, username] as const] : []
       )
     );
-    set((s) => ({
-      players: s.players.map((p) => {
-        const username = names.get(p.role);
-        return username && !p.isAI && p.username !== username ? { ...p, username } : p;
-      }),
-    }));
+    set((s) => ({ namesAtTable, players: callByName(s.players, namesAtTable) }));
   },
 
   patchPlayer(role, patch) {

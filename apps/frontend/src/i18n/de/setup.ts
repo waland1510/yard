@@ -1,4 +1,5 @@
 import type { Wording } from '../wording';
+import { names } from './names';
 import { allOf, rounds, roundsDative } from './numbers';
 import { table } from './table';
 import { themes } from './themes';
@@ -28,8 +29,7 @@ const title: Setup['title'] = {
 const world: Setup['world'] = {
   title: 'Wähl deine Welt',
   about: 'Jede Welt hat ihre eigene Besetzung, ihr eigenes London und ihren eigenen Nahverkehr.',
-  cast: (theme) =>
-    `${themes[theme].culprit} gegen ${theme === 'classic' ? 'fünf Detektive' : allOf(themes[theme].detectives)}`,
+  cast: (theme) => `${themes[theme].culprit} gegen ${allOf(themes[theme].detectives)}`,
 };
 
 const name: Setup['name'] = {
@@ -45,16 +45,17 @@ const role: Setup['role'] = {
   about: ({ theme, name: culprit }) =>
     `${culprit}${theme === 'classic' ? '' : ' (unser Mister X)'} versteckt sich, und fünf Detektive suchen.`,
   choices: 'Deine Rolle',
-  seat: ({ role: seat, theme }) => {
-    if (theme === 'classic') return seat === 'culprit' ? 'Versteckt sich' : 'Sucht';
-    return seat === 'culprit' ? themes.classic.culprit : themes.classic.detectives[Number(seat.slice(-1)) - 1];
-  },
+  seat: ({ role: seat, theme }) => (seat === 'culprit' && theme === 'classic' ? 'Versteckt sich' : names.seat(seat)),
   missing: 'Ohne Rolle geht’s nicht weiter',
 };
 
 const squad: Setup['squad'] = {
   title: 'Stell dein Team zusammen',
   about: 'Wer nimmt die anderen Plätze?',
+  roster: { allies: 'An deiner Seite', hunters: 'Dir auf den Fersen' },
+  rosterHint: 'Tipp ein Gesicht an und tauf es um. Der Yard merkt sich das.',
+  shuffle: 'Alberne Namen',
+  usual: 'Echte Namen',
   choices: 'Dein Team',
   now: {
     name: 'Sofort spielen',

@@ -5418,5 +5418,125 @@
       "timestamp": "2026-12-25T02:43:43Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.92,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": "shared-utils/src/lib/names.ts",
+        "action": "created",
+        "summary": "What a name may contain, and how a nickname for an AI seat is stored. The page and the server both use it"
+      },
+      {
+        "file": "shared-utils/src/lib/shared-utils.ts",
+        "action": "modified",
+        "summary": "Adds the nameSeat message"
+      },
+      {
+        "file": "shared-utils/src/lib/themes.ts",
+        "action": "modified",
+        "summary": "The classic detectives are Hunch, Pearl, Bailey, Docket and Trifle"
+      },
+      {
+        "file": "apps/backend/src/main.ts",
+        "action": "modified",
+        "summary": "Players may rename themselves or a detective nobody plays, and any other request gets the current name back. Saves a newcomer's name as they sit down, takes it off the seat they left, and sends out the names of the people at the table"
+      },
+      {
+        "file": "apps/backend/src/app/routes/games.ts",
+        "action": "modified",
+        "summary": "Tidies a name before it is saved"
+      },
+      {
+        "file": "apps/frontend/src/core/squad-names.ts",
+        "action": "created",
+        "summary": "The nicknames a player keeps for each world"
+      },
+      {
+        "file": "apps/frontend/src/core/naming.ts",
+        "action": "created",
+        "summary": "Why a name is refused, and what the die suggests"
+      },
+      {
+        "file": "apps/frontend/src/hud/rename-seat.ts",
+        "action": "created",
+        "summary": "Renames a seat on this page and tells the server"
+      },
+      {
+        "file": "apps/frontend/src/hud/name-editor.tsx",
+        "action": "created",
+        "summary": "The field behind every pencil"
+      },
+      {
+        "file": "apps/frontend/src/hud/typing-target.ts",
+        "action": "created",
+        "summary": "Keeps the rest of a half-typed word from playing the game when its field goes away"
+      },
+      {
+        "file": "apps/frontend/src/setup/squad-roster.tsx",
+        "action": "created",
+        "summary": "The squad's portraits on the last set-up step"
+      },
+      {
+        "file": "apps/frontend/src/app/mock-session.ts",
+        "action": "modified",
+        "summary": "The demo game uses the names chosen during set-up"
+      },
+      {
+        "file": "apps/frontend/src/i18n/",
+        "action": "modified",
+        "summary": "Five detectives, 24 silly names and the new wording in each of the five languages"
+      }
+    ],
+    "issues": [
+      "nameSeat is a new WebSocket message. Older pages and servers ignore it, so the two apps can be deployed in either order. Until both are out, a name changed during a game reaches nobody else",
+      "A letter from another alphabet that looks like a Latin one makes a different name, so a Cyrillic X still gets a detective past the rule that there is only one Mr. X",
+      "A friend who opens a player's own address instead of the invitation shares that seat, and a new name typed there changes for both",
+      "A player who changes their own name within about a tenth of a second of reconnecting may leave the others with the old name",
+      "If a seat is open on two devices that are not paired, one that was offline brings its old name back",
+      "The seat a friend has left in the waiting room cannot be named until the game has started",
+      "The browser's Back button, used to return to an earlier visit of the same game, brings back the name from then",
+      "Two tabs of one browser save their settings over each other's, as before, and the nicknames with them"
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Tests",
+        "method": "vitest run in both apps",
+        "passed": true,
+        "evidence": "5,711 page tests and 204 server tests"
+      },
+      {
+        "check": "Several players",
+        "method": "Three pages and bare sockets against this branch's server, with games kept in memory",
+        "passed": true,
+        "evidence": "Every page agreed on every name, also after a reload and after a friend took over a renamed detective. Taken names, blank names and Mr. X's name were refused"
+      },
+      {
+        "check": "From set-up into the game",
+        "method": "Clicked through with silly names, with and without a server",
+        "passed": true,
+        "evidence": "Every name arrived, as a detective and as Mr. X, alone and with friends, in three languages. The demo game used to lose them"
+      },
+      {
+        "check": "Independent review",
+        "method": "Seven reviewers who did not write the code: server, screens and controls, code, four languages (two reviewers), a whole game in English, state and network",
+        "passed": true,
+        "evidence": "What they found in this feature is fixed, except for the limits listed under issues"
+      },
+      {
+        "check": "React Doctor",
+        "method": "react-doctor --scope changed --base main, telemetry off",
+        "passed": true,
+        "evidence": "No issues found"
+      }
+    ],
+    "audit": {
+      "intent_ref": "detective-names",
+      "timestamp": "2026-12-25T06:04:12Z",
+      "agent_version": "1.0"
+    }
   }
 ]

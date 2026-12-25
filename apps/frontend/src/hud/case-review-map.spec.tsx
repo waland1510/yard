@@ -7,7 +7,7 @@ import { CASE_REVIEW_DEMO, finishedState, type RecordedGame } from '../core/case
 import { SEATS } from '../core/challenge';
 import { stopLabel } from '../core/chase-story';
 import { castName } from '../core/front-page-copy';
-import { getTheme, type ThemeName } from '../core/theme-registry';
+import { getTheme, THEME_NAMES, type ThemeName } from '../core/theme-registry';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { installMatchMedia } from '../test/match-media';
 import { FULL_ARREST, QUICK_ESCAPE } from '../test/recorded-games';
@@ -192,17 +192,11 @@ describe('CaseReviewMap', () => {
     );
   });
 
-  it.each([
-    [
-      'TheClassicTheme',
-      'classic',
-      ['Detective 1', 'Detective 2', 'Detective 3', 'Detective 4', 'Detective 5', 'Mr. X'],
-    ],
-    ['AWizardingTheme', 'harry-potter', ['Bellatrix', 'Harry', 'Hermione', 'Mad-Eye', 'Ron', 'Tonks']],
-    ['ADollTheme', 'barbie', ['Beau', 'Dazzle', 'Juno', 'Marlo', 'Odette', 'Priya']],
-  ] as const)('caseReviewMap_seatsNobodyNamedIn%s_areCalledByTheirCharacters', (_name, theme, characters) => {
+  it.each(THEME_NAMES)('caseReviewMap_seatsNobodyNamedIn %s_areCalledByTheirCharacters', (theme) => {
     chart({ theme, named: false });
-    expect(titles().map((title) => title?.split(', ')[0])).toEqual(characters);
+    const { culprit, detectives } = getTheme(theme).characters;
+    const characters = [culprit, ...detectives].map(({ name }) => name);
+    expect(titles().map((title) => title?.split(', ')[0])).toEqual(characters.sort());
   });
 
   it('caseReviewMap_aFugitiveWhoGaveAName_isCalledByIt', () => {

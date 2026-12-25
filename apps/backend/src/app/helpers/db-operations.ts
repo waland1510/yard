@@ -117,7 +117,7 @@ export async function updateGame(gameId: number, updates: Partial<GameState>) {
   }
 }
 
-export async function setSeat(gameId: number, role: RoleType, seat: { isAI: boolean; username?: string }) {
+export async function setSeat(gameId: number, role: RoleType, seat: { isAI?: boolean; username?: string }) {
   await db
     .update(playersTable)
     .set(seat)

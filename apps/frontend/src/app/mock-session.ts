@@ -2,7 +2,15 @@
 // backend or no URL session. The mock fills the same stores the real WS handlers would —
 // downstream UI doesn't branch on mode.
 
-import { CARDS_PER_GAME, type FoundCard, type Player, placePin, type RoleType, tauntsFor } from '@yard/shared-utils';
+import {
+  aiUsername,
+  CARDS_PER_GAME,
+  type FoundCard,
+  type Player,
+  placePin,
+  type RoleType,
+  tauntsFor,
+} from '@yard/shared-utils';
 import { CARD_DEMO_CHANNEL, cardDemoState, demoCard } from '../core/calling-card-demo';
 import { CASE_REVIEW_DEMO_CHANNEL, caseReviewDemoState } from '../core/case-review-demo';
 import { GETAWAY_DEMO_CHANNEL, getawayDemoState } from '../core/getaway-demo';
@@ -42,6 +50,7 @@ import { REVEAL_DEMO_CHANNEL, revealDemos } from '../core/reveal-demo';
 import { demoPins, PIN_DEMO_CHANNEL, pinDemoState } from '../core/squad-pin-demo';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
+import { useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
 import { hearPins } from './squad-pins';
 
@@ -262,17 +271,22 @@ export function initializeMockSession(localRole: RoleType = 'detective1', localN
   };
   players.push(culprit);
 
+  const nicknames = useRunnerStore.getState().squadNames[useGameStateStore.getState().theme] ?? {};
   for (let i = 1; i <= 5; i++) {
     const role = `detective${i}` as RoleType;
     players.push({
       id: i + 1,
       role,
+      username: nicknames[role] && aiUsername(role, nicknames[role]),
       position: role === localRole ? startNode : (detectiveStarts[i - 1] ?? startNode),
       taxiTickets: MOCK_TICKETS.detective.taxi,
       busTickets: MOCK_TICKETS.detective.bus,
       undergroundTickets: MOCK_TICKETS.detective.underground,
     });
   }
+
+  const me = players.find(({ role }) => role === localRole);
+  if (me) me.username = localName;
 
   // If local is culprit, place them at a river-connected node so the ferry vehicle is
   // immediately reachable in the demo. The 4 river nodes are 115, 118, 157, 194.

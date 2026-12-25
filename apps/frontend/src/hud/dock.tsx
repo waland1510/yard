@@ -3,19 +3,25 @@
 // avatars. Publishes `--hud-shift` / `--dock-w` on <html> so every centered overlay
 // re-centers over the free map area (see tokens.ts).
 
+import './dock.css';
 import type { GameRules, Move, Player, RoleType } from '@yard/shared-utils';
 import { useEffect, useMemo, useState } from 'react';
-import { characterPerson } from '../core/cast';
+import { characterPerson, personOnBoard, typedNames } from '../core/cast';
 import { stopLabel } from '../core/chase-story';
 import { isRevealRound } from '../core/map-data';
 import { culpritMoveCount } from '../core/move-validator';
+import { TEMPERAMENT, voiceOf } from '../core/radio-lines';
 import { type RoundClock, roundClock } from '../core/round-clock';
+import { soundsLike } from '../core/squad-names';
 import { characterFor, getTheme, type Theme } from '../core/theme-registry';
+import type { Person } from '../i18n/facts';
 import { wording } from '../i18n/wording';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { Icon, type TicketIconKind, ticketIcon } from './icons';
-import { seatName } from './seat-name';
+import { canRename } from './rename-seat';
+import { RenameEditor, RenamePencil, useRenaming } from './renaming';
+import { useWaitingRoom } from './squad-lobby';
 import {
   COLOR,
   DOCK_RAIL_WIDTH,
@@ -31,7 +37,7 @@ import {
 
 type DockTab = 'squad' | 'trail';
 
-const t = wording().table;
+const { names, table: t } = wording();
 
 const STORAGE_KEY = 'yard.dock';
 const NARROW_VIEWPORT = 900;
@@ -286,7 +292,11 @@ function Squad({
   const themeId = useGameStateStore((s) => s.theme);
   const viewingAs = useRunnerStore((s) => s.viewingAs);
   const setViewingAs = useRunnerStore((s) => s.setViewingAs);
+  const seated = useGameStateStore((s) => s.occupiedRoles);
+  const renaming = useRenaming();
   const theme = getTheme(themeId);
+  const typed = typedNames(players);
+  const waiting = useWaitingRoom();
 
   const rules = useGameStateStore(selectRules);
   const revealedAt = useMemo(() => lastRevealNode(moves, rules), [moves, rules]);
@@ -303,10 +313,11 @@ function Squad({
         const canImpersonate = myRole != null && myRole !== 'culprit' && p.role !== 'culprit' && p.role !== myRole;
         const isReturnTarget = isMe && viewingAs !== myRole;
         const canClick = canImpersonate || isReturnTarget;
-        const character = characterFor(theme, p.role);
         const isCulprit = p.role === 'culprit';
         const accent = PLAYER_COLOR[p.role] ?? COLOR.fg2;
-        const roleLabel = p.username && !p.isAI ? p.username : seatName(p.role);
+        const person = personOnBoard(p.role, players, theme);
+        const nobodyPlays = !isMe && canRename(p, myRole, seated);
+        const aside = leftOutOfTheName(person, typed[p.role], nobodyPlays, theme);
 
         let position: string;
         if (!isCulprit || isMe) position = stopLabel(p.position, theme.id);
@@ -314,55 +325,64 @@ function Squad({
         else position = '???';
 
         return (
-          <button
-            key={p.role}
-            type="button"
-            className="hud-card"
-            disabled={!canClick}
-            onClick={() => {
-              if (isReturnTarget && myRole) setViewingAs(myRole);
-              else if (canImpersonate) setViewingAs(p.role);
-            }}
-            style={card(isMe, isCurrent, isViewedAs, canClick)}
-            title={
-              isReturnTarget
-                ? t.seats.backToYours
-                : canImpersonate
-                  ? t.seats.viewAs(characterPerson(theme, p.role))
-                  : undefined
-            }
-          >
-            <Avatar src={character.image} alt={character.name} size={42} ring={accent} />
-            <div style={nameRow}>
-              <span style={name}>{character.name}</span>
-              {p.isAI && <span style={tag(COLOR.blueTint, 'rgba(79,143,216,.18)')}>{t.seats.ai}</span>}
-              {isMe && <span style={tag(COLOR.redTint, 'rgba(224,85,69,.2)')}>{t.seats.you}</span>}
-              {isCurrent && <span style={tag(COLOR.gold, 'rgba(232,182,76,.16)')}>{t.seats.turn}</span>}
-            </div>
-            <div style={location}>
-              <span style={place}>
-                <Icon name="place" size={13} />
-                {position}
-              </span>
-              {roleLabel !== character.name && <span style={roleSub}>{roleLabel}</span>}
-            </div>
-            <div style={chips}>
-              <TicketChip kind="taxi" count={p.taxiTickets} />
-              <TicketChip kind="bus" count={p.busTickets} />
-              <TicketChip kind="underground" count={p.undergroundTickets} />
-              {isCulprit && (
-                <>
-                  <TicketChip kind="secret" count={p.secretTickets ?? 0} />
-                  <TicketChip kind="double" count={p.doubleTickets ?? 0} />
-                </>
-              )}
-            </div>
-          </button>
+          <div key={p.role} className="squad-card" data-mine={isMe} data-viewed={isViewedAs} data-turn={isCurrent}>
+            <button
+              type="button"
+              className="hud-card"
+              disabled={!canClick}
+              onClick={() => {
+                if (isReturnTarget && myRole) setViewingAs(myRole);
+                else if (canImpersonate) setViewingAs(p.role);
+              }}
+              title={isReturnTarget ? t.seats.backToYours : canImpersonate ? t.seats.viewAs(person) : undefined}
+            >
+              <Avatar src={characterFor(theme, p.role).image} alt="" size={42} ring={accent} />
+              <div className="squad-name">
+                <span title={person.name} dir="auto">
+                  {person.name}
+                </span>
+                {p.isAI && <span style={tag(COLOR.blueTint, 'rgba(79,143,216,.18)')}>{t.seats.ai}</span>}
+                {isMe && <span style={tag(COLOR.redTint, 'rgba(224,85,69,.2)')}>{t.seats.you}</span>}
+                {isCurrent && <span style={tag(COLOR.gold, 'rgba(232,182,76,.16)')}>{t.seats.turn}</span>}
+              </div>
+              <div className="squad-place">
+                <span style={place}>
+                  <Icon name="place" size={13} />
+                  {position}
+                </span>
+                {aside && <small title={aside}>{aside}</small>}
+              </div>
+              <div style={chips}>
+                <TicketChip kind="taxi" count={p.taxiTickets} />
+                <TicketChip kind="bus" count={p.busTickets} />
+                <TicketChip kind="underground" count={p.undergroundTickets} />
+                {isCulprit && (
+                  <>
+                    <TicketChip kind="secret" count={p.secretTickets ?? 0} />
+                    <TicketChip kind="double" count={p.doubleTickets ?? 0} />
+                  </>
+                )}
+              </div>
+            </button>
+            {!waiting && <RenamePencil role={p.role} renaming={renaming} />}
+            {renaming.editing === p.role && <RenameEditor renaming={renaming} />}
+          </div>
         );
       })}
       {import.meta.env.DEV && <DebugEndGame />}
     </>
   );
+}
+
+function leftOutOfTheName(
+  who: Person,
+  typed: string | undefined,
+  nobodyPlays: boolean,
+  theme: Theme
+): string | undefined {
+  if (who.typed) return characterPerson(theme, who.role).name;
+  if (nobodyPlays) return TEMPERAMENT[voiceOf(who.role, theme.id)];
+  return [typed, names.seat(who.role)].find((name) => name && !soundsLike(name, who.name));
 }
 
 function TicketChip({ kind, count }: { kind: TicketIconKind; count: number }) {
@@ -560,7 +580,7 @@ function Rail({
       <Avatar
         key={p.role}
         src={characterFor(theme, p.role).image}
-        alt={characterFor(theme, p.role).name}
+        alt={personOnBoard(p.role, players, theme).name}
         size={36}
         ring={isCurrent ? COLOR.gold : accent}
         glow={isMe ? 'rgba(224,85,69,.4)' : undefined}
@@ -737,47 +757,6 @@ const body: React.CSSProperties = {
   padding: '4px 12px 12px',
 };
 
-function card(isMe: boolean, isCurrent: boolean, isViewedAs: boolean, clickable: boolean): React.CSSProperties {
-  return {
-    display: 'grid',
-    gridTemplateColumns: '42px 1fr',
-    gap: '4px 12px',
-    padding: '11px 12px',
-    borderRadius: RADIUS.card,
-    border: `1px solid ${
-      isMe
-        ? 'rgba(224,85,69,.5)'
-        : isViewedAs
-          ? 'rgba(79,143,216,.55)'
-          : isCurrent
-            ? 'rgba(232,182,76,.35)'
-            : 'transparent'
-    }`,
-    background: isMe ? 'rgba(224,85,69,.07)' : isViewedAs ? 'rgba(79,143,216,.08)' : 'transparent',
-    marginBottom: 6,
-    cursor: clickable ? 'pointer' : 'default',
-    color: COLOR.fg,
-    fontFamily: FONT.ui,
-    textAlign: 'left',
-    width: '100%',
-    opacity: 1,
-    transition: `background 150ms ease, border-color 150ms ease`,
-  };
-}
-
-const nameRow: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 8,
-  minWidth: 0,
-  flexWrap: 'wrap',
-};
-
-const name: React.CSSProperties = {
-  font: `600 14.5px ${FONT.ui}`,
-  whiteSpace: 'nowrap',
-};
-
 function tag(color: string, background: string): React.CSSProperties {
   return {
     font: `600 10px ${FONT.mono}`,
@@ -789,26 +768,10 @@ function tag(color: string, background: string): React.CSSProperties {
   };
 }
 
-const location: React.CSSProperties = {
-  font: `500 11.5px ${FONT.ui}`,
-  color: COLOR.fg2,
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: '2px 8px',
-  alignItems: 'center',
-};
-
 const place: React.CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: 4,
-};
-
-const roleSub: React.CSSProperties = {
-  color: COLOR.fg2,
-  fontSize: 10.5,
-  letterSpacing: '.06em',
-  textTransform: 'uppercase',
 };
 
 const chips: React.CSSProperties = {

@@ -13,6 +13,7 @@ import { createCctv } from '../three/cctv';
 import { hasWorld, loadWorld } from '../three/worlds';
 import { PLAYER_COLOR } from './tokens';
 import { runTrackingMap } from './tracking-map';
+import { isTypingTarget } from './typing-target';
 
 type Phase = 'dark' | 'searching' | 'live' | 'frozen' | 'lost';
 
@@ -160,10 +161,12 @@ export function SightingFilm({
   useEffect(() => {
     const swallow = (event: Event) => {
       event.stopPropagation();
-      if (event.type === 'click') onDone();
+      // Enter in a field clicks its form's button.
+      const byKeyboard = event instanceof MouseEvent && event.detail === 0;
+      if (event.type === 'click' && !(byKeyboard && isTypingTarget(document.activeElement))) onDone();
     };
     const onKey = (event: KeyboardEvent) => {
-      if (!SKIP_KEYS.has(event.key)) return;
+      if (!SKIP_KEYS.has(event.key) || isTypingTarget(event.target)) return;
       event.preventDefault();
       event.stopPropagation();
       onDone();

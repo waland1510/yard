@@ -7,9 +7,6 @@ import { themes } from './themes';
 
 const chief = 'Chief Inspector Mudge';
 
-/** The two detectives on the player's side. Their names stand over their pieces on the map. */
-const colleagues = { detective2: 'Dobbs', detective3: 'Pike' };
-
 /** Mudge's lines are read aloud, over the radio. `says` sets the scene, and `task` is what to do, plainly. */
 const welcome =
   'New, are you? Splendid. The last one fell in the Thames. Mr. X is loose in London, and you’re going to nick him.';
@@ -46,7 +43,7 @@ const praise: Record<RideLesson | 'tip', string> = {
   tip: 'Could be him. Mind you, so could all of these.',
   bus: 'Not here, so that lamp goes out. That’s detective work, that is.',
   tube: 'Mind the gap. And the pigeons.',
-  secret: 'Not here either. Dobbs, Pike, put some lamps out!',
+  secret: 'Not here either. Pearl, Bailey, put some lamps out!',
   arrest: 'Hands where I can see them!',
 };
 
@@ -97,7 +94,7 @@ const wrongStop: Record<RideLesson, { any: string; at?: Partial<Record<number, s
   tube: {
     any: 'That’s away from him. A classic beginner’s technique.',
     at: {
-      [at.BAKER_STREET]: 'Good thinking, but Pike’s heading there. You go the other side.',
+      [at.BAKER_STREET]: 'Good thinking, but Bailey’s heading there. You go the other side.',
       [at.MILE_END]: 'That’s away from him. He’ll send you a postcard.',
     },
   },
@@ -166,7 +163,6 @@ export const training = {
   start: 'Report for duty',
   skip: 'Skip training',
   chief,
-  colleagues,
   welcome,
   briefing,
   praise,

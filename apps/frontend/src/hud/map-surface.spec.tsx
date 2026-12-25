@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { Player, RoleType } from '@yard/shared-utils';
+import { aiUsername, type Player, type RoleType } from '@yard/shared-utils';
+import { getTheme } from '../core/theme-registry';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { installMatchMedia } from '../test/match-media';
 
@@ -20,8 +21,15 @@ function anything(): unknown {
   return self;
 }
 
-const player = (role: RoleType, position: number) =>
-  ({ id: position, role, position, username: role, taxiTickets: 5, busTickets: 5, undergroundTickets: 5 }) as Player;
+const player = (role: RoleType, position: number): Player => ({
+  id: position,
+  role,
+  position,
+  username: aiUsername(role),
+  taxiTickets: 5,
+  busTickets: 5,
+  undergroundTickets: 5,
+});
 const PLAYERS = [player('culprit', 67), player('detective1', 13)];
 const runner = async () => (await import('../stores/runner-store')).useRunnerStore.getState();
 const night = () => screen.queryByRole('img', { name: 'Map of London at night' });
@@ -211,6 +219,6 @@ describe('MapSurface', () => {
     await renderMap(viewer, moves);
     expect(screen.queryByText(/^Mr\. X, /) !== null).toBe(shown);
     expect(document.body.innerHTML.includes('culprit')).toBe(shown);
-    expect(screen.getByText('Detective 1, Baker Street')).toBeTruthy();
+    expect(screen.getByText(`${getTheme('classic').characters.detectives[0].name}, Baker Street`)).toBeTruthy();
   });
 });

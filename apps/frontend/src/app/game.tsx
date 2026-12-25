@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
 import { play as playSfx } from '../core/audio-bus';
-import { characterPerson } from '../core/cast';
+import { characterPerson, personOnBoard } from '../core/cast';
 import type { SurfaceRole } from '../core/device-surface';
 import { detectDeviceProfile, deviceTypeFromProfile, isTouchPrimary, resolveQualityTier } from '../core/device-surface';
 import { focusTick } from '../core/focus-tick';
@@ -25,9 +25,11 @@ import { JoinOverlay } from '../hud/join-overlay';
 import { StreetSounds } from '../hud/journey-street';
 import { JourneyView } from '../hud/journey-view';
 import { MapSurface } from '../hud/map-surface';
+import { hearName } from '../hud/rename-seat';
 import { ServerWait } from '../hud/server-wait';
 import { SquadLobby } from '../hud/squad-lobby';
 import { StreetWait } from '../hud/street-wait';
+import { guardHalfTypedWords } from '../hud/typing-target';
 import { useBlockedStops } from '../hud/use-blocked-stops';
 import { useLandmarkAudio } from '../hud/use-landmark-audio';
 import { VehicleLabels } from '../hud/vehicle-labels';
@@ -99,7 +101,8 @@ export function Game() {
   const theme = useGameStateStore((s) => s.theme);
   const gameStatus = useGameStateStore((s) => s.status);
   const revealing = useRunnerStore((s) => s.revealing);
-  // Claim the seat: record the human's name and take it off AI control (an invite joiner
+  useEffect(guardHalfTypedWords, []);
+  // Claim the seat: record the player's name and take it off AI control (an invite joiner
   // may pick a seat the AI was filling).
   const myName = useRunnerStore((s) => s.myName);
   const seatRole = useRunnerStore((s) => s.myRole);
@@ -110,11 +113,14 @@ export function Game() {
     const role = seatRole;
     if (urlSession?.pairCode || !role || !myName || seatChannel.startsWith('mock')) return;
     const me = seatPlayers.find((p) => p.role === role);
-    if (!me?.id || (me.username === myName && !me.isAI)) return;
+    if (!me?.id) return;
     const key = `${seatChannel}:${me.id}:${myName}`;
-    if (claimedSeatRef.current === key) return;
-    claimedSeatRef.current = key;
+    const claimed = claimedSeatRef.current === key;
+    if (claimed && me.username === myName && !me.isAI) return;
+    // A copy of the game from before the claim may still arrive after it.
     useGameStateStore.getState().patchPlayer(role, { username: myName, isAI: false });
+    if (claimed) return;
+    claimedSeatRef.current = key;
     updatePlayer(me.id, { username: myName, isAI: false });
   }, [seatPlayers, seatChannel, seatRole, myName, urlSession?.pairCode]);
   useEffect(() => {
@@ -406,7 +412,7 @@ export function Game() {
           store.setPosition(m.role, m.position);
           store.decrementTickets(m.role, m.type, m.secret, m.double);
           const after = useGameStateStore.getState();
-          const line = describeMove(m, after.moves, getTheme(after.theme), selectRules(after));
+          const line = describeMove(m, after.moves, after.players, getTheme(after.theme), selectRules(after));
           notifications.push(line.kind, line.message, line.kind === 'info' ? 2800 : undefined);
           if (m.currentTurn) store.setCurrentTurn(m.currentTurn);
           if (m.role === 'culprit' && culpritEscaped(after.moves, selectRules(after))) {
@@ -430,6 +436,7 @@ export function Game() {
           const line = describeJoin(role, username, getTheme(useGameStateStore.getState().theme));
           notifications.push(line.kind, line.message);
         },
+        onNameSeat: hearName,
         onPresence: ({ members }) => {
           const store = useGameStateStore.getState();
           store.setOccupiedRoles(new Set(members.map((m) => m.role)));
@@ -725,8 +732,9 @@ export function Game() {
       if (!isMyTurnRef.current) {
         flashInvalid();
         playSfx('invalid-move');
-        const { currentTurn, theme } = useGameStateStore.getState();
-        notifications.push('warning', t.toasts.notYourTurn(characterPerson(getTheme(theme), currentTurn)));
+        const { currentTurn, players, theme } = useGameStateStore.getState();
+        const theirs = personOnBoard(currentTurn, players, getTheme(theme));
+        notifications.push('warning', t.toasts.notYourTurn(theirs));
         return;
       }
 
@@ -854,7 +862,7 @@ export function Game() {
         const movesNow = useGameStateStore.getState().moves;
         const rules = selectRules(store);
         if (role === 'culprit' && isRevealRound(culpritMoveCount(movesNow), rules)) {
-          const report = describeMove(move, movesNow, getTheme(store.theme), rules);
+          const report = describeMove(move, movesNow, store.players, getTheme(store.theme), rules);
           notifications.push(report.kind, report.message);
         }
 

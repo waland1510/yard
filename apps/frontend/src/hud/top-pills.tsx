@@ -1,6 +1,6 @@
 import './top-pills.css';
 import { useEffect } from 'react';
-import { characterPerson } from '../core/cast';
+import { characterPerson, personOnBoard } from '../core/cast';
 import { culpritMoveCount } from '../core/move-validator';
 import { useReplay } from '../core/replay-singleton';
 import { roundClock } from '../core/round-clock';
@@ -55,6 +55,7 @@ export function TopPills() {
   const moves = useGameStateStore((s) => s.moves);
   const rules = useGameStateStore(selectRules);
   const themeId = useGameStateStore((s) => s.theme);
+  const players = useGameStateStore((s) => s.players);
   const demo = useGameStateStore((s) => s.channel.startsWith('mock'));
   const myRole = useRunnerStore((s) => s.myRole);
   const viewingAs = useRunnerStore((s) => s.viewingAs);
@@ -67,7 +68,8 @@ export function TopPills() {
 
   const viewer = viewingAs ?? myRole;
   const isMyTurn = status === 'active' && viewer != null && currentTurn === viewer;
-  const turnLabel = isMyTurn ? turn.yours : turn.of(characterPerson(theme, currentTurn));
+  const whoseTurn = isMyTurn ? turn.yours : turn.of(personOnBoard(currentTurn, players, theme));
+  const turnLabel = status === 'finished' ? t.over : whoseTurn;
 
   const { round, nextSighting, soon, seenNow } = roundClock(
     { culpritMoves: culpritMoveCount(moves), currentTurn, finished: status === 'finished' },
@@ -91,7 +93,9 @@ export function TopPills() {
           {!isMyTurn && status !== 'finished' && (
             <i style={{ background: PLAYER_COLOR[currentTurn] ?? COLOR.fg2 }} aria-hidden />
           )}
-          <span className="hud-turn-label">{status === 'finished' ? t.over : turnLabel}</span>
+          <span className="hud-turn-label" title={turnLabel}>
+            {turnLabel}
+          </span>
         </span>
         {ride ? (
           <SkipRide controller={ride} />

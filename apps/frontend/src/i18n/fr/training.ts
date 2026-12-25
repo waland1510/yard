@@ -42,7 +42,7 @@ const praise: Training['praise'] = {
   tip: 'Ça pourrait être lui. Remarquez, là aussi. Et là. Et là.',
   bus: 'Pas ici, donc la lampe s’éteint. C’est ça, le métier.',
   tube: 'Attention à la marche. Et aux pigeons.',
-  secret: 'Pas ici non plus. Dobbs, Pike, éteignez-moi des lampes !',
+  secret: 'Pas ici non plus. Perle, Orfèvre, éteignez-moi des lampes !',
   arrest: 'Haut les mains, peau de lapin !',
 };
 
@@ -89,7 +89,7 @@ const wrongStop: Training['wrongStop'] = {
   tube: {
     any: 'Ça vous éloigne de lui. Un grand classique des débuts.',
     at: {
-      [at.BAKER_STREET]: 'Bien pensé, mais Pike s’en occupe. Prenez-le par l’autre côté.',
+      [at.BAKER_STREET]: 'Bien pensé, mais Orfèvre s’en occupe. Prenez-le par l’autre côté.',
       [at.MILE_END]: 'Ça vous éloigne de lui. Il vous enverra une carte postale.',
     },
   },
@@ -149,7 +149,6 @@ export const training: Training = {
   start: 'Au rapport !',
   skip: 'Passer l’entraînement',
   chief: 'Inspecteur principal Mudge',
-  colleagues: { detective2: 'Dobbs', detective3: 'Pike' },
   welcome,
   briefing,
   praise,

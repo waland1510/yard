@@ -100,7 +100,7 @@ const moments: Wording['review']['moments'] = {
     ],
   },
   'missed-many': {
-    title: 'Perdu dans les lumières',
+    title: 'L’embarras du choix',
     lines: [
       'Au tour {round}, {detective} est à {ticket.un} de {fugitive} et choisit {elsewhere.le}. Avec {lit}, personne n’appellera ça une erreur.',
       'Au tour {round}, l’arrestation est à {ticket.un} {detective.de}. Avec {lit}, autant tirer à la courte paille.',

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import type { RoleType } from '@yard/shared-utils';
+import type { Player, RoleType } from '@yard/shared-utils';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
@@ -34,10 +34,21 @@ describe('TopPills', () => {
     expect(screen.getByRole('status').textContent).toBe('Your turn');
   });
 
-  it('topPills_onAnotherPlayersTurn_namesThatPlayer', () => {
-    seed('detective2');
+  it.each([
+    ['detective2', 'Pearl’s turn'],
+    ['detective3', 'Biscuit’s turn'],
+    ['culprit', 'Mr. X’s turn'],
+  ] as const)('topPills_onTheTurnOf %s_says %s', (role, line) => {
+    seed(role);
+    const players = [
+      { role: 'detective3', username: 'AI_Biscuit', isAI: true },
+      { role: 'culprit', username: 'Sam' },
+    ] as Player[];
+    act(() => useGameStateStore.setState({ players }));
     render(<TopPills />);
-    expect(screen.getByRole('status').textContent).toBe('Detective 2’s turn');
+    expect(screen.getByRole('status').textContent).toBe(line);
+    expect(screen.getByTitle(line)).toBeTruthy();
+    act(() => useGameStateStore.setState({ players: [] }));
   });
 
   it('topPills_onSwitchActivated_togglesBetweenMapAndStreetView', () => {

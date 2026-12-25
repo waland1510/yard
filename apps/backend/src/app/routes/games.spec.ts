@@ -1,6 +1,7 @@
 import { type GameState, type Player, QUICK_GAME, rulesFor } from '@yard/shared-utils';
 import fastify from 'fastify';
 import { hasActiveGame } from '../helpers/db-operations';
+import { updatePlayer } from '../helpers/db-transactions';
 import games from './games';
 
 vi.mock('../helpers/db-operations', () => ({ hasActiveGame: vi.fn(), updateGame: vi.fn() }));
@@ -80,5 +81,31 @@ describe('GET /games/:channel', () => {
   ])('getGame_%s%s_answers %i', async (channel, query, status) => {
     vi.mocked(hasActiveGame).mockResolvedValue({ channel } as GameState);
     expect((await app.inject(`/games/${channel}${query}`)).statusCode).toBe(status);
+  });
+});
+
+describe('PATCH /players/:id', () => {
+  it.each([
+    [
+      { username: ' Ada\u0000  Lovelace ', isAI: false },
+      { username: 'Ada Lovelace', isAI: false },
+    ],
+    [
+      { username: 'AI_ Tea Leaf ', isAI: true },
+      { username: 'AI_Tea Leaf', isAI: true },
+    ],
+    [
+      { username: 'AI_detective2', isAI: true },
+      { username: 'AI_detective2', isAI: true },
+    ],
+    [{ isAI: true }, { isAI: true }],
+  ])('updatePlayer_with %o_savesATidyName', async (payload, saved) => {
+    const { statusCode } = await app.inject({ method: 'PATCH', url: '/players/7', payload });
+    expect(statusCode).toBe(200);
+    expect(updatePlayer).toHaveBeenLastCalledWith(7, saved);
+  });
+
+  it('updatePlayer_withNothingToChange_isRefused', async () => {
+    expect((await app.inject({ method: 'PATCH', url: '/players/7', payload: {} })).statusCode).toBe(400);
   });
 });

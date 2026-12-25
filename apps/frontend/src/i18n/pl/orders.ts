@@ -160,7 +160,7 @@ const openings: Wording['orders']['openings'] = [
   'W moim gabinecie są przecieki, więc rozkazy idą pocztą. Trzy sztuki. To brązowe kółko to herbata.',
   'Mister X coś knuje. Ty też, gdyby ktoś pytał. Oto co.',
   'Szef Yardu chce wyników. Ja chcę kanapkę. Ty zajmij się wynikami.',
-  'Dobbs zgłosił cię na ochotnika. Pokazał palcem i uciekł.',
+  'Gołąbek zgłosił cię na ochotnika. Pokazał palcem i uciekł.',
   'Wszyscy w Yardzie dostali te same trzy rozkazy. Do tego miejsca doczytasz tylko ty.',
   'List zalakowałem, żeby otworzył go tylko wyszkolony detektyw. Gratulacje.',
   'Nowy tydzień, nowe rozkazy. Stare leżą za kaloryferem, jeśli kogoś interesują.',
@@ -170,7 +170,7 @@ const postscripts: Wording['orders']['postscripts'] = [
   'PS Tak, w jednym z nich grasz Misterem X. Chcesz złapać szczura, myśl jak szczur. Uwaga na kanały.',
   'PS Nie karmić gołębia na moim parapecie. Pracuje pod przykrywką.',
   'PS Jak wpadniesz, to się nie znamy. Jak wygrasz, to wszystkiego nauczyłem cię ja.',
-  'PS Pike mówi, że się nie da. Pike mówi to samo o schodach.',
+  'PS Druczek mówi, że to niezgodne z przepisami. Druczek mówi to samo o schodach.',
   'PS Zrób wszystkie trzy, a przybiję pieczęć. To dobra pieczęć. Kosztowała majątek.',
 ];
 

@@ -1,5 +1,6 @@
-import type { GameLength, RoleType } from '@yard/shared-utils';
+import type { GameLength } from '@yard/shared-utils';
 import type { Wording } from '../wording';
+import { names } from './names';
 import { allOf, roundsInFigures as rounds } from './numbers';
 import { called } from './people';
 import { themes } from './themes';
@@ -33,10 +34,7 @@ const title: Setup['title'] = {
 const world: Setup['world'] = {
   title: 'Choisis ton monde',
   about: 'Chaque monde a ses personnages, son Londres et sa façon de s’y déplacer.',
-  cast: (theme) =>
-    theme === 'classic'
-      ? 'Mister X contre cinq détectives'
-      : `${themes[theme].culprit} contre ${allOf(themes[theme].detectives)}`,
+  cast: (theme) => `${themes[theme].culprit} contre ${allOf(themes[theme].detectives)}`,
 };
 
 const name: Setup['name'] = {
@@ -47,24 +45,22 @@ const name: Setup['name'] = {
   missing: 'Écris un nom pour continuer',
 };
 
-const seatOf = (role: RoleType) =>
-  role === 'culprit' ? themes.classic.culprit : themes.classic.detectives[Number(role.slice(-1)) - 1];
-
 const role: Setup['role'] = {
   title: 'Choisis ton rôle',
   about: (culprit) =>
     `${culprit.theme === 'classic' ? 'Mister X' : `${culprit.name} (notre Mister X)`} se cache, et cinq détectives se lancent à ses trousses.`,
   choices: 'Choix du rôle',
-  seat: ({ role, theme }) => {
-    if (theme !== 'classic') return seatOf(role);
-    return role === 'culprit' ? 'Se cache' : 'Traque';
-  },
+  seat: ({ role, theme }) => (role === 'culprit' && theme === 'classic' ? 'Se cache' : names.seat(role)),
   missing: 'Choisis un rôle pour continuer',
 };
 
 const squad: Setup['squad'] = {
   title: 'Monte ton équipe',
   about: 'Qui prend les autres places ?',
+  roster: { allies: 'Ton équipe', hunters: 'À tes trousses' },
+  rosterHint: 'Touche un portrait pour le rebaptiser. Le nom lui restera.',
+  shuffle: 'Noms farfelus',
+  usual: 'Noms d’origine',
   choices: 'Choix de l’équipe',
   now: {
     name: 'Jouer tout de suite',

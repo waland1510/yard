@@ -1,4 +1,4 @@
-import type { RoleType } from '@yard/shared-utils';
+import { cleanName, type RoleType } from '@yard/shared-utils';
 import { THEME_NAMES, type ThemeName } from '../core/theme-registry';
 
 const VALID_ROLES: ReadonlySet<RoleType> = new Set<RoleType>([
@@ -46,7 +46,7 @@ export function parseUrlSession(pathname: string, search: string): UrlSession | 
 
   const params = new URLSearchParams(search);
   const roleParam = params.get('role');
-  const name = params.get('name') ?? '';
+  const name = cleanName(params.get('name'));
   const themeParam = params.get('theme');
   const pairParam = params.get('pair');
   const pairCode = pairParam ? pairParam.trim().toUpperCase() : undefined;

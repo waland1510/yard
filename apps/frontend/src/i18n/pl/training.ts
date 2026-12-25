@@ -39,7 +39,7 @@ const praise: Training['praise'] = {
   tip: 'Możliwe, że to on. Tyle że tu też. I tu. I tu.',
   bus: 'Tu go nie ma, więc latarnia gaśnie. I to się nazywa praca detektywa.',
   tube: 'Uwaga na odstęp. I na gołębie.',
-  secret: 'Tu też go nie ma. Dobbs, Pike, zgasić mi parę latarni!',
+  secret: 'Tu też go nie ma. Nowino, Rutyno, zgasić mi parę latarni!',
   arrest: 'Ręce tak, żebym je widział!',
 };
 
@@ -89,7 +89,7 @@ const wrongStop: Training['wrongStop'] = {
   tube: {
     any: 'Tam tylko się od niego oddalisz. Klasyka u początkujących.',
     at: {
-      [at.BAKER_STREET]: 'Dobrze kombinujesz, ale tam jedzie już Pike. Ty zajdź go z drugiej strony.',
+      [at.BAKER_STREET]: 'Dobrze kombinujesz, ale tam jedzie już Rutyna. Ty zajdź go z drugiej strony.',
       [at.MILE_END]: 'Tam tylko się od niego oddalisz. Wyśle ci pocztówkę.',
     },
   },
@@ -117,7 +117,6 @@ export const training: Training = {
   start: 'Melduję się na służbie',
   skip: 'Pomiń szkolenie',
   chief: 'Nadinspektor Mudge',
-  colleagues: { detective2: 'Dobbs', detective3: 'Pike' },
   welcome: 'Nowa twarz? Świetnie. Poprzednia wpadła do Tamizy. Mister X grasuje po Londynie, a ty go przymkniesz.',
   briefing,
   praise,
@@ -130,7 +129,7 @@ export const training: Training = {
     'Stąd żadna droga tam nie prowadzi. Wiem, co mówię. Na każdej już się zgubiłem.',
   ],
   alreadyThere: 'Już tu stoisz. Znakomita robota.',
-  taken: 'Jeden detektyw na przystanek. We dwóch zaraz się kłócą.',
+  taken: 'Jeden detektyw na przystanek. We dwójkę zaraz się kłócą.',
   hints,
   sighted: 'Widziano Mistera X',
   hisTickets: 'Bilety Mistera X',

@@ -14,6 +14,8 @@ import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { GuardBadge } from './guard-badge';
 import { Icon, ticketIcon } from './icons';
 import { COLOR, FONT, RADIUS, SHADOW, TAP, TRANSPORT_CHIP } from './tokens';
+import { isTypingTarget } from './typing-target';
+import { useTypedNames } from './use-typed-names';
 import { isNarrowViewport, useNarrowViewport } from './use-viewport';
 import './destination-list.css';
 
@@ -35,10 +37,6 @@ interface DestinationListProps {
 const KIND_ORDER: readonly TransportKind[] = ['taxi', 'bus', 'underground', 'river'];
 
 const MOVE_SELECTOR = 'button[data-move]:not(:disabled)';
-
-function isTypingTarget(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && !!target.closest('input, textarea, select, [contenteditable="true"]');
-}
 
 /** Called after validation for every way to board, including vehicles and map markers. */
 export function foldMobileMoves() {
@@ -63,6 +61,7 @@ export function DestinationList({
   const narrow = useNarrowViewport();
   const themeId = useGameStateStore((s) => s.theme);
   const theme = getTheme(themeId);
+  const names = useTypedNames();
   const chosenOpen = useRunnerStore((s) => s.movesPanel[surface]);
   const setMovesPanel = useRunnerStore((s) => s.setMovesPanel);
   const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
@@ -162,7 +161,7 @@ export function DestinationList({
           {!canMove && <div style={waiting}>{t.notYet}</div>}
           <ul id={listId} ref={listRef} className="hud-scroll" style={list} onKeyDown={onListKeyDown}>
             {sorted.map((c) => {
-              const ride = rideOf(c, { tickets, blocked, secretArmed }, theme);
+              const ride = rideOf(c, { tickets, blocked, names, secretArmed }, theme);
               const noTicket = ride.left <= 0;
               const guard = blocked.get(c.targetNodeId);
               const tone = TRANSPORT_CHIP[c.kind];

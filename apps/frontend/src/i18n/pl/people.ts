@@ -1,7 +1,6 @@
 import type { RoleType } from '@yard/shared-utils';
 import type { ThemeName } from '../../core/theme-registry';
 import type { Gender, Person } from '../facts';
-import { themes } from './themes';
 
 type Case = 'nom' | 'gen' | 'dat' | 'acc' | 'ins' | 'voc';
 export type Declined = Readonly<Record<Case, string>>;
@@ -21,16 +20,6 @@ const fixed = (name: string, gender: Gender): Character => ({
   voc: name,
 });
 
-const detective = (seat: number, gender: Gender): Character => ({
-  gender,
-  nom: `Detektyw ${seat}`,
-  gen: `Detektywa ${seat}`,
-  dat: `Detektywowi ${seat}`,
-  acc: `Detektywa ${seat}`,
-  ins: `Detektywem ${seat}`,
-  voc: gender === 'm' ? `Detektywie ${seat}` : `Detektyw ${seat}`,
-});
-
 const CAST: Record<ThemeName, Record<RoleType, Character>> = {
   classic: {
     culprit: {
@@ -42,11 +31,51 @@ const CAST: Record<ThemeName, Record<RoleType, Character>> = {
       ins: 'Misterem X',
       voc: 'Misterze X',
     },
-    detective1: detective(1, 'm'),
-    detective2: detective(2, 'f'),
-    detective3: detective(3, 'f'),
-    detective4: detective(4, 'm'),
-    detective5: detective(5, 'm'),
+    detective1: {
+      gender: 'm',
+      nom: 'Pewniak',
+      gen: 'Pewniaka',
+      dat: 'Pewniakowi',
+      acc: 'Pewniaka',
+      ins: 'Pewniakiem',
+      voc: 'Pewniaku',
+    },
+    detective2: {
+      gender: 'f',
+      nom: 'Nowina',
+      gen: 'Nowiny',
+      dat: 'Nowinie',
+      acc: 'Nowinę',
+      ins: 'Nowiną',
+      voc: 'Nowino',
+    },
+    detective3: {
+      gender: 'f',
+      nom: 'Rutyna',
+      gen: 'Rutyny',
+      dat: 'Rutynie',
+      acc: 'Rutynę',
+      ins: 'Rutyną',
+      voc: 'Rutyno',
+    },
+    detective4: {
+      gender: 'm',
+      nom: 'Druczek',
+      gen: 'Druczka',
+      dat: 'Druczkowi',
+      acc: 'Druczka',
+      ins: 'Druczkiem',
+      voc: 'Druczku',
+    },
+    detective5: {
+      gender: 'm',
+      nom: 'Gołąbek',
+      gen: 'Gołąbka',
+      dat: 'Gołąbkowi',
+      acc: 'Gołąbka',
+      ins: 'Gołąbkiem',
+      voc: 'Gołąbku',
+    },
   },
   'harry-potter': {
     culprit: fixed('Bellatriks', 'f'),
@@ -90,21 +119,21 @@ const CAST: Record<ThemeName, Record<RoleType, Character>> = {
   },
 };
 
-/** A real player's name stays as it is, behind a noun that declines for it. */
-export function declined({ role, theme, name, human }: Person): Declined {
-  if (!human) return { ...CAST[theme][role], nom: name };
+/** A name somebody typed stays as it is, behind a noun that declines for it. */
+export function declined({ role, theme, name, typed }: Person): Declined {
+  if (!typed) return CAST[theme][role];
+  const noun = role === 'culprit' ? 'gracz' : 'detektyw';
   return {
     nom: name,
-    gen: `gracza ${name}`,
-    dat: `graczowi ${name}`,
-    acc: `gracza ${name}`,
-    ins: `graczem ${name}`,
+    gen: `${noun}a ${name}`,
+    dat: `${noun}owi ${name}`,
+    acc: `${noun}a ${name}`,
+    ins: `${noun}em ${name}`,
     voc: name,
   };
 }
 
-export const fugitiveOf = (theme: ThemeName): Declined =>
-  declined({ role: 'culprit', theme, name: themes[theme].culprit, human: false });
+export const fugitiveOf = (theme: ThemeName): Declined => CAST[theme].culprit;
 
 /** The part's own form of a word, a man's first. */
 export const agree = ({ role, theme }: Pick<Person, 'role' | 'theme'>, he: string, she: string): string =>

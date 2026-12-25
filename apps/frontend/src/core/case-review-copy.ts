@@ -20,9 +20,9 @@ export interface ReviewNote {
 
 export interface CreditNote extends ReviewNote {
   role: RoleType;
-  /** A human's own name, or the character's for an AI seat. */
+  /** The name somebody typed for this seat, or else its character's. */
   name: string;
-  /** The part played. The same as `name` for an AI seat. */
+  /** The part played. */
   character: string;
 }
 

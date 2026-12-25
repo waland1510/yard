@@ -1,4 +1,5 @@
 import type { Wording } from '../wording';
+import { names } from './names';
 import { rounds, roundsGen, roundsShort } from './numbers';
 import { casesOf, squadOf } from './people';
 import { themes } from './themes';
@@ -30,15 +31,14 @@ const title: Setup['title'] = {
 const world: Setup['world'] = {
   title: 'Обери свій світ',
   about: 'У кожному світі свої герої, свій Лондон і свій транспорт.',
-  cast: (theme) =>
-    theme === 'classic' ? 'Містер Ікс проти п’яти детективів' : `${themes[theme].culprit} проти ${squadOf(theme).gen}`,
+  cast: (theme) => `${themes[theme].culprit} проти ${squadOf(theme).gen}`,
 };
 
 const name: Setup['name'] = {
   title: 'Як тебе звати?',
   about: 'Ім’я побачать інші гравці. І Містер Ікс теж.',
   label: 'Ім’я гравця',
-  example: 'Детектив Соломія',
+  example: 'Соломія',
   missing: 'Щоб іти далі, впиши ім’я',
 };
 
@@ -47,16 +47,17 @@ const role: Setup['role'] = {
   about: ({ theme, name: culprit }) =>
     `${theme === 'classic' ? culprit : `${culprit} (тутешній Містер Ікс)`} ховається, а п’ятеро детективів шукають.`,
   choices: 'Вибір ролі',
-  seat: ({ role: seat, theme }) => {
-    if (theme === 'classic') return seat === 'culprit' ? 'Ховається' : 'Женеться';
-    return seat === 'culprit' ? themes.classic.culprit : themes.classic.detectives[Number(seat.slice(-1)) - 1];
-  },
+  seat: ({ role: seat, theme }) => (seat === 'culprit' && theme === 'classic' ? 'Ховається' : names.seat(seat)),
   missing: 'Щоб іти далі, обери роль',
 };
 
 const squad: Setup['squad'] = {
   title: 'Збери загін',
   about: 'Хто займе решту місць?',
+  roster: { allies: 'Твій загін', hunters: 'У тебе на хвості' },
+  rosterHint: 'Торкнися портрета й дай нове ім’я. Ми запам’ятаємо.',
+  shuffle: 'Кумедні імена',
+  usual: 'Справжні імена',
   choices: 'Вибір загону',
   now: {
     name: 'Грати зараз',

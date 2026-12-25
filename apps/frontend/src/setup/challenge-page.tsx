@@ -1,13 +1,14 @@
 import './setup-flow.css';
 import './title.css';
 import './challenge-page.css';
-import { RULES, rulesFor } from '@yard/shared-utils';
+import { cleanName, NAME_MAX_LENGTH, RULES, rulesFor } from '@yard/shared-utils';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { characterPerson } from '../core/cast';
 import { gotAway, readChallenge, readStarts } from '../core/challenge';
 import { describeLength, LENGTH_NAMES } from '../core/game-length';
 import { characterFor, getTheme } from '../core/theme-registry';
+import { NameDie } from '../hud/name-die';
 import { wording } from '../i18n/wording';
 import { openGame } from '../net/open-game';
 import { isServerAwake, recordVisit } from '../net/rest-client';
@@ -23,7 +24,9 @@ export function ChallengePage() {
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const challenge = readChallenge(query);
+  const theme = getTheme(challenge?.theme);
   const lastUsername = useRunnerStore((s) => s.lastUsername);
+  const nicknames = useRunnerStore((s) => s.squadNames[theme.id]);
   const [name, setName] = useState(lastUsername);
   const [status, setStatus] = useState<'ready' | 'opening' | 'failed'>('ready');
   const opening = useRef<AbortController | null>(null);
@@ -36,13 +39,13 @@ export function ChallengePage() {
 
   const accept = async (event: FormEvent) => {
     event.preventDefault();
-    const player = name.trim() || newPlayer;
+    const player = cleanName(name) || newPlayer;
     if (!challenge || status === 'opening') return;
     setStatus('opening');
     const { from, rounds, starts, theme, length } = challenge;
     const attempt = new AbortController();
     opening.current = attempt;
-    const game = await openGame({ theme, withAI: true, starts, length }, 'culprit', attempt.signal);
+    const game = await openGame({ theme, withAI: true, starts, length }, 'culprit', attempt.signal, nicknames);
     if (attempt.signal.aborted) return;
     const dealt = game?.players && readStarts(game.players, []);
     if (!game || dealt?.join() !== starts.join() || rulesFor(game.channel).length !== length) {
@@ -56,7 +59,6 @@ export function ChallengePage() {
   };
 
   const rules = RULES[challenge?.length ?? 'full'];
-  const theme = getTheme(challenge?.theme ?? 'classic');
   const away = !!challenge && gotAway(challenge.rounds, rules);
   const ran = t.ran(away ? rules.rounds : (challenge?.rounds ?? 0), away);
   return (
@@ -83,15 +85,18 @@ export function ChallengePage() {
               <label className="setup-fieldLabel" htmlFor="challenge-name">
                 {t.name}
               </label>
-              <input
-                id="challenge-name"
-                className="setup-nameInput"
-                autoComplete="nickname"
-                maxLength={32}
-                placeholder={newPlayer}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
+              <div className="setup-nameField name-die-field">
+                <input
+                  id="challenge-name"
+                  className="setup-nameInput"
+                  autoComplete="nickname"
+                  maxLength={NAME_MAX_LENGTH}
+                  placeholder={newPlayer}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+                <NameDie seat="culprit" theme={theme} typed={nicknames} name={name} onRoll={setName} />
+              </div>
               <div className="challenge-actions">
                 <button type="submit" className="setup-primaryBtn" disabled={status === 'opening'}>
                   {status === 'opening' ? t.opening : t.start}

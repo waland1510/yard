@@ -2,11 +2,14 @@ import { setTimeout } from 'node:timers/promises';
 import cors from '@fastify/cors';
 import ws, { type WebSocket as WebSocketConnection } from '@fastify/websocket';
 import {
+  aiUsername,
   type CompanionDevice,
   type CompanionResumeCredential,
   type CompanionSurface,
+  cleanName,
   type Ending,
   type GameState,
+  isNobodys,
   knowsTheRules,
   type Message,
   nextStep,
@@ -253,15 +256,22 @@ function stopWaiting(channel: string): void {
   coverTimers.delete(channel);
 }
 
+/** People go by the name they brought to the table, which may not have been stored yet. */
+function shareState(channel: string, game: GameState): void {
+  const members = [...(channelMembers[channel]?.values() ?? [])];
+  const names = new Map(members.flatMap(({ role, username }) => (username ? [[role, username]] : [])));
+  const players = game.players.map((player) => ({ ...player, username: names.get(player.role) ?? player.username }));
+  broadcast(channel, { type: 'updateGameState', data: { gameState: { ...game, players } } });
+}
+
 async function shareGame(channel: string): Promise<void> {
   const game = await hasActiveGame(channel);
   if (!game) return;
-  const gameState = {
+  shareState(channel, {
     ...game,
     currentTurn: turnOf(game) ?? game.currentTurn,
     isDoubleMove: !!game.moves[game.moves.length - 1]?.double,
-  };
-  broadcast(channel, { type: 'updateGameState', data: { gameState } });
+  });
 }
 
 /** Hands an absent player's seat to the AI, so one closed tab can't stop everyone's game. */
@@ -289,13 +299,50 @@ function awaitPlayer(channel: string, game: GameState, role: RoleType): void {
   coverTimers.set(channel, { role, timer: globalThis.setTimeout(cover, COVER_AFTER_MS) });
 }
 
-/** Someone who sits down plays the seat themselves, whoever was keeping it warm. */
+/** Someone who sits down plays the seat themselves and under their own name, whoever was keeping it warm. */
 async function takeSeat(channel: string, game: GameState, role: RoleType, username?: string): Promise<void> {
-  const seat = game.players.find((player) => player.role === role);
-  if (!game.id || !seat?.isAI) return;
-  await setSeat(game.id, role, username ? { isAI: false, username } : { isAI: false });
+  const { id, players } = game;
+  const seat = players.find((player) => player.role === role);
+  if (!id || !seat) return;
+  if (!seat.isAI && (!username || username === seat.username)) return;
+  // Whoever changes seats takes their name along. With it on two seats, the table would call neither by it.
+  const left = players.filter((other) => other.username === username && !isSeated(channel, other.role));
+  await Promise.all([
+    setSeat(id, role, username ? { isAI: false, username } : { isAI: false }),
+    ...(username ? left.map((other) => setSeat(id, other.role, { username: aiUsername(other.role) })) : []),
+  ]);
   seat.isAI = false;
   await shareGame(channel);
+}
+
+/** Anyone at the table may name themselves, or a detective nobody sits at. */
+async function nameSeat(channel: string, socket: WebSocket, role: unknown, typed: unknown): Promise<void> {
+  const game = await hasActiveGame(channel);
+  const members = channelMembers[channel];
+  const me = members?.get(socket);
+  const seat = game?.players.find((player) => player.role === role);
+  if (!me || !game?.id || !seat) return;
+
+  const name = cleanName(typed);
+  const mine = me.role === seat.role;
+  const nobodys = isNobodys(seat) && !isSeated(channel, seat.role);
+  if (mine ? !name : seat.role === 'culprit' || !nobodys) {
+    // The page has already shown the name it asked for.
+    const username = (mine && me.username) || seat.username || aiUsername(seat.role);
+    socket.send(JSON.stringify({ type: 'nameSeat', data: { role: seat.role, username } }));
+    return;
+  }
+
+  const username = mine ? name : aiUsername(seat.role, name);
+  await setSeat(game.id, seat.role, { username });
+  const satDownMeanwhile = !mine && isSeated(channel, seat.role);
+  if (satDownMeanwhile) return;
+  broadcast(channel, { type: 'nameSeat', data: { role: seat.role, username } });
+  if (!mine) return;
+  for (const member of members.values()) {
+    if (member.role === seat.role && member.surface !== 'fpv-companion') member.username = name;
+  }
+  broadcastPresence(channel);
 }
 
 /** Starts the clock when the player who has just left is the one everybody is waiting for. */
@@ -354,7 +401,7 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
         if (next.turn && game.id) {
           await updateGame(game.id, { currentTurn: next.turn });
           const passed = await hasActiveGame(currentChannel);
-          if (passed) broadcast(currentChannel, { type: 'updateGameState', data: { gameState: passed } });
+          if (passed) shareState(currentChannel, passed);
         }
         await playOn(currentChannel, game, currentTurn);
         return;
@@ -570,11 +617,12 @@ server.register(async (fastify) => {
           if (!channelMembers[currentChannel]) {
             channelMembers[currentChannel] = new Map();
           }
+          const username = cleanName(parsedMessage.data.username);
           if (parsedMessage.data.role) {
             currentClientId = parsedMessage.data.clientId ?? currentClientId;
             channelMembers[currentChannel].set(connection as unknown as WebSocket, {
               role: parsedMessage.data.role,
-              username: parsedMessage.data.username ?? '',
+              username,
               clientId: parsedMessage.data.clientId,
               deviceType: parsedMessage.data.deviceType,
             });
@@ -585,24 +633,21 @@ server.register(async (fastify) => {
 
           broadcast(currentChannel, {
             type: 'joinGame',
-            data: {
-              username: parsedMessage.data.username,
-              role: parsedMessage.data.role,
-            },
+            data: { username, role: parsedMessage.data.role },
           });
           broadcastPresence(currentChannel);
 
           if (game?.id && game.status === 'active') {
             try {
               if (parsedMessage.data.role) {
-                await takeSeat(currentChannel, game, parsedMessage.data.role, parsedMessage.data.username);
+                await takeSeat(currentChannel, game, parsedMessage.data.role, username);
               }
               // Also resumes a turn that stalled mid-game (e.g. a server restart).
               const { turn } = whatNext(game);
               if (turn && turn !== game.currentTurn) {
                 await updateGame(game.id, { currentTurn: turn });
                 const synced = await hasActiveGame(currentChannel);
-                if (synced) broadcast(currentChannel, { type: 'updateGameState', data: { gameState: synced } });
+                if (synced) shareState(currentChannel, synced);
               }
               await playOn(currentChannel, game);
             } catch (error) {
@@ -841,6 +886,12 @@ server.register(async (fastify) => {
           if (currentChannel && channelMembers[currentChannel]?.has(socket)) await fillSeats(currentChannel);
           break;
 
+        case 'nameSeat':
+          if (currentChannel) {
+            await nameSeat(currentChannel, socket, parsedMessage.data.role, parsedMessage.data.username);
+          }
+          break;
+
         default:
           console.warn('Unknown message type:', parsedMessage.type);
       }
@@ -876,7 +927,7 @@ server.register(async (fastify) => {
 const broadcast = (channel: string, message: Message) => {
   const clients = channels[channel];
   if (clients) {
-    if (message.type === 'makeMove' || message.type === 'updateGameState' || message.type === 'endGame') {
+    if (['makeMove', 'updateGameState', 'nameSeat', 'endGame'].includes(message.type)) {
       gameRevisions.set(channel, (gameRevisions.get(channel) ?? 0) + 1);
     }
     for (const client of clients) {

@@ -1,5 +1,6 @@
 import type { GameLength } from '@yard/shared-utils';
 import type { Wording } from '../wording';
+import { names } from './names';
 import { allOf, rounds } from './numbers';
 import { declined } from './people';
 import { themes } from './themes';
@@ -30,15 +31,14 @@ const title: Setup['title'] = {
 const world: Setup['world'] = {
   title: 'Wybierz swój świat',
   about: 'Każdy ma własną obsadę, własny Londyn i własny sposób na korki.',
-  cast: (theme) =>
-    `${themes[theme].culprit} kontra ${theme === 'classic' ? 'pięciu detektywów' : allOf(themes[theme].detectives)}`,
+  cast: (theme) => `${themes[theme].culprit} kontra ${allOf(themes[theme].detectives)}`,
 };
 
 const name: Setup['name'] = {
   title: 'Jak masz na imię?',
   about: 'Zobaczą to inni gracze. Mister X też.',
   label: 'Imię gracza',
-  example: 'Detektyw Alicja',
+  example: 'Alicja',
   missing: 'Wpisz imię, żeby przejść dalej',
 };
 
@@ -47,16 +47,17 @@ const role: Setup['role'] = {
   about: (culprit) =>
     `${culprit.name}${culprit.theme === 'classic' ? '' : ' (tutejszy Mister X)'} ucieka, a pięciu detektywów rusza w pościg.`,
   choices: 'Wybierz rolę',
-  seat: ({ role: seat, theme }) => {
-    if (theme === 'classic') return seat === 'culprit' ? 'Ucieka' : 'Goni';
-    return seat === 'culprit' ? themes.classic.culprit : themes.classic.detectives[Number(seat.slice(-1)) - 1];
-  },
+  seat: ({ role: seat, theme }) => (seat === 'culprit' && theme === 'classic' ? 'Ucieka' : names.seat(seat)),
   missing: 'Wybierz rolę, żeby przejść dalej',
 };
 
 const squad: Setup['squad'] = {
   title: 'Zbierz ekipę',
   about: 'Kto zajmie pozostałe miejsca?',
+  roster: { allies: 'Twoja ekipa', hunters: 'Depczą ci po piętach' },
+  rosterHint: 'Dotknij portretu, żeby zmienić imię. Yard je zapamięta.',
+  shuffle: 'Śmieszne ksywki',
+  usual: 'Zwykłe imiona',
   choices: 'Wybierz ekipę',
   now: {
     name: 'Gram od razu',

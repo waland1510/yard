@@ -181,6 +181,8 @@ export type MessageType =
   | 'squadPins'
   // Starts a game whose friends haven't all come: the AI takes every seat nobody sits in.
   | 'fillSeats'
+  // Somebody renames themselves or a detective nobody plays, and everyone hears the name.
+  | 'nameSeat'
   // The server asks whether a connection is still alive, and the client answers.
   | 'stillThere'
   | 'stillHere';
@@ -291,4 +293,5 @@ export * from './calling-cards';
 export * from './companion';
 export * from './game-rules';
 export * from './grid-map';
+export * from './names';
 export * from './squad-pins';

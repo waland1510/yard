@@ -327,8 +327,6 @@ const call: Table['call'] = {
   joining: 'Connexion…',
   others: (count) => `${count} en ligne`,
   you: 'Toi',
-  fugitive: 'M. X',
-  detective: (number) => `Dét. ${number}`,
   mute: 'Couper le micro',
   unmute: 'Rétablir le micro',
   muted: 'Micro coupé',

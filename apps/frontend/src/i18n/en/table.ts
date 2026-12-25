@@ -403,9 +403,6 @@ const call = {
   /** Beside the button, up to 10 letters. */
   others: (count: number) => `${count} in call`,
   you: 'You',
-  /** After the player's name. Up to 6 letters each. */
-  fugitive: 'Mr. X',
-  detective: (number: number) => `Det ${number}`,
   mute: 'Mute microphone',
   unmute: 'Unmute microphone',
   muted: 'Muted',

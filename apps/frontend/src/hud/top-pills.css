@@ -189,6 +189,15 @@
     padding: 0 8px;
   }
 
+  /* The folded dock counts the rounds as well, and whose turn it is needs the width. */
+  .hud-top[data-surface="map"] .hud-round {
+    display: none;
+  }
+
+  .hud-top[data-surface="map"] .hud-turn {
+    padding: 0 12px;
+  }
+
   .hud-reveal {
     gap: 6px;
     padding: 6px 10px;

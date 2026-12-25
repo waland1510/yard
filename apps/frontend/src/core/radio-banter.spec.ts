@@ -2,7 +2,7 @@ import { FULL_GAME, type Move, type MoveType, type Player, type RoleType } from 
 import { getConnections } from '../game/connections';
 import { BAKER_STREET, BANK, COVENT_GARDEN, isRevealRound, movesUntilReveal } from './map-data';
 import { automatedSeats, type Channel, type Remark, remarkAfter } from './radio-banter';
-import { CASTING, type Cue, PLACE_LINES, SHARED_SCRIPT, TEMPERAMENT, THEME_SCRIPTS, type Voice } from './radio-lines';
+import { type Cue, PLACE_LINES, SHARED_SCRIPT, TEMPERAMENT, THEME_SCRIPTS, type Voice, voiceOf } from './radio-lines';
 import { getTheme, THEME_NAMES, THEMES, type ThemeName } from './theme-registry';
 
 const SQUAD: readonly RoleType[] = ['detective1', 'detective2', 'detective3', 'detective4', 'detective5'];
@@ -13,6 +13,7 @@ const GAMES = 30;
 const channelOf = (name: string, theme: ThemeName = 'classic', seats = EVERYONE): Channel => ({
   name,
   theme: getTheme(theme),
+  players: [],
   automated: new Set(seats),
 });
 
@@ -229,16 +230,63 @@ describe('remarkAfter speakers', () => {
   });
 });
 
-describe('automatedSeats', () => {
-  const player = (role: RoleType, extra: Partial<Player> = {}): Player => ({
-    id: 1,
-    role,
-    position: 1,
-    taxiTickets: 1,
-    busTickets: 1,
-    undergroundTickets: 1,
-    ...extra,
+const player = (role: RoleType, extra: Partial<Player> = {}): Player => ({
+  id: 1,
+  role,
+  position: 1,
+  taxiTickets: 1,
+  busTickets: 1,
+  undergroundTickets: 1,
+  ...extra,
+});
+
+describe('names on the air', () => {
+  const [hunch, pearl] = THEMES.classic.characters.detectives.map(({ name }) => name);
+  const table = [
+    player('culprit', { username: 'AI_Moriarty', isAI: true }),
+    player('detective1', { username: 'Ada' }),
+    player('detective2', { username: 'AI_Biscuit', isAI: true }),
+    player('detective3', { username: 'Bram', isAI: true }),
+  ];
+  const automated = EVERYONE.filter((role) => role !== 'detective1');
+  const known = (name: string): Channel => ({ ...channelOf(name, 'classic', automated), players: table });
+  const everyRemark = (moves: readonly Move[]) =>
+    Array.from({ length: 150 }, (_, i) => remarkAfter(moves, known(`case-${i}`)) ?? []).flat();
+
+  it('remarkAfter_byASquadWithNicknames_isSignedWithThem', () => {
+    const { culprit, detectives } = THEMES.classic.characters;
+    const signed = new Map(
+      everyRemark([hop('taxi'), hop('bus'), hop('taxi', BANK)]).map(({ role, name }) => [role, name])
+    );
+    expect(Object.fromEntries(signed)).toEqual({
+      culprit: culprit.name,
+      detective2: 'Biscuit',
+      detective3: detectives[2].name,
+      detective4: detectives[3].name,
+      detective5: detectives[4].name,
+    });
   });
+
+  it.each([
+    ['anAiDetective', 'Biscuit', pearl, 'detective2'],
+    ['aRealPerson', hunch, 'Ada', 'detective1'],
+  ] as const)('remarkAfter_about %s_callsThem "%s"', (_, name, never, role) => {
+    const waits = [...SQUAD, ...SQUAD].map((other): Move => ({ role: other, type: 'taxi', position: 2 }));
+    const remarks = everyRemark([hop('taxi'), ...waits, { role, type: 'taxi', position: COVENT_GARDEN }]);
+    const mentions = remarks.filter(({ text }) => text.includes(name));
+    expect(mentions.length).toBeGreaterThan(10);
+    expect(mentions.filter((remark) => remark.role === role)).toEqual([]);
+    expect(remarks.filter(({ text }) => text.includes(never))).toEqual([]);
+  });
+
+  it('remarkAfter_whateverAnybodyIsCalled_isTheSameRemarkAtTheSameMoment', () => {
+    const heard = (channel: Channel) =>
+      listen(wholeGame(2), channel).map(({ id, role, text }) => [id, role, text.replaceAll('Biscuit', pearl)]);
+    expect(heard(known('shared'))).toEqual(heard(channelOf('shared', 'classic', automated)));
+  });
+});
+
+describe('automatedSeats', () => {
   const table = { channel: 'abc', viewer: 'culprit' as const, humans: new Set<string>() };
 
   it('automatedSeats_inARealGame_countsOnlySeatsGivenToTheAi', () => {
@@ -276,7 +324,7 @@ describe('radio script', () => {
 
   it.each(THEME_NAMES)('script_for_%s_givesEveryDetectiveSomethingForEveryCue', (theme) => {
     const cues: readonly Cue[] = ['taxi', 'bus', 'underground', ...(Object.keys(SHARED_SCRIPT) as Cue[])];
-    expect(new Set(CASTING[theme]).size).toBe(5);
+    expect(new Set(SQUAD.map((role) => voiceOf(role, theme))).size).toBe(5);
     for (const voice of voices.filter((name) => name !== 'fugitive')) {
       for (const cue of cues) {
         const lines = [...(SHARED_SCRIPT[cue]?.[voice] ?? []), ...(THEME_SCRIPTS[theme][cue]?.[voice] ?? [])];

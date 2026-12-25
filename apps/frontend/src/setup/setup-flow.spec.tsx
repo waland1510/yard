@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { createGame, isServerAwake } from '../net/rest-client';
+import type { Player } from '@yard/shared-utils';
+import { SEATS } from '../core/challenge';
+import { wording } from '../i18n/wording';
+import { createGame, isServerAwake, updatePlayer } from '../net/rest-client';
+import { useRunnerStore } from '../stores/runner-store';
 import { installDialog } from '../test/dialog';
 import { installMatchMedia } from '../test/match-media';
 import { SetupFlow } from './setup-flow';
@@ -27,14 +31,15 @@ async function renderFlow() {
 }
 
 const button = (name: RegExp | string) => screen.getByRole('button', { name }) as HTMLButtonElement;
-const heading = () => screen.getByRole('heading').textContent;
+const heading = () => screen.getAllByRole('heading')[0].textContent;
+const nameField = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Player name' });
 const pressEnterOnFocused = () => fireEvent.click(document.activeElement as HTMLElement);
 
 async function advanceToRoleStep() {
   fireEvent.click(button(/begin|new game/i));
   fireEvent.click(button('Next'));
-  fireEvent.change(screen.getByRole('textbox', { name: 'Player name' }), { target: { value: 'Val' } });
-  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Player name' }), { key: 'Enter' });
+  fireEvent.change(nameField(), { target: { value: 'Val' } });
+  fireEvent.keyDown(nameField(), { key: 'Enter' });
 }
 
 describe('SetupFlow', () => {
@@ -52,16 +57,16 @@ describe('SetupFlow', () => {
     expect(document.activeElement).toBe(button('Next'));
   });
 
-  it('setupFlow_onNameStepWithEmptyName_blocksNextAndSaysWhy', async () => {
+  it.each(['   ', '\u3164', 'AI_'])('setupFlow_onNameStepWithEmptyName (%j)_blocksNextAndSaysWhy', async (name) => {
     await renderFlow();
     fireEvent.click(button(/begin|new game/i));
     fireEvent.click(button('Next'));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Player name' }), { target: { value: '   ' } });
+    fireEvent.change(nameField(), { target: { value: name } });
 
     expect(button('Next').disabled).toBe(true);
     expect(screen.getByText('Enter a name to continue')).toBeTruthy();
 
-    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Player name' }), { key: 'Enter' });
+    fireEvent.keyDown(nameField(), { key: 'Enter' });
     expect(heading()).toBe('What’s your name?');
   });
 
@@ -82,7 +87,7 @@ describe('SetupFlow', () => {
     await renderFlow();
     await advanceToRoleStep();
 
-    const detective = button(/Detective 2/);
+    const detective = button(/^Pearl/);
     fireEvent.click(detective);
 
     expect(detective.getAttribute('aria-pressed')).toBe('true');
@@ -96,18 +101,18 @@ describe('SetupFlow', () => {
   it('setupFlow_onBack_returnsToPreviousStepKeepingTheSelection', async () => {
     await renderFlow();
     await advanceToRoleStep();
-    fireEvent.click(button(/Detective 2/));
+    fireEvent.click(button(/^Pearl/));
     fireEvent.click(button('Next'));
     fireEvent.click(button('Back'));
 
     expect(heading()).toBe('Pick your role');
-    expect(button(/Detective 2/).getAttribute('aria-pressed')).toBe('true');
+    expect(button(/^Pearl/).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('setupFlow_onStart_handsOffTheChosenSession', async () => {
     const { onStart } = await renderFlow();
     await advanceToRoleStep();
-    fireEvent.click(button(/Detective 2/));
+    fireEvent.click(button(/^Pearl/));
     fireEvent.click(button('Next'));
 
     expect(document.activeElement).toBe(button('Start game'));
@@ -123,6 +128,80 @@ describe('SetupFlow', () => {
         theme: 'classic',
       })
     );
+  });
+});
+
+describe('SetupFlow names', () => {
+  const { silly } = wording().names;
+  const toName = () => screen.getAllByRole('button', { name: /^Rename / });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    useRunnerStore.setState({ squadNames: {} });
+  });
+
+  it('setupFlow_onRollingTheDie_fillsInANameNobodyInTheSquadHas', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    useRunnerStore.setState({ squadNames: { classic: { detective3: silly[0] } } });
+    await renderFlow();
+    fireEvent.click(button(/new game/i));
+    fireEvent.click(button('Next'));
+    fireEvent.change(nameField(), { target: { value: '' } });
+    fireEvent.click(button('Suggest a name'));
+    expect(nameField().value).toBe(silly[1]);
+    fireEvent.click(button('Suggest a name'));
+    expect(nameField().value).toBe(silly[2]);
+    fireEvent.click(button('Next'));
+    expect(heading()).toBe('Pick your role');
+  });
+
+  it.each([
+    ['theAi', 'Play now', { isAI: true, username: 'AI_Biscuit' }, 5],
+    ['friends', 'Gather friends first', { username: 'AI_Biscuit' }, 1],
+  ])('setupFlow_startingWith %s_givesTheSeatItsNickname', async (_, choice, update, updates) => {
+    const players = SEATS.map((role, i) => ({ id: i + 1, role }) as Player);
+    vi.mocked(createGame).mockResolvedValueOnce({ channel: 'abc123', players });
+    vi.mocked(updatePlayer).mockClear();
+    await renderFlow();
+    await advanceToRoleStep();
+    fireEvent.click(button(/^Pearl/));
+    fireEvent.click(button('Next'));
+    fireEvent.click(button(new RegExp(choice)));
+    fireEvent.click(button('Rename Bailey'));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Biscuit' } });
+    fireEvent.click(button('Save the name'));
+    await act(async () => void fireEvent.click(button('Start game')));
+
+    expect(updatePlayer).toHaveBeenCalledTimes(updates);
+    expect(updatePlayer).toHaveBeenCalledWith(SEATS.indexOf('detective3') + 1, update);
+  });
+
+  it('setupFlow_onRoleStep_callsEverybodyByTheNameTheyWillHave', async () => {
+    useRunnerStore.setState({ squadNames: { classic: { detective2: 'Biscuit', detective3: 'Val' } } });
+    await renderFlow();
+    await advanceToRoleStep();
+    expect(button(/^Biscuit/).textContent).toContain('Detective 2');
+    expect(button(/^Bailey/).textContent).toContain('Detective 3');
+
+    fireEvent.click(button(/^Biscuit/));
+    expect(button(/^Pearl/).textContent).toContain('You · Val');
+
+    fireEvent.click(button(/^Bailey/));
+    expect(button(/^Biscuit/).textContent).toContain('Detective 2');
+    expect(button(/^Bailey/).textContent).toContain('You · Val');
+  });
+
+  it('setupFlow_onChoosingAnotherRole_offersTheOthersToName', async () => {
+    await renderFlow();
+    await advanceToRoleStep();
+    fireEvent.click(button(/^Mr\. X/));
+    fireEvent.click(button('Next'));
+    expect(toName()).toHaveLength(5);
+
+    fireEvent.click(button('Back'));
+    fireEvent.click(button(/^Pearl/));
+    fireEvent.click(button('Next'));
+    expect(toName()).toHaveLength(4);
+    expect(screen.queryByRole('button', { name: 'Rename Pearl' })).toBeNull();
   });
 });
 
@@ -185,7 +264,7 @@ describe('SetupFlow quick play', () => {
       await renderFlow();
       expect(button(length === 'quick' ? 'Quick play' : 'Full game')).toBeTruthy();
       await advanceToRoleStep();
-      fireEvent.click(button(/Detective 2/));
+      fireEvent.click(button(/^Pearl/));
       fireEvent.click(button('Next'));
       const offered = button(new RegExp(`^.?${length} game`, 'i'));
       expect(offered.getAttribute('aria-pressed')).toBe('true');
@@ -197,7 +276,7 @@ describe('SetupFlow quick play', () => {
   it('setupFlow_choosingAQuickGameWithFriends_opensOne', async () => {
     await renderFlow();
     await advanceToRoleStep();
-    fireEvent.click(button(/Detective 2/));
+    fireEvent.click(button(/^Pearl/));
     fireEvent.click(button('Next'));
     fireEvent.click(button(/Gather friends first/));
     fireEvent.click(button(/Quick game/));

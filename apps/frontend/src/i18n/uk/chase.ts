@@ -21,6 +21,7 @@ const feed: Wording['chase']['feed'] = {
   joined: (character, player) =>
     player ? `${player} вступає в гру за ${casesOf(character).acc}` : `${casesOf(character).nom} вступає в гру`,
   covered: (character, player) => `${player} виходить, тож за ${casesOf(character).acc} тепер грає ШІ`,
+  renamed: (who, name) => `${casesOf(who).nom} тепер відгукується на ім’я ${name}`,
   pinned: (who, fugitive, at) =>
     `${casesOf(who).nom} гадає, що ${together(casesOf(fugitive).nom, whereOnTheBoard(at))}`,
 };

@@ -153,6 +153,7 @@ Supports multiple languages:
 ### Event Types
 - startGame
 - joinGame
+- nameSeat
 - makeMove
 - updateGameState
 - impersonate

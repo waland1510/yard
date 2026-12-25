@@ -6,6 +6,7 @@ const ANSWER = {
     players: [
       { id: 1, role: 'culprit' },
       { id: 2, role: 'detective1' },
+      { id: 3, role: 'detective2' },
     ],
   },
 };
@@ -15,16 +16,26 @@ const REQUEST = { theme: 'classic', withAI: true, length: 'full' } as const;
 function serve({ asleepFor = 0, refuse = (_path: string, _nth: number): boolean => false } = {}) {
   const wakesAt = Date.now() + asleepFor;
   const calls: string[] = [];
-  vi.stubGlobal('fetch', async (url: string) => {
+  const answer = async (url: string, _init?: RequestInit) => {
     if (Date.now() < wakesAt) throw new TypeError('Failed to fetch');
     const path = url.replace(/^.*\/api/, '');
     calls.push(path);
     const nth = calls.filter((call) => call === path).length;
     if (refuse(path, nth)) return new Response('{}', { status: 500 });
     return new Response(JSON.stringify(ANSWER), { status: 200 });
-  });
+  };
+  vi.stubGlobal('fetch', vi.fn(answer));
   return calls;
 }
+
+/** What each seat was given, by its player's id. */
+const given = () =>
+  Object.fromEntries(
+    vi.mocked(fetch).mock.calls.flatMap(([url, init]) => {
+      const [, id] = String(url).split('/players/');
+      return id ? [[id, JSON.parse(String(init?.body))]] : [];
+    })
+  );
 
 describe('openGame', () => {
   beforeEach(() => {
@@ -53,6 +64,33 @@ describe('openGame', () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect((await game)?.channel).toBe('abc12');
     expect(calls.filter((path) => path === '/players/2')).toHaveLength(2);
+  });
+
+  it('openGame_againstTheAi_givesItEverySeatButYoursUnderItsNickname', async () => {
+    serve();
+    const nicknames = { detective1: 'Biscuit', detective3: 'Kipper' };
+    await openGame(REQUEST, 'culprit', undefined, nicknames);
+    expect(given()).toEqual({
+      2: { isAI: true, username: 'AI_Biscuit' },
+      3: { isAI: true, username: 'AI_detective2' },
+    });
+  });
+
+  it('openGame_withFriendsFirst_onlyNamesTheSeatsWithANickname', async () => {
+    serve();
+    const nicknames = { detective1: 'Biscuit', detective2: 'Kipper' };
+    await openGame({ ...REQUEST, withAI: false }, 'detective2', undefined, nicknames);
+    expect(given()).toEqual({ 2: { username: 'AI_Biscuit' } });
+  });
+
+  it.each([
+    ['friends', 'abc12', false],
+    ['theAi', undefined, true],
+  ])('openGame_whenASeatNeverTakesItsName_inAGameWith %s_opens %s', async (_, channel, withAI) => {
+    serve({ refuse: (path) => path === '/players/2' });
+    const game = openGame({ ...REQUEST, withAI }, 'culprit', undefined, { detective1: 'Biscuit' });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect((await game)?.channel).toBe(channel);
   });
 
   it('openGame_whenAnAwakeServerKeepsRefusing_givesUpWithoutADemo', async () => {
