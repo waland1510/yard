@@ -180,7 +180,7 @@ export function TrainingMap({
           <g transform="translate(-17 -19)">
             <circle r={17} fill={PLAYER_COLOR.culprit} />
             <image
-              href="/images/culprit.png"
+              href={THEMES.classic.characters.culprit.image}
               x={-14}
               y={-14}
               width={28}
@@ -197,7 +197,7 @@ export function TrainingMap({
           <g transform="translate(17 -19)">
             <circle r={17} fill={PLAYER_COLOR[role]} />
             <image
-              href={`/images/${role}.png`}
+              href={characterFor(THEMES.classic, role).image}
               x={-14}
               y={-14}
               width={28}

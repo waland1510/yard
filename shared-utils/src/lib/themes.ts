@@ -24,13 +24,13 @@ export const themes: Record<string, Theme> = {
   classic: {
     name: 'Classic',
     characters: {
-      culprit: { name: 'Mr. X', image: '/images/culprit.png' },
+      culprit: { name: 'Mr. X', image: '/images/classic/mr-x.webp' },
       detectives: [
-        { name: 'Hunch', image: '/images/detective1.png' },
-        { name: 'Pearl', image: '/images/detective2.png' },
-        { name: 'Bailey', image: '/images/detective3.png' },
-        { name: 'Docket', image: '/images/detective4.png' },
-        { name: 'Trifle', image: '/images/detective5.png' },
+        { name: 'Hunch', image: '/images/classic/hunch.webp' },
+        { name: 'Pearl', image: '/images/classic/pearl.webp' },
+        { name: 'Bailey', image: '/images/classic/bailey.webp' },
+        { name: 'Docket', image: '/images/classic/docket.webp' },
+        { name: 'Trifle', image: '/images/classic/trifle.webp' },
       ],
     },
     transportation: {
