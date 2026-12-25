@@ -9,6 +9,7 @@ import { useRunnerStore } from '../stores/runner-store';
 const t = wording().settings.pairing;
 
 const COPIED_MS = 1500;
+const ASK_AGAIN_MS = 5000;
 
 function pairingLink(code: string): string {
   const url = new URL(window.location.href);
@@ -59,12 +60,17 @@ export function PairPhone({ onPaired }: { onPaired: () => void }) {
       return;
     }
     let left = false;
-    void (async () => {
+    const ask = async () => {
       const issued = await session.issuePairingCode();
+      window.clearInterval(asking);
       if (!left) setCode(issued.code);
-    })();
+    };
+    // Back from a lost connection, a page gets no answer until the server has given up the old one.
+    const asking = window.setInterval(ask, ASK_AGAIN_MS);
+    void ask();
     return () => {
       left = true;
+      window.clearInterval(asking);
       const runner = useRunnerStore.getState();
       if (runner.peerConnected) return;
       session.reset();
