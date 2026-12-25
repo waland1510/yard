@@ -1,6 +1,7 @@
 import { capital } from '../grammar';
 import type { Wording } from '../wording';
 import { allOf } from './numbers';
+import { cityOf } from './places';
 import { rideForms, ticketCount } from './rides';
 import { table } from './table';
 import { themes } from './themes';
@@ -32,7 +33,7 @@ const rules: Settings['rules'] = {
       {
         title: 'Ziel',
         items: [
-          `${x} versteckt sich irgendwo in London, und bis zu fünf Detektive suchen.`,
+          `${x} versteckt sich irgendwo in ${cityOf(theme)}, und bis zu fünf Detektive suchen.`,
           `Die Detektive gewinnen, wenn einer von ihnen auf der Haltestelle von ${x} landet. Oder wenn ${x} in der Falle sitzt, also am Zug ist und nicht mehr wegkommt.`,
           `${x} gewinnt nach ${game.rounds} Runden auf freiem Fuß, oder sobald kein Detektiv mehr ziehen kann.`,
         ],
@@ -114,9 +115,10 @@ export const settings: Settings = {
   },
   maps: {
     title: 'Karte',
-    night: { name: 'Nachtkarte', says: 'London bei Nacht, fürs Spiel gezeichnet' },
+    night: { name: 'Nachtkarte', says: 'Die Stadt bei Nacht, fürs Spiel gezeichnet' },
     google: { name: 'Google-Karte', says: 'Echte Straßen, mit Fotos zum Umsehen' },
     googleFailed: 'Google Maps lädt gerade nicht',
+    wrongCity: 'Zeigt London, gejagt wird aber in Toronto',
   },
   atTheTable: {
     title: 'Am Tisch',
@@ -129,7 +131,13 @@ export const settings: Settings = {
     pair: 'Handy koppeln',
     pairAbout: 'Straße auf dem Handy, Karte hier',
     chatter: { name: 'Funkgeplauder', says: 'Bemerkungen der KI im Polizeifunk' },
-    commentary: { name: 'Livekommentar', says: 'Caesar und Claudius reden die ganze Jagd über dazwischen' },
+    commentaries: {
+      'hunger-games': { name: 'Livekommentar', says: 'Caesar und Claudius reden die ganze Jagd über dazwischen' },
+      toronto: {
+        name: 'Bahnsteigdurchsagen',
+        says: 'Der Lautsprecher erklärt die Verspätung. Gord glaubt kein Wort.',
+      },
+    },
   },
   help: {
     title: 'Hilfe',

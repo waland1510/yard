@@ -69,6 +69,14 @@ const RIDES: Record<ThemeName, Record<Ticket, Ride>> = {
     },
     double: { genus: 'n', card: 'Jubiläums-Ticket', by: 'per Jubel-Jubiläum', took: 'rief ein Jubel-Jubiläum aus' },
   },
+  toronto: {
+    taxi: { genus: 'n', card: 'Leihradticket', by: 'mit dem Leihrad', took: 'nahm das Leihrad' },
+    bus: { genus: 'f', card: 'Straßenbahnticket', by: 'mit der Straßenbahn', took: 'nahm die Straßenbahn' },
+    underground: { genus: 'f', card: 'U-Bahn-Ticket', by: 'mit der U-Bahn', took: 'nahm die U-Bahn' },
+    river: { genus: 'f', card: 'Fährticket', by: 'mit der Inselfähre', took: 'nahm die Inselfähre' },
+    secret: { genus: 'm', card: 'Ersatzbus-Ticket', by: 'mit einem Ersatzbus', took: 'nahm einen Ersatzbus' },
+    double: { genus: 'm', card: 'Doppelpack-Ticket', by: 'im Doppelpack', took: 'setzte zum Doppelpack an' },
+  },
 };
 
 export const nameOfRide = (theme: ThemeName, kind: Ticket) => themes[theme].transportation[kind];
@@ -78,6 +86,7 @@ const EXTRAS: Record<ThemeName, Record<'secret' | 'double', string>> = {
   'harry-potter': { secret: 'Tarnumhänge', double: 'Zeitumkehrer' },
   barbie: { secret: 'Verkleidungen', double: 'Glitzersprints' },
   'hunger-games': { secret: 'Silberfallschirme', double: 'Jubel-Jubiläen' },
+  toronto: { secret: 'Ersatzbusse', double: 'Doppelpacks' },
 };
 
 const isExtra = (kind: Ticket) => kind === 'secret' || kind === 'double';

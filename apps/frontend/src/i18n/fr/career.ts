@@ -99,6 +99,30 @@ const themedTitles: Wording['career']['themedTitles'] = {
       'Le Fantôme du Capitole',
     ],
   },
+  toronto: {
+    detective: [
+      'Poinçonneur',
+      'Contrôleur stagiaire',
+      'Enquêteur aux retards',
+      'Détective des quais',
+      'As de la correspondance',
+      'Rescapé du bus de nuit',
+      'Chef des ratons laveurs',
+      'Gardien des horaires',
+      'Maire du 501',
+    ],
+    fugitive: [
+      'Soulève-couvercle',
+      'Saute-tourniquet',
+      'Cambrioleur de poubelles',
+      'Locataire du grenier',
+      'Baron du cabanon',
+      'Parrain du compost',
+      'Terreur des terrasses',
+      'Nuisible public nº\u00a01',
+      'Le Fantôme de Queen Street',
+    ],
+  },
 };
 
 const issuers: Record<ThemeName, string> = {
@@ -106,11 +130,13 @@ const issuers: Record<ThemeName, string> = {
   'harry-potter': 'Ministère de la Magie',
   barbie: 'QG de la Maison de rêve',
   'hunger-games': 'QG du district Treize',
+  toronto: 'Brigade du raton laveur',
 };
 
 function reward(amount: number, theme: ThemeName): string {
   const figure = amount.toLocaleString('fr-FR');
-  return theme === 'harry-potter' ? `${figure}\u00a0Gallions` : `${figure}\u00a0£`;
+  if (theme === 'harry-potter') return `${figure}\u00a0Gallions`;
+  return `${figure}\u00a0${theme === 'toronto' ? '$' : '£'}`;
 }
 
 export const career: Wording['career'] = {

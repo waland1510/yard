@@ -2,7 +2,7 @@ import type { ThemeName } from '../../core/theme-registry';
 import type { Person, Stop } from '../facts';
 import type { FrontPageFacts } from './front-page';
 import { allOf, rounds, ticket } from './numbers';
-import { labelOf, nameOf } from './places';
+import { cityOf, labelOf, nameOf } from './places';
 import type { Ride } from './table';
 
 /** How the chase ended, and who ended it. */
@@ -94,7 +94,7 @@ const keepsake = {
     /** Small capitals set wide, up to 30 letters. The constellation's name follows. */
     kicker: 'A NEW CONSTELLATION',
     /** Up to 50 letters. */
-    drawnBy: (fugitive: Person) => `Drawn over London by ${fugitive.name}`,
+    drawnBy: (fugitive: Person) => `Drawn over ${cityOf(fugitive.theme)} by ${fugitive.name}`,
     /** Beside a star: the rounds he was seen there, and how it ended if this was his last stop. Up to 24 letters. */
     star: (seen: readonly number[], ended: Ending['kind'] | null) =>
       [...(seen.length ? [`round ${seen.join(', ')}`] : []), ...(ended ? [ENDED[ended]] : [])].join(' · '),
@@ -112,7 +112,7 @@ const keepsake = {
         onDay.format(date),
       ].join('  ·  '),
     label: (name: string, fugitive: Person, facts: string) =>
-      `${name}: the constellation ${fugitive.name} drew over London. ${facts}.`,
+      `${name}: the constellation ${fugitive.name} drew over ${cityOf(fugitive.theme)}. ${facts}.`,
   },
   stickers: {
     /** On a label across the top, up to 24 letters. */

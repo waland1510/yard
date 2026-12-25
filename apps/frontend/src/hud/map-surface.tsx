@@ -3,7 +3,9 @@
 
 import type { Player, RoleType } from '@yard/shared-utils';
 import type { BlockedStops, MoveTicketInventory } from '../core/move-validator';
+import { getTheme, isInLondon } from '../core/theme-registry';
 import type { Connection } from '../game/connections';
+import { useGameStateStore } from '../stores/game-state-store';
 import { selectNightMap, useRunnerStore } from '../stores/runner-store';
 import { MapView } from './map-view';
 import { NightMap } from './night-map';
@@ -45,7 +47,8 @@ export function MapSurface({
   const failed = useRunnerStore((s) => s.googleFailed);
   const setGoogleFailed = useRunnerStore((s) => s.setGoogleFailed);
   const nightMap = useRunnerStore(selectNightMap);
-  if (failed || nightMap) {
+  const abroad = useGameStateStore((s) => !isInLondon(getTheme(s.theme).id));
+  if (failed || nightMap || abroad) {
     return (
       <div style={hidden ? hostHidden : host}>
         <NightMap
@@ -60,7 +63,7 @@ export function MapSurface({
           secretArmed={secretArmed}
           isReplay={isReplay}
           hidden={hidden}
-          googleFailed={failed}
+          googleFailed={failed && !abroad}
           onConnectionClick={onConnectionClick}
         />
       </div>

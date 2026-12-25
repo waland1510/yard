@@ -19,6 +19,14 @@ const STOP_REACH = 16;
 const TERRACE = { width: 44, height: 36 };
 const LETTER = 6.2;
 
+/** What a city is drawn from: its places' names, and the drawings of them. */
+export interface CityDrawings {
+  names: Readonly<Record<number, string>>;
+  artwork: Readonly<Record<number, Artwork>>;
+}
+
+const LONDON: CityDrawings = { names: LANDMARK_NAMES, artwork: ARTWORK };
+
 export const boxOf = ({ foot: [x, y], width, height }: Pick<Artwork, 'foot' | 'width' | 'height'>): Box => ({
   left: x - width / 2,
   right: x + width / 2,
@@ -38,7 +46,12 @@ const bite = (box: Box, node: number) => {
 };
 const crowding = (box: Box) => ALL_NODE_IDS.reduce((sum, node) => sum + bite(box, node), 0);
 
-export function roomBeside(node: number, size: { width: number; height: number }, taken: readonly Box[]): Spot {
+export function roomBeside(
+  node: number,
+  size: { width: number; height: number },
+  taken: readonly Box[],
+  name = LANDMARK_NAMES[node]
+): Spot {
   const { x, y } = at(node);
   let best: Spot = [x, y];
   let least = Number.POSITIVE_INFINITY;
@@ -49,7 +62,7 @@ export function roomBeside(node: number, size: { width: number; height: number }
       const cost =
         crowding(box) * 4 +
         taken.reduce((sum, other) => sum + overlap(box, other), 0) +
-        overlap(box, nameBox(node)) +
+        overlap(box, nameBox(node, name)) +
         Math.hypot(dx, dy - size.height / 2) * 0.2;
       if (cost < least) [best, least] = [foot, cost];
     }
@@ -57,9 +70,9 @@ export function roomBeside(node: number, size: { width: number; height: number }
   return best;
 }
 
-const nameBox = (node: number): Box => {
+const nameBox = (node: number, name = ''): Box => {
   const { x, y } = at(node);
-  const half = ((LANDMARK_NAMES[node]?.length ?? 0) * LETTER) / 2;
+  const half = (name.length * LETTER) / 2;
   return { left: x - half, right: x + half, top: y + 17, bottom: y + 34 };
 };
 
@@ -68,11 +81,12 @@ export interface Placed extends Artwork {
 }
 
 /** A drawing for every named place; one that nobody has drawn yet gets a terrace where there is room. */
-export function placeLandmarks(named: readonly number[]): Placed[] {
-  const placed = named.flatMap((node) => (ARTWORK[node] ? [{ node, ...ARTWORK[node] }] : []));
+export function placeLandmarks(named: readonly number[], { names, artwork }: CityDrawings = LONDON): Placed[] {
+  const placed = named.flatMap((node) => (artwork[node] ? [{ node, ...artwork[node] }] : []));
   for (const node of named) {
-    if (ARTWORK[node]) continue;
-    placed.push({ node, ...TERRACE, foot: roomBeside(node, TERRACE, placed.map(boxOf)), draw: terrace });
+    if (artwork[node]) continue;
+    const foot = roomBeside(node, TERRACE, placed.map(boxOf), names[node]);
+    placed.push({ node, ...TERRACE, foot, draw: terrace });
   }
   return placed.sort((a, b) => a.foot[1] - b.foot[1]);
 }
@@ -124,9 +138,9 @@ export type Filler = { kind: 'house' | 'tree'; x: number; y: number; size: numbe
 
 const inside = (box: Box, x: number, y: number) => x > box.left && x < box.right && y > box.top && y < box.bottom;
 
-export function fillTown(taken: readonly Box[], parks: readonly Box[], seed = 1896): Filler[] {
+export function fillTown(taken: readonly Box[], parks: readonly Box[], called = LONDON.names, seed = 1896): Filler[] {
   const random = makeRng(seed);
-  const names = Object.keys(LANDMARK_NAMES).map((id) => nameBox(Number(id)));
+  const names = Object.entries(called).map(([id, name]) => nameBox(Number(id), name));
   const busy = [...taken, ...names];
   const town: Filler[] = [];
   for (let gy = 25; gy < 850; gy += 25) {

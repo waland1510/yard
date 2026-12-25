@@ -25,7 +25,7 @@ export function nameProblem(name: string, role: RoleType, typed: TypedNames, the
 }
 
 export function problemLine(problem: NameProblem, theme: Theme): string {
-  if (problem === 'offline') return toasts.connection;
+  if (problem === 'offline') return toasts.connection(theme.id);
   return problem === 'fugitive' ? problems.fugitive(characterPerson(theme, 'culprit')) : problems[problem];
 }
 

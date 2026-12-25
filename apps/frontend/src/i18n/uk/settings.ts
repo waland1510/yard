@@ -4,6 +4,7 @@ import type { Wording } from '../wording';
 import { allOf } from './cases';
 import { count, roundsShort } from './numbers';
 import { fugitiveOf } from './people';
+import { cityOf } from './places';
 import { rideOf } from './rides';
 
 type Settings = Wording['settings'];
@@ -46,9 +47,10 @@ const pictures: Settings['pictures'] = {
 
 const maps: Settings['maps'] = {
   title: 'Мапа',
-  night: { name: 'Нічна мапа', says: 'Лондон затемна, намальований для гри' },
+  night: { name: 'Нічна мапа', says: 'Місто затемна, намальоване для гри' },
   google: { name: 'Мапа Google', says: 'Справжні вулиці й світлини для прогулянок' },
   googleFailed: 'Google Maps зараз не вантажиться',
+  wrongCity: 'На ній Лондон, а ця погоня в Торонто',
 };
 
 const atTheTable: Settings['atTheTable'] = {
@@ -62,7 +64,10 @@ const atTheTable: Settings['atTheTable'] = {
   pair: 'Під’єднати телефон',
   pairAbout: 'Вулицею гуляєш у телефоні, а мапа лишається тут',
   chatter: { name: 'Балачки загону', says: 'Репліки ШІ-гравців на поліційній хвилі' },
-  commentary: { name: 'Коментар наживо', says: 'Цезар і Клавдій не замовкають усю погоню' },
+  commentaries: {
+    'hunger-games': { name: 'Коментар наживо', says: 'Цезар і Клавдій не замовкають усю погоню' },
+    toronto: { name: 'Оголошення на станції', says: 'Гучномовець пояснює затримку. Ґорд не вірить.' },
+  },
 };
 
 const help: Settings['help'] = {
@@ -120,7 +125,7 @@ const rules: Settings['rules'] = {
       {
         title: 'Мета',
         items: [
-          `${x.nom} ховається десь у Лондоні, а шукати виходить до п’яти детективів.`,
+          `${x.nom} ховається десь у ${cityOf(theme).loc}, а шукати виходить до п’яти детективів.`,
           `Детективи перемагають, якщо хтось із них стає на зупинку, де ховається ${x.nom}, або якщо всі разом заганяють у глухий кут ${x.acc}: черга ходити, а нікуди.`,
           `${x.nom} перемагає, якщо лишається на волі всі ${roundsShort(game.rounds)} або якщо жоден детектив більше не може зрушити з місця.`,
         ],

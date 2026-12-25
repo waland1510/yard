@@ -36,6 +36,21 @@ const PAPERS: Record<ThemeName, Pick<FrontPageCopy, 'masthead' | 'strapline'> & 
     secrets: 'Срібних парашутів',
     shame: 'Штаб Округу 13 піймав облизня',
   },
+  toronto: {
+    masthead: 'Щоденна затримка',
+    strapline: 'Вчорашні новини, вже скоро · Два долари',
+    secrets: 'Підмінних автобусів',
+    shame: 'Єнотонагляд піймав облизня',
+  },
+};
+
+const CAPITAL = {
+  across: 'через усю столицю',
+  appeal: 'Детективи просять повідомляти про всіх осіб у довгому пальті з підозріло задоволеним обличчям.',
+};
+const TORONTO: typeof CAPITAL = {
+  across: 'через усе місто',
+  appeal: 'Мешканців просять замкнути зелені баки й перевірити, у кого ключ.',
 };
 
 const byline = (who: Cases, form: 'nom' | 'acc', alias: Person | null) =>
@@ -46,6 +61,7 @@ function write(story: FrontPageFacts): FrontPageCopy {
   const { theme } = story.fugitive;
   const who = casesOf(story.fugitive);
   const { masthead, strapline, secrets, shame } = PAPERS[theme];
+  const { across, appeal } = theme === 'toronto' ? TORONTO : CAPITAL;
   const where = whereIs(story.stop);
   const whereabouts = story.near ? `${where}, неподалік ${placeCases(story.near).gen}` : where;
   const distance = kilometres.format(story.miles * KM_PER_MILE);
@@ -105,9 +121,9 @@ function write(story: FrontPageFacts): FrontPageCopy {
     standfirst: duel ?? `${shame}. Більше нікого за ${rounds(story.rounds)} погоні`,
     photoCaption: `Тут бачили востаннє: ${placeCases(story.stop).nom}.`,
     article: [
-      `Минулої ночі ${byline(who, 'nom', alias)} ${together(gone, whereabouts)}. Перед тим ${byFugitive(theme, 'він', 'вона')} ${distance} кілометра ${byFugitive(theme, 'водив', 'водила')} загін за ніс через усю столицю.`,
+      `Минулої ночі ${byline(who, 'nom', alias)} ${together(gone, whereabouts)}. Перед тим ${byFugitive(theme, 'він', 'вона')} ${distance} кілометра ${byFugitive(theme, 'водив', 'водила')} загін за ніс ${across}.`,
       closest,
-      'Детективи просять повідомляти про всіх осіб у довгому пальті з підозріло задоволеним обличчям.',
+      appeal,
     ],
   };
 }
@@ -120,5 +136,5 @@ export const frontPage: Wording['frontPage'] = {
         .toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
         .replace('р.', 'року')
     ),
-  mapCaption: 'Маршрут, який Ярд відновив за квитками.',
+  mapCaption: 'Маршрут, який детективи відновили за квитками.',
 };

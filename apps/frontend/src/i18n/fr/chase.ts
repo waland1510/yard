@@ -1,3 +1,4 @@
+import { KINGS_CROSS } from '../../core/landmark-nodes';
 import type { ThemeName } from '../../core/theme-registry';
 import type { Wording } from '../wording';
 import { que } from './grammar';
@@ -12,13 +13,15 @@ const HAILS: Record<ThemeName, string> = {
   'harry-potter': 'À tous les Aurors, à tous les Aurors.',
   barbie: 'Toute l’équipe sur le pont !',
   'hunger-games': 'À tous les districts, à tous les districts.',
+  toronto: 'Mesdames et messieurs les voyageurs, votre attention, s’il vous plaît.',
 };
 
 const spotted = (theme: ThemeName) => (fugitiveGender(theme) === 'f' ? 'repérée' : 'repéré');
 
 const feed: Wording['chase']['feed'] = {
   moved: (who, by, to) => `${called(who).opening} ${takes(who.theme, by)}, direction ${placeOnTheBoard(to).name}`,
-  spottedAtKingsCross: (who, round) => `${who.name} ${spotted(who.theme)} à King’s Cross · Tour ${round}`,
+  spottedAtKingsCross: (who, round) =>
+    `${who.name} ${spotted(who.theme)} ${placeOf({ node: KINGS_CROSS, theme: who.theme }).where} · Tour ${round}`,
   surfaced: (who, at, round) => `${who.name} refait surface ${placeOnTheBoard(at).where} (tour ${round})`,
   used: (who, by, double) => `${called(who).opening} ${double ? takesWithDouble(who.theme, by) : takes(who.theme, by)}`,
   joined: (character, player) =>

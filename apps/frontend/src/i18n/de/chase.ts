@@ -1,3 +1,4 @@
+import { KINGS_CROSS } from '../../core/landmark-nodes';
 import type { ThemeName } from '../../core/theme-registry';
 import type { Wording } from '../wording';
 import { rounds, stopsInWords } from './numbers';
@@ -12,11 +13,13 @@ const HAILS: Record<ThemeName, string> = {
   'harry-potter': 'An alle Auroren, an alle Auroren.',
   barbie: 'An das ganze Team: alle mal herhören!',
   'hunger-games': 'An alle Distrikte, an alle Distrikte.',
+  toronto: 'Achtung, an alle Fahrgäste.',
 };
 
 const feed: Chase['feed'] = {
   moved: (who, by, to) => `${who.name} ${took(who.theme, by)} ${boardForms(to).zu}`,
-  spottedAtKingsCross: (who, round) => `${who.name} am Bahnhof King’s Cross gesichtet · Runde ${round}`,
+  spottedAtKingsCross: (who, round) =>
+    `${who.name} ${whereIs({ node: KINGS_CROSS, theme: who.theme })} gesichtet · Runde ${round}`,
   surfaced: (who, at, round) => `${who.name} ist ${whereOnTheBoard(at)} aufgetaucht (Runde ${round})`,
   used: (who, by, double) => `${who.name} ${took(who.theme, by)}${double ? ` und ${took(who.theme, 'double')}` : ''}`,
   joined: (character, player) => (player ? `${player} ist als ${character.name} dabei` : `${character.name} ist dabei`),

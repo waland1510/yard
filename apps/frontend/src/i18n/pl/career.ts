@@ -1,3 +1,4 @@
+import type { ThemeName } from '../../core/theme-registry';
 import type { Wording } from '../wording';
 import { count } from './numbers';
 
@@ -99,6 +100,30 @@ const themedTitles: Wording['career']['themedTitles'] = {
       'Duch Kapitolu',
     ],
   },
+  toronto: {
+    detective: [
+      'Zbieracz żetonów',
+      'Młodszy kontroler',
+      'Badacz opóźnień',
+      'Detektyw peronowy',
+      'Specjalista od przesiadek',
+      'Weteran nocnych linii',
+      'Główny szopolog',
+      'Strażnik rozkładu jazdy',
+      'Burmistrz linii 501',
+    ],
+    fugitive: [
+      'Uchylacz pokryw',
+      'Pasażer bez biletu',
+      'Włamywacz do kubłów',
+      'Dziki lokator strychu',
+      'Baron z szopy',
+      'Król kompostu',
+      'Postrach ogródków',
+      'Utrapienie miasta nr\u00a01',
+      'Duch z Queen Street',
+    ],
+  },
 };
 
 const issuers: Wording['career']['issuers'] = {
@@ -106,15 +131,19 @@ const issuers: Wording['career']['issuers'] = {
   'harry-potter': 'Ministerstwo Magii',
   barbie: 'Centrala Domu Marzeń',
   'hunger-games': 'Dowództwo 13. Dystryktu',
+  toronto: 'Straż Szopia',
 };
 
 const POUNDS = { one: 'funt', few: 'funty', many: 'funtów', other: 'funta' };
 const GALLEONS = { one: 'galeon', few: 'galeony', many: 'galeonów', other: 'galeona' };
+const DOLLARS = { one: 'dolar', few: 'dolary', many: 'dolarów', other: 'dolara' };
+
+const CURRENCY: Partial<Record<ThemeName, typeof POUNDS>> = { 'harry-potter': GALLEONS, toronto: DOLLARS };
 
 export const career: Wording['career'] = {
   ranks,
   themedTitles,
   issuers,
-  reward: (amount, theme) => count(amount, theme === 'harry-potter' ? GALLEONS : POUNDS),
+  reward: (amount, theme) => count(amount, CURRENCY[theme] ?? POUNDS),
   atTheYard: (title) => `W Scotland Yardzie: ${title}`,
 };

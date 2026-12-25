@@ -29,4 +29,11 @@ export const taunts: Wording['taunts'] = {
     'Knapp daneben. Soll ich die Kanone abfeuern?',
     'Ein Präsident kommt nie zu spät. Ihr schon.',
   ],
+  toronto: [
+    'Knapp verpasst. Der nächste kommt in 40 Minuten.',
+    'Ich habe die Beweise gegessen. Und die Tonne.',
+    'Ihre Verspätung ist uns wichtig.',
+    'Ihr habt die Straßenbahn genommen, stimmt’s?',
+    'Sorry! Also, nicht wirklich. Aber sorry.',
+  ],
 };

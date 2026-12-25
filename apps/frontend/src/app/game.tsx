@@ -516,7 +516,7 @@ export function Game() {
         onCompanionPong: hearsPeer,
         onError: () => {
           // graceful: notify, keep mock state alive
-          notifications.push('error', t.toasts.connection);
+          notifications.push('error', t.toasts.connection(useGameStateStore.getState().theme));
         },
       });
       client.connect({
@@ -684,7 +684,8 @@ export function Game() {
         }
         const animated =
           (themeId === 'harry-potter' && conn.kind !== 'bus') ||
-          (themeId === 'hunger-games' && conn.kind !== 'underground');
+          (themeId === 'hunger-games' && conn.kind !== 'underground') ||
+          (themeId === 'toronto' && conn.kind === 'river');
         if (!animated) mergeStatic(v.group, (mesh) => mesh === v.hitMesh);
         world.scene.add(v.group);
         vehicles.push(v);
@@ -1116,7 +1117,7 @@ export function Game() {
         />
       )}
       {!needsJoin && <SquadLobby onStart={() => getWebSocketClient().send('fillSeats', {})} />}
-      {(isFpv || riding) && myPosition !== null && <StreetWait ready={streetReady} />}
+      {(isFpv || riding) && myPosition !== null && <StreetWait ready={streetReady} theme={theme} />}
       {/* FPV-surface HUD — only while street view owns the viewport. */}
       {isFpv && (
         <>
@@ -1144,6 +1145,7 @@ export function Game() {
           />
           {introOpen && (
             <Intro
+              theme={theme}
               touch={touchMode}
               onDismiss={() => {
                 setShowIntro(false);

@@ -3,9 +3,8 @@ import { en } from '../i18n/en';
 import type { Wording } from '../i18n/wording';
 import { setWording } from '../i18n/wording';
 import { presetTaunts, readTaunt } from './taunts';
-import type { ThemeName } from './theme-registry';
+import { THEME_NAMES, type ThemeName } from './theme-registry';
 
-const THEMES: readonly ThemeName[] = ['classic', 'harry-potter', 'barbie', 'hunger-games'];
 const translated = (theme: ThemeName) => tauntsFor(theme).map((_, i) => `${theme} no. ${i}`);
 const elsewhere: Wording = {
   ...en,
@@ -14,19 +13,20 @@ const elsewhere: Wording = {
     'harry-potter': translated('harry-potter'),
     barbie: translated('barbie'),
     'hunger-games': translated('hunger-games'),
+    toronto: translated('toronto'),
   },
 };
 
 describe('taunts', () => {
   afterEach(() => setWording('en', en));
 
-  it.each(THEMES)('presetTaunts_inAnotherLanguage_sendTheEnglishLineOf: %s', (theme) => {
+  it.each(THEME_NAMES)('presetTaunts_inAnotherLanguage_sendTheEnglishLineOf: %s', (theme) => {
     setWording('fr', elsewhere);
     expect(presetTaunts(theme).map(({ line }) => line)).toEqual(tauntsFor(theme));
     expect(presetTaunts(theme).map(({ text }) => text)).toEqual(translated(theme));
   });
 
-  it.each(THEMES)('readTaunt_aPresetFromAnyWorld_isReadInThisLanguage: %s', (theme) => {
+  it.each(THEME_NAMES)('readTaunt_aPresetFromAnyWorld_isReadInThisLanguage: %s', (theme) => {
     setWording('fr', elsewhere);
     expect(tauntsFor(theme).map(readTaunt)).toEqual(translated(theme));
   });

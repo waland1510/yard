@@ -2,6 +2,7 @@ import type { Wording } from '../wording';
 import { names } from './names';
 import { rounds, roundsGen, roundsShort } from './numbers';
 import { casesOf, squadOf } from './people';
+import { cityOf } from './places';
 import { themes } from './themes';
 
 type Setup = Wording['setup'];
@@ -30,7 +31,7 @@ const title: Setup['title'] = {
 
 const world: Setup['world'] = {
   title: 'Обери свій світ',
-  about: 'У кожному світі свої герої, свій Лондон і свій транспорт.',
+  about: 'У кожному світі свої герої, своє місто і свій транспорт.',
   cast: (theme) => `${themes[theme].culprit} проти ${squadOf(theme).gen}`,
 };
 
@@ -94,11 +95,11 @@ const challenge: Setup['challenge'] = {
       : { before: 'У бігах ', strong: rounds(count), after: '' },
   dare: { gotAway: 'А в тебе вийде втекти?', caught: 'Протримаєшся довше?' },
   terms: (you, count) =>
-    `Ти — ${casesOf(you).nom}. Та сама зупинка на старті, ті самі п’ятеро детективів на хвості. Протримайся ${rounds(count)}, і Лондон твій.`,
+    `Ти — ${casesOf(you).nom}. Та сама зупинка на старті, ті самі п’ятеро детективів на хвості. Протримайся ${rounds(count)}, і ${cityOf(you.theme).yours}.`,
   length: (game, about) => `${game}: ${about}.`,
   name: 'Твоє ім’я',
   start: 'Накивати п’ятами',
-  opening: 'Відчиняємо Лондон…',
+  opening: 'Відкриваємо твою справу…',
   menu: 'Головне меню',
   back: 'Назад',
   refused: 'Ярд не зміг відкрити твою справу. Спробуй ще раз.',

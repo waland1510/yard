@@ -35,8 +35,8 @@ describe('WorldTrail', () => {
     }
   );
 
-  it('worldTrail_inLondon_leavesTheMapAlone', () => {
-    expect(draw('classic', DETECTIVE_WALK).querySelectorAll('g')).toHaveLength(0);
+  it.each(['classic', 'toronto'] as const)('worldTrail_inACityWithoutOne_leavesTheMapAlone in %s', (theme) => {
+    expect(draw(theme, DETECTIVE_WALK).querySelectorAll('g')).toHaveLength(0);
   });
 
   it('worldTrail_overALongGame_keepsOnlyTheFreshestMarks', () => {

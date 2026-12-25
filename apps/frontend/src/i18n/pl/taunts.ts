@@ -29,4 +29,11 @@ export const taunts: Wording['taunts'] = {
     'O włos. Kazać już strzelić z armaty?',
     'Prezydent nigdy się nie spóźnia. Wy tak.',
   ],
+  toronto: [
+    'Uciekłem wam. Następny za 40 minut.',
+    'Zjadłem dowody. Kubeł też.',
+    'Państwa opóźnienie jest dla nas ważne.',
+    'Tramwajem jechaliście, co?',
+    'Przepraszam! To znaczy wcale nie. Ale przepraszam.',
+  ],
 };

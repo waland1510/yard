@@ -85,4 +85,25 @@ export const themes: Wording['themes'] = {
       river: 'Човен',
     },
   },
+  toronto: {
+    name: 'Торонто',
+    culprit: 'Рокко',
+    detectives: ['Квіні', 'Дафф', 'Діна', 'Вінстон', 'Ронсі'],
+    transportation: {
+      taxi: 'Міський велосипед',
+      bus: 'Трамвай',
+      underground: 'Метро',
+      secret: 'Підмінний автобус',
+      double: 'Пара трамваїв',
+      river: 'Острівний пором',
+    },
+    transportationShort: {
+      taxi: 'Велосипед',
+      bus: 'Трамвай',
+      underground: 'Метро',
+      secret: 'Підміна',
+      double: 'Пара',
+      river: 'Пором',
+    },
+  },
 };

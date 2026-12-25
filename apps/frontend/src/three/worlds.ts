@@ -1,14 +1,15 @@
 import { arrivals } from '../core/arrivals';
 import type { LandmarkScene } from '../core/map-data';
 import { LANDMARKS, type LandmarkStaging } from './landmarks';
-import { capitolPaint, capitolShowPaint, dreamPaint, wizardingPaint } from './world-paints';
+import { capitolPaint, capitolShowPaint, dreamPaint, torontoPaint, wizardingPaint } from './world-paints';
 import { type Hour, type Restyle, restyled, type World, type WorldStaging } from './world-set';
 
 type Sets = Record<LandmarkScene, Restyle>;
 
 interface ThemedWorld extends World {
   fetchSets: () => Promise<Sets>;
-  hour: Hour;
+  /** Left out where London's own sky stays over each landmark. */
+  hour?: Hour;
   /** Sets finished differently from the rest of their world. */
   finishes?: Partial<Record<LandmarkScene, Partial<World>>>;
 }
@@ -59,6 +60,15 @@ const WORLDS: Partial<Record<string, ThemedWorld>> = {
       'kings-cross': CAPITOL_SHOW,
     },
   },
+  toronto: {
+    wardrobe: 'toronto',
+    paint: torontoPaint,
+    wall: { kind: 'brick', seed: 1834, mortar: '#b9b2a6' },
+    shine: 1,
+    staging: { plate: undefined },
+    without: LONDON_SKY,
+    fetchSets: async () => (await import('./toronto-sets')).TORONTO_SETS,
+  },
 };
 
 const sets = arrivals(
@@ -85,6 +95,8 @@ export function landmarkStaging(landmark: LandmarkScene, theme: string): Landmar
 
 /** The name of the sky over a landmark in a themed world. */
 export function worldSky(landmark: LandmarkScene | null, theme: string): string {
+  const world = WORLDS[theme];
+  if (landmark && world && !world.hour) return landmark;
   const hour = landmark && sets.get(theme)?.[landmark].hour;
-  return hour && hour !== WORLDS[theme]?.hour ? `${theme}-${hour}` : theme;
+  return hour && hour !== world?.hour ? `${theme}-${hour}` : theme;
 }

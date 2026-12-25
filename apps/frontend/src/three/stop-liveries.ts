@@ -4,6 +4,7 @@ import { HEART, STAR } from './confections';
 import { IRON_GREEN, PIER_NAMES, TAXI_BLACK } from './palette';
 import { LONDON_PIER, type PierPaint } from './river-pier';
 import type { Point, StreetKit } from './street-kit';
+import { raccoonStopSign } from './toronto/stop-sign';
 
 type Finial = (kit: StreetKit, at: Point) => void;
 
@@ -21,6 +22,8 @@ export interface StopLivery {
     onRoad: string;
     ring: string;
     bar: string;
+    /** Takes the place of the ring and its bar. */
+    head?: () => THREE.CanvasTexture;
     pole: number;
     post: number;
     steel: number;
@@ -224,10 +227,77 @@ const CAPITOL: StopLivery = {
   },
 };
 
+const spareWheel: Finial = (kit, [x, y, z]) => {
+  const [teal, steel] = [0x1b8389, 0xc3c9cc];
+  const rim = (i: number, r: number): Point => {
+    const turn = (i / 12) * Math.PI * 2;
+    return [x + Math.sin(turn) * r, y + 0.19 + Math.cos(turn) * r, z];
+  };
+  for (let i = 0; i < 12; i++) kit.rod('trim', teal, rim(i, 0.18), rim(i + 1, 0.18), 0.018);
+  for (let i = 0; i < 12; i += 2) kit.rod('trim', steel, [x, y + 0.19, z], rim(i, 0.17), 0.006);
+  kit.ball('trim', steel, [x, y + 0.19, z], [0.03, 0.03, 0.03]);
+};
+
+const FUR = '#8f8d8a';
+const MASK = '#1d1b1d';
+
+/** The sign hangs 0.36 m to the side of the post, below them. */
+const ears: Finial = (kit, [x, y, z]) => {
+  for (const side of [-1, 1]) {
+    const at = x + 0.36 + side * 0.19;
+    kit.ball('trim', 0x4c4a48, [at, y - 0.02, z], [0.095, 0.115, 0.03]);
+    kit.ball('trim', 0x0e0d0e, [at, y - 0.01, z], [0.058, 0.076, 0.04]);
+  }
+};
+const CARS = [501, 504, 505, 506, 510, 512] as const;
+const PROMISES = ['MAYBE', 'LATER', 'SOON', 'DETOUR'] as const;
+
+const TORONTO: StopLivery = {
+  taxi: {
+    board: twoLines({
+      title: 'CITY BIKES',
+      small: 'Return it by Tuesday',
+      field: '#0b3237',
+      ink: '#ffe9b8',
+      font: '800 {} "Gill Sans", "Trebuchet MS", "Helvetica Neue", sans-serif',
+    }),
+    chequer: ['#17585c', '#e5a92f'],
+    iron: 0x23292e,
+    bollard: 0xe5a92f,
+    finial: spareWheel,
+  },
+  bus: {
+    name: 'CAR',
+    onRoad: 'CAR STOP',
+    ring: FUR,
+    bar: MASK,
+    head: raccoonStopSign,
+    pole: 0x4a545c,
+    post: 0x8b98a4,
+    steel: 0x3a444c,
+    fascia: 0xa5222b,
+    bench: 0x9a7650,
+    routes: (numbers) => {
+      const first = numbers[0] % CARS.length;
+      const second = (first + 1 + (numbers[1] % (CARS.length - 1))) % CARS.length;
+      return [CARS[first], CARS[second], PROMISES[numbers[2] % PROMISES.length]];
+    },
+    finial: ears,
+  },
+  pier: {
+    names: ['GOOSE PIER', 'LAST FERRY PIER', 'NO SWIMMING PIER', 'MOSTLY ICE PIER'],
+    tower: 'DRAWBRIDGE PIER',
+    westminster: 'CITY HALL PIER',
+    paint: { iron: 0x1f5b45, plank: 0x9b8a72, beam: 0x5a4a3a, buoy: 0xe8622c },
+    rails: 0x1f5b45,
+  },
+};
+
 const LIVERIES: Partial<Record<string, StopLivery>> = {
   'harry-potter': WIZARDING,
   barbie: DREAM,
   'hunger-games': CAPITOL,
+  toronto: TORONTO,
 };
 
 export const liveryFor = (theme: string): StopLivery => LIVERIES[theme] ?? LONDON;

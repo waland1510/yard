@@ -114,3 +114,26 @@
     animation: none;
   }
 }
+
+.live-show[data-show="toronto"] {
+  border-color: rgba(255, 184, 28, 0.4);
+  background: linear-gradient(100deg, #10151b, #1a1d23 60%);
+
+  & .live-badge {
+    color: #14181d;
+    background: #ffb81c;
+  }
+
+  & .presenter:not(.presenter--answers) {
+    --speaker: #ffb81c;
+  }
+
+  & .presenter:not(.presenter--answers) .radio-text {
+    color: #ffc94d;
+    text-shadow: 0 0 9px rgba(255, 184, 28, 0.42);
+  }
+
+  & .presenter--answers {
+    --speaker: #9fd0e8;
+  }
+}

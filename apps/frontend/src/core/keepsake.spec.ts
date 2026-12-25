@@ -23,6 +23,7 @@ describe('keepsakeFor', () => {
     expect(keepsakeFor('barbie')).toBe('album');
     expect(keepsakeFor('hunger-games')).toBe('score');
     expect(keepsakeFor('classic')).toBeNull();
+    expect(keepsakeFor('toronto')).toBeNull();
   });
 });
 

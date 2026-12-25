@@ -153,11 +153,14 @@ export function landmarkScene(nodeId: number | null): LandmarkScene | null {
   return null;
 }
 
-/** Everything else gets an invented street from street-names.ts. */
+/** London's. The same stops are famous in every world, but a world in another city has names of its own for them. */
 export const LANDMARK_NAMES: Record<number, string> = wording().places.landmarks;
 
+export const landmarkNames = (theme: ThemeName): Readonly<Record<number, string>> =>
+  wording().places.landmarksIn(theme);
+
 export function nodeDisplayName(nodeId: number, theme: ThemeName): string {
-  return LANDMARK_NAMES[nodeId] ?? streetName(nodeId, theme);
+  return landmarkNames(theme)[nodeId] ?? streetName(nodeId, theme);
 }
 
 /** Pick a starting node that has all three transport types available — for the prototype + tests. */

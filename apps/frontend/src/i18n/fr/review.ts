@@ -7,7 +7,7 @@ import { career } from './career';
 import { de, slots } from './grammar';
 import { allOf, lamps, lampsLit, rounds, stops, times } from './numbers';
 import { called, peopleSlots } from './people';
-import { placeOnTheBoard, placeSlots } from './places';
+import { cityOf, placeOnTheBoard, placeSlots } from './places';
 import { themes } from './themes';
 import { takes, ticketForms, ticketSlots } from './tickets';
 
@@ -52,7 +52,7 @@ const moments: Wording['review']['moments'] = {
   'net-slipped': {
     title: 'Entre les mailles',
     lines: [
-      'Au tour {round}, l’équipe a réduit Londres à {lamps}. {fugitive} est {where}, pile là où le dit le plan, et repart avant la visite.',
+      'Au tour {round}, l’équipe a réduit la ville à {lamps}. {fugitive} est {where}, pile là où le dit le plan, et repart avant la visite.',
       'Fin du tour {round} : {lit}, et {fugitive} {where}. Personne n’a sonné.',
       'L’équipe boucle le tour {round} avec {lit}. {fugitive} est {where}. Un déplacement plus tard, {fugitive:il|elle} n’y est plus.',
     ],
@@ -118,7 +118,7 @@ const moments: Wording['review']['moments'] = {
   'widest-search': {
     title: 'Allez savoir',
     lines: [
-      'Au tour {round}, avant même qu’un détective ait bougé : {lit}. Autant dire Londres. {fugitive} est {where}.',
+      'Au tour {round}, avant même qu’un détective ait bougé : {lit}. Autant dire toute la ville. {fugitive} est {where}.',
       'Tour {round}, avant la réplique de l’équipe : {lit}. La bonne : {stop}. Encore fallait-il y penser.',
       'Quand {fugitive} a fini de bouger au tour {round}, l’équipe a {lamps} au choix. C’était {stop.le}. Qui l’eût cru ?',
     ],
@@ -256,7 +256,7 @@ const credits: Wording['review']['credits'] = {
     lines: [
       '{Times}, il n’est resté qu’une seule lampe. Le temps d’arriver, plus personne.',
       'S’est {fugitive:faufilé|faufilée} {times} hors d’un filet d’une seule lampe.',
-      'A attendu {times} sous la seule lampe allumée de Londres. On lui a posé un lapin.',
+      'A attendu {times} sous la seule lampe allumée de la ville. On lui a posé un lapin.',
     ],
   },
   'out-of-reach': {
@@ -358,7 +358,7 @@ function round({ theme, round: number, of, sighting, by, hidden, stop, double, l
       hidden ? `${fugitive} ${takes(theme, 'secret')} et ${ride}.` : `${fugitive} ${ride}.`,
       double === 'first' ? `C’est le premier des deux déplacements ${ofTheDouble}.` : '',
       double === 'second' ? `C’est le second déplacement ${ofTheDouble}.` : '',
-      sighting ? 'Au vu de tout Londres.' : '',
+      sighting ? `Au vu de tout ${cityOf(theme)}.` : '',
       lit === null ? '' : `À la fin du tour, l’équipe a ${lampsLit(lit)}.`,
       end?.gap === 'arrest' ? `${called(end.hunter).opening} procède à l’arrestation.` : '',
       end && end.gap !== 'arrest' ? `Au plus près : ${called(end.hunter).le}, à ${stops(end.gap)}.` : '',

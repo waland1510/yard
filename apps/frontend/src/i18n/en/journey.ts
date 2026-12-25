@@ -2,7 +2,7 @@ import type { JourneyScript } from '../../core/journey-lines';
 import type { TransportKind } from '../../core/map-data';
 import type { ThemeName } from '../../core/theme-registry';
 import type { Stop, Words } from '../facts';
-import { nameOf, whereIs } from './places';
+import { midSentence, nameOf, whereIs } from './places';
 
 const classic: Record<TransportKind, JourneyScript> = {
   taxi: {
@@ -175,13 +175,52 @@ const hungerGames: Record<TransportKind, JourneyScript> = {
   },
 };
 
+const toronto: Record<TransportKind, JourneyScript> = {
+  taxi: {
+    speaker: 'Bike dock',
+    lines: [
+      'Unlocked. {place} is downhill. Coming back isn’t.',
+      'Ring the bell. The parked van won’t move, but ring it.',
+      '{place} in ten minutes. The streetcar says the same.',
+    ],
+    hushed: ['No bell, no lights. {place}, and mind the tracks.'],
+  },
+  bus: {
+    speaker: 'Streetcar speaker',
+    lines: [
+      'Next stop, {place}. Then a red light. Then the same red light.',
+      'We’re behind a left turn. Make yourselves at home.',
+      'Two minutes to {place}. Please don’t time us.',
+    ],
+    hushed: ['Not in service. Nobody at {place} will doubt it.'],
+  },
+  underground: {
+    speaker: 'Subway speaker',
+    lines: [
+      'Holding here, so the train ahead can feel appreciated.',
+      'This delay was caused by an earlier delay. Next, {place}.',
+      'Next station, {place}. Doors open on one side. Guess.',
+    ],
+    hushed: ['This train isn’t stopping. Except at {place}. Shh.'],
+  },
+  river: {
+    speaker: 'Ferry deckhand',
+    lines: ['All aboard for {place}. Skyline left, geese right.', 'It’s a ferry. Nobody ever promised you fast.'],
+    hushed: [],
+  },
+};
+
 const scripts: Record<ThemeName, Record<TransportKind, JourneyScript>> = {
   classic,
   'harry-potter': harryPotter,
   barbie,
   'hunger-games': hungerGames,
+  toronto,
 };
 
-const words = (destination: Stop): Words => ({ place: nameOf(destination), where: whereIs(destination) });
+const words = (destination: Stop): Words => ({
+  place: midSentence(nameOf(destination)),
+  where: whereIs(destination),
+});
 
 export const journey = { scripts, words };

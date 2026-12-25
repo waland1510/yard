@@ -720,6 +720,7 @@ describe('VictoryOverlay keepsakes', () => {
     ['harry-potter', ['star']],
     ['barbie', ['heart', 'sequin']],
     ['hunger-games', ['flame', 'paper']],
+    ['toronto', ['paper']],
   ] as const)('victoryOverlay_aWinIn %s_throwsItsOwnConfetti', (theme, cuts) => {
     const { container } = finish('real1', 'culprit', theme);
     const thrown = [...container.querySelectorAll<HTMLElement>('[data-cut]')].map(({ dataset }) => dataset.cut);
@@ -734,7 +735,7 @@ describe('VictoryOverlay live ending', () => {
     window.localStorage.clear();
   });
 
-  const broadcast = () => screen.queryByRole('region', { name: 'Capitol Television, live' });
+  const broadcast = (channel = 'Capitol Television, live') => screen.queryByRole('region', { name: channel });
   const show = (game: GameState, role: RoleType, theme: ThemeName) => {
     act(() => {
       useGameStateStore.getState().reset();
@@ -757,6 +758,19 @@ describe('VictoryOverlay live ending', () => {
     expect(sofa?.textContent).toMatch(/^On the sofa with Caesar/);
     expect(within(sofa as HTMLElement).getAllByRole('term')).toHaveLength(2);
     expect(sofa?.textContent).not.toMatch(/Snow: /);
+  });
+
+  it('victoryOverlay_whenTheRaccoonGotAway_endsOnANotInServiceSign', () => {
+    finish('real1', 'detective4', 'toronto');
+    expect(broadcast('Station announcements')?.textContent).toMatch(/^Not in service/);
+  });
+
+  it('victoryOverlay_whenTheRaccoonWasCaught_asksHisCaptorToFillInTheSurvey', () => {
+    show(finishedState(FULL_ARREST, 'real-arrest'), 'detective2', 'toronto');
+    const survey = broadcast('Station announcements');
+    expect(survey?.textContent).toMatch(/^Customer satisfaction survey/);
+    expect(within(survey as HTMLElement).getAllByRole('term')).toHaveLength(2);
+    expect(survey?.textContent).not.toMatch(/Rocco: /);
   });
 
   it.each(['classic', 'harry-potter', 'barbie'] as const)('victoryOverlay_in %s_hasNoBroadcastToEnd', (theme) => {

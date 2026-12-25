@@ -30,7 +30,7 @@ const title: Setup['title'] = {
 
 const world: Setup['world'] = {
   title: 'Wybierz swój świat',
-  about: 'Każdy ma własną obsadę, własny Londyn i własny sposób na korki.',
+  about: 'Każdy ma własną obsadę, własne miasto i własny sposób na korki.',
   cast: (theme) => `${themes[theme].culprit} kontra ${allOf(themes[theme].detectives)}`,
 };
 
@@ -55,7 +55,7 @@ const squad: Setup['squad'] = {
   title: 'Zbierz ekipę',
   about: 'Kto zajmie pozostałe miejsca?',
   roster: { allies: 'Twoja ekipa', hunters: 'Depczą ci po piętach' },
-  rosterHint: 'Dotknij portretu, żeby zmienić imię. Yard je zapamięta.',
+  rosterHint: 'Dotknij portretu, żeby zmienić imię. Zostanie na następny raz.',
   shuffle: 'Śmieszne ksywki',
   usual: 'Zwykłe imiona',
   choices: 'Wybierz ekipę',
@@ -94,11 +94,11 @@ const challenge: Setup['challenge'] = {
       : { before: 'Na wolności przez ', strong: rounds(count, 'acc'), after: '' },
   dare: { gotAway: 'Też umiesz tak zniknąć?', caught: 'Wytrzymasz dłużej?' },
   terms: (you, count) =>
-    `Grasz jako ${you.name}. Ten sam start, tych samych pięciu detektywów na karku. Wytrzymaj ${rounds(count, 'acc')}, a Londyn jest twój.`,
+    `Grasz jako ${you.name}. Ten sam start, tych samych pięciu detektywów na karku. Wytrzymaj ${rounds(count, 'acc')}, a ${you.theme === 'toronto' ? 'Toronto jest twoje' : 'Londyn jest twój'}.`,
   length: (game, about) => `${game}: ${about}.`,
   name: 'Twoje imię',
   start: 'Uciekaj',
-  opening: 'Otwieramy Londyn…',
+  opening: 'Otwieramy twoją sprawę…',
   menu: 'Menu główne',
   back: 'Wstecz',
   refused: 'Yard nie może otworzyć twojej sprawy. Spróbuj ponownie.',

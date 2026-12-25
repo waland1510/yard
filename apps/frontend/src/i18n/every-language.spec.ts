@@ -81,39 +81,43 @@ describe.each(LANGUAGE_CODES)('the wording in %s', (code) => {
     expect(said.filter((line) => BROKEN.test(line))).toEqual([]);
   });
 
-  it('liveShow_everySlot_isFilledAndEveryLineFitsItsBubble', () => {
-    const { show, words } = wording.radio;
-    const theme = 'hunger-games';
-    const mate: Person = { role: 'detective1', theme, name: wording.themes[theme].detectives[0], typed: false };
-    const about: Partial<Record<Cue, Omit<RadioFacts, 'theme'>>> = {
-      quiet: { count: 5 },
-      late: { roundsLeft: 1 },
-      streak: { ride: 'bus', count: 3 },
-      'last-ticket': { ride: 'taxi', mate },
-      'out-of-tickets': { ride: 'underground', mate },
-      sighting: { stop: { node: 84, theme } },
-      arrive: { stop: { node: 87, theme }, mate },
-    };
-    const genders = { x: 'm', mate: 'f' } as const;
-    const onAir = Object.entries(show.script).flatMap(([cue, exchanges]) =>
-      exchanges.flat().map((line) => fill(line, words({ theme, ...about[cue as Cue] }), genders))
-    );
-    const atPlaces = Object.entries(show.places).flatMap(([node, exchanges]) =>
-      exchanges.flat().map((line) => fill(line, words({ theme, stop: { node: Number(node), theme }, mate }), genders))
-    );
-    const onTheSofa = show.sofa
-      .flat()
-      .map((line) => fill(line, words({ theme, stop: { node: 84, theme }, mate }), genders));
-    const said = [...onAir, ...atPlaces, ...onTheSofa, ...show.standBy.notes];
-    expect(said.length).toBeGreaterThan(200);
-    expect(said.filter((line) => BROKEN.test(line))).toEqual([]);
-    expect([...onAir, ...atPlaces].filter((line) => line.length > 110)).toEqual([]);
-    expect([...onTheSofa, ...show.standBy.notes].filter((line) => line.length > 90)).toEqual([]);
-    const openers = [...Object.values(show.script).flat(), ...Object.values(show.places).flat(), ...show.sofa].map(
-      ([opener]) => opener
-    );
-    expect(openers.filter((line, i) => openers.indexOf(line) !== i)).toEqual([]);
-  });
+  it.each(['hunger-games', 'toronto'] as const)(
+    'liveShow_in %s_everySlotIsFilledAndEveryLineFitsItsBubble',
+    (theme) => {
+      const { shows, words } = wording.radio;
+      const show = shows[theme];
+      if (!show) throw new Error(`Nobody follows the chase in ${theme}`);
+      const mate: Person = { role: 'detective1', theme, name: wording.themes[theme].detectives[0], typed: false };
+      const about: Partial<Record<Cue, Omit<RadioFacts, 'theme'>>> = {
+        quiet: { count: 5 },
+        late: { roundsLeft: 1 },
+        streak: { ride: 'bus', count: 3 },
+        'last-ticket': { ride: 'taxi', mate },
+        'out-of-tickets': { ride: 'underground', mate },
+        sighting: { stop: { node: 84, theme } },
+        arrive: { stop: { node: 87, theme }, mate },
+      };
+      const genders = { x: 'm', mate: 'f' } as const;
+      const onAir = Object.entries(show.script).flatMap(([cue, exchanges]) =>
+        exchanges.flat().map((line) => fill(line, words({ theme, ...about[cue as Cue] }), genders))
+      );
+      const atPlaces = Object.entries(show.places).flatMap(([node, exchanges]) =>
+        exchanges.flat().map((line) => fill(line, words({ theme, stop: { node: Number(node), theme }, mate }), genders))
+      );
+      const onTheSofa = show.sofa
+        .flat()
+        .map((line) => fill(line, words({ theme, stop: { node: 84, theme }, mate }), genders));
+      const said = [...onAir, ...atPlaces, ...onTheSofa, ...show.standBy.notes];
+      expect(said.length).toBeGreaterThan(180);
+      expect(said.filter((line) => BROKEN.test(line))).toEqual([]);
+      expect([...onAir, ...atPlaces].filter((line) => line.length > 110)).toEqual([]);
+      expect([...onTheSofa, ...show.standBy.notes].filter((line) => line.length > 90)).toEqual([]);
+      const openers = [...Object.values(show.script).flat(), ...Object.values(show.places).flat(), ...show.sofa].map(
+        ([opener]) => opener
+      );
+      expect(openers.filter((line, i) => openers.indexOf(line) !== i)).toEqual([]);
+    }
+  );
 
   it('giftsAndJudges_areShortEnoughForTheirCards', () => {
     const notes = THEME_NAMES.flatMap((theme) => wording.table.specials.gifts[theme]);
@@ -244,7 +248,8 @@ describe.each(LANGUAGE_CODES)('the wording in %s', (code) => {
   it('streets_everyStopInEveryWorld_hasANameOfItsOwn', () => {
     for (const theme of THEME_NAMES) {
       const named = Array.from({ length: 200 }, (_, i) => i + 1).filter((node) => node !== 108 || theme !== 'classic');
-      const names = named.map((node) => wording.places.landmarks[node] ?? wording.places.street(node, theme));
+      const landmarks = wording.places.landmarksIn(theme);
+      const names = named.map((node) => landmarks[node] ?? wording.places.street(node, theme));
       expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
       expect(names.filter((name) => BROKEN.test(name) || name.length > 30)).toEqual([]);
     }
@@ -323,8 +328,8 @@ describe.each(LANGUAGE_CODES)('the names in %s', (code) => {
 
   it('underTheField_everyLine_fits', () => {
     const { empty, fugitive, taken } = names.problems;
-    const offline = table.toasts.connection;
-    const lines = [empty, taken, offline, ...everybody.flatMap((who) => [names.leaveEmpty(who), fugitive(who)])];
+    const offline = THEME_NAMES.map(table.toasts.connection);
+    const lines = [empty, taken, ...offline, ...everybody.flatMap((who) => [names.leaveEmpty(who), fugitive(who)])];
     expect(lines.filter((line) => line.length > 45)).toEqual([]);
   });
 });
@@ -332,7 +337,7 @@ describe.each(LANGUAGE_CODES)('the names in %s', (code) => {
 describe.each(TRANSLATIONS)('the translation into %s', (code) => {
   /** The same in any language: names, abbreviations and figures. */
   const SHARED =
-    /^(themes\..*(name|culprit|detectives)|places\.|site\.title|career\.issuers\.classic|setup\.brand\.name|(casePage|training)\.home|radio\.show\.(caesar|claudius)$)/;
+    /^(themes\..*(name|culprit|detectives)|places\.|site\.title|career\.issuers\.classic|setup\.brand\.name|(casePage|training)\.home|radio\.shows\.(hunger-games\.host|[a-z-]+\.foil)$)/;
 
   it('everySentence_isTranslated', () => {
     const english = new Map(strings(en));

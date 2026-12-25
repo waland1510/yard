@@ -269,7 +269,7 @@ describe('street lamps', () => {
     }
   });
 
-  it.each(['classic', 'harry-potter', 'barbie', 'hunger-games'])(
+  it.each(['classic', 'harry-potter', 'barbie', 'hunger-games', 'toronto'])(
     'createVehicle_%s_addsNoRealLightButItsStationGlows',
     (theme) => {
       for (const kind of ['taxi', 'bus', 'underground', 'river'] as const)

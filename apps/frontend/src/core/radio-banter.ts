@@ -13,11 +13,11 @@ import { characterPerson, DETECTIVES, gendersOf, personOf } from './cast';
 import { isRevealRound, LANDMARK_NAMES, movesUntilReveal } from './map-data';
 import {
   type Cue,
-  isTelevised,
-  LIVE_SHOW,
   PLACE_LINES,
   type RadioFacts,
   SHARED_SCRIPT,
+  SHOWS,
+  type Show,
   TEMPERAMENT,
   THEME_SCRIPTS,
   voiceOf,
@@ -240,29 +240,31 @@ function seatSpeaks(
   return { role, name, temperament: TEMPERAMENT[voice], portrait: image, text };
 }
 
-function presentersSpeak({ cue, about }: Moment, { channel, roll, said }: Airtime): Words | null {
-  if (cue === 'colleague') return null;
-  const { theme } = channel;
-  const here = cue === 'arrive' && about?.stop ? (LIVE_SHOW.places[about.stop.node] ?? []) : [];
-  const [local, general] = [here, LIVE_SHOW.script[cue]].map((lines) => lines.filter(([opener]) => !said.has(opener)));
-  const lines = local.length > 0 ? local : general;
-  if (lines.length === 0) return null;
-  const [opener, answer] = pick(lines, roll('line'));
-  said.add(opener);
-  const words = wording().radio.words({ theme: theme.id, ...about });
-  const genders = gendersOf(theme.id, { x: 'culprit', mate: about?.mate?.role });
-  return {
-    role: null,
-    name: LIVE_SHOW.caesar,
-    temperament: '',
-    portrait: '',
-    text: fill(opener, words, genders),
-    reply: { name: LIVE_SHOW.claudius, text: fill(answer, words, genders) },
+const presentersOf =
+  (show: Show) =>
+  ({ cue, about }: Moment, { channel, roll, said }: Airtime): Words | null => {
+    if (cue === 'colleague') return null;
+    const { theme } = channel;
+    const here = cue === 'arrive' && about?.stop ? (show.places[about.stop.node] ?? []) : [];
+    const [local, general] = [here, show.script[cue]].map((lines) => lines.filter(([opener]) => !said.has(opener)));
+    const lines = local.length > 0 ? local : general;
+    if (lines.length === 0) return null;
+    const [opener, answer] = pick(lines, roll('line'));
+    said.add(opener);
+    const words = wording().radio.words({ theme: theme.id, ...about });
+    const genders = gendersOf(theme.id, { x: 'culprit', mate: about?.mate?.role });
+    return {
+      role: null,
+      name: show.host,
+      temperament: '',
+      portrait: '',
+      text: fill(opener, words, genders),
+      reply: { name: show.foil, text: fill(answer, words, genders) },
+    };
   };
-}
 
 /** Whether anything can ever be said: by an AI player, or by the presenters, who need nobody's seat. */
-export const isOnAir = (theme: ThemeName, automated: ReadonlySet<RoleType>) => isTelevised(theme) || automated.size > 0;
+export const isOnAir = (theme: ThemeName, automated: ReadonlySet<RoleType>) => !!SHOWS[theme] || automated.size > 0;
 
 /**
  * What comes over the radio once these moves have been played, or null for silence. The game so far
@@ -271,7 +273,8 @@ export const isOnAir = (theme: ThemeName, automated: ReadonlySet<RoleType>) => i
 export function remarkAfter(moves: readonly Move[], channel: Channel): Remark | null {
   const { theme, automated, name: seed } = channel;
   if (!isOnAir(theme.id, automated)) return null;
-  const speak = isTelevised(theme.id) ? presentersSpeak : seatSpeaks;
+  const show = SHOWS[theme.id];
+  const speak = show ? presentersOf(show) : seatSpeaks;
   // The roster may arrive in another order on another device.
   const seats = [...DETECTIVES, 'culprit' as const].filter((role) => automated.has(role));
   const ordered = { ...channel, automated: new Set(seats) };

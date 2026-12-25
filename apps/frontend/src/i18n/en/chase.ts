@@ -1,7 +1,8 @@
+import { KINGS_CROSS } from '../../core/landmark-nodes';
 import type { ThemeName } from '../../core/theme-registry';
 import type { Person, Reader, Stop, Ticket } from '../facts';
 import { rounds, ticket } from './numbers';
-import { labelOf, nameOf, whereIs, whereOnTheBoard } from './places';
+import { labelOf, midSentence, nameOf, whereIs, whereOnTheBoard } from './places';
 import { themes } from './themes';
 
 const HAILS: Record<ThemeName, string> = {
@@ -9,12 +10,15 @@ const HAILS: Record<ThemeName, string> = {
   'harry-potter': 'All Aurors, all Aurors.',
   barbie: 'Calling the whole squad!',
   'hunger-games': 'All districts, all districts.',
+  toronto: 'Attention, all customers.',
 };
 
 /** What the others at the table did, in one line each. */
 const feed = {
-  moved: (who: Person, by: Ticket, to: Stop) => `${who.name} took the ${ticket(who.theme, by)} to ${labelOf(to)}`,
-  spottedAtKingsCross: (who: Person, round: number) => `${who.name} spotted at King’s Cross · Round ${round}`,
+  moved: (who: Person, by: Ticket, to: Stop) =>
+    `${who.name} took the ${ticket(who.theme, by)} to ${midSentence(labelOf(to))}`,
+  spottedAtKingsCross: (who: Person, round: number) =>
+    `${who.name} spotted ${whereIs({ node: KINGS_CROSS, theme: who.theme })} · Round ${round}`,
   surfaced: (who: Person, at: Stop, round: number) => `${who.name} surfaced ${whereOnTheBoard(at)} (round ${round})`,
   used: (who: Person, by: Ticket, double: boolean) =>
     `${who.name} used the ${ticket(who.theme, by)}${double ? ` and plays a ${ticket(who.theme, 'double')}` : ''}`,
@@ -43,7 +47,7 @@ const callingCard = {
 /** One breath per line, read aloud by the dispatcher. */
 const dispatch = (suspect: Person, at: Stop, near: Stop | null, stopsAway: number | null): readonly string[] => [
   HAILS[suspect.theme],
-  `${suspect.name} spotted ${whereIs(at)}${near ? `, near ${nameOf(near)}` : ''}.`,
+  `${suspect.name} spotted ${whereIs(at)}${near ? `, near ${midSentence(nameOf(near))}` : ''}.`,
   ...(stopsAway === null
     ? []
     : [

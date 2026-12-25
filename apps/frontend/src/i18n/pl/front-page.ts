@@ -5,7 +5,14 @@ import { allOf, kilometres, rounds, stops } from './numbers';
 import { agree } from './people';
 import { placeForms } from './places';
 
-const PAPERS: Record<ThemeName, { masthead: string; strapline: string; disgraced: string; secretTickets: string }> = {
+interface Paper {
+  masthead: string;
+  strapline: string;
+  disgraced: string;
+  secretTickets: string;
+}
+
+const PAPERS: Record<ThemeName, Paper> = {
   classic: {
     masthead: 'Wieczorny Latarnik',
     strapline: 'Wydanie nocne · Cena: jeden pens',
@@ -30,19 +37,37 @@ const PAPERS: Record<ThemeName, { masthead: string; strapline: string; disgraced
     disgraced: 'rebeliantów',
     secretTickets: 'Srebrne spadochrony',
   },
+  toronto: {
+    masthead: 'Dziennik Opóźniony',
+    strapline: 'Wczorajsze wiadomości, już wkrótce · Dwa dolary',
+    disgraced: 'Straży Szopiej',
+    secretTickets: 'Autobusy zastępcze',
+  },
+};
+
+const CAPITAL = {
+  acc: 'stolicę',
+  gen: 'stolicy',
+  appeal: 'Detektywi proszą o zgłaszanie osób w długich płaszczach, zwłaszcza podejrzanie zadowolonych.',
+};
+const TORONTO: typeof CAPITAL = {
+  acc: 'miasto',
+  gen: 'miasta',
+  appeal: 'Mieszkańcy proszeni są o zamykanie zielonych kubłów i o sprawdzenie, kto trzyma klucz.',
 };
 
 /** Nothing a detective does is in the past tense: it may be a player whose gender nobody knows. */
 function write(story: FrontPageFacts): FrontPageCopy {
   const { fugitive, alias, ending, closeCall, duel } = story;
   const { masthead, strapline, disgraced, secretTickets } = PAPERS[fugitive.theme];
+  const town = fugitive.theme === 'toronto' ? TORONTO : CAPITAL;
   const who = fugitive.name;
   const by = (he: string, she: string) => agree(fugitive, he, she);
   const byline = alias ? `${who}, ${by('znany', 'znana')} przyjaciołom jako ${alias.name},` : who;
   const { where, from } = placeForms(story.stop);
   const whereabouts = story.near ? `${where}, niedaleko ${placeForms(story.near).gen}` : where;
   const covered = kilometres(story.miles);
-  const chased = `Pościg przez stolicę liczył ${covered} kilometra.`;
+  const chased = `Pościg przez ${town.acc} liczył ${covered} kilometra.`;
   const closest = closeCall
     ? `Najgoręcej było w rundzie ${closeCall.round}, niedaleko ${placeForms(closeCall.stop).gen}: ${who}, ${closeCall.hunter.name}, a między nimi ${stops(closeCall.gap)}.`
     : 'Żaden detektyw nie podszedł dość blisko, by zapamiętać choćby kolor płaszcza.';
@@ -100,9 +125,9 @@ function write(story: FrontPageFacts): FrontPageCopy {
     standfirst: duel ?? `Kompromitacja ${disgraced}: ${rounds(story.rounds)} pościgu i puste kajdanki`,
     photoCaption: `Tu widziano ${by('go', 'ją')} po raz ostatni: ${where}.`,
     article: [
-      `${byline} ${by('zniknął', 'zniknęła')} ubiegłej nocy ${whereabouts}. Wcześniej ${by('przegonił', 'przegoniła')} detektywów przez ${covered} kilometra stolicy.`,
+      `${byline} ${by('zniknął', 'zniknęła')} ubiegłej nocy ${whereabouts}. Wcześniej ${by('przegonił', 'przegoniła')} detektywów przez ${covered} kilometra ${town.gen}.`,
       closest,
-      'Detektywi proszą o zgłaszanie osób w długich płaszczach, zwłaszcza podejrzanie zadowolonych.',
+      town.appeal,
     ],
   };
 }
@@ -110,5 +135,5 @@ function write(story: FrontPageFacts): FrontPageCopy {
 export const frontPage: Wording['frontPage'] = {
   write,
   date: (date) => date.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-  mapCaption: 'Trasa ucieczki według ustaleń Scotland Yardu.',
+  mapCaption: 'Trasa ucieczki według ustaleń detektywów.',
 };

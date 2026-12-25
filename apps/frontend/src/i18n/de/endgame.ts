@@ -2,7 +2,7 @@ import { capital, uncapital } from '../grammar';
 import type { Wording } from '../wording';
 import { genitive } from './cases';
 import { allOf, kilometres, rounds } from './numbers';
-import { boardForms, labelOf, nameOf } from './places';
+import { boardForms, cityOf, labelOf, nameOf } from './places';
 import { nameOfRide, rideForms } from './rides';
 
 type Endgame = Wording['endgame'];
@@ -72,7 +72,7 @@ const keepsake: Endgame['keepsake'] = {
   close: 'Schließen',
   stars: {
     kicker: 'EIN NEUES STERNBILD',
-    drawnBy: (fugitive) => `Über London gezeichnet von ${fugitive.name}`,
+    drawnBy: (fugitive) => `Über ${cityOf(fugitive.theme)} gezeichnet von ${fugitive.name}`,
     star: (seen, ended) =>
       [...(seen.length ? [`Runde ${seen.join(', ')}`] : []), ...(ended ? [ENDED[ended]] : [])].join(' · '),
     facts: ({ rounds: lasted, miles, sightings, ending }, date) =>
@@ -88,7 +88,7 @@ const keepsake: Endgame['keepsake'] = {
         onDay.format(date),
       ].join('  ·  '),
     label: (name, fugitive, facts) =>
-      `${name}: das Sternbild, das ${fugitive.name} über London gezeichnet hat. ${facts}.`,
+      `${name}: das Sternbild, das ${fugitive.name} über ${cityOf(fugitive.theme)} gezeichnet hat. ${facts}.`,
   },
   stickers: {
     title: (fugitive) => `${genitive(fugitive.name)} große Flucht`,

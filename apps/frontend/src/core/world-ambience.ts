@@ -9,6 +9,7 @@ const sounds = arrivals<SoundScenes>(
     'harry-potter': async () => (await import('./ambience/wizarding')).WIZARDING_SOUNDS,
     barbie: async () => (await import('./ambience/dream')).DREAM_SOUNDS,
     'hunger-games': async () => (await import('./ambience/capitol')).CAPITOL_SOUNDS,
+    toronto: async () => (await import('./ambience/toronto')).TORONTO_SOUNDS,
   },
   'Ambience: London is heard in'
 );

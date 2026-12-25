@@ -67,7 +67,7 @@ export const CaseReviewMap = memo(function CaseReviewMap({
           <circle r={13} />
         </clipPath>
       </defs>
-      <CityGround motto={t.motto} />
+      <CityGround theme={theme.id} motto={t.motto} />
       <SuspectLamps possible={step.lit} />
       <CityRoads numbered />
       {rides.map(

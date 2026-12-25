@@ -89,6 +89,7 @@ it.each([
   ['harry-potter', 'APPARATE', 'KNIGHT .*[½¾⅓]', 'PIER'],
   ['barbie', 'Pink Cars', 'CAMPER', 'PIER'],
   ['hunger-games', 'CHARIOTS', 'HOVER', 'PIER'],
+  ['toronto', 'CITY BIKES', 'CAR .*(MAYBE|LATER|SOON|DETOUR)', 'PIER'],
 ])('stopSigns_in_%s_nameThatWorldsRides', (theme, taxi, bus, pier) => {
   for (const fine of [true, false]) {
     expect(wordsOn('taxi', theme, fine)).toMatch(new RegExp(taxi));

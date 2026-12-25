@@ -4,6 +4,7 @@ import { pickInt } from './rng';
 import { type Layer, StreetKit, shade } from './street-kit';
 import { rotYForDirection } from './street-plan';
 import { newMoment, type Outing } from './street-walks';
+import { streetcar } from './toronto/pieces';
 import { BUS_BODY, BUS_FLANK_PANES } from './vehicle-bus';
 import { every, rectangle, Shell, wheelCuts, wheelHem } from './vehicle-shell';
 import { TAXI_BODY, TAXI_CABIN } from './vehicle-taxi';
@@ -25,6 +26,7 @@ const LIVERIES: Partial<Record<string, Livery>> = {
   'harry-potter': { cab: 0x1c3a33, bus: 0x4d2a86, busBand: 0xd8b35c, van: 0x5b3a26, vanBand: 0xc08a34 },
   barbie: { cab: 0xff5fa8, bus: 0xb48be4, busBand: 0xfff1dc, van: 0xa4e4cb, vanBand: 0xff8fbf },
   'hunger-games': { cab: 0x3a2450, bus: 0x12807a, busBand: 0xe0a63c, van: 0xf2e8d2, vanBand: 0xd6502f },
+  toronto: { cab: 0xe3932c, bus: 0xb3262a, busBand: 0xf2e6c8, van: 0xf4f2ec, vanBand: 0x2f7d46 },
 };
 
 function cab(kit: StreetKit, { cab: paint }: Livery) {
@@ -180,6 +182,8 @@ function fineVan(kit: StreetKit, { van: paint, vanBand }: Livery) {
   lamps(kit, VAN, 0.7, 0.75, 0.12);
 }
 
+const onRails = (kit: StreetKit) => streetcar(kit, [0, 0, 0], 0, undefined, 11);
+
 const DRAWN = { fine: [fineCab, fineBus, fineVan], plain: [cab, bus, van] } as const;
 
 interface Run {
@@ -208,7 +212,9 @@ export class Traffic {
     { fine, scene }: { fine: boolean; scene: string }
   ) {
     const livery = LIVERIES[scene] ?? LONDON;
-    DRAWN[fine ? 'fine' : 'plain'].forEach((draw, kind) => {
+    const drawn = DRAWN[fine ? 'fine' : 'plain'];
+    const [car, , truck] = drawn;
+    (scene === 'toronto' ? [car, onRails, truck] : drawn).forEach((draw, kind) => {
       const runs = arms.flatMap((arm, i) =>
         kind === 0 || (i + kind) % 2 === 0 ? [this.schedule(rng, arm, kind, bicycles)] : []
       );

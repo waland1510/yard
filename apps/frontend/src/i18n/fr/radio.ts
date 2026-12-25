@@ -34,6 +34,7 @@ import { called, fugitiveGender } from './people';
 import { placeOf, placeSlots } from './places';
 import { themes } from './themes';
 import { rideSlots } from './tickets';
+import { transit } from './transit-show';
 
 /** `{il}` is the fugitive, il or elle. */
 function words({ theme, ride, stop, mate, count, roundsLeft }: RadioFacts): Words {
@@ -449,13 +450,16 @@ const barbie: RadioScript = {
   },
 };
 
-/** The Hunger Games world has presenters instead, in live-show.ts. */
+/** The Hunger Games world has presenters instead, in live-show.ts, and Toronto a loudspeaker, in transit-show.ts. */
 const themed: Record<ThemeName, RadioScript> = {
   classic,
   'harry-potter': harryPotter,
   barbie,
   'hunger-games': {},
+  toronto: {},
 };
+
+const shows: Wording['radio']['shows'] = { 'hunger-games': show, toronto: transit };
 
 const places: Wording['radio']['places'] = {
   [REGENTS_PARK]: ['Regent’s Park. Le zoo confirme que personne ne manque, pingouins compris.'],
@@ -485,4 +489,4 @@ const places: Wording['radio']['places'] = {
 
 const speech = { lang: 'fr-FR', prefer: /thomas|paul|henri|claude|male/i, avoid: /female/i };
 
-export const radio: Wording['radio'] = { temperament, shared, themed, places, show, words, speech };
+export const radio: Wording['radio'] = { temperament, shared, themed, places, shows, words, speech };

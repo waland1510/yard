@@ -7,6 +7,7 @@ import { form } from './numbers';
 import { declined, fugitiveOf } from './people';
 import { placeForms } from './places';
 import { ticket } from './tickets';
+import { transit } from './transit-show';
 
 /** Masculine, for "razy" and "dni". */
 const NUMBERS = ['zero', 'jeden', 'dwa', 'trzy', 'cztery', 'pięć', 'sześć', 'siedem', 'osiem', 'dziewięć', 'dziesięć'];
@@ -465,7 +466,10 @@ const themed: Wording['radio']['themed'] = {
   'harry-potter': harryPotter,
   barbie,
   'hunger-games': {},
+  toronto: {},
 };
+
+const shows: Wording['radio']['shows'] = { 'hunger-games': show, toronto: transit };
 
 const places: Wording['radio']['places'] = {
   [at.REGENTS_PARK]: ['Regent’s Park. W zoo mówią, że stan się zgadza. Pingwiny liczyli dwa razy.'],
@@ -495,4 +499,4 @@ const places: Wording['radio']['places'] = {
 
 const speech: Wording['radio']['speech'] = { lang: 'pl-PL', prefer: /krzysztof|marek|adam|jacek/i, avoid: /female/i };
 
-export const radio: Wording['radio'] = { temperament, shared, themed, places, show, words, speech };
+export const radio: Wording['radio'] = { temperament, shared, themed, places, shows, words, speech };

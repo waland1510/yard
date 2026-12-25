@@ -12,6 +12,7 @@ import { Cyclist } from './street-cyclist';
 import { finery } from './street-finery';
 import { Flamingos } from './street-flamingos';
 import { Flock } from './street-flock';
+import { GAGGLE, Gaggle } from './street-gaggle';
 import { GEESE, GooseParade } from './street-geese';
 import { GiftBalloon } from './street-hamper';
 import { Mannequin, type Outfit } from './street-mannequin';
@@ -43,7 +44,7 @@ import {
   stroll,
 } from './street-walks';
 
-const THEMED: readonly string[] = ['harry-potter', 'barbie', 'hunger-games'] satisfies ThemedScene[];
+const THEMED: readonly string[] = ['harry-potter', 'barbie', 'hunger-games', 'toronto'] satisfies ThemedScene[];
 export const isThemedScene = (scene: string): scene is ThemedScene => THEMED.includes(scene);
 
 export interface StreetLifeOptions {
@@ -330,7 +331,7 @@ class Casting {
     });
   }
 
-  prowler(breed: 'fox' | 'cat') {
+  prowler(breed: 'fox' | 'cat' | 'raccoon') {
     const outing = this.walk({ speed: breed === 'fox' ? 1.7 : 1.1, crossings: 1, greet: { seconds: 9, act: 'sit' } });
     if (!outing) return;
     const animal = new Animal(this.puppets, breed, 2);
@@ -497,6 +498,14 @@ class Casting {
     }
   }
 
+  gaggle(count: number, rng: Rng) {
+    const { plan, puppets } = this;
+    const line = this.procession(rng, GAGGLE.speed, GAGGLE.lead + (count - 1) * GAGGLE.apart);
+    if (!line) return;
+    const geese = new Gaggle(puppets, line, count, (x, z) => footing(plan, x, z));
+    this.actors.push((t) => geese.tick(t));
+  }
+
   drift({ colours }: NonNullable<Wardrobe['drifting']>, count: number) {
     const leaves = Array.from({ length: count }, () => {
       const angle = this.rng() * Math.PI * 2;
@@ -549,6 +558,7 @@ const DOGS: Record<StreetLifeOptions['scene'], readonly (keyof typeof BREEDS)[]>
   'harry-potter': ['terrier'],
   barbie: ['poodle'],
   'hunger-games': ['poodle', 'corgi'],
+  toronto: ['labrador', 'terrier', 'bulldog'],
 };
 
 const SIGNATURES: Record<StreetLifeOptions['scene'], (cast: Casting) => void> = {
@@ -562,6 +572,7 @@ const SIGNATURES: Record<StreetLifeOptions['scene'], (cast: Casting) => void> = 
   'harry-potter': (cast) => cast.prowler('cat'),
   barbie: (cast) => cast.poodleOnSkates(),
   'hunger-games': (cast) => cast.couple(),
+  toronto: (cast) => cast.prowler('raccoon'),
 };
 
 /** How many passers-by stay at home to make room for a world's own performers, on high and on low. */
@@ -569,6 +580,7 @@ const PERFORMERS: Partial<Record<StreetLifeOptions['scene'], readonly [number, n
   'harry-potter': [3, 0],
   barbie: [6, 3],
   'hunger-games': [7, 2],
+  toronto: [3, 1],
 };
 
 export function buildStreetLife({ nodeId, scene, plan, quality, parked }: StreetLifeOptions): StreetLife {
@@ -593,7 +605,8 @@ export function buildStreetLife({ nodeId, scene, plan, quality, parked }: Street
     } else if (scene === 'barbie') {
       const show = cast.rollerCrew(busy, own);
       cast.beginner(cast.flamingos(busy ? 3 : 2, show, own), own);
-    } else cast.showDay(busy, own);
+    } else if (scene === 'hunger-games') cast.showDay(busy, own);
+    else cast.gaggle(busy ? 4 : 2, own);
   }
   if (busy) {
     cast.queue();
@@ -603,10 +616,10 @@ export function buildStreetLife({ nodeId, scene, plan, quality, parked }: Street
   cast.lateForTheBus();
   cast.couple();
   cast.dogWalker(pickFrom(rng, DOGS[scene]));
-  if (!themed) cast.cyclist();
+  if (!themed || scene === 'toronto') cast.cyclist();
   if (busy) {
     cast.family();
-    if (!themed) cast.cyclist('dinner');
+    if (!themed || scene === 'toronto') cast.cyclist('dinner');
   }
   for (let i = 0; i < walkers - (busy ? fewer : fewerOnLow); i++) cast.walker();
   if (wardrobe.drifting) cast.drift(wardrobe.drifting, busy ? 46 : 16);

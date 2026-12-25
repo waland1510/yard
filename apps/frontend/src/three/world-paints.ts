@@ -101,3 +101,30 @@ export const capitolShowPaint: Paint = (colour, part) => {
   if (PLANT.test(part.name)) recolour(colour, (h, s, l) => [mix(h, 0.31, 0.3), Math.min(0.52, s), l * 0.92]);
   else recolour(colour, (h, s, l) => burnished(part, h, s, l));
 };
+
+const PALE_CONCRETE = new THREE.Color(1.2, 1.22, 1.24);
+const RED_BRICK = new THREE.Color(1.12, 0.62, 0.5);
+
+/** Wine reds sit just under 1, a step from the brick at 0.03 and not a whole turn away. */
+const towardsBrick = (h: number) => (mix(h > 0.5 ? h - 1 : h, 0.03, 0.45) + 1) % 1;
+
+function weathered({ glows, pictured }: Part, h: number, s: number, l: number): readonly [number, number, number] {
+  if (glows) return [h, s, l];
+  if (pictured) return [h, s * 0.96, l];
+  if (s < 0.14) return [0.57, 0.08, 0.1 + l * 0.86];
+  if (isWarm(h)) return s > 0.55 ? [0.995, Math.min(0.68, s), l] : [towardsBrick(h), Math.min(0.5, s * 1.15), l];
+  return [h, s * 0.92, l];
+}
+
+/** Red brick, grey concrete and blue glass. London's hour stays over it, so its light is left alone. */
+export const torontoPaint: Paint = (colour, part) => {
+  if (part.ground && part.pictured && !part.glows) {
+    colour.lerp(PALE_CONCRETE, 0.3);
+    return;
+  }
+  if (part.pictured && /wall/.test(part.name)) {
+    colour.lerp(RED_BRICK, 0.42);
+    return;
+  }
+  if (!PLANT.test(part.name)) recolour(colour, (h, s, l) => weathered(part, h, s, l));
+};

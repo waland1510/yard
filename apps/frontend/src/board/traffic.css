@@ -164,6 +164,14 @@
   --ride: #e6e9ec;
 }
 
+[data-theme="toronto"] .ride--taxi {
+  --ride: #5fc3a0;
+}
+
+[data-theme="toronto"] .ride--bus {
+  --ride: #e4572e;
+}
+
 .route-spark {
   top: calc(-2.6px * var(--u));
   left: calc(-2.6px * var(--u));

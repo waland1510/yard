@@ -1,5 +1,6 @@
 import './street-wait.css';
 import { useEffect, useState } from 'react';
+import type { ThemeName } from '../core/theme-registry';
 import { wording } from '../i18n/wording';
 
 const t = wording().table.street;
@@ -7,7 +8,7 @@ const t = wording().table.street;
 const NOTICED_MS = 500;
 const LONG_MS = 4000;
 
-export function StreetWait({ ready }: { ready: boolean }) {
+export function StreetWait({ ready, theme }: { ready: boolean; theme: ThemeName }) {
   const [stage, setStage] = useState<'unnoticed' | 'noticed' | 'long'>('unnoticed');
   const [gone, setGone] = useState(ready);
   useEffect(() => {
@@ -24,7 +25,7 @@ export function StreetWait({ ready }: { ready: boolean }) {
       <p role="status">
         {!ready && stage !== 'unnoticed' && (
           <>
-            <strong>{t.preparing}</strong>
+            <strong>{t.preparing(theme)}</strong>
             {stage === 'long' && <span>{t.preparingLong}</span>}
           </>
         )}

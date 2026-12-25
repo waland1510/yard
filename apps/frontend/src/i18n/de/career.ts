@@ -1,3 +1,4 @@
+import type { ThemeName } from '../../core/theme-registry';
 import type { Wording } from '../wording';
 
 type Career = Wording['career'];
@@ -100,9 +101,41 @@ const themedTitles: Career['themedTitles'] = {
       'Das Phantom des Kapitols',
     ],
   },
+  toronto: {
+    detective: [
+      'Fahrscheinsammler',
+      'Hilfskontrolleur',
+      'Verspätungsermittler',
+      'Bahnsteigdetektiv',
+      'Umsteigeexperte',
+      'Nachtbusveteran',
+      'Dezernatsleiter Waschbär',
+      'Hüter des Fahrplans',
+      'Bürgermeister der 501',
+    ],
+    fugitive: [
+      'Deckelheber',
+      'Drehkreuzspringer',
+      'Biotonnenknacker',
+      'Dachbodenmieter',
+      'Schuppenbaron',
+      'Pate vom Komposthaufen',
+      'Terrassenschreck',
+      'Stadtplage Nr.\u00a01',
+      'Das Phantom der Queen Street',
+    ],
+  },
 };
 
 const figures = new Intl.NumberFormat('de-DE');
+
+const CURRENCIES: Record<ThemeName, string> = {
+  classic: 'Pfund',
+  'harry-potter': 'Galleonen',
+  barbie: 'Pfund',
+  'hunger-games': 'Pfund',
+  toronto: 'Dollar',
+};
 
 export const career: Career = {
   ranks,
@@ -112,7 +145,8 @@ export const career: Career = {
     'harry-potter': 'Zaubereiministerium',
     barbie: 'Traumhaus-Zentrale',
     'hunger-games': 'Kommando Distrikt 13',
+    toronto: 'Waschbärenamt',
   },
-  reward: (amount, theme) => `${figures.format(amount)} ${theme === 'harry-potter' ? 'Galleonen' : 'Pfund'}`,
+  reward: (amount, theme) => `${figures.format(amount)} ${CURRENCIES[theme]}`,
   atTheYard: (title) => `Beim Yard: ${title}`,
 };

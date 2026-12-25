@@ -8,6 +8,7 @@ const CAPTIONS = {
   'harry-potter': 'Wanted by the Ministry',
   barbie: 'Spotted!',
   'hunger-games': 'President of Panem',
+  toronto: 'Please do not feed',
 } as const;
 
 describe('SkyPortrait', () => {
@@ -22,8 +23,8 @@ describe('SkyPortrait', () => {
     expect(container.firstElementChild?.getAttribute('data-theme')).toBe(theme);
   });
 
-  it('skyPortrait_inLondon_isABulletinWithNoConfetti', () => {
-    const { container } = render(<SkyPortrait themeId="classic" />);
+  it.each(['classic', 'toronto'] as const)('skyPortrait_in %s_isABulletinWithNoConfetti', (theme) => {
+    const { container } = render(<SkyPortrait themeId={theme} />);
     expect(container.querySelectorAll('[data-cut]')).toHaveLength(0);
   });
 

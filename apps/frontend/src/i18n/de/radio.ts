@@ -34,6 +34,7 @@ import { pronouns } from './people';
 import { nameOf, placeForms, whereIs } from './places';
 import { nameOfRide, rideForms } from './rides';
 import { themes } from './themes';
+import { transit } from './transit-show';
 
 const NUMBERS = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'];
 
@@ -457,7 +458,10 @@ const themed: Record<ThemeName, RadioScript> = {
   'harry-potter': harryPotter,
   barbie,
   'hunger-games': {},
+  toronto: {},
 };
+
+const shows: Wording['radio']['shows'] = { 'hunger-games': show, toronto: transit };
 
 const places: Wording['radio']['places'] = {
   [REGENTS_PARK]: ['Regent’s Park. Laut Zoo sind alle vollzählig, auch die Pinguine.'],
@@ -489,4 +493,4 @@ const places: Wording['radio']['places'] = {
 
 const speech = { lang: 'de-DE', prefer: /markus|viktor|martin|yannick|conrad|stefan|male/i, avoid: /female/i };
 
-export const radio: Wording['radio'] = { temperament, shared, themed, places, show, words, speech };
+export const radio: Wording['radio'] = { temperament, shared, themed, places, shows, words, speech };

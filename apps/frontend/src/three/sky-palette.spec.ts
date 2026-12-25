@@ -17,6 +17,7 @@ it.each([
   'hunger-games-day',
   'hunger-games-night',
   'hunger-games-moonless',
+  'toronto',
   'trafalgar-square',
 ])('skyPalette_%s_keepsThePaintedZenithAndNeverLeavesARange', (name) => {
   const atmosphere = atmosphereNamed(name);
@@ -61,7 +62,7 @@ it('skyPalette_rain_hidesTheStars', () => {
   expect(skyPalette(atmosphereNamed('soho')).stars).toBe(0);
 });
 
-it.each(['harry-potter', 'barbie', 'hunger-games', 'hunger-games-street', 'kensington', 'nowhere'])(
+it.each(['harry-potter', 'barbie', 'hunger-games', 'hunger-games-street', 'toronto', 'kensington', 'nowhere'])(
   'atmosphereNamed_%s_staysDry',
   (name) => {
     expect(atmosphereNamed(name).weather ?? 'none').toBe('none');

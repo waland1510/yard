@@ -160,6 +160,17 @@ describe('RadioBanter', () => {
     expect(onAir()).toBe('');
   });
 
+  it('radioBanter_inToronto_putsTheStationSpeakerAndGordOn', () => {
+    join();
+    act(() => game().setTheme('toronto'));
+    play();
+    wait(LEAD_MS);
+    const [speaker, gord] = screen.getAllByRole('paragraph').map((line) => line.textContent ?? '');
+    expect(onAir()).toMatch(/^ALERT/);
+    expect(speaker).toMatch(/^Station speaker \S/);
+    expect(gord).toMatch(/^Gord \S/);
+  });
+
   it('radioBanter_whereTheChaseIsTelevised_isOnTheAirWithOnlyPeopleAtTheTable', () => {
     join(false);
     act(() => game().setTheme('hunger-games'));

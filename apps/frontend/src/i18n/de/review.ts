@@ -248,7 +248,7 @@ const credits: Wording['review']['credits'] = {
   'far-side': {
     title: 'Am anderen Ende',
     lines: [
-      'Nie näher als {gap}. Irgendwer muss ja auf den Rest von London aufpassen.',
+      'Nie näher als {gap}. Irgendwer muss ja auf den Rest der Stadt aufpassen.',
       'Hielt die ganze Nacht mindestens {gap} Abstand zu {fugitive}. Der Stadtrand war nie sicherer.',
       'Bester Anlauf: {gap}. Die falschen Straßen wurden dafür sehr gründlich durchsucht.',
       'Kam bis auf {gap} an {fugitive} heran und nicht näher. Die Aussicht von dort war ausgezeichnet.',

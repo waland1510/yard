@@ -149,6 +149,38 @@ const CAST: Record<ThemeName, Record<RoleType, Character>> = {
       voc: 'Johanno',
     },
   },
+  toronto: {
+    culprit: {
+      gender: 'm',
+      nom: 'Rocco',
+      gen: 'Rocca',
+      dat: 'Roccowi',
+      acc: 'Rocca',
+      ins: 'Rokkiem',
+      voc: 'Rocco',
+    },
+    detective1: fixed('Queenie', 'f'),
+    detective2: { gender: 'm', nom: 'Duff', gen: 'Duffa', dat: 'Duffowi', acc: 'Duffa', ins: 'Duffem', voc: 'Duff' },
+    detective3: { gender: 'f', nom: 'Dina', gen: 'Diny', dat: 'Dinie', acc: 'Dinę', ins: 'Diną', voc: 'Dino' },
+    detective4: {
+      gender: 'm',
+      nom: 'Winston',
+      gen: 'Winstona',
+      dat: 'Winstonowi',
+      acc: 'Winstona',
+      ins: 'Winstonem',
+      voc: 'Winston',
+    },
+    detective5: {
+      gender: 'm',
+      nom: 'Roncy',
+      gen: 'Roncy’ego',
+      dat: 'Roncy’emu',
+      acc: 'Roncy’ego',
+      ins: 'Roncym',
+      voc: 'Roncy',
+    },
+  },
 };
 
 /** A name somebody typed stays as it is, behind a noun that declines for it. */

@@ -212,7 +212,7 @@ export function buildBusStop(ctx: StopBuildCtx): THREE.Group {
   // Roundel head (double-sided)
   const roundelTex = trackTexture(
     ctx,
-    makeRoundelTexture({ ringColor: bus.ring, barColor: bus.bar, barText: bus.name })
+    bus.head?.() ?? makeRoundelTexture({ ringColor: bus.ring, barColor: bus.bar, barText: bus.name })
   );
   const roundelMat = addMat(enamelled(roundelTex));
   roundelMat.transparent = true;
@@ -330,7 +330,7 @@ function buildBusShelter(ctx: StopBuildCtx): THREE.Group {
   const { bus } = ctx.livery;
   const roundel = trackTexture(
     ctx,
-    makeRoundelTexture({ ringColor: bus.ring, barColor: bus.bar, barText: bus.name, board: '#f4efe2' })
+    bus.head?.() ?? makeRoundelTexture({ ringColor: bus.ring, barColor: bus.bar, barText: bus.name, board: '#f4efe2' })
   );
   addTwoSidedSign(
     group,

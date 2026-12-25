@@ -1,3 +1,4 @@
+import { DOOR_CHIME, gong } from './ambience/toronto-parts';
 import { createSynth, midi, type Synth } from './synth';
 import type { ThemeName } from './theme-registry';
 
@@ -98,11 +99,50 @@ const anthem: Flourish = ({ tone, hiss }, at) => {
     hiss(at + (18 + roll * 0.66) * SIXTEENTH, { peak: 0.1, decay: 0.04, cutoff: 2600 });
 };
 
+const LATE_FANFARE: readonly (readonly [step: number, note: number])[] = [
+  [11, 60],
+  [12.5, 60],
+  [14, 65],
+  [17, 69],
+  [20, 67],
+  [23, 72],
+];
+const lateService: Flourish = (synth, at) => {
+  const { tone, hiss } = synth;
+  DOOR_CHIME.forEach((note, i) => {
+    const struck = at + i * SIXTEENTH * 2;
+    const slideTo = i === 2 ? midi(note - 0.5) : undefined;
+    tone('triangle', midi(note), struck, { peak: 0.36, attack: 0.008, decay: 0.8, cutoff: 3400, slideTo });
+    tone('sine', midi(note) * 2, struck, { peak: 0.12, attack: 0.008, decay: 0.4 });
+  });
+  for (const step of [8, 12, 16, 20, 23])
+    tone('sine', 112, at + step * SIXTEENTH, { peak: 0.6, decay: 0.24, slideTo: 46 });
+  for (const step of [10, 14, 18, 22]) hiss(at + step * SIXTEENTH, { peak: 0.2, decay: 0.09, cutoff: 1900 });
+  hiss(at + 9 * SIXTEENTH, { peak: 0.3, decay: 0.05, cutoff: 2600 });
+  tone('sine', 1960, at + 9.3 * SIXTEENTH, { peak: 0.05, attack: 0.06, decay: 0.1, slideTo: 2240 });
+  hiss(at + 9.5 * SIXTEENTH, { peak: 0.05, attack: 0.2, decay: 2, cutoff: 1500 });
+  for (const [step, note] of LATE_FANFARE) {
+    for (const [part, peak] of [
+      [0, 0.17],
+      [4, 0.09],
+      [-5, 0.11],
+    ])
+      tone('square', midi(note + part), at + step * SIXTEENTH, {
+        peak,
+        attack: 0.02,
+        decay: step > 20 ? 1.1 : 0.28,
+        cutoff: 1350,
+      });
+  }
+  for (const step of [28, 30]) gong(synth, at + step * SIXTEENTH, 0.2);
+};
+
 /** What follows the shutter, in place of London's tom-toms. */
 const FLOURISHES: Partial<Record<ThemeName, Flourish>> = {
   'harry-potter': starlight,
   barbie: showtime,
   'hunger-games': anthem,
+  toronto: lateService,
 };
 
 export function createRevealScore(theme: ThemeName = 'classic'): RevealScore {

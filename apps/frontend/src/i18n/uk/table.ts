@@ -5,7 +5,7 @@ import { capital } from '../grammar';
 import type { Wording } from '../wording';
 import { count, rounds, roundsShort, stops, stopsShort } from './numbers';
 import { casesOf } from './people';
-import { labelOf, casesOf as placeCases } from './places';
+import { cityOf, labelOf, casesOf as placeCases } from './places';
 import { rideOf } from './rides';
 import { themes } from './themes';
 
@@ -182,6 +182,13 @@ const specials: Table['specials'] = {
       { note: 'Білі рукавички. Капітолію краще не торкатися.', from: 'Ваш кравець' },
       { note: 'Усміхніться, пане. Ви наживо у дванадцяти округах.', from: 'Цезар' },
     ],
+    toronto: [
+      { note: 'У це пальто таких, як ви, влізе троє. Я міряв.', from: 'Ваш кравець' },
+      { note: 'Їдь підмінним автобусом. Його ще ніхто не знайшов.', from: 'Постійний пасажир' },
+      { note: 'Пів пончика. За другу половину вибач.', from: 'Твій кузен' },
+      { note: 'Квиток на пересадку, 1987 року. Раптом спрацює.', from: 'Ґорд' },
+      { note: 'На зеленому баку нова кришка. Щасти.', from: 'Мерія' },
+    ],
   },
 };
 
@@ -204,15 +211,16 @@ const cards: Table['cards'] = {
 const lastSeen = (roundsAgo: number) => (roundsAgo === 0 ? 'Щойно бачили тут' : `Бачили тут ${rounds(roundsAgo)} тому`);
 
 const map: Table['map'] = {
-  city: 'Лондон',
+  city: (theme) => cityOf(theme).nom,
   mottoes: {
     classic: 'коли всі сплять',
     'harry-potter': 'маґлам не читати',
     barbie: 'у рожевих снах',
     'hunger-games': 'за наказом Капітолію',
+    toronto: 'можливі затримки',
   },
-  river: 'Річка Темза',
-  label: 'Мапа нічного Лондона',
+  river: (theme) => (theme === 'toronto' ? 'Могутня Дон-Рівер' : 'Річка Темза'),
+  label: (theme) => `Мапа нічного ${cityOf(theme).gen}`,
   piece: (who, at) => `${casesOf(who).nom}, ${labelOf(at)}`,
   youAreHere: (at) => `Ти тут: ${labelOf(at)}`,
   tag: (round) => `раунд ${round}`,
@@ -253,7 +261,7 @@ const map: Table['map'] = {
 };
 
 const street: Table['street'] = {
-  preparing: 'Туман розходиться…',
+  preparing: (theme) => (theme === 'toronto' ? 'Наступна вулиця прибуде за дві хвилини…' : 'Туман розходиться…'),
   preparingLong: 'Уперше це триває довше. Далі вулиці з’являтимуться одразу.',
   here: 'Ти тут',
   tickets: 'Твої квитки',
@@ -263,7 +271,8 @@ const street: Table['street'] = {
 const intro: Table['intro'] = {
   kicker: 'Скотленд-Ярд · Від першої особи',
   title: 'Ставай до погоні',
-  text: 'Лондон чекає. Роззирнися, поки він тебе не помітив.',
+  text: (theme) =>
+    theme === 'toronto' ? 'Торонто чекає. Йому не звикати.' : 'Лондон чекає. Роззирнися, поки він тебе не помітив.',
   controls: 'Керування на вулиці',
   mouse: [
     ['Мишка', 'Роззирнутися'],
@@ -301,6 +310,7 @@ const sighting: Table['sighting'] = {
     'harry-potter': 'Розшукує Міністерство',
     barbie: 'Потрапила в кадр!',
     'hunger-games': 'Президент Панему',
+    toronto: 'Просимо не годувати',
   },
 };
 
@@ -310,7 +320,8 @@ const toasts: Table['toasts'] = {
   escaped: (fugitive) => `${casesOf(fugitive).nom} тікає з міста`,
   captured: (fugitive) => `${casesOf(fugitive).acc} спіймано!`,
   over: 'Гру завершено',
-  connection: 'На лінії з Ярдом тріск. Зачекай…',
+  connection: (theme) =>
+    theme === 'toronto' ? 'Стоїмо через проблеми із сигналом…' : 'На лінії з Ярдом тріск. Зачекай…',
   notYourTurn: (who) => `Притримай коней. Зараз ходить ${casesOf(who).nom}.`,
 };
 

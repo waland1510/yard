@@ -78,9 +78,85 @@ const LANDMARKS: Readonly<Record<number, PlaceForms>> = {
   [at.HOLBORN]: inside('Holborn'),
 };
 
-const landmarks: Record<number, string> = Object.fromEntries(
-  Object.entries(LANDMARKS).map(([node, { name }]) => [node, name])
-);
+const TORONTO: Readonly<Record<number, PlaceForms>> = {
+  [at.REGENTS_PARK]: inside('High Park', 'High Parku'),
+  [at.MARYLEBONE]: upon('Danforth'),
+  [at.BAKER_STREET]: inside('Mirvish Village'),
+  [at.CAMDEN_MARKET]: upon('Kensington Market'),
+  [at.KINGS_CROSS]: upon('Union Station'),
+  [at.NOTTING_HILL]: inside('Cabbagetown'),
+  [at.HYDE_PARK]: upon('Centre Island'),
+  [at.OXFORD_CIRCUS]: {
+    name: 'Yonge i Bloor',
+    where: 'na rogu Yonge i Bloor',
+    to: 'na róg Yonge i Bloor',
+    from: 'z rogu Yonge i Bloor',
+    gen: 'rogu Yonge i Bloor',
+  },
+  [at.CHINATOWN]: inside('Chinatown'),
+  [at.PICCADILLY_CIRCUS]: upon('Sankofa Square'),
+  [at.TRAFALGAR_SQUARE]: upon('Nathan Phillips Square'),
+  [at.COVENT_GARDEN]: upon('St. Lawrence Market'),
+  [at.LEICESTER_SQUARE]: upon('King West'),
+  [at.NATURAL_HISTORY_MUSEUM]: inside('Muzeum ROM'),
+  [at.BUCKINGHAM_PALACE]: inside('Casa Loma'),
+  [at.SOMERSET_HOUSE]: upon('Harbourfront'),
+  [at.MILE_END]: {
+    name: 'Stara Gorzelnia',
+    where: 'w Starej Gorzelni',
+    to: 'do Starej Gorzelni',
+    from: 'ze Starej Gorzelni',
+    gen: 'Starej Gorzelni',
+  },
+  [at.WESTMINSTER]: {
+    name: 'Stary Ratusz',
+    where: 'pod Starym Ratuszem',
+    to: 'pod Stary Ratusz',
+    from: 'spod Starego Ratusza',
+    gen: 'Starego Ratusza',
+  },
+  [at.TOWER_BRIDGE]: {
+    name: 'Most Cherry Street',
+    where: 'na Moście Cherry Street',
+    to: 'na Most Cherry Street',
+    from: 'z Mostu Cherry Street',
+    gen: 'Mostu Cherry Street',
+  },
+  [at.TOWER_HILL]: inside('Fort York', 'Fortu York', 'Forcie York'),
+  [at.ST_PAULS]: upon('SkyDome'),
+  [at.BANK]: upon('Bay Street'),
+  [at.LIVERPOOL_STREET]: {
+    name: 'Eglinton',
+    where: 'na stacji Eglinton',
+    to: 'na stację Eglinton',
+    from: 'ze stacji Eglinton',
+    gen: 'stacji Eglinton',
+  },
+  [at.WATERLOO]: inside('Lunapark Ex', 'Lunaparku Ex'),
+  [at.BOND_STREET]: inside('Yorkville'),
+  [at.BATTERSEA]: {
+    name: 'Elektrownia Hearn',
+    where: 'pod Elektrownią Hearn',
+    to: 'pod Elektrownię Hearn',
+    from: 'spod Elektrowni Hearn',
+    gen: 'Elektrowni Hearn',
+  },
+  [at.HOLBORN]: {
+    name: 'Osgoode Hall',
+    where: 'pod Osgoode Hall',
+    to: 'pod Osgoode Hall',
+    from: 'spod Osgoode Hall',
+    gen: 'Osgoode Hall',
+  },
+};
+
+const formsIn = (theme: ThemeName) => (theme === 'toronto' ? TORONTO : LANDMARKS);
+
+const namesOf = (forms: Readonly<Record<number, PlaceForms>>): Record<number, string> =>
+  Object.fromEntries(Object.entries(forms).map(([node, { name }]) => [node, name]));
+
+const landmarks = namesOf(LANDMARKS);
+const torontoLandmarks = namesOf(TORONTO);
 
 /**
  * Every name opens with one of KINDS, which declines, and goes on with words that never change:
@@ -374,6 +450,36 @@ const PARTS: Record<Exclude<ThemeName, 'classic'>, NameParts> = {
       'Przypalonego Chleba',
     ],
   },
+  toronto: {
+    kinds: ['ul.', 'Aleja', 'Zakręt', 'Skwer', 'Zaułek', 'Bulwar', 'Rondo', 'Podwórko'],
+    names: [
+      'Szopa Pracza',
+      'Czapki z Pomponem',
+      'Syropu Klonowego',
+      'Wiecznego Objazdu',
+      'Wąwozu',
+      'Dziury w Jezdni',
+      'Jednego Dolara',
+      'Dwóch Dolarów',
+      'Sopla',
+      'Kawalerki za Milion',
+      'Ogródka Piwnego',
+      'Domku nad Jeziorem',
+      'Bekonu w Bułce',
+      'Frytek z Sosem',
+      'Śnieżnej Brei',
+      'Kanu',
+      'Krążka',
+      'Przepraszam',
+      'Łopaty do Śniegu',
+      'Bramkarza',
+      'Paragrafu',
+      'Jednej Rękawiczki',
+      'Kurtki po Kolana',
+      'Curlingu',
+      'Zapracowanego Bobra',
+    ],
+  },
 };
 
 const KINDS: Readonly<Record<string, Omit<PlaceForms, 'name'>>> = {
@@ -412,7 +518,7 @@ function street(node: number, theme: ThemeName): string {
 }
 
 export function placeForms({ node, theme }: Stop): PlaceForms {
-  const landmark = LANDMARKS[node];
+  const landmark = formsIn(theme)[node];
   if (landmark) return landmark;
   const name = street(node, theme);
   const [kind] = name.split(' ');
@@ -424,7 +530,7 @@ export function placeForms({ node, theme }: Stop): PlaceForms {
 /** The same with a street's number, without which nobody could find it on the board. */
 export function boardForms(stop: Stop): PlaceForms {
   const forms = placeForms(stop);
-  if (LANDMARKS[stop.node]) return forms;
+  if (formsIn(stop.theme)[stop.node]) return forms;
   const numbered = (text: string) => `${text} #${stop.node}`;
   return {
     name: numbered(forms.name),
@@ -442,6 +548,7 @@ export const whereOnTheBoard = (stop: Stop): string => boardForms(stop).where;
 
 export const places: Wording['places'] = {
   landmarks,
+  landmarksIn: (theme) => (theme === 'toronto' ? torontoLandmarks : landmarks),
   streets,
   street,
   number: (node) => `#${node}`,

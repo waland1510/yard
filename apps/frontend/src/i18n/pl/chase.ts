@@ -1,3 +1,4 @@
+import { KINGS_CROSS } from '../../core/landmark-nodes';
 import type { ThemeName } from '../../core/theme-registry';
 import type { Wording } from '../wording';
 import { form, rounds, stops } from './numbers';
@@ -10,11 +11,13 @@ const HAILS: Record<ThemeName, string> = {
   'harry-potter': 'Do wszystkich aurorów, do wszystkich aurorów.',
   barbie: 'Wzywam całą ekipę!',
   'hunger-games': 'Do wszystkich dystryktów, do wszystkich dystryktów.',
+  toronto: 'Uwaga, wszyscy podróżni.',
 };
 
 const feed: Wording['chase']['feed'] = {
   moved: (who, by, to) => `${who.name} ${ticket(who.theme, by).goes} ${boardForms(to).to}`,
-  spottedAtKingsCross: (who, round) => `Widziano ${declined(who).acc} na King’s Cross · Runda ${round}`,
+  spottedAtKingsCross: (who, round) =>
+    `Widziano ${declined(who).acc} ${whereIs({ node: KINGS_CROSS, theme: who.theme })} · Runda ${round}`,
   surfaced: (who, at, round) => `${who.name} pokazuje się ${whereOnTheBoard(at)} (runda ${round})`,
   used: (who, by, double) =>
     `${who.name} pokazuje ${pass(who.theme, by)}${double ? ` i dorzuca ${pass(who.theme, 'double')}` : ''}`,

@@ -86,6 +86,23 @@ const outfits: Wording['wardrobe']['outfits'] = {
     line: 'Zawsze wie, skąd wieje wiatr.',
     how: 'Zdobądź medal „Zniknąć przed świtem”. O świcie na dachu brakowało koguta.',
   },
+  commuter: { name: 'Zwykły pasażer', line: 'Płaszcz, teczka, ogon. Proszę się rozejść.' },
+  goalie: { name: 'Bramkarz z treningu', line: 'Maskę zakłada na maskę.' },
+  inspector: {
+    name: 'Inspektor w odblaskach',
+    line: 'Nosi plik papierów. Żadne drzwi w mieście nie odważyły się o nic zapytać.',
+    how: 'Zostań gapowiczem. Tego, kto sprawdza bilety, nikt nie sprawdza.',
+  },
+  'green-bin': {
+    name: 'Zielony kubeł',
+    line: 'Wywóz w środę. Znika już we wtorek.',
+    how: 'Zostań kasiarzem. Sejf to nic, prawdziwym wyzwaniem jest pokrywa.',
+  },
+  stacked: {
+    name: 'Trzech w płaszczu',
+    line: 'Górny mówi. Dolny chodzi. Środkowy żałuje.',
+    how: 'Zdobądź medal „Wycieczka objazdowa”. Mapę da się unieść tylko we trzech.',
+  },
 };
 
 const vehicles: Wording['wardrobe']['vehicles'] = {

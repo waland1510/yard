@@ -12,6 +12,21 @@ const MASTHEADS: Record<ThemeName, { masthead: string; strapline: string }> = {
   'harry-potter': { masthead: 'Le Hibou de Minuit', strapline: 'Livré par hibou · Deux Noises' },
   barbie: { masthead: 'Rose-Matin', strapline: 'Édition à paillettes · Offert contre un sourire' },
   'hunger-games': { masthead: 'Le Courrier du Capitole', strapline: 'Lecture obligatoire · Un tessera' },
+  toronto: { masthead: 'Le Retard Quotidien', strapline: 'Les nouvelles d’hier, sous peu · Deux dollars' },
+};
+
+const YARD = {
+  force: 'Scotland Yard',
+  humiliated: 'Camouflet pour Scotland Yard, semé',
+  town: 'la capitale',
+  appeal:
+    'La police invite le public à signaler toute personne en long manteau qui aurait l’air anormalement contente.',
+};
+const RACCOON_BRIGADE: typeof YARD = {
+  force: 'la Brigade du raton laveur',
+  humiliated: 'Camouflet pour la ville, semée',
+  town: 'la ville',
+  appeal: 'Les habitants sont priés de verrouiller leur poubelle verte, et de vérifier qui tient la clé.',
 };
 
 const KM_PER_MILE = 1.609344;
@@ -20,6 +35,7 @@ const distance = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maxi
 function write(story: FrontPageFacts): FrontPageCopy {
   const { fugitive, alias, ending, closeCall, duel } = story;
   const who = fugitive.name;
+  const { force, humiliated, town, appeal } = fugitive.theme === 'toronto' ? RACCOON_BRIGADE : YARD;
   const byline = alias ? `${who}, ${alias.name} pour les intimes,` : who;
   const she = fugitiveGender(fugitive.theme) === 'f';
   const e = she ? 'e' : '';
@@ -27,7 +43,7 @@ function write(story: FrontPageFacts): FrontPageCopy {
   const { where } = place;
   const whereabouts = story.near ? `${where}, à deux pas ${placeOf(story.near).de}` : where;
   const covered = distance.format(story.miles * KM_PER_MILE);
-  const chase = `au terme d’une poursuite de ${covered}\u00a0km à travers la capitale`;
+  const chase = `au terme d’une poursuite de ${covered}\u00a0km à travers ${town}`;
   const closest = closeCall
     ? `C’est au tour ${closeCall.round} que tout a failli basculer : ${called(closeCall.hunter).le} n’était plus qu’à ${stops(closeCall.gap)}, près ${placeOf(closeCall.stop).de}.`
     : 'Pas un détective ne s’est approché assez près pour voir la couleur du manteau.';
@@ -79,12 +95,12 @@ function write(story: FrontPageFacts): FrontPageCopy {
   return {
     ...page,
     headline: `${who} s’évapore ${where} !`,
-    standfirst: duel ?? `Camouflet pour Scotland Yard, semé en ${rounds(story.rounds)}`,
+    standfirst: duel ?? `${humiliated} en ${rounds(story.rounds)}`,
     photoCaption: `Dernière apparition connue, ${where}.`,
     article: [
-      `${byline} s’est volatilisé${e} hier soir ${whereabouts}, après avoir baladé Scotland Yard sur ${covered}\u00a0km à travers la capitale.`,
+      `${byline} s’est volatilisé${e} hier soir ${whereabouts}, après avoir baladé ${force} sur ${covered}\u00a0km à travers ${town}.`,
       closest,
-      'La police invite le public à signaler toute personne en long manteau qui aurait l’air anormalement contente.',
+      appeal,
     ],
   };
 }
@@ -92,5 +108,5 @@ function write(story: FrontPageFacts): FrontPageCopy {
 export const frontPage: Wording['frontPage'] = {
   write,
   date: (date) => capital(onDate(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })),
-  mapCaption: 'L’itinéraire, reconstitué à grand-peine par Scotland Yard.',
+  mapCaption: 'L’itinéraire, reconstitué à grand-peine par les détectives.',
 };

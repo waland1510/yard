@@ -1,5 +1,6 @@
 import './city.css';
 import { type ComponentType, lazy, memo, Suspense } from 'react';
+import type { ThemeName } from '../core/theme-registry';
 import { ALL_EDGES, ALL_NODE_IDS } from '../game/london-coords';
 import { wording } from '../i18n/wording';
 import { at, has } from './geometry';
@@ -15,15 +16,20 @@ const Life = lazy<ComponentType>(() =>
 );
 
 interface GroundProps {
+  theme: ThemeName;
   motto: string;
   wheelTurns?: boolean;
 }
 
 /** The drawn sheet everything else lies on. Lamps belong between this and the roads. */
-export const CityGround = memo(function CityGround({ motto = mottoes.classic, wheelTurns }: Partial<GroundProps>) {
+export const CityGround = memo(function CityGround({
+  theme = 'classic',
+  motto = mottoes[theme],
+  wheelTurns,
+}: Partial<GroundProps>) {
   return (
-    <Suspense fallback={<BareRiver />}>
-      <Scenery motto={motto} wheelTurns={wheelTurns} />
+    <Suspense fallback={<BareRiver theme={theme} />}>
+      <Scenery theme={theme} motto={motto} wheelTurns={wheelTurns} />
     </Suspense>
   );
 });

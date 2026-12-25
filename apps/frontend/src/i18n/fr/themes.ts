@@ -85,4 +85,25 @@ export const themes: Wording['themes'] = {
       river: 'Bateau D4',
     },
   },
+  toronto: {
+    name: 'Toronto',
+    culprit: 'Rocco',
+    detectives: ['Queenie', 'Duff', 'Dina', 'Winston', 'Roncy'],
+    transportation: {
+      taxi: 'Vélo de ville',
+      bus: 'Tramway',
+      underground: 'Métro',
+      secret: 'Navette de remplacement',
+      double: 'Paire de trams',
+      river: 'Ferry des îles',
+    },
+    transportationShort: {
+      taxi: 'Vélo',
+      bus: 'Tram 501',
+      underground: 'Métro',
+      secret: 'Navette',
+      double: 'Paire',
+      river: 'Ferry',
+    },
+  },
 };

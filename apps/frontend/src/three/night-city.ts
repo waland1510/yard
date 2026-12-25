@@ -61,7 +61,7 @@ export function buildNightCity(look: CityLook, fine: boolean): NightCity {
   group.add(ground, river, aerial?.group ?? buildPlainCity(look, track));
   const animate = look.raise?.({ group, plan: aerial?.plan ?? null, keep: track });
 
-  for (const [id, name] of Object.entries(LANDMARK_NAMES)) {
+  for (const [id, name] of Object.entries(look.names ?? LANDMARK_NAMES)) {
     const label = billboard(track(labelTexture(name, lettering)), 6.2, 0xffffff, false);
     label.position.copy(cityPosition(Number(id), 3.6));
     group.add(label);

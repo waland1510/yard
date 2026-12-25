@@ -106,6 +106,18 @@ const RIDES: Record<ThemeName, Record<MoveType, RideForms>> = {
       takes: 'embarque sur le bateau du district Quatre',
     },
   },
+  toronto: {
+    taxi: { name: 'vélo', le: 'le vélo', un: 'un vélo', en: 'à vélo', takes: 'enfourche un vélo' },
+    bus: { name: 'tram', le: 'le tram', un: 'un tram', en: 'en tram', takes: 'prend le tram' },
+    underground: { name: 'métro', le: 'le métro', un: 'un métro', en: 'en métro', takes: 'prend le métro' },
+    river: {
+      name: 'ferry',
+      le: 'le ferry des îles',
+      un: 'un ferry des îles',
+      en: 'par le ferry des îles',
+      takes: 'embarque sur le ferry des îles',
+    },
+  },
 };
 
 interface TrickForms {
@@ -149,6 +161,15 @@ const TRICKS: Record<ThemeName, Record<'secret' | 'double', TrickForms>> = {
       feminine: true,
       elided: true,
     },
+  },
+  toronto: {
+    secret: {
+      one: 'navette de remplacement',
+      many: 'navettes de remplacement',
+      takes: 'monte dans une navette de remplacement',
+      feminine: true,
+    },
+    double: { one: 'paire de trams', many: 'paires de trams', takes: 'joue une paire de trams', feminine: true },
   },
 };
 

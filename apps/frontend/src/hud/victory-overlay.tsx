@@ -27,7 +27,7 @@ import { type KeepsakeKind, keepsakeFor } from '../core/keepsake';
 import { type Medal, medalsForGame } from '../core/medals';
 import { deriveWinner } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
-import { isTelevised } from '../core/radio-lines';
+import { SHOWS } from '../core/radio-lines';
 import { type ConfettiCut, characterFor, getTheme, type Theme, type ThemeName } from '../core/theme-registry';
 import { wording } from '../i18n/wording';
 import { loadCareer, useCareerStore } from '../stores/career-store';
@@ -85,6 +85,7 @@ function Endgame() {
   const graphicsQuality = useRunnerStore((s) => s.graphicsQuality);
   const deviceType = useRunnerStore((s) => s.deviceType);
   const theme = getTheme(themeId);
+  const show = SHOWS[theme.id];
   const rules = selectRules({ channel });
   const winner: RoleType = storedWinner ?? deriveWinner(undefined, players, moves, rules) ?? currentTurn;
 
@@ -183,7 +184,7 @@ function Endgame() {
             orders={orders}
             role={myRole}
             theme={themeId}
-            broadcast={isTelevised(theme.id) && <LiveEnding story={story} theme={theme} />}
+            broadcast={show && <LiveEnding story={story} theme={theme} show={show} />}
             duel={rival && { line: duelLine(rival, rounds, rules), outcome: settleDuel(rival, rounds) }}
             dare={myRole === 'culprit' && note.starts ? { rounds, starts: note.starts } : undefined}
             verdict={story.cornered ? t.cornered : youWon ? t.victory : t.wins(personOnBoard(winner, players, theme))}

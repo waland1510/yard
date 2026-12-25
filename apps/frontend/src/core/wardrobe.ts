@@ -7,7 +7,8 @@ type LondonOutfit = 'trench' | 'tourist' | 'jogger' | 'sweep' | 'gent' | 'pearly
 type WizardingOutfit = 'dark-robes' | 'witch' | 'prisoner' | 'seeker' | 'armour';
 type DreamOutfit = 'stage' | 'pink' | 'roller' | 'astronaut' | 'flamingo';
 type CapitolOutfit = 'president' | 'usher' | 'grand-wig' | 'candelabra' | 'weathercock';
-export type OutfitId = LondonOutfit | WizardingOutfit | DreamOutfit | CapitolOutfit;
+export type TorontoOutfit = 'commuter' | 'goalie' | 'inspector' | 'green-bin' | 'stacked';
+export type OutfitId = LondonOutfit | WizardingOutfit | DreamOutfit | CapitolOutfit | TorontoOutfit;
 export type VehicleStyleId = 'standard' | 'black' | 'jack' | 'wartime' | 'christmas' | 'steam' | 'barge';
 
 type Unlock = { kind: 'start' } | { kind: 'rank'; side: CareerSide; rank: number } | { kind: 'medal'; id: string };
@@ -243,6 +244,46 @@ export const OUTFITS: readonly Outfit[] = [
     ...outfits.weathercock,
     unlock: medal('gone-by-morning'),
   },
+  {
+    type: 'outfit',
+    id: 'commuter',
+    world: 'toronto',
+    icon: '🦝',
+    ...outfits.commuter,
+    ...START,
+  },
+  {
+    type: 'outfit',
+    id: 'goalie',
+    world: 'toronto',
+    icon: '🏒',
+    ...outfits.goalie,
+    ...START,
+  },
+  {
+    type: 'outfit',
+    id: 'inspector',
+    world: 'toronto',
+    icon: '🦺',
+    ...outfits.inspector,
+    unlock: rank('fugitive', 1),
+  },
+  {
+    type: 'outfit',
+    id: 'green-bin',
+    world: 'toronto',
+    icon: '🗑️',
+    ...outfits['green-bin'],
+    unlock: rank('fugitive', 3),
+  },
+  {
+    type: 'outfit',
+    id: 'stacked',
+    world: 'toronto',
+    icon: '🥞',
+    ...outfits.stacked,
+    unlock: medal('grand-tour'),
+  },
 ];
 
 const standard = (kind: MoveType, icon: string): VehicleStyle => ({
@@ -312,7 +353,13 @@ export const VEHICLE_STYLES: readonly VehicleStyle[] = [
 const ITEMS: readonly WardrobeItem[] = [...OUTFITS, ...VEHICLE_STYLES];
 
 export const STANDARD_WARDROBE: Wardrobe = {
-  outfits: { classic: 'trench', 'harry-potter': 'dark-robes', barbie: 'stage', 'hunger-games': 'president' },
+  outfits: {
+    classic: 'trench',
+    'harry-potter': 'dark-robes',
+    barbie: 'stage',
+    'hunger-games': 'president',
+    toronto: 'commuter',
+  },
   vehicles: { taxi: 'standard', bus: 'standard', underground: 'standard', river: 'standard' },
 };
 

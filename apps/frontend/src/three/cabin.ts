@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { boatInside } from './cabin-boat';
 import { busInside } from './cabin-bus';
+import { cityBikeInside } from './cabin-city-bike';
 import type { CabinInside, CabinTrip } from './cabin-inside';
 import { chariotInside } from './cabin-panem-chariot';
 import { saloonInside } from './cabin-panem-saloon';
 import { skimmerInside } from './cabin-panem-skimmer';
+import { streetcarInside } from './cabin-streetcar';
+import { subwayInside } from './cabin-subway';
 import { taxiInside } from './cabin-taxi';
 import { tubeInside } from './cabin-tube';
 import { markRestless } from './mesh-flags';
@@ -32,6 +35,10 @@ const INSIDES: Partial<Record<string, (trip: CabinTrip) => CabinInside>> = {
   'hunger-games bus': skimmerInside,
   'hunger-games underground': saloonInside,
   'hunger-games river': boatInside,
+  'toronto taxi': cityBikeInside,
+  'toronto bus': streetcarInside,
+  'toronto underground': subwayInside,
+  'toronto river': boatInside,
 };
 
 const LAMP_GAP = 13;

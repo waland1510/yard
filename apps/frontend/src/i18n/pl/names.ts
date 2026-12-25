@@ -15,7 +15,7 @@ export const names: Names = {
   yourField: 'Twoje nowe imię',
   leaveEmpty: (usual) => `Zostaw puste, a wróci ${usual.name}`,
   problems: {
-    empty: 'Yard nie przyjmuje anonimów, wpisz imię',
+    empty: 'Anonimów nie przyjmujemy, wpisz imię',
     fugitive: (fugitive) => `Na szczęście ${fugitive.name} jest tylko ${agree(fugitive, 'jeden', 'jedna')}`,
     taken: 'Ktoś już się tak nazywa',
   },

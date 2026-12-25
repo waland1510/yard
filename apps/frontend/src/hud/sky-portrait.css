@@ -255,6 +255,55 @@
   animation: sky-burst 2.6s cubic-bezier(0.12, 0.8, 0.3, 1) both;
 }
 
+/* Toronto: he comes up on the arrivals board, where the next train should be. */
+.sky[data-theme="toronto"] .sky-portrait {
+  padding: 1.6vh 2vh 1.8vh;
+  border: 3px solid #39424c;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle, rgba(255, 184, 28, 0.12) 24%, transparent 26%) 0 0 / 5px 5px,
+    #0b0e12;
+  box-shadow:
+    0 0 0 5px #14191f,
+    0 18px 50px rgba(0, 0, 0, 0.6);
+  animation: sky-appear 0.5s steps(4) both;
+}
+
+.sky[data-theme="toronto"] .sky-face {
+  isolation: isolate;
+  border-radius: 4px;
+}
+
+.sky[data-theme="toronto"] .sky-face img {
+  filter: grayscale(1) contrast(1.35) brightness(1.2);
+}
+
+.sky[data-theme="toronto"] .sky-face::before {
+  background: #ffb81c;
+  mix-blend-mode: multiply;
+}
+
+.sky[data-theme="toronto"] .sky-face::after {
+  background:
+    repeating-linear-gradient(transparent 0 3px, rgba(11, 14, 18, 0.55) 3px 4px),
+    repeating-linear-gradient(90deg, transparent 0 3px, rgba(11, 14, 18, 0.55) 3px 4px);
+}
+
+.sky[data-theme="toronto"] :is(.sky-name, .sky-caption) {
+  color: #ffc94d;
+  text-shadow: 0 0 12px rgba(255, 184, 28, 0.7);
+}
+
+.sky[data-theme="toronto"] .sky-name {
+  font: 800 clamp(20px, 3.4vh, 38px) / 1.1 var(--font-ui);
+  text-transform: uppercase;
+}
+
+.sky[data-theme="toronto"] .sky-caption {
+  font: 600 clamp(12px, 1.8vh, 18px) / 1.4 var(--font-ui);
+  text-transform: uppercase;
+}
+
 @keyframes sky-pin {
   from {
     opacity: 0;

@@ -146,6 +146,21 @@ the arena. Two presenters cover the hunt live in place of the detectives' radio:
 everything, Claudius answers and has read the rules. Each exchange is one joke: translate the joke, not the
 words.
 
+**Toronto world**: the one world that is not in London, so nothing shown there may name London, the Thames or the
+Yard; ask `cityOf(theme)` and `landmarksIn(theme)`. Rocco is a raccoon and is called "he". The joke is how slow public
+transit is. It is on the system, never on the people who work for it, and never swaps in your own country's transit
+company. The station speaker is calm, official and explains nothing; Gord, who has waited since 1974, answers. The
+Shuttle Bus is the hidden ticket because nobody knows where it goes, and the Streetcar Pair is two at once after forty
+minutes. The TTC announces in English only, so no jokes about bilingual announcements.
+Ukrainian: єнот, трамвай, метро, підмінний автобус, пара трамваїв, міський велосипед, острівний пором,
+Єнотонагляд, Гучномовець, Ґорд; Рокко, Квіні and Ронсі are not declined, Дафф, Діна and Вінстон are.
+Polish: szop, tramwaj, metro, autobus zastępczy, para tramwajów, rower miejski, prom wyspiarski, Straż Szopia,
+Megafon; Queenie is not declined. French: raton laveur (always in full: “raton” alone is a slur), tram, métro,
+navette de remplacement, paire de trams, vélo de ville, ferry des îles, Brigade du raton laveur, Haut-parleur.
+German: Waschbär, Straßenbahn, U-Bahn, Ersatzbus, Doppelpack, Leihrad, Inselfähre, das Waschbärenamt, Lautsprecher.
+Places keep the city's own names, unless they are plainly a common noun (Old City Hall, The Distillery). “The Ex” is a
+fair and never a former partner.
+
 **London**: landmarks use the name a local newspaper would print. The streets are invented jokes: write new
 ones. A street's name is at most 30 characters, ideally under 20, and unique on the board.
 Distances are in kilometres everywhere but English.

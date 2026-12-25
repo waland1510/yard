@@ -30,6 +30,12 @@ export function peopleSlots(key: string, people: readonly Person[]): Words {
   };
 }
 
-const FUGITIVES: Record<ThemeName, Gender> = { classic: 'm', 'harry-potter': 'f', barbie: 'f', 'hunger-games': 'm' };
+const FUGITIVES: Record<ThemeName, Gender> = {
+  classic: 'm',
+  'harry-potter': 'f',
+  barbie: 'f',
+  'hunger-games': 'm',
+  toronto: 'm',
+};
 
 export const fugitiveGender = (theme: ThemeName): Gender => FUGITIVES[theme];

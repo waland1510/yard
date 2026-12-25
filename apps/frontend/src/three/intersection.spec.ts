@@ -122,7 +122,7 @@ it('buildIntersection_twoStationsInARow_leavesTheirPlotsFree', () => {
   expect(onThePlots(plots)).toEqual([]);
 });
 
-it.each(['classic', 'harry-potter', 'barbie', 'hunger-games'])(
+it.each(['classic', 'harry-potter', 'barbie', 'hunger-games', 'toronto'])(
   'buildIntersection_riverStopIn%s_hasWaterAndFreesIt',
   (theme) => {
     const id = theme === 'classic' ? 115 : RIVER_STOP;

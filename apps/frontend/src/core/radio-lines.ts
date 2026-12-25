@@ -31,6 +31,21 @@ export type Exchange = readonly [opener: string, reply: string];
 
 export type ShowScript = Readonly<Record<Exclude<Cue, 'colleague'>, readonly Exchange[]>>;
 
+/** Two voices that follow the chase in place of the AI players: one announces, the other has heard it before. */
+export interface Show {
+  /** On a small badge beside their names, up to 7 letters. */
+  live: string;
+  host: string;
+  foil: string;
+  /** Read aloud before the last card of the show. */
+  channel: string;
+  sofaTitle: string;
+  sofa: readonly Exchange[];
+  standBy: { title: string; notes: readonly string[] };
+  script: ShowScript;
+  places: Readonly<Record<number, readonly Exchange[]>>;
+}
+
 /** What a remark may be about, for a language to turn into the words in its lines. */
 export interface RadioFacts {
   theme: ThemeName;
@@ -48,6 +63,7 @@ const CASTING: Record<ThemeName, readonly Voice[]> = {
   'harry-potter': ['theorist', 'stickler', 'hungry', 'veteran', 'rookie'],
   barbie: ['theorist', 'rookie', 'stickler', 'veteran', 'hungry'],
   'hunger-games': ['veteran', 'hungry', 'theorist', 'rookie', 'stickler'],
+  toronto: ['veteran', 'rookie', 'hungry', 'stickler', 'theorist'],
 };
 
 export const voiceOf = (role: RoleType, theme: ThemeName): Voice =>
@@ -62,6 +78,5 @@ export const THEME_SCRIPTS = radio.themed;
 /** For whichever detective is standing there. */
 export const PLACE_LINES = radio.places;
 
-/** Where the chase is on television, two presenters talk in place of the AI players. */
-export const isTelevised = (theme: ThemeName) => theme === 'hunger-games';
-export const LIVE_SHOW = radio.show;
+/** The Capitol has it on television, and Toronto over the station loudspeakers. */
+export const SHOWS: Partial<Record<ThemeName, Show>> = radio.shows;

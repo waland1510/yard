@@ -100,6 +100,30 @@ const themedTitles: Wording['career']['themedTitles'] = {
       'Привид Капітолію',
     ],
   },
+  toronto: {
+    detective: [
+      'Збирач жетонів',
+      'Молодший контролер',
+      'Слідчий із затримок',
+      'Детектив із платформи',
+      'Фахівець із пересадок',
+      'Ветеран нічного автобуса',
+      'Головний над єнотами',
+      'Хранитель розкладу',
+      'Мер маршруту 501',
+    ],
+    fugitive: [
+      'Піднімач кришок',
+      'Безквитковий пасажир',
+      'Зламник зелених баків',
+      'Горищний квартирант',
+      'Сарайний барон',
+      'Король компосту',
+      'Жах літніх терас',
+      'Міська халепа №\u00a01',
+      'Привид Квін-стріт',
+    ],
+  },
 };
 
 const issuers: Wording['career']['issuers'] = {
@@ -107,12 +131,14 @@ const issuers: Wording['career']['issuers'] = {
   'harry-potter': 'Міністерство магії',
   barbie: 'Штаб Мрієхати',
   'hunger-games': 'Штаб Округу 13',
+  toronto: 'Єнотонагляд',
 };
 
-const reward = (amount: number, theme: ThemeName) =>
-  theme === 'harry-potter'
-    ? count(amount, { one: 'ґалеон', few: 'ґалеони', other: 'ґалеонів' })
-    : count(amount, { one: 'фунт', few: 'фунти', other: 'фунтів' });
+function reward(amount: number, theme: ThemeName): string {
+  if (theme === 'harry-potter') return count(amount, { one: 'ґалеон', few: 'ґалеони', other: 'ґалеонів' });
+  if (theme === 'toronto') return count(amount, { one: 'долар', few: 'долари', other: 'доларів' });
+  return count(amount, { one: 'фунт', few: 'фунти', other: 'фунтів' });
+}
 
 export const career: Wording['career'] = {
   ranks,

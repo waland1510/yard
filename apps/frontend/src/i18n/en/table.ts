@@ -3,7 +3,7 @@ import type { ValidationReason } from '../../core/move-validator';
 import type { ThemeName } from '../../core/theme-registry';
 import type { Person, Reader, Stop, Ticket } from '../facts';
 import { rounds, stops, ticket } from './numbers';
-import { labelOf, nameOf } from './places';
+import { cityOf, labelOf, midSentence, nameOf } from './places';
 
 /** One way to leave a stop. */
 export interface Ride {
@@ -48,7 +48,7 @@ const length = {
 const isStanding = (guard: Person) => `${guard.name} is standing there`;
 const noTicketFor = ({ paying, to }: Ride) => `No ${ticket(to.theme, paying)} ticket`;
 const leftAfter = ({ left }: Ride) => `${left - 1} left after`;
-const way = ({ by, to }: Ride) => `${ticket(to.theme, by)} to ${nameOf(to)}, stop ${to.node}`;
+const way = ({ by, to }: Ride) => `${ticket(to.theme, by)} to ${midSentence(nameOf(to))}, stop ${to.node}`;
 
 const rides = {
   /** Read aloud for a row of the move list. */
@@ -193,8 +193,8 @@ const specials = {
   secondMove: 'Make your second move',
   /**
    * Something arrives for Mr. X when he takes out a hidden ticket, with a note tied to it: an umbrella in
-   * London, an owl for Bellatrix, balloons for Dazzle, a sponsor's parachute for the President. Nobody else
-   * sees it. A note is up to 50 letters and its sender up to 24. Every world has five.
+   * London, an owl for Bellatrix, balloons for Dazzle, a sponsor's parachute for the President, a pigeon with
+   * takeaway for Rocco. Nobody else sees it. A note is up to 50 letters and its sender up to 24. Every world has five.
    */
   gifts: {
     classic: [
@@ -225,6 +225,13 @@ const specials = {
       { note: 'White gloves. Try not to touch the Capitol.', from: 'Your tailor' },
       { note: 'Do smile, sir. You’re live in twelve districts.', from: 'Caesar' },
     ],
+    toronto: [
+      { note: 'This coat fits three of you. I checked.', from: 'Your tailor' },
+      { note: 'Take the shuttle bus. Nobody ever finds it.', from: 'A regular' },
+      { note: 'Half a donut. Sorry about the other half.', from: 'Your cousin' },
+      { note: 'One transfer, from 1987. Try it anyway.', from: 'Gord' },
+      { note: 'New lid on the green bin. Good luck.', from: 'The City' },
+    ],
   } satisfies Record<ThemeName, readonly { note: string; from: string }[]>,
 };
 
@@ -253,16 +260,17 @@ const lastSeen = (roundsAgo: number) =>
 /** The map drawn for the game, and Google's. */
 const map = {
   /** On a torn scrap of paper. Up to 9 letters, and the motto beneath up to 18. */
-  city: 'London',
+  city: cityOf,
   mottoes: {
     classic: 'by night',
     'harry-potter': 'for wizards only',
     barbie: 'by dreamlight',
     'hunger-games': 'by Capitol decree',
+    toronto: 'delays expected',
   } satisfies Record<ThemeName, string>,
   /** Written along the water. */
-  river: 'River Thames',
-  label: 'Map of London at night',
+  river: (theme: ThemeName): string => (theme === 'toronto' ? 'The Mighty Don' : 'River Thames'),
+  label: (theme: ThemeName): string => `Map of ${cityOf(theme)} at night`,
   piece: (who: Person, at: Stop) => `${who.name}, ${labelOf(at)}`,
   youAreHere: (at: Stop) => `You are here: ${labelOf(at)}`,
   /** A paper tag on a pin, up to 9 letters with the number. */
@@ -314,7 +322,8 @@ const map = {
 
 const street = {
   /** While the first street is prepared, and what follows it after four seconds. */
-  preparing: 'The fog is lifting…',
+  preparing: (theme: ThemeName): string =>
+    theme === 'toronto' ? 'The next street arrives in two minutes…' : 'The fog is lifting…',
   preparingLong: 'The first visit takes a moment. After that, the streets come up at once.',
   here: 'You are here',
   tickets: 'Your tickets',
@@ -326,7 +335,10 @@ const intro = {
   kicker: 'Scotland Yard · First-person',
   /** Large. A gold full stop follows. */
   title: 'Step into the chase',
-  text: 'London is waiting. Get your bearings before it notices.',
+  text: (theme: ThemeName): string =>
+    theme === 'toronto'
+      ? 'Toronto is waiting. It’s used to it.'
+      : 'London is waiting. Get your bearings before it notices.',
   controls: 'Street view controls',
   /** What to press, up to 8 letters, and what it does. */
   mouse: [
@@ -352,7 +364,7 @@ const sighting = {
   kicker: (fugitive: Person) => `${fugitive.name} sighted`,
   kickerForFugitive: 'They’ve seen you',
   /** Short facts under the name of the stop. */
-  at: (stop: Stop, near: Stop) => `Stop ${stop.node}, near ${nameOf(near)}`,
+  at: (stop: Stop, near: Stop) => `Stop ${stop.node}, near ${midSentence(nameOf(near))}`,
   arrived: (theme: ThemeName, by: MoveType | null) =>
     by ? `Arrived by ${ticket(theme, by)}` : 'Arrived on a hidden ticket',
   nearest: (hunter: Person, away: number) => `${hunter.name} is ${stops(Math.max(1, away))} away`,
@@ -374,6 +386,7 @@ const sighting = {
     'harry-potter': 'Wanted by the Ministry',
     barbie: 'Spotted!',
     'hunger-games': 'President of Panem',
+    toronto: 'Please do not feed',
   } satisfies Record<ThemeName, string>,
 };
 
@@ -384,7 +397,8 @@ const toasts = {
   escaped: (fugitive: Person) => `${fugitive.name} escaped the city`,
   captured: (fugitive: Person) => `${fugitive.name} captured!`,
   over: 'Game over',
-  connection: 'Trouble on the line to the Yard. Hold on…',
+  connection: (theme: ThemeName): string =>
+    theme === 'toronto' ? 'We are holding for a signal problem…' : 'Trouble on the line to the Yard. Hold on…',
   notYourTurn: (who: Person) => `Hold your horses. It’s ${whose(who)} turn.`,
 };
 

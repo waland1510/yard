@@ -88,6 +88,28 @@
   --string: #c9a24a;
 }
 
+[data-theme="toronto"] :is(.map-stage, .lamp-map) {
+  --sheet-light: #24394a;
+  --sheet-dark: #0f1a24;
+  --park: #25473c;
+  --bank: #0a121a;
+  --river: #1d5c86;
+  --current: #2f7dab;
+  --glint: #cfeeff;
+  --wall: #31495c;
+  --face: #4b6a80;
+  --roof: #182733;
+  --accent: #c23b2c;
+  --leaf: #3f7355;
+  --water: #3f7fa8;
+  --ink: #a9c6d8;
+  --window: #ffc94d;
+  --halo: #ffb81c;
+  --paper: #f3ead6;
+  --paper-ink: #22384a;
+  --string: #e4572e;
+}
+
 .lamp-map {
   display: block;
   width: 100%;

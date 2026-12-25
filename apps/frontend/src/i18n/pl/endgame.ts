@@ -1,3 +1,4 @@
+import type { ThemeName } from '../../core/theme-registry';
 import type { Ending } from '../en/endgame';
 import { capital } from '../grammar';
 import type { Wording } from '../wording';
@@ -5,6 +6,8 @@ import { allOf, count, kilometres, rounds } from './numbers';
 import { declined } from './people';
 import { labelOf, nameOf } from './places';
 import { ticket, ticketName } from './tickets';
+
+const overCity = (theme: ThemeName) => (theme === 'toronto' ? 'Toronto' : 'Londynem');
 
 type Endgame = Wording['endgame'];
 
@@ -74,7 +77,7 @@ const keepsake: Endgame['keepsake'] = {
   close: 'Zamknij',
   stars: {
     kicker: 'NOWY GWIAZDOZBIÓR',
-    drawnBy: (fugitive) => `Nad Londynem rysuje ${fugitive.name}`,
+    drawnBy: (fugitive) => `Nad ${overCity(fugitive.theme)} rysuje ${fugitive.name}`,
     star: (seen, ended) =>
       [
         ...(seen.length ? [`${seen.length === 1 ? 'runda' : 'rundy'} ${seen.join(', ')}`] : []),
@@ -88,7 +91,8 @@ const keepsake: Endgame['keepsake'] = {
       };
       return [rounds(lasted), distance(miles), sightings(seen), how[ending.kind], onDay.format(date)].join('  ·  ');
     },
-    label: (name, fugitive, facts) => `${name}: gwiazdozbiór, który nad Londynem rysuje ${fugitive.name}. ${facts}.`,
+    label: (name, fugitive, facts) =>
+      `${name}: gwiazdozbiór, który nad ${overCity(fugitive.theme)} rysuje ${fugitive.name}. ${facts}.`,
   },
   stickers: {
     title: (fugitive) => `Wielka ucieczka: ${fugitive.name}`,

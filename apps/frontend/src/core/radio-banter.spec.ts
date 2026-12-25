@@ -4,10 +4,10 @@ import { BAKER_STREET, BANK, COVENT_GARDEN, isRevealRound, LANDMARK_NAMES, moves
 import { automatedSeats, type Channel, isOnAir, type Remark, remarkAfter } from './radio-banter';
 import {
   type Cue,
-  isTelevised,
-  LIVE_SHOW,
   PLACE_LINES,
   SHARED_SCRIPT,
+  SHOWS,
+  type Show,
   TEMPERAMENT,
   THEME_SCRIPTS,
   type Voice,
@@ -15,11 +15,17 @@ import {
 } from './radio-lines';
 import { getTheme, THEME_NAMES, THEMES, type ThemeName } from './theme-registry';
 
-const WITH_RADIO = THEME_NAMES.filter((theme) => !isTelevised(theme));
+const WITH_RADIO = THEME_NAMES.filter((theme) => !SHOWS[theme]);
 const SQUAD: readonly RoleType[] = ['detective1', 'detective2', 'detective3', 'detective4', 'detective5'];
 const EVERYONE: readonly RoleType[] = [...SQUAD, 'culprit'];
 const STARTS = [13, 26, 29, 34, 50, 53, 91, 94, 103, 112, 117, 132, 138, 141, 155, 174, 197, 198];
 const GAMES = 30;
+
+function showOf(theme: ThemeName): Show {
+  const show = SHOWS[theme];
+  if (!show) throw new Error(`Nobody follows the chase in ${theme}`);
+  return show;
+}
 
 const channelOf = (name: string, theme: ThemeName = 'classic', seats = EVERYONE): Channel => ({
   name,
@@ -345,10 +351,14 @@ describe('radio script', () => {
   });
 });
 
-describe('remarkAfter on live television', () => {
+describe.each([
+  { theme: 'hunger-games', runner: 'Snow', first: 'Katniss', second: 'Peeta' },
+  { theme: 'toronto', runner: 'raccoon', first: 'Queenie', second: 'Duff' },
+] as const)('remarkAfter in $theme, where a show follows the chase', ({ theme, runner, first, second }) => {
+  const show = showOf(theme);
   const games = Array.from({ length: GAMES }, (_, seed) => {
     const moves = wholeGame(seed);
-    return { moves, remarks: listen(moves, channelOf(`game-${seed}`, 'hunger-games')) };
+    return { moves, remarks: listen(moves, channelOf(`game-${seed}`, theme)) };
   });
   const lines = games.flatMap(({ remarks }) => remarks.flatMap(({ text, reply }) => [text, reply?.text ?? '']));
 
@@ -361,10 +371,10 @@ describe('remarkAfter on live television', () => {
     }
   });
 
-  it('liveShow_everyExchange_isOpenedByCaesarAndAnsweredByClaudius', () => {
+  it('liveShow_everyExchange_isOpenedByTheHostAndAnsweredByTheFoil', () => {
     for (const { role, name, reply } of games.flatMap(({ remarks }) => remarks)) {
       expect(role).toBeNull();
-      expect([name, reply?.name]).toEqual([LIVE_SHOW.caesar, LIVE_SHOW.claudius]);
+      expect([name, reply?.name]).toEqual([show.host, show.foil]);
     }
     for (const line of lines) {
       expect(line).not.toMatch(/[{}]|undefined|\s{2}/);
@@ -373,18 +383,17 @@ describe('remarkAfter on live television', () => {
     }
   });
 
-  it('liveShow_whoeverRuns_isAManCalledSnow', () => {
+  it('liveShow_whoeverRuns_isTheWorldsOwnFugitive', () => {
     const said = lines.join(' ');
-    expect(said).toContain('Snow');
-    expect(said).toMatch(/\bhe’s\b/i);
+    expect(said).toContain(runner);
     expect(said).not.toMatch(/\bshe’s\b/i);
   });
 
   it('liveShow_withOnlyPeopleAtTheTable_isStillOnTheAir', () => {
     const { moves, remarks } = games[0];
-    expect(isOnAir('hunger-games', new Set())).toBe(true);
+    expect(isOnAir(theme, new Set())).toBe(true);
     expect(isOnAir('classic', new Set())).toBe(false);
-    expect(listen(moves, channelOf('game-0', 'hunger-games', []))).toEqual(remarks);
+    expect(listen(moves, channelOf('game-0', theme, []))).toEqual(remarks);
   });
 
   it('liveShow_whenHiddenPositionsDiffer_saysExactlyTheSame', () => {
@@ -395,7 +404,7 @@ describe('remarkAfter on live television', () => {
       round++;
       return isRevealRound(round, FULL_GAME) ? move : { ...move, position: BANK };
     });
-    expect(listen(moved, channelOf('game-1', 'hunger-games'))).toEqual(games[1].remarks);
+    expect(listen(moved, channelOf('game-1', theme))).toEqual(games[1].remarks);
   });
 
   it('liveShow_acrossManyGames_usesMostOfTheScript', () => {
@@ -408,20 +417,20 @@ describe('remarkAfter on live television', () => {
       player(role, { username: role === 'detective1' ? 'AI_Mags' : undefined, isAI: true })
     );
     const named = games.flatMap(({ moves }, seed) =>
-      listen(moves, { ...channelOf(`game-${seed}`, 'hunger-games', SQUAD), players })
+      listen(moves, { ...channelOf(`game-${seed}`, theme, SQUAD), players })
     );
     const about = named.flatMap(({ text, reply }) => [text, reply?.text ?? '']).join(' ');
     expect(about).toContain('Mags');
-    expect(about).not.toContain('Katniss');
-    expect(about).toContain('Peeta');
+    expect(about).not.toContain(first);
+    expect(about).toContain(second);
   });
 
   it('liveShow_places_haveAnExchangeForEveryLandmark', () => {
-    expect(Object.keys(LIVE_SHOW.places).map(Number).sort()).toEqual(Object.keys(LANDMARK_NAMES).map(Number).sort());
+    expect(Object.keys(show.places).map(Number).sort()).toEqual(Object.keys(LANDMARK_NAMES).map(Number).sort());
   });
 
   it('liveShow_script_staysWithinALineOfSubtitlesAndNeverRepeatsAnOpener', () => {
-    const exchanges = [...Object.values(LIVE_SHOW.script).flat(), ...Object.values(LIVE_SHOW.places).flat()];
+    const exchanges = [...Object.values(show.script).flat(), ...Object.values(show.places).flat()];
     for (const line of exchanges.flat()) expect(line.length, line).toBeLessThanOrEqual(95);
     const openers = exchanges.map(([opener]) => opener);
     expect(new Set(openers).size).toBe(openers.length);

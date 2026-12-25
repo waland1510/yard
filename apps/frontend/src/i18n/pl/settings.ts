@@ -44,9 +44,10 @@ const pictures: Settings['pictures'] = {
 
 const maps: Settings['maps'] = {
   title: 'Mapa',
-  night: { name: 'Mapa nocna', says: 'Londyn po zmroku, narysowany do gry' },
+  night: { name: 'Mapa nocna', says: 'Miasto po zmroku, narysowane do gry' },
   google: { name: 'Mapa Google', says: 'Prawdziwe ulice i zdjęcia do spacerów' },
   googleFailed: 'Mapy Google akurat się nie ładują',
+  wrongCity: 'Pokazuje Londyn, a ten pościg trwa w Toronto',
 };
 
 const atTheTable: Settings['atTheTable'] = {
@@ -63,7 +64,10 @@ const atTheTable: Settings['atTheTable'] = {
   pair: 'Połącz telefon',
   pairAbout: 'Ulica na telefonie, a mapa zostaje tutaj',
   chatter: { name: 'Pogaduszki ekipy', says: 'Uwagi graczy AI przez policyjne radio' },
-  commentary: { name: 'Komentarz na żywo', says: 'Caesar i Claudius przegadają cały pościg' },
+  commentaries: {
+    'hunger-games': { name: 'Komentarz na żywo', says: 'Caesar i Claudius przegadają cały pościg' },
+    toronto: { name: 'Komunikaty na stacji', says: 'Megafon tłumaczy opóźnienie. Gord w to nie wierzy.' },
+  },
 };
 
 const help: Settings['help'] = {
@@ -123,7 +127,7 @@ const rules: Settings['rules'] = {
       {
         title: 'Cel',
         items: [
-          `${x.nom} ukrywa się gdzieś w Londynie, a szuka ${by('go', 'jej')} najwyżej pięciu detektywów.`,
+          `${x.nom} ukrywa się gdzieś w ${theme === 'toronto' ? 'Toronto' : 'Londynie'}, a szuka ${by('go', 'jej')} najwyżej pięciu detektywów.`,
           `Detektywi wygrywają, gdy któryś stanie na przystanku ${x.gen} albo gdy zapędzą ${by('go', 'ją')} w kozi róg: przychodzi ${by('jego', 'jej')} kolej, a ruchu nie ma żadnego.`,
           `${x.nom} wygrywa, jeśli przetrwa na wolności ${rounds(game.rounds, 'acc')} albo jeśli wszyscy detektywi utkną bez ruchu.`,
         ],

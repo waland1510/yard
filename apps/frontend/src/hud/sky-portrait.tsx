@@ -7,7 +7,13 @@ import { wording } from '../i18n/wording';
 const captions = wording().table.sighting.portrait;
 
 /** A police bulletin goes up without any. */
-const SCRAPS: Record<ThemeName, number> = { classic: 0, 'harry-potter': 22, barbie: 28, 'hunger-games': 34 };
+const SCRAPS: Record<ThemeName, number> = {
+  classic: 0,
+  'harry-potter': 22,
+  barbie: 28,
+  'hunger-games': 34,
+  toronto: 0,
+};
 
 type Scrap = CSSProperties & Record<`--${string}`, string>;
 
@@ -33,7 +39,7 @@ function scraps({ id, palette }: Theme) {
 
 /**
  * Whoever has just been seen, put up the way their world would do it: a police bulletin in London, a Ministry
- * notice, a magazine cover, or a face in the sky between two confetti cannons.
+ * notice, a magazine cover, a face in the sky between two confetti cannons, or the arrivals board.
  */
 export function SkyPortrait({ themeId }: { themeId: ThemeName }) {
   const theme = getTheme(themeId);

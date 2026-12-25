@@ -109,4 +109,32 @@ export const GIFT_ART: Record<ThemeName, ReactNode> = {
       <path d="M-15 20H15M0 10V36" stroke="#d2a03c" strokeWidth={3} />
     </>
   ),
+  toronto: (
+    <>
+      <path d="M-8 -56C-26 -92 -50 -88 -56 -66C-46 -70 -40 -66 -38 -58C-32 -62 -24 -58 -20 -46Z" fill="#7b8794" />
+      <path d="M8 -56C26 -92 50 -88 56 -66C46 -70 40 -66 38 -58C32 -62 24 -58 20 -46Z" fill="#7b8794" />
+      <path
+        d="M-56 -66C-46 -70 -40 -66 -38 -58M56 -66C46 -70 40 -66 38 -58"
+        stroke="#2f3843"
+        strokeWidth={3}
+        fill="none"
+      />
+      <ellipse cx={0} cy={-40} rx={19} ry={22} fill="#97a3b0" />
+      <path d="M-14 -56C-8 -48 8 -48 14 -56L11 -66H-11Z" fill="#4e8f7a" />
+      <path d="M-12 -52C-6 -46 6 -46 12 -52L13 -48C6 -42 -6 -42 -13 -48Z" fill="#7d5a97" />
+      <circle cx={0} cy={-69} r={11.5} fill="#5f6b78" />
+      <circle cx={-4.6} cy={-71} r={2.9} fill="#f08a3c" />
+      <circle cx={4.6} cy={-71} r={2.9} fill="#f08a3c" />
+      <circle cx={-4.6} cy={-71} r={1.3} fill="#15181c" />
+      <circle cx={4.6} cy={-71} r={1.3} fill="#15181c" />
+      <path d="M-3 -67H3L0 -60Z" fill="#e9dcc0" />
+      <path d="M-7 -20V-8M7 -20V-8" stroke="#d96f5a" strokeWidth={2.6} strokeLinecap="round" />
+      <path d="M-13 4C-13 -12 13 -12 13 4" stroke="#c9a06a" strokeWidth={2.6} fill="none" />
+      <path d="M-22 4H22L19 37H-19Z" fill="#f3e3c3" />
+      <path d="M-22 4H22L21.4 11H-21.4Z" fill="#d8322a" />
+      <circle cx={0} cy={23} r={9.5} fill="#c98a4b" />
+      <path d="M-9.3 21C-9 13 9 13 9.3 21C6 25 4 20 0 24C-4 20 -6 25 -9.3 21Z" fill="#e87a9b" />
+      <circle cx={0} cy={23} r={3} fill="#f3e3c3" />
+    </>
+  ),
 };
