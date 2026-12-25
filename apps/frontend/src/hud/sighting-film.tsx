@@ -11,6 +11,7 @@ import { wording } from '../i18n/wording';
 import { useRunnerStore } from '../stores/runner-store';
 import { createCctv } from '../three/cctv';
 import { hasWorld, loadWorld } from '../three/worlds';
+import { SkyPortrait } from './sky-portrait';
 import { PLAYER_COLOR } from './tokens';
 import { runTrackingMap } from './tracking-map';
 import { isTypingTarget } from './typing-target';
@@ -207,6 +208,7 @@ export function SightingFilm({
           ))}
       </div>
 
+      {verdict && <SkyPortrait themeId={themeId} />}
       {verdict && (
         <div className="reveal-verdict">
           <p>{kicker}</p>

@@ -1,4 +1,5 @@
 import { getNode, landmarkScene } from '../core/map-data';
+import { streetSky } from './atmospheres';
 import { worldSky } from './worlds';
 
 export type District = 'city' | 'soho' | 'kensington' | 'east' | 'southbank' | 'north' | 'bloomsbury';
@@ -63,7 +64,7 @@ export function districtFor(nodeId: number, theme: string): District | null {
 }
 
 export function atmosphereFor(nodeId: number, theme: string): string {
-  return theme === 'classic'
-    ? (landmarkScene(nodeId) ?? districtFor(nodeId, theme) ?? theme)
-    : worldSky(landmarkScene(nodeId), theme);
+  const landmark = landmarkScene(nodeId);
+  if (theme === 'classic') return landmark ?? districtFor(nodeId, theme) ?? theme;
+  return landmark ? worldSky(landmark, theme) : streetSky(theme);
 }

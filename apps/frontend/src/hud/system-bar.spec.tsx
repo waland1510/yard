@@ -54,6 +54,19 @@ describe('SystemBar', () => {
     expect(runner().muted).toBe(false);
   });
 
+  it.each([
+    ['classic', 'Squad chatter'],
+    ['hunger-games', 'Live commentary'],
+  ] as const)('settings_in %s_nameTheSwitchForWhoeverTalks', (theme, name) => {
+    show('mock-bank');
+    act(() => useGameStateStore.getState().setTheme(theme));
+    fireEvent.keyDown(window, { key: 'o' });
+    const talk = within(settings() as HTMLElement).getByRole('switch', { name });
+    fireEvent.click(talk);
+    expect(runner().radioOn).toBe(false);
+    act(() => runner().setRadioOn(true));
+  });
+
   it('settings_openedByKeyAndClosed_returnsFocusToTheButton', () => {
     show('mock-bank');
     fireEvent.keyDown(window, { key: 'o' });

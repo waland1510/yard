@@ -173,41 +173,54 @@ const DREAM: StopLivery = {
   },
 };
 
-const goldOrb: Finial = (kit, [x, y, z]) => kit.ball('trim', 0xe7c15a, [x, y + 0.1, z], [0.13, 0.13, 0.13]);
+const copperSun: Finial = (kit, [x, y, z]) => {
+  kit.ball('trim', 0xe2b04c, [x, y + 0.13, z], [0.1, 0.1, 0.05]);
+  for (let i = 0; i < 8; i++) {
+    const turn = (i / 8) * Math.PI * 2;
+    const reach = i % 2 ? 0.2 : 0.25;
+    kit.rod(
+      'trim',
+      0xd98a52,
+      [x + Math.cos(turn) * 0.1, y + 0.13 + Math.sin(turn) * 0.1, z],
+      [x + Math.cos(turn) * reach, y + 0.13 + Math.sin(turn) * reach, z],
+      0.016
+    );
+  }
+};
 
 const CAPITOL: StopLivery = {
   taxi: {
     board: twoLines({
       title: 'CHARIOTS',
-      small: 'Wave as you board',
-      field: '#1d1a18',
-      ink: '#e7c15a',
-      font: '700 {} Georgia, "Times New Roman", serif',
+      small: 'Please do not feed the plumes',
+      field: '#0f5a54',
+      ink: '#ffdf9e',
+      font: '700 {} "Gill Sans", Futura, "Helvetica Neue", sans-serif',
     }),
-    chequer: ['#1d1a18', '#c9a24a'],
-    iron: 0x2a2623,
-    bollard: 0xc9a24a,
-    finial: goldOrb,
+    chequer: ['#0f5a54', '#f0a32e'],
+    iron: 0x1d4a42,
+    bollard: 0xd98a52,
+    finial: copperSun,
   },
   bus: {
-    name: 'TRUCK',
-    onRoad: 'TRUCKS',
-    ring: '#b2382c',
-    bar: '#23201d',
-    pole: 0x2a2d33,
-    post: 0x5d6165,
-    steel: 0x3b3f44,
-    fascia: 0xd9dde2,
-    bench: 0x8a8f96,
+    name: 'HOVER',
+    onRoad: 'HOVERCRAFT',
+    ring: '#d98b2b',
+    bar: '#1d5a48',
+    pole: 0x1d5a48,
+    post: 0xb9794a,
+    steel: 0x2f4a42,
+    fascia: 0x1d5a48,
+    bench: 0xd9573a,
     routes: (numbers) => numbers.map((number, i) => `D${((number + i * 5) % 12) + 1}`),
-    finial: goldOrb,
+    finial: copperSun,
   },
   pier: {
-    names: ['CITY CIRCLE PIER', 'TRIBUTE PIER', 'VICTORS PIER', 'ROSE GARDEN PIER'],
-    tower: 'TOWER HOVERPAD',
-    westminster: 'MANSION HOVERPAD',
-    paint: { iron: 0x3a3d44, plank: 0x8a8f96, beam: 0x4a4d55, buoy: 0xb2382c },
-    rails: 0x3a3d44,
+    names: ['MARIGOLD PIER', 'HERRING PIER', 'OLD NET PIER', 'BOLD GULL PIER'],
+    tower: 'TOWER BOAT PIER',
+    westminster: 'DISTRICT 4 BOATS',
+    paint: { iron: 0x3f6b4c, plank: 0x9a7650, beam: 0x5b3d28, buoy: 0xd9573a },
+    rails: 0x3f6b4c,
   },
 };
 

@@ -20,7 +20,7 @@ Check the branch name against the convention in `docs/README.md`. If it violates
 ### 3. Gate Check
 
 Before decomposing tasks, evaluate all hard gates (see `docs/agents.md`):
-- Does the change touch `shared-utils/src/lib/`? → `needs_human: true`
+- Does the change touch `shared-utils/src/lib/`? → allowed; plan the matching frontend and backend work and test all three
 - Does it touch `apps/backend/`? → `needs_human: true` unless task explicitly requires it
 - Does it modify WebSocket event types or payload shapes? → `breaking_change: true`
 - Does it touch `deduction-engine.ts`? → `needs_human: true`; unit tests required

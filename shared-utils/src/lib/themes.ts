@@ -98,11 +98,11 @@ export const themes: Record<string, Theme> = {
     },
     transportation: {
       taxi: 'Chariot',
-      bus: 'Peacekeeper Truck',
+      bus: 'Hovercraft',
       underground: 'Tribute Train',
-      secret: 'Camouflage',
-      double: 'Sponsor Gift',
-      river: 'Hovercraft',
+      secret: 'Silver Parachute',
+      double: 'Quarter Quell',
+      river: 'District 4 Boat',
     },
   },
 };

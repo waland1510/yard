@@ -9,6 +9,7 @@ import { useGameStateStore } from '../stores/game-state-store';
 import { selectTravelling, useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { CardPicker } from './card-picker';
+import { HiddenGift } from './hidden-gift';
 import { Icon, ticketIcon } from './icons';
 import { useCornerWidth } from './system-bar';
 import { COLOR, FONT, pillDark, SCREEN_MARGIN } from './tokens';
@@ -64,6 +65,7 @@ export function SpecialMoves() {
         gridTemplateColumns: `minmax(0, 1fr) auto minmax(${corner}, 1fr)`,
       }}
     >
+      {pendingSecret && !travelling && <HiddenGift theme={theme.id} left={secretTickets} />}
       <div style={buttons}>
         <button
           type="button"

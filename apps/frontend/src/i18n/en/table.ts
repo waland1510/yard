@@ -191,6 +191,41 @@ const specials = {
   doubleHint: 'Make two moves in a row this turn',
   /** In small capitals, up to 30 letters. */
   secondMove: 'Make your second move',
+  /**
+   * Something arrives for Mr. X when he takes out a hidden ticket, with a note tied to it: an umbrella in
+   * London, an owl for Bellatrix, balloons for Dazzle, a sponsor's parachute for the President. Nobody else
+   * sees it. A note is up to 50 letters and its sender up to 24. Every world has five.
+   */
+  gifts: {
+    classic: [
+      { note: 'A spare moustache. Do not wear both.', from: 'Your tailor' },
+      { note: 'Sandwiches. The cheese ones are decoys.', from: 'Mother' },
+      { note: 'Burn after reading. Mind the curtains.', from: 'A friend at the Yard' },
+      { note: 'One umbrella, unclaimed since 1887. Suits you.', from: 'Lost Property' },
+      { note: 'Rent is due Friday. Do try to stay at large.', from: 'Your landlady' },
+    ],
+    'harry-potter': [
+      { note: 'Wear the cloak, Bella. Not the laugh.', from: 'Narcissa' },
+      { note: 'Invisible is not the same as quiet.', from: 'Lucius' },
+      { note: 'Cloak on loan. Scorch marks will be charged.', from: 'Borgin and Burkes' },
+      { note: 'Your boots are showing. They are very you.', from: 'Narcissa' },
+      { note: 'Do stop hexing the owl. It’s only the post.', from: 'The Owl Office' },
+    ],
+    barbie: [
+      { note: 'Sunglasses indoors. Nobody will ask.', from: 'Your stylist' },
+      { note: 'The moustache goes under the nose, sweetie.', from: 'The wig bar' },
+      { note: 'New hair, new name, same sparkle.', from: 'Your stylist' },
+      { note: 'If anyone asks, you’re a lamp.', from: 'Your best friend' },
+      { note: 'Glitter is not a disguise. Wear it anyway.', from: 'Your best friend' },
+    ],
+    'hunger-games': [
+      { note: 'A fresh rose. The old one looked nervous.', from: 'Your gardener' },
+      { note: 'Vanish beautifully, sir. Chin up!', from: 'Effie' },
+      { note: 'It’s soup. It has been tasted. Twice.', from: 'The kitchens' },
+      { note: 'White gloves. Try not to touch the Capitol.', from: 'Your tailor' },
+      { note: 'Do smile, sir. You’re live in twelve districts.', from: 'Caesar' },
+    ],
+  } satisfies Record<ThemeName, readonly { note: string; from: string }[]>,
 };
 
 const cards = {
@@ -328,6 +363,16 @@ const sighting = {
   camera: (number: string) => `Cam ${number}`,
   searching: 'Searching…',
   skip: 'Skip',
+  /**
+   * Under the fugitive's portrait, which every world puts up in its own way once the camera has found
+   * them: a police bulletin, a Ministry notice, a magazine cover, a face in the sky. Up to 24 letters.
+   */
+  portrait: {
+    classic: 'Wanted by the Yard',
+    'harry-potter': 'Wanted by the Ministry',
+    barbie: 'Spotted!',
+    'hunger-games': 'President of Panem',
+  } satisfies Record<ThemeName, string>,
 };
 
 const toasts = {
@@ -458,10 +503,10 @@ const cabin = {
   brace: 'BRACE',
   /** A sticker on the Underground's doors, one line. */
   doors: 'Keep hats clear of the doors',
-  /** Around a lifebelt, up to 11 letters each. The second is Barbie's yacht. */
+  /** Around a lifebelt, up to 11 letters each. The second is Barbie's yacht, the third the District 4 fishing boat. */
   boat: 'QUIET TIDE',
   pinkBoat: 'PINK PEARL',
-  capitolBoat: 'PANEM ONE',
+  capitolBoat: 'MARIGOLD',
   /** The newspaper somebody holds up. The headline is in capitals, up to 16 letters. */
   headline: 'STILL AT LARGE',
   story: 'Police baffled. Hats blamed.',

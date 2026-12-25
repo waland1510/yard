@@ -1,6 +1,7 @@
 import type { LandmarkScene } from '../core/map-data';
 import { DISTRICT_SKIES } from './district-skies';
 import { FOG_TINT } from './palette';
+import { ARENA_NIGHT, GOLDEN_HOUR } from './panem-skies';
 import type { Atmosphere } from './sky-palette';
 
 const LONDON_DAY: Atmosphere = {
@@ -132,50 +133,6 @@ const CAPITOL_EMBER: Atmosphere = {
     [0.44, '#8f5f55'],
     [0.48, '#d8824a'],
     [0.51, '#f4b46a'],
-  ],
-};
-
-const CAPITOL_MARBLE: Atmosphere = {
-  clouds: [0.55, 0.45],
-  disc: true,
-  londonGrade: 0.2,
-  zenith: 0x6f93b4,
-  horizon: 0xdfe4e2,
-  ground: 0xcfcbc2,
-  sunColor: 0xfff0d6,
-  sunIntensity: 2.6,
-  sunPosition: [26, 46, 24],
-  hemiSky: 0xc4d6e6,
-  hemiGround: 0x9a948a,
-  hemiIntensity: 0.85,
-  fogRange: [48, 210],
-  sky: [
-    [0.24, '#7397b6'],
-    [0.38, '#a4bccd'],
-    [0.47, '#d6dedf'],
-    [0.51, '#f2e6d2'],
-  ],
-};
-
-const CAPITOL_CURFEW: Atmosphere = {
-  clouds: [0.4, 0.4],
-  disc: true,
-  londonGrade: 0.2,
-  zenith: 0x0d1420,
-  horizon: 0x4a3a3c,
-  ground: 0x2c2626,
-  sunColor: 0xc4d2e8,
-  sunIntensity: 1.05,
-  sunPosition: [26, 38, -24],
-  hemiSky: 0x66788f,
-  hemiGround: 0x3c302c,
-  hemiIntensity: 0.7,
-  fogRange: [34, 175],
-  sky: [
-    [0.2, '#101826'],
-    [0.36, '#1f2836'],
-    [0.46, '#3a3438'],
-    [0.51, '#5e4238'],
   ],
 };
 
@@ -832,10 +789,17 @@ const ATMOSPHERES: Record<string, Atmosphere> = {
   'barbie-night': DREAM_NIGHT,
   'barbie-moonless': { ...DREAM_NIGHT, disc: false },
   'hunger-games': CAPITOL_EMBER,
-  'hunger-games-day': CAPITOL_MARBLE,
-  'hunger-games-night': CAPITOL_CURFEW,
-  'hunger-games-moonless': { ...CAPITOL_CURFEW, disc: false },
+  'hunger-games-street': GOLDEN_HOUR,
+  'hunger-games-day': GOLDEN_HOUR,
+  'hunger-games-night': ARENA_NIGHT,
+  'hunger-games-moonless': { ...ARENA_NIGHT, disc: false },
 };
 export function atmosphereNamed(name: string): Atmosphere {
   return ATMOSPHERES[name] ?? LONDON_DAY;
+}
+
+/** A world's ordinary streets need not keep the hour of its landmarks. */
+export function streetSky(theme: string): string {
+  const own = `${theme}-street`;
+  return own in ATMOSPHERES ? own : theme;
 }

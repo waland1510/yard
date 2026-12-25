@@ -12,6 +12,7 @@ interface Livery {
   deck: number;
   band: string;
   name: string;
+  home: string;
   lantern: boolean;
 }
 
@@ -24,6 +25,7 @@ const LIVERIES: Record<string, Livery> = {
     deck: 0x7d6248,
     band: '#b23a2a',
     name: 'QUIET TIDE',
+    home: 'LONDON',
     lantern: true,
   },
   barbie: {
@@ -34,17 +36,19 @@ const LIVERIES: Record<string, Livery> = {
     deck: 0xd9b48c,
     band: '#e0458f',
     name: 'PINK PEARL',
+    home: 'LONDON',
     lantern: false,
   },
   'hunger-games': {
-    hull: 0x8f989f,
-    line: 0xe7c15a,
-    rail: 0x3a3d44,
-    post: 0xb9c0c6,
-    deck: 0x5a5f66,
-    band: '#a3231f',
-    name: 'PANEM ONE',
-    lantern: false,
+    hull: 0xa86f26,
+    line: 0xf0e6cf,
+    rail: 0x7a4d2c,
+    post: 0x3f6b4c,
+    deck: 0x9a7650,
+    band: '#d9573a',
+    name: 'MARIGOLD',
+    home: 'DISTRICT 4',
+    lantern: true,
   },
 };
 
@@ -101,7 +105,7 @@ function deck() {
   return new THREE.ShapeGeometry(outline).rotateX(-Math.PI / 2);
 }
 
-function ringSheet({ band, name }: Livery) {
+function ringSheet({ band, name, home }: Livery) {
   return paintTexture(512, 512, (ctx) => {
     ctx.clearRect(0, 0, 512, 512);
     const between = (colour: string, from: number, to: number) => {
@@ -117,10 +121,10 @@ function ringSheet({ band, name }: Livery) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '800 50px "Gill Sans", "Helvetica Neue", Arial, sans-serif';
-    [name, 'LONDON'].forEach((word, half) => {
-      const spread = 0.23;
+    [name, home].forEach((word, half) => {
+      const spread = 0.23 * (half === 0 || word.length > 7 ? 0.62 : 0.8);
       [...word].forEach((letter, i) => {
-        const turn = (i - (word.length - 1) / 2) * spread * (half === 0 ? 0.62 : 0.8);
+        const turn = (i - (word.length - 1) / 2) * spread;
         ctx.save();
         ctx.translate(256, 256);
         ctx.rotate(half === 0 ? turn : -turn);

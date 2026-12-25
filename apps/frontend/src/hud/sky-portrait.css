@@ -1,0 +1,359 @@
+.sky {
+  --sky-top: max(8vh, 56px);
+  --sky-right: max(6vw, 28px);
+  --sky-size: min(33vh, 28vw);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sky-portrait {
+  position: absolute;
+  top: var(--sky-top);
+  right: var(--sky-right);
+  width: var(--sky-size);
+  margin: 0;
+  text-align: center;
+}
+
+.sky-face {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+
+.sky-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.sky-face::before,
+.sky-face::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.sky-name,
+.sky-caption {
+  display: block;
+}
+
+.sky-scrap {
+  position: absolute;
+  width: 9px;
+  height: 15px;
+}
+
+.sky-scrap[data-cut]:not([data-cut="paper"]) {
+  width: 14px;
+  height: 14px;
+}
+
+/* London: a bulletin from the Yard, pinned up without ceremony. */
+.sky[data-theme="classic"] {
+  --sky-size: min(30vh, 23vw);
+}
+
+.sky[data-theme="classic"] .sky-portrait {
+  padding: 9px 9px 7px;
+  border: 1px solid #1c1814;
+  color: #1c1814;
+  background: #ece2c8;
+  box-shadow:
+    inset 0 0 0 3px #ece2c8,
+    inset 0 0 0 4px #1c1814,
+    0 14px 36px rgba(0, 0, 0, 0.6);
+  rotate: 2deg;
+  animation: sky-pin 0.26s 0.2s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.sky[data-theme="classic"] .sky-face {
+  border: 1px solid #1c1814;
+}
+
+.sky[data-theme="classic"] .sky-face img {
+  filter: grayscale(1) contrast(1.35) brightness(1.05);
+}
+
+.sky[data-theme="classic"] .sky-face::after {
+  background: radial-gradient(circle, rgba(28, 24, 20, 0.5) 30%, transparent 34%) 0 0 / 4px 4px;
+  mix-blend-mode: multiply;
+}
+
+.sky[data-theme="classic"] .sky-name {
+  margin-top: 7px;
+  font:
+    900 clamp(15px, 2.6vh, 26px) / 1.1 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sky[data-theme="classic"] .sky-caption {
+  margin-top: 4px;
+  padding-top: 3px;
+  border-top: 1px solid #1c1814;
+  font:
+    italic 400 clamp(11px, 1.7vh, 15px) / 1.3 Georgia,
+    "Times New Roman",
+    serif;
+}
+
+/* The wizarding world: a Ministry notice whose photograph will not keep still. */
+.sky[data-theme="harry-potter"] {
+  --sky-size: min(32vh, 25vw);
+}
+
+.sky[data-theme="harry-potter"] .sky-portrait {
+  padding: 12px 12px 10px;
+  border: 2px solid #6b4f1c;
+  color: #2c2113;
+  background: radial-gradient(ellipse at 50% 35%, #efdfb4, #d9c08a 75%, #b99a5c);
+  box-shadow:
+    inset 0 0 0 4px #e6d3a3,
+    inset 0 0 0 5px #6b4f1c,
+    0 0 46px rgba(255, 215, 0, 0.3),
+    0 14px 36px rgba(0, 0, 0, 0.6);
+  rotate: -2deg;
+  animation: sky-unroll 0.7s 0.15s cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+
+.sky[data-theme="harry-potter"] .sky-face {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #6b4f1c;
+}
+
+.sky[data-theme="harry-potter"] .sky-face img {
+  filter: sepia(0.75) contrast(1.15);
+  animation: sky-stir 3.4s 0.9s ease-in-out infinite alternate;
+}
+
+.sky[data-theme="harry-potter"] .sky-face::after {
+  background: radial-gradient(circle, transparent 55%, rgba(60, 40, 10, 0.55));
+}
+
+.sky[data-theme="harry-potter"] .sky-name {
+  margin-top: 8px;
+  font:
+    700 clamp(16px, 2.8vh, 28px) / 1.1 Georgia,
+    "Times New Roman",
+    serif;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+}
+
+.sky[data-theme="harry-potter"] .sky-caption {
+  font:
+    italic 400 clamp(11px, 1.7vh, 15px) / 1.4 Georgia,
+    "Times New Roman",
+    serif;
+}
+
+/* Barbie's world: an instant photograph with a sticker on it. */
+.sky[data-theme="barbie"] {
+  --sky-size: min(32vh, 25vw);
+}
+
+.sky[data-theme="barbie"] .sky-portrait {
+  padding: 10px 10px 12px;
+  border-radius: 6px;
+  color: #c2177a;
+  background: #fff;
+  box-shadow:
+    0 0 0 3px #ff9fd0,
+    0 14px 40px rgba(255, 63, 164, 0.45);
+  rotate: 4deg;
+  animation: sky-pop 0.5s 0.15s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.sky[data-theme="barbie"] .sky-face {
+  border-radius: 3px;
+}
+
+.sky[data-theme="barbie"] .sky-face img {
+  filter: saturate(1.15);
+}
+
+.sky[data-theme="barbie"] .sky-name {
+  margin-top: 8px;
+  font: 800 clamp(16px, 2.8vh, 28px) / 1.1 var(--font-ui);
+}
+
+.sky[data-theme="barbie"] .sky-caption {
+  position: absolute;
+  top: -12px;
+  left: -18px;
+  padding: 4px 12px 5px;
+  border-radius: 999px;
+  color: #fff;
+  background: #ff3fa4;
+  box-shadow: 0 3px 10px rgba(120, 10, 70, 0.4);
+  font: 800 clamp(12px, 1.9vh, 17px) / 1.2 var(--font-ui);
+  rotate: -12deg;
+}
+
+/* Scraps that fly out of the frame, for the two worlds whose portrait hangs in one. */
+.sky:is([data-theme="harry-potter"], [data-theme="barbie"]) .sky-scrap {
+  top: calc(var(--sky-top) + var(--sky-size) * 0.5);
+  right: calc(var(--sky-right) + var(--sky-size) * 0.5);
+  animation: sky-scatter 2.2s cubic-bezier(0.12, 0.8, 0.3, 1) both;
+}
+
+.sky[data-theme="harry-potter"] .sky-scrap {
+  animation-duration: 3s;
+}
+
+/* The Hunger Games: his face in the sky over the Capitol, and a cannon in each lower corner. */
+.sky[data-theme="hunger-games"] .sky-portrait {
+  mix-blend-mode: screen;
+  animation: sky-appear 0.9s steps(8) both;
+}
+
+.sky[data-theme="hunger-games"] .sky-face {
+  isolation: isolate;
+  mask-image: radial-gradient(circle, #000 52%, transparent 71%);
+}
+
+.sky[data-theme="hunger-games"] .sky-face img {
+  filter: grayscale(1) contrast(1.25) brightness(1.25);
+}
+
+.sky[data-theme="hunger-games"] .sky-face::before {
+  background: #58e6dc;
+  mix-blend-mode: multiply;
+}
+
+.sky[data-theme="hunger-games"] .sky-face::after {
+  background:
+    repeating-linear-gradient(transparent 0 3px, rgba(2, 20, 24, 0.42) 3px 5px),
+    repeating-linear-gradient(60deg, transparent 0 21px, rgba(190, 255, 250, 0.2) 21px 22px),
+    repeating-linear-gradient(-60deg, transparent 0 21px, rgba(190, 255, 250, 0.2) 21px 22px);
+}
+
+.sky[data-theme="hunger-games"] :is(.sky-name, .sky-caption) {
+  color: #c9fffa;
+  text-shadow: 0 0 18px #58e6dc;
+}
+
+.sky[data-theme="hunger-games"] .sky-name {
+  font: 800 clamp(20px, 3.4vh, 38px) / 1.1 var(--font-ui);
+}
+
+.sky[data-theme="hunger-games"] .sky-caption {
+  font: 600 clamp(12px, 1.8vh, 18px) / 1.4 var(--font-ui);
+}
+
+.sky[data-theme="hunger-games"] .sky-scrap {
+  bottom: -4vh;
+  left: calc(50% - var(--side) * 50%);
+  animation: sky-burst 2.6s cubic-bezier(0.12, 0.8, 0.3, 1) both;
+}
+
+@keyframes sky-pin {
+  from {
+    opacity: 0;
+    scale: 1.25;
+  }
+}
+
+@keyframes sky-unroll {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(-60px);
+  }
+}
+
+@keyframes sky-stir {
+  from {
+    transform: scale(1.04) translate(-1.5%, 0.5%) rotate(-1.2deg);
+  }
+  to {
+    transform: scale(1.08) translate(1.5%, -0.5%) rotate(1.4deg);
+  }
+}
+
+@keyframes sky-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+@keyframes sky-appear {
+  0%,
+  24%,
+  46% {
+    opacity: 0;
+  }
+  12%,
+  36% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes sky-burst {
+  60% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) rotate(calc(var(--turn) * 0.7));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.15), calc(var(--y) * 0.55)) rotate(var(--turn));
+  }
+}
+
+@keyframes sky-scatter {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+    transform: translate(var(--out-x), var(--out-y)) rotate(calc(var(--turn) * 0.5));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--out-x) * 1.2), calc(var(--out-y) * 1.2 + 9vmin)) rotate(var(--turn));
+  }
+}
+
+@media (max-width: 640px) {
+  .sky {
+    --sky-top: 84px;
+    --sky-right: calc(50vw - var(--sky-size) * 0.5);
+    --sky-size: min(30vh, 58vw);
+  }
+
+  .sky[data-theme] {
+    --sky-size: min(26vh, 50vw);
+  }
+
+  .sky[data-theme="hunger-games"] {
+    --sky-size: min(32vh, 62vw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky[data-theme] .sky-portrait,
+  .sky[data-theme] .sky-face img {
+    animation: none;
+  }
+
+  .sky-scrap {
+    display: none;
+  }
+}

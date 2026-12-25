@@ -107,11 +107,11 @@ const BARBIE: Record<Ticket, TicketForms> = {
 const HUNGER_GAMES: Record<Ticket, TicketForms> = {
   taxi: { nom: 'rydwan', gen: 'rydwanu', acc: 'rydwan', ins: 'rydwanem', goes: 'jedzie rydwanem' },
   bus: {
-    nom: 'wóz Strażników Pokoju',
-    gen: 'wozu Strażników Pokoju',
-    acc: 'wóz Strażników Pokoju',
-    ins: 'wozem Strażników Pokoju',
-    goes: 'jedzie wozem Strażników Pokoju',
+    nom: 'poduszkowiec',
+    gen: 'poduszkowca',
+    acc: 'poduszkowiec',
+    ins: 'poduszkowcem',
+    goes: 'leci poduszkowcem',
   },
   underground: {
     nom: 'pociąg trybutów',
@@ -121,19 +121,25 @@ const HUNGER_GAMES: Record<Ticket, TicketForms> = {
     goes: 'jedzie pociągiem trybutów',
   },
   river: {
-    nom: 'poduszkowiec',
-    gen: 'poduszkowca',
-    acc: 'poduszkowiec',
-    ins: 'poduszkowcem',
-    goes: 'leci poduszkowcem',
+    nom: 'kuter z Czwartego Dystryktu',
+    gen: 'kutra z Czwartego Dystryktu',
+    acc: 'kuter z Czwartego Dystryktu',
+    ins: 'kutrem z Czwartego Dystryktu',
+    goes: 'płynie kutrem z Czwartego Dystryktu',
   },
-  secret: { nom: 'kamuflaż', gen: 'kamuflażu', acc: 'kamuflaż', ins: 'kamuflażem', goes: 'rusza w kamuflażu' },
+  secret: {
+    nom: 'srebrny spadochron',
+    gen: 'srebrnego spadochronu',
+    acc: 'srebrny spadochron',
+    ins: 'srebrnym spadochronem',
+    goes: 'rusza ze srebrnym spadochronem',
+  },
   double: {
-    nom: 'dar sponsorów',
-    gen: 'daru sponsorów',
-    acc: 'dar sponsorów',
-    ins: 'darem sponsorów',
-    goes: 'rusza z darem sponsorów',
+    nom: 'Ćwierćwiecze Poskromienia',
+    gen: 'Ćwierćwiecza Poskromienia',
+    acc: 'Ćwierćwiecze Poskromienia',
+    ins: 'Ćwierćwieczem Poskromienia',
+    goes: 'rusza z okazji Ćwierćwiecza Poskromienia',
   },
 };
 

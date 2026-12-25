@@ -39,7 +39,10 @@ const SHIRTS = [0xc8ccd1, 0xb4bdc8, 0x8f9aa8, 0x3a3d44, 0x6d2f33, 0x4d5a48, 0xc9
 const TOWN_WOMEN: readonly Cut[] = ['dress', 'dress', 'coat', 'parka', 'jacket'];
 const TOWN_MEN: readonly Cut[] = ['coat', 'jacket', 'parka', 'jacket'];
 
-export const WARDROBES: Record<District | 'harry-potter' | 'barbie' | 'hunger-games', Wardrobe> = {
+/** The worlds besides London, whose streets have a cast of their own. */
+export type ThemedScene = 'harry-potter' | 'barbie' | 'hunger-games';
+
+export const WARDROBES: Record<District | ThemedScene, Wardrobe> = {
   city: {
     coats: [0x1f2430, 0x2b3242, 0x33353b, 0x16181d, 0x8f7450, 0x4a4037, 0x4d555f, 0x5a2a30],
     legs: [0x1c1f27, 0x2a2e38, 0x16171b, 0x3a3d44],
@@ -178,9 +181,9 @@ export const WARDROBES: Record<District | 'harry-potter' | 'barbie' | 'hunger-ga
     scarves: 0.45,
     bags: ['handbag', 'case'],
     rucksacks: 0,
-    women: ['dress', 'robe', 'coat', 'dress'],
-    men: ['coat', 'jacket', 'robe'],
-    mixed: 0.1,
+    women: ['gown', 'dress', 'dress', 'coat'],
+    men: ['tails', 'coat', 'tails'],
+    mixed: 0,
   },
 };
 

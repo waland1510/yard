@@ -139,9 +139,12 @@ things. Ukrainian: Катніс, Піта, Гейл, Фінік, Джоанна,
 dystrykt, trybut, Strażnicy Pokoju, kosogłos, Igrzyska śmierci. French: Katniss, Peeta, Gale, Finnick,
 Johanna, Snow, le Capitole, district, tribut, Pacificateurs, geai moqueur. German: Katniss, Peeta, Gale,
 Finnick, Johanna, Snow, das Kapitol, Distrikt, Tribut, Friedenswächter, Spotttölpel, Die Tribute von Panem.
-The rides are the game's own (Chariot, Peacekeeper Truck, Tribute Train, Hovercraft): translate what they
-are. Snow is polite and never raises his voice; the Capitol's notices are pompous, and the jokes are about
-the pomp, never about the children in the arena.
+The rides are the game's own (Chariot, Hovercraft, Tribute Train, District 4 Boat; the hidden ticket is a
+Silver Parachute and the double a Quarter Quell): translate what they are. Snow is polite and never raises
+his voice; the Capitol's notices are pompous, and the jokes are about the pomp, never about the children in
+the arena. Two presenters cover the hunt live in place of the detectives' radio: Caesar opens and adores
+everything, Claudius answers and has read the rules. Each exchange is one joke: translate the joke, not the
+words.
 
 **London**: landmarks use the name a local newspaper would print. The streets are invented jokes: write new
 ones. A street's name is at most 30 characters, ideally under 20, and unique on the board.

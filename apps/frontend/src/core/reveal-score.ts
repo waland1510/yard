@@ -59,7 +59,7 @@ const showtime: Flourish = ({ tone, hiss }, at) => {
   }
 };
 
-// A cannon somewhere over the rooftops, then brass that expects everybody to stand up.
+// A cannon somewhere over the rooftops, the paper it was loaded with, then brass that expects everybody to stand up.
 const FANFARE: readonly (readonly [step: number, note: number])[] = [
   [6, 57],
   [9, 62],
@@ -68,10 +68,21 @@ const FANFARE: readonly (readonly [step: number, note: number])[] = [
   [22, 67],
   [24, 71],
 ];
+const SCRAPS = 26;
 const anthem: Flourish = ({ tone, hiss }, at) => {
   tone('sine', 70, at, { peak: 0.9, decay: 1.1, slideTo: 24 });
   hiss(at, { peak: 0.5, decay: 0.5, cutoff: 500 });
   hiss(at + 0.3, { peak: 0.12, attack: 0.3, decay: 1.2, cutoff: 320 });
+  const pop = at + SIXTEENTH * 4;
+  hiss(pop, { peak: 0.4, decay: 0.05, cutoff: 2600 });
+  for (let scrap = 0; scrap < SCRAPS; scrap++) {
+    hiss(pop + 0.05 + scrap * 0.075, {
+      peak: 0.3 * 0.94 ** scrap,
+      attack: 0.012,
+      decay: 0.045,
+      cutoff: 4600 + ((scrap * 7) % 5) * 700,
+    });
+  }
   for (const [step, note] of FANFARE) {
     for (const part of [0, 7, 12]) {
       tone('sawtooth', midi(note + part), at + step * SIXTEENTH, {

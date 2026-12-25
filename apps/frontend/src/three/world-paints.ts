@@ -75,3 +75,29 @@ export const capitolPaint: Paint = (colour, part) => {
   if (PLANT.test(part.name)) recolour(colour, (h, s, l) => [h, s * 0.85, l * 0.92]);
   else recolour(colour, (h, s, l) => gilded(part, h, s, l));
 };
+
+const TRAVERTINE = new THREE.Color(1.5, 1.37, 1.18);
+const DRESSED_STONE = new THREE.Color(1.66, 1.5, 1.28);
+
+function burnished({ glows, pictured }: Part, h: number, s: number, l: number): readonly [number, number, number] {
+  if (glows) return isWarm(h) || s < 0.25 ? [0.085, Math.max(0.78, s), l] : [mix(h, 0.5, 0.6), Math.min(0.7, s), l];
+  if (pictured) return [mix(h, 0.1, 0.4), s * 0.6, mix(l, 1, 0.24)];
+  if (s < 0.14) return [0.105, 0.2, 0.34 + l * 0.54];
+  if (isWarm(h)) return s > 0.55 ? [0.035, 0.6, 0.26 + l * 0.42] : [0.1, 0.36, 0.34 + l * 0.48];
+  if (isGreen(h)) return [mix(h, 0.36, 0.5), Math.min(0.4, s), 0.16 + l * 0.66];
+  return [mix(h, 0.5, 0.35), Math.min(0.44, s * 0.8), 0.2 + l * 0.6];
+}
+
+/** The Capitol's show grounds: warm travertine where the rest of the city is white marble. */
+export const capitolShowPaint: Paint = (colour, part) => {
+  if (part.ground && part.pictured && !part.glows) {
+    colour.lerp(TRAVERTINE, 0.7);
+    return;
+  }
+  if (part.pictured && /wall/.test(part.name)) {
+    colour.lerp(DRESSED_STONE, 0.62);
+    return;
+  }
+  if (PLANT.test(part.name)) recolour(colour, (h, s, l) => [mix(h, 0.31, 0.3), Math.min(0.52, s), l * 0.92]);
+  else recolour(colour, (h, s, l) => burnished(part, h, s, l));
+};

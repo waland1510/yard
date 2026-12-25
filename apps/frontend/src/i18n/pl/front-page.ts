@@ -28,7 +28,7 @@ const PAPERS: Record<ThemeName, { masthead: string; strapline: string; disgraced
     masthead: 'Kurier Kapitolu',
     strapline: 'Lektura obowiązkowa · Jeden astragal',
     disgraced: 'rebeliantów',
-    secretTickets: 'Kamuflaże',
+    secretTickets: 'Srebrne spadochrony',
   },
 };
 

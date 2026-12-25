@@ -62,26 +62,6 @@ const DREAM: Paintwork = {
   },
 };
 
-const CAPITOL: Paintwork = {
-  ...CLASSIC,
-  dash: 0x1a1714,
-  trim: 0xe0b955,
-  lining: 0x5a1a1c,
-  frame: 0x100e0c,
-  bonnet: 0x17150f,
-  seat: 0x6a1c1e,
-  wood: 0x2a1a12,
-  driver: {
-    ...CLASSIC.driver,
-    hair: 0x2fb8ae,
-    hat: { kind: 'brim', colour: 0x7a1f8a },
-    coat: 0x7a1f8a,
-    shirt: 0xf4f0e6,
-  },
-};
-
-const PAINTWORKS: Partial<Record<string, Paintwork>> = { barbie: DREAM, 'hunger-games': CAPITOL };
-
 const FOOT = { y: -0.37, z: -1.16, half: 0.92 };
 const HEAD = { y: 0.4, z: -0.84, half: 0.78 };
 const DRIVER_X = 0.43;
@@ -407,7 +387,7 @@ const WIPERS: Wipers = {
 
 export function taxiInside({ theme, hushed, raining, steady }: CabinTrip): CabinInside {
   const doll = theme === 'barbie';
-  const paint = PAINTWORKS[theme] ?? CLASSIC;
+  const paint = doll ? DREAM : CLASSIC;
   const light = cabinLight([
     { at: [DRIVER_X, -0.3, -0.86], reach: 0.22, colour: 0xffb060, power: doll ? 0.1 : 0.34 },
     { at: [-0.36, -0.25, -0.8], reach: 0.16, colour: 0xff5a3a, power: doll ? 0 : 0.2 },

@@ -75,3 +75,90 @@ export function afro(grain: Grain) {
     })
     .finish();
 }
+
+function wigCap(sculpt: Sculpt, grain: Grain) {
+  const [columns, rows] = grain === 'near' ? [16, 9] : [8, 5];
+  return sculpt
+    .ball(0, 0.082, -0.034, 0.093, 0.104, 0.098, columns, rows, 0.86)
+    .ball(0, 0.134, -0.012, 0.091, 0.088, 0.108, columns, rows, 0.96);
+}
+
+/** Piled up in rolls, with one long curl over each shoulder. */
+export function tower(grain: Grain) {
+  const near = grain === 'near';
+  const [rows, columns] = near ? [17, 16] : [7, 8];
+  const sculpt = wigCap(new Sculpt(), grain).sheet(rows, columns, (r, c) => {
+    const up = r / (rows - 1);
+    const angle = (c / columns) * Math.PI * 2;
+    const roll = Math.abs(Math.sin(up * Math.PI * 4));
+    const wide = r === rows - 1 ? 0 : mix(0.098, 0.062, up) * (0.86 + 0.2 * roll) * Math.min(1, (1 - up) * 5);
+    return {
+      x: Math.sin(angle) * wide,
+      y: 0.15 + up * 0.34,
+      z: Math.cos(angle) * wide * 1.06 - 0.02 - 0.03 * up,
+      tone: 0.7 + 0.36 * roll + 0.05 * Math.sin(angle * 8),
+    };
+  });
+  const turns = near ? 9 : 5;
+  for (const side of [-1, 1])
+    sculpt.tube(
+      Array.from({ length: turns }, (_, i) => {
+        const k = i / (turns - 1);
+        const girth = i === 0 || i === turns - 1 ? 0.004 : 0.021 * (i % 2 ? 1.12 : 0.86);
+        return {
+          at: [side * (0.088 + 0.006 * Math.sin(i * 2)), mix(-0.13, 0.09, k), -0.03] as const,
+          rx: girth,
+          ry: girth,
+          tone: i % 2 ? 1.05 : 0.74,
+        };
+      }),
+      near ? 7 : 4
+    );
+  return sculpt.finish();
+}
+
+/** Whipped up to one leaning point. */
+export function swirl(grain: Grain) {
+  const near = grain === 'near';
+  const [rows, columns] = near ? [21, 16] : [8, 8];
+  return wigCap(new Sculpt(), grain)
+    .sheet(rows, columns, (r, c) => {
+      const up = r / (rows - 1);
+      const angle = (c / columns) * Math.PI * 2;
+      const ridge = 0.5 + 0.5 * Math.cos(angle + up * Math.PI * 7);
+      const wide = mix(0.122, 0.012, up ** 0.85) * (0.8 + 0.3 * ridge) * (r === rows - 1 ? 0 : 1);
+      return {
+        x: Math.sin(angle) * wide + 0.07 * up ** 3,
+        y: 0.128 + up * 0.33,
+        z: Math.cos(angle) * wide - 0.016 - 0.02 * up,
+        tone: 0.66 + 0.44 * ridge,
+      };
+    })
+    .finish();
+}
+
+/** A startled crown of points, tallest in the middle. */
+export function spikes(grain: Grain) {
+  const near = grain === 'near';
+  const sculpt = wigCap(new Sculpt(), grain);
+  const rings = near ? [1, 6, 9] : [1, 4, 5];
+  rings.forEach((count, ring) => {
+    for (let i = 0; i < count; i++) {
+      const angle = ((i + ring * 0.5) / count) * Math.PI * 2;
+      const lean = ring * 0.62;
+      if (ring === 2 && Math.cos(angle) > 0.55) continue;
+      const [sin, cos] = [Math.sin(lean), Math.cos(lean)];
+      const way = [Math.sin(angle) * sin, cos, Math.cos(angle) * sin] as const;
+      const reach = 0.33 - 0.055 * ring;
+      sculpt.bar(
+        [way[0] * 0.06, 0.13 + way[1] * 0.05, way[2] * 0.07 - 0.014],
+        [way[0] * reach, 0.13 + way[1] * reach, way[2] * reach - 0.014],
+        0.036,
+        0.002,
+        near ? 6 : 4,
+        i % 2 ? 1.08 : 0.86
+      );
+    }
+  });
+  return sculpt.finish();
+}

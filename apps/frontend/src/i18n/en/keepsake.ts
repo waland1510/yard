@@ -35,4 +35,38 @@ const stickers = {
   escaped: 'Got away!',
 };
 
-export const keepsake = { constellation, stickers };
+/**
+ * Three judges mark the President's getaway out of twelve, and each writes one remark of up to 62 letters.
+ * The same number of remarks for each judge in every language.
+ */
+const judges = {
+  seneca: {
+    name: 'Seneca',
+    remarks: [
+      'Bold use of the scenery. He moved a tree I liked.',
+      'Imaginative. We’re raising the fences.',
+      'I gave one point extra for the beard. His, not mine.',
+      'I looked at the buffet for one second.',
+    ],
+  },
+  effie: {
+    name: 'Effie',
+    remarks: [
+      'Manners! But what a marvellous stride.',
+      'He swept past me without a word. In white!',
+      'Punctual, as ever. In the wrong direction, but punctual.',
+      'That is mahogany he stepped on.',
+    ],
+  },
+  claudius: {
+    name: 'Claudius',
+    remarks: [
+      'Hm.',
+      'It is within the rules. He wrote the rules.',
+      'I was asked to round up. I have rounded up.',
+      'Who let him have a train?',
+    ],
+  },
+};
+
+export const keepsake = { constellation, stickers, judges };

@@ -79,21 +79,21 @@ export const wardrobe: Wording['wardrobe'] = {
       how: `${medal('double-trouble')} Halb für dich, halb für den Flamingo.`,
     },
     president: { name: 'Präsidenten-Weiß', line: 'Frische Rose im Knopfloch. Frag nicht, was sie überdeckt.' },
-    peacekeeper: { name: 'Friedenswächter-Weiß', line: 'Einer von zehntausend. Viel Glück beim Raussuchen.' },
-    gamemaker: {
-      name: 'Spielmacher-Lila',
-      line: 'Drückt den Knopf. Schuld ist dann das Wetter.',
-      how: `Werde ${dodger}. Der Zug ins Kapitol ist nur beim ersten Mal umsonst.`,
+    usher: { name: 'Leih-Platzanweiser', line: 'Weiß und Gold, aus dem Wäschekorb mit der Aufschrift XXL.' },
+    'grand-wig': {
+      name: 'Erste-Reihe-Perücke',
+      line: 'Bei so einer Perücke schaut keiner mehr auf den Bart.',
+      how: `Werde ${dodger}. Die Perücke braucht einen eigenen Sitzplatz.`,
     },
-    stylist: {
-      name: 'Kapitol-Couture',
-      line: 'Blaue Haare, goldene Wimpern. Hier gilt das als Tarnung.',
-      how: `Werde ${cracker}. Niemand hat einen Kleiderschrank schneller offen.`,
+    candelabra: {
+      name: 'Tafelaufsatz',
+      line: 'Drei Kerzen. Eine davon gibt immer als Erste auf.',
+      how: `Werde ${cracker}. Der Bankettsaal hatte ein erstaunlich gutes Schloss.`,
     },
-    victor: {
-      name: 'Siegerkrone',
-      line: 'Einmal gewonnen. Erzählt es seither bei jedem Essen.',
-      how: `${medal('gone-by-morning')} Sieger ist, wer bei Sonnenaufgang noch da ist.`,
+    weathercock: {
+      name: 'Rathaus-Wetterhahn',
+      line: 'Weiß immer, woher der Wind weht.',
+      how: `${medal('gone-by-morning')} Bei Sonnenaufgang fehlte dem Dach der Hahn.`,
     },
   },
   vehicles: {

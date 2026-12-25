@@ -1,8 +1,12 @@
 import type { OutfitId } from '../core/wardrobe';
 import type { Gesture, Wearer } from './outfit-kit';
-import { gamemaker, peacekeeper, president, stylist, victor } from './outfits-capitol';
+import { president } from './outfits-capitol';
 import { beefeater, pearly, phoneBox, pink, sweep, witch } from './outfits-costume';
 import { astronaut, flamingo, roller, stage } from './outfits-dream';
+import { candelabra } from './outfits-panem';
+import { weathercock } from './outfits-panem-cockerel';
+import { usher } from './outfits-panem-usher';
+import { grandWig } from './outfits-panem-wig';
 import { gent, jogger, tourist, trench } from './outfits-street';
 import { armour, darkRobes, prisoner, seeker } from './outfits-wizarding';
 
@@ -26,8 +30,8 @@ export const TAILORS: Record<OutfitId, (wearer: Wearer) => Gesture> = {
   astronaut,
   flamingo,
   president,
-  peacekeeper,
-  gamemaker,
-  stylist,
-  victor,
+  usher,
+  'grand-wig': grandWig,
+  candelabra,
+  weathercock,
 };

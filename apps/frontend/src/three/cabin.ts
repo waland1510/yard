@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { boatInside } from './cabin-boat';
 import { busInside } from './cabin-bus';
 import type { CabinInside, CabinTrip } from './cabin-inside';
+import { chariotInside } from './cabin-panem-chariot';
+import { saloonInside } from './cabin-panem-saloon';
+import { skimmerInside } from './cabin-panem-skimmer';
 import { taxiInside } from './cabin-taxi';
 import { tubeInside } from './cabin-tube';
 import { markRestless } from './mesh-flags';
@@ -25,9 +28,9 @@ const INSIDES: Partial<Record<string, (trip: CabinTrip) => CabinInside>> = {
   'barbie taxi': taxiInside,
   'barbie bus': busInside,
   'barbie river': boatInside,
-  'hunger-games taxi': taxiInside,
-  'hunger-games bus': busInside,
-  'hunger-games underground': tubeInside,
+  'hunger-games taxi': chariotInside,
+  'hunger-games bus': skimmerInside,
+  'hunger-games underground': saloonInside,
   'hunger-games river': boatInside,
 };
 

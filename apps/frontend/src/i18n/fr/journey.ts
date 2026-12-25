@@ -153,13 +153,13 @@ const hungerGames: Record<TransportKind, JourneyScript> = {
     hushed: ['Une cape sur le costume. {Place}, et on ne salue personne.'],
   },
   bus: {
-    speaker: 'Pacificateur',
+    speaker: 'Pilote d’hovercraft',
     lines: [
-      'Assis, regard devant. {Place} dans trois minutes.',
-      'On ne chante pas dans le fourgon. Prochain arrêt, {place}.',
-      'Casques sur la tête. Moi non plus, je ne sais pas qui est qui.',
+      'Sièges redressés, perruques rangées. Prochain arrêt, {place}.',
+      'Deux mètres d’altitude, et on s’y tient. Attention à la marche, {where}.',
+      'Ni roues, ni cahots, ni remboursement.',
     ],
-    hushed: ['Visière baissée, bouche cousue. {Place}.'],
+    hushed: ['Tous feux éteints. {Place}, et personne n’a vu d’hovercraft.'],
   },
   underground: {
     speaker: 'Chef de bord',
@@ -171,10 +171,10 @@ const hungerGames: Record<TransportKind, JourneyScript> = {
     hushed: ['Stores baissés. {Place.le} n’a pas besoin de savoir.'],
   },
   river: {
-    speaker: 'Pilote',
+    speaker: 'Patron pêcheur',
     lines: [
-      'Hovercraft en vol. {Place.le} est juste en dessous.',
-      'Tenez bien l’échelle. Elle vous le rend, c’est donnant-donnant.',
+      'Bienvenue à bord du Sans-Souci. {Place}, si la marée est d’accord.',
+      'Personne ne surveille le fleuve. Au Capitole, personne ne sait nager.',
     ],
     hushed: [],
   },

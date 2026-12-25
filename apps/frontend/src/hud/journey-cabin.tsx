@@ -22,18 +22,25 @@ export const Cabin = memo(function Cabin({ journey, built }: { journey: Journey;
           </div>
         )
       ) : (
-        <>
-          {ride === 'taxi' && <PassingLights />}
-          {ride === 'taxi' && <Cab doll={theme === 'barbie'} hushed={hushed} />}
-          {ride === 'bus' && <TopDeck journey={journey} />}
-          {ride === 'underground' && <Carriage place={journey.place} />}
-          {ride === 'river' && <Deck name={BOATS[theme] ?? t.boat} />}
-        </>
+        <Drawn journey={journey} />
       )}
       {hushed && <Newspaper />}
     </div>
   );
 });
+
+function Drawn({ journey }: { journey: Journey }) {
+  const { ride, theme, hushed, place } = journey;
+  if (ride === 'bus') return <TopDeck journey={journey} />;
+  if (ride === 'underground') return <Carriage place={place} />;
+  if (ride === 'river') return <Deck name={BOATS[theme] ?? t.boat} />;
+  return (
+    <>
+      <PassingLights />
+      {theme === 'hunger-games' ? <Chariot /> : <Cab doll={theme === 'barbie'} hushed={hushed} />}
+    </>
+  );
+}
 
 const LIGHTS = [
   { x: -46, y: -26, tint: '#ffca72' },
@@ -239,6 +246,44 @@ function Driver({ doll }: { doll: boolean }) {
           <path d="M322 142q4-60-52-84" stroke="#ffb765" strokeOpacity="0.4" strokeWidth="4" fill="none" />
         </>
       )}
+    </svg>
+  );
+}
+
+const TEAM = [
+  { x: 410, side: 'left' },
+  { x: 590, side: 'right' },
+] as const;
+const PLUME = [-40, -20, 0, 20, 40];
+
+function Chariot() {
+  return (
+    <svg aria-hidden="true" className="chariot-team" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMax slice">
+      {TEAM.map(({ x, side }) => (
+        <g key={side} className="chariot-horse" data-side={side}>
+          <ellipse cx={x} cy="250" rx="62" ry="78" fill="#8a4a2a" />
+          <path d={`M${x - 52} 215q52-26 104 0v50q-52 20-104 0z`} fill="#0f6b66" stroke="#e2b04c" strokeWidth="5" />
+          <path d={`M${x - 22} 204q-6-72 22-114 28 42 22 114z`} fill="#7a3f24" />
+          <path d={`M${x - 17} 98l3-24 12 18zM${x + 17} 98l-3-24-12 18z`} fill="#6b3620" />
+          <path d={`M${x} 100v98`} stroke="#f0e6cf" strokeWidth="12" strokeDasharray="10 5" strokeLinecap="round" />
+          {PLUME.map((turn, i) => (
+            <path
+              key={turn}
+              d="M0 0q-9-34 0-64 9 30 0 64z"
+              transform={`translate(${x} 86) rotate(${turn})`}
+              fill={i % 2 ? '#f0a32e' : '#1d7a70'}
+            />
+          ))}
+          <path
+            d={`M${x - 14} 124L${side === 'left' ? 452 : 532} 400M${x + 14} 124L${side === 'left' ? 468 : 548} 400`}
+            stroke="#3a2219"
+            strokeWidth="4"
+          />
+        </g>
+      ))}
+      <path d="M-20 420V372Q500 250 1020 372V420z" fill="#0f6b66" />
+      <path d="M-20 398Q500 278 1020 398" stroke="#0a4a46" strokeWidth="7" fill="none" />
+      <path d="M-20 372Q500 250 1020 372" stroke="#e2b04c" strokeWidth="22" fill="none" />
     </svg>
   );
 }

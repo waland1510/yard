@@ -6038,5 +6038,94 @@
       "timestamp": "2026-12-25T17:33:18Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.8,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/look-panem.ts, three/panem-*.ts, three/street-*.ts",
+        "action": "created",
+        "summary": "The Hunger Games world's own streets, taken from the unfinished second build: Capitol mansions, torch lamps, skyline, street acts. Replaces the repainted Kensington look (look-capitol.ts, deleted)."
+      },
+      {
+        "file": "apps/frontend/src/three/vehicle-factory.ts, three/panem-chariot*.ts, three/cabin-panem-*.ts",
+        "action": "modified",
+        "summary": "Built rides and cabins: chariot, hover-coach, District 4 boat, station. Replaces the refitted London vehicles (capitol-vehicles.ts, deleted)."
+      },
+      {
+        "file": "apps/frontend/src/three/capitol/",
+        "action": "modified",
+        "summary": "Piccadilly Circus, Trafalgar Square, Covent Garden and King's Cross taken from the second build and re-pointed to Snow on the run; a film city of its own; per-landmark finishes in three/worlds.ts."
+      },
+      {
+        "file": "apps/frontend/src/core/radio-lines.ts, core/scorecard.ts, core/live-ending.ts, hud/radio-banter.tsx, hud/scorecard-page.tsx, hud/live-ending.tsx",
+        "action": "modified",
+        "summary": "Live broadcast for this world: two presenters in place of the radio, a 1 to 12 scorecard keepsake, a closing interview, and a setting to turn the commentary off."
+      },
+      {
+        "file": "apps/frontend/src/hud/sky-portrait.tsx, hud/hidden-gift.tsx",
+        "action": "created",
+        "summary": "New in all four worlds: the fugitive's portrait at a sighting and a gift with a hidden ticket, each drawn in the world's own manner."
+      },
+      {
+        "file": "shared-utils/src/lib/themes.ts, apps/frontend/src/i18n/",
+        "action": "modified",
+        "summary": "Ticket names changed to Hovercraft, District 4 Boat, Silver Parachute and Quarter Quell; all new wording in English, Ukrainian, Polish, French and German."
+      },
+      {
+        "file": "apps/frontend/src/three/outfits.ts, core/wardrobe.ts",
+        "action": "modified",
+        "summary": "Snow's four unlockable outfits replaced by the usher, grand wig, candelabra and weathercock, each with his beard showing."
+      },
+      {
+        "file": "docs/agents.md, docs/instructions/personas/",
+        "action": "modified",
+        "summary": "Owner's rule change: a shared-utils change is allowed without a human gate, with tests and type checks across every app."
+      },
+      {
+        "file": "docs/decisions/2026-12-25-hunger-games-own-city-and-broadcast.md",
+        "action": "created",
+        "summary": "Records what replaced the first version and why."
+      }
+    ],
+    "issues": [
+      "The four translations were written by a model and have not been read by a native speaker; the least certain terms are listed in the pull request.",
+      "Phone draw budgets are close at King's Cross (2 spare) and Piccadilly Circus (5 spare).",
+      "The franchise's own marks in the second build (seal, bird badge, whistle, black winged dress) were replaced with original ones."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Lint and types",
+        "method": "bun run check; bun nx run-many -t typecheck",
+        "passed": true,
+        "evidence": "Biome clean on 1,848 files; no type errors in 3 projects."
+      },
+      {
+        "check": "Tests",
+        "method": "bun nx run-many -t test --skip-nx-cache",
+        "passed": true,
+        "evidence": "Frontend 6,127 of 6,127 and backend 303 of 303. On a trial merge with main at 88474f5: 6,140 and 305, all passing."
+      },
+      {
+        "check": "Build and React health",
+        "method": "bun nx build frontend; react-doctor --scope changed",
+        "passed": true,
+        "evidence": "Build succeeds. React Doctor reports no issues in the 111 changed files."
+      },
+      {
+        "check": "On screen",
+        "method": "Headless Chrome screenshots of the dev build",
+        "passed": true,
+        "evidence": "Streets, four rides and two cabins, the four ported landmarks and five kept ones, the film city, presenters, sky portrait and the gift at desktop and phone width were looked at. The sofa interview and other languages were not seen in a live game."
+      }
+    ],
+    "audit": {
+      "intent_ref": "hunger-games-own-city-and-broadcast",
+      "timestamp": "2026-12-25T18:16:00Z",
+      "agent_version": "1.0"
+    }
   }
 ]

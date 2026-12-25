@@ -146,6 +146,28 @@ describe('RadioBanter', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('radioBanter_whereTheChaseIsTelevised_putsThePresentersOnInsteadOfTheSquad', () => {
+    join();
+    act(() => game().setTheme('hunger-games'));
+    play();
+    wait(LEAD_MS);
+    const [caesar, claudius] = screen.getAllByRole('paragraph').map((line) => line.textContent ?? '');
+    expect(onAir()).toMatch(/^LIVE/);
+    expect(caesar).toMatch(/^Caesar Flickerman \S/);
+    expect(claudius).toMatch(/^Claudius Templesmith \S/);
+    expect(document.querySelector('img')).toBeNull();
+    wait(8000);
+    expect(onAir()).toBe('');
+  });
+
+  it('radioBanter_whereTheChaseIsTelevised_isOnTheAirWithOnlyPeopleAtTheTable', () => {
+    join(false);
+    act(() => game().setTheme('hunger-games'));
+    play();
+    wait(LEAD_MS);
+    expect(onAir()).toContain('Claudius Templesmith');
+  });
+
   it('radioBanter_whenAPersonTookAnAiSeatAndDroppedOut_neverSpeaksForThem', () => {
     join();
     act(() => game().setOccupiedRoles(new Set(ROLES.filter((role) => role !== 'detective4'))));

@@ -1,12 +1,17 @@
 import './radio-banter.css';
+import './live-show.css';
+import type { RoleType } from '@yard/shared-utils';
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
-import { automatedSeats, type Remark } from '../core/radio-banter';
+import { automatedSeats, isOnAir, type Remark } from '../core/radio-banter';
+import { LIVE_SHOW } from '../core/radio-lines';
+import { getTheme } from '../core/theme-registry';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { selectTravelling, useJourneyStore } from '../stores/journey-store';
 import { useManhuntStore } from '../stores/manhunt-store';
 import { useRadioStore } from '../stores/radio-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
+import { PresenterFace } from './presenter-face';
 import { PLAYER_COLOR } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 
@@ -44,7 +49,7 @@ function useOnAir(): Remark | null {
     if (Date.now() - heardAt > STALE_MS) return finish(waiting.id);
     let timer = window.setTimeout(() => {
       setHeard(waiting);
-      timer = window.setTimeout(() => finish(waiting.id), readingTime(waiting.text));
+      timer = window.setTimeout(() => finish(waiting.id), readingTime(waiting.text + (waiting.reply?.text ?? '')));
     }, LEAD_MS);
     return () => {
       window.clearTimeout(timer);
@@ -55,17 +60,18 @@ function useOnAir(): Remark | null {
   return waiting && heard === waiting ? waiting : null;
 }
 
-/** The AI players' small talk, over the police radio. */
+/** The AI players' small talk over the police radio, or the presenters' where the chase is on television. */
 export function RadioBanter() {
   const active = useGameStateStore((s) => s.status === 'active');
   const players = useGameStateStore((s) => s.players);
   const channel = useGameStateStore((s) => s.channel);
+  const theme = useGameStateStore((s) => getTheme(s.theme).id);
   const humans = useGameStateStore((s) => s.occupiedRoles);
   const viewer = useRunnerStore((s) => s.myRole);
   const surface = useRunnerStore(selectActiveSurface);
   const company = useMemo(
-    () => automatedSeats(players, { channel, viewer, humans }).size > 0,
-    [players, channel, viewer, humans]
+    () => isOnAir(theme, automatedSeats(players, { channel, viewer, humans })),
+    [players, channel, viewer, humans, theme]
   );
   const remark = useOnAir();
 
@@ -75,13 +81,18 @@ export function RadioBanter() {
   return (
     <div className="radio" data-surface={surface} data-hunted={viewer === 'culprit'}>
       <div className="radio-air" role="status">
-        {remark && <Bubble key={remark.id} remark={remark} />}
+        {remark &&
+          (remark.role ? (
+            <Bubble key={remark.id} {...remark} role={remark.role} />
+          ) : (
+            <LiveShow key={remark.id} {...remark} />
+          ))}
       </div>
     </div>
   );
 }
 
-function Bubble({ remark: { role, name, temperament, portrait, text } }: { remark: Remark }) {
+function Bubble({ role, name, temperament, portrait, text }: Remark & { role: RoleType }) {
   const [faceless, setFaceless] = useState(false);
   return (
     <div className="radio-bubble" style={{ '--speaker': PLAYER_COLOR[role] } as CSSProperties}>
@@ -99,6 +110,28 @@ function Bubble({ remark: { role, name, temperament, portrait, text } }: { remar
         </span>{' '}
         <span className="radio-text">{text}</span>
       </p>
+    </div>
+  );
+}
+
+function LiveShow({ name, text, reply }: Remark) {
+  return (
+    <div className="radio-bubble live-show">
+      <span className="live-badge">{LIVE_SHOW.live}</span>
+      <div className="presenter">
+        <PresenterFace who="caesar" className="radio-face" />
+        <p>
+          <span className="radio-name">{name}</span> <span className="radio-text">{text}</span>
+        </p>
+      </div>
+      {reply && (
+        <div className="presenter presenter--answers">
+          <PresenterFace who="claudius" className="radio-face" />
+          <p>
+            <span className="radio-name">{reply.name}</span> <span className="radio-text">{reply.text}</span>
+          </p>
+        </div>
+      )}
     </div>
   );
 }

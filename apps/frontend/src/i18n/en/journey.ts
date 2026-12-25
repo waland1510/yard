@@ -148,13 +148,13 @@ const hungerGames: Record<TransportKind, JourneyScript> = {
     hushed: ['Cloak over the costume. {place}, and no waving.'],
   },
   bus: {
-    speaker: 'Peacekeeper',
+    speaker: 'Hover pilot',
     lines: [
-      'Sit down, face front. {place} in three minutes.',
-      'No singing in the truck. {place} next.',
-      'Helmets on. I can’t tell you lot apart either.',
+      'Seats upright, wigs stowed. {place} next.',
+      'Two metres up and holding. Mind the step at {place}.',
+      'No wheels, no bumps, no refunds.',
     ],
-    hushed: ['Visor down, mouth shut. {place}.'],
+    hushed: ['Running dark. {place}, and nobody saw a hovercraft.'],
   },
   underground: {
     speaker: 'Train steward',
@@ -166,8 +166,11 @@ const hungerGames: Record<TransportKind, JourneyScript> = {
     hushed: ['Blinds down. {place} needn’t know.'],
   },
   river: {
-    speaker: 'Pilot',
-    lines: ['Hovercraft away. {place} is just below us.', 'Hold the ladder. It holds you back, so that’s fair.'],
+    speaker: 'Skipper',
+    lines: [
+      'Welcome aboard the Marigold. {place}, if the tide agrees.',
+      'Nobody watches the river. Nobody in the Capitol can swim.',
+    ],
     hushed: [],
   },
 };

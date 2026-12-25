@@ -699,6 +699,7 @@ describe('VictoryOverlay keepsakes', () => {
   it.each([
     ['harry-potter', 'See your star chart', 'Star chart'],
     ['barbie', 'Open your sticker album', 'Sticker album'],
+    ['hunger-games', 'See the Gamemakers’ scorecard', 'Gamemakers’ scorecard'],
   ] as const)('victoryOverlay_afterAGameIn %s_opensItsKeepsakeAndComesBack', (theme, label, title) => {
     finish('real1', 'detective4', theme);
     const opener = screen.getByRole('button', { name: label });
@@ -711,16 +712,55 @@ describe('VictoryOverlay keepsakes', () => {
 
   it('victoryOverlay_afterAGameInLondon_hasOnlyTheNewspaper', () => {
     finish('real1', 'detective4');
-    expect(screen.queryByRole('button', { name: /star chart|sticker album/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /star chart|sticker album|scorecard/ })).toBeNull();
   });
 
   it.each([
     ['classic', ['paper']],
     ['harry-potter', ['star']],
     ['barbie', ['heart', 'sequin']],
+    ['hunger-games', ['flame', 'paper']],
   ] as const)('victoryOverlay_aWinIn %s_throwsItsOwnConfetti', (theme, cuts) => {
     const { container } = finish('real1', 'culprit', theme);
     const thrown = [...container.querySelectorAll<HTMLElement>('[data-cut]')].map(({ dataset }) => dataset.cut);
     expect([...new Set(thrown)]).toEqual(cuts);
+  });
+});
+
+describe('VictoryOverlay live ending', () => {
+  beforeEach(() => {
+    installMatchMedia(true);
+    installDialog();
+    window.localStorage.clear();
+  });
+
+  const broadcast = () => screen.queryByRole('region', { name: 'Capitol Television, live' });
+  const show = (game: GameState, role: RoleType, theme: ThemeName) => {
+    act(() => {
+      useGameStateStore.getState().reset();
+      useGameStateStore.getState().applyServerState({ ...game, theme });
+      useRunnerStore.setState({ myRole: role, myName: 'Val' });
+    });
+    return render(<VictoryOverlay />);
+  };
+
+  it('victoryOverlay_whenSnowGotAway_endsTheShowOnAStandByCard', () => {
+    finish('real1', 'detective4', 'hunger-games');
+    const card = broadcast();
+    expect(card).not.toBeNull();
+    expect(card?.textContent).toMatch(/^Please stand by/);
+  });
+
+  it('victoryOverlay_whenSnowWasCaught_seatsHisCaptorOnTheSofa', () => {
+    show(finishedState(FULL_ARREST, 'real-arrest'), 'detective2', 'hunger-games');
+    const sofa = broadcast();
+    expect(sofa?.textContent).toMatch(/^On the sofa with Caesar/);
+    expect(within(sofa as HTMLElement).getAllByRole('term')).toHaveLength(2);
+    expect(sofa?.textContent).not.toMatch(/Snow: /);
+  });
+
+  it.each(['classic', 'harry-potter', 'barbie'] as const)('victoryOverlay_in %s_hasNoBroadcastToEnd', (theme) => {
+    finish('real1', 'detective4', theme);
+    expect(broadcast()).toBeNull();
   });
 });

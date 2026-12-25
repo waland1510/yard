@@ -1,61 +1,67 @@
+import * as THREE from 'three';
+import type { Painter } from '../street-atlas';
+import type { StreetKit } from '../street-kit';
 import type { Restyle } from '../world-set';
-import {
-  barrier,
-  broadcastPicture,
-  capitolArt,
-  GILT,
-  mastScreen,
-  stage as platform,
-  reapingBowl,
-  SOOT,
-  STEEL,
-  torch,
-} from './pieces';
-import { flames, hovercraft } from './sky';
+import { breakdown, excuse } from './trafalgar-square-breakdown';
+import { parade } from './trafalgar-square-parade';
+import { grandstands, SILKS, wavers } from './trafalgar-square-stands';
+import { vainStatue } from './trafalgar-square-statue';
+import { TIN } from './trafalgar-square-tin';
 
-const PAVING = 0.066;
-/** Between the bollards and where London's pigeons settle. */
-const STAGE = { z: -9, wide: 9, deep: 2.8, high: 0.9 };
-/** One each side, so Nelson's column still stands between them. */
-const SCREEN = { x: 7.1, z: -13.3, wide: 4.6, high: 2.6, lift: 4.5, turn: 0.3 };
-const HUNG = SCREEN.lift + SCREEN.high - 0.1;
-const BANNER = { wide: 1.5, high: 3.3 };
+const plaque: Painter = (ctx, glow, w, h) => {
+  ctx.fillStyle = '#0d4a4d';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#e0a93a';
+  ctx.lineWidth = h * 0.05;
+  ctx.strokeRect(h * 0.07, h * 0.07, w - h * 0.14, h * 0.86);
+  for (const [layer, strength] of [
+    [ctx, 1],
+    [glow, 0.75],
+  ] as const) {
+    layer.globalAlpha = strength;
+    layer.fillStyle = '#ffd98a';
+    layer.textAlign = 'center';
+    layer.textBaseline = 'middle';
+    layer.font = `800 ${h * 0.27}px "Gill Sans", "Trebuchet MS", sans-serif`;
+    layer.fillText('A VERY HANDSOME MAN', w / 2, h * 0.34, w * 0.86);
+    layer.font = `600 ${h * 0.17}px "Gill Sans", "Trebuchet MS", sans-serif`;
+    layer.fillText('put up by himself, to himself, for everybody', w / 2, h * 0.68, w * 0.86);
+    layer.globalAlpha = 1;
+  }
+};
+
+/** The lions have had their manes put in rollers for the parade. */
+function rollers(kit: StreetKit) {
+  const count = kit.fine ? 13 : 7;
+  for (const side of [-1, 1])
+    kit.at(side * 3.48, 3.02, -16.9, side * 0.441, () => {
+      for (let i = 0; i < count; i++) {
+        const turn = (i / (count - 1) - 0.5) * 3.7;
+        const [x, y] = [Math.sin(turn) * 0.78, Math.cos(turn) * 0.8];
+        kit.slab('trim', SILKS[i % 3], [x, y, -0.02], [0.2, 0.2, 0.42], [0, 0, -turn + Math.PI / 4]);
+        kit.slab('trim', SILKS[i % 3], [x, y, -0.02], [0.2, 0.2, 0.42], [0, 0, -turn]);
+        kit.rod('trim', TIN.gold, [x * 0.98, y * 0.98, 0.24], [x * 1.25, y * 1.25, 0.24], 0.018);
+      }
+    });
+}
 
 export const trafalgarSquare: Restyle = {
-  without: ['shopping-bags'],
+  hour: 'dusk',
   atlas: [1024, 512],
-  add: ({ kit, atlas, group, fine, onTick }) => {
-    const show = atlas.cell('reaping-broadcast', 720, 408, broadcastPicture('THE REAPING', 'ATTENDANCE IS MANDATORY'));
-    const { banner, seal } = capitolArt(atlas);
-    const { z, wide, deep, high } = STAGE;
-    const top = PAVING + high;
-
-    platform(kit, [0, PAVING, z], [wide, deep], high);
-    for (const side of [-1, 1]) {
-      reapingBowl(kit, [side * 2.5, top, z + 0.2]);
-      kit.pane(seal, side * 3.1, PAVING + 0.14, z + deep / 2 + 0.02, 0.62, 0.62);
-      barrier(kit, [side * 5.4, PAVING, -6.4], 6);
-      barrier(kit, [side * 5.5, PAVING, z - 0.4], 3.6, Math.PI / 2);
+  without: ['trafalgar-fountain'],
+  add: ({ kit, atlas, rng, group, london, fine, onTick }) => {
+    const [, rear] = london.children.filter(({ name }) => name === 'landseer-lions');
+    if (rear instanceof THREE.InstancedMesh) {
+      rear.removeFromParent();
+      rear.geometry.dispose();
+      rear.dispose();
     }
-    kit.post('solid', SOOT, [0, top, z + 0.5], 0.028, 1.22);
-    kit.ball('solid', STEEL, [0, top + 1.27, z + 0.5], [0.055, 0.08, 0.055]);
-
-    for (const side of [-1, 1]) {
-      kit.at(side * SCREEN.x, PAVING, SCREEN.z, -side * SCREEN.turn, () => {
-        const inner = -side * (SCREEN.wide / 2);
-        mastScreen(kit, show, [0, 0, 0], [SCREEN.wide, SCREEN.high], SCREEN.lift);
-        kit.rod('solid', GILT, [inner, HUNG, 0], [inner - side * (BANNER.wide + 0.5), HUNG, 0], 0.04);
-        kit.pane(banner, inner - side * (BANNER.wide / 2 + 0.3), HUNG - BANNER.high, 0.04, BANNER.wide, BANNER.high);
-      });
-    }
-
-    if (fine) {
-      const fires = [-1, 1].flatMap((side) => [
-        torch(kit, [side * (wide / 2 + 0.5), PAVING, z + deep / 2 + 0.3], 3.4),
-        torch(kit, [side * (wide / 2 + 0.5), PAVING, z - deep / 2 - 0.3], 3.4),
-      ]);
-      onTick(flames(group, fires, 0.8));
-    }
-    onTick(hovercraft(group, [{ centre: [0, 24, -22], radius: 34, speed: 6, from: 16.8 }]));
+    onTick(vainStatue(group, london, fine));
+    onTick(parade(group, fine));
+    onTick(wavers(group, fine));
+    grandstands(kit, rng);
+    rollers(kit);
+    breakdown(kit, group, atlas.cell('excuse', 300, 300, excuse));
+    kit.pane(atlas.cell('plaque', 640, 160, plaque), 0, 4.45, -22.55, 4.3, 1.08);
   },
 };

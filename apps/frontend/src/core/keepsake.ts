@@ -2,15 +2,16 @@ import type { MoveType, Player, RoleType } from '@yard/shared-utils';
 import { wording } from '../i18n/wording';
 import { personOf } from './cast';
 import { type ChaseStory, placeOf } from './chase-story';
+import { seedOf } from './scorecard';
 import { type Theme, type ThemeName, transportLabel } from './theme-registry';
 
-export type KeepsakeKind = 'chart' | 'album';
+export type KeepsakeKind = 'chart' | 'album' | 'score';
 
 /** The souvenir each world makes out of a finished chase. London keeps its newspaper. */
 const KEEPSAKES: Partial<Record<ThemeName, KeepsakeKind>> = {
   'harry-potter': 'chart',
   barbie: 'album',
-  'hunger-games': 'chart',
+  'hunger-games': 'score',
 };
 
 export const keepsakeFor = (theme: ThemeName): KeepsakeKind | null => KEEPSAKES[theme] ?? null;
@@ -36,7 +37,7 @@ const FIGURES = 11;
 
 /** The same chase always makes the same figure, whoever's screen it is on. */
 function nameOf(route: readonly number[], caught: boolean): string {
-  const seed = route.reduce((sum, node) => (Math.imul(sum, 31) + node) >>> 0, 17);
+  const seed = seedOf(route);
   return wording().keepsake.constellation(
     caught ? 'caught' : 'free',
     seed % TEMPERS,

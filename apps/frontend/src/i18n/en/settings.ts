@@ -65,6 +65,8 @@ const atTheTable = {
   pair: 'Pair your phone',
   pairAbout: 'Walk the street on your phone, keep the map here',
   chatter: { name: 'Squad chatter', says: 'Remarks from the AI players on the police radio' },
+  /** In its place where the chase is on television. */
+  commentary: { name: 'Live commentary', says: 'Caesar and Claudius, talking over the whole chase' },
 };
 
 const help = {

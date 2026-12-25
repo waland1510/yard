@@ -70,21 +70,21 @@ const outfits: Wording['wardrobe']['outfits'] = {
     how: 'Zdobądź medal „Podwójne kłopoty”. Połowa dla ciebie, połowa dla flaminga.',
   },
   president: { name: 'Prezydencka biel', line: 'Świeża róża w butonierce. Nie pytaj, co zagłusza.' },
-  peacekeeper: { name: 'Biel Strażnika Pokoju', line: 'Jeden z dziesięciu tysięcy. Powodzenia w szukaniu.' },
-  gamemaker: {
-    name: 'Fiolet organizatora',
-    line: 'Naciska guzik. Zwala na pogodę.',
-    how: 'Zostań gapowiczem. Pociąg do Kapitolu jest darmowy tylko raz.',
+  usher: { name: 'Pożyczony bileter', line: 'Biel i złoto, prosto z kosza na pranie z napisem XXL.' },
+  'grand-wig': {
+    name: 'Peruka z pierwszego rzędu',
+    line: 'Przy takiej peruce nikt nie patrzy na brodę.',
+    how: 'Zostań gapowiczem. Peruka potrzebuje osobnego miejsca.',
   },
-  stylist: {
-    name: 'Ostatni krzyk Kapitolu',
-    line: 'Niebieskie włosy, złote rzęsy. W tym tłumie to kamuflaż.',
-    how: 'Zostań kasiarzem. Nikt szybciej nie otwiera szafy.',
+  candelabra: {
+    name: 'Ozdoba stołu',
+    line: 'Trzy świece. Jedna zawsze poddaje się pierwsza.',
+    how: 'Zostań kasiarzem. Sala bankietowa miała zaskakująco porządny zamek.',
   },
-  victor: {
-    name: 'Korona zwycięzcy',
-    line: 'Wygrał raz. Od tamtej pory odcina kupony.',
-    how: 'Zdobądź medal „Zniknąć przed świtem”. Zwycięzcą zostaje ten, kto doczeka świtu.',
+  weathercock: {
+    name: 'Kurek z wieży ratusza',
+    line: 'Zawsze wie, skąd wieje wiatr.',
+    how: 'Zdobądź medal „Zniknąć przed świtem”. O świcie na dachu brakowało koguta.',
   },
 };
 

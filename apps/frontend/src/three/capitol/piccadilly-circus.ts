@@ -1,123 +1,67 @@
-import type { UvRect } from '../mesh-batch';
 import { nameBoard } from '../name-board';
-import { FACETS, relit } from '../stagecraft/piccadilly-circus-plan';
-import type { Painter } from '../street-atlas';
-import type { StreetKit } from '../street-kit';
+import { songbirds } from '../panem-air';
+import { flames } from '../panem-fire';
+import { roses, seal } from '../panem-regalia';
+import { relit } from '../stagecraft/piccadilly-circus-plan';
+import { reglazed } from '../stagecraft/piccadilly-circus-window';
 import type { Restyle } from '../world-set';
-import { bannerPicture } from './emblem';
-import { countdown } from './piccadilly-circus-clock';
-import { AMBER, scoreLines, screenPicture } from './piccadilly-circus-screens';
-import { GILT, screen } from './pieces';
-import { hovercraft, searchlights } from './sky';
-
-const FOOT = 4.55;
-const TALL = 11.6;
-const OUT = 0.5;
-const SHOPS = [
-  'WIGS & POWDER',
-  'THE SPONSORS’ BUREAU',
-  'THE GILDED SPOON',
-  'TAILOR TO THE VICTORS',
-  'ROSEWATER PERFUMERY',
-  'ODDS & WAGERS',
-  'FEATHERS & LACQUER',
-];
-
-const shopBoard = (text: string): Painter =>
-  nameBoard({ text, field: '#f1ede4', ink: '#7d1a1a', edge: '#e7c15a', font: '700 {} Georgia, serif', size: 0.56 });
-
-function shopSigns(kit: StreetKit, signs: readonly UvRect[]) {
-  const out = kit.fine ? 0.76 : 1;
-  let bay = 0;
-  for (const { side, x, z, yaw, middle } of FACETS) {
-    const [count, clear] = side ? [2, 10.5] : [3, 16.8];
-    kit.at(x, 0, z, yaw, () => {
-      for (let i = 0; i < count; i++) {
-        const at = middle + ((i + 0.5) / count - 0.5) * clear;
-        kit.slab('solid', GILT, [at, 3.62, out], [4.1, 0.7, 0.05]);
-        kit.pane(signs[bay++], at, 3.31, out + 0.04, 3.96, 0.62);
-      }
-    });
-  }
-}
+import { admirers } from './piccadilly-circus-admirers';
+import { archer } from './piccadilly-circus-archer';
+import { gildedWall, strayArrow } from './piccadilly-circus-frame';
+import { programmeSheet } from './piccadilly-circus-sheet';
+import { programme } from './piccadilly-circus-wall';
 
 export const piccadillyCircus: Restyle = {
-  without: ['piccadilly-screen', 'screen-reflections', 'piccadilly-shop-names', 'piccadilly-bills'],
-  atlas: [1024, 1024],
-  add: ({ kit, atlas, group, london, fine, onTick }) => {
-    relit(london, [0xffb45e, 0xff8a5a]);
-    const clock = atlas.cell(
-      'countdown-screen',
-      560,
-      396,
-      screenPicture({
-        seal: [0.5, 0.115, 0.07],
-        rules: [0.325, 0.665],
-        lines: [
-          { text: 'MANDATORY  VIEWING', size: 0.075, y: 0.255 },
-          { text: 'UNTIL THE GAMES BEGIN', size: 0.07, y: 0.75, ink: AMBER },
-          { text: 'EVERY DISTRICT IS WATCHING', size: 0.042, y: 0.88 },
-        ],
+  hour: 'night',
+  without: ['piccadilly-screen', 'winged-archer', 'piccadilly-shop-names', 'piccadilly-bills'],
+  atlas: [1024, 512],
+  add: ({ kit, atlas, group, london, fine, onTick, keep }) => {
+    relit(london, [0xffb26a, 0xff8a4a], 0.8);
+    if (!fine)
+      keep(
+        reglazed(london, {
+          back: ['#ffd9a0', '#c07a3a'],
+          frame: '#16181d',
+          shelf: '#d2a03c',
+          goods: ['#9a2455', '#12807a', '#d9962a', '#5a3699', '#f7f3ea', '#d6502f'],
+        })
+      );
+    onTick(programme(group, keep(programmeSheet(fine ? 1 : 0.5)), fine));
+    const name = atlas.cell(
+      'name',
+      1000,
+      130,
+      nameBoard({
+        text: 'PICCADILLY CIRCUS',
+        field: '#14161b',
+        ink: '#f0c667',
+        font: '700 {} "Gill Sans", "Trebuchet MS", sans-serif',
+        size: 0.86,
+        glow: 0.75,
       })
     );
-    const scores = atlas.cell(
-      'scores-screen',
-      340,
-      388,
-      screenPicture({
-        field: '#101a2c',
-        rules: [0.2],
-        lines: [
-          { text: 'TRAINING SCORES', size: 0.075, y: 0.11, ink: AMBER },
-          ...scoreLines([
-            ['KATNISS', 11],
-            ['PEETA', 8],
-            ['FINNICK', 10],
-            ['JOHANNA', 9],
-            ['GALE', 9],
-          ]),
-        ],
-      })
-    );
-    const long = atlas.cell('joint-banner', 72, 288, bannerPicture());
-    const address = atlas.cell(
-      'address-screen',
-      340,
-      388,
-      screenPicture({
-        field: '#2a0d10',
-        seal: [0.5, 0.3, 0.2],
-        lines: [
-          { text: 'THE PRESIDENT', size: 0.085, y: 0.61 },
-          { text: 'ADDRESSES PANEM', size: 0.085, y: 0.72 },
-          { text: 'TONIGHT  ·  ALL SCREENS', size: 0.048, y: 0.87, ink: AMBER },
-        ],
-      })
-    );
-    shopSigns(
-      kit,
-      SHOPS.map((shop) => atlas.cell(shop, 300, 48, shopBoard(shop)))
-    );
-
-    for (const { side, x, z, yaw, middle } of FACETS)
-      kit.at(x, 0, z, yaw, () => {
-        if (side) screen(kit, side < 0 ? scores : address, [middle, FOOT, OUT], [10.2, TALL]);
-        else screen(kit, clock, [0, FOOT, OUT], [16.4, TALL]);
-      });
-    for (const side of [-1, 1]) {
-      kit.at(side * 8.45, 16.6, -23.2, side * 0.245, () => {
-        kit.rod('solid', GILT, [-0.9, 0, 0], [0.9, 0, 0], 0.05);
-        kit.pane(long, 0, -6, 0, 1.5, 6);
-      });
-    }
-    onTick(countdown(group, [0, FOOT + TALL * 0.505, FACETS[1].z + OUT + 0.04], 3));
+    const badge = atlas.cell('seal', 256, 256, (ctx, glow, w) => {
+      ctx.fillStyle = '#16181d';
+      ctx.fillRect(0, 0, w, w);
+      for (const layer of [ctx, glow]) seal(layer, w / 2, w / 2, w * 0.46, '#f0c667');
+    });
+    const torches = gildedWall(kit, name, badge);
+    strayArrow(kit);
+    archer(group, [0, 4.38, -15.3], fine);
+    onTick(flames(group, torches, fine));
+    admirers(kit, atlas);
+    for (const [x, z, size] of [
+      [-2.2, -12.7, 0.5],
+      [2.5, -12.9, 0.55],
+      [3.3, -14.1, 0.45],
+    ] as const)
+      roses(kit, [x, 0.55, z], size);
     if (fine)
       onTick(
-        searchlights(group, [
-          { at: [-13.6, 19.8, -28], reach: 70, speed: 0.2 },
-          { at: [13.6, 19.8, -28], reach: 70, speed: 0.24, from: 2.1 },
+        songbirds(group, [
+          { centre: [0, 20.5, -21], radius: 11, speed: 5 },
+          { centre: [0, 21.6, -21], radius: 11, speed: 5, from: 0.45 },
         ])
       );
-    onTick(hovercraft(group, [{ centre: [0, 30, -22], radius: 26, speed: 6.5, from: 16.2 }]));
   },
 };

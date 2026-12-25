@@ -62,6 +62,7 @@ const atTheTable: Settings['atTheTable'] = {
   pair: 'Під’єднати телефон',
   pairAbout: 'Вулицею гуляєш у телефоні, а мапа лишається тут',
   chatter: { name: 'Балачки загону', says: 'Репліки ШІ-гравців на поліційній хвилі' },
+  commentary: { name: 'Коментар наживо', says: 'Цезар і Клавдій не замовкають усю погоню' },
 };
 
 const help: Settings['help'] = {
