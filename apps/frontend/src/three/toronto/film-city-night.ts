@@ -27,7 +27,7 @@ export const LAKE_NIGHT: CityPaint = {
     [0.2, 0.12, 0.09],
   ],
   lamplight: { walls: [1, 0.62, 0.3], kerbs: [1, 0.72, 0.42], roads: [1, 0.66, 0.34] },
-  streets: { ...LONDON_STREETS, tarmac: [0.055, 0.06, 0.07], kerb: [0.17, 0.18, 0.19] },
+  streets: { ...LONDON_STREETS, tarmac: [0.055, 0.06, 0.07], kerb: [0.17, 0.18, 0.19], keepsRight: true },
   windows: [
     [1, 0.68, 0.34],
     [1, 0.88, 0.66],

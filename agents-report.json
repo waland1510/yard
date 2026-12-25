@@ -6513,5 +6513,55 @@
       "timestamp": "2026-12-25T23:32:53Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.9,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/aerial-paint.ts",
+        "action": "modified",
+        "summary": "A film city can drive on the right."
+      },
+      {
+        "file": "apps/frontend/src/three/city-look.ts",
+        "action": "modified",
+        "summary": "keepsRight in a city's streets; London and the other worlds keep left."
+      },
+      {
+        "file": "apps/frontend/src/three/toronto/film-city-*.ts",
+        "action": "modified",
+        "summary": "Toronto's cars and streetcars keep right, and Old City Hall has a building beside its stop."
+      },
+      {
+        "file": "apps/frontend/src/three/film-cities.spec.ts",
+        "action": "modified",
+        "summary": "Which side the film's traffic keeps to."
+      }
+    ],
+    "issues": [
+      "Toronto's streets at ground level still drive on the left, as every world's do."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Cars keep right and Old City Hall is there",
+        "method": "The film's city in Chrome on both quality tiers",
+        "passed": true,
+        "evidence": "Seen from the front, the back and the film's own distance."
+      },
+      {
+        "check": "Tests",
+        "method": "Vitest: film cities, aerial city and getaway film",
+        "passed": true,
+        "evidence": "19 passed."
+      }
+    ],
+    "audit": {
+      "intent_ref": "toronto-getaway-film",
+      "timestamp": "2026-12-25T23:38:27Z",
+      "agent_version": "1.0"
+    }
   }
 ]

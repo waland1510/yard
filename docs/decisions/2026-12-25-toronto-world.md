@@ -32,6 +32,8 @@ Streetcar, Subway and Island Ferry, with the Shuttle Bus for a secret move and a
   and condo towers, cranes and the CN Tower on the horizon. Around landmarks the towers are left out, as London leaves
   its own out there: the plain fog of the low tier turned them into pale cut-outs.
 - **Landmarks** (`three/toronto/`) restyle London's sets from one shared kit (`pieces.ts`, `signs.ts`).
+- **The getaway film drives on the right.** `keepsRight` in a city's `paint.streets` moves its cars across the road, and
+  the streetcars follow. Old City Hall stands beside its stop, with open ground before the clock.
 
 The jokes are about the system and never about its staff. The world uses no logo, map, typeface or chime of the TTC, and
 no shop's or team's own marks. Its signs, livery, chimes and characters are the game's own.
@@ -46,6 +48,8 @@ no shop's or team's own marks. Its signs, livery, chimes and characters are the 
 - The board is still London's: the river, the ferry stops and the distances are not Toronto's.
 - People know what the CN Tower and City Hall look like, so likeness matters more here than in an invented place.
 - Many jokes are local.
+- The streets at ground level still drive on the left. Stops, parked vehicles, cyclists and cross traffic share one
+  layout in every world, so they can only change sides together.
 - The theme's id is stored in games (`shared-utils` `THEMES`), so the backend and the frontend must be deployed together.
 
 ## Alternatives Considered

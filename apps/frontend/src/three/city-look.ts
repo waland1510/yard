@@ -27,6 +27,8 @@ export interface CityPaint {
     lit: readonly [number, number];
     /** `variety` is how far cars differ in colour from one another. */
     cars: { paint: Light; variety: number };
+    /** Which side of the road they drive on. London's is the left. */
+    keepsRight?: boolean;
   };
   /** Common, less common and rare. */
   windows: Trio;

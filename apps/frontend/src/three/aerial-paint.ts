@@ -120,7 +120,7 @@ export function cityMaterial(paint: CityPaint) {
 }
 
 export function roadMaterial({ haze, hazeRange, lamplight, streets }: CityPaint) {
-  const { tarmac, kerb, lit, cars } = streets;
+  const { tarmac, kerb, lit, cars, keepsRight } = streets;
   return new THREE.ShaderMaterial({
     uniforms: { time: { value: 0 }, ...hazeUniforms(haze, hazeRange) },
     vertexShader: `
@@ -158,7 +158,7 @@ export function roadMaterial({ haze, hazeRange, lamplight, streets }: CityPaint)
           float travelled = vRoad.y * way - time * (0.42 + 0.2 * vSeed) + vSeed * 40.0;
           float id = floor(travelled / 1.5), nose = travelled - id * 1.5 - 1.0;
           float here = step(hash(vec2(id, vSeed * 97.0 + float(lane) * 7.0)), 0.36) * open;
-          float x = vRoad.x * way - 0.066;
+          float x = vRoad.x * way ${keepsRight ? '+' : '-'} 0.066;
           float beam = exp(-x * x * 420.0) * smoothstep(-0.01, 0.03, nose) * exp(-max(nose, 0.0) * 8.0);
           float body = band(x, -0.032, 0.032, 0.006) * band(nose, -0.15, 0.0, 0.01);
           vec3 painted = ${glsl(cars.paint)} + ${cars.variety.toFixed(2)} * cos(vec3(0.0, 2.1, 4.2) + id * 1.7);
