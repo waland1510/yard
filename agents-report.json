@@ -6383,5 +6383,48 @@
       "timestamp": "2026-12-25T22:28:39Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.99,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/public/images/toronto/",
+        "action": "modified",
+        "summary": "Redrew the six original avatars as 448 × 448 WebP vintage transit poster portraits. The SVGs remain available for older links."
+      },
+      {
+        "file": "apps/frontend/src/core/theme-registry.ts",
+        "action": "modified",
+        "summary": "Use the new Toronto portraits throughout the frontend."
+      },
+      {
+        "file": "shared-utils/src/lib/themes.ts",
+        "action": "modified",
+        "summary": "Use the same six portrait paths when creating games."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "In-game avatar order, resolution and cropping",
+        "method": "Chrome production build at 1140 × 780 and 390 × 844",
+        "passed": true,
+        "evidence": "The world picker and role selector loaded the six 448 × 448 WebPs in cast order. Reviewed the desktop and phone-width role grids."
+      },
+      {
+        "check": "Tests and compilation",
+        "method": "Nx tests, builds and type checks",
+        "passed": true,
+        "evidence": "All 305 backend tests and 6,493 of 6,494 frontend tests passed on the first run. One film city test timed out. All 19 tests in the film city and theme portrait suites passed on rerun at the default timeout. Builds and type checks passed."
+      }
+    ],
+    "audit": {
+      "intent_ref": "toronto-cast-portraits",
+      "timestamp": "2026-12-25T22:54:46Z",
+      "agent_version": "1.0"
+    }
   }
 ]

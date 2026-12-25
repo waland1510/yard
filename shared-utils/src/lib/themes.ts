@@ -108,13 +108,13 @@ export const themes: Record<string, Theme> = {
   toronto: {
     name: 'Toronto',
     characters: {
-      culprit: { name: 'Rocco', image: '/images/toronto/rocco.svg' },
+      culprit: { name: 'Rocco', image: '/images/toronto/rocco.webp' },
       detectives: [
-        { name: 'Queenie', image: '/images/toronto/queenie.svg' },
-        { name: 'Duff', image: '/images/toronto/duff.svg' },
-        { name: 'Dina', image: '/images/toronto/dina.svg' },
-        { name: 'Winston', image: '/images/toronto/winston.svg' },
-        { name: 'Roncy', image: '/images/toronto/roncy.svg' },
+        { name: 'Queenie', image: '/images/toronto/queenie.webp' },
+        { name: 'Duff', image: '/images/toronto/duff.webp' },
+        { name: 'Dina', image: '/images/toronto/dina.webp' },
+        { name: 'Winston', image: '/images/toronto/winston.webp' },
+        { name: 'Roncy', image: '/images/toronto/roncy.webp' },
       ],
     },
     transportation: {

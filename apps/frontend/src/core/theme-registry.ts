@@ -90,12 +90,12 @@ const PORTRAITS: Record<ThemeName, readonly [string, string, string, string, str
     '/images/hunger-games/johanna.webp',
   ],
   toronto: [
-    '/images/toronto/rocco.svg',
-    '/images/toronto/queenie.svg',
-    '/images/toronto/duff.svg',
-    '/images/toronto/dina.svg',
-    '/images/toronto/winston.svg',
-    '/images/toronto/roncy.svg',
+    '/images/toronto/rocco.webp',
+    '/images/toronto/queenie.webp',
+    '/images/toronto/duff.webp',
+    '/images/toronto/dina.webp',
+    '/images/toronto/winston.webp',
+    '/images/toronto/roncy.webp',
   ],
 };
 
