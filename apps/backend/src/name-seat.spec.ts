@@ -22,10 +22,10 @@ vi.mock('./app/helpers/env', () => ({ ENV: { ALLOWED_ORIGINS: [] } }));
 vi.mock('./app/helpers/ai-player', () => ({ AIPlayerService: class {} }));
 vi.mock('./app/helpers/db-operations', () => ({
   hasActiveGame: async () => structuredClone(game),
-  setSeat: async (_id: number, role: Player['role'], seat: Partial<Player>) => {
+  setSeat: async (_id: number, role: Player['role'], seat: Partial<Player>, called?: string) => {
     if (slowSeat?.role === role) await slowSeat.stored;
     const player = game.players.find((p) => p.role === role);
-    if (player) Object.assign(player, seat);
+    if (player && (called === undefined || player.username === called)) Object.assign(player, seat);
   },
   updateGame: async (_id: number, updates: Partial<GameState>) => Object.assign(game, updates),
 }));
@@ -219,21 +219,61 @@ it.each([
   expect(nameOf('detective2')).toBe('Bram');
 });
 
-it('joinGame_afterSittingSomewhereElse_takesTheirNameAlong', async () => {
+describe('changingSeats', () => {
+  type Page = Awaited<ReturnType<typeof join>>;
   const ai = (username: string) => ({ isAI: true, username });
-  deal({ culprit: { username: 'Val' }, detective2: ai('AI_Biscuit'), detective3: ai('AI_detective3') });
-  const mrX = await join('culprit', 'Val');
-  const cleo = await join('detective2', 'Cleo');
-  await vi.waitFor(() => expect(nameOf('detective2')).toBe('Cleo'));
-  cleo.leave();
-  await vi.waitFor(() => expect(mrX.of('presence').at(-1)?.members).toHaveLength(1));
-  await join('detective3', 'Cleo');
-  const names = () =>
-    mrX
+  const lastNamesHeardBy = (page: Page) =>
+    page
       .of('updateGameState')
       .at(-1)
-      ?.gameState?.players.map(({ username }) => username);
-  await vi.waitFor(() => expect(names()?.slice(0, 4)).toEqual(['Val', undefined, 'AI_detective2', 'Cleo']));
+      ?.gameState?.players.slice(1, 4)
+      .map(({ username }) => username);
+  const leave = async (page: Page, witness: Page) => {
+    const before = witness.of('presence').length;
+    page.leave();
+    await vi.waitFor(() => expect(witness.of('presence').length).toBeGreaterThan(before));
+  };
+  let mrX: Page;
+  let cleo: Page;
+
+  beforeEach(async () => {
+    deal({ detective1: { username: 'Ada' }, detective2: ai('AI_Biscuit'), detective3: ai('AI_detective3') });
+    mrX = await join('culprit', 'Val');
+    cleo = await join('detective2', 'Cleo');
+    await vi.waitFor(() => expect(nameOf('detective2')).toBe('Cleo'));
+  });
+
+  it('changingSeats_afterLeavingTheOldOne_takesTheirNameAlong', async () => {
+    await leave(cleo, mrX);
+    await join('detective3', 'Cleo');
+    await vi.waitFor(() => expect(lastNamesHeardBy(mrX)).toEqual(['Ada', 'AI_detective2', 'Cleo']));
+  });
+
+  it('changingSeats_withTheOldPageStillOpen_takesTheirNameAlongWhenItCloses', async () => {
+    await join('detective3', 'Cleo');
+    await vi.waitFor(() => expect(lastNamesHeardBy(mrX)).toEqual(['Ada', 'Cleo', 'Cleo']));
+    await leave(cleo, mrX);
+    await vi.waitFor(() => expect(lastNamesHeardBy(mrX)).toEqual(['Ada', 'AI_detective2', 'Cleo']));
+  });
+
+  it('changingSeats_whileSomebodyElseTakesTheOldOne_leavesThemTheirName', async () => {
+    await leave(cleo, mrX);
+    const letGo = holdBack('detective2');
+    await join('detective3', 'Cleo');
+    slowSeat = undefined;
+    await join('detective2', 'Dana');
+    await vi.waitFor(() => expect(nameOf('detective2')).toBe('Dana'));
+    letGo();
+    await settle();
+    expect(nameOf('detective2')).toBe('Dana');
+  });
+
+  it('leaving_withoutSittingDownElsewhere_keepsTheirNameOnTheSeat', async () => {
+    await leave(cleo, mrX);
+    await settle();
+    expect(nameOf('detective2')).toBe('Cleo');
+    expect(nameOf('detective1')).toBe('Ada');
+  });
 });
 
 it('joinGame_underAColleaguesName_leavesTheColleagueTheirs', async () => {

@@ -299,17 +299,23 @@ function awaitPlayer(channel: string, game: GameState, role: RoleType): void {
   coverTimers.set(channel, { role, timer: globalThis.setTimeout(cover, COVER_AFTER_MS) });
 }
 
+/** Whoever changes seats takes their name along. With it on two seats, the table would call neither by it. */
+async function freeNames(channel: string, { id, players }: GameState): Promise<boolean> {
+  const people = new Set([...(channelMembers[channel]?.values() ?? [])].map((member) => member.username));
+  const left = players.filter(({ role, username }) => username && people.has(username) && !isSeated(channel, role));
+  if (!id || left.length === 0) return false;
+  await Promise.all(left.map(({ role, username }) => setSeat(id, role, { username: aiUsername(role) }, username)));
+  return true;
+}
+
 /** Someone who sits down plays the seat themselves and under their own name, whoever was keeping it warm. */
 async function takeSeat(channel: string, game: GameState, role: RoleType, username?: string): Promise<void> {
-  const { id, players } = game;
-  const seat = players.find((player) => player.role === role);
-  if (!id || !seat) return;
+  const seat = game.players.find((player) => player.role === role);
+  if (!game.id || !seat) return;
   if (!seat.isAI && (!username || username === seat.username)) return;
-  // Whoever changes seats takes their name along. With it on two seats, the table would call neither by it.
-  const left = players.filter((other) => other.username === username && !isSeated(channel, other.role));
   await Promise.all([
-    setSeat(id, role, username ? { isAI: false, username } : { isAI: false }),
-    ...(username ? left.map((other) => setSeat(id, other.role, { username: aiUsername(other.role) })) : []),
+    setSeat(game.id, role, username ? { isAI: false, username } : { isAI: false }),
+    freeNames(channel, game),
   ]);
   seat.isAI = false;
   await shareGame(channel);
@@ -348,9 +354,10 @@ async function nameSeat(channel: string, socket: WebSocket, role: unknown, typed
 /** Starts the clock when the player who has just left is the one everybody is waiting for. */
 function noticeAbsence(channel: string): void {
   hasActiveGame(channel)
-    .then((game) => {
+    .then(async (game) => {
       const turn = game && turnOf(game);
       if (turn && !game.players.find(({ role }) => role === turn)?.isAI) awaitPlayer(channel, game, turn);
+      if (game && (await freeNames(channel, game))) await shareGame(channel);
     })
     .catch((error) => server.log.error({ err: error, channel }, 'notice-absence failed'));
 }

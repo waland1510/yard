@@ -117,11 +117,18 @@ export async function updateGame(gameId: number, updates: Partial<GameState>) {
   }
 }
 
-export async function setSeat(gameId: number, role: RoleType, seat: { isAI?: boolean; username?: string }) {
+/** Given what the seat was `called`, does nothing once somebody has put another name on it. */
+export async function setSeat(
+  gameId: number,
+  role: RoleType,
+  seat: { isAI?: boolean; username?: string },
+  called?: string
+) {
+  const stillCalledSo = called === undefined ? undefined : eq(playersTable.username, called);
   await db
     .update(playersTable)
     .set(seat)
-    .where(and(eq(playersTable.gameId, gameId), eq(playersTable.role, role)));
+    .where(and(eq(playersTable.gameId, gameId), eq(playersTable.role, role), stillCalledSo));
 }
 
 export async function pingDatabase(): Promise<void> {
