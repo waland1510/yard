@@ -1,4 +1,5 @@
 import { FULL_GAME, type Move, type RoleType } from '@yard/shared-utils';
+import type { Reader } from '../i18n/facts';
 import { BANK, HOLBORN, KINGS_CROSS } from './map-data';
 import { type NetWatch, netLine, watchNet } from './net-closing';
 import { getTheme } from './theme-registry';
@@ -61,9 +62,9 @@ describe('watchNet', () => {
 });
 
 describe('netLine', () => {
-  const lineFor = (from: number, lit: ReadonlySet<number>) => {
+  const lineFor = (from: number, lit: ReadonlySet<number>, reader?: Reader) => {
     const closing = watchNet(watching(from), lit, OUR_MOVE, FULL_GAME).closing;
-    return closing && netLine(closing, lit, getTheme('harry-potter'));
+    return closing && netLine(closing, lit, getTheme('harry-potter'), reader);
   };
 
   it('netLine_withManyLeft_saysHowFarTheNetClosed', () => {
@@ -82,6 +83,14 @@ describe('netLine', () => {
     expect(lineFor(3, new Set([KINGS_CROSS]))).toEqual({
       title: 'Nowhere left to hide',
       detail: 'Bellatrix must be at King’s Cross',
+      mood: 'cornered',
+    });
+  });
+
+  it('netLine_withOneLeftOnTheFugitivesScreen_speaksToThem', () => {
+    expect(lineFor(3, new Set([KINGS_CROSS]), 'fugitive')).toEqual({
+      title: 'Nowhere left to hide',
+      detail: 'They know you’re at King’s Cross',
       mood: 'cornered',
     });
   });

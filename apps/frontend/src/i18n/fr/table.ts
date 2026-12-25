@@ -185,9 +185,15 @@ const map: Table['map'] = {
   tag: (round) => `tour ${round}`,
   lastSeen,
   lastSeenAt: (roundsAgo, at) => `${lastSeen(roundsAgo)} : ${labelOf(at)}`,
-  whereIs: (fugitive) => `Où est ${fugitive.name} ?`,
-  whereIsHint: (fugitive) => `Allume tous les arrêts où ${fugitive.name} pourrait être`,
+  whereIs: (fugitive, reader) => (reader === 'fugitive' ? 'Ce qu’ils savent' : `Où est ${fugitive.name} ?`),
+  whereIsHint: (fugitive, reader) =>
+    reader === 'fugitive'
+      ? 'Allume tous les arrêts où les détectives pourraient te chercher'
+      : `Allume tous les arrêts où ${fugitive.name} pourrait être`,
   couldBeAt: stopsInFigures,
+  afterMove: 'Après ton coup',
+  afterMoveHint: 'Combien d’arrêts ils auraient à fouiller, selon le ticket',
+  afterRide: (theme, paying, count) => `${label(theme, paying)} : ${stopsInFigures(count)}`,
   pin: 'Épingler un arrêt',
   pinning: 'Touche un arrêt',
   pinHint: 'Montre ton intuition à l’équipe. Touche ton épingle pour la retirer.',

@@ -8,6 +8,7 @@ import { LANDMARK_NAMES } from '../core/map-data';
 import { type NetClosing, type NetWatch, netLine, type Ring, watchNet } from '../core/net-closing';
 import { getTheme } from '../core/theme-registry';
 import { ALL_NODE_IDS } from '../game/london-coords';
+import type { Reader } from '../i18n/facts';
 import { wording } from '../i18n/wording';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 
@@ -62,13 +63,14 @@ export function NetRing({ closing }: { closing: NetClosing | null }) {
 interface NetCaptionProps {
   closing: NetClosing | null;
   lit: ReadonlySet<number> | null;
+  reader: Reader;
 }
 
-export function NetCaption({ closing, lit }: NetCaptionProps) {
+export function NetCaption({ closing, lit, reader }: NetCaptionProps) {
   const themeId = useGameStateStore((s) => s.theme);
-  const line = closing && lit ? netLine(closing, lit, getTheme(themeId)) : null;
+  const line = closing && lit ? netLine(closing, lit, getTheme(themeId), reader) : null;
   return (
-    <div className="net-caption" role="status">
+    <div className="net-caption" data-reader={reader} role="status">
       {closing && line && (
         <div key={closing.runId} className="net-words" data-mood={line.mood} data-over={closing.over}>
           <p className="net-title">{line.title}</p>

@@ -298,13 +298,16 @@ describe('googleLamps', () => {
     expect(google_.panes.mapPane.childElementCount + google_.panes.floatPane.childElementCount).toBe(0);
   });
 
-  it('googleLamps_forMrX_showNothing', async () => {
+  it('googleLamps_forMrX_showTheSearchInWordsMeantForHim', async () => {
     useRunnerStore.getState().setHeatmapEnabled(true);
     await open({ viewer: 'culprit' });
-    await play([...ONE_ON, ours(200)]);
     expect(screen.queryByRole('button', { name: /Where is/ })).toBeNull();
-    expect(google_.panes.mapPane.childElementCount + google_.panes.floatPane.childElementCount).toBe(0);
-    expect(caption()).toBe('');
+    expect(screen.getByRole('button', { name: /What they know\s*2 stops/ })).toBeTruthy();
+    expect(screen.getByText('After your move')).toBeTruthy();
+    expect(lamps()).toBe(2);
+    await play([...ONE_ON, ours(200)]);
+    expect(lamps()).toBe(1);
+    expect(caption()).toBe('Nowhere left to hideThey know you’re at Lost Biscuit Row #188');
   });
 
   it('googleLamps_whenHiddenPositionsChange_drawTheSame', async () => {

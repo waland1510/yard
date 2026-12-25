@@ -72,9 +72,12 @@ const closeCall = {
 };
 
 const net: Wording['chase']['net'] = {
-  cornered: (suspect, at) => ({
+  cornered: (suspect, at, reader) => ({
     title: 'Ховатися вже ніде',
-    detail: `${casesOf(suspect).nom} може бути лише ${afterVowel(whereOnTheBoard(at))}`,
+    detail:
+      reader === 'fugitive'
+        ? `Вони знають, що ти ${afterVowel(whereOnTheBoard(at))}`
+        : `${casesOf(suspect).nom} може бути лише ${afterVowel(whereOnTheBoard(at))}`,
   }),
   tight: (from, to) => ({
     title: `Лишилося ${count(to, { one: 'схованка', few: 'схованки', other: 'схованок' })}`,

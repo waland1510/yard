@@ -4,6 +4,7 @@ import { characterPerson } from '../core/cast';
 import { stopLabel } from '../core/chase-story';
 import { getTheme } from '../core/theme-registry';
 import { ALL_NODE_IDS } from '../game/london-coords';
+import type { Reader } from '../i18n/facts';
 import { wording } from '../i18n/wording';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
@@ -48,7 +49,7 @@ export const SuspectLamps = memo(function SuspectLamps({ possible, dying }: Susp
   );
 });
 
-export function SuspectSearch({ possible }: { possible: ReadonlySet<number> }) {
+export function SuspectSearch({ possible, reader }: { possible: ReadonlySet<number>; reader: Reader }) {
   const on = useRunnerStore((s) => s.heatmapEnabled);
   const setOn = useRunnerStore((s) => s.setHeatmapEnabled);
   const themeId = useGameStateStore((s) => s.theme);
@@ -60,10 +61,10 @@ export function SuspectSearch({ possible }: { possible: ReadonlySet<number> }) {
       type="button"
       style={on ? searchOn : mapPill}
       aria-pressed={on}
-      title={t.whereIsHint(suspect)}
+      title={t.whereIsHint(suspect, reader)}
       onClick={() => setOn(!on)}
     >
-      <IconLabel icon="torch">{t.whereIs(suspect)}</IconLabel>
+      <IconLabel icon="torch">{t.whereIs(suspect, reader)}</IconLabel>
       {on && <span style={answer}>{found}</span>}
     </button>
   );
