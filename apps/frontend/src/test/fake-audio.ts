@@ -16,6 +16,7 @@ export class FakeNode {
   pan = new FakeParam();
   Q = new FakeParam();
   connect = vi.fn((target: unknown) => target);
+  disconnect = vi.fn();
   start = vi.fn((_at?: number) => undefined);
   stop = vi.fn((_at?: number) => undefined);
 }
@@ -39,7 +40,8 @@ export class FakeAudio {
   createGain = () => new FakeNode();
   createBiquadFilter = () => new FakeNode();
   createStereoPanner = () => new FakeNode();
-  createDynamicsCompressor = () => new FakeNode();
+  limiter = new FakeNode();
+  createDynamicsCompressor = () => this.limiter;
   createOscillator = this.source;
   createBufferSource = this.source;
   resume = vi.fn(async () => undefined);

@@ -1064,7 +1064,7 @@ export function Game() {
   const isFpv = activeSurface === 'fpv';
   const landmark = isFpv ? landmarkScene(myPosition) : null;
   const activeLandmark = !showIntro && !riding && gameStatus === 'active' ? landmark : null;
-  const streetTune = useLandmarkAudio(activeLandmark, visitStart);
+  const streetTune = useLandmarkAudio(activeLandmark, theme, visitStart);
   // FPV is "engaged" (labels up) once past the intro. With the mouse released, they can be clicked.
   const fpvEngaged = pointerLocked || !showIntro;
   useCalmStreet(isFpv && fpvEngaged, riding);

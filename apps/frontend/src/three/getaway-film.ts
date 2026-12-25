@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import type { Beat, ChaseLeg, ChaseStory } from '../core/chase-story';
 import type { Look } from '../core/wardrobe';
 import { getActiveDirections } from '../game/connections';
+import { cityLook } from './film-cities';
 import { buildFugitive, type Fugitive } from './fugitive';
 import { buildIntersection, type IntersectionBuild } from './intersection';
 import { markRestless } from './mesh-flags';
 import { buildNightCity } from './night-city';
-import { CITY_HAZE_RANGE, cityPosition, NIGHT_HAZE } from './night-scale';
-import { billboard, glowTexture, nightSky } from './night-sky';
+import { cityPosition } from './night-scale';
+import { billboard, glowTexture } from './night-sky';
 import type { QualityTier } from './post-processing';
 import { reflectsStreet } from './street-mirror';
 import { createVehicle } from './vehicle-factory';
@@ -59,6 +60,9 @@ function ease(t: number): number {
   const x = THREE.MathUtils.clamp(t, 0, 1);
   return x * x * (3 - 2 * x);
 }
+
+/** A portrait screen sees a narrow slice of the city, so the camera steps back to compensate. */
+const stepBack = (aspect: number) => Math.max(1, 1.15 / aspect);
 
 function hdr(color: string, strength: number): THREE.Color {
   return new THREE.Color(color).multiplyScalar(strength);
@@ -225,11 +229,14 @@ export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
   world.setQuality(options.quality);
   const { scene, camera } = world;
 
-  const sky = nightSky();
+  const look = cityLook(options.themeId);
+  const { haze, hazeRange } = look.paint;
+  const routeColor = look.route ?? options.routeColor;
+  const sky = look.sky();
   const glow = glowTexture();
   const aerial = new THREE.Group();
-  const city = buildNightCity(options.quality === 'high');
-  const route = buildRoute(story, options.routeColor);
+  const city = buildNightCity(look, options.quality === 'high');
+  const route = buildRoute(story, routeColor);
   const detectives = buildDetectives(story, options.detectiveColors, glow);
   aerial.add(city.group, route.group, detectives.group);
 
@@ -238,7 +245,7 @@ export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
     new THREE.SphereGeometry(0.34, 18, 12),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 4.2, 3.6) })
   );
-  const suspectGlow = billboard(glow, 3.4, hdr(options.routeColor, 2.4), true);
+  const suspectGlow = billboard(glow, 3.4, hdr(routeColor, 2.4), true);
   suspect.add(suspectCore, suspectGlow);
   suspect.visible = false;
   aerial.add(suspect);
@@ -270,12 +277,21 @@ export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
   let still: HTMLCanvasElement | null = null;
   let ended = false;
   let ready = false;
+  let steppedBack = 0;
 
   showCity();
 
   function showCity() {
     world.setAtmosphere('marylebone');
-    world.setBackdrop({ behind: sky, haze: new THREE.Color(NIGHT_HAZE), range: CITY_HAZE_RANGE });
+    hangHaze();
+  }
+
+  /** The haze moves back with the camera, or an upright screen would see nothing else. */
+  function hangHaze() {
+    steppedBack = stepBack(camera.aspect);
+    city.seeFurther(steppedBack);
+    const [from, to] = hazeRange;
+    world.setBackdrop({ behind: sky, haze: new THREE.Color(haze), range: [from * steppedBack, to * steppedBack] });
   }
 
   function enter(index: number) {
@@ -304,8 +320,8 @@ export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
     orbit.distance += (goal.distance - orbit.distance) * pull;
     orbit.height += (goal.height - orbit.height) * pull;
     orbit.azimuth += goal.spin * dt;
-    // A portrait screen sees a narrow slice of the city, so step back to compensate.
-    const reach = orbit.distance * Math.max(1, 1.15 / camera.aspect);
+    if (stepBack(camera.aspect) !== steppedBack) hangHaze();
+    const reach = orbit.distance * steppedBack;
     camera.position.set(
       target.x + Math.sin(orbit.azimuth) * reach,
       orbit.height * Math.max(1, 1.05 / camera.aspect),

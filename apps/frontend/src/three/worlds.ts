@@ -1,3 +1,4 @@
+import { arrivals } from '../core/arrivals';
 import type { LandmarkScene } from '../core/map-data';
 import { LANDMARKS, type LandmarkStaging } from './landmarks';
 import { dreamPaint, wizardingPaint } from './world-paints';
@@ -35,43 +36,30 @@ const WORLDS: Partial<Record<string, ThemedWorld>> = {
   },
 };
 
-const arrived = new Map<string, Sets | null>();
-const underway = new Map<string, Promise<void>>();
+const sets = arrivals(
+  Object.fromEntries(Object.entries(WORLDS).map(([theme, world]) => [theme, world?.fetchSets])),
+  'Worlds: London stands in for'
+);
 const known = new Map<string, WorldStaging>();
 
 /** False while a world's landmarks are still to be fetched. London's are always here. */
-export const hasWorld = (theme: string): boolean => !WORLDS[theme] || arrived.has(theme);
-
-async function fetchWorld(theme: string, { fetchSets }: ThemedWorld) {
-  try {
-    arrived.set(theme, await fetchSets());
-  } catch (error) {
-    console.error('Worlds: London stands in for', theme, error);
-    arrived.set(theme, null);
-  }
-}
+export const hasWorld = sets.has;
 
 /** A world's landmarks are a large download, so only its players fetch them. Always settles: without them, London's stand there. */
-export function loadWorld(theme: string): Promise<void> {
-  const world = WORLDS[theme];
-  if (!world) return Promise.resolve();
-  const loading = underway.get(theme) ?? fetchWorld(theme, world);
-  underway.set(theme, loading);
-  return loading;
-}
+export const loadWorld = sets.load;
 
 export function landmarkStaging(landmark: LandmarkScene, theme: string): LandmarkStaging {
   const world = WORLDS[theme];
-  const sets = arrived.get(theme);
-  if (!world || !sets) return LANDMARKS[landmark];
+  const own = sets.get(theme);
+  if (!world || !own) return LANDMARKS[landmark];
   const key = `${theme} ${landmark}`;
-  const staging = known.get(key) ?? restyled(landmark, world, sets[landmark]);
+  const staging = known.get(key) ?? restyled(landmark, world, own[landmark]);
   known.set(key, staging);
   return staging;
 }
 
 /** The name of the sky over a landmark in a themed world. */
 export function worldSky(landmark: LandmarkScene | null, theme: string): string {
-  const hour = landmark && arrived.get(theme)?.[landmark].hour;
+  const hour = landmark && sets.get(theme)?.[landmark].hour;
   return hour && hour !== WORLDS[theme]?.hour ? `${theme}-${hour}` : theme;
 }

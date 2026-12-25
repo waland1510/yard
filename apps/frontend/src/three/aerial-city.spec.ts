@@ -3,6 +3,7 @@ import { allNodes } from '../core/map-data';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { survey } from '../test/set-contract';
 import { Ground, planLondon } from './aerial-plan';
+import { LONDON } from './city-look';
 import { buildNightCity } from './night-city';
 import { RIVER, RIVER_HALF_WIDTH } from './night-river';
 import { cityPosition } from './night-scale';
@@ -59,7 +60,7 @@ it('ground_takenPlot_isNoLongerFree', () => {
 });
 
 it('nightCity_onEitherTier_freesEverythingAndTheLowOneIsHalfTheWork', () => {
-  const [high, low] = [survey(buildNightCity(true)), survey(buildNightCity(false))];
+  const [high, low] = [survey(buildNightCity(LONDON, true)), survey(buildNightCity(LONDON, false))];
   expect([high.lights, low.lights]).toEqual([0, 0]);
   expect([high.left, low.left]).toEqual([[], []]);
   expect(low.triangles).toBeGreaterThan(0);

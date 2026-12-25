@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { type CityPaint, glsl } from './city-look';
 import { hazeUniforms } from './night-scale';
 
 export const RIVER_HALF_WIDTH = 2.1;
@@ -26,7 +27,11 @@ export const RIVER = new THREE.CatmullRomCurve3(
   ].map(([x, z]) => new THREE.Vector3(x, 0, z))
 );
 
-export function buildRiver(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
+export function buildRiver({
+  haze,
+  hazeRange,
+  river,
+}: CityPaint): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
   const segments = 220;
   const position = new Float32Array((segments + 1) * 6);
   const uv = new Float32Array((segments + 1) * 4);
@@ -46,7 +51,7 @@ export function buildRiver(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMater
   geometry.setIndex(index);
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    uniforms: { time: { value: 0 }, ...hazeUniforms() },
+    uniforms: { time: { value: 0 }, ...hazeUniforms(haze, hazeRange) },
     vertexShader: `
       varying vec2 vUv;
       varying float vDepth;
@@ -78,8 +83,8 @@ export function buildRiver(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMater
         float off = (fract(lamp) - 0.5) * 6.0;
         float streak = exp(-off * off) * (0.5 + 0.5 * hash(vec2(floor(lamp), step(0.5, vUv.y))));
         float reach = exp(-shore * 2.4) * smoothstep(0.0, 0.05, shore);
-        vec3 colour = mix(vec3(0.012, 0.02, 0.042), vec3(0.03, 0.044, 0.09), ripple * chop * 1.6);
-        colour += vec3(1.0, 0.55, 0.22) * streak * reach * (0.12 + 0.7 * smoothstep(0.35, 0.8, chop));
+        vec3 colour = mix(${glsl(river.deep)}, ${glsl(river.sheen)}, ripple * chop * 1.6);
+        colour += ${glsl(river.lamp)} * streak * reach * (0.12 + 0.7 * smoothstep(0.35, 0.8, chop));
         colour += vec3(1.0, 0.6, 0.3) * reach * 0.03;
         gl_FragColor = vec4(mix(colour, haze, smoothstep(hazeRange.x, hazeRange.y, vDepth)), 1.0);
       }`,
