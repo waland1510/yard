@@ -1067,6 +1067,7 @@ export function Game() {
   const streetTune = useLandmarkAudio(activeLandmark, theme, visitStart);
   // FPV is "engaged" (labels up) once past the intro. With the mouse released, they can be clicked.
   const fpvEngaged = pointerLocked || !showIntro;
+  const introOpen = isFpv && !fpvEngaged && !riding;
   useCalmStreet(isFpv && fpvEngaged, riding);
 
   // On-map replay (#11): when the post-game scrubber is active, drive the strategic map
@@ -1121,7 +1122,7 @@ export function Game() {
                 : undefined
             }
           />
-          {showIntro && !fpvEngaged && !riding && (
+          {introOpen && (
             <Intro
               touch={touchMode}
               onDismiss={() => {
@@ -1153,30 +1154,26 @@ export function Game() {
         />
       )}
       {unreachable && !needsJoin && !urlSession?.pairCode && <ServerWait floating onCancel={() => navigate('/')} />}
-      {gameStatus === 'active' &&
-        !replayView.isActive &&
-        !riding &&
-        !needsJoin &&
-        !(isFpv && showIntro && !fpvEngaged) && (
-          <DestinationList
-            key={activeSurface}
-            connections={mapConnections}
-            tickets={tickets}
-            blocked={blocked}
-            secretArmed={secretArmed}
-            canMove={isMyTurn && !awaitingPhonePair}
-            surface={isFpv ? 'fpv' : 'map'}
-            touch={touchMode}
-            onPick={handleMapClick}
-            onHighlight={handleMoveHighlight}
-          />
-        )}
+      {gameStatus === 'active' && !replayView.isActive && !riding && !needsJoin && !introOpen && (
+        <DestinationList
+          key={activeSurface}
+          connections={mapConnections}
+          tickets={tickets}
+          blocked={blocked}
+          secretArmed={secretArmed}
+          canMove={isMyTurn && !awaitingPhonePair}
+          surface={isFpv ? 'fpv' : 'map'}
+          touch={touchMode}
+          onPick={handleMapClick}
+          onHighlight={handleMoveHighlight}
+        />
+      )}
       {awaitingPhonePair && (
         <div style={phonePairStatus} role="status">
           {failedPairCode === urlSession?.pairCode ? t.phone.pairAgain : t.phone.connecting}
         </div>
       )}
-      <HudShell streetTune={streetTune} />
+      <HudShell streetTune={streetTune} introOpen={introOpen} />
       <StreetSounds node={isFpv && !showIntro && !riding && gameStatus === 'active' && !landmark ? myPosition : null} />
       <JourneyView />
       <div

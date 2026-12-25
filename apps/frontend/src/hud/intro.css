@@ -1,3 +1,9 @@
+.street-intro {
+  --street-intro-gap: 24px;
+  --street-intro-title-gap: 16px;
+  padding: 28px 20px;
+}
+
 .street-intro-backdrop {
   position: absolute;
   inset: 0;
@@ -6,11 +12,36 @@
 
 .street-intro-card {
   position: relative;
+  margin: auto;
+  padding: clamp(24px, 5vw, 40px);
 }
 
 @media (max-height: 540px) {
   .street-intro {
-    --street-intro-padding: 12px;
-    --street-intro-card-margin: 0;
+    padding-block: 12px;
+    scroll-padding-block: 12px;
+  }
+
+  .street-intro-card {
+    margin-top: 0;
+  }
+}
+
+/* Between the turn pills and the corner buttons, which both lie above the card. */
+@media (max-width: 600px) and (min-height: 541px) {
+  .street-intro {
+    padding-block: 116px 72px;
+    scroll-padding-block: 116px 72px;
+  }
+}
+
+@media (max-width: 600px) and (max-height: 640px) {
+  .street-intro {
+    --street-intro-gap: 16px;
+    --street-intro-title-gap: 8px;
+  }
+
+  .street-intro-card {
+    padding: 18px 20px;
   }
 }

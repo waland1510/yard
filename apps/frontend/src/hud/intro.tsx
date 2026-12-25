@@ -56,7 +56,6 @@ const overlay: React.CSSProperties = {
   zIndex: 6,
   display: 'flex',
   overflowY: 'auto',
-  padding: 'var(--street-intro-padding, 28px) 20px',
   background: 'rgba(6, 10, 16, 0.62)',
   backdropFilter: 'blur(3px)',
   color: COLOR.fg,
@@ -65,8 +64,6 @@ const overlay: React.CSSProperties = {
 
 const card: React.CSSProperties = {
   width: 'min(100%, 500px)',
-  margin: 'var(--street-intro-card-margin, auto) auto auto',
-  padding: 'clamp(24px, 5vw, 40px)',
   background: COLOR.panel,
   border: `1px solid ${COLOR.hairline}`,
   borderRadius: RADIUS.dock,
@@ -82,7 +79,7 @@ const eyebrow: React.CSSProperties = {
 };
 
 const title: React.CSSProperties = {
-  marginTop: 16,
+  marginTop: 'var(--street-intro-title-gap)',
   fontSize: 'clamp(30px, 5vw, 44px)',
   fontWeight: 800,
   letterSpacing: '-0.03em',
@@ -98,7 +95,7 @@ const subtitle: React.CSSProperties = {
 
 const divider: React.CSSProperties = {
   height: 1,
-  margin: '24px 0',
+  margin: 'var(--street-intro-gap) 0',
   background: COLOR.hairline,
 };
 
@@ -139,7 +136,7 @@ const kbd: React.CSSProperties = {
 
 const enterButton: React.CSSProperties = {
   minHeight: 48,
-  marginTop: 28,
+  marginTop: 'calc(var(--street-intro-gap) + 4px)',
   padding: '12px 22px',
   background: COLOR.gold,
   color: COLOR.onGold,

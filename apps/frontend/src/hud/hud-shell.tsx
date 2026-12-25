@@ -23,7 +23,12 @@ const DebugOverlay = import.meta.env.DEV
   ? lazy(async () => ({ default: (await import('./debug-overlay')).DebugOverlay }))
   : null;
 
-export function HudShell({ streetTune = false }: { streetTune?: boolean }) {
+interface HudShellProps {
+  streetTune?: boolean;
+  introOpen?: boolean;
+}
+
+export function HudShell({ streetTune = false, introOpen = false }: HudShellProps) {
   // The squad roster + Mr. X trail belong on the strategic map (where you study the whole
   // picture), not over the immersive FPV. The dock renders only when the map surface is
   // active; while unmounted it resets `--hud-shift` so overlays centre on the window.
@@ -32,7 +37,7 @@ export function HudShell({ streetTune = false }: { streetTune?: boolean }) {
     <>
       {onMap && <Dock />}
       <TopPills />
-      <SpecialMoves />
+      {!introOpen && <SpecialMoves />}
       <TurnBanner />
       <Manhunt />
       <ChaseMusic givingWay={streetTune} />
