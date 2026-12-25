@@ -151,7 +151,6 @@ Supports multiple languages:
 ## WebSocket Events
 
 ### Event Types
-- startGame
 - joinGame
 - nameSeat
 - makeMove

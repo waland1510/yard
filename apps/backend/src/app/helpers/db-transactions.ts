@@ -1,12 +1,10 @@
 import type { IpInfo, Move, Player } from '@yard/shared-utils';
 import { asc, eq, sql } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/node-postgres';
 import { gamesTable, ipInfoTable, movesTable, playersTable } from '../helpers/pg-tables';
 import { ENV } from './env';
+import { openDatabase } from './open-database';
 
-const db = drizzle(ENV.DATABASE_URL, {
-  casing: 'snake_case',
-});
+const db = openDatabase(ENV.DATABASE_URL);
 
 export async function createGame(channel: string, players: Player[], currentTurn: string, theme = 'classic') {
   try {

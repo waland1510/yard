@@ -147,7 +147,6 @@ export interface AiDecisionComparison {
 }
 
 export type MessageType =
-  | 'startGame'
   | 'joinGame'
   | 'makeMove'
   | 'updateGameState'
@@ -218,7 +217,6 @@ export interface Message {
     channel?: string;
     username?: string;
     role?: RoleType;
-    ch?: string;
     type?: MoveType;
     position?: number;
     secret?: boolean;

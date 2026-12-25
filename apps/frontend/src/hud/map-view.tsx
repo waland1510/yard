@@ -298,7 +298,7 @@ export function MapView({
   const narrow = useNarrowViewport();
   const touch = useTouchPrimary();
   const names = useGuardNames(blocked);
-  const namesDrawn = useRef(names);
+  const drawn = useRef({ names, blocked });
   const containerRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
   const streetViewContainerRef = useRef<HTMLDivElement>(null);
@@ -510,8 +510,8 @@ export function MapView({
 
     const here = coordsForNode(currentNodeId);
     // A new name redraws all this too, but is no reason to scroll the map.
-    const renamed = namesDrawn.current !== names;
-    namesDrawn.current = names;
+    const renamed = drawn.current.names !== names && drawn.current.blocked === blocked;
+    drawn.current = { names, blocked };
     if (!renamed && !map.getBounds()?.contains(here)) map.panTo(here);
 
     // Current player position

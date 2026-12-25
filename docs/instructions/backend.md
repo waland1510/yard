@@ -15,13 +15,16 @@
 - Use `db.select()`, `db.insert()`, `db.update()`, `db.delete()` — no raw SQL unless unavoidable.
 - Parameterized queries only — never string-interpolate user input into SQL.
 - Transactions for multi-table writes: `db.transaction(async (tx) => { ... })`.
+- Open the database with `openDatabase`. A connection that drops makes room for a new one, and ten seconds without an answer count as a refusal.
+- Expect any call to be refused. What fails for a table goes to `tryAgain` in `src/main.ts`, or its game stands still.
 
 ## WebSocket Protocol
 
 - Event types are defined in `shared-utils` — add new events there first.
 - Payload shape changes are a **breaking change** — flag `breaking_change: true` and coordinate frontend.
 - Server emits events via `socket.send(JSON.stringify({ type, payload }))`.
-- All WebSocket handlers are in `src/app/routes/ws.ts`.
+- Anybody can send anything. Read what arrives with `readMessage`, and add a field to its list when the server keeps it or passes it on.
+- All WebSocket handlers are in `src/main.ts`.
 
 ## AI Helpers
 

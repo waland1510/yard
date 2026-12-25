@@ -175,6 +175,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', 'stand-in');
   google_.fitted.length = 0;
+  google_.view.inSight = true;
   vi.stubGlobal('google', { maps: google_.maps });
   vi.stubGlobal(
     'ResizeObserver',
@@ -214,7 +215,14 @@ describe('googleMap', () => {
     rerender(<Board blocked={IN_THE_WAY} />);
     await settle();
     expect(google_.panTo).toHaveBeenCalledTimes(1);
-    google_.view.inSight = true;
+  });
+
+  it('googleMap_whenADetectiveComesNear_stillFollowsThePlayer', async () => {
+    const { rerender } = await open();
+    google_.view.inSight = false;
+    rerender(<Board blocked={IN_THE_WAY} />);
+    await settle();
+    expect(google_.panTo).toHaveBeenCalledTimes(1);
   });
 
   it('googleMap_whenSomebodyElseIsRenamed_isNotDrawnAgain', async () => {
