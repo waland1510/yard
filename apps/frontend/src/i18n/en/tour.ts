@@ -22,6 +22,10 @@ const scenes = {
     title: 'Or be the one they’re hunting',
     says: 'Play as Mr. X. Your heart pounds as they close in, and blue lights sweep the street.',
   },
+  ahead: {
+    title: 'Stay one step ahead',
+    says: 'See what the detectives have worked out about you. Then check where every road leads next.',
+  },
   card: {
     title: 'Leave them a note',
     says: 'Drop a calling card at a stop you’ve just left. With luck, a detective finds it.',

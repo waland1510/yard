@@ -29,6 +29,10 @@ const scenes: Wording['tour']['scenes'] = {
     title: 'Albo niech gonią ciebie',
     says: 'Zagraj Misterem X. Serce wali, sieć się zaciska, a niebieskie światła omiatają ulicę.',
   },
+  ahead: {
+    title: 'Bądź o krok przed nimi',
+    says: 'Zobacz, co detektywi już o tobie wiedzą. Potem sprawdź, dokąd prowadzi każda droga.',
+  },
   card: {
     title: 'Zostaw im liścik',
     says: 'Połóż wizytówkę na przystanku, z którego właśnie znikasz. Przy odrobinie szczęścia znajdzie ją detektyw.',

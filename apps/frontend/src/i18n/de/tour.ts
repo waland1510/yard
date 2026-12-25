@@ -24,6 +24,10 @@ const scenes: Tour['scenes'] = {
     title: 'Oder lass dich jagen',
     says: 'Spiel Mister X. Dein Herz pocht, wenn sie näher kommen, und Blaulicht fegt durch die Straße.',
   },
+  ahead: {
+    title: 'Bleib einen Schritt voraus',
+    says: 'Sieh, was die Detektive schon über dich wissen. Dann schau, wohin jeder Weg weiterführt.',
+  },
   card: {
     title: 'Lass einen Gruß da',
     says: 'Hinterlass eine Grußkarte, wo du gerade noch warst. Mit etwas Glück findet sie ein Detektiv.',

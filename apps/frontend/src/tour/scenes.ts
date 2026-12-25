@@ -39,6 +39,10 @@ const PICTURES: readonly { id: keyof typeof scenes; pictures: readonly string[] 
     pictures: ['hunted'],
   },
   {
+    id: 'ahead',
+    pictures: ['known', 'roads'],
+  },
+  {
     id: 'card',
     pictures: ['card'],
   },

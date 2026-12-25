@@ -1,6 +1,8 @@
 import type { GameLength, GameRules } from '@yard/shared-utils';
 import type { ThemeName } from '../../core/theme-registry';
+import type { Reader } from '../facts';
 import { allOf, ticket } from './numbers';
+import { table } from './table';
 import { themes } from './themes';
 
 /** A choice, with a line about it underneath. */
@@ -124,6 +126,7 @@ const rules = {
     const x = themes[theme].culprit;
     const t = themes[theme].transportation;
     const { detective, culprit } = game.tickets;
+    const button = (reader: Reader) => table.map.whereIs({ role: 'culprit', theme, name: x, typed: false }, reader);
     return [
       {
         title: 'Goal',
@@ -136,6 +139,7 @@ const rules = {
       {
         title: 'Turns',
         items: [
+          'Everyone starts on a different stop, dealt at random.',
           `${x} moves first in every round, then each detective in order.`,
           `A move takes you along one line to the next stop, for one ticket of that kind: ${t.taxi} (yellow), ${t.bus} (green) or ${t.underground} (red).`,
           'Two detectives can’t share a stop. A detective who can’t afford any move sits the turn out.',
@@ -155,6 +159,14 @@ const rules = {
           `A ${ticket(theme, 'secret')} ticket hides which transport ${x} took.`,
           `A ${ticket(theme, 'double')} ticket lets ${x} move twice in a row.`,
           `The ${ticket(theme, 'river')} (blue, dashed) is for ${x} alone, and always costs a ${ticket(theme, 'secret')} ticket.`,
+        ],
+      },
+      {
+        title: 'Reading the map',
+        items: [
+          `As a detective, press “${button('squad')}” to light every stop ${x} could be at.`,
+          `As ${x}, press “${button('fugitive')}” to see those same lamps, and how many stops the detectives would have to search after each ticket.`,
+          'On the night map, point at any stop to see the roads on from it. On a touchscreen, press and hold it.',
         ],
       },
       {
