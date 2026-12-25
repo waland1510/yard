@@ -54,17 +54,10 @@ export function createGameState(
 
 type StartingPositions = Record<RoleType, number>;
 
-const getStartingPositions = (): StartingPositions => {
-  const shuffled = [...VALID_STARTING_NODES].sort(() => Math.random() - 0.5);
-
-  return {
-    culprit: shuffled[0],
-    detective1: shuffled[1],
-    detective2: shuffled[2],
-    detective3: shuffled[3],
-    detective4: shuffled[4],
-    detective5: shuffled[5],
-  };
+const getStartingPositions = (random = Math.random): StartingPositions => {
+  const left = [...VALID_STARTING_NODES];
+  const draw = () => left.splice(Math.floor(random() * left.length), 1)[0];
+  return Object.fromEntries(SEATS.map((seat) => [seat, draw()])) as StartingPositions;
 };
 
 export { getStartingPositions };

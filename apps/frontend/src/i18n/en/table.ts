@@ -1,7 +1,7 @@
 import type { GameLength, MoveType } from '@yard/shared-utils';
 import type { ValidationReason } from '../../core/move-validator';
 import type { ThemeName } from '../../core/theme-registry';
-import type { Person, Stop, Ticket } from '../facts';
+import type { Person, Reader, Stop, Ticket } from '../facts';
 import { rounds, stops, ticket } from './numbers';
 import { labelOf, nameOf } from './places';
 
@@ -269,10 +269,18 @@ const map = {
   tag: (round: number) => `round ${round}`,
   lastSeen,
   lastSeenAt: (roundsAgo: number, at: Stop) => `${lastSeen(roundsAgo)}: ${labelOf(at)}`,
-  /** A pill in the corner, up to 26 letters. The answer appears beside it. */
-  whereIs: (fugitive: Person) => `Where is ${fugitive.name}?`,
-  whereIsHint: (fugitive: Person) => `Light every stop ${fugitive.name} could be at`,
+  /** A pill in the corner, up to 26 letters, or 16 on Mr. X's own screen. The answer appears beside it. */
+  whereIs: (fugitive: Person, reader: Reader) =>
+    reader === 'fugitive' ? 'What they know' : `Where is ${fugitive.name}?`,
+  whereIsHint: (fugitive: Person, reader: Reader) =>
+    reader === 'fugitive'
+      ? 'Light every stop where the detectives could look for you'
+      : `Light every stop ${fugitive.name} could be at`,
   couldBeAt: (count: number) => stops(count),
+  /** Mr. X's own, beneath the pill: before a number of stops for each ticket he could play. Up to 18 letters. */
+  afterMove: 'After your move',
+  afterMoveHint: 'How many stops they would have to search, ticket by ticket',
+  afterRide: (theme: ThemeName, paying: Ticket, count: number) => `${ticket(theme, paying)}: ${stops(count)}`,
   /** Up to 18 letters. */
   pin: 'Pin a stop',
   pinning: 'Tap any stop',

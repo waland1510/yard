@@ -1,5 +1,5 @@
 import type { ThemeName } from '../../core/theme-registry';
-import type { Person, Stop, Ticket } from '../facts';
+import type { Person, Reader, Stop, Ticket } from '../facts';
 import { rounds, ticket } from './numbers';
 import { labelOf, nameOf, whereIs, whereOnTheBoard } from './places';
 import { themes } from './themes';
@@ -65,9 +65,12 @@ const closeCall = {
 };
 
 const net = {
-  cornered: (suspect: Person, at: Stop) => ({
+  cornered: (suspect: Person, at: Stop, reader: Reader) => ({
     title: 'Nowhere left to hide',
-    detail: `${suspect.name} must be ${whereOnTheBoard(at)}`,
+    detail:
+      reader === 'fugitive'
+        ? `They know you’re ${whereOnTheBoard(at)}`
+        : `${suspect.name} must be ${whereOnTheBoard(at)}`,
   }),
   tight: (from: number, to: number) => ({
     title: `Only ${to} places left to hide`,

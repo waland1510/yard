@@ -66,13 +66,13 @@ export const themes: Record<string, Theme> = {
   barbie: {
     name: 'Barbie World',
     characters: {
-      culprit: { name: 'Dazzle', image: '/images/barbie/dazzle.svg' },
+      culprit: { name: 'Dazzle', image: '/images/barbie/dazzle.webp' },
       detectives: [
-        { name: 'Marlo', image: '/images/barbie/marlo.svg' },
-        { name: 'Juno', image: '/images/barbie/juno.svg' },
-        { name: 'Priya', image: '/images/barbie/priya.svg' },
-        { name: 'Beau', image: '/images/barbie/beau.svg' },
-        { name: 'Odette', image: '/images/barbie/odette.svg' },
+        { name: 'Marlo', image: '/images/barbie/marlo.webp' },
+        { name: 'Juno', image: '/images/barbie/juno.webp' },
+        { name: 'Priya', image: '/images/barbie/priya.webp' },
+        { name: 'Beau', image: '/images/barbie/beau.webp' },
+        { name: 'Odette', image: '/images/barbie/odette.webp' },
       ],
     },
     transportation: {

@@ -1,4 +1,5 @@
 import type { GameRules, Move } from '@yard/shared-utils';
+import type { Reader } from '../i18n/facts';
 import { wording } from '../i18n/wording';
 import { characterPerson } from './cast';
 import { getNode, isRevealRound } from './map-data';
@@ -88,12 +89,17 @@ export function watchNet(
   };
 }
 
-export function netLine({ from, to }: NetClosing, lit: ReadonlySet<number>, theme: Theme): NetLine {
+export function netLine(
+  { from, to }: NetClosing,
+  lit: ReadonlySet<number>,
+  theme: Theme,
+  reader: Reader = 'squad'
+): NetLine {
   const { net } = wording().chase;
   if (to === 1) {
     const [only] = lit;
     const suspect = characterPerson(theme, 'culprit');
-    return { ...net.cornered(suspect, { node: only, theme: theme.id }), mood: 'cornered' };
+    return { ...net.cornered(suspect, { node: only, theme: theme.id }, reader), mood: 'cornered' };
   }
   if (to <= FEW) return { ...net.tight(from, to), mood: 'tight' };
   return { title: net.closing(from, to), mood: 'closing' };

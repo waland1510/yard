@@ -209,9 +209,15 @@ const map: Table['map'] = {
   tag: (round) => `runda ${round}`,
   lastSeen,
   lastSeenAt: (roundsAgo, at) => `${lastSeen(roundsAgo)}: ${labelOf(at)}`,
-  whereIs: (fugitive) => `Gdzie jest ${fugitive.name}?`,
-  whereIsHint: (fugitive) => `Zapal wszystkie przystanki, na których może być ${fugitive.name}`,
+  whereIs: (fugitive, reader) => (reader === 'fugitive' ? 'Co wiedzą' : `Gdzie jest ${fugitive.name}?`),
+  whereIsHint: (fugitive, reader) =>
+    reader === 'fugitive'
+      ? 'Zapal wszystkie przystanki, na których mogą cię szukać detektywi'
+      : `Zapal wszystkie przystanki, na których może być ${fugitive.name}`,
   couldBeAt: (count) => stops(count),
+  afterMove: 'Po twoim ruchu',
+  afterMoveHint: 'Ile przystanków będą mieć do przeszukania, zależnie od biletu',
+  afterRide: (theme, paying, count) => `${ticketName(theme, paying)}: ${stops(count)}`,
   pin: 'Wbij pinezkę',
   pinning: 'Wybierz przystanek',
   pinHint: 'Pokaż ekipie swój typ. Dotknij własnej pinezki, żeby ją zdjąć.',

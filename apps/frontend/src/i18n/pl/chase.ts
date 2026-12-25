@@ -67,9 +67,12 @@ const closeCall: Wording['chase']['closeCall'] = {
 const closing = (from: number, to: number) => `Sieć się zaciska: z ${from} na ${to}`;
 
 const net: Wording['chase']['net'] = {
-  cornered: (suspect, at) => ({
+  cornered: (suspect, at, reader) => ({
     title: 'Nie ma się gdzie schować',
-    detail: `${suspect.name} musi być ${whereOnTheBoard(at)}`,
+    detail:
+      reader === 'fugitive'
+        ? `Wiedzą, że jesteś ${whereOnTheBoard(at)}`
+        : `${suspect.name} musi być ${whereOnTheBoard(at)}`,
   }),
   tight: (from, to) => ({
     title: `${form(to, { one: 'Została', few: 'Zostały', other: 'Zostało' })} tylko ${to} ${form(to, { one: 'kryjówka', few: 'kryjówki', other: 'kryjówek' })}`,

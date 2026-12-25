@@ -8,6 +8,7 @@ import {
   VALID_STARTING_NODES,
 } from '@yard/shared-utils';
 import { isRevealRound } from './map-data';
+import type { MoveTicketKind } from './move-validator';
 
 /**
  * Every stop Mr. X could be at, from what the detectives know: his tickets, the rounds he
@@ -34,4 +35,10 @@ export function whereabouts(moves: readonly Move[], players: readonly Player[], 
     }
   }
   return possible;
+}
+
+/** How many stops would be left to search if Mr. X now paid with `ticket` and stayed out of sight. */
+export function searchAfter(possible: ReadonlySet<number>, ticket: MoveTicketKind, players: readonly Player[]): number {
+  const standing = players.filter(({ role }) => role !== 'culprit').map(({ position }) => position);
+  return prune(expand(new Set(possible), ticket, GAME_GRAPH), new Set(standing)).size;
 }

@@ -218,9 +218,15 @@ const map: Table['map'] = {
   tag: (round) => `раунд ${round}`,
   lastSeen,
   lastSeenAt: (roundsAgo, at) => `${lastSeen(roundsAgo)}: ${labelOf(at)}`,
-  whereIs: (fugitive) => `Де ${casesOf(fugitive).nom}?`,
-  whereIsHint: (fugitive) => `Засвітити всі зупинки, де може бути ${casesOf(fugitive).nom}`,
+  whereIs: (fugitive, reader) => (reader === 'fugitive' ? 'Що вони знають' : `Де ${casesOf(fugitive).nom}?`),
+  whereIsHint: (fugitive, reader) =>
+    reader === 'fugitive'
+      ? 'Засвітити всі зупинки, де тебе можуть шукати детективи'
+      : `Засвітити всі зупинки, де може бути ${casesOf(fugitive).nom}`,
   couldBeAt: stopsShort,
+  afterMove: 'Після твого ходу',
+  afterMoveHint: 'Скільки зупинок їм доведеться обшукати, залежно від квитка',
+  afterRide: (theme, paying, amount) => `${label(theme, paying)}: ${stopsShort(amount)}`,
   pin: 'Встромити шпильку',
   pinning: 'Обери зупинку',
   pinHint: 'Покажи загонові свою найкращу здогадку. Щоб прибрати шпильку, торкнися її.',

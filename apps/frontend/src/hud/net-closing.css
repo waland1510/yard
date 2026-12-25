@@ -105,6 +105,11 @@
   pointer-events: none;
 }
 
+/* Clear of the special-move buttons only Mr. X has: one row, or up to two on a phone. */
+.net-caption[data-reader="fugitive"] {
+  bottom: 66px;
+}
+
 .net-words {
   padding: 4px 56px;
   background: radial-gradient(closest-side, rgba(5, 6, 26, 0.85), transparent);
@@ -162,6 +167,10 @@
     right: 12px;
     bottom: 66px;
     left: calc(var(--dock-w, 0px) + 20px);
+  }
+
+  .net-caption[data-reader="fugitive"] {
+    bottom: 216px;
   }
 
   .net-words {

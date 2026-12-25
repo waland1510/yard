@@ -5,7 +5,7 @@ import { soundsLike } from '../core/squad-names';
 import { THEME_NAMES } from '../core/theme-registry';
 import { de } from './de';
 import { en } from './en';
-import type { Person, Stop, Words } from './facts';
+import type { Person, Reader, Stop, Words } from './facts';
 import { fr } from './fr';
 import { fill } from './grammar';
 import { LANGUAGE_CODES, type Language } from './languages';
@@ -301,6 +301,24 @@ describe.each(LANGUAGE_CODES)('the names in %s', (code) => {
   it('everyCharacter_isTheSamePersonInTheTablesALanguageKeepsForItsGrammar', () => {
     const strangers = everybody.filter((who) => !chase.feed.renamed(who, 'Ada').includes(who.name));
     expect(strangers).toEqual([]);
+  });
+
+  it('search_onTheFugitivesScreen_speaksToThemInWordsThatFit', () => {
+    const { map } = table;
+    const said = (who: Person, reader: Reader) => [
+      map.whereIs(who, reader),
+      map.whereIsHint(who, reader),
+      chase.net.cornered(who, { node: 184, theme: who.theme }, reader).detail,
+    ];
+    for (const who of everybody.filter(({ role }) => role === 'culprit')) {
+      said(who, 'fugitive').forEach((line, i) => {
+        expect(line).not.toBe(said(who, 'squad')[i]);
+        expect(line).not.toContain(who.name);
+        expect(line).not.toMatch(BROKEN);
+      });
+      expect(map.whereIs(who, 'fugitive').length).toBeLessThanOrEqual(16);
+    }
+    expect(map.afterMove.length).toBeLessThanOrEqual(18);
   });
 
   it('underTheField_everyLine_fits', () => {
