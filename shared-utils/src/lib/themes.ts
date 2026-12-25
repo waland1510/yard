@@ -87,13 +87,13 @@ export const themes: Record<string, Theme> = {
   'hunger-games': {
     name: 'Hunger Games',
     characters: {
-      culprit: { name: 'Snow', image: '/images/hunger-games/snow.svg' },
+      culprit: { name: 'Snow', image: '/images/hunger-games/snow.webp' },
       detectives: [
-        { name: 'Katniss', image: '/images/hunger-games/katniss.svg' },
-        { name: 'Peeta', image: '/images/hunger-games/peeta.svg' },
-        { name: 'Gale', image: '/images/hunger-games/gale.svg' },
-        { name: 'Finnick', image: '/images/hunger-games/finnick.svg' },
-        { name: 'Johanna', image: '/images/hunger-games/johanna.svg' },
+        { name: 'Katniss', image: '/images/hunger-games/katniss.webp' },
+        { name: 'Peeta', image: '/images/hunger-games/peeta.webp' },
+        { name: 'Gale', image: '/images/hunger-games/gale.webp' },
+        { name: 'Finnick', image: '/images/hunger-games/finnick.webp' },
+        { name: 'Johanna', image: '/images/hunger-games/johanna.webp' },
       ],
     },
     transportation: {

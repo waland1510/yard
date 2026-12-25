@@ -82,12 +82,12 @@ const PORTRAITS: Record<ThemeName, readonly [string, string, string, string, str
     '/images/barbie/odette.svg',
   ],
   'hunger-games': [
-    '/images/hunger-games/snow.svg',
-    '/images/hunger-games/katniss.svg',
-    '/images/hunger-games/peeta.svg',
-    '/images/hunger-games/gale.svg',
-    '/images/hunger-games/finnick.svg',
-    '/images/hunger-games/johanna.svg',
+    '/images/hunger-games/snow.webp',
+    '/images/hunger-games/katniss.webp',
+    '/images/hunger-games/peeta.webp',
+    '/images/hunger-games/gale.webp',
+    '/images/hunger-games/finnick.webp',
+    '/images/hunger-games/johanna.webp',
   ],
 };
 
