@@ -13,6 +13,8 @@ const PIN_HEIGHT = 48;
 const TARGET_PX = 30;
 const ABOVE_EVERY_STOP = 500;
 
+const escapeMarkup = (text: string) => text.replace(/[<>&"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
 function svgIcon(svg: string, width: number, height: number, anchor: google.maps.Point): google.maps.Icon {
   return {
     url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
@@ -40,7 +42,7 @@ export function useGooglePins(
     const theme = getTheme(themeId);
     const markers = pins.map((pin, i) => {
       const beside = pins.slice(0, i).filter(({ node }) => node === pin.node).length;
-      const initial = [...castName(pin.role, players, theme)][0]?.replace(/[<&]/, '') ?? '';
+      const initial = escapeMarkup(castName(pin.role, players, theme).match(/\P{C}/u)?.[0] ?? '');
       const mid = PIN_WIDTH / 2;
       return new google.maps.Marker({
         position: coordsForNode(pin.node),
