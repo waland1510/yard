@@ -1,7 +1,7 @@
 import { arrivals } from '../core/arrivals';
 import type { LandmarkScene } from '../core/map-data';
 import { LANDMARKS, type LandmarkStaging } from './landmarks';
-import { capitolPaint, dreamPaint, wizardingPaint } from './world-paints';
+import { capitolPaint, capitolShowPaint, dreamPaint, wizardingPaint } from './world-paints';
 import { type Hour, type Restyle, restyled, type World, type WorldStaging } from './world-set';
 
 type Sets = Record<LandmarkScene, Restyle>;
@@ -9,9 +9,18 @@ type Sets = Record<LandmarkScene, Restyle>;
 interface ThemedWorld extends World {
   fetchSets: () => Promise<Sets>;
   hour: Hour;
+  /** Sets finished differently from the rest of their world. */
+  finishes?: Partial<Record<LandmarkScene, Partial<World>>>;
 }
 
 const LONDON_SKY = /^set-sky$|-moon$|^cathedral-sunset$/;
+
+const CAPITOL_SHOW: Partial<World> = {
+  paint: capitolShowPaint,
+  wall: { kind: 'stone', seed: 74, wear: 0.18 },
+  staging: { plate: undefined, wetRoads: false },
+  without: new RegExp(`${LONDON_SKY.source}|reflection|^wet-|-mist$|-fog$`),
+};
 
 const WORLDS: Partial<Record<string, ThemedWorld>> = {
   'harry-potter': {
@@ -43,6 +52,12 @@ const WORLDS: Partial<Record<string, ThemedWorld>> = {
     without: LONDON_SKY,
     fetchSets: async () => (await import('./capitol-sets')).CAPITOL_SETS,
     hour: 'dusk',
+    finishes: {
+      'piccadilly-circus': CAPITOL_SHOW,
+      'trafalgar-square': CAPITOL_SHOW,
+      'covent-garden': CAPITOL_SHOW,
+      'kings-cross': CAPITOL_SHOW,
+    },
   },
 };
 
@@ -63,7 +78,7 @@ export function landmarkStaging(landmark: LandmarkScene, theme: string): Landmar
   const own = sets.get(theme);
   if (!world || !own) return LANDMARKS[landmark];
   const key = `${theme} ${landmark}`;
-  const staging = known.get(key) ?? restyled(landmark, world, own[landmark]);
+  const staging = known.get(key) ?? restyled(landmark, { ...world, ...world.finishes?.[landmark] }, own[landmark]);
   known.set(key, staging);
   return staging;
 }

@@ -63,6 +63,7 @@ const atTheTable: Settings['atTheTable'] = {
   pair: 'Połącz telefon',
   pairAbout: 'Ulica na telefonie, a mapa zostaje tutaj',
   chatter: { name: 'Pogaduszki ekipy', says: 'Uwagi graczy AI przez policyjne radio' },
+  commentary: { name: 'Komentarz na żywo', says: 'Caesar i Claudius przegadają cały pościg' },
 };
 
 const help: Settings['help'] = {

@@ -1,6 +1,7 @@
 import './victory-overlay.css';
+import './confetti-cuts.css';
 import type { GameRules, Move, Player, RoleType } from '@yard/shared-utils';
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { appraise, type CaseOutcome, closeCase } from '../core/career';
 import { buildCaseReview } from '../core/case-review';
@@ -26,6 +27,7 @@ import { type KeepsakeKind, keepsakeFor } from '../core/keepsake';
 import { type Medal, medalsForGame } from '../core/medals';
 import { deriveWinner } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
+import { isTelevised } from '../core/radio-lines';
 import { type ConfettiCut, characterFor, getTheme, type Theme, type ThemeName } from '../core/theme-registry';
 import { wording } from '../i18n/wording';
 import { loadCareer, useCareerStore } from '../stores/career-store';
@@ -38,6 +40,7 @@ import { CaseReviewDialog } from './case-review';
 import { paintFrontPage } from './front-page';
 import { GetawayFilm } from './getaway-film';
 import { KEEPSAKE_COPY, KeepsakeDialog } from './keepsake';
+import { LiveEnding } from './live-ending';
 import { MedalCard } from './medal-card';
 import { OrderComplete, type OrderNews, useOrderNews, useOrderWatch } from './order-complete';
 import { savePicture } from './save-picture';
@@ -180,6 +183,7 @@ function Endgame() {
             orders={orders}
             role={myRole}
             theme={themeId}
+            broadcast={isTelevised(theme.id) && <LiveEnding story={story} theme={theme} />}
             duel={rival && { line: duelLine(rival, rounds, rules), outcome: settleDuel(rival, rounds) }}
             dare={myRole === 'culprit' && note.starts ? { rounds, starts: note.starts } : undefined}
             verdict={story.cornered ? t.cornered : youWon ? t.victory : t.wins(personOnBoard(winner, players, theme))}
@@ -223,6 +227,8 @@ interface FrontPageProps {
   role: RoleType | null;
   theme: ThemeName;
   verdict: string;
+  /** The end of the show, in the world that is on television. */
+  broadcast: ReactNode;
   duel?: { line: string; outcome: Duel };
   /** What a friend needs to try the same escape. Missing when this device never saw the start. */
   dare?: Pick<Challenge, 'rounds' | 'starts'>;
@@ -244,6 +250,7 @@ function FrontPage({
   role,
   theme,
   verdict,
+  broadcast,
   duel,
   dare,
   onReplay,
@@ -310,6 +317,7 @@ function FrontPage({
       </div>
       <div className="endgame-side" data-promoted={outcome?.promoted ?? false}>
         <p className="endgame-verdict">{verdict}</p>
+        {broadcast}
         {duel && (
           <p className="endgame-duel" data-outcome={duel.outcome}>
             {duel.line}

@@ -129,6 +129,7 @@ export const settings: Settings = {
     pair: 'Handy koppeln',
     pairAbout: 'Straße auf dem Handy, Karte hier',
     chatter: { name: 'Funkgeplauder', says: 'Bemerkungen der KI im Polizeifunk' },
+    commentary: { name: 'Livekommentar', says: 'Caesar und Claudius reden die ganze Jagd über dazwischen' },
   },
   help: {
     title: 'Hilfe',

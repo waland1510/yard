@@ -9,13 +9,13 @@ import { finishLandmark } from './landmark-finish';
 import { buildStop, type StopKind } from './london-stops';
 import { mergeStatic } from './merge-static';
 import type { QualityTier } from './post-processing';
-import { buildStreetLife } from './street-life';
+import { buildStreetLife, isThemedScene } from './street-life';
 import { neighbourhoodLook, SOAKED } from './street-look';
 import { reflectsStreet } from './street-mirror';
 import { ALL_DIRS, quadrantAt, ROAD_HALF } from './street-plan';
-import { THEME_LOOKS } from './theme-looks';
+import { landmarkLook, THEME_LOOKS } from './theme-looks';
 import { wetLandmark, wetUniforms } from './wet-ground';
-import { landmarkStaging } from './worlds';
+import { landmarkStaging, worldSky } from './worlds';
 
 export interface IntersectionBuild {
   group: THREE.Group;
@@ -43,7 +43,8 @@ function lookAt(
   landmark: LandmarkScene | null,
   wet: boolean
 ): { name: string; look: DistrictLook } {
-  if (landmark) return { name: landmark, look: THEME_LOOKS[theme] ?? neighbourhoodLook(landmark, wet) };
+  if (landmark)
+    return { name: landmark, look: landmarkLook(theme, worldSky(landmark, theme)) ?? neighbourhoodLook(landmark, wet) };
   const district = districtFor(nodeId, theme);
   if (district) return { name: district, look: LOOKS[district] };
   return { name: theme, look: THEME_LOOKS[theme] ?? LOOKS.bloomsbury };
@@ -94,8 +95,7 @@ export function buildIntersection(
     life && !landmark
       ? buildStreetLife({
           nodeId,
-          scene:
-            districtFor(nodeId, theme) ?? (theme === 'barbie' || theme === 'hunger-games' ? theme : 'harry-potter'),
+          scene: districtFor(nodeId, theme) ?? (isThemedScene(theme) ? theme : 'harry-potter'),
           plan: {
             roads,
             rivers,

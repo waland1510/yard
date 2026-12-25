@@ -28,6 +28,7 @@ import type { ThemeName } from '../../core/theme-registry';
 import type { Words } from '../facts';
 import type { Wording } from '../wording';
 import { slots } from './cases';
+import { show } from './live-show';
 import { roundsInWords } from './numbers';
 import { pronouns } from './people';
 import { nameOf, placeForms, whereIs } from './places';
@@ -451,49 +452,11 @@ const barbie: RadioScript = {
   },
 };
 
-const hungerGames: RadioScript = {
-  taxi: {
-    veteran: ['Ein Streitwagen. Auf so einem habe ich schon mal gebrannt. Der schafft das.'],
-    rookie: ['Ein Streitwagen! Auf meinem sah ich fabelhaft aus. Ich trug im Wesentlichen ein Netz.'],
-    stickler: ['Ein Streitwagen. Winken ist Pflicht. Ich hab nachgelesen. Gewinkt hab ich nicht.'],
-    theorist: ['Ein Streitwagen. Zwei Pferde, eine Straße. Eine Straße kriege ich in die Schlinge.'],
-    hungry: ['Er fährt Streitwagen. Denen wirft man Rosen zu. Nie Brot. Nicht ein einziges Mal.'],
-  },
-  bus: {
-    veteran: ['Ein Friedenswächter-Laster. Klar, dass die ihn mitnehmen.'],
-    rookie: ['Friedenswächter-Laster! Ich hab gewinkt. Keiner hat zurückgewinkt. Unhöflich.'],
-    stickler: ['Friedenswächter-Laster. Erst will ich das Kennzeichen. Dann will ich meine Axt.'],
-    theorist: ['Weißer Laster, weißer Anzug. Der Mann versteckt sich in der Kochwäsche.'],
-    hungry: ['Friedenswächter-Laster. Da drin gibt’s warmes Mittagessen. Ich sag’s ja nur.'],
-  },
-  underground: {
-    veteran: ['Der Tributzug. Mich hat beim letzten Mal auch keiner gefragt, wohin.'],
-    rookie: ['Der Tributzug! Gibt’s da noch Zuckerwürfel? Fragt bitte nach den Zuckerwürfeln.'],
-    stickler: ['Tributzug. Die Plätze werden bei der Ernte vergeben. Umtausch ausgeschlossen. Ich hab gefragt.'],
-    theorist: ['Tributzug. Der fährt nur in zwei Richtungen, und für beide habe ich einen Plan.'],
-    hungry: ['Tributzug. Der hat einen Speisewagen. Einen ganzen Wagen, nur zum Speisen.'],
-  },
-  secret: {
-    stickler: ['Er hat sich als Hecke angemalt. Schön. Dann stutze ich eben jede Hecke.'],
-    theorist: ['Tarnung. Sucht das Stück Stadt, das nach Rosen riecht.'],
-    hungry: ['Tarnung. Mit Zuckerguss kriege ich jede Mauer hin. Ich bräuchte nur sehr viel Zuckerguss.'],
-  },
-  double: {
-    veteran: ['Ein Sponsorengeschenk. Irgendwer da oben mag ihn. Mit dem würde ich gern mal reden.'],
-    rookie: ['Zwei Züge! Er hat einen Fallschirm gekriegt! Mir hat fürs Weglaufen nie einer was geschickt.'],
-  },
-  idle: {
-    veteran: ['Falls jemand einen Bogen findet: meiner. Falls jemand meine Geduld findet: auch.'],
-    stickler: ['Der Aufzug steht schon wieder. Ich habe mich beschwert. Laut. Im Aufzug.'],
-    hungry: ['Ich habe einen Stadtplan aus Zuckerguss gemacht. Den Fluss isst bitte noch keiner.'],
-  },
-};
-
 const themed: Record<ThemeName, RadioScript> = {
   classic,
   'harry-potter': harryPotter,
   barbie,
-  'hunger-games': hungerGames,
+  'hunger-games': {},
 };
 
 const places: Wording['radio']['places'] = {
@@ -526,4 +489,4 @@ const places: Wording['radio']['places'] = {
 
 const speech = { lang: 'de-DE', prefer: /markus|viktor|martin|yannick|conrad|stefan|male/i, avoid: /female/i };
 
-export const radio: Wording['radio'] = { temperament, shared, themed, places, words, speech };
+export const radio: Wording['radio'] = { temperament, shared, themed, places, show, words, speech };

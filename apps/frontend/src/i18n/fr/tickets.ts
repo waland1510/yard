@@ -85,11 +85,11 @@ const RIDES: Record<ThemeName, Record<MoveType, RideForms>> = {
   'hunger-games': {
     taxi: { name: 'char', le: 'le char', un: 'un char', en: 'en char', takes: 'monte sur un char' },
     bus: {
-      name: 'fourgon',
-      le: 'le fourgon des Pacificateurs',
-      un: 'un fourgon de Pacificateurs',
-      en: 'en fourgon de Pacificateurs',
-      takes: 'grimpe dans un fourgon de Pacificateurs',
+      name: 'hovercraft',
+      le: 'l’hovercraft',
+      un: 'un hovercraft',
+      en: 'en hovercraft',
+      takes: 'embarque dans un hovercraft',
     },
     underground: {
       name: 'train',
@@ -99,11 +99,11 @@ const RIDES: Record<ThemeName, Record<MoveType, RideForms>> = {
       takes: 'prend le train des tributs',
     },
     river: {
-      name: 'hovercraft',
-      le: 'l’hovercraft',
-      un: 'un hovercraft',
-      en: 'en hovercraft',
-      takes: 'embarque dans l’hovercraft',
+      name: 'bateau',
+      le: 'le bateau du district Quatre',
+      un: 'un bateau du district Quatre',
+      en: 'par le bateau du district Quatre',
+      takes: 'embarque sur le bateau du district Quatre',
     },
   },
 };
@@ -113,6 +113,8 @@ interface TrickForms {
   many: string;
   takes: string;
   feminine?: true;
+  /** Begins with a vowel sound: "l’Expiation". */
+  elided?: true;
 }
 
 /** What a fugitive plays on top of an ordinary ride. */
@@ -139,8 +141,14 @@ const TRICKS: Record<ThemeName, Record<'secret' | 'double', TrickForms>> = {
     double: { one: 'sprint glamour', many: 'sprints glamour', takes: 'pique un sprint glamour' },
   },
   'hunger-games': {
-    secret: { one: 'camouflage', many: 'camouflages', takes: 'se camoufle' },
-    double: { one: 'cadeau de sponsor', many: 'cadeaux de sponsors', takes: 'reçoit un cadeau de sponsor' },
+    secret: { one: 'parachute argenté', many: 'parachutes argentés', takes: 'reçoit un parachute argenté' },
+    double: {
+      one: 'Expiation',
+      many: 'Expiations',
+      takes: 'décrète une Expiation',
+      feminine: true,
+      elided: true,
+    },
   },
 };
 
@@ -153,15 +161,22 @@ export const takes = (theme: ThemeName, kind: Ticket): string =>
 /** "prend le bus et joue un double tour", but "joue un ticket secret et un double tour". */
 export function takesWithDouble(theme: ThemeName, kind: Ticket): string {
   const [verb, second] = [takes(theme, kind).split(' ')[0], takes(theme, 'double')];
-  return `${takes(theme, kind)} et ${second.startsWith(`${verb} `) ? `un ${TRICKS[theme].double.one}` : second}`;
+  return `${takes(theme, kind)} et ${second.startsWith(`${verb} `) ? ticketForms(theme, ['double']).un : second}`;
 }
 
 export const rideForms = (theme: ThemeName, kind: MoveType): RideForms => RIDES[theme][kind];
 
+/** "de bus", but "d’hovercraft". */
+export function ofRide(theme: ThemeName, kind: MoveType): string {
+  const { name, le } = RIDES[theme][kind];
+  return le.startsWith('l’') ? `d’${name}` : `de ${name}`;
+}
+
 /** `{ride}`, `{ride.le}`, `{ride.un}`, and `{ride.ticket}`, a "ticket de bus". */
 export function rideSlots(key: string, theme: ThemeName, kind: MoveType): Words {
   const { name, le, un } = RIDES[theme][kind];
-  return slots(key, { '': name, le, un, ticket: `ticket de ${name}`, tickets: `tickets de ${name}` });
+  const of = ofRide(theme, kind);
+  return slots(key, { '': name, le, un, ticket: `ticket ${of}`, tickets: `tickets ${of}` });
 }
 
 interface TicketForms {
@@ -189,12 +204,12 @@ export function ticketForms(theme: ThemeName, kinds: readonly Ticket[]): TicketF
     return { name, le, un, du: le.startsWith('l’') ? `de ${le}` : `du ${name}`, last: 'le dernier' };
   }
   if (isTrick(only)) {
-    const { one, feminine } = TRICKS[theme][only];
-    return feminine
-      ? { name: one, le: `la ${one}`, un: `une ${one}`, du: `de la ${one}`, last: 'la dernière' }
-      : masculine(one);
+    const { one, feminine, elided } = TRICKS[theme][only];
+    if (!feminine) return masculine(one);
+    const [le, du] = elided ? [`l’${one}`, `de l’${one}`] : [`la ${one}`, `de la ${one}`];
+    return { name: one, le, un: `une ${one}`, du, last: 'la dernière' };
   }
-  const rides = kinds.flatMap((kind) => (isTrick(kind) ? [] : [`de ${RIDES[theme][kind].name}`]));
+  const rides = kinds.flatMap((kind) => (isTrick(kind) ? [] : [ofRide(theme, kind)]));
   return masculine(`ticket ${eitherOf(rides)}`);
 }
 
@@ -207,8 +222,8 @@ export function ticketSlots(key: string, theme: ThemeName, kinds: readonly Ticke
 /** "3 tickets de bus", "2 doubles tours". */
 export function countTickets(theme: ThemeName, kind: Ticket, count: number): string {
   if (isTrick(kind)) return figures(count, { one: TRICKS[theme][kind].one, other: TRICKS[theme][kind].many });
-  const { name } = RIDES[theme][kind];
-  return figures(count, { one: `ticket de ${name}`, other: `tickets de ${name}` });
+  const of = ofRide(theme, kind);
+  return figures(count, { one: `ticket ${of}`, other: `tickets ${of}` });
 }
 
 export const secretTickets = (theme: ThemeName) => capital(TRICKS[theme].secret.many);

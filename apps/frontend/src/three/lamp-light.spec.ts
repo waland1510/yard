@@ -282,8 +282,14 @@ describe('street lamps', () => {
     const lit = (id: number, theme?: string) =>
       lampsUnder(buildOnAPhone(id, theme)).filter(({ hooded }) => hooded).length;
     expect(lit(100, 'harry-potter')).toBeGreaterThan(8);
-    expect(lit(100, 'hunger-games')).toBeGreaterThan(8);
+    expect(lit(100, 'hunger-games')).toBe(0);
     expect(lit(100, 'barbie')).toBe(0);
     expect(lit(59)).toBe(0);
+  });
+
+  it('buildIntersection_hungerGamesLandmark_keepsItsEveningLampsLit', () => {
+    const bank = landmarks.find(([name]) => name === 'bank')?.[1] ?? 0;
+    const lit = lampsUnder(buildOnAPhone(bank, 'hunger-games')).filter(({ hooded }) => hooded);
+    expect(lit.length).toBeGreaterThan(8);
   });
 });

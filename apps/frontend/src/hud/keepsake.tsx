@@ -6,7 +6,8 @@ import type { KeepsakeKind } from '../core/keepsake';
 import type { Theme } from '../core/theme-registry';
 import { wording } from '../i18n/wording';
 import { useGameStateStore } from '../stores/game-state-store';
-import { KeepsakePage, PAGE } from './keepsake-page';
+import { KeepsakePage } from './keepsake-page';
+import { PAGE } from './keepsake-sheet';
 import { photograph, savePicture } from './save-picture';
 
 const t = wording().endgame.keepsake;
@@ -16,6 +17,7 @@ const SHARPNESS = 2;
 export const KEEPSAKE_COPY: Record<KeepsakeKind, { open: string; title: string; file: string }> = {
   chart: { ...t.chart, file: 'star-chart.png' },
   album: { ...t.album, file: 'sticker-album.png' },
+  score: { ...t.score, file: 'scorecard.png' },
 };
 
 interface KeepsakeDialogProps {

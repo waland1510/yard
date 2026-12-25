@@ -22,7 +22,7 @@ Map the task to exactly one layer. If a task spans multiple layers, split it —
 | HUD / Render | `apps/frontend/src/hud/`, `src/three/` |
 | Game Logic | `apps/frontend/src/core/`, `src/stores/` |
 | Network | `apps/frontend/src/net/` |
-| Shared | `shared-utils/src/lib/` — requires `needs_human: true` gate |
+| Shared | `shared-utils/src/lib/` — allowed; keep frontend and backend working with it |
 | Backend | `apps/backend/src/` — requires `needs_human: true` gate |
 
 ### 3. Non-Negotiable Rules

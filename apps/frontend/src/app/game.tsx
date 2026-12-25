@@ -682,7 +682,9 @@ export function Game() {
             v.group.position.addScaledVector(DIRECTION_FORWARD[conn.direction], 3);
           addEveningDetails(v, staging?.plate);
         }
-        const animated = themeId === 'harry-potter' && conn.kind !== 'bus';
+        const animated =
+          (themeId === 'harry-potter' && conn.kind !== 'bus') ||
+          (themeId === 'hunger-games' && conn.kind !== 'underground');
         if (!animated) mergeStatic(v.group, (mesh) => mesh === v.hitMesh);
         world.scene.add(v.group);
         vehicles.push(v);

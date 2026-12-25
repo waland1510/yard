@@ -1,5 +1,6 @@
 .star-chart,
-.sticker-trail {
+.sticker-trail,
+.cell-trail {
   pointer-events: none;
 }
 
@@ -30,6 +31,39 @@
   animation: trail-arrive 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
 
+.cell {
+  fill: currentColor;
+  fill-opacity: 0.2;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+.cell-rim {
+  fill: none;
+  stroke: #d8fffb;
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+  opacity: 0.75;
+}
+
+.cell-new {
+  animation: cell-set-off 0.9s steps(9) both;
+}
+
+@keyframes cell-set-off {
+  0%,
+  28%,
+  52% {
+    opacity: 0;
+  }
+  14%,
+  40%,
+  100% {
+    opacity: 1;
+  }
+}
+
 @keyframes trail-arrive {
   from {
     opacity: 0;
@@ -45,7 +79,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .star-new,
-  .sticker-new {
+  .sticker-new,
+  .cell-new {
     animation: none;
   }
 }

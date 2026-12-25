@@ -44,7 +44,7 @@ All 27 landmarks are built four times over, each with its own streets, sounds an
   </tr>
 </table>
 
-The fourth world is the Hunger Games: London as the Capitol of Panem at dusk, with President Snow on the run from Katniss and her squad.
+The fourth world is the Hunger Games: London as the Capitol of Panem, with President Snow on the run from Katniss and her squad while two presenters cover the hunt live.
 
 There isn't a single 3D model or sound recording in this repository. Every building, crowd, tune and raindrop is made in code.
 

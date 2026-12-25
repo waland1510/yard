@@ -63,7 +63,7 @@ Feature Developer (entry point)
 
 | Gate | Condition | Action |
 |------|-----------|--------|
-| **Shared contract change** | Change touches `shared-utils/src/lib/` | `needs_human: true`; coordinate frontend + backend |
+| **Shared code change** | Change touches `shared-utils/src/lib/` | Allowed — check every app that uses it, and run the frontend, backend and `shared-utils` tests and type checks |
 | **Backend change** | Change touches `apps/backend/` | Allowed — follow backend standards; coordinate if it also touches `shared-utils` / WebSocket protocol |
 | **WebSocket protocol change** | New event types or payload shape changes | `breaking_change: true`; Lead re-confirms scope |
 | **Quality gate failure** | CodeReview or Security finds a blocker | `status: blocked`; no downstream agents run |

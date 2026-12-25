@@ -139,6 +139,36 @@ export const table: Table = {
     secretHint: 'Verbirg, womit du in diesem Zug unterwegs bist',
     doubleHint: 'Mach diesmal zwei Züge hintereinander',
     secondMove: 'Jetzt dein zweiter Zug',
+    gifts: {
+      classic: [
+        { note: 'Ein Ersatzschnurrbart. Bitte nicht beide tragen.', from: 'Ihr Schneider' },
+        { note: 'Belegte Brote. Die mit Käse sind Attrappen.', from: 'Mutti' },
+        { note: 'Nach dem Lesen verbrennen. Vorsicht, Gardinen.', from: 'Ein Freund beim Yard' },
+        { note: 'Ein Schirm, seit 1887 nicht abgeholt. Steht Ihnen.', from: 'Das Fundbüro' },
+        { note: 'Freitag ist Miete fällig. Bleiben Sie bitte flüchtig.', from: 'Ihre Vermieterin' },
+      ],
+      'harry-potter': [
+        { note: 'Umhang an, Bella. Lachen aus.', from: 'Narzissa' },
+        { note: 'Unsichtbar heißt nicht unhörbar.', from: 'Lucius' },
+        { note: 'Umhang nur geliehen. Brandflecken werden berechnet.', from: 'Borgin und Burkes' },
+        { note: 'Deine Stiefel gucken raus. Unverkennbar deine.', from: 'Narzissa' },
+        { note: 'Verhex die Eule nicht. Sie bringt nur die Post.', from: 'Das Eulenpostamt' },
+      ],
+      barbie: [
+        { note: 'Sonnenbrille, auch drinnen. Da fragt keiner.', from: 'Deine Stylistin' },
+        { note: 'Der Schnurrbart gehört unter die Nase, Süße.', from: 'Die Perückenbar' },
+        { note: 'Neue Haare, neuer Name, gleiches Funkeln.', from: 'Deine Stylistin' },
+        { note: 'Falls jemand fragt: Du bist eine Lampe.', from: 'Deine beste Freundin' },
+        { note: 'Glitzer ist keine Verkleidung. Trag ihn trotzdem.', from: 'Deine beste Freundin' },
+      ],
+      'hunger-games': [
+        { note: 'Eine frische Rose. Die alte wirkte nervös.', from: 'Ihr Gärtner' },
+        { note: 'Stilvoll verschwinden, Herr Präsident. Kinn hoch!', from: 'Effie' },
+        { note: 'Es ist Suppe. Sie wurde vorgekostet. Zweimal.', from: 'Die Küche' },
+        { note: 'Weiße Handschuhe. Bitte das Kapitol nicht anfassen.', from: 'Ihr Schneider' },
+        { note: 'Bitte lächeln! Sie sind live in zwölf Distrikten.', from: 'Caesar' },
+      ],
+    },
   },
   cards: {
     button: 'Grußkarte',
@@ -236,6 +266,12 @@ export const table: Table = {
     camera: (number) => `Kamera ${number}`,
     searching: 'Suche läuft…',
     skip: 'Weiter',
+    portrait: {
+      classic: 'Vom Yard gesucht',
+      'harry-potter': 'Vom Ministerium gesucht',
+      barbie: 'Erwischt!',
+      'hunger-games': 'Präsident von Panem',
+    },
   },
   toasts: {
     dismiss: 'Schließen',
@@ -340,7 +376,7 @@ export const table: Table = {
     doors: 'Hüte bitte von den Türen fernhalten',
     boat: 'STILLE POST',
     pinkBoat: 'PINKE PERLE',
-    capitolBoat: 'PANEM EINS',
+    capitolBoat: 'RINGELBLUME',
     headline: 'WEITER FLÜCHTIG',
     story: 'Polizei ratlos. Hüte unter Verdacht.',
   },

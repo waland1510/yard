@@ -1,7 +1,8 @@
 # ADR: A fourth world, the Hunger Games
 
 **Date:** 2026-12-25  
-**Status:** Accepted
+**Status:** Accepted. Its streets, rides, film city and ticket names were replaced the same day by
+[The Hunger Games world gets its own city and a live broadcast](2026-12-25-hunger-games-own-city-and-broadcast.md).
 
 ## Context
 

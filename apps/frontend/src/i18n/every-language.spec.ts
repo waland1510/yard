@@ -81,6 +81,51 @@ describe.each(LANGUAGE_CODES)('the wording in %s', (code) => {
     expect(said.filter((line) => BROKEN.test(line))).toEqual([]);
   });
 
+  it('liveShow_everySlot_isFilledAndEveryLineFitsItsBubble', () => {
+    const { show, words } = wording.radio;
+    const theme = 'hunger-games';
+    const mate: Person = { role: 'detective1', theme, name: wording.themes[theme].detectives[0], typed: false };
+    const about: Partial<Record<Cue, Omit<RadioFacts, 'theme'>>> = {
+      quiet: { count: 5 },
+      late: { roundsLeft: 1 },
+      streak: { ride: 'bus', count: 3 },
+      'last-ticket': { ride: 'taxi', mate },
+      'out-of-tickets': { ride: 'underground', mate },
+      sighting: { stop: { node: 84, theme } },
+      arrive: { stop: { node: 87, theme }, mate },
+    };
+    const genders = { x: 'm', mate: 'f' } as const;
+    const onAir = Object.entries(show.script).flatMap(([cue, exchanges]) =>
+      exchanges.flat().map((line) => fill(line, words({ theme, ...about[cue as Cue] }), genders))
+    );
+    const atPlaces = Object.entries(show.places).flatMap(([node, exchanges]) =>
+      exchanges.flat().map((line) => fill(line, words({ theme, stop: { node: Number(node), theme }, mate }), genders))
+    );
+    const onTheSofa = show.sofa
+      .flat()
+      .map((line) => fill(line, words({ theme, stop: { node: 84, theme }, mate }), genders));
+    const said = [...onAir, ...atPlaces, ...onTheSofa, ...show.standBy.notes];
+    expect(said.length).toBeGreaterThan(200);
+    expect(said.filter((line) => BROKEN.test(line))).toEqual([]);
+    expect([...onAir, ...atPlaces].filter((line) => line.length > 110)).toEqual([]);
+    expect([...onTheSofa, ...show.standBy.notes].filter((line) => line.length > 90)).toEqual([]);
+    const openers = [...Object.values(show.script).flat(), ...Object.values(show.places).flat(), ...show.sofa].map(
+      ([opener]) => opener
+    );
+    expect(openers.filter((line, i) => openers.indexOf(line) !== i)).toEqual([]);
+  });
+
+  it('giftsAndJudges_areShortEnoughForTheirCards', () => {
+    const notes = THEME_NAMES.flatMap((theme) => wording.table.specials.gifts[theme]);
+    expect(notes).toHaveLength(THEME_NAMES.length * 5);
+    expect(notes.filter(({ note, from }) => note.length > 60 || from.length > 28)).toEqual([]);
+    expect(new Set(notes.map(({ note }) => note)).size).toBe(notes.length);
+    const remarks = Object.values(wording.keepsake.judges).flatMap(({ remarks: written }) => written);
+    expect(remarks).toHaveLength(12);
+    expect(remarks.filter((remark) => remark.length > 72)).toEqual([]);
+    expect(THEME_NAMES.filter((theme) => wording.table.sighting.portrait[theme].length > 28)).toEqual([]);
+  });
+
   it('radioScript_noTwoLines_areTheSame', () => {
     const lines = leaves({ ...wording.radio.shared, themed: wording.radio.themed }).map(([, line]) => line);
     expect(lines.filter((line, i) => lines.indexOf(line) !== i)).toEqual([]);
@@ -269,7 +314,7 @@ describe.each(LANGUAGE_CODES)('the names in %s', (code) => {
 describe.each(TRANSLATIONS)('the translation into %s', (code) => {
   /** The same in any language: names, abbreviations and figures. */
   const SHARED =
-    /^(themes\..*(name|culprit|detectives)|places\.|site\.title|career\.issuers\.classic|setup\.brand\.name|(casePage|training)\.home)/;
+    /^(themes\..*(name|culprit|detectives)|places\.|site\.title|career\.issuers\.classic|setup\.brand\.name|(casePage|training)\.home|radio\.show\.(caesar|claudius)$)/;
 
   it('everySentence_isTranslated', () => {
     const english = new Map(strings(en));

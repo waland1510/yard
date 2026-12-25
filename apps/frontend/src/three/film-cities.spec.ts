@@ -38,22 +38,14 @@ it.each(['classic', 'harry-potter', 'barbie', 'hunger-games'])(
 );
 
 it('cityLook_perWorld_hasItsOwnSkylineAndLondonStandsInElsewhere', async () => {
-  await Promise.all(['harry-potter', 'barbie'].map(loadCity));
+  await Promise.all(['harry-potter', 'barbie', 'hunger-games'].map(loadCity));
   const london = cityLook('classic');
   expect(hasCity('classic')).toBe(true);
   expect(london.without).toEqual([]);
-  const looks = ['harry-potter', 'barbie'].map(cityLook);
-  expect(new Set([london, ...looks]).size).toBe(3);
+  const looks = ['harry-potter', 'barbie', 'hunger-games'].map(cityLook);
+  expect(new Set([london, ...looks]).size).toBe(4);
   for (const look of looks) {
     expect(look.without).toContain('stPauls');
     expect(look.raise).toBeDefined();
   }
-});
-
-it('cityLook_hungerGames_keepsLondonsSightsAndAddsItsOwn', async () => {
-  await loadCity('hunger-games');
-  const capitol = cityLook('hunger-games');
-  expect(capitol).not.toBe(cityLook('classic'));
-  expect(capitol.without).toEqual([]);
-  expect(capitol.raise).toBeDefined();
 });

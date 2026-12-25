@@ -2,7 +2,7 @@
 import { cleanup, render } from '@testing-library/react';
 import type { Move, MoveType, RoleType } from '@yard/shared-utils';
 import type { ThemeName } from '../core/theme-registry';
-import { WorldTrail } from './world-trail';
+import { hexagon, WorldTrail } from './world-trail';
 
 const move = (role: RoleType, position: number, type: MoveType = 'taxi'): Move => ({ role, position, type });
 const DETECTIVE_WALK = [14, 13, 23, 13, 14, 15, 28, 41].map((node) => move('detective1', node));
@@ -43,6 +43,24 @@ describe('WorldTrail', () => {
     expect(draw('harry-potter', DETECTIVE_WALK).querySelectorAll('.star-point')).toHaveLength(6);
     cleanup();
     expect(draw('barbie', DETECTIVE_WALK).querySelectorAll('.sticker-back')).toHaveLength(2);
+    cleanup();
+    expect(draw('hunger-games', DETECTIVE_WALK).querySelectorAll('.cell')).toHaveLength(4);
+  });
+
+  it('worldTrail_inTheArena_lightsTheNewestCellOnly', () => {
+    const arena = draw('hunger-games', DETECTIVE_WALK);
+    expect(arena.querySelectorAll('.cell-new')).toHaveLength(1);
+    expect(arena.querySelectorAll('.star-point, .sticker-back')).toHaveLength(0);
+  });
+
+  it('hexagon_ofAnyReach_isAClosedSixSidedPath', () => {
+    const corners = hexagon(24)
+      .replace(/[MZ]/g, '')
+      .split('L')
+      .map((corner) => corner.split(/[ ,]/).map(Number));
+    expect(hexagon(24)).toMatch(/^M.*Z$/);
+    expect(corners).toHaveLength(6);
+    for (const [x, y] of corners) expect(Math.hypot(x, y)).toBeCloseTo(24, 0);
   });
 
   it('worldTrail_beforeAnyDetectiveMoves_drawsNothing', () => {

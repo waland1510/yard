@@ -53,21 +53,21 @@ const RIDES: Record<ThemeName, Record<Ticket, Ride>> = {
   },
   'hunger-games': {
     taxi: { genus: 'm', card: 'Streitwagen-Ticket', by: 'mit dem Streitwagen', took: 'nahm den Streitwagen' },
-    bus: {
-      genus: 'm',
-      card: 'Laster-Ticket',
-      by: 'mit dem Friedenswächter-Laster',
-      took: 'nahm den Friedenswächter-Laster',
-    },
+    bus: { genus: 'n', card: 'Hovercraft-Ticket', by: 'mit dem Hovercraft', took: 'nahm das Hovercraft' },
     underground: { genus: 'm', card: 'Tributzug-Ticket', by: 'mit dem Tributzug', took: 'nahm den Tributzug' },
-    river: { genus: 'n', card: 'Hovercraft-Ticket', by: 'mit dem Hovercraft', took: 'nahm das Hovercraft' },
-    secret: { genus: 'f', card: 'Tarnungs-Ticket', by: 'in Tarnung', took: 'legte Tarnung an' },
-    double: {
+    river: {
       genus: 'n',
-      card: 'Sponsoren-Ticket',
-      by: 'per Sponsorengeschenk',
-      took: 'packte ein Sponsorengeschenk aus',
+      card: 'Boots-Ticket',
+      by: 'mit dem Boot aus Distrikt 4',
+      took: 'nahm das Boot aus Distrikt 4',
     },
+    secret: {
+      genus: 'm',
+      card: 'Fallschirm-Ticket',
+      by: 'mit einem Silberfallschirm',
+      took: 'bekam einen Silberfallschirm',
+    },
+    double: { genus: 'n', card: 'Jubiläums-Ticket', by: 'per Jubel-Jubiläum', took: 'rief ein Jubel-Jubiläum aus' },
   },
 };
 
@@ -77,7 +77,7 @@ const EXTRAS: Record<ThemeName, Record<'secret' | 'double', string>> = {
   classic: { secret: 'Geheimtickets', double: 'Doppelzüge' },
   'harry-potter': { secret: 'Tarnumhänge', double: 'Zeitumkehrer' },
   barbie: { secret: 'Verkleidungen', double: 'Glitzersprints' },
-  'hunger-games': { secret: 'Tarnungen', double: 'Sponsorengeschenke' },
+  'hunger-games': { secret: 'Silberfallschirme', double: 'Jubel-Jubiläen' },
 };
 
 const isExtra = (kind: Ticket) => kind === 'secret' || kind === 'double';

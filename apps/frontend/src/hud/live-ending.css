@@ -1,0 +1,89 @@
+.sofa,
+.stand-by {
+  border-radius: 10px;
+  color: #f6f1e4;
+  font: 500 15px / 1.35 var(--font-ui);
+}
+
+.sofa {
+  display: grid;
+  gap: 7px;
+  padding: 11px 12px 13px;
+  background: linear-gradient(160deg, #263a72, #171d3c);
+}
+
+.sofa p,
+.sofa dl,
+.sofa dd,
+.stand-by p {
+  margin: 0;
+}
+
+.sofa-title {
+  color: #f0c667;
+  font-weight: 700;
+}
+
+.sofa dl {
+  display: grid;
+  gap: 6px;
+}
+
+.sofa dt,
+.sofa dd {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+}
+
+.sofa dd {
+  justify-content: flex-end;
+}
+
+.sofa-face {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.sofa-line {
+  padding: 6px 11px;
+  border-radius: 13px;
+}
+
+.sofa dt .sofa-line {
+  border-bottom-left-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.sofa dd .sofa-line {
+  border-bottom-right-radius: 3px;
+  color: #2a1710;
+  background: #ffc98a;
+}
+
+.stand-by {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 14px 14px 15px;
+  text-align: center;
+  background:
+    repeating-linear-gradient(rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px), linear-gradient(#1d3b40, #10191f);
+}
+
+.stand-by svg {
+  width: 58px;
+  fill: #f7f3ea;
+  stroke: #b9b2a0;
+  stroke-width: 1.6;
+}
+
+.stand-by-title {
+  color: #f0c667;
+  font-size: 20px;
+  font-weight: 800;
+}

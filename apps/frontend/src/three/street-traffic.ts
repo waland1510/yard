@@ -24,7 +24,7 @@ const LONDON: Livery = { cab: 0x15171c, bus: 0xc4161f, busBand: 0xf2e6cd, van: 0
 const LIVERIES: Partial<Record<string, Livery>> = {
   'harry-potter': { cab: 0x1c3a33, bus: 0x4d2a86, busBand: 0xd8b35c, van: 0x5b3a26, vanBand: 0xc08a34 },
   barbie: { cab: 0xff5fa8, bus: 0xb48be4, busBand: 0xfff1dc, van: 0xa4e4cb, vanBand: 0xff8fbf },
-  'hunger-games': { cab: 0x23201d, bus: 0xe6e9ec, busBand: 0x2a2d33, van: 0xd9dde2, vanBand: 0xb2382c },
+  'hunger-games': { cab: 0x3a2450, bus: 0x12807a, busBand: 0xe0a63c, van: 0xf2e8d2, vanBand: 0xd6502f },
 };
 
 function cab(kit: StreetKit, { cab: paint }: Livery) {

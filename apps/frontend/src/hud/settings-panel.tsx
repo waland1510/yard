@@ -3,6 +3,8 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { type GraphicsQuality, resolveQualityTier } from '../core/device-surface';
 import type { JourneyMode } from '../core/journey-timing';
+import { isTelevised } from '../core/radio-lines';
+import { getTheme } from '../core/theme-registry';
 import { wording } from '../i18n/wording';
 import { selectCallAvailable, selectCallJoined, selectOthersInCall, useCallStore } from '../stores/call-store';
 import { useGameStateStore } from '../stores/game-state-store';
@@ -188,6 +190,7 @@ function TableSettings({ onPair, onClose }: { onPair: () => void; onClose: () =>
   const { channel, copied, invite } = useInvite();
   const radioOn = useRunnerStore((s) => s.radioOn);
   const setRadioOn = useRunnerStore((s) => s.setRadioOn);
+  const chatter = useGameStateStore((s) => (isTelevised(getTheme(s.theme).id) ? words.commentary : words.chatter));
   const canPair = useCanPair();
   const canCall = useCallStore((s) => selectCallAvailable(s) && !selectCallJoined(s));
   const onPhone = useRunnerStore((s) => s.pairingRole === 'controller');
@@ -223,15 +226,10 @@ function TableSettings({ onPair, onClose }: { onPair: () => void; onClose: () =>
       <div className="settings-line">
         <Icon name="speech" size={20} />
         <div className="settings-words">
-          <strong>{words.chatter.name}</strong>
-          <small id="chatter-says">{words.chatter.says}</small>
+          <strong>{chatter.name}</strong>
+          <small id="chatter-says">{chatter.says}</small>
         </div>
-        <Switch
-          on={radioOn}
-          label={words.chatter.name}
-          describedBy="chatter-says"
-          onToggle={() => setRadioOn(!radioOn)}
-        />
+        <Switch on={radioOn} label={chatter.name} describedBy="chatter-says" onToggle={() => setRadioOn(!radioOn)} />
       </div>
     </section>
   );

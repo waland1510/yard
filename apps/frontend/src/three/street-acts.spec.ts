@@ -15,10 +15,10 @@ type Scene = StreetLifeOptions['scene'];
 type Tier = StreetLifeOptions['quality'];
 
 const LONDON: readonly Scene[] = ['city', 'soho', 'kensington', 'east', 'southbank', 'north', 'bloomsbury'];
-const THEMED = ['harry-potter', 'barbie'] as const;
-const FLYING = /^owl-body|^flying-broom$/;
+const THEMED = ['harry-potter', 'barbie', 'hunger-games'] as const;
+const FLYING = /^owl-body|^flying-broom$|^piper-body$/;
 const ACTS =
-  /^owl|^flying-broom$|^scarf-end$|^letter$|^scold|^mailbag$|^roller-skate$|^paw-skate$|^boombox$|^quaver$|^cushion$|^flamingo/;
+  /^owl|^flying-broom$|^scarf-end$|^letter$|^scold|^mailbag$|^roller-skate$|^paw-skate$|^boombox$|^quaver$|^cushion$|^flamingo|^goose|^gift|^lens|^piper|^usher/;
 const ZEBRA = 6.6;
 /** Its addressee waits on a corner without a lamp. */
 const CORNER_HOUSE = 5;
@@ -104,7 +104,9 @@ it.each(
 
 it.each(THEMED)('acts_in%s_neverPop', (scene) => {
   const { props, tick } = stage(scene, 20);
-  const acts = props.filter(({ name }) => FLYING.test(name) || /^roller-skate$|^flamingo-body$|^mailbag$/.test(name));
+  const acts = props.filter(
+    ({ name }) => FLYING.test(name) || /^roller-skate$|^flamingo-body$|^mailbag$|^goose-body$|^usher-shako$/.test(name)
+  );
   expect(acts.length).toBeGreaterThan(6);
   let before: ReturnType<typeof place>[] = [];
   for (let t = 0; t <= MINUTE * 2 + 1; t += 0.05) {
@@ -122,7 +124,7 @@ it.each(THEMED)('acts_in%s_neverPop', (scene) => {
 });
 
 it.each(THEMED)('acts_in%s_standOnTheSameCornersOnEveryDevice', (scene) => {
-  const still = /^mailbag$|^flamingo-body$|^cushion$|^letter$/;
+  const still = /^mailbag$|^flamingo-body$|^cushion$|^letter$|^gift-hamper$|^piper-body$/;
   const corners = (['high', 'low'] as const).map((tier) => {
     const { props, tick } = stage(scene, 77, tier);
     tick(50);
@@ -261,5 +263,5 @@ it('streetLife_backgroundTraffic_isPaintedInEachWorldsOwnColours', () => {
     return bus?.geometry.getAttribute('color').array.slice(0, 3).join();
   });
   expect(paints).not.toContain(undefined);
-  expect(new Set(paints).size).toBe(3);
+  expect(new Set(paints).size).toBe(THEMED.length + 1);
 });

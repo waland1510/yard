@@ -15,18 +15,13 @@ vi.mock('./save-picture', () => ({ photograph: vi.fn(), savePicture: vi.fn() }))
 const { players, moves, channel } = caseReviewDemoState();
 const story = buildChaseStory(moves, players, 'culprit', rulesFor(channel));
 const onClose = vi.fn();
+const WORLD = { chart: 'harry-potter', album: 'barbie', score: 'hunger-games' } as const;
 
 function open(kind: KeepsakeKind, status: 'active' | 'finished' = 'finished') {
   if (!story) throw new Error('No story in the demo');
   useGameStateStore.setState({ status });
   return render(
-    <KeepsakeDialog
-      kind={kind}
-      story={story}
-      players={players}
-      theme={getTheme(kind === 'chart' ? 'harry-potter' : 'barbie')}
-      onClose={onClose}
-    />
+    <KeepsakeDialog kind={kind} story={story} players={players} theme={getTheme(WORLD[kind])} onClose={onClose} />
   );
 }
 const save = () => act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Save the picture' })));
@@ -60,6 +55,23 @@ describe('KeepsakeDialog', () => {
     expect(
       screen.getByRole('img', { name: /^Dazzle’s sticker album, \d+ of 12: .*Got away!, Dazzle\.$/ })
     ).toBeTruthy();
+  });
+
+  it('keepsake_asAScorecard_readsOutTheScoreAndNamesThreeJudges', () => {
+    open('score');
+    expect(screen.getByRole('dialog', { name: 'Gamemakers’ scorecard' })).toBeTruthy();
+    const card = screen.getByRole('img', {
+      name: /^The Gamemakers give Snow \d+ out of 12\. .* never caught · \d+ \w+ \d{4}\.$/,
+    });
+    expect(card.textContent).toContain('President of Panem, at large');
+    for (const judge of ['Seneca', 'Effie', 'Claudius']) expect(card.textContent).toContain(judge);
+    expect(card.textContent).not.toMatch(/[{}]|undefined/);
+  });
+
+  it('keepsake_asAScorecard_savesUnderItsOwnName', async () => {
+    open('score');
+    await save();
+    expect(savePicture).toHaveBeenCalledWith(expect.any(Blob), 'scorecard.png', { title: 'Gamemakers’ scorecard' });
   });
 
   it('keepsake_saved_handsOverThePictureOfThatPage', async () => {

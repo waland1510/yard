@@ -67,6 +67,7 @@ const ENDED: Record<Ending['kind'], string> = { cornered: 'W potrzasku', caught:
 const keepsake: Endgame['keepsake'] = {
   chart: { open: 'Zobacz swoją mapę nieba', title: 'Mapa nieba' },
   album: { open: 'Otwórz album z naklejkami', title: 'Album z naklejkami' },
+  score: { open: 'Zobacz kartę ocen organizatorów', title: 'Karta ocen organizatorów' },
   save: 'Zapisz obrazek',
   saved: 'Obrazek zapisany',
   failed: 'Nie udało się zapisać obrazka',
@@ -94,6 +95,27 @@ const keepsake: Endgame['keepsake'] = {
     tally: (earned, of, lasted, date) => `Naklejki: ${earned} z ${of}  ·  ${rounds(lasted)}  ·  ${onDay.format(date)}`,
     label: (fugitive, of, earned) =>
       `Album z naklejkami ${declined(fugitive).gen}, ${earned.length} z ${of}: ${earned.map(({ title, note }) => `${title}, ${note}`).join('; ')}.`,
+  },
+  scorecard: {
+    kicker: 'KARTA OCEN ORGANIZATORÓW',
+    title: 'Prezydent Panem, na wolności',
+    outOf: (top) => `na ${top}`,
+    spot: (seen, ended) =>
+      [
+        ...(seen.length ? [`${seen.length === 1 ? 'runda' : 'rundy'} ${seen.join(', ')}`] : []),
+        ...(ended ? [ENDED[ended]] : []),
+      ].join(' · '),
+    judge: (name) => `${name}:`,
+    facts: ({ rounds: lasted, miles, ending }, date) => {
+      const how: Record<Ending['kind'], string> = {
+        cornered: 'w potrzasku',
+        caught: 'w kajdankach',
+        escaped: 'nadal na wolności',
+      };
+      return [rounds(lasted), distance(miles), how[ending.kind], onDay.format(date)].join('  ·  ');
+    },
+    label: (fugitive, score, top, facts) =>
+      `Organizatorzy przyznają ${declined(fugitive).dat} ${score} na ${top}. ${facts}.`,
   },
 };
 

@@ -8,20 +8,27 @@ const away = (colour: THREE.Color, other: number) => {
   return Math.hypot(colour.r - wanted.r, colour.g - wanted.g, colour.b - wanted.b);
 };
 
-it.each([...DISTRICTS, 'harry-potter', 'barbie', 'hunger-games', 'hunger-games-night', 'trafalgar-square'])(
-  'skyPalette_%s_keepsThePaintedZenithAndNeverLeavesARange',
-  (name) => {
-    const atmosphere = atmosphereNamed(name);
-    const { ramp } = skyPalette(atmosphere);
-    expect(away(ramp(1), atmosphere.zenith)).toBeLessThan(0.12);
-    for (let height = 0; height <= 1; height += 0.02) {
-      for (const channel of ramp(height).toArray()) {
-        expect(channel).toBeGreaterThanOrEqual(0);
-        expect(channel).toBeLessThanOrEqual(1);
-      }
+it.each([
+  ...DISTRICTS,
+  'harry-potter',
+  'barbie',
+  'hunger-games',
+  'hunger-games-street',
+  'hunger-games-day',
+  'hunger-games-night',
+  'hunger-games-moonless',
+  'trafalgar-square',
+])('skyPalette_%s_keepsThePaintedZenithAndNeverLeavesARange', (name) => {
+  const atmosphere = atmosphereNamed(name);
+  const { ramp } = skyPalette(atmosphere);
+  expect(away(ramp(1), atmosphere.zenith)).toBeLessThan(0.12);
+  for (let height = 0; height <= 1; height += 0.02) {
+    for (const channel of ramp(height).toArray()) {
+      expect(channel).toBeGreaterThanOrEqual(0);
+      expect(channel).toBeLessThanOrEqual(1);
     }
   }
-);
+});
 
 it('skyPalette_betweenStops_changesWithoutASeam', () => {
   const { ramp } = skyPalette(atmosphereNamed('city'));
@@ -54,6 +61,9 @@ it('skyPalette_rain_hidesTheStars', () => {
   expect(skyPalette(atmosphereNamed('soho')).stars).toBe(0);
 });
 
-it.each(['harry-potter', 'barbie', 'hunger-games', 'kensington', 'nowhere'])('atmosphereNamed_%s_staysDry', (name) => {
-  expect(atmosphereNamed(name).weather ?? 'none').toBe('none');
-});
+it.each(['harry-potter', 'barbie', 'hunger-games', 'hunger-games-street', 'kensington', 'nowhere'])(
+  'atmosphereNamed_%s_staysDry',
+  (name) => {
+    expect(atmosphereNamed(name).weather ?? 'none').toBe('none');
+  }
+);

@@ -22,6 +22,10 @@ const RIDES = [
   ['barbie', 'taxi'],
   ['barbie', 'bus'],
   ['barbie', 'river'],
+  ['hunger-games', 'taxi'],
+  ['hunger-games', 'bus'],
+  ['hunger-games', 'underground'],
+  ['hunger-games', 'river'],
 ] as const;
 
 const trip = (theme: CabinTrip['theme'], kind: CabinTrip['kind'], steady = false): CabinTrip => ({

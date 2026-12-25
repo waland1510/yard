@@ -31,6 +31,7 @@ describe('RevealSequence', () => {
     expect(screen.queryByRole('region', { name: 'Sighting' })).toBeNull();
     surface();
     expect(screen.getByRole('region', { name: 'Sighting' })).toBeTruthy();
+    expect(screen.queryByRole('figure')).toBeNull();
     expect(useRunnerStore.getState().revealing).toBe(true);
   });
 
@@ -132,6 +133,7 @@ describe('RevealSequence', () => {
     surface();
     act(() => vi.advanceTimersByTime(4600));
     expect(screen.getByRole('heading', { name: 'King’s Cross' })).toBeTruthy();
+    expect(screen.getByRole('figure').textContent).toBe('Mr. XWanted by the Yard');
     act(() => vi.advanceTimersByTime(3800));
     expect(screen.queryByRole('region', { name: 'Sighting' })).toBeNull();
   });

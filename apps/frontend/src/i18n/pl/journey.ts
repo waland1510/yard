@@ -148,13 +148,13 @@ const hungerGames: Record<TransportKind, JourneyScript> = {
     hushed: ['Peleryna na kostium. Jedziemy {to} i bez machania.'],
   },
   bus: {
-    speaker: 'Strażnik Pokoju',
+    speaker: 'Pilot poduszkowca',
     lines: [
-      'Siadać, patrzeć przed siebie. Za trzy minuty {place}.',
-      'W wozie się nie śpiewa. Następny postój: {place}.',
-      'Hełmy na głowy. Ja was też nie rozróżniam.',
+      'Oparcia do pionu, peruki do schowków. Następny przystanek: {place}.',
+      'Wisimy dwa metry nad ziemią. {Where} proszę uważać na stopień.',
+      'Bez kół, bez wstrząsów, bez zwrotów.',
     ],
-    hushed: ['Wizjer w dół, usta na kłódkę. Kierunek: {place}.'],
+    hushed: ['Lecimy bez świateł. Kierunek: {place}. Żadnego poduszkowca nikt nie widział.'],
   },
   underground: {
     speaker: 'Steward',
@@ -166,8 +166,11 @@ const hungerGames: Record<TransportKind, JourneyScript> = {
     hushed: ['Rolety w dół. {Where} nikt nie musi wiedzieć.'],
   },
   river: {
-    speaker: 'Pilot',
-    lines: ['Poduszkowiec w górze. Pod nami {place}.', 'Łapiemy drabinkę. Ona łapie nas, więc jesteśmy kwita.'],
+    speaker: 'Szyper',
+    lines: [
+      'Witamy na pokładzie „Nagietka”. Kurs: {place}, o ile przypływ się zgodzi.',
+      'Rzeki nikt nie pilnuje. W Kapitolu nikt nie umie pływać.',
+    ],
     hushed: [],
   },
 };

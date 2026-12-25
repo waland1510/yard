@@ -75,21 +75,21 @@ const outfits: Wording['wardrobe']['outfits'] = {
     name: 'Blanc présidentiel',
     line: 'Une rose fraîche à la boutonnière. Ne demande pas ce qu’elle masque.',
   },
-  peacekeeper: { name: 'Blanc Pacificateur', line: 'Un parmi dix mille. Bon courage pour le reconnaître.' },
-  gamemaker: {
-    name: 'Violet des Juges',
-    line: 'Appuie sur le bouton. Accuse la météo.',
-    how: 'Deviens Resquilleur. Le train pour le Capitole n’est gratuit qu’une fois.',
+  usher: { name: 'Ouvreur d’emprunt', line: 'Blanc et or, sorti du panier à linge marqué XXL.' },
+  'grand-wig': {
+    name: 'Perruque de premier rang',
+    line: 'Avec une perruque pareille, personne ne regarde la barbe.',
+    how: 'Deviens Resquilleur. Il faut un siège rien que pour la perruque.',
   },
-  stylist: {
-    name: 'Couture du Capitole',
-    line: 'Cheveux bleus, cils dorés. Dans cette foule, ça s’appelle se cacher.',
-    how: 'Deviens Perceur de coffres. Personne n’ouvre une garde-robe plus vite.',
+  candelabra: {
+    name: 'Centre de table',
+    line: 'Trois bougies. Il y en a toujours une qui lâche avant les autres.',
+    how: 'Deviens Perceur de coffres. La salle de banquet avait une serrure étonnamment sérieuse.',
   },
-  victor: {
-    name: 'Couronne de vainqueur',
-    line: 'A gagné une fois. En parle à tous les dîners depuis.',
-    how: 'Gagne la médaille « Disparition à l’aube ». Le vainqueur, c’est celui qui est encore là au lever du soleil.',
+  weathercock: {
+    name: 'Girouette de l’hôtel de ville',
+    line: 'Sait toujours d’où vient le vent.',
+    how: 'Gagne la médaille « Disparition à l’aube ». Au lever du soleil, il manquait un coq sur le toit.',
   },
 };
 

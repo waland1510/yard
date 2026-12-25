@@ -157,13 +157,13 @@ const hungerGames: Record<TransportKind, JourneyScript> = {
     hushed: ['Umhang übers Kostüm. {place}, und nicht winken.'],
   },
   bus: {
-    speaker: 'Friedenswächter',
+    speaker: 'Hoverpilotin',
     lines: [
-      'Hinsetzen, Blick nach vorn. {place} in drei Minuten.',
-      'Im Laster wird nicht gesungen. Nächster Halt: {place}.',
-      'Helme auf. Ich kann euch auch nicht auseinanderhalten.',
+      'Lehnen senkrecht, Perücken verstaut. Nächster Halt: {place}.',
+      'Zwei Meter Flughöhe, und die halten wir. {Where} bitte auf die Stufe achten.',
+      'Keine Räder, kein Geholper, kein Geld zurück.',
     ],
-    hushed: ['Visier runter, Mund zu. {place}.'],
+    hushed: ['Lichter aus. {place}, und niemand hat ein Hovercraft gesehen.'],
   },
   underground: {
     speaker: 'Zugbegleitung',
@@ -175,10 +175,10 @@ const hungerGames: Record<TransportKind, JourneyScript> = {
     hushed: ['Rollos runter. {Place.der} muss das nicht wissen.'],
   },
   river: {
-    speaker: 'Pilotin',
+    speaker: 'Skipper',
     lines: [
-      'Hovercraft hebt ab. {Place.der} liegt direkt unter uns.',
-      'An der Leiter festhalten. Sie hält ja auch dich fest.',
+      'Willkommen an Bord der Ringelblume. {place}, wenn die Gezeiten mitspielen.',
+      'Auf den Fluss achtet keiner. Im Kapitol kann keiner schwimmen.',
     ],
     hushed: [],
   },
