@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { Player } from '@yard/shared-utils';
+import type { GameState, Player } from '@yard/shared-utils';
 import { SEATS } from '../core/challenge';
 import { wording } from '../i18n/wording';
-import { createGame, isServerAwake, updatePlayer } from '../net/rest-client';
+import { createGame, getGame, isServerAwake, updatePlayer } from '../net/rest-client';
 import { useRunnerStore } from '../stores/runner-store';
 import { installDialog } from '../test/dialog';
 import { installMatchMedia } from '../test/match-media';
@@ -225,6 +225,40 @@ describe('SetupFlow title screen', () => {
     fireEvent.click(button(/new game/i));
     expect(heading()).toBe('Choose your world');
     expect(document.querySelector('.title-backdrop')?.getAttribute('data-playing')).toBe('false');
+  });
+});
+
+describe('SetupFlow continue game', () => {
+  const path = '/game/abc12?role=detective1';
+  afterEach(() => useRunnerStore.getState().setLastGamePath(''));
+
+  it.each([
+    ['isGoingOn', { status: 'active' } as GameState, path, true],
+    ['isOver', { status: 'finished' } as GameState, '', false],
+    ['doesNotExist', null, '', false],
+    ['mayStillBeThere', undefined, path, false],
+  ] as const)('setupFlow_lastGame%s_remembersItAccordingly', async (_, game, remembered, offered) => {
+    useRunnerStore.getState().setLastGamePath(path);
+    vi.mocked(getGame).mockResolvedValueOnce(game);
+    await renderFlow();
+    expect(useRunnerStore.getState().lastGamePath).toBe(remembered);
+    expect(screen.queryByRole('button', { name: /continue/i }) !== null).toBe(offered);
+  });
+
+  it('setupFlow_nobodyCouldSayIfTheLastGameGoesOn_asksAgainUntilSomebodyCan', async () => {
+    useRunnerStore.getState().setLastGamePath(path);
+    vi.mocked(getGame)
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({ status: 'active' } as GameState);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await renderFlow();
+      expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(button(/continue/i)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
