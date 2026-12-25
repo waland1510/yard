@@ -1,24 +1,27 @@
 // Pre-game lobby: welcome → theme → name → role → AI toggle → start.
 // Drives the rest-client + url-params-router. Hands off to the game route once started.
 
-import { type GameLength, type RoleType, RULES } from '@yard/shared-utils';
-import { type CSSProperties, type RefObject, useEffect, useRef, useState } from 'react';
+import { cleanName, type GameLength, NAME_MAX_LENGTH, type RoleType, RULES } from '@yard/shared-utils';
+import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { characterPerson } from '../core/cast';
+import { characterPerson, personNamed } from '../core/cast';
 import { describeLength, LENGTH_NAMES } from '../core/game-length';
-import { characterFor, THEME_NAMES, THEMES, type ThemeName } from '../core/theme-registry';
+import { nicknamesBeside } from '../core/squad-names';
+import { characterFor, THEME_NAMES, THEMES, type Theme, type ThemeName } from '../core/theme-registry';
 import { LanguagePicker } from '../hud/language-picker';
+import { NameDie } from '../hud/name-die';
 import { RulesButton } from '../hud/rules-panel';
 import { PLAYER_COLOR } from '../hud/tokens';
 import { wording } from '../i18n/wording';
 import { openGame } from '../net/open-game';
 import { getGame, getGeo, recordVisit } from '../net/rest-client';
-import { waitForServer } from '../net/server-wait';
+import { pause, waitForServer } from '../net/server-wait';
 import { useRunnerStore } from '../stores/runner-store';
 import { useWaitingRoom, WaitingRoom } from '../tour/waiting-room';
 import { FirstCaseLink } from '../training/first-case-link';
 import { MedalCabinet } from './medal-cabinet';
 import { SealedOrders } from './sealed-orders';
+import { SquadRoster } from './squad-roster';
 import { TitleBackdrop } from './title-backdrop';
 import { useTitleSound } from './use-title-sound';
 import './setup-flow.css';
@@ -26,8 +29,12 @@ import './title.css';
 
 type Step = 'welcome' | 'theme' | 'name' | 'role' | 'options' | 'launching';
 
-const t = wording().setup;
+const {
+  setup: t,
+  table: { lobby },
+} = wording();
 
+const ASK_AGAIN_MS = 5000;
 const STEP_ORDER = ['welcome', 'theme', 'name', 'role', 'options'] as const satisfies readonly Step[];
 const stepIndex = (step: Step) => (STEP_ORDER as readonly Step[]).indexOf(step);
 const LENGTHS: readonly GameLength[] = ['quick', 'full'];
@@ -72,10 +79,14 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
     const channel = lastGamePath.match(/^\/game\/([^/?]+)/)?.[1];
     if (!channel) return;
     const leaving = new AbortController();
-    const look = async () => {
+    const look = async (): Promise<void> => {
       // A sleeping server knows nothing about the game, which doesn't mean the game is over.
       if (!(await waitForServer(leaving.signal))) return;
       const game = await getGame(decodeURIComponent(channel));
+      if (game === undefined) {
+        await pause(ASK_AGAIN_MS, leaving.signal);
+        return look();
+      }
       if (leaving.signal.aborted) return;
       if (game?.status === 'active') setResumePath(lastGamePath);
       else setLastGamePath('');
@@ -106,7 +117,8 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
     launching.current?.abort();
     const attempt = new AbortController();
     launching.current = attempt;
-    const game = await openGame({ theme, withAI, length }, role, attempt.signal);
+    const nicknames = useRunnerStore.getState().squadNames[theme];
+    const game = await openGame({ theme, withAI, length }, role, attempt.signal, nicknames);
     if (attempt.signal.aborted) return;
     if (!game) {
       setRefused(true);
@@ -124,8 +136,9 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
     setStep('welcome');
   };
 
+  const me = cleanName(name);
   const handleStart = () => {
-    if (role && name.trim()) void launch({ role, name: name.trim(), theme, withAI, length });
+    if (role && me) void launch({ role, name: me, theme, withAI, length });
   };
   const startLength = lastLength ?? 'quick';
   const playAs = (role: RoleType, theme: ThemeName = 'classic', length: GameLength = startLength) =>
@@ -135,8 +148,10 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   const { audible, toggle: toggleSound, playSound } = useTitleSound(step !== 'welcome');
 
   const accent = themeDef.palette.accent;
+  const pageRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   useEffect(() => {
+    if (pageRef.current) pageRef.current.scrollTop = 0;
     const main = mainRef.current;
     const initialFocus = main?.querySelector<HTMLElement>('[data-setup-focus]:not(:disabled)');
     if (initialFocus) initialFocus.focus();
@@ -144,7 +159,12 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   }, [step]);
 
   return (
-    <div className={`setup setup--${theme}`} data-step={step} style={{ '--setup-accent': accent } as CSSProperties}>
+    <div
+      className={`setup setup--${theme}`}
+      ref={pageRef}
+      data-step={step}
+      style={{ '--setup-accent': accent } as CSSProperties}
+    >
       <div className="setup-grid" aria-hidden="true" />
       <TitleBackdrop playing={step === 'welcome'} onSound={playSound} />
 
@@ -190,9 +210,11 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
           />
         )}
         {step === 'theme' && <ThemePicker selected={theme} onSelect={setTheme} onNext={goNext} onBack={goBack} />}
-        {step === 'name' && <NameEntry name={name} onChange={setName} onNext={goNext} onBack={goBack} />}
+        {step === 'name' && (
+          <NameEntry role={role} theme={themeDef} name={name} onChange={setName} onNext={goNext} onBack={goBack} />
+        )}
         {step === 'role' && (
-          <RolePicker theme={themeDef} selected={role} onSelect={setRole} onNext={goNext} onBack={goBack} />
+          <RolePicker theme={themeDef} name={name} selected={role} onSelect={setRole} onNext={goNext} onBack={goBack} />
         )}
         {step === 'options' && (
           <OptionsScreen
@@ -202,7 +224,8 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
             onLength={setLength}
             onStart={handleStart}
             onBack={goBack}
-            canStart={!!role && name.trim().length > 0}
+            canStart={!!role && me !== ''}
+            roster={role && <SquadRoster theme={themeDef} role={role} name={name} />}
           />
         )}
         {step === 'launching' && role && (
@@ -212,9 +235,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
             length={length}
             refused={refused}
             room={room}
-            onRetry={() =>
-              void launch({ role, name: name.trim() || lastUsername.trim() || t.newPlayer, theme, withAI, length })
-            }
+            onRetry={() => void launch({ role, name: me || lastUsername.trim() || t.newPlayer, theme, withAI, length })}
             onCancel={cancelLaunch}
           />
         )}
@@ -355,16 +376,22 @@ function ThemePicker({
 }
 
 function NameEntry({
+  role,
+  theme,
   name,
   onChange,
   onNext,
   onBack,
 }: {
+  role: RoleType | null;
+  theme: Theme;
   name: string;
   onChange: (v: string) => void;
   onNext: () => void;
   onBack: () => void;
 }) {
+  const nicknames = useRunnerStore((s) => s.squadNames[theme.id]);
+  const named = cleanName(name) !== '';
   return (
     <>
       <h2 className="setup-stepTitle">{t.name.title}</h2>
@@ -372,38 +399,46 @@ function NameEntry({
       <label className="setup-fieldLabel" htmlFor="setup-player-name">
         {t.name.label}
       </label>
-      <input
-        id="setup-player-name"
-        autoComplete="nickname"
-        data-setup-focus
-        type="text"
-        value={name}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={t.name.example}
-        maxLength={32}
-        className="setup-nameInput"
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && name.trim().length > 0) onNext();
-        }}
-      />
-      <NavRow onBack={onBack} onNext={onNext} canNext={name.trim().length > 0} hint={t.name.missing} />
+      <div className="setup-nameField name-die-field">
+        <input
+          id="setup-player-name"
+          autoComplete="nickname"
+          data-setup-focus
+          type="text"
+          value={name}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={t.name.example}
+          maxLength={NAME_MAX_LENGTH}
+          className="setup-nameInput"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && named) onNext();
+          }}
+        />
+        <NameDie seat={role} theme={theme} typed={nicknames} name={name} onRoll={onChange} />
+      </div>
+      <NavRow onBack={onBack} onNext={onNext} canNext={named} hint={t.name.missing} />
     </>
   );
 }
 
 function RolePicker({
   theme,
+  name,
   selected,
   onSelect,
   onNext,
   onBack,
 }: {
   theme: (typeof THEMES)[ThemeName];
+  name: string;
   selected: RoleType | null;
   onSelect: (r: RoleType) => void;
   onNext: () => void;
   onBack: () => void;
 }) {
+  const squadNames = useRunnerStore((s) => s.squadNames[theme.id]);
+  const me = cleanName(name);
+  const nicknames = nicknamesBeside([me], squadNames);
   const nextRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (selected) nextRef.current?.focus();
@@ -415,7 +450,7 @@ function RolePicker({
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's default border and min-width would break this layout */}
       <div className="setup-roleGrid" role="group" aria-label={t.role.choices}>
         {ROLES.map((r) => {
-          const char = characterFor(theme, r);
+          const part = characterPerson(theme, r);
           const color = PLAYER_COLOR[r];
           const isSel = selected === r;
           return (
@@ -431,9 +466,9 @@ function RolePicker({
               }
               onClick={() => onSelect(r)}
             >
-              <img className="setup-roleAvatar" src={char.image} alt="" />
-              <div className="setup-roleName">{char.name}</div>
-              <div className="setup-roleSub">{t.role.seat(characterPerson(theme, r))}</div>
+              <img className="setup-roleAvatar" src={characterFor(theme, r).image} alt="" />
+              <div className="setup-roleName">{(isSel ? part : personNamed(r, nicknames, theme)).name}</div>
+              <div className="setup-roleSub">{isSel ? `${lobby.you} · ${me}` : t.role.seat(part)}</div>
             </button>
           );
         })}
@@ -451,6 +486,7 @@ function OptionsScreen({
   onStart,
   onBack,
   canStart,
+  roster,
 }: {
   withAI: boolean;
   onToggleAI: (v: boolean) => void;
@@ -459,13 +495,14 @@ function OptionsScreen({
   onStart: () => void;
   onBack: () => void;
   canStart: boolean;
+  roster: ReactNode;
 }) {
   return (
     <>
       <h2 className="setup-stepTitle">{t.squad.title}</h2>
       <p className="setup-stepBlurb">{t.squad.about}</p>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's default border and min-width would break this layout */}
-      <div className="setup-optionGroup" role="group" aria-label={t.squad.choices}>
+      <div className="setup-optionGroup setup-seating" role="group" aria-label={t.squad.choices}>
         <button type="button" className="setup-optionRow" aria-pressed={withAI} onClick={() => onToggleAI(true)}>
           <span className="setup-optionMark" aria-hidden="true">
             {withAI ? '●' : '○'}
@@ -485,6 +522,7 @@ function OptionsScreen({
           </span>
         </button>
       </div>
+      {roster}
       <p className="setup-stepBlurb">{t.squad.length}</p>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset's default border and min-width would break this layout */}
       <div className="setup-optionGroup setup-lengths" role="group" aria-label={t.squad.lengths}>

@@ -35,7 +35,7 @@ export const useRadioStore = create<RadioStore>((set, get) => ({
       }
       if (moves.length !== previous.moves.length + 1) return;
       const automated = automatedSeats(players, { channel, viewer: useRunnerStore.getState().myRole, humans });
-      const remark = remarkAfter(moves, { name: channel, theme: getTheme(theme), automated });
+      const remark = remarkAfter(moves, { name: channel, theme: getTheme(theme), players, automated });
       if (remark) set({ remark, heardAt: Date.now() });
     });
     return () => {

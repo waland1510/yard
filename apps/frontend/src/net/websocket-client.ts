@@ -33,6 +33,7 @@ export interface WSHandlers {
     position: number;
     secret?: boolean;
     double?: boolean;
+    after?: number;
     currentTurn?: RoleType;
     aiDecision?: AiDecisionComparison;
   }) => void;
@@ -44,6 +45,7 @@ export interface WSHandlers {
   /** Sent to detectives alone. */
   onSquadPins?: (pins: readonly SquadPin[], pinnedBy?: RoleType) => void;
   onJoinGame?: (payload: { role?: RoleType; username?: string }) => void;
+  onNameSeat?: (role: RoleType, username: string) => void;
   onImpersonate?: (payload: { role?: RoleType }) => void;
   onPresence?: (payload: { members: PresenceMember[] }) => void;
   onCallSignal?: (payload: { from: string; signal: CallSignal }) => void;
@@ -77,6 +79,8 @@ export interface WebSocketClient {
   resume(): void;
   isCompanionReady(): boolean;
   send(type: MessageType, data: Record<string, unknown>): boolean;
+  /** The name to join with after a dropped connection. */
+  rename(name: string): void;
   status(): ConnectionStatus;
   setHandlers(handlers: WSHandlers): void;
 }
@@ -118,6 +122,7 @@ export function createWebSocketClient(wsUrl: string): WebSocketClient {
           position: data.position as number,
           secret: data.secret,
           double: data.double,
+          after: data.after,
           currentTurn: data.currentTurn,
           aiDecision: data.aiDecision,
         });
@@ -139,6 +144,9 @@ export function createWebSocketClient(wsUrl: string): WebSocketClient {
         break;
       case 'joinGame':
         handlers.onJoinGame?.({ role: data.role, username: data.username });
+        break;
+      case 'nameSeat':
+        if (data.role && data.username) handlers.onNameSeat?.(data.role, data.username);
         break;
       case 'impersonate':
         handlers.onImpersonate?.({ role: data.role ?? data.currentRole });
@@ -371,6 +379,9 @@ export function createWebSocketClient(wsUrl: string): WebSocketClient {
     send(type, data) {
       if (join?.pairCode && !pairConfirmed && type === 'makeMove') return false;
       return sendInternal(type, data);
+    },
+    rename(name) {
+      if (join) join = { ...join, name };
     },
     status: () => status,
     setHandlers(h) {

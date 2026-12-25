@@ -11,26 +11,16 @@ interface Character {
 const he = (cases: Cases): Character => ({ gender: 'm', cases });
 const she = (cases: Cases): Character => ({ gender: 'f', cases });
 
-const numbered = (number: number): Cases =>
-  declined(
-    `Детектив ${number}`,
-    `Детектива ${number}`,
-    `Детективові ${number}`,
-    `Детектива ${number}`,
-    `Детективом ${number}`,
-    `Детективе ${number}`
-  );
-
 const cast: Record<ThemeName, Record<RoleType, Character>> = {
   classic: {
     culprit: he(
       declined('Містер Ікс', 'Містера Ікса', 'Містерові Іксу', 'Містера Ікса', 'Містером Іксом', 'Містере Ікс')
     ),
-    detective1: he(numbered(1)),
-    detective2: she(numbered(2)),
-    detective3: she(numbered(3)),
-    detective4: he(numbered(4)),
-    detective5: he(numbered(5)),
+    detective1: he(declined('Здогад', 'Здогада', 'Здогадові', 'Здогада', 'Здогадом', 'Здогаде')),
+    detective2: she(declined('Вишня', 'Вишні', 'Вишні', 'Вишню', 'Вишнею', 'Вишне')),
+    detective3: she(declined('Рутина', 'Рутини', 'Рутині', 'Рутину', 'Рутиною', 'Рутино')),
+    detective4: he(declined('Дефіс', 'Дефіса', 'Дефісові', 'Дефіса', 'Дефісом', 'Дефісе')),
+    detective5: he(declined('Неїжборщ', 'Неїжборща', 'Неїжборщеві', 'Неїжборща', 'Неїжборщем', 'Неїжборще')),
   },
   'harry-potter': {
     culprit: she(declined('Белатриса', 'Белатриси', 'Белатрисі', 'Белатрису', 'Белатрисою', 'Белатрисо')),
@@ -58,8 +48,8 @@ const cast: Record<ThemeName, Record<RoleType, Character>> = {
   },
 };
 
-/** A player's own name stays as it was typed, so the noun in front of it does the declining. */
-function player(name: string, role: RoleType): Cases {
+/** A name somebody typed stays as it is, so the noun in front of it does the declining. */
+function asTyped(name: string, role: RoleType): Cases {
   const noun = role === 'culprit' ? 'гравц' : 'детектив';
   const [a, evi, om] = role === 'culprit' ? ['я', 'еві', 'ем'] : ['а', 'ові', 'ом'];
   return declined(
@@ -72,8 +62,8 @@ function player(name: string, role: RoleType): Cases {
   );
 }
 
-export const casesOf = ({ human, name, role, theme }: Person): Cases =>
-  human ? player(name, role) : cast[theme][role].cases;
+export const casesOf = ({ typed, name, role, theme }: Person): Cases =>
+  typed ? asTyped(name, role) : cast[theme][role].cases;
 
 export function casesOfAll(people: readonly Person[]): Cases {
   const each = people.map(casesOf);
@@ -83,7 +73,7 @@ export function casesOfAll(people: readonly Person[]): Cases {
 
 const SQUAD: readonly RoleType[] = ['detective1', 'detective2', 'detective3', 'detective4', 'detective5'];
 export const squadOf = (theme: ThemeName): Cases =>
-  casesOfAll(SQUAD.map((role) => ({ role, theme, name: '', human: false })));
+  casesOfAll(SQUAD.map((role) => ({ role, theme, name: '', typed: false })));
 
 export const fugitiveOf = (theme: ThemeName): Cases => cast[theme].culprit.cases;
 

@@ -1,5 +1,7 @@
-import { FULL_GAME, QUICK_GAME } from '@yard/shared-utils';
+import { cleanName, FULL_GAME, QUICK_GAME, type RoleType } from '@yard/shared-utils';
+import { DETECTIVES } from '../core/cast';
 import type { Cue, RadioFacts } from '../core/radio-lines';
+import { soundsLike } from '../core/squad-names';
 import { THEME_NAMES } from '../core/theme-registry';
 import { de } from './de';
 import { en } from './en';
@@ -62,7 +64,7 @@ describe.each(LANGUAGE_CODES)('the wording in %s', (code) => {
       arrive: { stop: { node: 87, theme: 'classic' } },
       colleague: {
         stop: { node: 87, theme: 'classic' },
-        mate: { role: 'detective1', theme: 'classic', name: wording.themes.classic.detectives[0], human: false },
+        mate: { role: 'detective1', theme: 'classic', name: wording.themes.classic.detectives[0], typed: false },
       },
     };
     const said = THEME_NAMES.flatMap((theme) =>
@@ -86,7 +88,7 @@ describe.each(LANGUAGE_CODES)('the wording in %s', (code) => {
 
   it('review_everySlot_isFilledByWhatItsMomentKnows', () => {
     const at = (node: number): Stop => ({ node, theme: 'harry-potter' });
-    const ada: Person = { role: 'detective1', theme: 'harry-potter', name: 'Ada', human: true };
+    const ada: Person = { role: 'detective1', theme: 'harry-potter', name: 'Ada', typed: true };
     const scene = { theme: 'harry-potter', stop: at(84), round: 9, rounds: 9, lamps: 5, detectives: [ada] } as const;
     const facts: Record<keyof Wording['review']['moments'], Parameters<Wording['review']['words']>[0]> = {
       'closest-call': { ...scene, gap: 1, tickets: ['double'] },
@@ -139,7 +141,7 @@ describe.each(LANGUAGE_CODES)('the wording in %s', (code) => {
   it('frontPage_everyEnding_readsWhole', () => {
     const at = (node: number, theme: Stop['theme'] = 'classic'): Stop => ({ node, theme });
     for (const theme of THEME_NAMES) {
-      const cast = (role: Person['role'], name: string, human = false): Person => ({ role, theme, name, human });
+      const cast = (role: Person['role'], name: string, typed = false): Person => ({ role, theme, name, typed });
       const fugitive = cast('culprit', wording.themes[theme].culprit);
       const hunter = cast('detective1', wording.themes[theme].detectives[0]);
       const story = {
@@ -170,7 +172,7 @@ describe.each(LANGUAGE_CODES)('the wording in %s', (code) => {
   it('review_everyRound_readsWhole', () => {
     const { review, themes } = wording;
     const said = THEME_NAMES.flatMap((theme) => {
-      const hunter: Person = { role: 'detective1', theme, name: themes[theme].detectives[0], human: false };
+      const hunter: Person = { role: 'detective1', theme, name: themes[theme].detectives[0], typed: false };
       const round = { theme, round: 3, of: 24, sighting: false, hidden: false, by: 'taxi', double: null } as const;
       const stop = { node: 184, theme };
       return [
@@ -217,6 +219,50 @@ describe.each(LANGUAGE_CODES)('the wording in %s', (code) => {
         .flat()
         .filter((taunt) => taunt.length > 80)
     ).toEqual([]);
+  });
+});
+
+describe.each(LANGUAGE_CODES)('the names in %s', (code) => {
+  const { chase, names, table, themes } = LOADED[code];
+  const seats: readonly RoleType[] = ['culprit', ...DETECTIVES];
+  const everybody = THEME_NAMES.flatMap((theme) => {
+    const cast = [themes[theme].culprit, ...themes[theme].detectives];
+    return seats.map((role, i): Person => ({ role, theme, name: cast[i], typed: false }));
+  });
+
+  it('silly_everyName_isShortAndTidyAndNobodyElses', () => {
+    const { silly } = names;
+    const wrong = silly.filter((name, i) => {
+      const others = [...silly.slice(0, i), ...everybody.map((character) => character.name)];
+      return name.length > 14 || cleanName(name) !== name || others.some((other) => soundsLike(name, other));
+    });
+    expect(wrong).toEqual([]);
+    expect(silly).toHaveLength(en.names.silly.length);
+  });
+
+  it('classicSquad_everyName_isShortAndHasItsOwnFirstLetter', () => {
+    const { detectives } = themes.classic;
+    expect(new Set(detectives.map(([letter]) => letter)).size).toBe(5);
+    expect(detectives.filter((name) => name.length > 9 || /^ai/i.test(name))).toEqual([]);
+  });
+
+  it('seat_everyLabel_fitsAndDiffers', () => {
+    const labels = seats.map((role) => names.seat(role));
+    expect(labels[0]).toBe(themes.classic.culprit);
+    expect(new Set(labels).size).toBe(6);
+    expect(labels.filter((label) => label.length > 14)).toEqual([]);
+  });
+
+  it('everyCharacter_isTheSamePersonInTheTablesALanguageKeepsForItsGrammar', () => {
+    const strangers = everybody.filter((who) => !chase.feed.renamed(who, 'Ada').includes(who.name));
+    expect(strangers).toEqual([]);
+  });
+
+  it('underTheField_everyLine_fits', () => {
+    const { empty, fugitive, taken } = names.problems;
+    const offline = table.toasts.connection;
+    const lines = [empty, taken, offline, ...everybody.flatMap((who) => [names.leaveEmpty(who), fugitive(who)])];
+    expect(lines.filter((line) => line.length > 45)).toEqual([]);
   });
 });
 

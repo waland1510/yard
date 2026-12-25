@@ -1,4 +1,5 @@
-import type { RoleType } from '@yard/shared-utils';
+import { aiUsername, type RoleType } from '@yard/shared-utils';
+import type { Nicknames } from '../core/squad-names';
 import {
   type CreateGameRequest,
   type CreateGameResponse,
@@ -22,25 +23,31 @@ async function persist<T>(attempt: () => Promise<T | null | false>, signal?: Abo
 }
 
 /**
- * Creates a game and, when asked, hands every seat but the player's own to the AI. Waits for a
- * sleeping server for as long as it takes. Null when aborted, or when a server that is awake
- * keeps refusing.
+ * Creates a game and, when asked, hands every seat but the player's own to the AI. The nicknames
+ * stay on their seats until a friend sits down. Waits for a sleeping server for as long as it takes.
+ * Null when aborted, or when a server that is awake keeps refusing.
  */
 export async function openGame(
   request: CreateGameRequest,
   role: RoleType,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  nicknames: Nicknames = {}
 ): Promise<CreateGameResponse | null> {
   // Only a developer's machine may go without a server. A player must never land in a demo.
   if (import.meta.env.DEV && !(await isServerAwake(signal))) return { channel: makeMockChannel() };
 
   const created = await persist(async () => ((await waitForServer(signal)) ? createGame(request) : null), signal);
   if (!created || signal?.aborted) return null;
-  if (!request.withAI) return created;
-  const seats = created.players?.filter((player) => player.role !== role) ?? [];
-  const filled = await Promise.all(
-    seats.map(({ id, role: seat }) => persist(() => updatePlayer(id, { isAI: true, username: `AI_${seat}` }), signal))
+  const { withAI } = request;
+  const others = created.players?.filter((player) => player.role !== role) ?? [];
+  const settled = await Promise.all(
+    others.map(({ id, role: seat }) => {
+      if (!withAI && !nicknames[seat]) return true;
+      const username = aiUsername(seat, nicknames[seat]);
+      return persist(() => updatePlayer(id, withAI ? { isAI: true, username } : { username }), signal);
+    })
   );
-  // A seat nobody plays would stop the game on its first turn.
-  return filled.every(Boolean) && !signal?.aborted ? created : null;
+  if (signal?.aborted) return null;
+  // A seat nobody plays would stop the game on its first turn. A missing nickname wouldn't.
+  return !withAI || settled.every(Boolean) ? created : null;
 }

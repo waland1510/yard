@@ -4,7 +4,7 @@ export const themes: Wording['themes'] = {
   classic: {
     name: 'Classique',
     culprit: 'Mister X',
-    detectives: ['Détective 1', 'Détective 2', 'Détective 3', 'Détective 4', 'Détective 5'],
+    detectives: ['Dupif', 'Perle', 'Orfèvre', 'Cerfa', 'Gratin'],
     transportation: {
       taxi: 'Taxi',
       bus: 'Bus',

@@ -80,6 +80,7 @@ There isn't a single 3D model or sound recording in this repository. Every build
 ### Friends, AI or both
 
 - **Start alone or bring five friends.** The AI plays every empty seat and gives it up when somebody arrives. It also covers for a player who drops out.
+- **Name your squad.** Call the AI detectives Biscuit and Red Herring if you like. The news, the maps and the radio play along, and the names are still there next time.
 - **Talk it over.** Voice and video calls are built in, and the AI detectives chat on the police radio.
 - **Use two screens.** Scan a QR code to keep the map on your computer and the street on your phone.
 - **Dare a friend.** Send a link that deals them the same start, and see who lasts longer.

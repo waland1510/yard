@@ -21,6 +21,7 @@ const feed: Chase['feed'] = {
   used: (who, by, double) => `${who.name} ${took(who.theme, by)}${double ? ` und ${took(who.theme, 'double')}` : ''}`,
   joined: (character, player) => (player ? `${player} ist als ${character.name} dabei` : `${character.name} ist dabei`),
   covered: (character, player) => `${player} ist kurz weg, die KI übernimmt ${character.name}`,
+  renamed: (who, name) => `${who.name} hört jetzt auf den Namen ${name}`,
   pinned: (who, fugitive, at) => `${who.name} tippt: ${fugitive.name} ist ${whereOnTheBoard(at)}`,
 };
 

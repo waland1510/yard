@@ -21,6 +21,7 @@ const feed = {
   joined: (character: Person, player: string | null) =>
     player ? `${player} joined as ${character.name}` : `${character.name} joined`,
   covered: (character: Person, player: string) => `${player} stepped out, so the AI is playing ${character.name}`,
+  renamed: (who: Person, name: string) => `${who.name} now answers to ${name}`,
   pinned: (who: Person, fugitive: Person, at: Stop) => `${who.name} thinks ${fugitive.name} is ${whereOnTheBoard(at)}`,
 };
 

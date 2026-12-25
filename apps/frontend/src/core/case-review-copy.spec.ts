@@ -694,18 +694,20 @@ describe('writeMoments', () => {
     }
   });
 
-  it('writeMoments_anUnnamedSeatAGapOfTwoAndATwoFigureRound_neverPrintTwoNumeralsSideBySide', () => {
-    const unnamed = SQUAD.map((player) => ({ ...player, username: undefined }));
+  it('writeMoments_aNameEndingInANumberAGapOfTwoAndATwoFigureRound_neverPrintTwoNumeralsSideBySide', () => {
+    const numbered = SQUAD.map((player) =>
+      player.role === 'detective2' ? { ...player, username: 'Detective 2' } : player
+    );
 
-    expect(castName('detective2', unnamed, getTheme('classic'))).toBe('Detective 2');
+    expect(castName('detective2', numbered, getTheme('classic'))).toBe('Detective 2');
     for (const key of MOMENT_KEYS) {
       const moment = withTwos(key);
       expect(momentKey(moment)).toBe(key);
-      for (const { title, text } of sayEveryLine(key, moment, castOf(unnamed))) {
+      for (const { title, text } of sayEveryLine(key, moment, castOf(numbered))) {
         expect(`${title}. ${text}`, key).not.toMatch(SIDE_BY_SIDE);
       }
     }
-    expect(sayEveryLine('closest-call', withTwos('closest-call'), castOf(unnamed)).map(({ text }) => text)).toContain(
+    expect(sayEveryLine('closest-call', withTwos('closest-call'), castOf(numbered)).map(({ text }) => text)).toContain(
       'At the end of round 16 Detective 2 was 2 stops from Mr. X, who was on Pickpocket Lane #84. No detective ended a round nearer without making an arrest.'
     );
   });
@@ -726,10 +728,9 @@ describe('writeMoments', () => {
     const everyLineSays = (name: string) => MOMENT_COPY.caught.lines.map(() => name);
 
     expect(arrestBy('detective1', 'classic')).toEqual(everyLineSays('Ada'));
-    expect(arrestBy('detective2', 'classic')).toEqual(everyLineSays('Detective 2'));
-    expect(arrestBy('detective3', 'classic')).toEqual(everyLineSays('Detective 3'));
-    expect(arrestBy('detective4', 'classic')).toEqual(everyLineSays('Detective 4'));
-    expect(arrestBy('detective5', 'classic')).toEqual(everyLineSays('Detective 5'));
+    for (const role of DETECTIVES.slice(1)) {
+      expect(arrestBy(role, 'classic')).toEqual(everyLineSays(characterFor(getTheme('classic'), role).name));
+    }
     expect(arrestBy('detective1', 'harry-potter')).toEqual(everyLineSays('Ada'));
     expect(arrestBy('detective2', 'harry-potter')).toEqual(everyLineSays('Hermione'));
     expect(arrestBy('detective5', 'barbie')).toEqual(everyLineSays('Odette'));
@@ -2046,14 +2047,11 @@ describe('writeReviewCopy', () => {
   it('writeReviewCopy_humansAndUnnamedSeats_goOnTheRecordUnderTheNameOrThePart', () => {
     const names = ({ review, players }: Played, theme: ThemeName) =>
       writeReviewCopy(review, castOf(players, theme)).record.map(({ name, character }) => [name, character]);
+    const { detectives } = getTheme('classic').characters;
 
     expect(names(THE_DEMO, 'classic')).toEqual([
       ['Mr. X', 'Mr. X'],
-      ['Ada', 'Detective 1'],
-      ['Bram', 'Detective 2'],
-      ['Cleo', 'Detective 3'],
-      ['Dev', 'Detective 4'],
-      ['Edie', 'Detective 5'],
+      ...['Ada', 'Bram', 'Cleo', 'Dev', 'Edie'].map((name, seat) => [name, detectives[seat].name]),
     ]);
     expect(names(THE_GETAWAY, 'harry-potter')).toEqual(
       ['Bellatrix', 'Harry', 'Hermione', 'Ron', 'Mad-Eye', 'Tonks'].map((part) => [part, part])

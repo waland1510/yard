@@ -1,0 +1,134 @@
+.playing-as {
+  position: fixed;
+  /* The pills above it are taller where fingers use them. */
+  top: calc(72px + var(--tap, 36px));
+  left: calc(50% + var(--hud-shift, 0px));
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: 360px;
+  padding: 3px;
+  border: 1px solid #4f8fd8;
+  border-radius: 999px;
+  color: #f0ede6;
+  font: 600 14px / 18px var(--font-ui);
+  white-space: nowrap;
+  background: #17191e;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
+  transition: left 0.28s cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+.playing-as img {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 2px solid #4f8fd8;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #262a33;
+}
+
+.playing-as > div {
+  min-width: 0;
+}
+
+.playing-as small {
+  display: block;
+  color: #8db8e8;
+  font: 700 11px / 14px var(--font-ui);
+  letter-spacing: 0.08em;
+}
+
+/* The seat wraps out of sight when the name needs the whole line. */
+.playing-as p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  align-items: baseline;
+  height: 18px;
+  margin: 0;
+  overflow: hidden;
+}
+
+.playing-as strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.playing-as p span {
+  color: #9aa0ab;
+  font-size: 12px;
+}
+
+.playing-as button {
+  flex: none;
+  min-height: var(--tap, 36px);
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  font: 700 12.5px var(--font-ui);
+  background: #4f8fd8;
+  cursor: pointer;
+}
+
+.playing-as .hud-icon {
+  display: none;
+}
+
+@media (max-width: 1279px) {
+  .playing-as {
+    gap: 10px;
+    padding: 0 0 0 2px;
+  }
+
+  .playing-as button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-block: -2px;
+    padding: 0;
+    background: none;
+  }
+
+  .playing-as button span {
+    display: none;
+  }
+
+  .playing-as .hud-icon {
+    display: block;
+  }
+}
+
+/* On the map it gets what the list of moves and the pins leave free between them. Where that is too
+   little, it goes under the pins instead. */
+@media (min-width: 601px) and (max-width: 1279px) {
+  .playing-as[data-surface="map"] {
+    --free: calc(100vw - var(--dock-w, 0px) - 493px);
+    top: calc(72px + var(--tap, 36px) + clamp(0px, (190px - var(--free)) * 99, 46px));
+    right: 195px;
+    left: min(calc(var(--dock-w, 0px) + 298px), calc(100vw - 206px));
+    max-width: clamp(190px, var(--free), 360px);
+    margin-inline: auto;
+    transform: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .playing-as {
+    /* Under the button for the list of moves. */
+    top: 128px;
+    max-width: calc(100vw - var(--dock-w, 0px) - 48px);
+  }
+
+  .playing-as[data-surface="map"] {
+    /* Under the buttons for Mr. X and for pins. */
+    top: 206px;
+  }
+}

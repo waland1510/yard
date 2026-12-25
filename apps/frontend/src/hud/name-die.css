@@ -1,0 +1,42 @@
+.name-die-field {
+  position: relative;
+}
+
+.name-die-field input {
+  padding-right: calc(var(--tap, 36px) + 14px);
+}
+
+.name-die {
+  position: absolute;
+  inset-block: 0;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: var(--tap, 36px);
+  height: var(--tap, 36px);
+  margin-block: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: #c7d0da;
+  background: none;
+  cursor: pointer;
+}
+
+.name-die:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.name-die-field .name-die:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+.name-die svg {
+  transition: transform 0.35s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.name-die:active svg {
+  transform: rotate(-90deg) scale(0.86);
+}

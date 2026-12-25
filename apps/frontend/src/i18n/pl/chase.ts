@@ -20,7 +20,8 @@ const feed: Wording['chase']['feed'] = {
     `${who.name} pokazuje ${pass(who.theme, by)}${double ? ` i dorzuca ${pass(who.theme, 'double')}` : ''}`,
   joined: (character, player) =>
     player ? `${player} dołącza jako ${character.name}` : `${character.name} dołącza do gry`,
-  covered: (character, player) => `${player} wychodzi, więc ${declined(character).ins} gra teraz AI`,
+  covered: (character, player) => `${player} wychodzi, rolę ${declined(character).gen} przejmuje AI`,
+  renamed: (who, name) => `${declined(who).nom} reaguje teraz na imię ${name}`,
   pinned: (who, fugitive, at) => `${who.name} obstawia, że ${fugitive.name} jest ${whereOnTheBoard(at)}`,
 };
 

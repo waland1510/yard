@@ -4,7 +4,6 @@ import type { RideLesson, Verdict } from './first-case';
 const t = wording().training;
 
 export const CHIEF = t.chief;
-export const COLLEAGUES = t.colleagues;
 export const WELCOME = t.welcome;
 export const BRIEFING = t.briefing;
 export const PRAISE = t.praise;

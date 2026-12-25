@@ -82,8 +82,11 @@
   margin-top: 22px;
 }
 
-.challenge-form .setup-nameInput {
+.challenge-form .setup-nameField {
   width: 100%;
+}
+
+.challenge-form .setup-nameInput {
   background: rgba(8, 12, 20, 0.7);
 }
 

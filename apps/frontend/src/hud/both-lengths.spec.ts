@@ -73,7 +73,7 @@ describe.each([FULL_GAME, QUICK_GAME])('what the detectives learn in a $length g
   it('messageFeed_onEveryRound_namesHisStopOnSightingRoundsAlone', () => {
     const named = roundsWhere((log) => {
       const move = { ...log[log.length - 1], role: 'culprit' as const };
-      const { kind, message } = describeMove(move, log, theme, rules);
+      const { kind, message } = describeMove(move, log, players, theme, rules);
       return kind !== 'info' || message.includes(nodeDisplayName(move.position, 'classic'));
     });
     expect(named).toEqual(rules.reveals);
@@ -83,6 +83,7 @@ describe.each([FULL_GAME, QUICK_GAME])('what the detectives learn in a $length g
     const channel = {
       name: channelFor('abc12', rules),
       theme,
+      players,
       automated: new Set<RoleType>(['detective1', 'culprit']),
     };
     moves.forEach((move, i) => {

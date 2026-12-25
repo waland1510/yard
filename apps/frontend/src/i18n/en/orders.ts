@@ -161,7 +161,7 @@ const openings = [
   'My office leaks, so your orders come by post. Three of them. The brown ring is tea.',
   'Mr. X is up to something. So are you, if anyone asks. Here’s what.',
   'The Commissioner wants results. I want a sandwich. You see to the results.',
-  'Dobbs volunteered you for this. He pointed at you and ran.',
+  'Trifle volunteered you for this. He pointed at you and ran.',
   'Everyone at the Yard has the same three orders. Only one of you will read this far.',
   'I’ve sealed this with wax, so only a trained detective could get in. Well done.',
   'New week, new orders. The last lot are behind the radiator, if you’re interested.',
@@ -171,7 +171,7 @@ const postscripts = [
   'P.S. Yes, one of these has you playing Mr. X. To catch a rat, you must think like a rat. Mind the drains.',
   'P.S. Do not feed the pigeon on my windowsill. He’s undercover.',
   'P.S. If you’re caught, I’ve never met you. If you win, I taught you everything.',
-  'P.S. Pike says it can’t be done. Pike says that about stairs.',
+  'P.S. Docket says it’s against regulations. Docket says that about stairs.',
   'P.S. Finish all three and I’ll put my seal on it. It’s a good seal. It cost a fortune.',
 ];
 

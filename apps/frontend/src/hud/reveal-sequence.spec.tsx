@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { FULL_GAME } from '@yard/shared-utils';
 import { KINGS_CROSS } from '../core/map-data';
 import { revealDemos } from '../core/reveal-demo';
 import { STANDARD_WARDROBE } from '../core/wardrobe';
@@ -41,6 +42,38 @@ describe('RevealSequence', () => {
     expect(useRunnerStore.getState().revealing).toBe(false);
   });
 
+  it.each(['Enter', ' ', 'Escape'])('revealSequence_key "%s"_skipsUnlessItIsTypedIntoAField', (key) => {
+    render(
+      <>
+        <input />
+        <RevealSequence />
+      </>
+    );
+    surface();
+    expect(fireEvent.keyDown(screen.getByRole('textbox'), { key })).toBe(true);
+    expect(screen.getByRole('region', { name: 'Sighting' })).toBeTruthy();
+    expect(fireEvent.keyDown(document.body, { key })).toBe(false);
+    expect(screen.queryByRole('region', { name: 'Sighting' })).toBeNull();
+  });
+
+  it('revealSequence_formSentWithEnter_playsOn', () => {
+    render(
+      <>
+        <form>
+          <input />
+          <button type="button">Save</button>
+        </form>
+        <RevealSequence />
+      </>
+    );
+    surface();
+    screen.getByRole('textbox').focus();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }), { detail: 0 });
+    expect(screen.getByRole('region', { name: 'Sighting' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }), { detail: 1 });
+    expect(screen.queryByRole('region', { name: 'Sighting' })).toBeNull();
+  });
+
   it.each([
     ['detective1', 'trench', 'standard'],
     [null, 'trench', 'standard'],
@@ -76,6 +109,17 @@ describe('RevealSequence', () => {
     act(() => useGameStateStore.getState().setFinished('detective1'));
     expect(screen.queryByRole('region', { name: 'Sighting' })).toBeNull();
     expect(useRunnerStore.getState().revealing).toBe(false);
+  });
+
+  it('revealSequence_hisLastMove_leavesItToTheEnding', () => {
+    const his = state.moves.filter(({ role }) => role === 'culprit');
+    act(() =>
+      useGameStateStore.setState({ moves: Array.from({ length: FULL_GAME.rounds - 1 }, (_, i) => his[i % his.length]) })
+    );
+    render(<RevealSequence />);
+    surface();
+    expect(useGameStateStore.getState().status).toBe('active');
+    expect(screen.queryByRole('region', { name: 'Sighting' })).toBeNull();
   });
 
   it('revealSequence_noPicture_stillReportsThenCloses', () => {

@@ -24,7 +24,8 @@ const feed: Wording['chase']['feed'] = {
   joined: (character, player) =>
     player ? `${player} incarne ${called(character).le}` : `${called(character).opening} est de la partie`,
   covered: (character, player) => `${player} s’absente : l’IA reprend le rôle ${called(character).de}`,
-  pinned: (who, fugitive, at) => `Pour ${called(who).le}, ${fugitive.name} est ${placeOnTheBoard(at).where}`,
+  renamed: (who, name) => `On ne dit plus ${who.name}, on dit ${name}`,
+  pinned: (who, fugitive, at) => `D’après ${called(who).le}, ${fugitive.name} est ${placeOnTheBoard(at).where}`,
 };
 
 const callingCard: Wording['chase']['callingCard'] = {

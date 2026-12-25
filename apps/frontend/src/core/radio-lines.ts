@@ -1,6 +1,7 @@
-import type { MoveType } from '@yard/shared-utils';
+import type { MoveType, RoleType } from '@yard/shared-utils';
 import type { Person, Stop } from '../i18n/facts';
 import { wording } from '../i18n/wording';
+import { DETECTIVES } from './cast';
 import type { ThemeName } from './theme-registry';
 
 export type Voice = 'veteran' | 'rookie' | 'stickler' | 'theorist' | 'hungry' | 'fugitive';
@@ -37,12 +38,15 @@ export interface RadioFacts {
 }
 
 /** Detectives 1 to 5, matched to each theme's portraits and names. */
-export const CASTING: Record<ThemeName, readonly Voice[]> = {
+const CASTING: Record<ThemeName, readonly Voice[]> = {
   classic: ['theorist', 'rookie', 'veteran', 'stickler', 'hungry'],
   'harry-potter': ['theorist', 'stickler', 'hungry', 'veteran', 'rookie'],
   barbie: ['theorist', 'rookie', 'stickler', 'veteran', 'hungry'],
   'hunger-games': ['veteran', 'hungry', 'theorist', 'rookie', 'stickler'],
 };
+
+export const voiceOf = (role: RoleType, theme: ThemeName): Voice =>
+  role === 'culprit' ? 'fugitive' : CASTING[theme][DETECTIVES.indexOf(role)];
 
 const { radio } = wording();
 

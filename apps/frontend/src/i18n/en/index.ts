@@ -7,6 +7,7 @@ import { frontPage } from './front-page';
 import { journey } from './journey';
 import { keepsake } from './keepsake';
 import { medals } from './medals';
+import { names } from './names';
 import { orders } from './orders';
 import { places } from './places';
 import { radio } from './radio';
@@ -31,6 +32,7 @@ export const en = {
   career,
   orders,
   medals,
+  names,
   table,
   endgame,
   settings,

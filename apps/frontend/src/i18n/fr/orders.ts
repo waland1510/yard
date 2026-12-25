@@ -160,7 +160,7 @@ const openings: Wording['orders']['openings'] = [
   'Mon bureau a des fuites, vos ordres arrivent donc par la poste. Il y en a trois. Le rond marron, c’est du thé.',
   'Mister X mijote quelque chose. Vous aussi, si on vous demande. Voici quoi.',
   'La direction veut des résultats. Moi, je veux un sandwich. Occupez-vous des résultats.',
-  'Dobbs s’est porté volontaire à votre place. Il a pointé le doigt vers vous, puis il est parti en courant.',
+  'Gratin s’est porté volontaire à votre place. Il a pointé le doigt vers vous, puis il est parti en courant.',
   'Tout le Yard a reçu les trois mêmes ordres. Vous êtes la seule personne qui lira jusqu’ici.',
   'J’ai scellé cette lettre à la cire, pour que seul un fin limier puisse l’ouvrir. Bravo.',
   'Nouvelle semaine, nouveaux ordres. Les anciens sont derrière le radiateur, si ça vous intéresse.',
@@ -170,7 +170,7 @@ const postscripts: Wording['orders']['postscripts'] = [
   'P.-S. Oui, dans l’une de ces missions, vous jouez Mister X. Pour attraper un rat, il faut penser comme un rat. Attention aux égouts.',
   'P.-S. Ne donnez rien au pigeon sur mon rebord de fenêtre. Il est en mission d’infiltration.',
   'P.-S. Si on vous arrête, je ne vous connais pas. Si vous gagnez, je vous ai tout appris.',
-  'P.-S. Pike dit que c’est impossible. Pike dit la même chose des escaliers.',
+  'P.-S. Cerfa dit que c’est contraire au règlement. Cerfa dit la même chose des escaliers.',
   'P.-S. Accomplissez les trois et j’y mets mon sceau. C’est un beau sceau. Il m’a coûté une fortune.',
 ];
 

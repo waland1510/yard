@@ -147,7 +147,6 @@ export interface AiDecisionComparison {
 }
 
 export type MessageType =
-  | 'startGame'
   | 'joinGame'
   | 'makeMove'
   | 'updateGameState'
@@ -181,6 +180,8 @@ export type MessageType =
   | 'squadPins'
   // Starts a game whose friends haven't all come: the AI takes every seat nobody sits in.
   | 'fillSeats'
+  // Somebody renames themselves or a detective nobody plays, and everyone hears the name.
+  | 'nameSeat'
   // The server asks whether a connection is still alive, and the client answers.
   | 'stillThere'
   | 'stillHere';
@@ -216,7 +217,6 @@ export interface Message {
     channel?: string;
     username?: string;
     role?: RoleType;
-    ch?: string;
     type?: MoveType;
     position?: number;
     secret?: boolean;
@@ -249,6 +249,10 @@ export interface Message {
     to?: string;
     from?: string;
     signal?: CallSignal;
+    /** Sent with `makeMove`, both ways: how many moves were on the board before this one. */
+    after?: number;
+    /** Sent with a page's own move: the stop it starts from. */
+    start?: number;
     /** Sent with Mr. X's own move. The server must never broadcast it. */
     taunt?: string;
     cardsLeft?: number;
@@ -291,4 +295,5 @@ export * from './calling-cards';
 export * from './companion';
 export * from './game-rules';
 export * from './grid-map';
+export * from './names';
 export * from './squad-pins';

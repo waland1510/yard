@@ -1,5 +1,5 @@
 import type {} from '@fastify/websocket';
-import type { GameState, Message, MessageType } from '@yard/shared-utils';
+import type { GameState, Message, MessageType, Player } from '@yard/shared-utils';
 import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 
 let mockServer: FastifyInstance;
@@ -21,9 +21,10 @@ vi.mock('./app/app', () => ({ app: async () => undefined }));
 vi.mock('./app/helpers/env', () => ({ ENV: { ALLOWED_ORIGINS: [] } }));
 vi.mock('./app/helpers/ai-player', () => ({ AIPlayerService: vi.fn() }));
 vi.mock('./app/helpers/db-operations', () => ({
-  hasActiveGame: (...args: [string, boolean?]) => mockHasActiveGame(...args),
+  hasActiveGame: (channel: string) => mockHasActiveGame(channel),
   addMove: (...args: unknown[]) => mockAddMove(...args),
   updateGame: vi.fn(),
+  setSeat: vi.fn(),
 }));
 
 const CHANNEL = 'phone-resume-test';
@@ -83,7 +84,7 @@ beforeAll(async () => {
     }
   });
   await mockServer.ready();
-});
+}, 30_000);
 
 afterAll(async () => {
   for (const socket of sockets) socket.terminate();
@@ -110,23 +111,43 @@ it('companionResume_afterSocketDrops_syncsBeforeHandoffAndRejectsAnUnpairedCrede
 
   const latest: GameState = { ...GAME, moves: [{ role: 'culprit', type: 'taxi', position: 9 }] };
   mockHasActiveGame.mockResolvedValue(latest);
-  let finishSnapshot: (game: GameState) => void = () => undefined;
-  const snapshotStarted = new Promise<void>((started) => {
-    mockHasActiveGame.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finishSnapshot = resolve;
-          started();
-        })
-    );
-  });
-  const stale = await connect();
-  stale.send('pairResume', { resumeToken: resume?.token, clientId: 'phone', deviceType: 'phone' });
-  await snapshotStarted;
-  desktop.send('makeMove', { role: 'culprit', type: 'taxi', position: 9 });
-  await desktop.next('makeMove');
-  finishSnapshot(GAME);
-  expect((await stale.next('pairError')).data.reason).toBe('resume-retry');
+  const resumeDuring = async (change: () => Promise<Message>) => {
+    let finishSnapshot: (game: GameState) => void = () => undefined;
+    const snapshotStarted = new Promise<void>((started) => {
+      mockHasActiveGame.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishSnapshot = resolve;
+            started();
+          })
+      );
+    });
+    const stale = await connect();
+    stale.send('pairResume', { resumeToken: resume?.token, clientId: 'phone', deviceType: 'phone' });
+    await snapshotStarted;
+    await change();
+    finishSnapshot(GAME);
+    return (await stale.next('pairError')).data.reason;
+  };
+  const move = () => {
+    desktop.send('makeMove', { role: 'culprit', type: 'taxi', position: 9 });
+    return desktop.next('makeMove');
+  };
+  expect(await resumeDuring(move)).toBe('resume-retry');
+
+  const culprit = { id: 1, role: 'culprit', username: 'Player' } as Player;
+  const rename = () => {
+    mockHasActiveGame.mockResolvedValueOnce({ ...latest, players: [culprit] });
+    desktop.send('nameSeat', { role: 'culprit', username: 'Sam' });
+    return desktop.next('nameSeat');
+  };
+  expect(await resumeDuring(rename)).toBe('resume-retry');
+
+  mockHasActiveGame.mockRejectedValueOnce(new Error('no database'));
+  const unlucky = await connect();
+  const hungUp = new Promise((resolve) => unlucky.socket.on('close', resolve));
+  unlucky.send('pairResume', { resumeToken: resume?.token, clientId: 'phone', deviceType: 'phone' });
+  await hungUp;
 
   const resumed = await connect();
   resumed.send('pairResume', { resumeToken: resume?.token, clientId: 'phone', deviceType: 'phone' });
@@ -134,7 +155,7 @@ it('companionResume_afterSocketDrops_syncsBeforeHandoffAndRejectsAnUnpairedCrede
   expect(snapshot.gameState?.moves).toEqual(latest.moves);
   expect(snapshot.gameState?.currentTurn).toBe('detective1');
   expect(snapshot.peerClientId).toBeUndefined();
-  expect(mockHasActiveGame).toHaveBeenCalledWith(CHANNEL, true);
+  expect(mockHasActiveGame).toHaveBeenCalledWith(CHANNEL);
 
   const presence = await mockServer.inject({ url: `/api/presence/${CHANNEL}` });
   expect(
@@ -146,7 +167,7 @@ it('companionResume_afterSocketDrops_syncsBeforeHandoffAndRejectsAnUnpairedCrede
   expect((await resumed.next('paired')).data.peerClientId).toBe('desktop');
   expect((await desktop.next('paired')).data.peerClientId).toBe('phone');
   expect(mockAddMove).toHaveBeenCalledTimes(1);
-  expect(mockAddMove).toHaveBeenCalledWith(1, 'culprit', 'taxi', 9, undefined, undefined);
+  expect(mockAddMove).toHaveBeenCalledWith(1, 'culprit', 'taxi', 9, false, false);
 
   desktop.send('pairUnlink');
   expect((await resumed.next('paired')).data.reason).toBe('unpaired');

@@ -286,7 +286,7 @@ const phone: Table['phone'] = {
   moveThere: 'Joue ton déplacement sur ton téléphone',
   connecting: 'Connexion à l’ordinateur…',
   pairAgain:
-    'Sur l’ordinateur, dans les Réglages, choisis « Dissocier » si le bouton est là, puis « Associer ton téléphone ».',
+    'Sur l’ordinateur, choisis « Dissocier » si le bouton est là, puis « Associer ton téléphone » dans les Réglages.',
 };
 
 const lobby: Table['lobby'] = {
@@ -328,8 +328,6 @@ const call: Table['call'] = {
   joining: 'Connexion…',
   others: (count) => `${count} en ligne`,
   you: 'Toi',
-  fugitive: 'M. X',
-  detective: (number) => `Dét. ${number}`,
   mute: 'Couper le micro',
   unmute: 'Rétablir le micro',
   muted: 'Micro coupé',

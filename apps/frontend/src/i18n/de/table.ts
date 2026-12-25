@@ -11,7 +11,7 @@ type Ride = Parameters<Table['rides']['row']>[0];
 const LENGTHS: Table['length']['names'] = { quick: 'Kurzes Spiel', full: 'Langes Spiel' };
 const lasts: Table['length']['lasts'] = (total, minutes) => `${rounds(total)}, etwa ${minutes} Minuten`;
 
-const isStanding = (guard: Person) => `Da steht schon ${guard.name}`;
+const isStanding = (guard: Person) => `${guard.name} steht schon da`;
 const noTicketFor = ({ paying, to }: Ride) => capital(noTicket(to.theme, paying));
 const leftAfter = ({ left }: Ride) => (left > 1 ? `danach noch ${left - 1}` : 'danach Schluss');
 const way = ({ by, to }: Ride) => `${nameOfRide(to.theme, by)} ${placeForms(to).zu}, Haltestelle ${to.node}`;
@@ -243,7 +243,7 @@ export const table: Table = {
     escaped: (fugitive) => `${fugitive.name} ist aus der Stadt entkommen`,
     captured: (fugitive) => `${fugitive.name} geschnappt!`,
     over: 'Spiel vorbei',
-    connection: 'Es knackt in der Leitung zum Yard. Bitte dranbleiben…',
+    connection: 'Die Leitung zum Yard knackt. Bleib dran…',
     notYourTurn: (who) => `Immer mit der Ruhe. ${who.name} ist dran.`,
   },
   refusals: {
@@ -264,7 +264,7 @@ export const table: Table = {
     lost: 'Dein anderer Bildschirm ist verstummt. Du kannst hier weitermachen.',
     moveThere: 'Mach den Zug auf deinem Handy',
     connecting: 'Verbindung zum Computer wird aufgebaut…',
-    pairAgain: 'Wähle am Computer in den Einstellungen „Trennen“, falls es da steht, und dann „Handy koppeln“.',
+    pairAgain: 'Wähle am Computer „Trennen“, falls es da steht, und dann in den Einstellungen „Handy koppeln“.',
   },
   lobby: {
     title: 'Wer kommt mit?',
@@ -303,8 +303,6 @@ export const table: Table = {
     joining: 'Verbinde…',
     others: (count) => `${count} dabei`,
     you: 'Du',
-    fugitive: 'Mr. X',
-    detective: (number) => `Det ${number}`,
     mute: 'Mikrofon ausschalten',
     unmute: 'Mikrofon einschalten',
     muted: 'Stumm',

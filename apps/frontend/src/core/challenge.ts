@@ -1,25 +1,18 @@
 import {
+  cleanName,
   type GameLength,
   type GameRules,
   type Move,
   type Player,
-  type RoleType,
   RULES,
   VALID_STARTING_NODES,
 } from '@yard/shared-utils';
 import { wording } from '../i18n/wording';
+import { SEATS } from './cast';
 import { THEME_NAMES, type ThemeName } from './theme-registry';
 
 /** The order the starting stops travel in: in the link, and to the server. */
-export const SEATS: readonly RoleType[] = [
-  'culprit',
-  'detective1',
-  'detective2',
-  'detective3',
-  'detective4',
-  'detective5',
-];
-const NAME_LENGTH = 32;
+export { SEATS };
 
 /** An escape for someone else to beat: the same start, and how long the challenger lasted. */
 export interface Challenge {
@@ -56,7 +49,7 @@ export function challengeUrl(origin: string, { from, rounds, starts, theme, leng
 }
 
 export function readChallenge(query: URLSearchParams): Challenge | null {
-  const from = (query.get('from') ?? '').replace(/\s+/g, ' ').trim().slice(0, NAME_LENGTH);
+  const from = cleanName(query.get('from'));
   const rounds = Number(query.get('rounds'));
   const starts = (query.get('at') ?? '').split('-').map(Number);
   const theme = THEME_NAMES.find((name) => name === query.get('theme')) ?? 'classic';

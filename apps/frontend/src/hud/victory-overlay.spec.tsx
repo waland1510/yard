@@ -12,7 +12,7 @@ import {
 import { SEATS } from '../core/challenge';
 import { type ChaseScore, createChaseScore } from '../core/chase-score';
 import { getawayDemoState } from '../core/getaway-demo';
-import type { ThemeName } from '../core/theme-registry';
+import { getTheme, type ThemeName } from '../core/theme-registry';
 import { useCareerStore } from '../stores/career-store';
 import { gameNote, noteGame } from '../stores/challenge-store';
 import { useGameStateStore } from '../stores/game-state-store';
@@ -172,7 +172,8 @@ describe('VictoryOverlay challenge', () => {
 
   it('victoryOverlay_beforeTheFirstMove_notesWhereEveryoneStarts', () => {
     const demo = getawayDemoState();
-    const players = SEATS.map((role, i) => ({ ...demo.players[0], id: i + 1, role, position: STARTS[i] }));
+    const dealt = { ...demo.players[0], taxiTickets: 9 };
+    const players = SEATS.map((role, i) => ({ ...dealt, id: i + 1, role, position: STARTS[i] }));
     act(() => {
       useGameStateStore.getState().reset();
       useGameStateStore
@@ -559,21 +560,16 @@ describe('VictoryOverlay reconstruction', () => {
   it('victoryOverlay_inAThemedGame_tellsTheSameTurningPointsWithItsOwnCast', () => {
     const classic = fileRead('detective4', 'classic', getawayDemoState());
     const themed = fileRead('detective4', 'harry-potter', getawayDemoState());
+    const { culprit, detectives } = getTheme('classic').characters;
+    const classicCast = [culprit, ...detectives].map(({ name }) => name);
     expect(themed.titles).toEqual(classic.titles);
-    expect(classic.credited).toEqual([
-      'Mr. X',
-      'Detective 1',
-      'Detective 2',
-      'Detective 3',
-      'Detective 4',
-      'Detective 5',
-    ]);
+    expect(classic.credited).toEqual(classicCast);
     expect(themed.credited).toEqual(['Bellatrix', 'Harry', 'Hermione', 'Ron', 'Mad-Eye', 'Tonks']);
     expect(themed.onTheMap).toEqual(expect.arrayContaining(themed.credited));
     expect(themed.onTheMap).toHaveLength(themed.credited.length);
-    expect(classic.setOut).toEqual(['Detective 2']);
+    expect(classic.setOut).toEqual([detectives[1].name]);
     expect(themed.setOut).toEqual(['Hermione']);
-    expect(themed.text).not.toMatch(/Mr\. X|Detective \d/);
+    expect(classicCast.filter((name) => themed.text.includes(name))).toEqual([]);
   });
 
   it('victoryOverlay_theSameChaseUnderAnotherGameCode_keepsItsTurningPointsButNotItsWording', () => {

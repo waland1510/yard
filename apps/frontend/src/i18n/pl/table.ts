@@ -279,7 +279,7 @@ const phone: Table['phone'] = {
   lost: 'Drugi ekran zamilkł. Możesz grać dalej tutaj.',
   moveThere: 'Zrób ruch na telefonie',
   connecting: 'Łączę z komputerem…',
-  pairAgain: 'Na komputerze otwórz ustawienia, wybierz „Rozłącz”, jeśli widać ten przycisk, a potem „Połącz telefon”.',
+  pairAgain: 'Na komputerze wybierz „Rozłącz”, jeśli widać ten przycisk, a potem „Połącz telefon” w ustawieniach.',
 };
 
 const lobby: Table['lobby'] = {
@@ -321,8 +321,6 @@ const call: Table['call'] = {
   joining: 'Łączę…',
   others: (count) => `${count} na linii`,
   you: 'Ty',
-  fugitive: 'Zbieg',
-  detective: (number) => `Det. ${number}`,
   mute: 'Wycisz mikrofon',
   unmute: 'Włącz mikrofon',
   muted: 'Mikrofon wyciszony',

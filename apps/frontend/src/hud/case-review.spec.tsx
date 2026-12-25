@@ -73,7 +73,7 @@ function fileOf(game: RecordedGame, { theme: themeId = 'classic', rewrite }: Opt
 function settle({ state, theme }: CaseFile, status: Status = 'finished') {
   act(() => {
     useGameStateStore.getState().reset();
-    useGameStateStore.getState().applyServerState({ ...state, theme: theme.id, status });
+    useGameStateStore.setState({ ...state, theme: theme.id, status });
   });
 }
 

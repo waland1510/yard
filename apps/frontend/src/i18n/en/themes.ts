@@ -14,7 +14,7 @@ export const themes: Record<ThemeName, ThemeWording> = {
   classic: {
     name: 'Classic',
     culprit: 'Mr. X',
-    detectives: ['Detective 1', 'Detective 2', 'Detective 3', 'Detective 4', 'Detective 5'],
+    detectives: ['Hunch', 'Pearl', 'Bailey', 'Docket', 'Trifle'],
     transportation: {
       taxi: 'Taxi',
       bus: 'Bus',

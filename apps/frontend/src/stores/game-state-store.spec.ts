@@ -1,5 +1,5 @@
-import type { AiDecisionComparison, Move } from '@yard/shared-utils';
-import { useGameStateStore } from './game-state-store';
+import type { AiDecisionComparison, Move, Player } from '@yard/shared-utils';
+import { selectPlaying, useGameStateStore } from './game-state-store';
 
 function makeComparison(overrides: Partial<AiDecisionComparison> = {}): AiDecisionComparison {
   const move: Move = { type: 'taxi', position: 42, role: 'detective1' };
@@ -70,5 +70,67 @@ describe('gameStateStore finished games', () => {
     useGameStateStore.getState().applyServerState({ channel: 'xyz', status: 'active' });
 
     expect(useGameStateStore.getState().status).toBe('active');
+  });
+});
+
+describe('gameStateStore a board that has ended', () => {
+  const board = (detective: number) => ({
+    channel: 'abc',
+    status: 'active' as const,
+    moves: [{ role: 'detective1', type: 'taxi', position: detective }] as Move[],
+    players: [
+      { id: 1, role: 'culprit', position: 13, taxiTickets: 9 },
+      { id: 2, role: 'detective1', position: detective, taxiTickets: 9 },
+    ] as Player[],
+  });
+  const playing = () => selectPlaying(useGameStateStore.getState());
+  beforeEach(() => useGameStateStore.getState().reset());
+
+  it('gameStore_copyStillSaysActive_isFinishedAllTheSame', () => {
+    useGameStateStore.getState().applyServerState(board(13));
+    expect(useGameStateStore.getState()).toMatchObject({ status: 'finished', winner: 'detective1' });
+  });
+
+  it('gameStore_catchingMove_endsTheChaseBeforeTheServerEndsTheGame', () => {
+    useGameStateStore.getState().applyServerState(board(14));
+    expect(playing()).toBe(true);
+    useGameStateStore.getState().setPosition('detective1', 13);
+    expect(playing()).toBe(false);
+    expect(useGameStateStore.getState().status).toBe('active');
+  });
+});
+
+describe('gameStateStore names at the table', () => {
+  const players = [
+    { role: 'detective1', username: 'AI_Biscuit', isAI: false },
+    { role: 'detective2', username: 'AI_Muffin', isAI: true },
+  ] as Player[];
+  const names = () => useGameStateStore.getState().players.map(({ username }) => username);
+
+  beforeEach(() => {
+    useGameStateStore.getState().reset();
+    useGameStateStore.getState().applyServerState({ players });
+    useGameStateStore.getState().nameSeats([
+      { role: 'detective1', username: 'Ada' },
+      { role: 'detective1', username: '', surface: 'fpv-companion' },
+      { role: 'detective2', username: 'Bram' },
+    ]);
+  });
+
+  it('gameStore_onPresence_namesThePeopleButNoSeatTheAiStillPlays', () => {
+    expect(names()).toEqual(['Ada', 'AI_Muffin']);
+  });
+
+  it('gameStore_snapshotOlderThanTheirNames_keepsTheirNames', () => {
+    useGameStateStore.getState().applyServerState({ players });
+
+    expect(names()).toEqual(['Ada', 'AI_Muffin']);
+  });
+
+  it('gameStore_afterLeavingTheTable_forgetsWhoSatThere', () => {
+    useGameStateStore.getState().reset();
+    useGameStateStore.getState().applyServerState({ players });
+
+    expect(names()).toEqual(['AI_Biscuit', 'AI_Muffin']);
   });
 });

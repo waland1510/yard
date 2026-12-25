@@ -8,6 +8,7 @@ import { InviteButton, useInviteOpen } from './invite-button';
 import { RulesModal } from './rules-panel';
 import { SettingsPanel } from './settings-panel';
 import { TAP } from './tokens';
+import { isTypingTarget } from './typing-target';
 
 const t = wording().table.system;
 
@@ -20,8 +21,7 @@ export function useCornerWidth(): string {
 }
 
 const isElsewhere = ({ target }: KeyboardEvent) =>
-  (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"]') !== null) ||
-  document.querySelector('[aria-modal="true"]') !== null;
+  isTypingTarget(target) || document.querySelector('[aria-modal="true"]') !== null;
 
 export function SystemBar() {
   const muted = useRunnerStore((s) => s.muted);

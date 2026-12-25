@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { Move, Player, RoleType } from '@yard/shared-utils';
+import { getTheme } from '../core/theme-registry';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useJourneyStore } from '../stores/journey-store';
@@ -9,6 +10,7 @@ import { RadioBanter } from './radio-banter';
 
 const ROLES: readonly RoleType[] = ['culprit', 'detective1', 'detective2', 'detective3', 'detective4', 'detective5'];
 const LEAD_MS = 1800;
+const { culprit, detectives } = getTheme('classic').characters;
 const game = () => useGameStateStore.getState();
 
 const roster = (isAI: boolean): Player[] =>
@@ -27,6 +29,7 @@ const FIRST_MOVE: Move = { role: 'culprit', type: 'taxi', position: 40 };
 const play = (move: Move = FIRST_MOVE) => act(() => game().appendMove(move));
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 const onAir = () => screen.getByRole('status').textContent ?? '';
+const speaker = () => onAir().split(', ')[0];
 
 function join(isAI = true) {
   game().applyServerState({ channel: 'abc', players: roster(isAI), moves: [], status: 'active' });
@@ -58,7 +61,7 @@ describe('RadioBanter', () => {
     play();
     expect(onAir()).toBe('');
     wait(LEAD_MS);
-    expect(onAir()).toMatch(/^(Detective [2-5]|Mr\. X), .+/);
+    expect([culprit, ...detectives.slice(1)].map(({ name }) => name)).toContain(speaker());
     wait(8000);
     expect(onAir()).toBe('');
   });
@@ -149,17 +152,18 @@ describe('RadioBanter', () => {
     act(() => game().setOccupiedRoles(new Set(['detective1'])));
     play();
     wait(LEAD_MS);
-    expect(onAir()).toMatch(/^Detective 4,/);
+    expect(speaker()).toBe(detectives[3].name);
   });
 
   it('radioBanter_whenAPortraitIsMissing_showsAnInitial', () => {
     join();
     play();
     wait(LEAD_MS);
+    const name = speaker();
     const portrait = document.querySelector('img');
     expect(portrait).not.toBeNull();
     if (portrait) fireEvent.error(portrait);
     expect(document.querySelector('img')).toBeNull();
-    expect(onAir()).toMatch(/^[DM](Detective|Mr\.)/);
+    expect(speaker()).toBe(`${name.charAt(0)}${name}`);
   });
 });

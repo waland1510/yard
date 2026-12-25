@@ -163,7 +163,7 @@ const openings: Orders['openings'] = [
   'In meinem Büro tropft es von der Decke, deshalb kommen Ihre Befehle per Post. Drei Stück. Der braune Ring ist Tee.',
   'Mister X führt etwas im Schilde. Sie auch, falls jemand fragt. Und zwar das hier.',
   'Der Polizeipräsident will Ergebnisse. Ich will ein Käsebrot. Kümmern Sie sich um die Ergebnisse.',
-  'Dobbs hat Sie dafür vorgeschlagen. Er hat auf Sie gezeigt und ist weggerannt.',
+  'Kohldampf hat Sie dafür vorgeschlagen. Er hat auf Sie gezeigt und ist weggerannt.',
   'Alle im Yard bekommen dieselben drei Befehle. So weit wie Sie liest sonst keiner.',
   'Ich habe das hier mit Wachs versiegelt, damit nur geschultes Personal hineinkommt. Gut gemacht.',
   'Neue Woche, neue Befehle. Die alten liegen hinter der Heizung, falls es Sie interessiert.',
@@ -173,7 +173,7 @@ const postscripts: Orders['postscripts'] = [
   'PS: Ja, bei einem davon spielen Sie Mister X. Wer eine Ratte fangen will, muss denken wie eine Ratte. Vorsicht bei Gullys.',
   'PS: Bitte nicht die Taube auf meinem Fensterbrett füttern. Sie ist im Einsatz.',
   'PS: Wenn man Sie erwischt, kennen wir uns nicht. Wenn Sie gewinnen, haben Sie alles von mir gelernt.',
-  'PS: Pike sagt, das ist nicht zu schaffen. Das sagt Pike auch über Treppen.',
+  'PS: Stempel sagt, das verstößt gegen die Vorschriften. Das sagt Stempel auch über Treppen.',
   'PS: Wenn Sie alle drei schaffen, kommt mein Siegel drauf. Es ist ein gutes Siegel. Es war sündhaft teuer.',
 ];
 

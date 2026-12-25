@@ -3,7 +3,7 @@
 // On confirm, navigates to /game/:channel?role=...&name=...&theme=... so the URL is
 // shareable from that point on.
 
-import { type RoleType, rulesFor } from '@yard/shared-utils';
+import { cleanName, NAME_MAX_LENGTH, type RoleType, rulesFor } from '@yard/shared-utils';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { lengthLine } from '../core/game-length';
@@ -13,10 +13,11 @@ import { recordVisit } from '../net/rest-client';
 import { type Seats, watchSeats } from '../net/watch-seats';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
-import { seatName } from './seat-name';
+import { NameDie } from './name-die';
 import { COLOR, PLAYER_COLOR } from './tokens';
 
-const t = wording().table.join;
+const { names, table } = wording();
+const t = table.join;
 const ROLES: readonly RoleType[] = ['culprit', 'detective1', 'detective2', 'detective3', 'detective4', 'detective5'];
 
 interface JoinOverlayProps {
@@ -46,14 +47,15 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
 
   const free = ROLES.filter((seat) => !seats?.people.has(seat));
   const role = picked && free.includes(picked) ? picked : (free.find((seat) => seat !== 'culprit') ?? free[0] ?? null);
-  const canJoin = seats != null && role != null && name.trim().length > 0;
+  const me = cleanName(name);
+  const canJoin = seats != null && role != null && me !== '';
 
   const handleJoin = () => {
     if (!canJoin || role == null) return;
-    recordVisit(name.trim());
-    const params = new URLSearchParams({ role, name: name.trim(), theme: themeId });
+    recordVisit(me);
+    const params = new URLSearchParams({ role, name: me, theme: themeId });
     navigate(`/game/${encodeURIComponent(channel)}?${params.toString()}`, { replace: true });
-    onJoin(role, name.trim());
+    onJoin(role, me);
   };
 
   return (
@@ -73,7 +75,7 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
             const character = isCulprit ? theme.characters.culprit : theme.characters.detectives[idx];
             const color = PLAYER_COLOR[r] ?? COLOR.fg2;
             const isSel = role === r;
-            const roleLabel = seatName(r);
+            const roleLabel = names.seat(r);
             const takenBy = seats?.people.get(r);
             const isTaken = !free.includes(r);
             return (
@@ -99,30 +101,44 @@ export function JoinOverlay({ channel, onJoin }: JoinOverlayProps) {
                 />
                 <div style={roleName}>{character.name}</div>
                 {roleLabel !== character.name && <div style={roleSub}>{roleLabel}</div>}
-                {!isTaken && seats?.keptByAI.has(r) && <div style={roleSub}>{t.aiPlays}</div>}
+                {!isTaken && (seats?.keptByAI.has(r) || seats?.nicknames[r]) && (
+                  <div style={roleSub}>
+                    {[seats.keptByAI.has(r) && t.aiPlays, seats.nicknames[r]].filter(Boolean).join(' · ')}
+                  </div>
+                )}
                 {isTaken && <div style={takenBadge}>{t.taken(takenBy || null)}</div>}
               </button>
             );
           })}
         </div>
 
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder={t.name}
-          maxLength={32}
-          style={nameInput}
-        />
-
-        <button
-          type="button"
-          style={joinButton(theme.palette.accent, canJoin)}
-          disabled={!canJoin}
-          onClick={handleJoin}
-        >
-          {t.enter}
-        </button>
+        <div style={joinRow}>
+          <div className="name-die-field" style={nameField}>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t.name}
+              maxLength={NAME_MAX_LENGTH}
+              style={nameInput}
+            />
+            <NameDie
+              seat={role}
+              theme={theme}
+              typed={seats ? { ...seats.nicknames, ...Object.fromEntries(seats.people) } : undefined}
+              name={name}
+              onRoll={setName}
+            />
+          </div>
+          <button
+            type="button"
+            style={joinButton(theme.palette.accent, canJoin)}
+            disabled={!canJoin}
+            onClick={handleJoin}
+          >
+            {t.enter}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -133,10 +149,9 @@ const lengthStyle: React.CSSProperties = { marginTop: 8, fontSize: 14 };
 const backdrop: React.CSSProperties = {
   position: 'fixed',
   inset: 0,
+  padding: '12px 0',
   background: 'rgba(5, 6, 10, 0.85)',
   display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
   zIndex: 70,
   overflowY: 'auto',
   color: '#fff',
@@ -145,10 +160,11 @@ const backdrop: React.CSSProperties = {
 };
 
 const card: React.CSSProperties = {
+  margin: 'auto',
   background: 'rgba(15, 18, 24, 0.94)',
   border: '1px solid rgba(255,255,255,0.12)',
   borderRadius: 16,
-  padding: '32px 40px',
+  padding: 'clamp(22px, 5vw, 32px) clamp(16px, 5vw, 40px)',
   textAlign: 'center',
   boxShadow: '0 20px 80px rgba(0,0,0,0.7)',
   maxWidth: 620,
@@ -173,13 +189,13 @@ const channelTag: React.CSSProperties = {
 
 const roleGrid: React.CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: 'repeat(3, 1fr)',
-  gap: 12,
+  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+  gap: 'clamp(8px, 2vw, 12px)',
 };
 
 function roleCard(selected: boolean, color: string, taken = false): React.CSSProperties {
   return {
-    padding: '16px 8px',
+    padding: '14px 6px',
     background: selected ? `${color}22` : 'rgba(255,255,255,0.04)',
     border: `2px solid ${selected ? color : 'rgba(255,255,255,0.1)'}`,
     borderRadius: 10,
@@ -191,18 +207,15 @@ function roleCard(selected: boolean, color: string, taken = false): React.CSSPro
     alignItems: 'center',
     gap: 6,
     fontFamily: 'inherit',
-    opacity: taken ? 0.4 : 1,
+    opacity: taken ? 0.6 : 1,
     position: 'relative',
   };
 }
 
 const takenBadge: React.CSSProperties = {
-  marginTop: 4,
-  fontSize: 9,
-  letterSpacing: 1.2,
-  color: '#e25555',
-  textTransform: 'uppercase',
-  fontWeight: 700,
+  fontSize: 12,
+  color: '#f08a7c',
+  fontWeight: 600,
   fontFamily: 'inherit',
   maxWidth: '100%',
   overflow: 'hidden',
@@ -224,32 +237,40 @@ const roleName: React.CSSProperties = {
 };
 
 const roleSub: React.CSSProperties = {
-  fontSize: 10,
-  letterSpacing: 1.2,
-  color: 'rgba(255,255,255,0.5)',
-  textTransform: 'uppercase',
+  fontSize: 12,
+  color: 'rgba(255,255,255,0.6)',
+};
+
+const joinRow: React.CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  justifyContent: 'center',
+  gap: 12,
+  marginTop: 18,
+};
+
+const nameField: React.CSSProperties = {
+  width: 280,
 };
 
 const nameInput: React.CSSProperties = {
-  margin: '18px 8px 0',
-  padding: '12px 16px',
+  width: '100%',
+  height: 48,
+  paddingInline: 52,
   fontSize: 16,
   background: 'rgba(255,255,255,0.05)',
   border: '2px solid rgba(255,255,255,0.2)',
   borderRadius: 8,
   color: '#fff',
   fontFamily: 'inherit',
-  width: 260,
-  maxWidth: '100%',
-  boxSizing: 'border-box',
   textAlign: 'center',
   outline: 'none',
 };
 
 function joinButton(accent: string, enabled: boolean): React.CSSProperties {
   return {
-    marginTop: 22,
-    padding: '12px 36px',
+    minHeight: 48,
+    padding: '0 36px',
     background: enabled ? accent : 'rgba(255,255,255,0.1)',
     border: 'none',
     borderRadius: 8,

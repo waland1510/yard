@@ -1,17 +1,24 @@
-import { type GameRules, type Move, type MoveType, type Player, type RoleType, rulesFor } from '@yard/shared-utils';
+import {
+  type GameRules,
+  isAIName,
+  type Move,
+  type MoveType,
+  type Player,
+  type RoleType,
+  rulesFor,
+} from '@yard/shared-utils';
 import { fill } from '../i18n/grammar';
 import { wording } from '../i18n/wording';
-import { characterPerson, gendersOf } from './cast';
+import { characterPerson, DETECTIVES, gendersOf, personOf } from './cast';
 import { isRevealRound, LANDMARK_NAMES, movesUntilReveal } from './map-data';
 import {
-  CASTING,
   type Cue,
   PLACE_LINES,
   type RadioFacts,
   SHARED_SCRIPT,
   TEMPERAMENT,
   THEME_SCRIPTS,
-  type Voice,
+  voiceOf,
 } from './radio-lines';
 import { characterFor, type Theme } from './theme-registry';
 
@@ -29,6 +36,7 @@ export interface Channel {
   /** The game's code. */
   name: string;
   theme: Theme;
+  players: readonly Player[];
   /** The seats nobody is sitting in. Only they may talk. */
   automated: ReadonlySet<RoleType>;
 }
@@ -56,8 +64,6 @@ interface Moment {
   extra?: readonly string[];
 }
 
-const DETECTIVES: readonly RoleType[] = ['detective1', 'detective2', 'detective3', 'detective4', 'detective5'];
-
 const REST = { least: 5, spread: 4 };
 /** Moves of quiet that even a hidden ticket or a double has to respect. */
 const SHORT_REST = 5;
@@ -76,16 +82,19 @@ interface Table {
   humans: ReadonlySet<string>;
 }
 
-/** The lobby names the seats it hands to the AI `AI_<role>`, as `castName` knows. */
 export function automatedSeats(players: readonly Player[], { channel, viewer, humans }: Table): Set<RoleType> {
   // Demos have no server to mark seats, but only ever one person in them.
   const demo = channel.startsWith('mock');
   const automated = players.filter(({ role, isAI, username }) => {
     if (role === viewer || humans.has(role)) return false;
-    return demo || !!isAI || !!username?.startsWith('AI_');
+    return demo || !!isAI || isAIName(username);
   });
   return new Set(automated.map(({ role }) => role));
 }
+
+/** Real people go by their characters' names on the radio, because the lines need to know a "he" from a "she". */
+const onAir = (role: RoleType, { players, theme, automated }: Channel) =>
+  automated.has(role) ? personOf(role, players, theme) : characterPerson(theme, role);
 
 function publicLog(moves: readonly Move[], rules: GameRules): PublicMove[] {
   let round = 0;
@@ -113,10 +122,6 @@ function chance(...seed: readonly (string | number)[]): number {
 
 function pick<T>(options: readonly T[], roll: number): T {
   return options[Math.floor(roll * options.length)];
-}
-
-function voiceOf(role: RoleType, theme: Theme): Voice {
-  return role === 'culprit' ? 'fugitive' : CASTING[theme.id][DETECTIVES.indexOf(role)];
 }
 
 function ticketsLeft(log: readonly PublicMove[], role: RoleType, ride: Ride, { tickets }: GameRules): number {
@@ -157,11 +162,8 @@ function fugitiveMoments(log: readonly PublicMove[], { name: code, theme, automa
   return moments;
 }
 
-function detectiveMoments(
-  log: readonly PublicMove[],
-  { name: code, theme, automated }: Channel,
-  idle: boolean
-): Moment[] {
+function detectiveMoments(log: readonly PublicMove[], channel: Channel, idle: boolean): Moment[] {
+  const { name: code, theme, automated } = channel;
   const { role, ride, node } = log[log.length - 1];
   const itself = automated.has(role) ? [role] : [];
   const squad = [...automated].filter((seat) => seat !== 'culprit');
@@ -172,7 +174,7 @@ function detectiveMoments(
     moments.push({ cue, weight: 4, about: { ride }, speakers: itself });
   }
   if (node !== null && LANDMARK_NAMES[node]) {
-    const about = { stop: { node, theme: theme.id }, mate: characterPerson(theme, role) };
+    const about = { stop: { node, theme: theme.id }, mate: onAir(role, channel) };
     moments.push({ cue: 'arrive', weight: 4, about, speakers: itself, extra: PLACE_LINES[node] });
     moments.push({ cue: 'colleague', weight: 2, about, speakers: squad.filter((seat) => seat !== role) });
   }
@@ -219,7 +221,7 @@ export function remarkAfter(moves: readonly Move[], channel: Channel): Remark | 
     for (const { cue, speakers, extra = [], about } of moments) {
       const options = speakers
         .map((role) => {
-          const voice = voiceOf(role, theme);
+          const voice = voiceOf(role, theme.id);
           const own = [...(SHARED_SCRIPT[cue]?.[voice] ?? []), ...(THEME_SCRIPTS[theme.id][cue]?.[voice] ?? [])];
           return { role, voice, lines: [...own, ...extra].filter((line) => !said.has(line)) };
         })
@@ -228,12 +230,13 @@ export function remarkAfter(moves: readonly Move[], channel: Channel): Remark | 
       const fresh = options.filter(({ role }) => !recent.includes(role));
       const { role, voice, lines } = pick(fresh.length > 0 ? fresh : options, chance(seed, id, 'who'));
       const line = pick(lines, chance(seed, id, 'line'));
-      const { name, image } = characterFor(theme, role);
       said.add(line);
       recent = [role, ...recent].slice(0, 2);
       spokeAt = cue === 'sighting' ? id + FILM_MOVES : id;
       const genders = gendersOf(theme.id, { me: role, x: 'culprit', mate: about?.mate?.role });
       const text = fill(line, wording().radio.words({ theme: theme.id, ...about }), genders);
+      const { name } = onAir(role, channel);
+      const { image } = characterFor(theme, role);
       remark = { id, role, name, temperament: TEMPERAMENT[voice], portrait: image, text };
       break;
     }

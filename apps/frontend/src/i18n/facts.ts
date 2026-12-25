@@ -10,10 +10,10 @@ export type Gender = 'm' | 'f';
 export interface Person {
   role: RoleType;
   theme: ThemeName;
-  /** A player's own name, or the character's for an AI seat. */
+  /** The character's name, or whatever somebody typed. */
   name: string;
-  /** Somebody's real name: it can't be declined, and their gender isn't known. */
-  human: boolean;
+  /** Somebody typed this name, for themselves or for a detective: it can't be declined, and no gender goes with it. */
+  typed: boolean;
 }
 
 export interface Stop {

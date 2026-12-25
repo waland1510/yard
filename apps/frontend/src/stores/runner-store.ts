@@ -5,7 +5,7 @@
 // Persisted slice (settings) is stored in localStorage; transient slice (pending move)
 // is in-memory only.
 
-import type { MoveType, RoleType } from '@yard/shared-utils';
+import { cleanName, type MoveType, type RoleType } from '@yard/shared-utils';
 import { create } from 'zustand';
 import {
   type DeviceType,
@@ -25,6 +25,8 @@ import {
   type SoundMix,
   setSoundLevels,
 } from '../core/sound-levels';
+import { type Nicknames, nicknamesBeside, readSquadNames, type SquadNames } from '../core/squad-names';
+import type { ThemeName } from '../core/theme-registry';
 
 const STORAGE_KEY = 'yard-fpv-runner-prefs';
 
@@ -35,6 +37,8 @@ interface PersistedPrefs {
   muted: boolean;
   mix: SoundMix;
   lastUsername: string;
+  /** What this player calls the AI detectives, in each world. */
+  squadNames: SquadNames;
   /** URL of the last joined online game, offered as "Continue game" in the lobby. */
   lastGamePath: string;
   viewMode: ViewMode;
@@ -50,6 +54,7 @@ const DEFAULT_PREFS: PersistedPrefs = {
   muted: false,
   mix: DEFAULT_MIX,
   lastUsername: '',
+  squadNames: {},
   lastGamePath: '',
   viewMode: 'auto',
   graphicsQuality: 'auto',
@@ -119,6 +124,7 @@ export interface RunnerStore {
   muted: boolean;
   mix: SoundMix;
   lastUsername: string;
+  squadNames: SquadNames;
   lastGamePath: string;
   mapChoice: MapChoice;
   radioOn: boolean;
@@ -126,6 +132,13 @@ export interface RunnerStore {
   /** Actions */
   setLastGamePath(path: string): void;
   setIdentity(role: RoleType | null, name: string): void;
+  /** A new name for the same player in the same seat. */
+  setName(name: string): void;
+  /**
+   * Remembers nicknames for the AI detectives of one world. An empty one brings back the character's
+   * own name, and so does giving a nickname to somebody else.
+   */
+  nameSquad(world: ThemeName, nicknames: Nicknames): void;
   setDeviceType(t: DeviceType): void;
   setViewMode(m: ViewMode): void;
   setPairingRole(r: SurfaceRole | null): void;
@@ -168,6 +181,8 @@ function loadPrefs(): PersistedPrefs {
       ...parsed,
       journeyMode,
       mix: readMix(parsed.mix),
+      lastUsername: cleanName(parsed.lastUsername),
+      squadNames: readSquadNames(parsed.squadNames),
     };
   } catch {
     return DEFAULT_PREFS;
@@ -210,6 +225,7 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
   muted: persisted.muted,
   mix: persisted.mix,
   lastUsername: persisted.lastUsername,
+  squadNames: persisted.squadNames,
   lastGamePath: persisted.lastGamePath,
   mapChoice: persisted.mapChoice,
   radioOn: persisted.radioOn,
@@ -224,6 +240,18 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
     set({ myRole: role, myName: name, viewingAs: role });
     set({ lastUsername: name });
     savePrefs({ ...currentPrefs(get), lastUsername: name });
+  },
+
+  setName(name) {
+    set({ myName: name, lastUsername: name });
+    savePrefs(currentPrefs(get));
+  },
+
+  nameSquad(world, nicknames) {
+    const { squadNames } = get();
+    const others = nicknamesBeside(Object.values(nicknames), squadNames[world]);
+    set({ squadNames: readSquadNames({ ...squadNames, [world]: { ...others, ...nicknames } }) });
+    savePrefs(currentPrefs(get));
   },
 
   setDeviceType(t) {
@@ -394,6 +422,7 @@ function currentPrefs(get: () => RunnerStore): PersistedPrefs {
     muted: s.muted,
     mix: s.mix,
     lastUsername: s.lastUsername,
+    squadNames: s.squadNames,
     lastGamePath: s.lastGamePath,
     viewMode: s.viewMode,
     graphicsQuality: s.graphicsQuality,

@@ -1,6 +1,6 @@
 // Thin REST adapter for the backend's HTTP endpoints. Wraps fetch with a base URL, JSON
-// framing, and graceful error handling. Returns null on network errors so callers don't
-// need try/catch around every call.
+// framing, and graceful error handling. Nothing here throws, so callers don't need
+// try/catch around every call.
 //
 // Backend exposes:
 //   POST /api/games        — create a new game; returns { channel, ... }
@@ -40,13 +40,14 @@ export interface GeoInfo {
   country?: string;
 }
 
-const HEALTH_TIMEOUT_MS = 20_000;
+/** A server that has just woken up can take its time. */
+const TIMEOUT_MS = 20_000;
 
 /** Whether the server and its database answer. Asking also wakes a sleeping server. */
 export async function isServerAwake(signal?: AbortSignal): Promise<boolean> {
   const patience = new AbortController();
   const giveUp = () => patience.abort();
-  const timer = setTimeout(giveUp, HEALTH_TIMEOUT_MS);
+  const timer = setTimeout(giveUp, TIMEOUT_MS);
   signal?.addEventListener('abort', giveUp);
   try {
     return (await fetch(`${baseUrl()}/api/health`, { signal: patience.signal, cache: 'no-store' })).ok;
@@ -97,18 +98,23 @@ export async function updatePlayer(playerId: number, fields: Record<string, unkn
   }
 }
 
-export async function getGame(channel: string): Promise<GameState | null> {
+const NO_SUCH_GAME = [400, 404, 409];
+
+/** Null when there is no such game. Undefined when nobody could say, so it is worth asking again. */
+export async function getGame(channel: string): Promise<GameState | null | undefined> {
   try {
     const { rounds } = rulesFor(channel);
-    const res = await fetch(`${baseUrl()}/api/games/${encodeURIComponent(channel)}?rounds=${rounds}`);
-    if (!res.ok) return null;
+    const res = await fetch(`${baseUrl()}/api/games/${encodeURIComponent(channel)}?rounds=${rounds}`, {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!res.ok) return NO_SUCH_GAME.includes(res.status) ? null : undefined;
     const body = (await res.json()) as Partial<GameState> & { createdGame?: GameState };
     // Same wrapper pattern as createGame — accept either shape
     if (body.createdGame) return body.createdGame;
     if (body.channel) return body as GameState;
     return null;
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -118,7 +124,9 @@ export interface PresenceInfo {
 
 export async function getPresence(channel: string): Promise<PresenceInfo | null> {
   try {
-    const res = await fetch(`${baseUrl()}/api/presence/${encodeURIComponent(channel)}`);
+    const res = await fetch(`${baseUrl()}/api/presence/${encodeURIComponent(channel)}`, {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
     if (!res.ok) return null;
     return (await res.json()) as PresenceInfo;
   } catch {

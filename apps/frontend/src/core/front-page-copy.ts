@@ -9,7 +9,7 @@ import type { Theme } from './theme-registry';
 
 export type { FrontPageCopy };
 
-/** A human's own name, or the character's for an AI seat. */
+/** The name somebody typed for this seat, or else its character's. */
 export const castName = (role: RoleType, players: readonly Player[], theme: Theme): string =>
   personOf(role, players, theme).name;
 
@@ -26,7 +26,7 @@ export function writeFrontPage(
   const leg = closeCall === null ? null : legs[closeCall];
   return wording().frontPage.write({
     fugitive: characterPerson(theme, 'culprit'),
-    alias: player.human ? player : null,
+    alias: player.typed ? player : null,
     stop: stopAt(finalNode),
     near: near === null ? null : stopAt(near),
     rounds: legs.length,

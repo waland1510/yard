@@ -195,10 +195,7 @@ export function deriveWinner(
   return hint === 'detectives' && winner === 'culprit' ? null : winner;
 }
 
-/**
- * Did this just-applied move capture Mr. X? Used by clients to recognize end-of-game
- * locally even though the server is authoritative.
- */
+/** Did this just-applied move capture Mr. X? */
 export function isCapture(move: ProposedMove, ctx: ValidationContext): boolean {
   if (move.role === 'culprit') return false;
   const culprit = ctx.players.find((p) => p.role === 'culprit');

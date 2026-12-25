@@ -11,12 +11,14 @@
   backdrop-filter: blur(6px);
 }
 
-.squad-lobby section {
+.squad-lobby dialog {
+  position: static;
   width: min(560px, 100%);
   margin: auto;
   padding: 28px 30px 20px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 18px;
+  color: inherit;
   background: #17191e;
   text-align: center;
   box-shadow: 0 20px 80px rgba(0, 0, 0, 0.7);
@@ -30,7 +32,7 @@
     serif;
 }
 
-.squad-lobby p {
+.squad-lobby dialog > p {
   max-width: 420px;
   margin: 10px auto 0;
   color: #b9bdc6;
@@ -49,8 +51,11 @@
 }
 
 .squad-lobby li {
+  --pencil-inset: 15px;
+  position: relative;
   display: grid;
   justify-items: center;
+  align-content: start;
   gap: 3px;
   min-width: 0;
   padding: 12px 6px;
@@ -61,6 +66,10 @@
 .squad-lobby li[data-here="true"] {
   border-style: solid;
   background: rgba(255, 255, 255, 0.05);
+}
+
+.squad-lobby li:has(> [aria-expanded="true"]) {
+  background: rgba(232, 182, 76, 0.12);
 }
 
 .squad-lobby li img {
@@ -81,16 +90,24 @@
 
 .squad-lobby li strong,
 .squad-lobby li span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   max-width: 100%;
   overflow: hidden;
   font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .squad-lobby li span {
   color: #b9bdc6;
   font-size: 13px;
+}
+
+.squad-lobby .name-editor {
+  margin: -8px 0 22px;
 }
 
 .squad-lobby-actions {
@@ -139,7 +156,18 @@
 }
 
 @media (max-width: 480px) {
-  .squad-lobby section {
+  .squad-lobby dialog {
     padding: 22px 16px 16px;
+  }
+}
+
+@media (max-width: 359px) {
+  .squad-lobby li {
+    --pencil-inset: 11px;
+  }
+
+  .squad-lobby li img {
+    width: 36px;
+    height: 36px;
   }
 }

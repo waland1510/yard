@@ -5421,6 +5421,372 @@
   },
   {
     "agent": "Developer",
+    "status": "success",
+    "confidence": 0.92,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": "shared-utils/src/lib/names.ts",
+        "action": "created",
+        "summary": "What a name may contain, and how a nickname for an AI seat is stored. The page and the server both use it"
+      },
+      {
+        "file": "shared-utils/src/lib/shared-utils.ts",
+        "action": "modified",
+        "summary": "Adds the nameSeat message"
+      },
+      {
+        "file": "shared-utils/src/lib/themes.ts",
+        "action": "modified",
+        "summary": "The classic detectives are Hunch, Pearl, Bailey, Docket and Trifle"
+      },
+      {
+        "file": "apps/backend/src/main.ts",
+        "action": "modified",
+        "summary": "Players may rename themselves or a detective nobody plays, and any other request gets the current name back. Saves a newcomer's name as they sit down, takes it off the seat they left, and sends out the names of the people at the table"
+      },
+      {
+        "file": "apps/backend/src/app/routes/games.ts",
+        "action": "modified",
+        "summary": "Tidies a name before it is saved"
+      },
+      {
+        "file": "apps/frontend/src/core/squad-names.ts",
+        "action": "created",
+        "summary": "The nicknames a player keeps for each world"
+      },
+      {
+        "file": "apps/frontend/src/core/naming.ts",
+        "action": "created",
+        "summary": "Why a name is refused, and what the die suggests"
+      },
+      {
+        "file": "apps/frontend/src/hud/rename-seat.ts",
+        "action": "created",
+        "summary": "Renames a seat on this page and tells the server"
+      },
+      {
+        "file": "apps/frontend/src/hud/name-editor.tsx",
+        "action": "created",
+        "summary": "The field behind every pencil"
+      },
+      {
+        "file": "apps/frontend/src/hud/typing-target.ts",
+        "action": "created",
+        "summary": "Keeps the rest of a half-typed word from playing the game when its field goes away"
+      },
+      {
+        "file": "apps/frontend/src/setup/squad-roster.tsx",
+        "action": "created",
+        "summary": "The squad's portraits on the last set-up step"
+      },
+      {
+        "file": "apps/frontend/src/app/mock-session.ts",
+        "action": "modified",
+        "summary": "The demo game uses the names chosen during set-up"
+      },
+      {
+        "file": "apps/frontend/src/i18n/",
+        "action": "modified",
+        "summary": "Five detectives, 24 silly names and the new wording in each of the five languages"
+      }
+    ],
+    "issues": [
+      "nameSeat is a new WebSocket message. Older pages and servers ignore it, so the two apps can be deployed in either order. Until both are out, a name changed during a game reaches nobody else",
+      "A letter from another alphabet that looks like a Latin one makes a different name, so a Cyrillic X still gets a detective past the rule that there is only one Mr. X",
+      "A friend who opens a player's own address instead of the invitation shares that seat, and a new name typed there changes for both",
+      "A player who changes their own name within about a tenth of a second of reconnecting may leave the others with the old name",
+      "If a seat is open on two devices that are not paired, one that was offline brings its old name back",
+      "The seat a friend has left in the waiting room cannot be named until the game has started",
+      "The browser's Back button, used to return to an earlier visit of the same game, brings back the name from then",
+      "Two tabs of one browser save their settings over each other's, as before, and the nicknames with them"
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Tests",
+        "method": "vitest run in both apps",
+        "passed": true,
+        "evidence": "5,711 page tests and 204 server tests"
+      },
+      {
+        "check": "Several players",
+        "method": "Three pages and bare sockets against this branch's server, with games kept in memory",
+        "passed": true,
+        "evidence": "Every page agreed on every name, also after a reload and after a friend took over a renamed detective. Taken names, blank names and Mr. X's name were refused"
+      },
+      {
+        "check": "From set-up into the game",
+        "method": "Clicked through with silly names, with and without a server",
+        "passed": true,
+        "evidence": "Every name arrived, as a detective and as Mr. X, alone and with friends, in three languages. The demo game used to lose them"
+      },
+      {
+        "check": "Independent review",
+        "method": "Seven reviewers who did not write the code: server, screens and controls, code, four languages (two reviewers), a whole game in English, state and network",
+        "passed": true,
+        "evidence": "What they found in this feature is fixed, except for the limits listed under issues"
+      },
+      {
+        "check": "React Doctor",
+        "method": "react-doctor --scope changed --base main, telemetry off",
+        "passed": true,
+        "evidence": "No issues found"
+      }
+    ],
+    "audit": {
+      "intent_ref": "detective-names",
+      "timestamp": "2026-12-25T06:04:12Z",
+      "agent_version": "1.0"
+    }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.93,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": "shared-utils/src/lib/shared-utils.ts",
+        "action": "modified",
+        "summary": "Removes a message type and a field that no page has used since the old frontend was removed"
+      },
+      {
+        "file": "apps/backend/src/app/helpers/read-message.ts",
+        "action": "created",
+        "summary": "Reads what arrives over a socket. What no page would say about itself counts as left out, and only the fields of a move are passed on"
+      },
+      {
+        "file": "apps/backend/src/app/helpers/open-database.ts",
+        "action": "created",
+        "summary": "Opens the database so that a connection that drops makes room for a new one, and a call without an answer within ten seconds counts as refused"
+      },
+      {
+        "file": "apps/backend/src/main.ts",
+        "action": "modified",
+        "summary": "A page's messages wait until it has its seat, and a connection plays at one table. Every turn that goes to an empty seat starts the wait of 20 seconds. The AI never moves for somebody who is sitting there, and moves once whatever happens at the same moment. A table tries again when the database has refused a call, and waits longer each time. A name follows its owner to another seat"
+      },
+      {
+        "file": "apps/backend/src/app/helpers/db-operations.ts",
+        "action": "modified",
+        "summary": "A game is always read in one transaction, and a refused read is an error instead of a missing game. setSeat can leave a seat alone once somebody has put another name on it"
+      },
+      {
+        "file": "apps/frontend/src/app/game.tsx",
+        "action": "modified",
+        "summary": "An answer from before the last move no longer undoes it, and the turn goes on as soon as you have moved. The page no longer stores its own seat"
+      },
+      {
+        "file": "apps/frontend/src/hud/map-view.tsx",
+        "action": "modified",
+        "summary": "The Google map scrolls to the player's piece again when the move changes which detectives are next to it"
+      },
+      {
+        "file": "apps/frontend/src/hud/pair-control.tsx",
+        "action": "modified",
+        "summary": "The dialog for pairing a phone asks again until it has a code"
+      },
+      {
+        "file": "docs/instructions/backend.md",
+        "action": "modified",
+        "summary": "Says how to read messages, how to open the database, what to do with a refused call and where the handlers are"
+      }
+    ],
+    "issues": [
+      "The server and the pages can be deployed in either order: no message has changed its format, and what is gone was not used",
+      "Every read of a game now takes two more round trips to the database",
+      "If the last player at a table loses the connection while the AI is about to cover for an absent one, the 20 seconds start again, as before",
+      "A page that comes back just after the game has ended asks for it once. If that request fails, or if the database refuses the very move that ends a game, the page shows the wrong state until it is reloaded, as before",
+      "If the database refuses a call right after a move was stored, a calling card found with that move is not announced, and old pins stay until Mr. X has moved again, as before",
+      "The server still trusts players about the rules of the game, as before"
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Tests",
+        "method": "vitest run in both apps",
+        "passed": true,
+        "evidence": "5,721 page tests and 293 server tests"
+      },
+      {
+        "check": "The tests notice mistakes",
+        "method": "Undid 96 pieces of the change one at a time and ran the specs",
+        "passed": true,
+        "evidence": "A test failed every time"
+      },
+      {
+        "check": "Random play",
+        "method": "Whole games with the real server code, a simulated clock and simulated pages, on this branch and on main. The database delays, refuses calls or is away for a while",
+        "passed": true,
+        "evidence": "On the final server code none of 10,464 games stood still, no page was left without a seat and the AI never moved out of turn. With occasional refused calls 201 of 1,500 tables stood still on main, and none of 1,973 here"
+      },
+      {
+        "check": "Real database",
+        "method": "Whole games with the real page client over real sockets, on a local Postgres 16",
+        "passed": true,
+        "evidence": "27 of 28 ordinary games finished. In the other one somebody was away and the last player's line kept dropping, see the third issue above. All 8 finished while 287 connections were cut, and all 6 when the database gave no answer for 15 seconds"
+      },
+      {
+        "check": "Pairing a phone",
+        "method": "Clicked through in a browser, with a steady connection and with one that was lost without the server noticing",
+        "passed": true,
+        "evidence": "With a steady connection the code came at once. After the loss it came 45 seconds later, as soon as the server gave up the old connection. The phone paired both times"
+      },
+      {
+        "check": "Independent review",
+        "method": "Seven reviewers who did not write the code: three for the server, two for the later changes and two for the whole branch",
+        "passed": true,
+        "evidence": "What they found in this change is fixed. What was there before and stays is listed as an issue"
+      },
+      {
+        "check": "Types, lint and builds",
+        "method": "bun check, biome ci and nx build for both apps",
+        "passed": true,
+        "evidence": "Clean"
+      },
+      {
+        "check": "React Doctor",
+        "method": "react-doctor --scope changed --base main, telemetry off",
+        "passed": true,
+        "evidence": "No issues found"
+      }
+    ],
+    "audit": {
+      "intent_ref": "table-connections",
+      "timestamp": "2026-12-25T11:32:20Z",
+      "agent_version": "1.0"
+    }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.93,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/app/game.tsx",
+        "action": "modified",
+        "summary": "The page waits for the server before it ends an online game, looks at the whole board first, asks for its game until somebody answers, counts each of its own moves once, asks again when a move does not fit its board, locks the Double button with the first half, and no longer hears a phone that has been unpaired"
+      },
+      {
+        "file": "apps/frontend/src/net/websocket-client.ts",
+        "action": "modified",
+        "summary": "Passes on which place on the board a move has"
+      },
+      {
+        "file": "apps/frontend/src/stores/game-state-store.ts",
+        "action": "modified",
+        "summary": "selectEnding and selectPlaying say what the board shows, and a copy whose move log has ended counts as finished"
+      },
+      {
+        "file": "apps/frontend/src/net/rest-client.ts",
+        "action": "modified",
+        "summary": "getGame gives null for a game that does not exist and undefined when nobody could say. Requests give up after 20 seconds"
+      },
+      {
+        "file": "apps/frontend/src/setup/setup-flow.tsx",
+        "action": "modified",
+        "summary": "The start page asks again about your last game, and forgets it only when it is over or does not exist"
+      },
+      {
+        "file": "apps/frontend/src/hud/pair-control.tsx",
+        "action": "modified",
+        "summary": "A fresh pairing code after four minutes and after a lost connection. Closing the dialog keeps a phone that is only quiet"
+      },
+      {
+        "file": "apps/frontend/src/hud/pair-control.css",
+        "action": "modified",
+        "summary": "The pairing dialog keeps its size while it has no code"
+      },
+      {
+        "file": "apps/frontend/src/hud/night-map.tsx",
+        "action": "modified",
+        "summary": "The search for Mr. X ends as soon as the board shows an ending"
+      },
+      {
+        "file": "apps/frontend/src/hud/map-view.tsx",
+        "action": "modified",
+        "summary": "The same on the Google map"
+      },
+      {
+        "file": "apps/frontend/src/hud/reveal-sequence.tsx",
+        "action": "modified",
+        "summary": "No sighting film for the move that ends the game"
+      },
+      {
+        "file": "apps/frontend/src/core/move-validator.ts",
+        "action": "modified",
+        "summary": "A comment that was no longer true is gone"
+      },
+      {
+        "file": "apps/frontend/src/i18n",
+        "action": "modified",
+        "summary": "Four languages say where the button for unpairing is"
+      },
+      {
+        "file": "apps/backend/src/main.ts",
+        "action": "modified",
+        "summary": "The moves of a table, the AI's too, are stored one after the other. One made on another board than the table's is refused, and its page gets the right board and its calling card back. A page that joins after the end is told the game, with the message that every other page gets"
+      },
+      {
+        "file": "shared-utils/src/lib/shared-utils.ts",
+        "action": "modified",
+        "summary": "makeMove has two new optional fields: after, how many moves were on the board before this one, and start, the stop it starts from. Pages and servers without them work as before"
+      }
+    ],
+    "issues": [
+      "Changes shared-utils and what makeMove carries. The new fields are optional, and both apps are changed together",
+      "Right after a reconnect with a slow database, a copy of the game can arrive that is from before the latest move, which then seems undone for a moment, as before",
+      "If the page on the computer is reloaded while a phone is paired, the phone does not say that it has to be paired again, as before",
+      "A phone that reloads the page after its computer has left does not show the end, as before",
+      "If the connection of the computer dies without its browser noticing, the pairing dialog can show a dead code until it is five minutes old",
+      "A phone that loses its connection right after sending its code has to be paired again, as before",
+      "An invitation to a game that does not exist does not say so, and somebody who joins after the end gets the result on their own record, as before"
+    ],
+    "acceptance_checks": [
+      {
+        "check": "All tests, types, lint and both builds",
+        "method": "vitest in all three projects' suites, bun check, biome ci, nx build",
+        "passed": true,
+        "evidence": "5775 page tests and 303 server tests pass, no type errors, no lint findings, both builds succeed"
+      },
+      {
+        "check": "Every piece of the change is held by a test",
+        "method": "83 pieces of the change undone one at a time",
+        "passed": true,
+        "evidence": "Each time at least one test fails"
+      },
+      {
+        "check": "A game ends only when the server says so",
+        "method": "Real page in a browser with the real server in memory: a catch, an escape, and a catch whose message gets lost",
+        "passed": true,
+        "evidence": "The first two show the end after the server's answer. After the lost one it is the player's turn again, and the second try counts"
+      },
+      {
+        "check": "A bad connection does no harm",
+        "method": "Random games with lost messages, stalled connections and restarts, real page and real server in memory",
+        "passed": true,
+        "evidence": "887 games and 190 pairing dialogs without trouble. 5 of 156 paired phones had to be paired again, which is listed as a limit"
+      },
+      {
+        "check": "A table takes one move at a time, in order",
+        "method": "A player and the AI move the same detective at once, and Mr. X plays quick doubles on a slow database",
+        "passed": true,
+        "evidence": "One move counts in 31 of 31 races, and no impossible move in 108 doubles"
+      },
+      {
+        "check": "The apps can be deployed in either order",
+        "method": "The same random games with today's page or today's server",
+        "passed": true,
+        "evidence": "New page with today's server: 248 games without trouble. Today's page with the new server: 7 of 192 with trouble, against 32 of 196 with today's server"
+      }
+    ],
+    "audit": {
+      "intent_ref": "endings-and-pairing",
+      "timestamp": "2026-12-25T15:37:09Z",
+      "agent_version": "1.0"
+    }
+  },
+  {
+    "agent": "Developer",
     "status": "needs_human",
     "confidence": 0.85,
     "needs_human": true,

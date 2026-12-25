@@ -1,7 +1,8 @@
-import type { GameLength, RoleType } from '@yard/shared-utils';
+import type { GameLength } from '@yard/shared-utils';
 import type { MedalSide } from '../../core/medals';
 import type { ThemeName } from '../../core/theme-registry';
 import type { Person } from '../facts';
+import { names } from './names';
 import { allOf, rounds } from './numbers';
 import { themes } from './themes';
 
@@ -35,8 +36,7 @@ const world = {
   title: 'Choose your world',
   about: 'Each world has its own cast, its own London and its own way to get about.',
   /** Under each world's name. */
-  cast: (theme: ThemeName) =>
-    theme === 'classic' ? 'Mr. X vs five detectives' : `${themes[theme].culprit} vs ${allOf(themes[theme].detectives)}`,
+  cast: (theme: ThemeName) => `${themes[theme].culprit} vs ${allOf(themes[theme].detectives)}`,
 };
 
 const name = {
@@ -47,25 +47,26 @@ const name = {
   missing: 'Enter a name to continue',
 };
 
-const seatOf = (role: RoleType) =>
-  role === 'culprit' ? themes.classic.culprit : themes.classic.detectives[Number(role.slice(-1)) - 1];
-
 const role = {
   title: 'Pick your role',
   about: (culprit: Person) =>
     `${culprit.theme === 'classic' ? 'Mr. X' : `${culprit.name} (our Mr. X)`} hides, and five detectives go looking.`,
   choices: 'Choose your role',
-  /** Under the character's name: their seat or, where the name is the seat, what they do. About 14 letters. */
-  seat: ({ role, theme }: Person) => {
-    if (theme !== 'classic') return seatOf(role);
-    return role === 'culprit' ? 'Hides' : 'Pursues';
-  },
+  /** Under the character's name: their seat or, for Mr. X himself, what he does. About 14 letters. */
+  seat: ({ role, theme }: Person) => (role === 'culprit' && theme === 'classic' ? 'Hides' : names.seat(role)),
   missing: 'Pick a role to continue',
 };
 
 const squad = {
   title: 'Assemble your squad',
   about: 'Who’s taking the other seats?',
+  /** Over the portraits of the detectives the player isn't, up to 24 letters each. */
+  roster: { allies: 'Your squad', hunters: 'Hot on your heels' },
+  /** Under them, up to 60 letters. */
+  rosterHint: 'Tap a face to rename it. The names stay for next time.',
+  /** Two small buttons side by side, up to 18 letters each. */
+  shuffle: 'Silly names',
+  usual: 'Usual names',
   choices: 'Choose your squad',
   now: { name: 'Play now', about: 'AI plays the other seats. Friends can still join later and take one over.' },
   friends: {

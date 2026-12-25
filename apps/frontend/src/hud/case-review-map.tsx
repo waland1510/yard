@@ -152,7 +152,7 @@ function Piece({ theme, seat, stop, name, nearest = false, corner = PIECE_AT, gh
     role: seat,
     theme: theme.id,
     name: name ?? character.name,
-    human: name !== undefined && name !== character.name,
+    typed: name !== undefined && name !== character.name,
   };
   return (
     <g
