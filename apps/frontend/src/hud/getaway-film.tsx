@@ -8,9 +8,11 @@ import { type ChaseScore, createChaseScore } from '../core/chase-score';
 import { type Beat, buildStoryboard, type ChaseStory } from '../core/chase-story';
 import { nodeDisplayName } from '../core/map-data';
 import type { Theme } from '../core/theme-registry';
+import { hasSounds, loadSounds, needsMixing, startWorldAmbience } from '../core/world-ambience';
 import { wording } from '../i18n/wording';
 import { useRunnerStore } from '../stores/runner-store';
 import { currentLook } from '../stores/wardrobe-store';
+import { hasCity, loadCity } from '../three/film-cities';
 import { createGetawayFilm } from '../three/getaway-film';
 import type { QualityTier } from '../three/post-processing';
 import { hasWorld, loadWorld } from '../three/worlds';
@@ -93,7 +95,7 @@ export function GetawayFilm({ story, players, theme, quality, onEnd }: GetawayFi
             setShot({ beat, index });
             scoreBeat(score, beat, story.legs.length);
             stopAmbience?.();
-            stopAmbience = beat.kind === 'cutaway' ? startLandmarkAmbience(beat.landmark) : undefined;
+            stopAmbience = beat.kind === 'cutaway' ? startWorldAmbience(beat.landmark, theme.id) : undefined;
           },
           onSuspect: (at) => {
             const bracket = bracketRef.current;
@@ -103,14 +105,14 @@ export function GetawayFilm({ story, players, theme, quality, onEnd }: GetawayFi
           },
           onEnd: finish,
         });
-        mixStreetSounds(storyboard);
+        if (needsMixing(theme.id)) mixStreetSounds(storyboard);
       } catch (error) {
         console.error('Getaway film: could not start', error);
         finish();
       }
     };
-    if (hasWorld(theme.id)) roll();
-    else void loadWorld(theme.id).then(roll);
+    if ([hasWorld, hasCity, hasSounds].every((has) => has(theme.id))) roll();
+    else void Promise.all([loadWorld, loadCity, loadSounds].map((load) => load(theme.id))).then(roll);
 
     return () => {
       left = true;

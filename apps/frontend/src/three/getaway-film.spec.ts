@@ -10,7 +10,7 @@ const { createWorld } = vi.hoisted(() => ({ createWorld: vi.fn() }));
 
 vi.mock('./world', () => ({ createWorld }));
 vi.mock('./night-city', () => ({
-  buildNightCity: () => ({ group: new THREE.Group(), tick: vi.fn(), dispose: vi.fn() }),
+  buildNightCity: () => ({ group: new THREE.Group(), tick: vi.fn(), seeFurther: vi.fn(), dispose: vi.fn() }),
 }));
 vi.mock('./intersection', () => ({
   buildIntersection: (scene: THREE.Scene) => {

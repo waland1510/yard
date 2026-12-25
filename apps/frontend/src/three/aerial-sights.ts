@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { AerialPlan, Road, Sight, SightName } from './aerial-plan';
+import type { CityLook, CityPaint } from './city-look';
 import { MeshBatch } from './mesh-batch';
 
 type Triple = readonly [number, number, number];
@@ -10,19 +11,19 @@ const LEAD = 0x8fa3ad;
 const SLATE = 0x31343d;
 const BRICK = 0xa5694a;
 
-const BOX = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-const DRUM = new THREE.CylinderGeometry(1, 1, 1, 14).translate(0, 0.5, 0);
-const POLE = new THREE.CylinderGeometry(1, 1, 1, 6).translate(0, 0.5, 0);
-const SPIRE = new THREE.ConeGeometry(1, 1, 8).translate(0, 0.5, 0);
-const PYRAMID = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0);
-const BOWL = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-const GABLE = new THREE.CylinderGeometry(1 / Math.sqrt(3), 1 / Math.sqrt(3), 1, 3)
+export const BOX = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+export const DRUM = new THREE.CylinderGeometry(1, 1, 1, 14).translate(0, 0.5, 0);
+export const POLE = new THREE.CylinderGeometry(1, 1, 1, 6).translate(0, 0.5, 0);
+export const SPIRE = new THREE.ConeGeometry(1, 1, 8).translate(0, 0.5, 0);
+export const PYRAMID = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0);
+export const BOWL = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+export const GABLE = new THREE.CylinderGeometry(1 / Math.sqrt(3), 1 / Math.sqrt(3), 1, 3)
   .rotateX(Math.PI / 2)
   .rotateZ(Math.PI)
   .rotateY(Math.PI / 2)
   .translate(0, 0.289, 0);
 
-class Masonry {
+export class Masonry {
   readonly lit = new MeshBatch();
   readonly bright = new MeshBatch();
   private readonly frame = new THREE.Matrix4();
@@ -54,7 +55,7 @@ class Masonry {
   }
 }
 
-function floodlit(geometry: THREE.BufferGeometry) {
+export function floodlit(geometry: THREE.BufferGeometry) {
   const { position, normal, color } = geometry.attributes;
   for (let i = 0; i < position.count; i++) {
     const up = normal.getY(i);
@@ -251,18 +252,18 @@ function towerBridge(m: Masonry) {
   }
 }
 
-function deck(m: Masonry, { a, b, length, turn, bridge }: Road) {
+function deck(m: Masonry, { a, b, length, turn, bridge }: Road, { deck, rail, pier }: CityPaint['bridges']) {
   if (!bridge) return;
   const [from, to] = bridge;
   const middle = a.clone().lerp(b, (from + to) / 2 / length);
   m.stand({ x: middle.x, z: middle.z, turn });
   const span = to - from;
-  m.box(0x8c8272, [0, 0.075, 0], [0.5, 0.075, span]);
-  for (const x of [-0.24, 0.24]) m.box(0xb5a88e, [x, 0.15, 0], [0.028, 0.055, span]);
+  m.box(deck, [0, 0.075, 0], [0.5, 0.075, span]);
+  for (const x of [-0.24, 0.24]) m.box(rail, [x, 0.15, 0], [0.028, 0.055, span]);
   for (let z = -span / 2 + 0.7; z < span / 2 - 0.3; z += 0.78) {
-    m.box(0x9a8f7c, [0, 0, z], [0.56, 0.09, 0.13]);
-    m.put(DRUM, 0x9a8f7c, [-0.28, 0, z], [0.065, 0.09, 0.065]);
-    m.put(DRUM, 0x9a8f7c, [0.28, 0, z], [0.065, 0.09, 0.065]);
+    m.box(pier, [0, 0, z], [0.56, 0.09, 0.13]);
+    m.put(DRUM, pier, [-0.28, 0, z], [0.065, 0.09, 0.065]);
+    m.put(DRUM, pier, [0.28, 0, z], [0.065, 0.09, 0.065]);
   }
 }
 
@@ -307,10 +308,11 @@ const SIGHTS: Record<Exclude<SightName, 'wheel'>, (m: Masonry) => void> = {
   bridge: towerBridge,
 };
 
-export function buildSights({ sights, roads }: Pick<AerialPlan, 'sights' | 'roads'>) {
+export function buildSights({ sights, roads }: Pick<AerialPlan, 'sights' | 'roads'>, { without, paint }: CityLook) {
   const group = new THREE.Group();
   const masonry = new Masonry();
   for (const sight of sights) {
+    if (without.includes(sight.name)) continue;
     if (sight.name === 'wheel') {
       group.add(buildWheel(sight, masonry));
       continue;
@@ -318,7 +320,7 @@ export function buildSights({ sights, roads }: Pick<AerialPlan, 'sights' | 'road
     masonry.stand(sight);
     SIGHTS[sight.name](masonry);
   }
-  for (const road of roads) deck(masonry, road);
+  for (const road of roads) deck(masonry, road, paint.bridges);
   group.add(
     new THREE.Mesh(floodlit(masonry.lit.geometry()), new THREE.MeshBasicMaterial({ vertexColors: true })),
     new THREE.Mesh(

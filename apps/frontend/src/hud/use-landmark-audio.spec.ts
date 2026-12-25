@@ -2,8 +2,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { silenceLocationAudio, startLandmarkAmbience } from '../core/audio-bus';
 import type { LandmarkScene } from '../core/map-data';
+import { hasSounds, loadSounds, startWorldAmbience } from '../core/world-ambience';
 import { useCallStore } from '../stores/call-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { installFakeAudio } from '../test/fake-audio';
 import { useLandmarkAudio } from './use-landmark-audio';
 
 vi.mock('../core/audio-bus', async (importOriginal) => ({
@@ -11,10 +13,14 @@ vi.mock('../core/audio-bus', async (importOriginal) => ({
   startLandmarkAmbience: vi.fn(),
   silenceLocationAudio: vi.fn(),
 }));
+vi.mock('../core/world-ambience', async (importOriginal) => {
+  const own = await importOriginal<typeof import('../core/world-ambience')>();
+  return { ...own, startWorldAmbience: vi.fn(own.startWorldAmbience) };
+});
 
-function visit(initialProps: LandmarkScene) {
+function visit(initialProps: LandmarkScene, theme = 'classic') {
   const start = { current: null };
-  return renderHook((landmark: LandmarkScene) => useLandmarkAudio(landmark, start), { initialProps });
+  return renderHook((landmark: LandmarkScene) => useLandmarkAudio(landmark, theme, start), { initialProps });
 }
 
 beforeEach(() => {
@@ -62,4 +68,17 @@ it('landmarkAudio_detectiveOnCall_onlyProtectsTheCulpritView', () => {
   act(() => useRunnerStore.setState({ viewingAs: 'culprit' }));
   expect(result.current).toBe(false);
   expect(silenceLocationAudio).toHaveBeenCalledOnce();
+});
+
+it('landmarkAudio_inAThemedWorld_waitsForItsSoundsAndNeverPlaysLondons', async () => {
+  installFakeAudio();
+  expect(hasSounds('barbie')).toBe(false);
+  const { result, unmount } = visit('bank', 'barbie');
+  expect(startWorldAmbience).not.toHaveBeenCalled();
+  await act(() => loadSounds('barbie'));
+  expect(startWorldAmbience).toHaveBeenCalledExactlyOnceWith('bank', 'barbie', expect.any(Number));
+  expect(startLandmarkAmbience).not.toHaveBeenCalled();
+  expect(result.current).toBe(false);
+  unmount();
+  vi.unstubAllGlobals();
 });

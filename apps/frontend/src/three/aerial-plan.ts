@@ -13,6 +13,7 @@ import {
   WESTMINSTER,
 } from '../core/map-data';
 import { ALL_EDGES } from '../game/london-coords';
+import type { Clearing } from './city-look';
 import { RIVER, RIVER_HALF_WIDTH } from './night-river';
 import { cityPosition } from './night-scale';
 import { makeRng, pickFloat, pickFrom } from './rng';
@@ -192,7 +193,7 @@ function patches(rng: Rng) {
   return { seeds, owner };
 }
 
-export function planLondon(): AerialPlan {
+export function planLondon(clearings: readonly Clearing[] = []): AerialPlan {
   const ground = new Ground();
   const water = new Ground();
   for (const { x, z } of RIVER.getSpacedPoints(900)) {
@@ -200,6 +201,7 @@ export function planLondon(): AerialPlan {
     ground.round(x, z, RIVER_HALF_WIDTH + 0.22);
     water.round(x, z, RIVER_HALF_WIDTH);
   }
+  for (const { x, z, radius } of clearings) ground.round(x, z, radius);
   const roads = layRoads(water);
   const pave = (wide: number) => {
     for (const { a, b, turn, length } of roads) ground.take((a.x + b.x) / 2, (a.z + b.z) / 2, turn, wide, length);

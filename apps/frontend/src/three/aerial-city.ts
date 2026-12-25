@@ -4,20 +4,15 @@ import { type AerialPlan, type Plot, planLondon, type Road } from './aerial-plan
 import { farBlock, flatBlock, glassTower, terrace } from './aerial-shapes';
 import { buildSights } from './aerial-sights';
 import { paintTexture } from './canvas-textures';
+import type { CityLook, CityPaint, CityShape, Light } from './city-look';
 import { RIVER, RIVER_HALF_WIDTH } from './night-river';
 import { glowTexture } from './night-sky';
 import { makeRng, pickFloat } from './rng';
 
-interface Shape {
-  geometry: THREE.BufferGeometry;
-  wide: number;
-  deep: number;
-}
-
 const CHUNK = { x: 44, z: 34 };
 
-function raise(group: THREE.Group, plots: readonly Plot[], shapes: readonly Shape[], material: THREE.Material) {
-  const sites = new Map<string, { shape: Shape; plots: Plot[] }>();
+function raise(group: THREE.Group, plots: readonly Plot[], shapes: readonly CityShape[], material: THREE.Material) {
+  const sites = new Map<string, { shape: CityShape; plots: Plot[] }>();
   for (const plot of plots) {
     const fit = Math.min(...shapes.map(({ wide }) => Math.abs(wide - plot.wide)));
     const fitting = shapes.filter(({ wide }) => Math.abs(wide - plot.wide) <= fit + 1e-6);
@@ -46,14 +41,14 @@ function raise(group: THREE.Group, plots: readonly Plot[], shapes: readonly Shap
   for (const { geometry } of shapes) geometry.dispose();
 }
 
-const terraces = (sizes: readonly (readonly [number, number, number])[], kitchens: boolean): Shape[] =>
+const terraces = (sizes: readonly (readonly [number, number, number])[], kitchens: boolean): CityShape[] =>
   sizes.map(([wide, deep, stacks], i) => ({
     geometry: terrace(wide, deep, 0x7e1 + i * 7 + stacks, stacks, kitchens),
     wide,
     deep,
   }));
 
-const block = (geometry: THREE.BufferGeometry): Shape => ({ geometry, wide: 1, deep: 1 });
+const block = (geometry: THREE.BufferGeometry): CityShape => ({ geometry, wide: 1, deep: 1 });
 
 function layRoads(roads: readonly Road[], material: THREE.Material) {
   const strips = roads.flatMap((road) => {
@@ -83,7 +78,7 @@ function layRoads(roads: readonly Road[], material: THREE.Material) {
 interface Speck {
   at: readonly [number, number, number];
   girth: number;
-  colour: readonly [number, number, number];
+  colour: Light;
 }
 
 function scatter(specks: readonly Speck[], material: THREE.PointsMaterial) {
@@ -131,7 +126,7 @@ function crownTexture() {
 
 const EMBANKMENT = 0.13;
 
-function lampsAndTrees({ lamps, trees }: AerialPlan) {
+function lampsAndTrees({ lamps, trees }: AerialPlan, { lamps: { main, side, pale: white, bank }, leaves }: CityPaint) {
   const rng = makeRng(0x1a3);
   const [lights, crowns]: [Speck[], Speck[]] = [[], []];
   for (let i = 0; i < lamps.at.length / 2; i++) {
@@ -141,12 +136,12 @@ function lampsAndTrees({ lamps, trees }: AerialPlan) {
     lights.push({
       at: [x, major ? 0.24 : 0.17, z],
       girth: major ? 0.25 : pickFloat(rng, 0.15, 0.2),
-      colour: pale ? [1.1, 1.15, 1.25] : major ? [2.5, 1.35, 0.52] : [1.7, 0.92, 0.36],
+      colour: pale ? white : major ? main : side,
     });
   }
   const crown = (x: number, z: number, girth: number) => {
     const tone = pickFloat(rng, 0.7, 1.35);
-    crowns.push({ at: [x, girth * 0.17, z], girth, colour: [0.036 * tone, 0.05 * tone, 0.034 * tone] });
+    crowns.push({ at: [x, girth * 0.17, z], girth, colour: [leaves[0] * tone, leaves[1] * tone, leaves[2] * tone] });
   };
   for (let i = 0; i < trees.length; i += 2) crown(trees[i], trees[i + 1], pickFloat(rng, 0.42, 0.86));
   const banks = Math.round(RIVER.getLength() / 0.62);
@@ -156,12 +151,12 @@ function lampsAndTrees({ lamps, trees }: AerialPlan) {
     const along = RIVER.getTangentAt(i / banks);
     for (const side of [-1, 1]) {
       const [nx, nz] = [-along.z * side, along.x * side];
-      const bank = RIVER_HALF_WIDTH + 0.03;
-      lights.push({ at: [at.x + nx * bank, 0.24, at.z + nz * bank], girth: 0.23, colour: [2.3, 1.7, 1] });
+      const edge = RIVER_HALF_WIDTH + 0.03;
+      lights.push({ at: [at.x + nx * edge, 0.24, at.z + nz * edge], girth: 0.23, colour: bank });
       if (i % 2)
         crown(
-          at.x + nx * (bank + 0.15) + along.x * 0.3,
-          at.z + nz * (bank + 0.15) + along.z * 0.3,
+          at.x + nx * (edge + 0.15) + along.x * 0.3,
+          at.z + nz * (edge + 0.15) + along.z * 0.3,
           pickFloat(rng, 0.4, 0.6)
         );
     }
@@ -169,7 +164,7 @@ function lampsAndTrees({ lamps, trees }: AerialPlan) {
   return { lights, crowns };
 }
 
-function embankment() {
+function embankment(color: number) {
   const steps = 460;
   const positions: number[] = [];
   const index: number[] = [];
@@ -197,14 +192,14 @@ function embankment() {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setIndex(index);
-  return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0x5a4a38, side: THREE.DoubleSide }));
+  return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
 }
 
-function lawns(parks: AerialPlan['parks']) {
+function lawns(parks: AerialPlan['parks'], paint: CityPaint) {
   const group = new THREE.Group();
   const disc = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
-  const grass = new THREE.MeshBasicMaterial({ color: 0x151d14 });
-  const pond = new THREE.MeshBasicMaterial({ color: 0x1c2740 });
+  const grass = new THREE.MeshBasicMaterial({ color: paint.grass });
+  const pond = new THREE.MeshBasicMaterial({ color: paint.pond });
   for (const { x, z, wide, deep, lake } of parks) {
     const lawn = new THREE.Mesh(disc, grass);
     lawn.position.set(x, 0.012, z);
@@ -219,14 +214,8 @@ function lawns(parks: AerialPlan['parks']) {
   return group;
 }
 
-export function buildAerialCity(keep: <T extends THREE.Texture>(texture: T) => T) {
-  const plan = planLondon();
-  const group = new THREE.Group();
-  const walls = cityMaterial();
-  const roads = roadMaterial();
-  raise(
-    group,
-    plan.rows,
+const londonHouses = {
+  rows: () =>
     terraces(
       [
         [2.3, 0.36, 5],
@@ -235,11 +224,7 @@ export function buildAerialCity(keep: <T extends THREE.Texture>(texture: T) => T
       ],
       true
     ),
-    walls
-  );
-  raise(
-    group,
-    plan.frontages,
+  frontages: () =>
     terraces(
       [
         [0.62, 0.44, 1],
@@ -249,28 +234,27 @@ export function buildAerialCity(keep: <T extends THREE.Texture>(texture: T) => T
       ],
       false
     ),
-    walls
-  );
-  raise(
-    group,
-    plan.blocks,
-    [1, 2].map((seed) => block(flatBlock(seed))),
-    walls
-  );
-  raise(
-    group,
-    plan.towers,
-    [1, 2, 3].map((seed) => block(glassTower(seed))),
-    walls
-  );
-  raise(group, plan.outskirts, [block(farBlock())], walls);
+  blocks: () => [1, 2].map((seed) => block(flatBlock(seed))),
+  towers: () => [1, 2, 3].map((seed) => block(glassTower(seed))),
+  outskirts: () => [block(farBlock())],
+};
+const DISTRICTS = ['rows', 'frontages', 'blocks', 'towers', 'outskirts'] as const;
 
-  const { lights, crowns } = lampsAndTrees(plan);
+export function buildAerialCity(look: CityLook, keep: <T extends THREE.Texture>(texture: T) => T) {
+  const { paint } = look;
+  const plan = planLondon(look.clearings);
+  const group = new THREE.Group();
+  const walls = cityMaterial(paint);
+  const roads = roadMaterial(paint);
+  const own = look.houses?.() ?? {};
+  for (const district of DISTRICTS) raise(group, plan[district], own[district] ?? londonHouses[district](), walls);
+
+  const { lights, crowns } = lampsAndTrees(plan, paint);
   group.add(
     layRoads(plan.roads, roads),
-    lawns(plan.parks),
-    embankment(),
-    buildSights(plan),
+    lawns(plan.parks, paint),
+    embankment(paint.embankment),
+    buildSights(plan, look),
     scatter(crowns, speckled({ map: keep(crownTexture()), size: 1, alphaTest: 0.5 })),
     scatter(
       lights,
@@ -285,6 +269,7 @@ export function buildAerialCity(keep: <T extends THREE.Texture>(texture: T) => T
   );
   return {
     group,
+    plan,
     tick: (t: number) => {
       roads.uniforms.time.value = t;
     },

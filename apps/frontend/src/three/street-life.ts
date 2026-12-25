@@ -5,13 +5,19 @@ import { bearing, carried, type Vec } from './figure-maths';
 import type { QualityTier } from './post-processing';
 import { makeRng, pickFloat, pickFrom, pickInt } from './rng';
 import { Animal } from './street-animals';
+import { Beginner, HUG } from './street-beginner';
+import { BroomRider } from './street-broom';
 import { createDresser, type Dresser, WARDROBES, type Wardrobe } from './street-cast';
 import { Cyclist } from './street-cyclist';
+import { Flamingos } from './street-flamingos';
 import { Flock } from './street-flock';
-import type { Outfit } from './street-mannequin';
+import { Mannequin, type Outfit } from './street-mannequin';
+import { MINUTE, OwlPost } from './street-owl-post';
 import { type Carriage, Person } from './street-person';
-import { armSideQuadrant, quadrantSign } from './street-plan';
+import { armSideQuadrant, type Quadrant, quadrantSign } from './street-plan';
 import { type Piece, Puppets } from './street-puppets';
+import { type Circuit, RollerCrew, rink } from './street-roller-crew';
+import { PAW_SKATE, skate, skates } from './street-skates';
 import { OVERALLS, Sweeper } from './street-sweeper';
 import { Traffic } from './street-traffic';
 import {
@@ -52,11 +58,14 @@ const HAND: Vec = [0.2, 0.93, 0.27];
 const PINK = 0xf08bb4;
 /** Must stay clear of the lamps and furniture that `kerbside` in district-street.ts places. */
 const BARE_KERB = 10.5;
+/** Where `kerbside` in district-street.ts stands the Belisha beacons. */
+const BEACON = { across: 5.45, along: 7.3 } as const;
 
 class Casting {
   readonly actors: Actor[] = [];
   readonly bicycles: Outing[] = [];
   private readonly company: Outing[] = [];
+  private readonly taken: Quadrant[] = [];
   private readonly moment = newMoment();
   private readonly dresser: Dresser;
 
@@ -166,7 +175,8 @@ class Casting {
   gossips() {
     const corners = this.plan.sideStreets ? openCorners(this.plan) : [];
     if (corners.length === 0) return;
-    const { sx, sz } = quadrantSign(pickFrom(this.rng, corners));
+    const quiet = corners.filter((corner) => !this.taken.includes(corner));
+    const { sx, sz } = quadrantSign(pickFrom(this.rng, quiet.length > 0 ? quiet : corners));
     for (const side of [-1, 1]) {
       const [x, z] = [sx * (7.85 + side * 0.36), sz * (7.85 - side * 0.36)];
       const yaw = Math.atan2(-side * sx, side * sz) - side * sx * sz * 0.35;
@@ -316,6 +326,101 @@ class Casting {
     this.follow(outing, (m, t, ground) => animal.pose(m, t, ground));
   }
 
+  owlPost(loafers: number, rng: Rng) {
+    const { plan, puppets } = this;
+    const corners = openCorners(plan);
+    if (corners.length === 0) return;
+    const sorting = pickFrom(rng, corners);
+    const waiting = acrossFrom(sorting, corners);
+    this.taken.push(sorting, ...(waiting ? [waiting] : []));
+    const post = new OwlPost(puppets, {
+      roads: plan.roads,
+      sorting,
+      waiting,
+      loafers,
+      rng,
+    });
+    this.actors.push((t) => post.tick(t % MINUTE, t));
+  }
+
+  broomRider(fine: boolean, rng: Rng) {
+    if (this.plan.roads.length === 0) return;
+    const rider = new BroomRider(this.puppets, this.plan.roads, rng, fine);
+    this.actors.push((t) => rider.pose(t % MINUTE, t));
+  }
+
+  rollerCrew(fine: boolean, rng: Rng): Circuit | null {
+    const circuit = rink(this.plan, rng);
+    if (!circuit) return null;
+    const crew = new RollerCrew(this.puppets, circuit, fine);
+    const ground = (x: number, z: number) => footing(this.plan, x, z);
+    this.actors.push((t) => crew.tick(t, ground));
+    this.bicycles.push(circuit.outing);
+    return circuit;
+  }
+
+  poodleOnSkates() {
+    const outing = this.walk({ speed: 2.1, crossings: 1 });
+    if (!outing) return;
+    const { puppets, rng } = this;
+    const outfit = this.dresser.dress({
+      cut: 'skater',
+      coat: 0xffffff,
+      trim: 0xff5fa8,
+      legs: 0xffb8d9,
+      shoes: 0xffffff,
+      hat: { kind: 'brim', colour: 0xff5fa8 },
+      cowl: undefined,
+      scarf: undefined,
+      umbrella: undefined,
+      bag: undefined,
+      rucksack: undefined,
+      phone: false,
+    });
+    const lady = new Mannequin(puppets, outfit);
+    const boots = skates(puppets);
+    const poodle = new Animal(puppets, 'poodle', rng() * 6, { collar: 0x35c9c0, led: true });
+    const paws = [0, 1, 2, 3].map(() => puppets.piece(PAW_SKATE, 0xffffff));
+    this.follow(outing, (m, t, ground) => {
+      poodle.pose(m, t, ground, { ahead: -1.15, beside: -0.1, lift: 0.07, still: true, hand: [-0.28, 0.98, -0.16] });
+      if (m.size === 0) {
+        lady.hide();
+        for (const piece of [...boots, ...paws]) puppets.hide(piece);
+        return;
+      }
+      for (let i = 0; i < 4; i++) puppets.put(paws[i], i % 2 ? 0.055 : -0.055, 0, i < 2 ? 0.17 : -0.2);
+      lady.stand(m.x, ground, m.z, m.yaw, m.size);
+      skate(lady, boots, { beat: m.gone / 2.9, going: Math.min(1, m.pace / 1.6), bank: 0, cheer: 0 });
+    });
+  }
+
+  flamingos(count: number, show: Circuit | null, rng: Rng): Quadrant | null {
+    const corners = show ? show.quiet : openCorners(this.plan);
+    if (corners.length === 0) return null;
+    const pond = pickFrom(rng, corners);
+    this.taken.push(pond);
+    const birds = new Flamingos(this.puppets, count, quadrantSign(pond), show?.outing ?? null);
+    this.actors.push((t) => birds.tick(t));
+    return pond;
+  }
+
+  beginner(beside: Quadrant | null, rng: Rng) {
+    const { plan, puppets } = this;
+    const poles = plan.roads.filter((dir) => {
+      const corner = armSideQuadrant(dir, -1);
+      return corner !== beside && !plan.stations.has(corner);
+    });
+    if (poles.length === 0) return;
+    const dir = pickFrom(rng, poles);
+    this.taken.push(armSideQuadrant(dir, -1));
+    const [px, pz] = armSpot(dir, -BEACON.across, BEACON.along);
+    const [hx, hz] = armSpot(dir, -BEACON.across - 0.8 * HUG, BEACON.along - 0.6 * HUG);
+    const place = this.standing(hx, hz, Math.atan2(px - hx, pz - hz), 'wait');
+    const { x, z, yaw } = place.at(0, newMoment());
+    const novice = new Beginner(puppets, x, z, yaw, footing(plan, x, z));
+    this.actors.push((t) => novice.tick(t));
+  }
+
   drift({ colours }: NonNullable<Wardrobe['drifting']>, count: number) {
     const leaves = Array.from({ length: count }, () => {
       const angle = this.rng() * Math.PI * 2;
@@ -351,6 +456,12 @@ class Casting {
   }
 }
 
+function acrossFrom(quadrant: Quadrant, corners: readonly Quadrant[]): Quadrant | null {
+  const { sx, sz } = quadrantSign(quadrant);
+  const others = corners.filter((other) => other !== quadrant);
+  return others.find((other) => quadrantSign(other).sx === -sx && quadrantSign(other).sz === -sz) ?? others[0] ?? null;
+}
+
 const DOGS: Record<StreetLifeOptions['scene'], readonly (keyof typeof BREEDS)[]> = {
   city: ['terrier'],
   soho: ['terrier', 'bulldog'],
@@ -372,7 +483,13 @@ const SIGNATURES: Record<StreetLifeOptions['scene'], (cast: Casting) => void> = 
   north: (cast) => cast.prowler('fox'),
   bloomsbury: (cast) => cast.cyclist('books'),
   'harry-potter': (cast) => cast.prowler('cat'),
-  barbie: (cast) => cast.dogWalker('poodle'),
+  barbie: (cast) => cast.poodleOnSkates(),
+};
+
+/** How many passers-by stay at home to make room for a world's own performers, on high and on low. */
+const PERFORMERS: Partial<Record<StreetLifeOptions['scene'], readonly [number, number]>> = {
+  'harry-potter': [3, 0],
+  barbie: [6, 3],
 };
 
 export function buildStreetLife({ nodeId, scene, plan, quality, parked }: StreetLifeOptions): StreetLife {
@@ -383,9 +500,21 @@ export function buildStreetLife({ nodeId, scene, plan, quality, parked }: Street
   const wardrobe = WARDROBES[scene];
   const cast = new Casting(puppets, plan, rng, wardrobe);
   const busy = quality === 'high';
+  const themed = scene === 'harry-potter' || scene === 'barbie';
 
   const walkers = busy ? 12 - 2 * Math.max(0, parked - 7) : 4;
+  const [fewer, fewerOnLow] = PERFORMERS[scene] ?? [0, 0];
 
+  if (themed) {
+    const own = makeRng(nodeId * 4111 + 13);
+    if (scene === 'harry-potter') {
+      cast.owlPost(busy ? 5 : 3, own);
+      cast.broomRider(busy, own);
+    } else {
+      const show = cast.rollerCrew(busy, own);
+      cast.beginner(cast.flamingos(busy ? 3 : 2, show, own), own);
+    }
+  }
   if (busy) {
     cast.queue();
     cast.gossips();
@@ -394,22 +523,22 @@ export function buildStreetLife({ nodeId, scene, plan, quality, parked }: Street
   cast.lateForTheBus();
   cast.couple();
   cast.dogWalker(pickFrom(rng, DOGS[scene]));
-  if (scene !== 'harry-potter') cast.cyclist();
+  if (!themed) cast.cyclist();
   if (busy) {
     cast.family();
-    if (scene !== 'harry-potter') cast.cyclist('dinner');
+    if (!themed) cast.cyclist('dinner');
   }
-  for (let i = 0; i < walkers; i++) cast.walker();
+  for (let i = 0; i < walkers - (busy ? fewer : fewerOnLow); i++) cast.walker();
   if (wardrobe.drifting) cast.drift(wardrobe.drifting, busy ? 46 : 16);
-  if (busy && scene !== 'harry-potter' && scene !== 'barbie') cast.sweeper(makeRng(nodeId * 2731 + 9));
+  if (busy && !themed) cast.sweeper(makeRng(nodeId * 2731 + 9));
 
   const { actors, bicycles } = cast;
   const corners = openCorners(plan);
-  if (corners.length > 0) {
+  if (corners.length > 0 && !themed) {
     const flock = new Flock(puppets, rng, busy ? 9 : 5, quadrantSign(pickFrom(rng, corners)), bicycles);
     actors.push((t) => flock.tick(t));
   }
-  const traffic = plan.sideStreets ? new Traffic(rng, plan.roads, bicycles, quality === 'high') : null;
+  const traffic = plan.sideStreets ? new Traffic(rng, plan.roads, bicycles, { fine: quality === 'high', scene }) : null;
   if (traffic) group.add(traffic.group);
   puppets.raise(group, busy ? 'near' : 'far', { mixed: true });
 

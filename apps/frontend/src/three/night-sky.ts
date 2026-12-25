@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import { paintTexture } from './canvas-textures';
-import { NIGHT_HAZE } from './night-scale';
 import { makeRng, pickFloat } from './rng';
 
-export function nightSky(): THREE.CanvasTexture {
+export function nightSky(hazeColour: number): THREE.CanvasTexture {
   const rng = makeRng(1888);
-  const haze = new THREE.Color(NIGHT_HAZE).getStyle();
+  const haze = new THREE.Color(hazeColour).getStyle();
   const texture = paintTexture(1024, 512, (ctx) => {
     const gradient = ctx.createLinearGradient(0, 0, 0, 512);
     gradient.addColorStop(0, '#050816');

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { type CityPaint, glsl } from './city-look';
 import { patchMaterial } from './material-patch';
 import { hazeUniforms } from './night-scale';
 
@@ -16,9 +17,10 @@ const HAZE = `
     return smoothstep(from - soft, from + soft, at) * (1.0 - smoothstep(to - soft, to + soft, at));
   }`;
 
-export function cityMaterial() {
+export function cityMaterial(paint: CityPaint) {
+  const { shade, moon, bricks, slates, lamplight, windows, shops, glass, lawns } = paint;
   return new THREE.ShaderMaterial({
-    uniforms: hazeUniforms(),
+    uniforms: hazeUniforms(paint.haze, paint.hazeRange),
     vertexShader: `
       attribute vec3 face;
       attribute vec4 trait;
@@ -44,22 +46,22 @@ export function cityMaterial() {
       ${HAZE}
       const vec3 MOON = vec3(-0.46, 0.76, 0.45);
       vec3 lampOf(float luck) {
-        return luck < 0.62 ? vec3(1.0, 0.6, 0.26) : luck < 0.88 ? vec3(1.0, 0.8, 0.55) : vec3(0.5, 0.68, 1.0);
+        return luck < 0.62 ? ${glsl(windows[0])} : luck < 0.88 ? ${glsl(windows[1])} : ${glsl(windows[2])};
       }
       void main() {
         float kind = floor(vFace.z + 0.5), seed = vTrait.x;
         // Multisampling reads past the rim of a wall seen edge-on, where exp(-height) would blow up.
         float height = max(vFace.y, 0.0);
         vec3 facing = normalize(vFacing);
-        vec3 light = mix(vec3(0.05, 0.05, 0.08), vec3(0.13, 0.16, 0.3), facing.y * 0.5 + 0.5);
-        light += vec3(0.42, 0.52, 0.86) * max(0.0, dot(facing, normalize(MOON))) * 0.62;
-        vec3 brick = vTrait.z < 0.42 ? vec3(0.19, 0.095, 0.07) : vTrait.z < 0.78 ? vec3(0.27, 0.21, 0.15) : vec3(0.4, 0.38, 0.34);
-        vec3 street = vec3(1.0, 0.52, 0.2) * vTrait.y;
+        vec3 light = mix(${glsl(shade[0])}, ${glsl(shade[1])}, facing.y * 0.5 + 0.5);
+        light += ${glsl(moon)} * max(0.0, dot(facing, normalize(MOON))) * 0.62;
+        vec3 brick = vTrait.z < 0.42 ? ${glsl(bricks[0])} : vTrait.z < 0.78 ? ${glsl(bricks[1])} : ${glsl(bricks[2])};
+        vec3 street = ${glsl(lamplight.walls)} * vTrait.y;
         vec3 colour;
         if (kind == 2.0) {
           float house = vFace.x / 0.23, soft = fwidth(house);
           float own = hash(vec2(seed * 91.0, floor(house)));
-          vec3 slate = own < 0.72 ? vec3(0.11, 0.12, 0.15) : own < 0.9 ? vec3(0.17, 0.12, 0.1) : vec3(0.15, 0.16, 0.17);
+          vec3 slate = own < 0.72 ? ${glsl(slates[0])} : own < 0.9 ? ${glsl(slates[1])} : ${glsl(slates[2])};
           float wall = (1.0 - band(fract(house), 0.05, 0.95, soft * 0.6)) * (1.0 - smoothstep(0.4, 1.0, soft));
           colour = mix(slate * (0.8 + 0.4 * own), vec3(0.24, 0.2, 0.17), wall * 0.7) * light;
         } else if (kind == 4.0) {
@@ -72,8 +74,8 @@ export function cityMaterial() {
           float floorLit = step(0.52, hash(vec2(id.y, seed * 57.0)));
           float lit = step(0.35 + 0.5 * (1.0 - floorLit), hash(id + seed * 31.0)) * (0.35 + 0.65 * hash(id * 1.7 + seed));
           float pane = band(fract(cell.x), 0.1, 0.9, soft.x) * band(fract(cell.y), 0.22, 0.86, soft.y);
-          vec3 glow = mix(vec3(1.0, 0.86, 0.64), vec3(0.72, 0.86, 1.0), step(0.6, fract(seed * 7.0)));
-          colour = vec3(0.05, 0.07, 0.11) * light * 1.6 + glow * mix(0.13, lit * pane * 0.72, detail);
+          vec3 glow = mix(${glsl(glass[1])}, ${glsl(glass[2])}, step(0.6, fract(seed * 7.0)));
+          colour = ${glsl(glass[0])} * light * 1.6 + glow * mix(0.13, lit * pane * 0.72, detail);
           colour += street * exp(-height * 4.0) * 0.1;
         } else if (kind == 6.0) {
           vec2 soft = fwidth(vFace.xy);
@@ -84,10 +86,10 @@ export function cityMaterial() {
           float slot = vFace.x / 0.17, own = hash(vec2(floor(slot), seed * 83.0));
           float car = band(fract(slot), 0.1, 0.88, soft.x * 5.0) * band(vFace.y, 0.052, 0.1, soft.y) * step(0.4, own);
           vec3 paint = own < 0.6 ? vec3(0.045) : own < 0.76 ? vec3(0.34, 0.35, 0.37) : own < 0.9 ? vec3(0.05, 0.07, 0.15) : vec3(0.25, 0.035, 0.03);
-          colour = mix(stone, paint, car) * (light * 0.75 + vec3(1.0, 0.6, 0.28) * vTrait.y * pool * 2.4);
+          colour = mix(stone, paint, car) * (light * 0.75 + ${glsl(lamplight.kerbs)} * vTrait.y * pool * 2.4);
         } else if (kind == 7.0) {
           float plot = vFace.x / 0.23, soft = fwidth(plot), own = hash(vec2(floor(plot), seed * 47.0));
-          vec3 lawn = own < 0.6 ? vec3(0.05, 0.078, 0.04) : own < 0.85 ? vec3(0.1, 0.09, 0.075) : vec3(0.075, 0.1, 0.05);
+          vec3 lawn = own < 0.6 ? ${glsl(lawns[0])} : own < 0.85 ? ${glsl(lawns[1])} : ${glsl(lawns[2])};
           float fence = (1.0 - band(fract(plot), 0.05, 0.95, soft * 0.6)) * (1.0 - smoothstep(0.4, 1.0, soft));
           colour = mix(lawn, vec3(0.15, 0.115, 0.08), fence) * light * 0.8;
           colour += lawn * vec3(1.0, 0.7, 0.4) * step(0.78, own) * smoothstep(0.1, 0.23, vFace.y) * 1.1;
@@ -107,7 +109,7 @@ export function cityMaterial() {
               float open = step(0.3, hash(vec2(unit, seed * 13.0)));
               float front = band(fract(shop), 0.08, 0.92, blur) * band(vFace.y, 0.012, 0.094, fwidth(vFace.y));
               float hue = hash(vec2(unit + 3.0, seed * 29.0));
-              vec3 glow = hue < 0.7 ? vec3(1.0, 0.72, 0.4) : hue < 0.8 ? vec3(1.0, 0.24, 0.3) : hue < 0.9 ? vec3(0.3, 0.8, 0.9) : vec3(0.95, 0.95, 1.0);
+              vec3 glow = hue < 0.7 ? ${glsl(shops[0])} : hue < 0.8 ? ${glsl(shops[1])} : hue < 0.9 ? ${glsl(shops[2])} : ${glsl(shops[3])};
               colour = mix(colour, glow * (0.12 + 0.95 * open * (0.5 + 0.5 * hue)), front);
             }
           }
@@ -117,9 +119,10 @@ export function cityMaterial() {
   });
 }
 
-export function roadMaterial() {
+export function roadMaterial({ haze, hazeRange, lamplight, streets }: CityPaint) {
+  const { tarmac, kerb, lit, cars } = streets;
   return new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, ...hazeUniforms() },
+    uniforms: { time: { value: 0 }, ...hazeUniforms(haze, hazeRange) },
     vertexShader: `
       attribute vec3 stretch;
       varying vec2 vRoad;
@@ -143,10 +146,10 @@ export function roadMaterial() {
       void main() {
         float grain = fwidth(vRoad.y), near = 1.0 - smoothstep(0.04, 0.16, grain);
         float kerb = smoothstep(0.125, 0.14, abs(vRoad.x));
-        vec3 surface = mix(vec3(0.05, 0.05, 0.058), vec3(0.13, 0.125, 0.12), kerb);
+        vec3 surface = mix(${glsl(tarmac)}, ${glsl(kerb)}, kerb);
         float step1 = (vRoad.y - 0.3) / 0.62, post = floor(step1 + 0.5);
         vec2 away = vec2((step1 - post) * 0.62, vRoad.x - (mod(post, 2.0) * 2.0 - 1.0) * -0.2);
-        vec3 colour = surface * (vec3(0.1, 0.12, 0.22) + vec3(1.0, 0.55, 0.22) * (0.42 + 3.4 * exp(-dot(away, away) * 26.0)));
+        vec3 colour = surface * (vec3(0.1, 0.12, 0.22) + ${glsl(lamplight.roads)} * (${lit[0].toFixed(2)} + ${lit[1].toFixed(2)} * exp(-dot(away, away) * 26.0)));
         float junction = min(vEnds.x, vEnds.y);
         colour += vec3(0.3, 0.29, 0.26) * near * band(abs(vRoad.x), -1.0, 0.006, 0.004) * step(0.5, fract(vRoad.y * 5.5)) * step(0.34, junction) * 0.5;
         float open = smoothstep(0.16, 0.42, junction);
@@ -158,7 +161,8 @@ export function roadMaterial() {
           float x = vRoad.x * way - 0.066;
           float beam = exp(-x * x * 420.0) * smoothstep(-0.01, 0.03, nose) * exp(-max(nose, 0.0) * 8.0);
           float body = band(x, -0.032, 0.032, 0.006) * band(nose, -0.15, 0.0, 0.01);
-          colour = mix(colour, vec3(0.012), body * here * near);
+          vec3 painted = ${glsl(cars.paint)} + ${cars.variety.toFixed(2)} * cos(vec3(0.0, 2.1, 4.2) + id * 1.7);
+          colour = mix(colour, painted, body * here * near);
           vec2 pair = vec2(abs(x) - 0.021, 0.0);
           float lamps = exp(-(pair.x * pair.x + nose * nose) * 9000.0);
           float tails = exp(-(pair.x * pair.x + (nose + 0.15) * (nose + 0.15)) * 9000.0);
