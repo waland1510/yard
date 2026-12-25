@@ -10,6 +10,7 @@ export interface MapView {
 
 const GLIDE_MS = 700;
 const TAP_SLOP_PX = 8;
+const HOLD_MS = 420;
 const MIN_WIDTH = 220;
 const MAX_WIDTH = 2200;
 const SETTLE_MS = 160;
@@ -32,7 +33,9 @@ export function useMapView(
   /** What to drag, when the picture reaches beyond the SVG's own box. */
   surfaceRef: RefObject<HTMLElement | SVGSVGElement | null> = svgRef,
   /** What to move, when the picture is a stack: SVGs with an overlay of HTML between them, placed by `--u`. */
-  stageRef: RefObject<HTMLElement | SVGSVGElement | null> = svgRef
+  stageRef: RefObject<HTMLElement | SVGSVGElement | null> = svgRef,
+  /** A finger resting on the board. Answer true to keep its release from counting as a tap. */
+  holdRef?: RefObject<(x: number, y: number, unitsPerPixel: number) => boolean>
 ) {
   const frameToRef = useRef<((frame: MapView) => void) | null>(null);
 
@@ -124,6 +127,11 @@ export function useMapView(
 
     const fingers = new Map<number, { x: number; y: number }>();
     let travelled = 0;
+    let holding = 0;
+    const onBoard = (px: number, py: number) => {
+      const { x, y } = fromMiddle(px, py);
+      return [view.x + x * view.scale, view.y + y * view.scale, view.scale] as const;
+    };
     const spread = () => {
       const [a, b] = [...fingers.values()];
       return { gap: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
@@ -133,6 +141,12 @@ export function useMapView(
       fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (fingers.size > 1) travelled = Number.POSITIVE_INFINITY;
       surface.setPointerCapture(event.pointerId);
+      window.clearTimeout(holding);
+      if (event.pointerType !== 'touch' || fingers.size > 1) return;
+      holding = window.setTimeout(() => {
+        if (travelled >= TAP_SLOP_PX) return;
+        if (holdRef?.current(...onBoard(event.clientX, event.clientY))) travelled = Number.POSITIVE_INFINITY;
+      }, HOLD_MS);
     };
     const onMove = (event: PointerEvent) => {
       const finger = fingers.get(event.pointerId);
@@ -153,9 +167,9 @@ export function useMapView(
       show();
     };
     const onUp = (event: PointerEvent) => {
+      window.clearTimeout(holding);
       if (!fingers.delete(event.pointerId) || event.type !== 'pointerup' || travelled >= TAP_SLOP_PX) return;
-      const { x, y } = fromMiddle(event.clientX, event.clientY);
-      tapRef.current(view.x + x * view.scale, view.y + y * view.scale, view.scale);
+      tapRef.current(...onBoard(event.clientX, event.clientY));
     };
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
@@ -178,6 +192,7 @@ export function useMapView(
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(settling);
+      window.clearTimeout(holding);
       resize.disconnect();
       surface.removeEventListener('pointerdown', onDown);
       surface.removeEventListener('pointermove', onMove);
@@ -185,7 +200,7 @@ export function useMapView(
       surface.removeEventListener('pointercancel', onUp);
       surface.removeEventListener('wheel', onWheel);
     };
-  }, [svgRef, tapRef, surfaceRef, stageRef]);
+  }, [svgRef, tapRef, surfaceRef, stageRef, holdRef]);
 
   useEffect(() => frameToRef.current?.(frame), [frame]);
 }

@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { Move, Player, RoleType } from '@yard/shared-utils';
 import { at } from '../board/geometry';
 import { getTheme } from '../core/theme-registry';
-import type { Connection } from '../game/connections';
+import { type Connection, getConnections } from '../game/connections';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { installMatchMedia } from '../test/match-media';
@@ -25,13 +25,15 @@ function board({
   tickets = { taxi: 3, bus: 1, underground: 0, secret: 0 },
   moveCount = 4,
   guards = [] as [number, RoleType][],
+  viewerRole = 'detective1' as RoleType,
+  standing = 13,
 } = {}) {
   return (
     <NightMap
-      currentNodeId={13}
+      currentNodeId={standing}
       connections={CONNECTIONS}
       interactive
-      viewerRole="detective1"
+      viewerRole={viewerRole}
       players={[player('culprit', hiding), player('detective1', 13)]}
       culpritMoveCount={moveCount}
       tickets={tickets}
@@ -106,6 +108,89 @@ describe('NightMap', () => {
     render(board());
     fireEvent.pointerEnter(stopNamed(/^Oxford Circus\s/));
     expect(document.querySelector('.route-glow')).toBeNull();
+  });
+
+  const spot = (node: number) => document.querySelector(`.stop-spot[data-stop="${node}"]`) as Element;
+  const onwardEnds = () =>
+    [...document.querySelectorAll<SVGElement>('.onward-end')].map(({ dataset }) => Number(dataset.stop)).sort();
+  const neighbours = (node: number, ferries = false) =>
+    [...new Set(getConnections(node, ferries).map(({ targetNodeId }) => targetNodeId))].sort();
+  const press = (node: number, pointerType: 'touch' | 'mouse', ms: number) => {
+    const svg = screen.getByRole('img', { name: 'Map of London at night' });
+    vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 600, height: 450 } as DOMRect);
+    const [left, top, width] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
+    const { x, y } = at(node);
+    const finger = {
+      pointerId: 1,
+      pointerType,
+      clientX: ((x - left) / width) * 600,
+      clientY: ((y - top) / width) * 600,
+    };
+    const surface = document.querySelector('.night-map') as Element;
+    fireEvent.pointerDown(surface, finger);
+    act(() => void vi.advanceTimersByTime(ms));
+    fireEvent.pointerUp(surface, finger);
+  };
+
+  it.each([
+    ['inReach', () => stopNamed(/^Oxford Circus\s/), 67],
+    ['outOfReach', () => spot(140), 140],
+  ])('nightMap_pointingAtAStop%s_lightsEveryRoadOnFromIt', (_, target, node) => {
+    render(board());
+    fireEvent.pointerEnter(target());
+    expect(onwardEnds()).toEqual(neighbours(node));
+    expect(document.querySelectorAll('.onward-roads line')).toHaveLength(getConnections(node).length);
+    fireEvent.pointerLeave(target());
+    expect(document.querySelector('.onward')).toBeNull();
+  });
+
+  it.each([
+    ['MrX', 'culprit', true],
+    ['aDetective', 'detective1', false],
+  ] as const)('nightMap_pointingAtAPierAs%s_showsFerriesOnlyToMrX', (_, viewerRole, ferries) => {
+    render(board({ viewerRole }));
+    fireEvent.pointerEnter(spot(157));
+    expect(onwardEnds()).toEqual(neighbours(157, ferries));
+    expect(document.querySelector('.onward .night-route--river') !== null).toBe(ferries);
+  });
+
+  it('nightMap_holdingAFingerOnAStopInReach_showsItsRoadsAndNeverRides', () => {
+    render(board());
+    press(23, 'touch', 600);
+    expect(onConnectionClick).not.toHaveBeenCalled();
+    expect(onwardEnds()).toEqual(neighbours(23));
+    press(23, 'touch', 50);
+    expect(onConnectionClick).toHaveBeenCalledWith(CONNECTIONS[0]);
+  });
+
+  it('nightMap_slowMouseClickOnAStopInReach_stillRides', () => {
+    render(board());
+    press(23, 'mouse', 600);
+    expect(onConnectionClick).toHaveBeenCalledWith(CONNECTIONS[0]);
+  });
+
+  it('nightMap_tappingAStopOutOfReach_keepsItsRoadsLitUntilTappedAgain', () => {
+    render(board());
+    press(140, 'touch', 50);
+    expect(onwardEnds()).toEqual(neighbours(140));
+    press(140, 'touch', 50);
+    expect(document.querySelector('.onward')).toBeNull();
+    expect(onConnectionClick).not.toHaveBeenCalled();
+  });
+
+  it('nightMap_tappingTheNeighbourOfAStopInReach_doesNotRideThere', () => {
+    render(board());
+    press(36, 'touch', 50);
+    expect(onConnectionClick).not.toHaveBeenCalled();
+    expect(onwardEnds()).toEqual(neighbours(36));
+  });
+
+  it('nightMap_onceThePlayerMoves_forgetsTheRoadsItShowed', () => {
+    const view = render(board());
+    press(140, 'touch', 50);
+    fireEvent.pointerEnter(stopNamed(/^Cliffhanger Hill #23/));
+    view.rerender(board({ standing: 23 }));
+    expect(document.querySelector('.onward')).toBeNull();
   });
 
   it('nightMap_whileDragged_slidesThePictureWithoutDrawingItAgain', () => {

@@ -6038,5 +6038,59 @@
       "timestamp": "2026-12-25T17:33:18Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.95,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/hud/onward-roads.tsx",
+        "action": "created",
+        "summary": "Roads on from any stop the player looks at, rings at their far ends, and something to point at on every stop."
+      },
+      {
+        "file": "apps/frontend/src/hud/night-map.tsx",
+        "action": "modified",
+        "summary": "Pointing, holding or tapping a stop out of reach lights the roads on from it. A tap goes to the nearest stop of any kind, not the nearest one in reach."
+      },
+      {
+        "file": "apps/frontend/src/board/use-map-view.ts",
+        "action": "modified",
+        "summary": "Optional hold gesture for touch; its release is not a tap."
+      },
+      {
+        "file": "apps/frontend/src/hud/map-legend.tsx",
+        "action": "modified",
+        "summary": "A tip in the map key, in five languages."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Roads shown match the board",
+        "method": "Vitest, and mouse and touch events in Chrome at 1280x800 and 390x844",
+        "passed": true,
+        "evidence": "Ferries appear for Mr. X only; a hold leaves the move count unchanged."
+      },
+      {
+        "check": "A tap on a neighbour never rides",
+        "method": "Vitest against the old and new map",
+        "passed": true,
+        "evidence": "Fails on the old map and passes on the new one."
+      },
+      {
+        "check": "Tests",
+        "method": "Vitest, whole frontend suite in two shards",
+        "passed": true,
+        "evidence": "6,044 tests passed."
+      }
+    ],
+    "audit": {
+      "intent_ref": "roads-on-from-a-stop",
+      "timestamp": "2026-12-25T19:15:40Z",
+      "agent_version": "1.0"
+    }
   }
 ]

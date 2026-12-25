@@ -192,6 +192,8 @@ const map: Table['map'] = {
   pinning: 'Wybierz przystanek',
   pinHint: 'Pokaż ekipie swój typ. Dotknij własnej pinezki, żeby ją zdjąć.',
   key: 'Legenda',
+  roadsOn: 'Wskaż przystanek, żeby zobaczyć, dokąd można z niego pojechać dalej',
+  roadsOnTouch: 'Przytrzymaj przystanek, żeby zobaczyć, dokąd można z niego pojechać dalej',
   googleFailed: 'Mapy Google się nie ładują, więc zostaje mapa nocna',
   lookAround: 'Rozejrzyj się',
   lookAroundHint: 'Kliknij przystanek prawym przyciskiem, żeby się tam rozejrzeć',
