@@ -15,6 +15,8 @@
 - Use `db.select()`, `db.insert()`, `db.update()`, `db.delete()` — no raw SQL unless unavoidable.
 - Parameterized queries only — never string-interpolate user input into SQL.
 - Transactions for multi-table writes: `db.transaction(async (tx) => { ... })`.
+- Open the database with `openDatabase`. A connection that drops makes room for a new one, and ten seconds without an answer count as a refusal.
+- Expect any call to be refused. What fails for a table goes to `tryAgain` in `src/main.ts`, or its game stands still.
 
 ## WebSocket Protocol
 

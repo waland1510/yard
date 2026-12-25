@@ -25,6 +25,7 @@ vi.mock('./app/helpers/db-operations', () => ({
     const mover = game.players.find((p) => p.role === role);
     if (mover) mover.position = position;
   },
+  setSeat: async () => undefined,
   updateGame: async (_id: number, updates: Partial<GameState>) => Object.assign(game, updates),
 }));
 
@@ -60,7 +61,7 @@ beforeAll(async () => {
     }
   });
   await server.ready();
-});
+}, 30_000);
 
 afterAll(async () => {
   for (const socket of server.websocketServer.clients) socket.terminate();

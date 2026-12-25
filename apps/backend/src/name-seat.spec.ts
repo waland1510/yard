@@ -1,4 +1,5 @@
 import { EventEmitter, once } from 'node:events';
+import { isDeepStrictEqual } from 'node:util';
 import type {} from '@fastify/websocket';
 import type { GameState, Message, MessageType, Player } from '@yard/shared-utils';
 import type { FastifyInstance, FastifyServerOptions } from 'fastify';
@@ -6,6 +7,7 @@ import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 let server: FastifyInstance;
 let game: GameState;
 let slowSeat: { role: Player['role']; stored: Promise<unknown> } | undefined;
+let reading: (() => Promise<void>) | undefined;
 
 vi.mock('fastify', async () => {
   const actual = await vi.importActual<typeof import('fastify')>('fastify');
@@ -21,11 +23,17 @@ vi.mock('./app/app', () => ({ app: async () => undefined }));
 vi.mock('./app/helpers/env', () => ({ ENV: { ALLOWED_ORIGINS: [] } }));
 vi.mock('./app/helpers/ai-player', () => ({ AIPlayerService: class {} }));
 vi.mock('./app/helpers/db-operations', () => ({
-  hasActiveGame: async () => structuredClone(game),
+  hasActiveGame: async () => {
+    const read = structuredClone(game);
+    await reading?.();
+    return read;
+  },
   setSeat: async (_id: number, role: Player['role'], seat: Partial<Player>, called?: string) => {
     if (slowSeat?.role === role) await slowSeat.stored;
     const player = game.players.find((p) => p.role === role);
-    if (player && (called === undefined || player.username === called)) Object.assign(player, seat);
+    if (!player || (called !== undefined && player.username !== called)) return false;
+    const before = { ...player };
+    return !isDeepStrictEqual(Object.assign(player, seat), before);
   },
   updateGame: async (_id: number, updates: Partial<GameState>) => Object.assign(game, updates),
 }));
@@ -92,6 +100,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   slowSeat = undefined;
+  reading = undefined;
   for (const socket of server.websocketServer.clients) socket.terminate();
 });
 
@@ -183,6 +192,32 @@ it('nameSeat_whileAFriendSitsDownThere_leavesThemTheirName', async () => {
   await vi.waitFor(() => expect(nameOf('detective2')).toBe('Bram'));
   await settle();
   expect(mrX.of('nameSeat')).toEqual([]);
+});
+
+it('nameSeat_whileTheTableHearsWhoSatDown_isNotUndone', async () => {
+  deal({
+    detective1: { isAI: true, username: 'AI_detective1' },
+    detective2: { isAI: true, username: 'AI_detective2' },
+  });
+  const mrX = await join('culprit', 'Val');
+  const store = holdBack('detective1');
+  await join('detective1', 'Ada');
+  let deliver: (() => void) | undefined;
+  reading = () =>
+    new Promise((resolve) => {
+      deliver = resolve;
+    });
+  store();
+  await vi.waitFor(() => expect(deliver).toBeDefined());
+  reading = undefined;
+  mrX.send('nameSeat', { role: 'detective2', username: 'Biscuit' });
+  await vi.waitFor(() => expect(mrX.of('nameSeat')).toEqual([{ role: 'detective2', username: 'AI_Biscuit' }]));
+  deliver?.();
+  await vi.waitFor(() => {
+    const seats = mrX.of('updateGameState').at(-1)?.gameState?.players;
+    expect(seats?.[1]).toMatchObject({ isAI: false, username: 'Ada' });
+    expect(seats?.[2].username).toBe('AI_Biscuit');
+  });
 });
 
 it('nameSeat_withoutASeatOrForNoSeat_isIgnored', async () => {
@@ -285,21 +320,25 @@ it('joinGame_underAColleaguesName_leavesTheColleagueTheirs', async () => {
   expect(nameOf('detective2')).toBe('Cleo');
 });
 
-it('joinGame_underTheNameTheyAlreadyHad_changesNothing', async () => {
+it('joinGame_underTheNameTheyAlreadyHad_isNoNewsToTheOthers', async () => {
   deal({ culprit: { username: 'Val' }, detective2: { username: 'Bram' } });
   const mrX = await join('culprit', 'Val');
-  await join('detective2', 'Bram');
   await settle();
-  expect(mrX.of('updateGameState')).toEqual([]);
+  const before = mrX.of('updateGameState').length;
+  const bram = await join('detective2', 'Bram');
+  await vi.waitFor(() => expect(bram.of('updateGameState')).toHaveLength(1));
+  expect(mrX.of('updateGameState')).toHaveLength(before);
 });
 
 it('fillSeats_beforeANewcomersNameIsStored_alreadyCallsThemByIt', async () => {
   deal({ culprit: { username: 'Val' }, detective2: { username: 'AI_Biscuit' } });
   const mrX = await join('culprit', 'Val');
+  await settle();
   const letGo = holdBack('detective2');
   await join('detective2', 'Bram');
+  const before = mrX.of('updateGameState').length;
   mrX.send('fillSeats', {});
-  await vi.waitFor(() => expect(mrX.of('updateGameState')).not.toHaveLength(0));
-  expect(mrX.of('updateGameState')[0]?.gameState?.players[2].username).toBe('Bram');
+  await vi.waitFor(() => expect(mrX.of('updateGameState').length).toBeGreaterThan(before));
+  expect(mrX.of('updateGameState').at(-1)?.gameState?.players[2].username).toBe('Bram');
   letGo();
 });

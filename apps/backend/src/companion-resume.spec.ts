@@ -21,7 +21,7 @@ vi.mock('./app/app', () => ({ app: async () => undefined }));
 vi.mock('./app/helpers/env', () => ({ ENV: { ALLOWED_ORIGINS: [] } }));
 vi.mock('./app/helpers/ai-player', () => ({ AIPlayerService: vi.fn() }));
 vi.mock('./app/helpers/db-operations', () => ({
-  hasActiveGame: (...args: [string, boolean?]) => mockHasActiveGame(...args),
+  hasActiveGame: (channel: string) => mockHasActiveGame(channel),
   addMove: (...args: unknown[]) => mockAddMove(...args),
   updateGame: vi.fn(),
   setSeat: vi.fn(),
@@ -84,7 +84,7 @@ beforeAll(async () => {
     }
   });
   await mockServer.ready();
-});
+}, 30_000);
 
 afterAll(async () => {
   for (const socket of sockets) socket.terminate();
@@ -143,13 +143,19 @@ it('companionResume_afterSocketDrops_syncsBeforeHandoffAndRejectsAnUnpairedCrede
   };
   expect(await resumeDuring(rename)).toBe('resume-retry');
 
+  mockHasActiveGame.mockRejectedValueOnce(new Error('no database'));
+  const unlucky = await connect();
+  const hungUp = new Promise((resolve) => unlucky.socket.on('close', resolve));
+  unlucky.send('pairResume', { resumeToken: resume?.token, clientId: 'phone', deviceType: 'phone' });
+  await hungUp;
+
   const resumed = await connect();
   resumed.send('pairResume', { resumeToken: resume?.token, clientId: 'phone', deviceType: 'phone' });
   const snapshot = (await resumed.next('paired')).data;
   expect(snapshot.gameState?.moves).toEqual(latest.moves);
   expect(snapshot.gameState?.currentTurn).toBe('detective1');
   expect(snapshot.peerClientId).toBeUndefined();
-  expect(mockHasActiveGame).toHaveBeenCalledWith(CHANNEL, true);
+  expect(mockHasActiveGame).toHaveBeenCalledWith(CHANNEL);
 
   const presence = await mockServer.inject({ url: `/api/presence/${CHANNEL}` });
   expect(

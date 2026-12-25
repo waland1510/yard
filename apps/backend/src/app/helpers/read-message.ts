@@ -10,6 +10,7 @@ const isText = (value: unknown): value is string => typeof value === 'string';
 /** What the server remembers about a page and tells the others at its table. */
 const ABOUT_A_PAGE = {
   role: (value) => ROLES.has(value),
+  currentRole: (value) => ROLES.has(value),
   username: isText,
   clientId: (value) => isText(value) && value.length <= 100,
   deviceType: (value) => DEVICES.has(value),

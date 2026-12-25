@@ -1,6 +1,6 @@
-import { type GameState, type Player, QUICK_GAME, rulesFor } from '@yard/shared-utils';
+import { type Player, QUICK_GAME, rulesFor } from '@yard/shared-utils';
 import fastify from 'fastify';
-import { hasActiveGame } from '../helpers/db-operations';
+import { hasActiveGame, type StoredGame } from '../helpers/db-operations';
 import { updatePlayer } from '../helpers/db-transactions';
 import games from './games';
 
@@ -79,7 +79,7 @@ describe('GET /games/:channel', () => {
     ['ab12c', '', 200],
     ['ab12c', '?rounds=24', 200],
   ])('getGame_%s%s_answers %i', async (channel, query, status) => {
-    vi.mocked(hasActiveGame).mockResolvedValue({ channel } as GameState);
+    vi.mocked(hasActiveGame).mockResolvedValue({ channel } as StoredGame);
     expect((await app.inject(`/games/${channel}${query}`)).statusCode).toBe(status);
   });
 });

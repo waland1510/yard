@@ -25,7 +25,7 @@ import { aiPin } from './app/helpers/ai-pin';
 import { AIPlayerService } from './app/helpers/ai-player';
 import { CallingCardRegistry } from './app/helpers/calling-card-registry';
 import { CompanionResumeRegistry } from './app/helpers/companion-resume-registry';
-import { addMove, hasActiveGame, setSeat, updateGame } from './app/helpers/db-operations';
+import { addMove, hasActiveGame, type StoredGame, setSeat, updateGame } from './app/helpers/db-operations';
 import { ENV } from './app/helpers/env';
 import { readMessage, readMove } from './app/helpers/read-message';
 import { SquadPinRegistry } from './app/helpers/squad-pin-registry';
@@ -74,7 +74,7 @@ const channelMembers: Record<
   Map<
     WebSocket,
     {
-      role: string;
+      role: RoleType;
       username: string;
       clientId?: string;
       deviceType?: CompanionDevice;
@@ -190,7 +190,7 @@ function announceCards(channel: string, role: RoleType, node: number): void {
 
 function squadRole(channel: string, socket: WebSocket): RoleType | null {
   const role = channelMembers[channel]?.get(socket)?.role;
-  return role?.startsWith('detective') ? (role as RoleType) : null;
+  return role?.startsWith('detective') ? role : null;
 }
 
 function sendPins(channel: string, socket: WebSocket, pinnedBy?: RoleType): void {
@@ -231,9 +231,14 @@ const REASONS: Record<Ending, string> = {
   stranded: 'No detective can move',
 };
 
+async function readGame(channel: string): Promise<StoredGame> {
+  const game = await hasActiveGame(channel);
+  if (!game) throw new Error('There is no such game');
+  return game;
+}
+
 /** Ends the game, or hands the turn on. */
-async function playOn(channel: string, game: GameState, passed?: RoleType): Promise<void> {
-  if (!game.id) return;
+async function playOn(channel: string, game: StoredGame, passed?: RoleType): Promise<void> {
   const next = whatNext(game, passed);
   if (next.ending) {
     // Nobody stands on a cornered Mr. X, so a page can't work out for itself who made the arrest.
@@ -242,13 +247,46 @@ async function playOn(channel: string, game: GameState, passed?: RoleType): Prom
     await updateGame(game.id, { status: 'finished' });
     return;
   }
+  awaitPlayer(channel, game, next.turn);
   if (next.turn !== game.currentTurn) await updateGame(game.id, { currentTurn: next.turn });
-  await handleAIMove(next.turn, channel);
+  await handleAIMove(next.turn, channel, game);
 }
 
-/** How long a turn waits for a player who isn't there before the AI covers for them. */
+const RETRY_AFTER_MS = 500;
+const RETRY_WITHIN_MS = 60_000;
+const retrying = new Set<string>();
+const failedInARow = new Map<string, number>();
+
+/** Whoever was at work on the turn has given up, and nobody else would take it on. */
+function tryAgain(channel: string, error: unknown): void {
+  server.log.error({ err: error, channel }, 'the table tries again');
+  if (retrying.has(channel)) return;
+  retrying.add(channel);
+  const failed = failedInARow.get(channel) ?? 0;
+  failedInARow.set(channel, failed + 1);
+  const resume = async () => {
+    retrying.delete(channel);
+    if (!channels[channel]?.size) return;
+    const game = await readGame(channel);
+    if (game.status !== 'active') return;
+    const members = [...(channelMembers[channel]?.values() ?? [])];
+    const seats = members.map(({ role, username }) => claimSeat(game.id, role, username));
+    await Promise.all([...seats, freeNames(channel, game)]);
+    broadcastPresence(channel);
+    // A page may show a move that was never stored, or not have heard of one that was.
+    await shareGame(channel);
+    await playOn(channel, game);
+  };
+  const attempt = async () => {
+    await resume().catch((failure) => tryAgain(channel, failure));
+    if (!retrying.has(channel)) failedInARow.delete(channel);
+  };
+  globalThis.setTimeout(attempt, Math.min(RETRY_AFTER_MS * 2 ** failed, RETRY_WITHIN_MS));
+}
+
+/** How long a turn waits when nobody sits in its seat. Then the AI covers, or starts afresh if it was meant to play. */
 const COVER_AFTER_MS = 20_000;
-const coverTimers = new Map<string, { role: RoleType; timer: NodeJS.Timeout }>();
+const coverTimers = new Map<string, { role: RoleType; moves: number; timer: NodeJS.Timeout }>();
 
 function isSeated(channel: string, role: string): boolean {
   return [...(channelMembers[channel]?.values() ?? [])].some((member) => member.role === role);
@@ -259,81 +297,100 @@ function stopWaiting(channel: string): void {
   coverTimers.delete(channel);
 }
 
-/** People go by the name they brought to the table, which may not have been stored yet. */
-function shareState(channel: string, game: GameState): void {
+/** Who sits where, and under which name, is what the table says. It may not have been stored yet. */
+function shareState(channel: string, game: GameState, only?: WebSocket): void {
   const members = [...(channelMembers[channel]?.values() ?? [])];
   const names = new Map(members.flatMap(({ role, username }) => (username ? [[role, username]] : [])));
-  const players = game.players.map((player) => ({ ...player, username: names.get(player.role) ?? player.username }));
-  broadcast(channel, { type: 'updateGameState', data: { gameState: { ...game, players } } });
+  const players = game.players.map((player) => ({
+    ...player,
+    isAI: player.isAI && !isSeated(channel, player.role),
+    username: names.get(player.role) ?? player.username,
+  }));
+  const news: Message = { type: 'updateGameState', data: { gameState: { ...game, players } } };
+  if (!only) broadcast(channel, news);
+  else if (only.readyState === only.OPEN) only.send(JSON.stringify(news));
 }
 
-async function shareGame(channel: string): Promise<void> {
-  const game = await hasActiveGame(channel);
-  if (!game) return;
-  shareState(channel, {
-    ...game,
-    currentTurn: turnOf(game) ?? game.currentTurn,
-    isDoubleMove: !!game.moves[game.moves.length - 1]?.double,
-  });
+async function shareGame(channel: string, only?: WebSocket, retries = 3): Promise<void> {
+  const revision = gameRevisions.get(channel);
+  const game = await readGame(channel);
+  // The pages have heard something newer in the meantime, and this would undo it.
+  if (retries > 0 && revision !== gameRevisions.get(channel)) return shareGame(channel, only, retries - 1);
+  const { double } = game.moves[game.moves.length - 1] ?? {};
+  shareState(channel, { ...game, currentTurn: turnOf(game) ?? game.currentTurn, isDoubleMove: !!double }, only);
+}
+
+const claimSeat = (id: number, role: RoleType, username?: string): Promise<boolean> =>
+  setSeat(id, role, username ? { isAI: false, username } : { isAI: false });
+
+/** Somebody who sits down while this is being stored may have claimed the seat first. */
+async function leaveToAI(channel: string, id: number, role: RoleType): Promise<void> {
+  await setSeat(id, role, { isAI: true });
+  if (isSeated(channel, role)) await setSeat(id, role, { isAI: false });
 }
 
 /** Hands an absent player's seat to the AI, so one closed tab can't stop everyone's game. */
 async function coverSeat(channel: string, role: RoleType): Promise<void> {
   if (!channels[channel]?.size || isSeated(channel, role)) return;
-  const game = await hasActiveGame(channel);
-  if (!game?.id || game.status !== 'active' || turnOf(game) !== role || isSeated(channel, role)) return;
-  await setSeat(game.id, role, { isAI: true });
+  const game = await readGame(channel);
+  if (game.status !== 'active' || turnOf(game) !== role || isSeated(channel, role)) return;
+  await leaveToAI(channel, game.id, role);
   await shareGame(channel);
-  await handleAIMove(role, channel);
+  await playOn(channel, game);
 }
 
 function awaitPlayer(channel: string, game: GameState, role: RoleType): void {
+  const waiting = coverTimers.get(channel);
+  // `game` can be a turn old, and the wait for the next player may have begun.
+  if (waiting && game.moves.length < waiting.moves) return;
   // Before the first move the friends are still gathering, and `fillSeats` starts the game.
   if (game.status !== 'active' || game.moves.length === 0 || isSeated(channel, role)) {
     stopWaiting(channel);
     return;
   }
-  if (coverTimers.get(channel)?.role === role) return;
+  if (waiting?.role === role) return;
   stopWaiting(channel);
   const cover = () => {
     coverTimers.delete(channel);
-    coverSeat(channel, role).catch((error) => server.log.error({ err: error, channel }, 'cover-seat failed'));
+    coverSeat(channel, role).catch((error) => tryAgain(channel, error));
   };
-  coverTimers.set(channel, { role, timer: globalThis.setTimeout(cover, COVER_AFTER_MS) });
+  const timer = globalThis.setTimeout(cover, COVER_AFTER_MS);
+  coverTimers.set(channel, { role, moves: game.moves.length, timer });
 }
 
 /** Whoever changes seats takes their name along. With it on two seats, the table would call neither by it. */
-async function freeNames(channel: string, { id, players }: GameState): Promise<boolean> {
+async function freeNames(channel: string, { id, players }: StoredGame): Promise<boolean> {
   const people = new Set([...(channelMembers[channel]?.values() ?? [])].map((member) => member.username));
   const left = players.filter(({ role, username }) => username && people.has(username) && !isSeated(channel, role));
-  if (!id || left.length === 0) return false;
+  if (left.length === 0) return false;
   await Promise.all(left.map(({ role, username }) => setSeat(id, role, { username: aiUsername(role) }, username)));
   return true;
 }
 
 /** Someone who sits down plays the seat themselves and under their own name, whoever was keeping it warm. */
-async function takeSeat(channel: string, game: GameState, role: RoleType, username?: string): Promise<void> {
-  const seat = game.players.find((player) => player.role === role);
-  if (!game.id || !seat) return;
-  if (!seat.isAI && (!username || username === seat.username)) return;
-  await Promise.all([
-    setSeat(game.id, role, username ? { isAI: false, username } : { isAI: false }),
-    freeNames(channel, game),
-  ]);
-  seat.isAI = false;
-  await shareGame(channel);
+async function takeSeat(channel: string, socket: WebSocket, game: StoredGame, role: RoleType, username?: string) {
+  const news = await Promise.all([claimSeat(game.id, role, username), freeNames(channel, game)]);
+  // What happened while they were sitting down has reached everybody but them.
+  await shareGame(channel, news.some(Boolean) ? undefined : socket);
 }
 
 /** Anyone at the table may name themselves, or a detective nobody sits at. */
 async function nameSeat(channel: string, socket: WebSocket, role: unknown, typed: unknown): Promise<void> {
-  const game = await hasActiveGame(channel);
+  const name = cleanName(typed);
   const members = channelMembers[channel];
   const me = members?.get(socket);
-  const seat = game?.players.find((player) => player.role === role);
-  if (!me || !game?.id || !seat) return;
+  if (!me) return;
+  const mine = me.role === role;
+  if (mine && name) {
+    // Before anything is stored, so that `tryAgain` finds the new name if the database refuses this.
+    for (const member of members.values()) {
+      if (member.role === role && member.surface !== 'fpv-companion') member.username = name;
+    }
+  }
 
-  const name = cleanName(typed);
-  const mine = me.role === seat.role;
+  const game = await readGame(channel);
+  const seat = game.players.find((player) => player.role === role);
+  if (!members.has(socket) || !seat) return;
   const nobodys = isNobodys(seat) && !isSeated(channel, seat.role);
   if (mine ? !name : seat.role === 'culprit' || !nobodys) {
     // The page has already shown the name it asked for.
@@ -347,46 +404,38 @@ async function nameSeat(channel: string, socket: WebSocket, role: unknown, typed
   const satDownMeanwhile = !mine && isSeated(channel, seat.role);
   if (satDownMeanwhile) return;
   broadcast(channel, { type: 'nameSeat', data: { role: seat.role, username } });
-  if (!mine) return;
-  for (const member of members.values()) {
-    if (member.role === seat.role && member.surface !== 'fpv-companion') member.username = name;
-  }
-  broadcastPresence(channel);
+  if (mine) broadcastPresence(channel);
 }
 
 /** Starts the clock when the player who has just left is the one everybody is waiting for. */
-function noticeAbsence(channel: string): void {
-  hasActiveGame(channel)
-    .then(async (game) => {
-      const turn = game && turnOf(game);
-      if (turn && !game.players.find(({ role }) => role === turn)?.isAI) awaitPlayer(channel, game, turn);
-      if (game && (await freeNames(channel, game))) await shareGame(channel);
-    })
-    .catch((error) => server.log.error({ err: error, channel }, 'notice-absence failed'));
+async function noticeAbsence(channel: string): Promise<void> {
+  const game = await readGame(channel);
+  const turn = turnOf(game);
+  if (turn) awaitPlayer(channel, game, turn);
+  if (await freeNames(channel, game)) await shareGame(channel);
 }
 
 async function fillSeats(channel: string): Promise<void> {
-  const game = await hasActiveGame(channel);
-  if (!game?.id || game.status !== 'active') return;
-  const { id } = game;
+  const game = await readGame(channel);
+  if (game.status !== 'active') return;
   const empty = game.players.filter(({ role, isAI }) => !isAI && !isSeated(channel, role));
-  await Promise.all(empty.map(({ role }) => setSeat(id, role, { isAI: true })));
-  if (empty.length > 0) await shareGame(channel);
-  const turn = turnOf(game);
-  if (turn) await handleAIMove(turn, channel);
+  await Promise.all(empty.map(({ role }) => leaveToAI(channel, game.id, role)));
+  await shareGame(channel);
+  await playOn(channel, game);
 }
 
-async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
+async function handleAIMove(currentTurn: RoleType, currentChannel: string, { moves }: GameState) {
   const lockKey = `${currentChannel}:${currentTurn}`;
   if (aiMoveInProgress.has(lockKey)) return;
   aiMoveInProgress.add(lockKey);
 
-  let game = await hasActiveGame(currentChannel);
-  if (game?.status !== 'active') {
-    aiMoveInProgress.delete(lockKey);
-    return;
-  }
   try {
+    let game = await readGame(currentChannel);
+    // A move made since `moves` hands the turn on itself. Passing isn't a move, so the turn alone can't tell.
+    if (game.status !== 'active' || (game.moves.length !== moves.length && turnOf(game) !== currentTurn)) {
+      aiMoveInProgress.delete(lockKey);
+      return;
+    }
     const nextPlayer = game.players.find((p) => p.role === currentTurn);
     if (nextPlayer?.isAI) {
       const moveCountBefore = game.moves.length;
@@ -404,14 +453,27 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
         setTimeout(2000),
       ]);
 
+      game = await readGame(currentChannel);
+      if (game.moves.length !== moveCountBefore) {
+        aiMoveInProgress.delete(lockKey);
+        // That move may have found this seat still thinking, and left the turn to it.
+        if (game.status === 'active' && turnOf(game)) await playOn(currentChannel, game);
+        return;
+      }
+      // A friend sat down while the AI was thinking, so the turn is theirs.
+      const stillTheAis = game.players.find((p) => p.role === currentTurn)?.isAI;
+      if (!stillTheAis || isSeated(currentChannel, currentTurn)) {
+        aiMoveInProgress.delete(lockKey);
+        return;
+      }
+
       if (!decision) {
         server.log.warn({ role: currentTurn, channel: currentChannel }, 'ai-move-skipped: no legal move');
         aiMoveInProgress.delete(lockKey);
         const next = whatNext(game, currentTurn);
-        if (next.turn && game.id) {
+        if (next.turn) {
           await updateGame(game.id, { currentTurn: next.turn });
-          const passed = await hasActiveGame(currentChannel);
-          if (passed) shareState(currentChannel, passed);
+          shareState(currentChannel, await readGame(currentChannel));
         }
         await playOn(currentChannel, game, currentTurn);
         return;
@@ -424,23 +486,6 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
         server.log.info({ aiDecision: comparison }, 'ai-decision');
       }
 
-      // Re-check: if a move was already added during the delay, abort
-      game = await hasActiveGame(currentChannel);
-      if (!game?.id) {
-        aiMoveInProgress.delete(lockKey);
-        return;
-      }
-      if (game.moves.length !== moveCountBefore) {
-        aiMoveInProgress.delete(lockKey);
-        return;
-      }
-      // A friend sat down while the AI was thinking, so the turn is theirs.
-      if (!game.players.find((p) => p.role === currentTurn)?.isAI) {
-        aiMoveInProgress.delete(lockKey);
-        awaitPlayer(currentChannel, game, currentTurn);
-        return;
-      }
-
       if (!aiMove.role || aiMove.position === undefined) {
         aiMoveInProgress.delete(lockKey);
         return;
@@ -451,8 +496,7 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
       const taunt = aiMove.role === 'culprit' ? aiTaunt(game) : null;
       if (taunt) leaveCard(currentChannel, game, taunt);
 
-      game = await hasActiveGame(currentChannel);
-      if (!game?.id) return;
+      game = await readGame(currentChannel);
 
       const next = whatNext(game);
       broadcast(currentChannel, {
@@ -472,11 +516,10 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string) {
       await playOn(currentChannel, game);
     } else {
       aiMoveInProgress.delete(lockKey);
-      awaitPlayer(currentChannel, game, currentTurn);
     }
   } catch (error) {
-    aiMoveInProgress.delete(`${currentChannel}:${currentTurn}`);
-    console.error('AI move calculation failed:', error);
+    aiMoveInProgress.delete(lockKey);
+    tryAgain(currentChannel, error);
   }
 }
 
@@ -490,14 +533,16 @@ function keepPulse(connection: Pick<WebSocketConnection, 'send' | 'terminate'>) 
   let missed = 0;
   // Pages opened before this message existed never answer, and must stay connected.
   let answers = false;
-  const timer = setInterval(() => {
+  const ask = () => {
     if (answers && missed >= 2) {
       connection.terminate();
       return;
     }
     missed += 1;
     connection.send(JSON.stringify({ type: 'stillThere', data: {} }));
-  }, PULSE_MS);
+  };
+  ask();
+  const timer = setInterval(ask, PULSE_MS);
   return {
     answered: () => {
       answers = true;
@@ -514,7 +559,7 @@ server.register(async (fastify) => {
     let currentClientId: string | null = null;
     let resumeInProgress = false;
     let pendingResume: { token: string; phoneClientId: string } | undefined;
-    let sittingDown: Promise<GameState | null> | null = null;
+    let sittingDown: Promise<StoredGame | null> | null = null;
     const pairCodes: string[] = [];
     const socket = connection as unknown as WebSocket;
 
@@ -597,8 +642,7 @@ server.register(async (fastify) => {
             break;
           }
 
-          // Read as one piece: half a move could look like the end of the game.
-          sittingDown = hasActiveGame(channel, true).finally(() => {
+          sittingDown = hasActiveGame(channel).finally(() => {
             sittingDown = null;
           });
           const game = await sittingDown;
@@ -643,21 +687,15 @@ server.register(async (fastify) => {
           });
           broadcastPresence(currentChannel);
 
-          if (game?.id && game.status === 'active') {
+          if (game?.status === 'active') {
             try {
               if (parsedMessage.data.role) {
-                await takeSeat(currentChannel, game, parsedMessage.data.role, username);
+                await takeSeat(currentChannel, socket, game, parsedMessage.data.role, username);
               }
               // Also resumes a turn that stalled mid-game (e.g. a server restart).
-              const { turn } = whatNext(game);
-              if (turn && turn !== game.currentTurn) {
-                await updateGame(game.id, { currentTurn: turn });
-                const synced = await hasActiveGame(currentChannel);
-                if (synced) shareState(currentChannel, synced);
-              }
               await playOn(currentChannel, game);
             } catch (error) {
-              console.error('AI move calculation failed:', error);
+              tryAgain(currentChannel, error);
               connection.send(
                 JSON.stringify({
                   type: 'error',
@@ -677,10 +715,8 @@ server.register(async (fastify) => {
 
         case 'impersonate':
           if (currentChannel) {
-            broadcast(currentChannel, {
-              type: 'impersonate',
-              data: parsedMessage.data,
-            });
+            const { role, currentRole } = parsedMessage.data;
+            broadcast(currentChannel, { type: 'impersonate', data: { role, currentRole } });
           }
           break;
 
@@ -700,9 +736,9 @@ server.register(async (fastify) => {
             hostClientId,
             now: Date.now(),
           });
-          // Not only the latest: opened twice in a row, the dialog shows the first code it hears.
+          // Not only the latest: the dialog asks until it has a code, and shows the first one it hears.
           pairCodes.push(code);
-          for (const old of pairCodes.splice(0, pairCodes.length - 3)) pairing.revoke(old);
+          for (const old of pairCodes.splice(0, pairCodes.length - 10)) pairing.revoke(old);
           connection.send(JSON.stringify({ type: 'pairCode', data: { code, expiresAt } }));
           break;
         }
@@ -747,7 +783,7 @@ server.register(async (fastify) => {
 
           const revision = gameRevisions.get(channel);
           resumeInProgress = true;
-          const game = await hasActiveGame(channel, true);
+          const game = await hasActiveGame(channel);
           resumeInProgress = false;
           if (connection.readyState !== connection.OPEN) break;
           if (companionResumes.find(token, channel, phoneClientId, Date.now()) !== link) {
@@ -858,15 +894,13 @@ server.register(async (fastify) => {
             const { role, type, position, secret, double } = move;
             const { taunt } = parsedMessage.data;
 
-            const game = await hasActiveGame(currentChannel);
-            if (!game?.id || game.status !== 'active' || !channels[currentChannel]?.has(socket)) break;
+            const game = await readGame(currentChannel);
+            if (game.status !== 'active' || !channels[currentChannel]?.has(socket)) break;
             await addMove(game.id, role, type, position, secret, double);
             const isMrX = channelMembers[currentChannel]?.get(socket)?.role === 'culprit';
             if (taunt && role === 'culprit' && isMrX) leaveCard(currentChannel, game, taunt);
 
-            const updatedGame = await hasActiveGame(currentChannel);
-            if (!updatedGame?.id) break;
-
+            const updatedGame = await readGame(currentChannel);
             const next = whatNext(updatedGame);
             broadcast(currentChannel, {
               type: 'makeMove',
@@ -911,7 +945,13 @@ server.register(async (fastify) => {
     // An async listener's rejection is unhandled, and Node exits on unhandled rejections.
     connection.on('message', (message: Buffer) => {
       handleMessage(message).catch((error) => {
-        server.log.error({ err: error, channel: currentChannel }, 'ws: message handler failed');
+        if (currentChannel) {
+          tryAgain(currentChannel, error);
+          return;
+        }
+        server.log.error({ err: error }, 'ws: nobody could sit down');
+        // A page whose connection is closed comes back by itself.
+        connection.close();
       });
     });
 
@@ -926,8 +966,9 @@ server.register(async (fastify) => {
           gameRevisions.delete(currentChannel);
           stopWaiting(currentChannel);
         } else {
-          broadcastPresence(currentChannel);
-          noticeAbsence(currentChannel);
+          const channel = currentChannel;
+          broadcastPresence(channel);
+          noticeAbsence(channel).catch((error) => tryAgain(channel, error));
         }
       }
     };

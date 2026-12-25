@@ -20,8 +20,11 @@ describe('readMessage', () => {
   });
 
   it('readMessage_withNonsenseAboutThePage_leavesItOut', () => {
-    const data = { role: 'detective9', username: { first: 'Eve' }, clientId: [[]], deviceType: 7, rounds: 24 };
-    expect(read({ type: 'joinGame', channel: 5, data })).toEqual({ type: 'joinGame', data: { rounds: 24 } });
+    const data = { role: 'detective9', currentRole: 'x', username: { first: 'Eve' }, clientId: [[]], deviceType: 7 };
+    expect(read({ type: 'joinGame', channel: 5, data: { ...data, rounds: 24 } })).toEqual({
+      type: 'joinGame',
+      data: { rounds: 24 },
+    });
     expect(read({ type: 'fillSeats', channel: 'abc12' })?.data).toEqual({});
     expect(read({ type: 'joinGame', data: { clientId: 'x'.repeat(101), deviceType: 'toaster' } })?.data).toEqual({});
   });

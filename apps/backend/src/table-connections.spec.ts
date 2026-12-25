@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type {} from '@fastify/websocket';
 import type { GameState, Message, Move, Player } from '@yard/shared-utils';
 import type { FastifyInstance, FastifyServerOptions } from 'fastify';
@@ -48,7 +49,8 @@ vi.mock('./app/helpers/db-operations', () => ({
   },
   setSeat: async (_id: number, role: Player['role'], seat: Partial<Player>) => {
     const player = game.players.find((p) => p.role === role);
-    if (player) Object.assign(player, seat);
+    const before = { ...player };
+    return !!player && !isDeepStrictEqual(Object.assign(player, seat), before);
   },
   updateGame: async (_id: number, updates: Partial<GameState>) => Object.assign(game, updates),
 }));
@@ -152,13 +154,28 @@ describe('server', () => {
 
   it('server_whenLeavingATableFails_goesOn', async () => {
     await join('culprit');
+    const mrX = [...server.websocketServer.clients].at(-1);
     const ada = await join('detective1');
-    reading = () => {
-      throw new Error('no database');
-    };
+    if (mrX) {
+      mrX.send = () => {
+        throw new Error('gone');
+      };
+    }
     ada.socket.terminate();
     await serverCatchesUp();
     expect(crash).not.toHaveBeenCalled();
+    expect(await rolesAt()).toEqual(['culprit']);
+  });
+
+  it('server_whileTheDatabaseIsAway_hangsUpSoThatThePageComesBack', async () => {
+    const page = await connect();
+    const hungUp = new Promise((resolve) => page.socket.on('close', resolve));
+    reading = () => Promise.reject(new Error('no database'));
+    page.send('joinGame', { role: 'culprit', username: 'Val' });
+    await hungUp;
+    expect(page.heard.filter(({ type }) => type !== 'stillThere')).toEqual([]);
+    reading = () => undefined;
+    await join('culprit');
     expect(await rolesAt()).toEqual(['culprit']);
   });
 
@@ -291,6 +308,22 @@ describe('table', () => {
     });
     expect(game.moves[0]).toMatchObject({ position: 60, secret: true });
   });
+
+  it('table_whenAPageSpeaksForAnotherRole_passesOnTheRoleAlone', async () => {
+    const [mrX, ada] = [await join('culprit'), await join('detective1')];
+    mrX.send('impersonate', { role: 'detective2', currentRole: 'nobody', nest: [[]] });
+    await ada.hears('impersonate');
+    expect(ada.heard.find(({ type }) => type === 'impersonate')?.data).toEqual({ role: 'detective2' });
+  });
+
+  it('table_whenAPageFindsItsGameAtTheSecondAttempt_hearsWhatItSaidMeanwhile', async () => {
+    const page = await connect();
+    page.send('joinGame', { role: 'culprit', username: 'Val' }, 'nowhere');
+    page.send('joinGame', { role: 'culprit', username: 'Val' });
+    page.send('makeMove', { role: 'culprit', type: 'taxi', position: 60 });
+    await page.hears('makeMove');
+    expect(movers()[0]).toBe('culprit');
+  });
 });
 
 describe('pairCodes', () => {
@@ -308,15 +341,15 @@ describe('pairCodes', () => {
     return phone.heard.some(({ type }) => type === 'paired');
   };
 
-  it('pairRequest_askedTwiceInARow_firstCodeStillWorks', async () => {
-    const [first] = await askFor(2, await join('detective1'));
+  it('pairRequest_askedTenTimesInARow_firstCodeStillWorks', async () => {
+    const [first] = await askFor(10, await join('detective1'));
     expect(await phoneWith(first)).toBe(true);
   });
 
   it('pairRequest_askedAgainAndAgain_onlyTheLatestCodesWork', async () => {
-    const codes = await askFor(6, await join('detective1'));
-    expect(await phoneWith(codes[0])).toBe(false);
-    expect(await phoneWith(codes[5])).toBe(true);
+    const codes = await askFor(12, await join('detective1'));
+    expect(await phoneWith(codes[1])).toBe(false);
+    expect(await phoneWith(codes[11])).toBe(true);
   });
 
   it('pairRequest_inSomebodyElsesName_getsNoCode', async () => {

@@ -1,28 +1,27 @@
 import type { GameState, RoleType } from '@yard/shared-utils';
-import { and, asc, eq, sql } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/node-postgres';
+import { and, asc, eq, isNull, ne, or, sql } from 'drizzle-orm';
 import { gamesTable, movesTable, playersTable } from '../helpers/pg-tables';
+import { openDatabase } from './open-database';
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
   throw new Error('DATABASE_URL environment variable is not set');
 }
 
-const db = drizzle(databaseUrl, {
-  casing: 'snake_case',
-});
+const db = openDatabase(databaseUrl);
 
-export async function hasActiveGame(channel: string, consistentSnapshot = false): Promise<GameState | null> {
-  const read = async (reader: Pick<typeof db, 'select'>): Promise<GameState | null> => {
+export type StoredGame = GameState & { id: number };
+
+/** Reads in one piece: a move changes two tables, and half of it could look like the end of the game. */
+export async function hasActiveGame(channel: string): Promise<StoredGame | null> {
+  const read = async (reader: Pick<typeof db, 'select'>): Promise<StoredGame | null> => {
     const [game] = (await reader
       .select()
       .from(gamesTable)
       .where(eq(gamesTable.channel, channel))
-      .execute()) as GameState[];
+      .execute()) as StoredGame[];
 
-    if (!game || game.id === undefined) {
-      return null;
-    }
+    if (!game) return null;
 
     const gameId = game.id;
 
@@ -45,15 +44,7 @@ export async function hasActiveGame(channel: string, consistentSnapshot = false)
     return { ...game, players, moves };
   };
 
-  try {
-    if (consistentSnapshot) {
-      return await db.transaction(read, { isolationLevel: 'repeatable read', accessMode: 'read only' });
-    }
-    return await read(db);
-  } catch (error) {
-    console.error('Error fetching active game:', error);
-    return null;
-  }
+  return db.transaction(read, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }
 
 export async function addMove(
@@ -117,18 +108,27 @@ export async function updateGame(gameId: number, updates: Partial<GameState>) {
   }
 }
 
-/** Given what the seat was `called`, does nothing once somebody has put another name on it. */
+/**
+ * Given what the seat was `called`, does nothing once somebody has put another name on it.
+ * @returns whether that changed anything
+ */
 export async function setSeat(
   gameId: number,
   role: RoleType,
-  seat: { isAI?: boolean; username?: string },
+  { isAI, username }: { isAI?: boolean; username?: string },
   called?: string
-) {
+): Promise<boolean> {
   const stillCalledSo = called === undefined ? undefined : eq(playersTable.username, called);
-  await db
+  const isNews = or(
+    isAI === undefined ? undefined : or(isNull(playersTable.isAI), ne(playersTable.isAI, isAI)),
+    username === undefined ? undefined : or(isNull(playersTable.username), ne(playersTable.username, username))
+  );
+  const changed = await db
     .update(playersTable)
-    .set(seat)
-    .where(and(eq(playersTable.gameId, gameId), eq(playersTable.role, role), stillCalledSo));
+    .set({ isAI, username })
+    .where(and(eq(playersTable.gameId, gameId), eq(playersTable.role, role), stillCalledSo, isNews))
+    .returning({ id: playersTable.id });
+  return changed.length > 0;
 }
 
 export async function pingDatabase(): Promise<void> {
