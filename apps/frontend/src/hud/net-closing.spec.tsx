@@ -36,7 +36,7 @@ const ONE_OF_EACH: MoveTicketInventory = { taxi: 1, bus: 1, underground: 1, secr
 
 function Board({ viewer = 'detective1', hidden = false, interactive = true, tickets = ONE_OF_EACH }: BoardProps) {
   const moves = useGameStateStore((s) => s.moves);
-  const his = moves.findLast(({ role }) => role === 'culprit')?.position ?? PLAYERS[0].position;
+  const his = moves.filter(({ role }) => role === 'culprit').at(-1)?.position ?? PLAYERS[0].position;
   return (
     <NightMap
       currentNodeId={viewer === 'culprit' ? his : 13}
