@@ -151,7 +151,8 @@ Yard; ask `cityOf(theme)` and `landmarksIn(theme)`. Rocco is a raccoon and is ca
 transit is. It is on the system, never on the people who work for it, and never swaps in your own country's transit
 company. The station speaker is calm, official and explains nothing; Gord, who has waited since 1974, answers. The
 Shuttle Bus is the hidden ticket because nobody knows where it goes, and the Streetcar Pair is two at once after forty
-minutes. The TTC announces in English only, so no jokes about bilingual announcements.
+minutes. The TTC announces in English only, so no jokes about bilingual announcements. A device voice reads the ride lines
+aloud, so listen to a new one before you keep it.
 Ukrainian: єнот, трамвай, метро, підмінний автобус, пара трамваїв, міський велосипед, острівний пором,
 Єнотонагляд, Гучномовець, Ґорд; Рокко, Квіні and Ронсі are not declined, Дафф, Діна and Вінстон are.
 Polish: szop, tramwaj, metro, autobus zastępczy, para tramwajów, rower miejski, prom wyspiarski, Straż Szopia,

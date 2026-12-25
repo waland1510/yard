@@ -488,4 +488,10 @@ const places: Wording['radio']['places'] = {
 
 const speech: Wording['radio']['speech'] = { lang: 'uk-UA', prefer: /lesya|леся|ostap|остап/i, avoid: /compact/i };
 
-export const radio: Wording['radio'] = { temperament, shared, themed, places, shows, words, speech };
+const loudspeaker: Wording['radio']['loudspeaker'] = {
+  lang: /^uk-UA$/,
+  prefer: /lesya|леся|polina|поліна|female/i,
+  avoid: /compact/i,
+};
+
+export const radio: Wording['radio'] = { temperament, shared, themed, places, shows, words, speech, loudspeaker };

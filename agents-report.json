@@ -6328,5 +6328,60 @@
       "timestamp": "2026-12-25T21:55:50Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.9,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/hud/journey-view.tsx",
+        "action": "modified",
+        "summary": "Toronto's rides are read aloud, as London's are."
+      },
+      {
+        "file": "apps/frontend/src/core/radio-voice.ts",
+        "action": "modified",
+        "summary": "A second speaker, the loudspeaker, with its own voice and pace."
+      },
+      {
+        "file": "apps/frontend/src/i18n/*/radio.ts",
+        "action": "modified",
+        "summary": "The names of a station voice in five languages."
+      },
+      {
+        "file": "apps/frontend/src/core/journey-toronto.ts",
+        "action": "modified",
+        "summary": "A two-note chime before the subway line, in place of garbled speech under it."
+      },
+      {
+        "file": "apps/frontend/src/core/radio-voice.spec.ts",
+        "action": "created",
+        "summary": "Which voice is picked, and when nobody speaks."
+      }
+    ],
+    "issues": [
+      "Nobody has listened to the chime with the voice after it."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Toronto rides speak, others are unchanged",
+        "method": "Real rides in Chrome, recording what the browser was asked to say",
+        "passed": true,
+        "evidence": "Subway, streetcar and bike read by Samantha (en-US); London by Daniel (en-GB); Barbie silent."
+      },
+      {
+        "check": "Tests",
+        "method": "Vitest: core, hud, i18n and training",
+        "passed": true,
+        "evidence": "3,668 passed."
+      }
+    ],
+    "audit": {
+      "intent_ref": "toronto-subway-announcements",
+      "timestamp": "2026-12-25T22:28:39Z",
+      "agent_version": "1.0"
+    }
   }
 ]

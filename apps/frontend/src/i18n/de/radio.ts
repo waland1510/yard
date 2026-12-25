@@ -493,4 +493,10 @@ const places: Wording['radio']['places'] = {
 
 const speech = { lang: 'de-DE', prefer: /markus|viktor|martin|yannick|conrad|stefan|male/i, avoid: /female/i };
 
-export const radio: Wording['radio'] = { temperament, shared, themed, places, shows, words, speech };
+const loudspeaker: Wording['radio']['loudspeaker'] = {
+  lang: /^de-DE$/,
+  prefer: /anna|petra|hedda|katja|female/i,
+  avoid: /compact/i,
+};
+
+export const radio: Wording['radio'] = { temperament, shared, themed, places, shows, words, speech, loudspeaker };

@@ -3,7 +3,8 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { resolveQualityTier } from '../core/device-surface';
 import { createJourneyScore, type JourneyScore } from '../core/journey-score';
 import { ALIGHT_MS, CAPTION_LEAD_MS, DOORS_SHUT, JOURNEY_TIMING } from '../core/journey-timing';
-import { speakOnRadio, warmUpRadioVoice } from '../core/radio-voice';
+import { type Speaker, speakOnRadio, warmUpRadioVoice } from '../core/radio-voice';
+import type { ThemeName } from '../core/theme-registry';
 import { type Journey, useJourneyStore } from '../stores/journey-store';
 import { selectEffectsLevel, selectVoicesLevel, useRunnerStore } from '../stores/runner-store';
 import { Cabin } from './journey-cabin';
@@ -12,6 +13,8 @@ import { useTabHidden } from './use-tab-hidden';
 
 /** Long enough for the door to shut or the bell to ring before anyone talks over it. */
 const SPEECH_LEAD_MS = 640;
+/** The worlds whose rides are read aloud, and by whom. */
+const READ_BY: Partial<Record<ThemeName, Speaker>> = { classic: 'dispatcher', toronto: 'loudspeaker' };
 
 /** The trip between two stops, seen and heard from the passenger's seat. Only ever this player's own. */
 export function JourneyView() {
@@ -29,15 +32,16 @@ export function JourneyView() {
 /** The last word may come after the doors have opened, so this outlives the trip itself. */
 function useSpeech(journey: Journey | null, quiet: boolean) {
   const hush = useRef<() => void>(() => undefined);
-  const line = journey && journey.theme === 'classic' && !journey.hushed ? journey.line : null;
+  const speaker = journey ? READ_BY[journey.theme] : undefined;
+  const line = journey && !journey.hushed ? journey.line : null;
   const signal = journey?.controller.signal;
 
   useEffect(() => warmUpRadioVoice(), []);
 
   useEffect(() => {
-    if (!line || quiet || !signal || signal.aborted) return;
+    if (!line || !speaker || quiet || !signal || signal.aborted) return;
     const timer = window.setTimeout(() => {
-      hush.current = speakOnRadio(line.text);
+      hush.current = speakOnRadio(line.text, speaker);
     }, SPEECH_LEAD_MS);
     const skip = () => {
       window.clearTimeout(timer);
@@ -48,7 +52,7 @@ function useSpeech(journey: Journey | null, quiet: boolean) {
       window.clearTimeout(timer);
       signal.removeEventListener('abort', skip);
     };
-  }, [line, quiet, signal]);
+  }, [line, speaker, quiet, signal]);
 
   useEffect(() => {
     if (quiet) hush.current();
