@@ -10,8 +10,12 @@ import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { IconLabel } from './icons';
 import { mapPill } from './map-switch';
+import { useNarrowViewport } from './use-viewport';
 
-const t = wording().table.map;
+const {
+  places,
+  table: { map: t },
+} = wording();
 
 const GUTTER_SPREAD_S = 1.1;
 
@@ -53,9 +57,12 @@ export function SuspectSearch({ possible, reader }: { possible: ReadonlySet<numb
   const on = useRunnerStore((s) => s.heatmapEnabled);
   const setOn = useRunnerStore((s) => s.setHeatmapEnabled);
   const themeId = useGameStateStore((s) => s.theme);
+  // On a phone a stop's whole name would push the pill under the moves button.
+  const narrow = useNarrowViewport();
   const [only] = possible;
   const suspect = characterPerson(getTheme(themeId), 'culprit');
-  const found = possible.size === 1 ? stopLabel(only, themeId) : t.couldBeAt(possible.size);
+  const place = narrow ? places.number(only) : stopLabel(only, themeId);
+  const found = possible.size === 1 ? place : t.couldBeAt(possible.size);
   return (
     <button
       type="button"

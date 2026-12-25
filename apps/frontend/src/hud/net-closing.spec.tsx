@@ -145,6 +145,16 @@ describe('netClosing', () => {
     expect(caption()).toBe('Nowhere left to hideThey know you’re at Lost Biscuit Row #188');
   });
 
+  it.each([
+    ['onAPhone', true, '#188'],
+    ['onAWideScreen', false, 'Lost Biscuit Row #188'],
+  ])('suspectSearch_withOneStopLeft%s_namesItAsRoomAllows', (_, narrow, place) => {
+    installMatchMedia(narrow);
+    useGameStateStore.setState({ moves: [...ONE_ON, ours(200)] });
+    render(<Board />);
+    expect(screen.getByRole('button', { name: /Where is/ }).lastChild?.textContent).toBe(place);
+  });
+
   it('searchForecast_onMrXsTurn_countsTheStopsEachTicketHeCanUseHereWouldLeave', () => {
     useGameStateStore.setState({ moves: SEEN });
     const searched = (type: Move['type'], secret = false) =>
