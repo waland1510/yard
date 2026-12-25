@@ -184,6 +184,51 @@ describe('companion WebSocket resume', () => {
   });
 });
 
+describe('names over the WebSocket', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    SocketStub.instances = [];
+    vi.stubGlobal('WebSocket', SocketStub);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  function sitDown() {
+    const client = createWebSocketClient('ws://yard.test/ws');
+    client.connect({ channel: 'game-a', role: 'detective1', name: 'Ada' });
+    const [socket] = SocketStub.instances;
+    socket.open();
+    return { client, socket };
+  }
+
+  it('webSocketClient_whenASeatIsRenamed_saysWhichAndWhat', () => {
+    const { client, socket } = sitDown();
+    const onNameSeat = vi.fn();
+    client.setHandlers({ onNameSeat });
+    socket.receive('nameSeat', { role: 'detective2', username: 'AI_Biscuit' });
+    socket.receive('nameSeat', { role: 'detective3' });
+    socket.receive('nameSeat', { username: 'Kipper' });
+    expect(onNameSeat.mock.calls).toEqual([['detective2', 'AI_Biscuit']]);
+  });
+
+  it('webSocketClient_afterRename_staysConnectedAndUsesTheNewNameWhenItReconnects', () => {
+    const { client, socket } = sitDown();
+    client.rename('Ace');
+    vi.advanceTimersByTime(20_000);
+    expect(SocketStub.instances).toHaveLength(1);
+    expect(socket.sent).toMatchObject([{ type: 'joinGame', data: { username: 'Ada' } }]);
+
+    socket.onclose?.();
+    vi.advanceTimersByTime(4000);
+    const [, replacement] = SocketStub.instances;
+    replacement.open();
+    expect(replacement.sent).toMatchObject([{ type: 'joinGame', data: { role: 'detective1', username: 'Ace' } }]);
+  });
+});
+
 it('websocketClient_whenTheServerAsksIfItIsStillThere_answers', () => {
   vi.stubGlobal('WebSocket', SocketStub);
   const client = createWebSocketClient('ws://test');

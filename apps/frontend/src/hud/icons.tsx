@@ -386,6 +386,22 @@ const GLYPHS = {
       <path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" />
     </>
   ),
+  pencil: (
+    <>
+      <path {...TINT} d="M3.8 20.2l1.1-4.9L16 4.2a2.1 2.1 0 0 1 3 0l.8.8a2.1 2.1 0 0 1 0 3L8.7 19.1z" />
+      <path d="M13.8 6.4l3.8 3.8" />
+    </>
+  ),
+  die: (
+    <>
+      <rect {...TINT} x="3.4" y="3.4" width="17.2" height="17.2" rx="3.8" />
+      <circle {...SOLID} cx="8.2" cy="8.2" r="1.4" />
+      <circle {...SOLID} cx="15.8" cy="8.2" r="1.4" />
+      <circle {...SOLID} cx="12" cy="12" r="1.4" />
+      <circle {...SOLID} cx="8.2" cy="15.8" r="1.4" />
+      <circle {...SOLID} cx="15.8" cy="15.8" r="1.4" />
+    </>
+  ),
   check: <path d="M4 12.8l5.3 5.3L20 6.8" />,
   close: <path d="M5.4 5.4l13.2 13.2M18.6 5.4L5.4 18.6" />,
   arrowLeft: <path d="M20.4 12H3.6M10 5.6L3.6 12l6.4 6.4" />,

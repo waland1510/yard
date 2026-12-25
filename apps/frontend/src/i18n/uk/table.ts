@@ -334,8 +334,6 @@ const call: Table['call'] = {
   joining: 'З’єднуємо…',
   others: (amount) => `${amount} на лінії`,
   you: 'Ти',
-  fugitive: 'Ікс',
-  detective: (number) => `Дет. ${number}`,
   mute: 'Вимкнути мікрофон',
   unmute: 'Увімкнути мікрофон',
   muted: 'Без звуку',

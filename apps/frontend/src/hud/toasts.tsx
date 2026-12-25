@@ -82,10 +82,19 @@ const stack: React.CSSProperties = {
   alignItems: 'center',
   gap: 6,
   pointerEvents: 'none',
-  maxWidth: 'calc(100vw - 32px)',
+  width: 'max-content',
+  maxWidth: 'calc(100vw - 32px - 2 * var(--hud-shift, 0px))',
 };
 
-const stackNarrow: React.CSSProperties = { ...stack, top: STACK_TOP_NARROW };
+/** Clear of the folded squad panel only: open, it leaves a phone no room beside it. */
+const SHIFT_NARROW = 'min(var(--hud-shift, 0px), 40px)';
+
+const stackNarrow: React.CSSProperties = {
+  ...stack,
+  top: STACK_TOP_NARROW,
+  left: `calc(50% + ${SHIFT_NARROW})`,
+  maxWidth: `calc(100vw - 32px - 2 * ${SHIFT_NARROW})`,
+};
 
 const toast: React.CSSProperties = {
   display: 'flex',
@@ -100,6 +109,7 @@ const toast: React.CSSProperties = {
   boxShadow: SHADOW.pillDark,
   font: `500 13px ${FONT.ui}`,
   textAlign: 'left',
+  overflowWrap: 'anywhere',
   cursor: 'pointer',
   animation: 'sy-toast-in .22s ease-out',
 };

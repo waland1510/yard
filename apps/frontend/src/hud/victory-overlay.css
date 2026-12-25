@@ -42,6 +42,7 @@
 
 .endgame-verdict {
   margin-bottom: 8px;
+  overflow-wrap: anywhere;
   font:
     900 40px / 1.05 Georgia,
     "Times New Roman",

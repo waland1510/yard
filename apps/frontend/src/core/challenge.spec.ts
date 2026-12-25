@@ -36,6 +36,11 @@ describe('challenge', () => {
     expect(challengeUrl('', ada)).toBe('/challenge?from=Ada&rounds=12&at=13-26-29-34-50-53');
   });
 
+  it('challengeLink_editedByHand_cannotCarryMoreThanAName', () => {
+    const from = `\u202e${'🦊'.repeat(40)}\n`;
+    expect(open(challengeUrl('https://yard.test', { ...ada, from }))?.from).toBe('🦊'.repeat(32));
+  });
+
   it('duel_inAQuickGame_countsTwelveRoundsAsAnEscape', () => {
     const ada = { from: 'Ada', rounds: 12 };
     expect(duelLine(ada, 12, QUICK_GAME)).toBe('You and Ada both got away');
@@ -47,6 +52,7 @@ describe('challenge', () => {
 
   it.each([
     ['no name', 'rounds=12&at=13-26-29-34-50-53'],
+    ['a name with nothing to see', 'from=%E2%80%8B&rounds=12&at=13-26-29-34-50-53'],
     ['no rounds', 'from=Ada&at=13-26-29-34-50-53'],
     ['too many rounds', 'from=Ada&rounds=25&at=13-26-29-34-50-53'],
     ['too many rounds for a quick game', 'from=Ada&rounds=13&at=13-26-29-34-50-53&length=quick'],

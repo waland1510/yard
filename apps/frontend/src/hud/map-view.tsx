@@ -18,7 +18,7 @@ import { importLibrary, setOptions } from '@googlemaps/js-api-loader';
 import type { Player, RoleType } from '@yard/shared-utils';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { characterPerson } from '../core/cast';
+import { personOnBoard } from '../core/cast';
 import { stopLabel } from '../core/chase-story';
 import { lastSeen } from '../core/last-seen';
 import { isRevealRound } from '../core/map-data';
@@ -42,6 +42,7 @@ import { NetCaption, useNetClosing } from './net-closing';
 import { PinButton, useSquadPins } from './squad-pins';
 import { SuspectSearch } from './suspect-lamps';
 import { SCREEN_MARGIN } from './tokens';
+import { useTypedNames } from './use-typed-names';
 import { useNarrowViewport, useTouchPrimary } from './use-viewport';
 import { visiblePlayers } from './visible-players';
 
@@ -97,9 +98,9 @@ const BW_STYLES: google.maps.MapTypeStyle[] = [
 
 const { map: t, rides } = wording().table;
 
-const pieceTitle = (themeId: string, { role, position }: Player) => {
+const pieceTitle = (themeId: string, { role, position }: Player, players: readonly Player[]) => {
   const theme = getTheme(themeId);
-  return t.piece(characterPerson(theme, role), { node: position, theme: theme.id });
+  return t.piece(personOnBoard(role, players, theme), { node: position, theme: theme.id });
 };
 
 const LOAD_PATIENCE_MS = 8000;
@@ -296,6 +297,8 @@ export function MapView({
 }: MapViewProps) {
   const narrow = useNarrowViewport();
   const touch = useTouchPrimary();
+  const names = useTypedNames();
+  const namesDrawn = useRef(names);
   const containerRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
   const streetViewContainerRef = useRef<HTMLDivElement>(null);
@@ -506,7 +509,10 @@ export function MapView({
     if (currentMarkerRef.current) currentMarkerRef.current.setMap(null);
 
     const here = coordsForNode(currentNodeId);
-    if (!map.getBounds()?.contains(here)) map.panTo(here);
+    // A new name redraws all this too, but is no reason to scroll the map.
+    const renamed = namesDrawn.current !== names;
+    namesDrawn.current = names;
+    if (!renamed && !map.getBounds()?.contains(here)) map.panTo(here);
 
     // Current player position
     currentMarkerRef.current = new google.maps.Marker({
@@ -527,7 +533,7 @@ export function MapView({
     // Bold edges from current to each reachable destination + large destination markers
     for (const conn of connections) {
       const target = coordsForNode(conn.targetNodeId);
-      const ride = rideOf(conn, { tickets, blocked, secretArmed }, getTheme(themeId));
+      const ride = rideOf(conn, { tickets, blocked, names, secretArmed }, getTheme(themeId));
       const remaining = ride.left;
       const empty = remaining <= 0;
       const guard = blocked.get(conn.targetNodeId);
@@ -574,7 +580,18 @@ export function MapView({
         pulseHandlesRef.current.push(spawnPulse(map, target, lowTicket ? '#ff9f43' : KIND_COLOR[conn.kind]));
       }
     }
-  }, [mapReady, currentNodeId, connections, interactive, tickets, blocked, secretArmed, onConnectionClick, themeId]);
+  }, [
+    mapReady,
+    currentNodeId,
+    connections,
+    interactive,
+    tickets,
+    blocked,
+    names,
+    secretArmed,
+    onConnectionClick,
+    themeId,
+  ]);
 
   // Player avatars (detectives always; Mr. X only on reveal rounds OR to himself).
   // Markers persist across re-renders so we can animate them smoothly when a
@@ -589,13 +606,14 @@ export function MapView({
       const { lat: toLat, lng: toLng } = portraitAt(p.position);
 
       const existing = playerMarkersRef.current.get(p.role);
+      existing?.marker.setTitle(pieceTitle(themeId, p, players));
       if (!existing) {
         const marker = new google.maps.Marker({
           position: { lat: toLat, lng: toLng },
           map,
           icon: makePlayerIcon(p.role),
           zIndex: 260,
-          title: pieceTitle(themeId, p),
+          title: pieceTitle(themeId, p, players),
         });
         playerMarkersRef.current.set(p.role, {
           marker,
@@ -633,7 +651,6 @@ export function MapView({
         existing.animDuration = 1400;
         // Bump zIndex while moving so the avatar slides above other props
         existing.marker.setZIndex(280);
-        existing.marker.setTitle(pieceTitle(themeId, p));
       }
     }
 

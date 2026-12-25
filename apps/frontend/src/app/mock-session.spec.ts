@@ -1,10 +1,16 @@
 import { CASE_REVIEW_DEMO_CHANNEL } from '../core/case-review-demo';
+import { DETECTIVES, personOf } from '../core/cast';
 import { culpritMoveCount } from '../core/move-validator';
+import { THEMES } from '../core/theme-registry';
 import { getConnections } from '../game/connections';
 import { useGameStateStore } from '../stores/game-state-store';
+import { useRunnerStore } from '../stores/runner-store';
 import { initializeMockSession, isShowcase } from './mock-session';
 
-afterEach(() => useGameStateStore.getState().reset());
+afterEach(() => {
+  useGameStateStore.getState().reset();
+  useRunnerStore.setState({ squadNames: {} });
+});
 
 it('mockSession_stationPreview_startsAtThePlayableHub', () => {
   const { startNode } = initializeMockSession('detective1', 'Player', 'mock-kings-cross');
@@ -31,6 +37,24 @@ it.each(['detective3', 'culprit'] as const)('mockSession_caseReviewDemo_%s_opens
 it('mockSession_caseReviewDemo_staysOpenOutsideDevelopment', () => {
   expect(isShowcase(CASE_REVIEW_DEMO_CHANNEL)).toBe(true);
   expect(isShowcase('mock-case-review-2')).toBe(false);
+});
+
+it.each(['detective3', 'culprit'] as const)('mockSession_%s_playsUnderTheirOwnName', (role) => {
+  initializeMockSession(role, 'Val');
+  const named = useGameStateStore.getState().players.filter((player) => player.username);
+  expect(named.map((player) => [player.role, player.username])).toEqual([[role, 'Val']]);
+});
+
+it.each([
+  ['detective1', ['Val', 'Biscuit', 'Bailey', 'Docket', 'Trifle']],
+  ['culprit', ['Kettle', 'Biscuit', 'Bailey', 'Docket', 'Trifle']],
+] as const)('mockSession_%s_callsTheSquadByTheNamesFromSetUp', (role, names) => {
+  const { nameSquad } = useRunnerStore.getState();
+  nameSquad('classic', { detective1: 'Kettle', detective2: 'Biscuit' });
+  nameSquad('barbie', { detective3: 'Kipper' });
+  initializeMockSession(role, 'Val');
+  const { players } = useGameStateStore.getState();
+  expect(DETECTIVES.map((seat) => personOf(seat, players, THEMES.classic).name)).toEqual(names);
 });
 
 it('mockSession_regularDemo_keepsItsUsualStart', () => {

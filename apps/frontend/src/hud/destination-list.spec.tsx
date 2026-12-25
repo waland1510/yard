@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react';
+import { getTheme } from '../core/theme-registry';
 import type { Connection } from '../game/connections';
 import { useRunnerStore } from '../stores/runner-store';
 import { installMatchMedia } from '../test/match-media';
@@ -61,9 +62,12 @@ describe('DestinationList', () => {
 
   it('destinationList_whereADetectiveStands_isShutAndNamesTheDetective', () => {
     renderList({ blocked: new Map([[9, 'detective4']]) });
-    const taxi = screen.getByRole('button', { name: /^Taxi to .*stop 9\. Blocked: Detective 4 is standing there$/ });
+    const { name } = getTheme('classic').characters.detectives[3];
+    const taxi = screen.getByRole('button', {
+      name: new RegExp(`^Taxi to .*stop 9\\. Blocked: ${name} is standing there$`),
+    });
     expect(taxi).toHaveProperty('disabled', true);
-    expect(screen.getByText('Detective 4 is there')).toBeTruthy();
+    expect(screen.getByText(`${name} is there`)).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Moves/ }).textContent).toContain('1');
   });
 

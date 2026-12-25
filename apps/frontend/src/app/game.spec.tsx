@@ -1,6 +1,8 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
+import type { Player } from '@yard/shared-utils';
 import { MemoryRouter } from 'react-router-dom';
 import * as THREE from 'three';
+import { updatePlayer } from '../net/rest-client';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { installFakeCanvas } from '../test/fake-canvas';
@@ -46,6 +48,15 @@ vi.mock('../three/intersection', async (load) => ({
 }));
 vi.mock('../three/vehicle-factory', { spy: true });
 vi.mock('../three/controls', { spy: true });
+vi.mock('../net/websocket-singleton', () => {
+  const client = { setHandlers: vi.fn(), connect: vi.fn(), disconnect: vi.fn(), send: vi.fn(), rename: vi.fn() };
+  return { getWebSocketClient: () => client };
+});
+vi.mock('../net/rest-client', async (load) => ({
+  ...(await load<object>()),
+  getGame: vi.fn(async () => null),
+  updatePlayer: vi.fn(async () => true),
+}));
 vi.mock('../hud/map-surface', () => ({ MapSurface: () => null }));
 vi.mock('../hud/hud-shell', () => ({ HudShell: () => null }));
 
@@ -164,4 +175,20 @@ it('game_rideFromTheMapBeforeTheFirstStreetIsReady_passesThroughTheFog', async (
   const [move] = screen.getAllByRole('button', { name: /^Taxi to/ });
   await act(async () => move.click());
   expect((await screen.findByText('The fog is lifting…')).textContent).toBeTruthy();
+});
+
+it('game_aCopyFromBeforeYouSatDown_doesNotGiveYourSeatBackToTheAi', () => {
+  const tickets = { taxiTickets: 9, busTickets: 9, undergroundTickets: 9 };
+  const keptWarm: Player = { id: 7, role: 'detective2', position: 10, isAI: true, username: 'AI_Biscuit', ...tickets };
+  const arrives = () => act(() => useGameStateStore.getState().applyServerState({ players: [keptWarm] }));
+  render(
+    <MemoryRouter initialEntries={['/game/quick-abc12?role=detective2&name=Bram&theme=classic']}>
+      <Game />
+    </MemoryRouter>
+  );
+  for (const time of ['first', 'late']) {
+    arrives();
+    expect(useGameStateStore.getState().players[0], time).toMatchObject({ username: 'Bram', isAI: false });
+  }
+  expect(vi.mocked(updatePlayer).mock.calls).toEqual([[7, { username: 'Bram', isAI: false }]]);
 });

@@ -26,11 +26,11 @@ export const themes: Record<string, Theme> = {
     characters: {
       culprit: { name: 'Mr. X', image: '/images/culprit.png' },
       detectives: [
-        { name: 'Detective 1', image: '/images/detective1.png' },
-        { name: 'Detective 2', image: '/images/detective2.png' },
-        { name: 'Detective 3', image: '/images/detective3.png' },
-        { name: 'Detective 4', image: '/images/detective4.png' },
-        { name: 'Detective 5', image: '/images/detective5.png' },
+        { name: 'Hunch', image: '/images/detective1.png' },
+        { name: 'Pearl', image: '/images/detective2.png' },
+        { name: 'Bailey', image: '/images/detective3.png' },
+        { name: 'Docket', image: '/images/detective4.png' },
+        { name: 'Trifle', image: '/images/detective5.png' },
       ],
     },
     transportation: {

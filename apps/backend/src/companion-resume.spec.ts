@@ -1,5 +1,5 @@
 import type {} from '@fastify/websocket';
-import type { GameState, Message, MessageType } from '@yard/shared-utils';
+import type { GameState, Message, MessageType, Player } from '@yard/shared-utils';
 import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 
 let mockServer: FastifyInstance;
@@ -24,6 +24,7 @@ vi.mock('./app/helpers/db-operations', () => ({
   hasActiveGame: (...args: [string, boolean?]) => mockHasActiveGame(...args),
   addMove: (...args: unknown[]) => mockAddMove(...args),
   updateGame: vi.fn(),
+  setSeat: vi.fn(),
 }));
 
 const CHANNEL = 'phone-resume-test';
@@ -110,23 +111,37 @@ it('companionResume_afterSocketDrops_syncsBeforeHandoffAndRejectsAnUnpairedCrede
 
   const latest: GameState = { ...GAME, moves: [{ role: 'culprit', type: 'taxi', position: 9 }] };
   mockHasActiveGame.mockResolvedValue(latest);
-  let finishSnapshot: (game: GameState) => void = () => undefined;
-  const snapshotStarted = new Promise<void>((started) => {
-    mockHasActiveGame.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finishSnapshot = resolve;
-          started();
-        })
-    );
-  });
-  const stale = await connect();
-  stale.send('pairResume', { resumeToken: resume?.token, clientId: 'phone', deviceType: 'phone' });
-  await snapshotStarted;
-  desktop.send('makeMove', { role: 'culprit', type: 'taxi', position: 9 });
-  await desktop.next('makeMove');
-  finishSnapshot(GAME);
-  expect((await stale.next('pairError')).data.reason).toBe('resume-retry');
+  const resumeDuring = async (change: () => Promise<Message>) => {
+    let finishSnapshot: (game: GameState) => void = () => undefined;
+    const snapshotStarted = new Promise<void>((started) => {
+      mockHasActiveGame.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishSnapshot = resolve;
+            started();
+          })
+      );
+    });
+    const stale = await connect();
+    stale.send('pairResume', { resumeToken: resume?.token, clientId: 'phone', deviceType: 'phone' });
+    await snapshotStarted;
+    await change();
+    finishSnapshot(GAME);
+    return (await stale.next('pairError')).data.reason;
+  };
+  const move = () => {
+    desktop.send('makeMove', { role: 'culprit', type: 'taxi', position: 9 });
+    return desktop.next('makeMove');
+  };
+  expect(await resumeDuring(move)).toBe('resume-retry');
+
+  const culprit = { id: 1, role: 'culprit', username: 'Player' } as Player;
+  const rename = () => {
+    mockHasActiveGame.mockResolvedValueOnce({ ...latest, players: [culprit] });
+    desktop.send('nameSeat', { role: 'culprit', username: 'Sam' });
+    return desktop.next('nameSeat');
+  };
+  expect(await resumeDuring(rename)).toBe('resume-retry');
 
   const resumed = await connect();
   resumed.send('pairResume', { resumeToken: resume?.token, clientId: 'phone', deviceType: 'phone' });

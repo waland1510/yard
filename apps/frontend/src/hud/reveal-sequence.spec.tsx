@@ -41,6 +41,38 @@ describe('RevealSequence', () => {
     expect(useRunnerStore.getState().revealing).toBe(false);
   });
 
+  it.each(['Enter', ' ', 'Escape'])('revealSequence_key "%s"_skipsUnlessItIsTypedIntoAField', (key) => {
+    render(
+      <>
+        <input />
+        <RevealSequence />
+      </>
+    );
+    surface();
+    expect(fireEvent.keyDown(screen.getByRole('textbox'), { key })).toBe(true);
+    expect(screen.getByRole('region', { name: 'Sighting' })).toBeTruthy();
+    expect(fireEvent.keyDown(document.body, { key })).toBe(false);
+    expect(screen.queryByRole('region', { name: 'Sighting' })).toBeNull();
+  });
+
+  it('revealSequence_formSentWithEnter_playsOn', () => {
+    render(
+      <>
+        <form>
+          <input />
+          <button type="button">Save</button>
+        </form>
+        <RevealSequence />
+      </>
+    );
+    surface();
+    screen.getByRole('textbox').focus();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }), { detail: 0 });
+    expect(screen.getByRole('region', { name: 'Sighting' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }), { detail: 1 });
+    expect(screen.queryByRole('region', { name: 'Sighting' })).toBeNull();
+  });
+
   it.each([
     ['detective1', 'trench', 'standard'],
     [null, 'trench', 'standard'],

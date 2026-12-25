@@ -3,10 +3,10 @@ import { CityGround, CityRoads, CityStops } from '../board/city';
 import { at, frameOf, has } from '../board/geometry';
 import { useMapView } from '../board/use-map-view';
 import { BUCKINGHAM_PALACE, CAMDEN_MARKET, CHINATOWN, COVENT_GARDEN, LANDMARK_NAMES } from '../core/map-data';
+import { characterFor, THEMES } from '../core/theme-registry';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { PLAYER_COLOR } from '../hud/tokens';
 import { wording } from '../i18n/wording';
-import { COLLEAGUES } from './chief-lines';
 import { type FirstCase, type Ride, ROOKIE, standing } from './first-case';
 
 export interface Destination {
@@ -35,8 +35,8 @@ const { map } = wording().training;
 const TAP_REACH_PX = 32;
 const WIDEST_FIRST: readonly Ride[] = ['underground', 'bus', 'taxi'];
 const PIECES = [
-  { role: 'detective3', name: COLLEAGUES.detective3 },
-  { role: 'detective2', name: COLLEAGUES.detective2 },
+  { role: 'detective3', name: characterFor(THEMES.classic, 'detective3').name },
+  { role: 'detective2', name: characterFor(THEMES.classic, 'detective2').name },
   { role: ROOKIE, name: map.you },
 ] as const;
 

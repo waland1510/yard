@@ -17,6 +17,7 @@ import type { World } from '../three/world';
 import { Icon, ticketIcon } from './icons';
 import { type LabelBox, layOutLabels } from './label-layout';
 import { TRANSPORT_CHIP } from './tokens';
+import { useTypedNames } from './use-typed-names';
 import { useNarrowViewport } from './use-viewport';
 
 interface VehicleLabelsProps {
@@ -77,6 +78,7 @@ export function VehicleLabels({
   const containerRef = useRef<HTMLDivElement>(null);
   const iconsRef = useRef<HTMLDivElement>(null);
   const themeId = useGameStateStore((s) => s.theme);
+  const names = useTypedNames();
   const narrow = useNarrowViewport();
 
   useEffect(() => {
@@ -85,7 +87,7 @@ export function VehicleLabels({
     const theme = getTheme(themeId);
 
     const labels: Label[] = getVehicles().map((vehicle) => {
-      const ride = rideOf(vehicle, { tickets, blocked, secretArmed }, theme);
+      const ride = rideOf(vehicle, { tickets, blocked, names, secretArmed }, theme);
       const refused = ride.guard !== null || ride.left <= 0;
       const clickable = !!onVehicleClick && !refused;
       const name = nodeDisplayName(vehicle.targetNodeId, themeId);
@@ -200,6 +202,7 @@ export function VehicleLabels({
     hidden,
     tickets,
     blocked,
+    names,
     secretArmed,
     specials,
     onVehicleClick,

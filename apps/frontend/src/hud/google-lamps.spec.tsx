@@ -28,6 +28,8 @@ function fakeMaps() {
   const drawn = new Set<object>();
   let listeners = 0;
   const fitted: Coords[][] = [];
+  const panTo = vi.fn();
+  const view = { inSight: true };
   const panes = { mapPane: document.createElement('div'), floatPane: document.createElement('div') };
   const listen = () => {
     listeners++;
@@ -87,11 +89,11 @@ function fakeMaps() {
     }
     addListener = listen;
     fitBounds = ({ points }: LatLngBounds) => void fitted.push(points);
-    getBounds = () => ({ contains: () => true });
+    getBounds = () => ({ contains: () => view.inSight });
     getCenter = () => undefined;
     getDiv = () => this.div;
     getZoom = () => 14;
-    panTo = vi.fn();
+    panTo = panTo;
     setZoom = vi.fn();
   }
   const maps = {
@@ -106,7 +108,7 @@ function fakeMaps() {
     Size: class {},
     event: { trigger: vi.fn(), addListenerOnce: vi.fn() },
   };
-  return { maps, panes, fitted, left: () => ({ drawn: drawn.size, listeners }) };
+  return { maps, panes, fitted, panTo, view, left: () => ({ drawn: drawn.size, listeners }) };
 }
 
 const PLAYERS = [
@@ -179,6 +181,18 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+it('googleMap_whenSomebodyIsRenamed_staysWhereThePlayerScrolledIt', async () => {
+  const { rerender } = await open();
+  google_.view.inSight = false;
+  act(() => useGameStateStore.getState().patchPlayer('culprit', { username: 'Nell' }));
+  await settle();
+  expect(google_.panTo).not.toHaveBeenCalled();
+  rerender(<Board />);
+  await settle();
+  expect(google_.panTo).toHaveBeenCalledTimes(1);
+  google_.view.inSight = true;
 });
 
 describe('googleLamps', () => {

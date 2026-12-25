@@ -6,7 +6,7 @@ import { appraise, type CaseOutcome, closeCase } from '../core/career';
 import { buildCaseReview } from '../core/case-review';
 import { REVIEW, writeReviewCopy } from '../core/case-review-copy';
 import { CASE_REVIEW_DEMO, CASE_REVIEW_DEMO_CHANNEL } from '../core/case-review-demo';
-import { characterPerson } from '../core/cast';
+import { personOnBoard } from '../core/cast';
 import {
   type Challenge,
   challengeText,
@@ -182,7 +182,7 @@ function Endgame() {
             theme={themeId}
             duel={rival && { line: duelLine(rival, rounds, rules), outcome: settleDuel(rival, rounds) }}
             dare={myRole === 'culprit' && note.starts ? { rounds, starts: note.starts } : undefined}
-            verdict={story.cornered ? t.cornered : youWon ? t.victory : t.wins(characterPerson(theme, winner))}
+            verdict={story.cornered ? t.cornered : youWon ? t.victory : t.wins(personOnBoard(winner, players, theme))}
             onReplay={
               filmable
                 ? () => {

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { Player } from '@yard/shared-utils';
 import { MemoryRouter } from 'react-router-dom';
 import { challengeUrl, SEATS } from '../core/challenge';
+import { wording } from '../i18n/wording';
 import { createGame, updatePlayer } from '../net/rest-client';
 import { gameNote } from '../stores/challenge-store';
 import { useRunnerStore } from '../stores/runner-store';
@@ -40,8 +41,9 @@ describe('ChallengePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
-    useRunnerStore.setState({ lastUsername: '' });
+    useRunnerStore.setState({ lastUsername: '', squadNames: {} });
   });
+  afterEach(() => vi.restoreAllMocks());
 
   it('challengePage_whenAccepted_startsMrXFromTheSameStops', async () => {
     vi.mocked(createGame).mockResolvedValue(dealt(STARTS));
@@ -52,6 +54,25 @@ describe('ChallengePage', () => {
     expect(vi.mocked(updatePlayer).mock.calls.map(([id]) => id)).toEqual([2, 3, 4, 5, 6]);
     expect(navigate).toHaveBeenCalledWith('/game/abc12?role=culprit&name=Val&theme=classic');
     expect(gameNote('abc12').rival).toEqual({ from: 'Ada', rounds: 12 });
+  });
+
+  it('challengePage_withNicknames_isChasedByThem', async () => {
+    useRunnerStore.setState({ squadNames: { classic: { detective2: 'Biscuit' }, barbie: { detective3: 'Kipper' } } });
+    vi.mocked(createGame).mockResolvedValue(dealt(STARTS));
+    open(LINK);
+    await accept('Val');
+    const usernames = vi.mocked(updatePlayer).mock.calls.map(([, { username }]) => username);
+    expect(usernames).toEqual(['AI_detective1', 'AI_Biscuit', 'AI_detective3', 'AI_detective4', 'AI_detective5']);
+  });
+
+  it('challengePage_onRollingTheDie_fillsInANameNoneOfThePursuersHas', () => {
+    const { silly } = wording().names;
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    useRunnerStore.setState({ squadNames: { classic: { detective2: silly[0] } } });
+    open(LINK);
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest a name' }));
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Your name' }).value).toBe(silly[1]);
+    expect(createGame).not.toHaveBeenCalled();
   });
 
   it('challengePage_toAQuickGame_saysSoAndDealsOne', async () => {

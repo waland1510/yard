@@ -1,0 +1,40 @@
+/* --pencil-inset is how far the middle of the icon is from its parent's corner, whatever the size of the target. */
+.rename-pencil {
+  position: absolute;
+  top: calc(var(--pencil-inset, 20px) - var(--tap, 36px) / 2);
+  right: calc(var(--pencil-inset, 20px) - var(--tap, 36px) / 2);
+  display: grid;
+  place-items: center;
+  width: var(--tap, 36px);
+  height: var(--tap, 36px);
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  color: #7f8691;
+  background: none;
+  cursor: pointer;
+}
+
+.rename-pencil:focus-visible {
+  outline: none;
+}
+
+.rename-pencil:focus-visible .hud-icon {
+  border-radius: 3px;
+  outline: 2px solid #e8b64c;
+  outline-offset: 5px;
+}
+
+@media (hover: none) {
+  .rename-pencil {
+    color: #b4bac6;
+  }
+}
+
+:is(:hover, :focus-within) > .rename-pencil {
+  color: #f0ede6;
+}
+
+.rename-pencil:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: #e8b64c;
+}

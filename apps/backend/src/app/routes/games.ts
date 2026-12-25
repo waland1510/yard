@@ -1,4 +1,5 @@
 import {
+  cleanUsername,
   type GameLength,
   type GameState,
   type IpInfo,
@@ -146,7 +147,8 @@ export default async function (fastify: FastifyInstance) {
     },
     async (request, reply) => {
       const id = parseInt(request.params.id, 10);
-      const body = request.body;
+      const { username, ...rest } = request.body;
+      const body = username === undefined ? rest : { ...rest, username: cleanUsername(username) };
 
       if (Object.keys(body).length === 0) {
         return reply.code(400).send({ success: false, error: 'No fields to update' });

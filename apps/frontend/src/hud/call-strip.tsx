@@ -3,6 +3,8 @@
 // so every <video> here stays muted.
 
 import { useEffect, useRef } from 'react';
+import { SEATS } from '../core/cast';
+import { characterFor, getTheme } from '../core/theme-registry';
 import { wording } from '../i18n/wording';
 import {
   LOCAL_TILE_ID,
@@ -19,6 +21,7 @@ import {
   selectSpeaking,
   useCallStore,
 } from '../stores/call-store';
+import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { Icon } from './icons';
 import { COLOR, FONT, iconSquare, PLAYER_COLOR, pillCompact, RADIUS, SCREEN_MARGIN, SHADOW, TAP } from './tokens';
@@ -30,6 +33,8 @@ interface Tile {
   id: string;
   name: string;
   role: string;
+  /** Whom they play, or nothing until the call knows their seat. */
+  character: string;
   stream: MediaStream | null;
   mic: boolean;
   cam: boolean;
@@ -65,11 +70,17 @@ function useTiles(): Tile[] {
   const cam = useCallStore(selectCallCam);
   const myRole = useRunnerStore(selectMyRole);
   const myName = useRunnerStore(selectMyName);
+  const theme = getTheme(useGameStateStore((s) => s.theme));
+  const characterOf = (role: string | null) => {
+    const seat = SEATS.find((known) => known === role);
+    return seat ? characterFor(theme, seat).name : '';
+  };
   return [
     {
       id: LOCAL_TILE_ID,
       name: myName || t.you,
       role: myRole ?? '',
+      character: characterOf(myRole),
       stream: localStream,
       mic,
       cam,
@@ -80,6 +91,7 @@ function useTiles(): Tile[] {
       id: p.clientId,
       name: p.username,
       role: p.role,
+      character: characterOf(p.role),
       stream: p.stream,
       mic: p.mic,
       cam: p.cam,
@@ -179,7 +191,8 @@ function CallControls() {
 }
 
 function VideoTile({ tile, speaking }: { tile: Tile; speaking: boolean }) {
-  const { name, role, stream, mic, cam, isLocal, connecting } = tile;
+  const { name, role, character, stream, mic, cam, isLocal, connecting } = tile;
+  const who = isLocal ? t.you : name || character;
   const showVideo = cam && !!stream;
   return (
     <div
@@ -198,8 +211,8 @@ function VideoTile({ tile, speaking }: { tile: Tile; speaking: boolean }) {
       <div style={nameBar}>
         <span style={{ ...roleDot, background: PLAYER_COLOR[role] ?? COLOR.fg2 }} />
         <span style={nameText}>
-          {isLocal ? t.you : name || roleLabel(role)}
-          {roleLabel(role) && <span style={roleText}> · {roleLabel(role)}</span>}
+          {who}
+          {character && who !== character && <span style={roleText}> · {character}</span>}
         </span>
         {!mic && (
           <span role="img" aria-label={t.muted}>
@@ -231,7 +244,7 @@ function Avatar({ tile, speaking, size }: { tile: Tile; speaking: boolean; size:
         boxShadow: speaking ? `0 0 0 3px ${COLOR.greenTint}` : 'none',
       }}
     >
-      {initials(tile.isLocal ? tile.name : tile.name || roleLabel(tile.role))}
+      {initials(tile.name || tile.character)}
     </div>
   );
 }
@@ -266,18 +279,12 @@ function PeerAudio({ stream }: { stream: MediaStream }) {
   return <audio ref={ref} autoPlay />;
 }
 
-function roleLabel(role: string): string {
-  if (role === 'culprit') return t.fugitive;
-  if (role.startsWith('detective')) return t.detective(Number(role.slice('detective'.length)));
-  return '';
-}
-
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '?';
   return parts
     .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? '')
+    .map(([first]) => first.toUpperCase())
     .join('');
 }
 

@@ -8,7 +8,7 @@ import { RouteGlow, RouteLights } from '../board/route-lights';
 import { nameSpot } from '../board/stop-names';
 import { Traffic } from '../board/traffic';
 import { useMapView } from '../board/use-map-view';
-import { characterPerson } from '../core/cast';
+import { personOnBoard, typedNames } from '../core/cast';
 import { lastSeen } from '../core/last-seen';
 import { isRevealRound, LANDMARK_NAMES, nodeDisplayName } from '../core/map-data';
 import { type BlockedStops, type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
@@ -86,6 +86,7 @@ export function NightMap({
   const searching = useRunnerStore((s) => s.heatmapEnabled);
   const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
   const closeUp = useNarrowViewport() || onPhone;
+  const names = typedNames(players);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -235,7 +236,7 @@ export function NightMap({
                   <title>
                     {rides.tooltip(
                       { node, theme: theme.id },
-                      ways.map(({ conn }) => rideOf(conn, { tickets, blocked, secretArmed }, theme))
+                      ways.map(({ conn }) => rideOf(conn, { tickets, blocked, names, secretArmed }, theme))
                     )}
                   </title>
                   {best && <circle className="lamp-glow" r={40} fill="url(#night-glow)" />}
@@ -265,7 +266,7 @@ export function NightMap({
               )}
               {shown.map(({ role, position }) => (
                 <g key={role} className="night-player" style={place(position)}>
-                  <title>{t.piece(characterPerson(theme, role), { node: position, theme: theme.id })}</title>
+                  <title>{t.piece(personOnBoard(role, players, theme), { node: position, theme: theme.id })}</title>
                   <g transform="translate(15 -17)">
                     <circle r={16} fill={PLAYER_COLOR[role]} />
                     <image

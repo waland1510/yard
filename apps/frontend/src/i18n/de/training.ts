@@ -39,7 +39,7 @@ const praise: Training['praise'] = {
   tip: 'Könnte er sein. Die hier allerdings auch alle.',
   bus: 'Hier ist er nicht, also geht die Laterne aus. Das nennt man Polizeiarbeit.',
   tube: 'Vorsicht, Bahnsteigkante. Und Vorsicht, Tauben.',
-  secret: 'Hier auch nicht. Dobbs, Pike, Laternen ausmachen, aber zackig!',
+  secret: 'Hier auch nicht. Flause, Hase, Laternen ausmachen, aber zackig!',
   arrest: 'Hände hoch! Nein, beide!',
 };
 
@@ -89,7 +89,7 @@ const wrongStop: Training['wrongStop'] = {
   tube: {
     any: 'Das führt von ihm weg. Eine klassische Anfängertechnik.',
     at: {
-      [at.BAKER_STREET]: 'Guter Gedanke, aber da ist schon Pike unterwegs. Sie nehmen die andere Seite.',
+      [at.BAKER_STREET]: 'Guter Gedanke, aber Hase ist schon dorthin unterwegs. Sie nehmen die andere Seite.',
       [at.MILE_END]: 'Das führt von ihm weg. Er schreibt Ihnen dann eine Postkarte.',
     },
   },
@@ -136,7 +136,6 @@ export const training: Training = {
   start: 'Dienst antreten',
   skip: 'Überspringen',
   chief: 'Chefinspektor Mudge',
-  colleagues: { detective2: 'Dobbs', detective3: 'Pike' },
   welcome:
     'Neu hier, was? Großartig. Ihr Vorgänger ist in die Themse gefallen. Mister X ist auf freiem Fuß, und Sie machen ihn dingfest.',
   briefing,

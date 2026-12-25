@@ -1,5 +1,5 @@
 import type { Ride } from '../i18n/en/table';
-import { characterPerson } from './cast';
+import { personNamed, type TypedNames } from './cast';
 import type { TransportKind } from './map-data';
 import { type BlockedStops, type MoveTicketInventory, moveTicketKind } from './move-validator';
 import type { Theme } from './theme-registry';
@@ -7,13 +7,14 @@ import type { Theme } from './theme-registry';
 interface Means {
   tickets: MoveTicketInventory;
   blocked: BlockedStops;
+  names: TypedNames;
   secretArmed: boolean;
 }
 
 /** One way out of a stop, for a language to put into words. */
 export function rideOf(
   { kind, targetNodeId }: { kind: TransportKind; targetNodeId: number },
-  { tickets, blocked, secretArmed }: Means,
+  { tickets, blocked, names, secretArmed }: Means,
   theme: Theme
 ): Ride {
   const paying = moveTicketKind(kind, secretArmed);
@@ -23,6 +24,6 @@ export function rideOf(
     paying,
     left: tickets[paying],
     to: { node: targetNodeId, theme: theme.id },
-    guard: guard ? characterPerson(theme, guard) : null,
+    guard: guard ? personNamed(guard, names, theme) : null,
   };
 }

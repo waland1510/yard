@@ -157,7 +157,7 @@ const moments: Record<MomentKey, ReviewEntry> = {
     title: 'Шукай вітру в полі',
     lines: [
       '{Fugitive} {fugitive:витримав усі|витримала всі} {rounds}. Остання поява {where.v}. Найближче {detective}, за {gap} звідти.',
-      'Після {rounds.gen} погоні {fugitive} досі на волі, {where}. До арешту {detective.dat} забракло {gap.gen}.',
+      'Після {rounds.gen} погоні {fugitive} досі на волі, {where}. {Detective.dat} до арешту забракло {gap.gen}.',
       'Останній хід, {where}, в усіх на очах. Найближче {detective}, за {gap}. Але раунди скінчилися.',
     ],
   },

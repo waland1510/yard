@@ -45,6 +45,6 @@ describe('writeFrontPage', () => {
 
   it('castName_aiSeat_usesTheCharacterName', () => {
     const players = demo.players.map((p) => ({ ...p, username: `AI_${p.role}` }));
-    expect(castName('detective1', players, classic)).toBe('Detective 1');
+    expect(castName('detective1', players, classic)).toBe(classic.characters.detectives[0].name);
   });
 });

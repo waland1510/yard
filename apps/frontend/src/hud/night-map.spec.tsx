@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { Move, Player, RoleType } from '@yard/shared-utils';
 import { at } from '../board/geometry';
+import { getTheme } from '../core/theme-registry';
 import type { Connection } from '../game/connections';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
@@ -164,7 +165,8 @@ describe('NightMap', () => {
 
   it('nightMap_whereADetectiveStands_isBarredAndATapStillAsksForIt', () => {
     render(board({ guards: [[23, 'detective4']] }));
-    const stop = stopNamed(/Detective 4 is standing there/);
+    const { name } = getTheme('classic').characters.detectives[3];
+    const stop = stopNamed(new RegExp(`${name} is standing there`));
     expect(stop.getAttribute('data-blocked')).toBe('true');
     expect(stop.getAttribute('data-open')).toBe('false');
 
