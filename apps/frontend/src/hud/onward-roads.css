@@ -1,0 +1,59 @@
+.stop-spot {
+  fill: transparent;
+}
+
+/* The wait keeps the map calm while the pointer only passes over. */
+.onward {
+  pointer-events: none;
+  animation: onward-in 0.18s 0.12s ease-out both;
+}
+
+@keyframes onward-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.onward-end,
+.onward-from {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+
+.onward-from {
+  stroke-width: 3.5;
+}
+
+.night-map .night-route {
+  transition: opacity 0.18s 0.12s ease-out;
+}
+
+.night-map[data-onward="true"] .lamp-road {
+  stroke-opacity: 0.25;
+  transition: stroke-opacity 0.18s 0.12s ease-out;
+}
+
+.night-map[data-onward="true"] .night-route[data-pointed="false"] {
+  opacity: 0.12;
+}
+
+.night-map[data-onward="true"] .onward .night-route[data-pointed="false"] {
+  opacity: 1;
+}
+
+.night-map[data-onward="true"] .night-stop .lamp-glow,
+.night-map[data-onward="true"] .route-spark {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onward {
+    animation: none;
+  }
+
+  .night-map .night-route,
+  .night-map[data-onward="true"] .lamp-road {
+    transition: none;
+  }
+}

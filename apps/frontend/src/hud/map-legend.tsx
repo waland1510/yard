@@ -10,7 +10,7 @@ const t = wording().table.map;
 const LEGEND_KINDS: readonly TransportKind[] = ['taxi', 'bus', 'underground', 'river'];
 
 /** What each line on the map means. It starts folded, because the stops run beneath it. */
-export function MapLegend({ note }: { note?: string }) {
+export function MapLegend({ tip, note }: { tip?: string; note?: string }) {
   const narrow = useNarrowViewport();
   const themeId = useGameStateStore((s) => s.theme);
   const transportLabels = getTheme(themeId).transportation;
@@ -31,6 +31,7 @@ export function MapLegend({ note }: { note?: string }) {
             <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.85)' }}>{transportLabels[k]}</span>
           </div>
         ))}
+        {tip && <div style={legendTip}>{tip}</div>}
         {note && <div style={legendHint}>{note}</div>}
       </div>
     </details>
@@ -79,6 +80,13 @@ const legendHint: React.CSSProperties = {
   fontStyle: 'italic',
   maxWidth: 160,
   lineHeight: 1.4,
+};
+
+const legendTip: React.CSSProperties = {
+  maxWidth: 170,
+  fontSize: 11,
+  lineHeight: 1.4,
+  color: 'rgba(255,255,255,0.85)',
 };
 
 const legendSummary: React.CSSProperties = {

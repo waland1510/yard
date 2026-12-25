@@ -4,6 +4,7 @@
   overflow: hidden;
   background: #0f1129;
   touch-action: none;
+  -webkit-touch-callout: none;
   cursor: grab;
 }
 
@@ -83,6 +84,11 @@
 .lamp-map .night-here .city-number {
   font-size: 12px;
   fill: #1b1530;
+}
+
+.night-here,
+.night-stop .lamp-glow {
+  pointer-events: none;
 }
 
 .night-here .night-disc {

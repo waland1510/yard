@@ -287,6 +287,8 @@ const map = {
   pinHint: 'Show your squad your best guess. Tap your own pin to take it down.',
   /** Folded in the corner, up to 16 letters. */
   key: 'Map key',
+  roadsOn: 'Point at a stop to see the roads on from it',
+  roadsOnTouch: 'Press and hold a stop to see the roads on from it',
   googleFailed: 'Google Maps isn’t loading, so this is the night map',
   lookAround: 'Look around',
   lookAroundHint: 'Right-click any stop to look there',

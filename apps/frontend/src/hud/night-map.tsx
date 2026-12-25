@@ -1,6 +1,6 @@
 import './night-map.css';
 import type { Player, RoleType } from '@yard/shared-utils';
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CasePins, CaseThread } from '../board/case-string';
 import { CityGround, CityLife, CityRoads, CityStops } from '../board/city';
 import { at, frameOf } from '../board/geometry';
@@ -16,7 +16,7 @@ import { rideOf } from '../core/ride';
 import { sightings } from '../core/sightings';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { whereabouts } from '../core/whereabouts';
-import type { Connection, TransportKind } from '../game/connections';
+import { type Connection, getConnections, type TransportKind } from '../game/connections';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { wording } from '../i18n/wording';
 import { selectPlaying, selectRules, useGameStateStore } from '../stores/game-state-store';
@@ -25,11 +25,12 @@ import { useSquadPinStore } from '../stores/squad-pin-store';
 import { MapLegend } from './map-legend';
 import { MapCorner } from './map-switch';
 import { EscapeTrails, LastSeenMarker, NetCaption, NetRing, useNetClosing } from './net-closing';
+import { NightRoad, OnwardRoads, OnwardStops, SPOT_RADIUS, StopSpots } from './onward-roads';
 import { SearchForecast } from './search-forecast';
 import { NightPins, PinButton, pinStop, useSquadPins } from './squad-pins';
 import { SuspectLamps, SuspectSearch } from './suspect-lamps';
 import { PLAYER_COLOR } from './tokens';
-import { useNarrowViewport } from './use-viewport';
+import { useNarrowViewport, useTouchPrimary } from './use-viewport';
 import { visiblePlayers } from './visible-players';
 import { WorldTrail } from './world-trail';
 
@@ -62,6 +63,15 @@ const NAMED_STOPS = Object.entries(LANDMARK_NAMES).map(([id, name]) => ({ name, 
 
 const { map: t, rides } = wording().table;
 
+const widestFirst = (roads: readonly Connection[]) =>
+  ROUTE_ORDER.flatMap((kind) => roads.filter((road) => road.kind === kind));
+
+function stopNear(x: number, y: number, reach: number): number | null {
+  const away = (node: number) => Math.hypot(at(node).x - x, at(node).y - y);
+  const nearest = ALL_NODE_IDS.reduce((a, b) => (away(b) < away(a) ? b : a));
+  return away(nearest) < reach ? nearest : null;
+}
+
 const place = (node: number): CSSProperties => ({ transform: `translate(${at(node).x}px, ${at(node).y}px)` });
 
 /** The strategic map without Google, by choice or because it can't be had: the daily case's London, drawn for play. */
@@ -87,12 +97,13 @@ export function NightMap({
   const searching = useRunnerStore((s) => s.heatmapEnabled);
   const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
   const closeUp = useNarrowViewport() || onPhone;
+  const touch = useTouchPrimary();
   const names = typedNames(players);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
-  const routes = ROUTE_ORDER.flatMap((kind) => connections.filter((conn) => conn.kind === kind)).map((conn) => ({
+  const routes = widestFirst(connections).map((conn) => ({
     conn,
     open: interactive && tickets[moveTicketKind(conn.kind, secretArmed)] > 0 && !blocked.has(conn.targetNodeId),
   }));
@@ -125,31 +136,50 @@ export function NightMap({
   }, [closeUp, isReplay, currentNodeId, targets, lit, seen]);
 
   const [pointedAt, setPointedAt] = useState<number | null>(null);
+  const [kept, setKept] = useState<number | null>(null);
+  const [stoodAt, setStoodAt] = useState(currentNodeId);
+  if (stoodAt !== currentNodeId) {
+    setStoodAt(currentNodeId);
+    setPointedAt(null);
+    setKept(null);
+  }
+  const point = useCallback(
+    (node: number, over: boolean) => setPointedAt((now) => (over ? node : now === node ? null : now)),
+    []
+  );
+  const lookingAt = placing ? null : (pointedAt ?? kept);
+  const ferries = viewerRole === 'culprit';
+  const onward = useMemo(
+    () => (lookingAt === null ? null : { from: lookingAt, roads: widestFirst(getConnections(lookingAt, ferries)) }),
+    [lookingAt, ferries]
+  );
   const openRoutes = routes.flatMap(({ conn, open }) => (open ? [{ kind: conn.kind, to: conn.targetNodeId }] : []));
-  const aimedAt = placing ? undefined : stops.find(({ node }) => node === pointedAt)?.best?.conn;
-  const street = pointedAt !== null && !LANDMARK_NAMES[pointedAt] ? pointedAt : null;
+  const aimedAt = stops.find(({ node }) => node === lookingAt)?.best?.conn;
+  const named = pointedAt ?? lookingAt;
+  const street = named !== null && !LANDMARK_NAMES[named] ? named : null;
   const pointed = aimedAt ? { kind: aimedAt.kind, to: aimedAt.targetNodeId } : null;
 
   const tapRef = useRef<(x: number, y: number, unitsPerPixel: number) => void>(() => undefined);
+  const holdRef = useRef<(x: number, y: number, unitsPerPixel: number) => boolean>(() => false);
   useEffect(() => {
     tapRef.current = (x, y, unitsPerPixel) => {
+      const node = stopNear(x, y, TAP_REACH_PX * unitsPerPixel);
       if (placing) {
-        const away = (node: number) => Math.hypot(at(node).x - x, at(node).y - y);
-        const nearest = ALL_NODE_IDS.reduce((a, b) => (away(b) < away(a) ? b : a));
-        if (away(nearest) < TAP_REACH_PX * unitsPerPixel) pinStop(nearest);
+        if (node !== null) pinStop(node);
         return;
       }
-      const near = stops
-        .map((stop) => ({ ...stop, away: Math.hypot(at(stop.node).x - x, at(stop.node).y - y) }))
-        .filter(
-          ({ node, best, away }) => (best || (interactive && blocked.has(node))) && away < TAP_REACH_PX * unitsPerPixel
-        )
-        .sort((a, b) => a.away - b.away)[0];
-      const taken = near?.best ?? near?.ways[0];
+      const stop = stops.find((other) => other.node === node);
+      const taken = stop?.best ?? (interactive && stop && blocked.has(stop.node) ? stop.ways[0] : undefined);
       if (taken) onConnectionClick(taken.conn);
+      else setKept((now) => (now === node ? null : node));
+    };
+    holdRef.current = (x, y, unitsPerPixel) => {
+      const node = placing ? null : stopNear(x, y, TAP_REACH_PX * unitsPerPixel);
+      if (node !== null) setKept(node);
+      return node !== null;
     };
   });
-  useMapView(svgRef, frame, tapRef, surfaceRef, stageRef);
+  useMapView(svgRef, frame, tapRef, surfaceRef, stageRef, holdRef);
 
   const shown = visiblePlayers(players, viewerRole, culpritMoveCount, rules);
   const culprit = shown.find(({ role }) => role === 'culprit');
@@ -161,6 +191,7 @@ export function NightMap({
         data-theme={theme.id}
         data-searching={lit !== null}
         data-placing={placing}
+        data-onward={onward !== null}
         data-asleep={hidden}
       >
         <div className="night-frame">
@@ -172,16 +203,16 @@ export function NightMap({
               {!isReplay && <WorldTrail moves={moves} theme={theme.id} />}
               <RouteGlow from={currentNodeId} pointed={pointed} />
               {routes.map(({ conn, open }) => (
-                <line
+                <NightRoad
                   key={`${conn.kind}-${conn.targetNodeId}`}
-                  className={`night-route night-route--${conn.kind}`}
-                  data-open={open}
-                  x1={at(currentNodeId).x}
-                  y1={at(currentNodeId).y}
-                  x2={at(conn.targetNodeId).x}
-                  y2={at(conn.targetNodeId).y}
+                  kind={conn.kind}
+                  from={currentNodeId}
+                  to={conn.targetNodeId}
+                  open={open}
+                  pointed={conn === aimedAt}
                 />
               ))}
+              {onward && <OnwardRoads key={onward.from} {...onward} />}
               <CaseThread seen={surfaced} />
             </svg>
             <div className="map-overlay">
@@ -225,6 +256,7 @@ export function NightMap({
                   textScale={closeUp ? Math.min(MAX_TEXT_SCALE, frame.width / PHONE_CLOSEST) : 1}
                 />
               )}
+              <StopSpots onPoint={point} />
               {stops.map(({ node, ways, best }) => (
                 <g
                   key={node}
@@ -232,8 +264,8 @@ export function NightMap({
                   data-open={best !== undefined}
                   data-blocked={blocked.has(node)}
                   style={place(node)}
-                  onPointerEnter={() => setPointedAt(node)}
-                  onPointerLeave={() => setPointedAt((now) => (now === node ? null : now))}
+                  onPointerEnter={() => point(node, true)}
+                  onPointerLeave={() => point(node, false)}
                 >
                   <title>
                     {rides.tooltip(
@@ -242,6 +274,7 @@ export function NightMap({
                     )}
                   </title>
                   {best && <circle className="lamp-glow" r={40} fill="url(#night-glow)" />}
+                  <circle className="stop-spot" r={SPOT_RADIUS} />
                   <circle className="night-disc" r={14} />
                   <text className="city-number">{node}</text>
                   {blocked.has(node) && (
@@ -252,6 +285,7 @@ export function NightMap({
                   )}
                 </g>
               ))}
+              {onward && <OnwardStops key={onward.from} {...onward} />}
               {street !== null && (
                 <text className="night-name" x={nameSpot(street)[0]} y={nameSpot(street)[1]}>
                   {nodeDisplayName(street, theme.id)}
@@ -302,7 +336,7 @@ export function NightMap({
         )}
         {pins && <PinButton />}
       </MapCorner>
-      <MapLegend note={googleFailed ? t.googleFailed : undefined} />
+      <MapLegend tip={touch ? t.roadsOnTouch : t.roadsOn} note={googleFailed ? t.googleFailed : undefined} />
     </>
   );
 }

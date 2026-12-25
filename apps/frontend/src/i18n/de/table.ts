@@ -213,6 +213,8 @@ export const table: Table = {
     pinning: 'Tippe auf den Ort',
     pinHint: 'Zeig deinem Team deinen besten Tipp. Tippe auf deine Nadel, um sie wieder herauszuziehen.',
     key: 'Legende',
+    roadsOn: 'Zeig auf eine Haltestelle, um zu sehen, wohin es von dort weitergeht',
+    roadsOnTouch: 'Halte eine Haltestelle gedrückt, um zu sehen, wohin es von dort weitergeht',
     googleFailed: 'Google Maps lädt nicht, darum siehst du hier die Nachtkarte',
     lookAround: 'Umsehen',
     lookAroundHint: 'Rechtsklick auf eine Haltestelle, um dich dort umzusehen',

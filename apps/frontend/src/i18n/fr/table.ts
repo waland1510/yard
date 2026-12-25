@@ -229,6 +229,8 @@ const map: Table['map'] = {
   pinning: 'Touche un arrêt',
   pinHint: 'Montre ton intuition à l’équipe. Touche ton épingle pour la retirer.',
   key: 'Légende',
+  roadsOn: 'Survole un arrêt pour voir où l’on peut aller ensuite',
+  roadsOnTouch: 'Appuie longuement sur un arrêt pour voir où l’on peut aller ensuite',
   googleFailed: 'Google Maps ne répond pas, voici donc le plan de nuit',
   lookAround: 'Regarder autour',
   lookAroundHint: 'Clic droit sur un arrêt pour y jeter un œil',
