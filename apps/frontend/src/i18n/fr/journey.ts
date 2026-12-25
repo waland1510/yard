@@ -205,6 +205,7 @@ const toronto: Record<TransportKind, JourneyScript> = {
       'Nous restons à quai, le temps que la rame de devant se sente aimée.',
       'Ce retard est dû à un autre retard. Prochaine station, {place}.',
       'Prochaine station, {place}. Descente d’un seul côté. Devinez lequel.',
+      'Trafic interrompu après {place.le}. Des navettes circulent.',
     ],
     hushed: ['Ce train est sans arrêt. Sauf {where}. Chut.'],
   },

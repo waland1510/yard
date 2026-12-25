@@ -200,6 +200,7 @@ const toronto: Record<TransportKind, JourneyScript> = {
       'Holding here, so the train ahead can feel appreciated.',
       'This delay was caused by an earlier delay. Next, {place}.',
       'Next station, {place}. Doors open on one side. Guess.',
+      'No service past {place}. Shuttle buses are running.',
     ],
     hushed: ['This train isn’t stopping. Except at {place}. Shh.'],
   },
