@@ -42,10 +42,11 @@ import { readIceServers } from '../net/ice-servers';
 import { LivenessMonitor } from '../net/liveness-monitor';
 import { MoveAuthority } from '../net/move-authority';
 import { getGame } from '../net/rest-client';
+import { pause } from '../net/server-wait';
 import { getWebSocketClient } from '../net/websocket-singleton';
 import { connectCallMesh } from '../stores/call-store';
 import { useCallingCardStore } from '../stores/calling-card-store';
-import { selectRules, useGameStateStore } from '../stores/game-state-store';
+import { selectEnding, selectPlaying, selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
@@ -75,6 +76,8 @@ import { useManhuntStreet } from './use-manhunt-street';
 
 const t = wording().table;
 const suspect = () => characterPerson(getTheme(useGameStateStore.getState().theme), 'culprit');
+
+const ASK_AGAIN_MS = 5000;
 
 export function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -335,15 +338,32 @@ export function Game() {
         }
         if (!alive && pairCode) wakePhone();
       }, 2000);
+      /** What a phone sent just before it was unpaired doesn't mean that it's still there. */
+      const hearsPeer = () => {
+        if (!companion.isPaired()) return false;
+        liveness.markSeen(Date.now());
+        useRunnerStore.getState().setPeerConnected(true);
+        return true;
+      };
       let syncVersion = 0;
       let resumedFromSnapshot = false;
+      const endGame = ({ winner: hint }: { winner?: string }) => {
+        const s = useGameStateStore.getState();
+        const winner = deriveWinner(hint, s.players, s.moves, selectRules(s));
+        s.setFinished(winner);
+        const { escaped, captured, over } = t.toasts;
+        notifications.push('capture', winner ? (winner === 'culprit' ? escaped : captured)(suspect()) : over);
+      };
+      /** What the server said about the end, until the whole board is there. */
+      let announced: { winner?: string } | null = null;
       const syncGame = async (): Promise<void> => {
         const version = ++syncVersion;
         const known = useGameStateStore.getState().moves;
         const game = await getGame(urlSession.channel);
-        if (version !== syncVersion || !game) return;
-        // Somebody has moved in the meantime, and the answer may be from before that.
-        if (known !== useGameStateStore.getState().moves) return syncGame();
+        if (game === undefined) await pause(ASK_AGAIN_MS);
+        if (version !== syncVersion || game === null) return;
+        // Nobody could say, or somebody has moved in the meantime and the answer may be from before that.
+        if (!game || known !== useGameStateStore.getState().moves) return syncGame();
         const moves = game.moves ?? [];
         useGameStateStore.getState().applyServerState({
           ...game,
@@ -351,6 +371,8 @@ export function Game() {
           currentTurn: nextStep({ players: game.players, moves }, rulesFor(game.channel)).turn ?? 'culprit',
           isDoubleMove: !!moves[moves.length - 1]?.double,
         });
+        if (announced) endGame(announced);
+        announced = null;
       };
       useCallingCardStore.getState().enter(urlSession.channel);
       useSquadPinStore.getState().enter(urlSession.channel);
@@ -368,10 +390,13 @@ export function Game() {
           const runner = useRunnerStore.getState();
           runner.setPeerConnected(false);
           runner.setPeerPendingMove(null);
+          // A phone only gets back in with its computer, which may have left once the game was over.
+          const { players, status: stage } = useGameStateStore.getState();
+          if (pairCode && status === 'disconnected' && players.length > 0 && stage === 'active') void syncGame();
         },
         onUpdateGameState: (state) => {
-          // Whatever answer is still on its way isn't needed any more.
-          syncVersion += 1;
+          // Whatever answer is still on its way isn't needed any more, unless it brings the end.
+          if (!announced) syncVersion += 1;
           const store = useGameStateStore.getState();
           const lines = describeCover(store.players, state.players ?? store.players, getTheme(store.theme));
           for (const { kind, message } of lines) notifications.push(kind, message);
@@ -380,50 +405,49 @@ export function Game() {
         onMakeMove: (m) => {
           const store = useGameStateStore.getState();
           if (m.aiDecision) store.recordAiDecision(m.aiDecision);
-          // Server echoes the sender's own moves. If the last move in our log already
-          // matches this broadcast, we applied it optimistically — skip the duplicate
-          // append and only sync the turn/double-move flags.
-          const last = store.moves[store.moves.length - 1];
-          const isEcho =
-            last != null &&
-            last.role === m.role &&
-            last.position === m.position &&
-            last.type === m.type &&
-            !!last.secret === !!m.secret &&
-            !!last.double === !!m.double;
+          const isThisMove = (move?: Move) =>
+            move?.role === m.role &&
+            move.position === m.position &&
+            move.type === m.type &&
+            !!move.secret === !!m.secret &&
+            !!move.double === !!m.double;
+          const { length } = store.moves;
+          // A page has its own moves on the board before the server passes them on.
+          // Servers from before this page don't say which place a move has.
+          const place = m.after ?? (isThisMove(store.moves.at(-1)) ? length - 1 : length);
+          const isEcho = isThisMove(store.moves[place]);
+          if (!isEcho && place !== length) return void syncGame();
+          // Whose turn it is comes with the last of the page's moves, such as the second half of a double.
+          if (place < length - 1) return;
           // Only the first leg of a double carries `double`, so any other move ends it.
           store.setIsDoubleMove(!!m.double);
-          if (isEcho) {
-            if (m.currentTurn) store.setCurrentTurn(m.currentTurn);
-            return;
+          if (!isEcho) {
+            store.appendMove({
+              role: m.role,
+              type: m.type,
+              position: m.position,
+              secret: m.secret,
+              double: m.double,
+            });
+            store.setPosition(m.role, m.position);
+            store.decrementTickets(m.role, m.type, m.secret, m.double);
+            const after = useGameStateStore.getState();
+            const line = describeMove(m, after.moves, after.players, getTheme(after.theme), selectRules(after));
+            notifications.push(line.kind, line.message, line.kind === 'info' ? 2800 : undefined);
           }
-          store.appendMove({
-            role: m.role,
-            type: m.type,
-            position: m.position,
-            secret: m.secret,
-            double: m.double,
-          });
-          store.setPosition(m.role, m.position);
-          store.decrementTickets(m.role, m.type, m.secret, m.double);
-          const after = useGameStateStore.getState();
-          const line = describeMove(m, after.moves, after.players, getTheme(after.theme), selectRules(after));
-          notifications.push(line.kind, line.message, line.kind === 'info' ? 2800 : undefined);
-          if (m.currentTurn) store.setCurrentTurn(m.currentTurn);
-          if (m.role === 'culprit' && culpritEscaped(after.moves, selectRules(after))) {
-            useGameStateStore.getState().setFinished('culprit');
+          if (m.role === 'culprit' && culpritEscaped(useGameStateStore.getState().moves, selectRules(store))) {
+            store.setFinished('culprit');
             notifications.push('capture', t.toasts.escaped(suspect()));
-          }
+          } else if (m.currentTurn) store.setCurrentTurn(m.currentTurn);
         },
         onCardHand: (cardsLeft) => useCallingCardStore.getState().deal(cardsLeft),
         onCardFound: (card) => useCallingCardStore.getState().discover(card),
         onSquadPins: hearPins,
         onEndGame: (payload) => {
-          const s = useGameStateStore.getState();
-          const winner = deriveWinner(payload.winner, s.players, s.moves, selectRules(s));
-          s.setFinished(winner);
-          const { escaped, captured, over } = t.toasts;
-          notifications.push('capture', winner ? (winner === 'culprit' ? escaped : captured)(suspect()) : over);
+          if (selectEnding(useGameStateStore.getState())) return endGame(payload);
+          // A page that has just come in may lack part of the board, and the end screen keeps the one it starts with.
+          announced = payload;
+          void syncGame();
         },
         onJoinGame: ({ role, username }) => {
           const runner = useRunnerStore.getState();
@@ -483,19 +507,13 @@ export function Game() {
           }
         },
         onCompanionRelay: (data) => {
-          liveness.markSeen(Date.now());
-          useRunnerStore.getState().setPeerConnected(true);
+          if (!hearsPeer()) return;
           relay.handleMessage(data as { kind: 'pendingMove' | 'viewingAs' | 'cameraHint'; payload: unknown });
         },
         onCompanionPing: () => {
-          liveness.markSeen(Date.now());
-          useRunnerStore.getState().setPeerConnected(true);
-          client.send('companionPong', {});
+          if (hearsPeer()) client.send('companionPong', {});
         },
-        onCompanionPong: () => {
-          liveness.markSeen(Date.now());
-          useRunnerStore.getState().setPeerConnected(true);
-        },
+        onCompanionPong: hearsPeer,
         onError: () => {
           // graceful: notify, keep mock state alive
           notifications.push('error', t.toasts.connection);
@@ -756,7 +774,6 @@ export function Game() {
 
       const useSecret = role === 'culprit' && (runner.pendingSecret || v.kind === 'river');
       const useDouble = runner.pendingDouble && role === 'culprit';
-      const isCulpritMidDouble = useGameStateStore.getState().isDoubleMove && role === 'culprit';
       // Only the FIRST leg of a double move carries the `double` flag — the backend's
       // getNextRole(role, true) leaves the turn on the culprit. The SECOND leg has
       // double=false so the turn advances to detective1. (My earlier code tagged both
@@ -823,6 +840,7 @@ export function Game() {
         } satisfies Move;
         const taunt = role === 'culprit' ? useCallingCardStore.getState().armed : null;
         const store = useGameStateStore.getState();
+        const start = store.players.find((player) => player.role === role)?.position;
         if (
           wsClient &&
           (store.channel !== startingChannel ||
@@ -834,11 +852,12 @@ export function Game() {
               position: target,
               secret: useSecret,
               double: tagDouble,
+              after: store.moves.length,
+              start,
               ...(taunt && { taunt }),
             }))
         ) {
-          const currentPosition = store.players.find((player) => player.role === role)?.position;
-          if (currentPosition != null) rebuildScene(currentPosition);
+          if (start != null) rebuildScene(start);
           return;
         }
         if (taunt) useCallingCardStore.getState().played();
@@ -861,35 +880,25 @@ export function Game() {
           notifications.push(report.kind, report.message);
         }
 
-        if (
-          isCapture(
-            { role, targetNodeId: target, transport: kind },
-            { currentTurn: store.currentTurn, players: useGameStateStore.getState().players }
-          )
-        ) {
+        const { players } = useGameStateStore.getState();
+        const caught = isCapture(
+          { role, targetNodeId: target, transport: kind },
+          { currentTurn: store.currentTurn, players }
+        );
+        if (caught) playSfx('capture');
+        store.setIsDoubleMove(useDouble);
+        if (wsClient) {
+          // The server's answer can take a while, and "your turn" would invite a second move.
+          // The end waits for it too: it goes on the player's record, and this move may yet get lost.
+          store.setCurrentTurn(nextStep({ players, moves: movesNow }, rules).turn ?? pickNextTurn(role));
+        } else if (caught) {
           store.setFinished(role);
-          playSfx('capture');
           notifications.push('capture', t.toasts.captured(suspect()));
         } else if (role === 'culprit' && culpritEscaped(movesNow, rules)) {
           store.setFinished('culprit');
-          wsClient?.send('endGame', { winner: 'culprit' });
           notifications.push('capture', t.toasts.escaped(suspect()));
-        } else if (!wsClient) {
-          // Mock mode turn advancement, with double-move bookkeeping
-          if (useDouble) {
-            // Just consumed leg 1 of a double — flag mid-double and DON'T advance turn.
-            store.setIsDoubleMove(true);
-          } else if (isCulpritMidDouble) {
-            // Leg 2 just committed — clear the flag and advance normally.
-            store.setIsDoubleMove(false);
-            store.setCurrentTurn(pickNextTurn(role));
-          } else {
-            store.setCurrentTurn(pickNextTurn(role));
-          }
-        } else {
-          // The server's answer can take a while, and "your turn" would invite a second move.
-          const { turn } = nextStep({ players: useGameStateStore.getState().players, moves: movesNow }, rules);
-          if (turn) store.setCurrentTurn(turn);
+        } else if (!useDouble) {
+          store.setCurrentTurn(pickNextTurn(role));
         }
 
         // Auto-clear the toggles so the next click doesn't reuse them by accident.
@@ -1070,7 +1079,9 @@ export function Game() {
   // surface hides itself rather than unmounting (keeps Google Maps warm).
   const isFpv = activeSurface === 'fpv';
   const landmark = isFpv ? landmarkScene(myPosition) : null;
-  const activeLandmark = !showIntro && !riding && gameStatus === 'active' ? landmark : null;
+  const playing = useGameStateStore(selectPlaying);
+  const outside = isFpv && playing && !showIntro && !riding;
+  const activeLandmark = outside ? landmark : null;
   const streetTune = useLandmarkAudio(activeLandmark, theme, visitStart);
   // FPV is "engaged" (labels up) once past the intro. With the mouse released, they can be clicked.
   const fpvEngaged = pointerLocked || !showIntro;
@@ -1181,7 +1192,7 @@ export function Game() {
         </div>
       )}
       <HudShell streetTune={streetTune} introOpen={introOpen} />
-      <StreetSounds node={isFpv && !showIntro && !riding && gameStatus === 'active' && !landmark ? myPosition : null} />
+      <StreetSounds node={outside && !landmark ? myPosition : null} />
       <JourneyView />
       <div
         ref={fadeRef}

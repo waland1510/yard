@@ -278,7 +278,7 @@ const phone: Table['phone'] = {
   lost: 'Drugi ekran zamilkł. Możesz grać dalej tutaj.',
   moveThere: 'Zrób ruch na telefonie',
   connecting: 'Łączę z komputerem…',
-  pairAgain: 'Na komputerze otwórz ustawienia, wybierz „Rozłącz”, jeśli widać ten przycisk, a potem „Połącz telefon”.',
+  pairAgain: 'Na komputerze wybierz „Rozłącz”, jeśli widać ten przycisk, a potem „Połącz telefon” w ustawieniach.',
 };
 
 const lobby: Table['lobby'] = {

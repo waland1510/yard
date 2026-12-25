@@ -229,6 +229,17 @@ describe('names over the WebSocket', () => {
   });
 });
 
+it('websocketClient_whenSomebodyMoves_saysWhereTheMoveBelongs', () => {
+  vi.stubGlobal('WebSocket', SocketStub);
+  const client = createWebSocketClient('ws://test');
+  const onMakeMove = vi.fn();
+  client.setHandlers({ onMakeMove });
+  client.connect({ channel: 'game-a', role: 'detective1', name: 'Ada' });
+  const move = { role: 'culprit', type: 'taxi', position: 8, after: 3 } as const;
+  SocketStub.instances.at(-1)?.receive('makeMove', move);
+  expect(onMakeMove).toHaveBeenCalledWith(expect.objectContaining(move));
+});
+
 it('websocketClient_whenTheServerAsksIfItIsStillThere_answers', () => {
   vi.stubGlobal('WebSocket', SocketStub);
   const client = createWebSocketClient('ws://test');

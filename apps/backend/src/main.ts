@@ -2,6 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import cors from '@fastify/cors';
 import ws, { type WebSocket as WebSocketConnection } from '@fastify/websocket';
 import {
+  type AiDecisionComparison,
   aiUsername,
   type CompanionDevice,
   type CompanionResumeCredential,
@@ -12,6 +13,7 @@ import {
   isNobodys,
   knowsTheRules,
   type Message,
+  type Move,
   nextStep,
   PairingRegistry,
   type Player,
@@ -275,6 +277,7 @@ function tryAgain(channel: string, error: unknown): void {
     broadcastPresence(channel);
     // A page may show a move that was never stored, or not have heard of one that was.
     await shareGame(channel);
+    for (const client of channels[channel] ?? []) dealCards(channel, client);
     await playOn(channel, game);
   };
   const attempt = async () => {
@@ -374,6 +377,68 @@ async function takeSeat(channel: string, socket: WebSocket, game: StoredGame, ro
   await shareGame(channel, news.some(Boolean) ? undefined : socket);
 }
 
+const lastStored = new Map<string, Promise<unknown>>();
+
+/** A table's moves are stored one after the other, so that each is checked against the board it changes. */
+async function inOrder<T>(channel: string, store: () => Promise<T>): Promise<T> {
+  const storing = (lastStored.get(channel) ?? Promise.resolve()).then(store);
+  const settled = storing.catch(() => undefined);
+  lastStored.set(channel, settled);
+  await settled;
+  if (lastStored.get(channel) === settled) lastStored.delete(channel);
+  return storing;
+}
+
+async function addToBoard(
+  channel: string,
+  game: StoredGame,
+  move: Move & { role: RoleType },
+  { taunt, aiDecision }: { taunt?: string | null; aiDecision?: AiDecisionComparison | null }
+): Promise<StoredGame> {
+  const { role, type, position, secret, double } = move;
+  await addMove(game.id, role, type, position, secret, double);
+  if (taunt) leaveCard(channel, game, taunt);
+
+  const board = await readGame(channel);
+  const next = whatNext(board);
+  broadcast(channel, {
+    type: 'makeMove',
+    data: {
+      ...move,
+      after: game.moves.length,
+      // The first half of a double leaves the turn as it is. Told so, older pages would offer a third move.
+      ...(!double && { currentTurn: next.turn ?? 'culprit' }),
+      ...(aiDecision && { aiDecision }),
+    },
+  });
+
+  if (next.ending !== 'caught') {
+    announceCards(channel, role, position);
+    retirePins(channel, role);
+  }
+  return board;
+}
+
+/** Null when a player's move came too late, or was made on another board than the table's. */
+async function takeMove(channel: string, socket: WebSocket, data: Message['data']): Promise<StoredGame | null> {
+  const move = readMove(data);
+  if (!move) return null;
+  const game = await readGame(channel);
+  if (game.status !== 'active' || !channels[channel]?.has(socket)) return null;
+  const last = game.moves.at(-1);
+  // The number alone can't tell: another move may have taken the place of the first half of this double.
+  const again = last?.role === move.role && !last.double;
+  const stop = game.players.find((player) => player.role === move.role)?.position;
+  const elsewhere = data.start !== undefined && data.start !== stop;
+  if (data.after !== undefined && (again || elsewhere || data.after !== game.moves.length)) {
+    await shareGame(channel, socket);
+    dealCards(channel, socket);
+    return null;
+  }
+  const isMrX = move.role === 'culprit' && channelMembers[channel]?.get(socket)?.role === 'culprit';
+  return addToBoard(channel, game, move, { taunt: isMrX ? data.taunt : undefined });
+}
+
 /** Anyone at the table may name themselves, or a detective nobody sits at. */
 async function nameSeat(channel: string, socket: WebSocket, role: unknown, typed: unknown): Promise<void> {
   const name = cleanName(typed);
@@ -424,13 +489,46 @@ async function fillSeats(channel: string): Promise<void> {
   await playOn(channel, game);
 }
 
+/** Null when the turn has become somebody else's while the AI was thinking. */
+async function takeAITurn(
+  channel: string,
+  role: RoleType,
+  after: number,
+  decision: { move: Move; comparison: AiDecisionComparison | null } | null
+): Promise<{ game: StoredGame; passed?: RoleType } | null> {
+  const game = await readGame(channel);
+  // The move in between may have found this seat still thinking, and left the turn to it.
+  if (game.moves.length !== after) return game.status === 'active' && turnOf(game) ? { game } : null;
+  // A friend sat down while the AI was thinking, so the turn is theirs.
+  const stillTheAis = game.players.find((p) => p.role === role)?.isAI;
+  if (!stillTheAis || isSeated(channel, role)) return null;
+
+  if (!decision) {
+    server.log.warn({ role, channel }, 'ai-move-skipped: no legal move');
+    const next = whatNext(game, role);
+    if (next.turn) {
+      await updateGame(game.id, { currentTurn: next.turn });
+      shareState(channel, await readGame(channel));
+    }
+    return { game, passed: role };
+  }
+
+  const { move, comparison } = decision;
+  if (comparison) server.log.info({ aiDecision: comparison }, 'ai-decision');
+  if (move.position === undefined) return null;
+  const taunt = role === 'culprit' ? aiTaunt(game) : null;
+  const board = await addToBoard(channel, game, { ...move, role }, { taunt, aiDecision: comparison });
+  if (whatNext(board).ending !== 'caught') pinForAI(channel, board, role);
+  return { game: board };
+}
+
 async function handleAIMove(currentTurn: RoleType, currentChannel: string, { moves }: GameState) {
   const lockKey = `${currentChannel}:${currentTurn}`;
   if (aiMoveInProgress.has(lockKey)) return;
   aiMoveInProgress.add(lockKey);
 
   try {
-    let game = await readGame(currentChannel);
+    const game = await readGame(currentChannel);
     // A move made since `moves` hands the turn on itself. Passing isn't a move, so the turn alone can't tell.
     if (game.status !== 'active' || (game.moves.length !== moves.length && turnOf(game) !== currentTurn)) {
       aiMoveInProgress.delete(lockKey);
@@ -438,7 +536,6 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string, { mov
     }
     const nextPlayer = game.players.find((p) => p.role === currentTurn);
     if (nextPlayer?.isAI) {
-      const moveCountBefore = game.moves.length;
       const isCulprit = nextPlayer.role === 'culprit';
 
       // The deliberate "AI thinking" beat runs concurrently with the decision so a
@@ -453,67 +550,10 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string, { mov
         setTimeout(2000),
       ]);
 
-      game = await readGame(currentChannel);
-      if (game.moves.length !== moveCountBefore) {
-        aiMoveInProgress.delete(lockKey);
-        // That move may have found this seat still thinking, and left the turn to it.
-        if (game.status === 'active' && turnOf(game)) await playOn(currentChannel, game);
-        return;
-      }
-      // A friend sat down while the AI was thinking, so the turn is theirs.
-      const stillTheAis = game.players.find((p) => p.role === currentTurn)?.isAI;
-      if (!stillTheAis || isSeated(currentChannel, currentTurn)) {
-        aiMoveInProgress.delete(lockKey);
-        return;
-      }
-
-      if (!decision) {
-        server.log.warn({ role: currentTurn, channel: currentChannel }, 'ai-move-skipped: no legal move');
-        aiMoveInProgress.delete(lockKey);
-        const next = whatNext(game, currentTurn);
-        if (next.turn) {
-          await updateGame(game.id, { currentTurn: next.turn });
-          shareState(currentChannel, await readGame(currentChannel));
-        }
-        await playOn(currentChannel, game, currentTurn);
-        return;
-      }
-
-      const aiMove = decision.move;
-      const comparison = decision.comparison;
-
-      if (comparison) {
-        server.log.info({ aiDecision: comparison }, 'ai-decision');
-      }
-
-      if (!aiMove.role || aiMove.position === undefined) {
-        aiMoveInProgress.delete(lockKey);
-        return;
-      }
-
-      await addMove(game.id, aiMove.role, aiMove.type, aiMove.position, aiMove.secret, aiMove.double);
+      const { length } = game.moves;
+      const turn = await inOrder(currentChannel, () => takeAITurn(currentChannel, currentTurn, length, decision));
       aiMoveInProgress.delete(lockKey);
-      const taunt = aiMove.role === 'culprit' ? aiTaunt(game) : null;
-      if (taunt) leaveCard(currentChannel, game, taunt);
-
-      game = await readGame(currentChannel);
-
-      const next = whatNext(game);
-      broadcast(currentChannel, {
-        type: 'makeMove',
-        data: {
-          ...aiMove,
-          currentTurn: next.turn ?? 'culprit',
-          ...(decision.comparison ? { aiDecision: decision.comparison } : {}),
-        },
-      });
-
-      if (next.ending !== 'caught') {
-        announceCards(currentChannel, aiMove.role, aiMove.position);
-        retirePins(currentChannel, aiMove.role);
-        pinForAI(currentChannel, game, aiMove.role);
-      }
-      await playOn(currentChannel, game);
+      if (turn) await playOn(currentChannel, turn.game, turn.passed);
     } else {
       aiMoveInProgress.delete(lockKey);
     }
@@ -703,12 +743,15 @@ server.register(async (fastify) => {
                 })
               );
             }
+          } else if (game) {
+            // What the page looked up itself may be from before the last move.
+            shareState(currentChannel, game, socket);
           }
           break;
         }
 
-        // Pages still announce an escape, for servers that don't end the game themselves. Obeying would
-        // close the channel before the last move had been passed on.
+        // Older pages announce an escape themselves. Obeying would close the channel before the last move
+        // had been passed on.
         case 'endGame':
         case 'updateGameState':
           break;
@@ -887,36 +930,13 @@ server.register(async (fastify) => {
           break;
         }
 
-        case 'makeMove':
-          if (currentChannel && channels[currentChannel]?.has(socket)) {
-            const move = readMove(parsedMessage.data);
-            if (!move) break;
-            const { role, type, position, secret, double } = move;
-            const { taunt } = parsedMessage.data;
-
-            const game = await readGame(currentChannel);
-            if (game.status !== 'active' || !channels[currentChannel]?.has(socket)) break;
-            await addMove(game.id, role, type, position, secret, double);
-            const isMrX = channelMembers[currentChannel]?.get(socket)?.role === 'culprit';
-            if (taunt && role === 'culprit' && isMrX) leaveCard(currentChannel, game, taunt);
-
-            const updatedGame = await readGame(currentChannel);
-            const next = whatNext(updatedGame);
-            broadcast(currentChannel, {
-              type: 'makeMove',
-              data: {
-                ...move,
-                currentTurn: next.turn ?? 'culprit',
-              },
-            });
-
-            if (next.ending !== 'caught') {
-              announceCards(currentChannel, role, position);
-              retirePins(currentChannel, role);
-            }
-            await playOn(currentChannel, updatedGame);
-          }
+        case 'makeMove': {
+          const channel = currentChannel;
+          if (!channel || !channels[channel]?.has(socket)) break;
+          const game = await inOrder(channel, () => takeMove(channel, socket, parsedMessage.data));
+          if (game) await playOn(channel, game);
           break;
+        }
 
         case 'pinStop': {
           const role = currentChannel && squadRole(currentChannel, socket);

@@ -817,6 +817,23 @@ it('mixedSeats_whenAFriendSitsDownWhileTheAiMoves_itMovesOnce', async () => {
   expect(movers()).toEqual(['culprit', 'detective1']);
 });
 
+it('mixedSeats_whenAColleagueMovesForAnAiThatStillThinks_itDoesNotMoveToo', async () => {
+  deal(['detective1', 'detective3', 'detective4', 'detective5'], [X_MOVED]);
+  let decide: (() => void) | undefined;
+  thinking = () =>
+    new Promise((resolve) => {
+      decide = resolve;
+    });
+  const ada = await join('detective2', 'Ada');
+  await vi.waitFor(() => expect(decide).toBeDefined());
+  ada.send('makeMove', { role: 'detective1', type: 'taxi', position: 61 });
+  await vi.waitFor(() => expect(movers()).toEqual(['culprit', 'detective1']));
+  thinking = null;
+  decide?.();
+  await settle();
+  expect(movers()).toEqual(['culprit', 'detective1']);
+});
+
 it('mixedSeats_whenMrXMovesTwiceWhileTheAiThinks_theGameGoesOn', async () => {
   const squad = ROLES.slice(1);
   deal(squad);

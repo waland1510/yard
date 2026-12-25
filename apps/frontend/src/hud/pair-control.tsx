@@ -4,12 +4,16 @@ import { useEffect, useState } from 'react';
 import { notifications } from '../core/notification-service';
 import { wording } from '../i18n/wording';
 import { getCompanionSession } from '../net/companion-session';
+import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { isOffline } from './rename-seat';
 
 const t = wording().settings.pairing;
 
 const COPIED_MS = 1500;
 const ASK_AGAIN_MS = 5000;
+const RENEW_MS = 4 * 60_000;
+const EXPIRY_MS = 5 * 60_000;
 
 function pairingLink(code: string): string {
   const url = new URL(window.location.href);
@@ -42,9 +46,10 @@ function useQrCode(code: string | null): string | null {
   return image;
 }
 
-/** Asks the server for a single-use code and shows it until a phone answers. Closing it gives the code up. */
+/** Shows a single-use code until a phone answers, and a fresh one before it runs out. Closing it gives the code up. */
 export function PairPhone({ onPaired }: { onPaired: () => void }) {
   const peerConnected = useRunnerStore((s) => s.peerConnected);
+  const offline = useGameStateStore(isOffline);
   const [code, setCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const qrCode = useQrCode(code);
@@ -59,10 +64,15 @@ export function PairPhone({ onPaired }: { onPaired: () => void }) {
       notifications.push('warning', t.needsServer);
       return;
     }
+    if (offline) return;
     let left = false;
+    let issuedAt = 0;
     const ask = async () => {
+      const age = Date.now() - issuedAt;
+      if (age < RENEW_MS) return;
+      if (age >= EXPIRY_MS) setCode(null);
       const issued = await session.issuePairingCode();
-      window.clearInterval(asking);
+      issuedAt = Date.now();
       if (!left) setCode(issued.code);
     };
     // Back from a lost connection, a page gets no answer until the server has given up the old one.
@@ -71,12 +81,12 @@ export function PairPhone({ onPaired }: { onPaired: () => void }) {
     return () => {
       left = true;
       window.clearInterval(asking);
-      const runner = useRunnerStore.getState();
-      if (runner.peerConnected) return;
+      setCode(null);
+      if (session.isPaired()) return;
       session.reset();
-      runner.setPairingRole(null);
+      useRunnerStore.getState().setPairingRole(null);
     };
-  }, []);
+  }, [offline]);
 
   const copyLink = async () => {
     if (!code) return;
@@ -89,7 +99,6 @@ export function PairPhone({ onPaired }: { onPaired: () => void }) {
     }
   };
 
-  if (!code) return <p role="status">{t.asking}</p>;
   return (
     <div className="pair-phone">
       <div className="pair-phone-qr">{qrCode && <img src={qrCode} alt={t.picture} width={180} height={180} />}</div>
@@ -99,14 +108,14 @@ export function PairPhone({ onPaired }: { onPaired: () => void }) {
         <input
           readOnly
           aria-label={t.link}
-          value={pairingLink(code)}
+          value={code ? pairingLink(code) : ''}
           onFocus={(event) => event.currentTarget.select()}
         />
-        <button type="button" onClick={copyLink}>
+        <button type="button" aria-disabled={!code} onClick={copyLink}>
           {copied ? t.copied : t.copy}
         </button>
       </div>
-      <p role="status">{t.waiting}</p>
+      <p role="status">{code ? t.waiting : t.asking}</p>
     </div>
   );
 }

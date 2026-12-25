@@ -172,7 +172,8 @@ describe('VictoryOverlay challenge', () => {
 
   it('victoryOverlay_beforeTheFirstMove_notesWhereEveryoneStarts', () => {
     const demo = getawayDemoState();
-    const players = SEATS.map((role, i) => ({ ...demo.players[0], id: i + 1, role, position: STARTS[i] }));
+    const dealt = { ...demo.players[0], taxiTickets: 9 };
+    const players = SEATS.map((role, i) => ({ ...dealt, id: i + 1, role, position: STARTS[i] }));
     act(() => {
       useGameStateStore.getState().reset();
       useGameStateStore

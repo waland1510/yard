@@ -15,7 +15,7 @@ import { PLAYER_COLOR } from '../hud/tokens';
 import { wording } from '../i18n/wording';
 import { openGame } from '../net/open-game';
 import { getGame, getGeo, recordVisit } from '../net/rest-client';
-import { waitForServer } from '../net/server-wait';
+import { pause, waitForServer } from '../net/server-wait';
 import { useRunnerStore } from '../stores/runner-store';
 import { useWaitingRoom, WaitingRoom } from '../tour/waiting-room';
 import { FirstCaseLink } from '../training/first-case-link';
@@ -34,6 +34,7 @@ const {
   table: { lobby },
 } = wording();
 
+const ASK_AGAIN_MS = 5000;
 const STEP_ORDER = ['welcome', 'theme', 'name', 'role', 'options'] as const satisfies readonly Step[];
 const stepIndex = (step: Step) => (STEP_ORDER as readonly Step[]).indexOf(step);
 const LENGTHS: readonly GameLength[] = ['quick', 'full'];
@@ -78,10 +79,14 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
     const channel = lastGamePath.match(/^\/game\/([^/?]+)/)?.[1];
     if (!channel) return;
     const leaving = new AbortController();
-    const look = async () => {
+    const look = async (): Promise<void> => {
       // A sleeping server knows nothing about the game, which doesn't mean the game is over.
       if (!(await waitForServer(leaving.signal))) return;
       const game = await getGame(decodeURIComponent(channel));
+      if (game === undefined) {
+        await pause(ASK_AGAIN_MS, leaving.signal);
+        return look();
+      }
       if (leaving.signal.aborted) return;
       if (game?.status === 'active') setResumePath(lastGamePath);
       else setLastGamePath('');

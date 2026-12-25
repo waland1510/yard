@@ -29,7 +29,7 @@ import { whereabouts } from '../core/whereabouts';
 import type { Connection, TransportKind } from '../game/connections';
 import { ALL_NODE_IDS, coordsForNode } from '../game/london-coords';
 import { language, wording } from '../i18n/wording';
-import { selectRules, useGameStateStore } from '../stores/game-state-store';
+import { selectPlaying, selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { dockWidth, GoogleLamps, GoogleLastSeen, useCoveredByRide } from './google-lamps';
 import { useGooglePins } from './google-pins';
@@ -395,7 +395,8 @@ export function MapView({
   const searching = useRunnerStore((s) => s.heatmapEnabled);
   const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
   const closeUp = narrow || onPhone;
-  const hunting = status === 'active' && !isReplay && viewerRole !== null && viewerRole !== 'culprit';
+  const playing = useGameStateStore(selectPlaying);
+  const hunting = playing && !isReplay && viewerRole !== null && viewerRole !== 'culprit';
   const possible = useMemo(
     () => (hunting ? whereabouts(moves, players, rules) : null),
     [hunting, moves, players, rules]

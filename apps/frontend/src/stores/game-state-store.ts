@@ -7,6 +7,7 @@ import {
   type GameState,
   type Move,
   type MoveType,
+  nextStep,
   type Player,
   type PresenceMember,
   type RoleType,
@@ -99,6 +100,13 @@ const INITIAL: GameSession = {
 /** How long this game is, when Mr. X is seen and what everyone was dealt. */
 export const selectRules = ({ channel }: Pick<GameSession, 'channel'>) => rulesFor(channel);
 
+/** How the game ended, going by the board alone. */
+export const selectEnding = (game: Pick<GameSession, 'players' | 'moves' | 'channel'>) =>
+  nextStep(game, selectRules(game)).ending;
+
+/** The board can show the end a moment before the server announces it. */
+export const selectPlaying = (s: GameSession) => s.status === 'active' && !selectEnding(s);
+
 const callByName = (players: Player[], names: ReadonlyMap<string, string>): Player[] =>
   players.map((player) => {
     const username = names.get(player.role);
@@ -115,7 +123,9 @@ export const useGameStateStore = create<GameStateStore>((set) => ({
       const channel = snapshot.channel ?? s.channel;
       // A game never un-finishes; a stale REST response must not reopen it.
       const reopening = s.status === 'finished' && snapshot.status === 'active' && snapshot.channel === s.channel;
-      const status = reopening ? s.status : (snapshot.status ?? s.status);
+      // The stored status can lag behind the move log.
+      const over = reopening || !!selectEnding({ players, moves, channel });
+      const status = over ? 'finished' : (snapshot.status ?? s.status);
       return {
         players,
         moves,

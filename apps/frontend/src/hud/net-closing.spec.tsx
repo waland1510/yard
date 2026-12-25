@@ -13,8 +13,8 @@ import { labelSpot } from './net-closing';
 import { NightMap } from './night-map';
 
 const PLAYERS = [
-  { id: 1, role: 'culprit', position: 50 },
-  { id: 2, role: 'detective1', position: 13 },
+  { id: 1, role: 'culprit', position: 50, taxiTickets: 9 },
+  { id: 2, role: 'detective1', position: 13, taxiTickets: 9 },
 ] as Player[];
 const his = (position: number, type: Move['type'] = 'taxi'): Move => ({ role: 'culprit', type, position });
 const ours = (position: number): Move => ({ role: 'detective1', type: 'taxi', position });
@@ -93,6 +93,15 @@ describe('netClosing', () => {
     expect(words?.dataset.over).toBe('false');
     act(() => void vi.advanceTimersByTime(8000));
     expect(words?.dataset.over).toBe('true');
+  });
+
+  it('netCaption_onceMrXIsCaught_namesNoOtherStop', () => {
+    render(<Board />);
+    act(() => {
+      useGameStateStore.getState().setPosition('detective1', PLAYERS[0].position);
+      useGameStateStore.setState({ moves: [...ONE_ON, ours(200)] });
+    });
+    expect(caption()).toBe('');
   });
 
   it('netCaption_withTheLampsOff_staysQuiet', () => {

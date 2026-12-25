@@ -33,6 +33,7 @@ export interface WSHandlers {
     position: number;
     secret?: boolean;
     double?: boolean;
+    after?: number;
     currentTurn?: RoleType;
     aiDecision?: AiDecisionComparison;
   }) => void;
@@ -121,6 +122,7 @@ export function createWebSocketClient(wsUrl: string): WebSocketClient {
           position: data.position as number,
           secret: data.secret,
           double: data.double,
+          after: data.after,
           currentTurn: data.currentTurn,
           aiDecision: data.aiDecision,
         });

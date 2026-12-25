@@ -18,9 +18,11 @@ const doneIn = (week: number) => weekFile(useWeeklyStore.getState(), week).done;
 const news = () => screen.queryByRole('region', { name: 'Sealed orders' });
 
 function play(channel: string, status: 'active' | 'finished', role: RoleType = 'culprit') {
+  const over = getawayDemoState();
+  const fresh = { ...over, moves: [], players: over.players.map((player) => ({ ...player, taxiTickets: 9 })) };
   act(() => {
     if (status === 'active') useGameStateStore.getState().reset();
-    useGameStateStore.getState().applyServerState({ ...getawayDemoState(), channel, status });
+    useGameStateStore.getState().applyServerState({ ...(status === 'active' ? fresh : over), channel, status });
     useRunnerStore.setState({ myRole: role, myName: 'Val' });
   });
 }

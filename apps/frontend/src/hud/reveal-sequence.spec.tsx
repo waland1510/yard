@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { FULL_GAME } from '@yard/shared-utils';
 import { KINGS_CROSS } from '../core/map-data';
 import { revealDemos } from '../core/reveal-demo';
 import { STANDARD_WARDROBE } from '../core/wardrobe';
@@ -108,6 +109,17 @@ describe('RevealSequence', () => {
     act(() => useGameStateStore.getState().setFinished('detective1'));
     expect(screen.queryByRole('region', { name: 'Sighting' })).toBeNull();
     expect(useRunnerStore.getState().revealing).toBe(false);
+  });
+
+  it('revealSequence_hisLastMove_leavesItToTheEnding', () => {
+    const his = state.moves.filter(({ role }) => role === 'culprit');
+    act(() =>
+      useGameStateStore.setState({ moves: Array.from({ length: FULL_GAME.rounds - 1 }, (_, i) => his[i % his.length]) })
+    );
+    render(<RevealSequence />);
+    surface();
+    expect(useGameStateStore.getState().status).toBe('active');
+    expect(screen.queryByRole('region', { name: 'Sighting' })).toBeNull();
   });
 
   it('revealSequence_noPicture_stillReportsThenCloses', () => {
