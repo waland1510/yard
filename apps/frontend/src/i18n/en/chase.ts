@@ -8,6 +8,7 @@ const HAILS: Record<ThemeName, string> = {
   classic: 'All units, all units.',
   'harry-potter': 'All Aurors, all Aurors.',
   barbie: 'Calling the whole squad!',
+  'hunger-games': 'All districts, all districts.',
 };
 
 /** What the others at the table did, in one line each. */

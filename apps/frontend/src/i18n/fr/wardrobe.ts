@@ -71,6 +71,26 @@ const outfits: Wording['wardrobe']['outfits'] = {
     line: 'Le flamant n’a rien vu.',
     how: 'Gagne la médaille « À double tour ». Un tour pour toi, un tour pour le flamant.',
   },
+  president: {
+    name: 'Blanc présidentiel',
+    line: 'Une rose fraîche à la boutonnière. Ne demande pas ce qu’elle masque.',
+  },
+  peacekeeper: { name: 'Blanc Pacificateur', line: 'Un parmi dix mille. Bon courage pour le reconnaître.' },
+  gamemaker: {
+    name: 'Violet des Juges',
+    line: 'Appuie sur le bouton. Accuse la météo.',
+    how: 'Deviens Resquilleur. Le train pour le Capitole n’est gratuit qu’une fois.',
+  },
+  stylist: {
+    name: 'Couture du Capitole',
+    line: 'Cheveux bleus, cils dorés. Dans cette foule, ça s’appelle se cacher.',
+    how: 'Deviens Perceur de coffres. Personne n’ouvre une garde-robe plus vite.',
+  },
+  victor: {
+    name: 'Couronne de vainqueur',
+    line: 'A gagné une fois. En parle à tous les dîners depuis.',
+    how: 'Gagne la médaille « Disparition à l’aube ». Le vainqueur, c’est celui qui est encore là au lever du soleil.',
+  },
 };
 
 const vehicles: Wording['wardrobe']['vehicles'] = {
@@ -109,7 +129,12 @@ const vehicles: Wording['wardrobe']['vehicles'] = {
 };
 
 /** A tab has room for about 14 letters, so Barbie's world goes by her name alone. */
-const WORLDS: Record<ThemeName, string> = { classic: 'Londres', 'harry-potter': 'Harry Potter', barbie: 'Barbie' };
+const WORLDS: Record<ThemeName, string> = {
+  classic: 'Londres',
+  'harry-potter': 'Harry Potter',
+  barbie: 'Barbie',
+  'hunger-games': 'Hunger Games',
+};
 
 const room: Wording['wardrobe']['room'] = {
   title: 'Garde-robe',

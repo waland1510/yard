@@ -11,6 +11,7 @@ const HAILS: Record<ThemeName, string> = {
   classic: 'An alle Einheiten, an alle Einheiten.',
   'harry-potter': 'An alle Auroren, an alle Auroren.',
   barbie: 'An das ganze Team: alle mal herhören!',
+  'hunger-games': 'An alle Distrikte, an alle Distrikte.',
 };
 
 const feed: Chase['feed'] = {

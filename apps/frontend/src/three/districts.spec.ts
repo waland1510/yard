@@ -56,7 +56,7 @@ it('districtFor_namedPlacesAndOtherThemes_keepTheirOwnLook', () => {
   const named = allNodes().find(({ id }) => landmarkScene(id) !== null)?.id ?? 0;
   expect(districtFor(named, 'classic')).toBeNull();
   expect(atmosphereFor(named, 'classic')).toBe(landmarkScene(named));
-  for (const theme of ['harry-potter', 'barbie']) {
+  for (const theme of ['harry-potter', 'barbie', 'hunger-games']) {
     expect(districtFor(UNNAMED[0], theme)).toBeNull();
     expect(atmosphereFor(UNNAMED[0], theme)).toBe(theme);
   }

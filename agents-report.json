@@ -5784,5 +5784,79 @@
       "timestamp": "2026-12-25T15:37:09Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "needs_human",
+    "confidence": 0.85,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": "shared-utils/src/lib/themes.ts",
+        "action": "modified",
+        "summary": "Adds the hunger-games world: cast, ticket names and palette"
+      },
+      {
+        "file": "shared-utils/src/lib/calling-cards.ts",
+        "action": "modified",
+        "summary": "Adds the new world's calling cards"
+      },
+      {
+        "file": "apps/frontend/src/three/capitol/",
+        "action": "created",
+        "summary": "The Capitol's shared pieces, skies, film city and 27 landmark restyles"
+      },
+      {
+        "file": "apps/frontend/src/core/ambience/capitol.ts",
+        "action": "created",
+        "summary": "Sounds and music for every Capitol landmark"
+      },
+      {
+        "file": "apps/frontend/src/i18n/",
+        "action": "modified",
+        "summary": "The world's wording in English, Ukrainian, Polish, French and German"
+      },
+      {
+        "file": "docs/decisions/2026-12-25-hunger-games-world.md",
+        "action": "created",
+        "summary": "Why the fourth world reuses London's streets, rides and film city"
+      }
+    ],
+    "issues": [
+      "Shared contract change: themes.ts and calling-cards.ts gain an entry, so frontend and backend must deploy together",
+      "The Ukrainian, Polish, French and German wording has not been read by a native speaker",
+      "On the low tier Trafalgar Square is one draw under its budget, and Piccadilly Circus, Oxford Circus and King's Cross are two under"
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Tests",
+        "method": "bun nx run-many -t test",
+        "passed": true,
+        "evidence": "Frontend 5,642 of 5,642 and backend 143 of 143"
+      },
+      {
+        "check": "Types and lint",
+        "method": "bun nx run-many -t typecheck; bun run check",
+        "passed": true,
+        "evidence": "No type errors in three projects; Biome clean over 1,688 files"
+      },
+      {
+        "check": "React health",
+        "method": "npx react-doctor --verbose --diff",
+        "passed": true,
+        "evidence": "98 of 100, no issues in 111 changed files"
+      },
+      {
+        "check": "Seen on screen",
+        "method": "Headless Chrome renders of the streets, rides, film city, world picker and all 27 landmarks",
+        "passed": true,
+        "evidence": "Each render looked at; a full game was not played"
+      }
+    ],
+    "audit": {
+      "intent_ref": "hunger-games-world",
+      "timestamp": "2026-12-25T15:46:24Z",
+      "agent_version": "1.0"
+    }
   }
 ]

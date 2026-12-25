@@ -24,6 +24,12 @@ const PAPERS: Record<ThemeName, { masthead: string; strapline: string; disgraced
     disgraced: 'Domu Marzeń',
     secretTickets: 'Przebrania',
   },
+  'hunger-games': {
+    masthead: 'Kurier Kapitolu',
+    strapline: 'Lektura obowiązkowa · Jeden astragal',
+    disgraced: 'rebeliantów',
+    secretTickets: 'Kamuflaże',
+  },
 };
 
 /** Nothing a detective does is in the past tense: it may be a player whose gender nobody knows. */

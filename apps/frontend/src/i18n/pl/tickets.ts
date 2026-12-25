@@ -104,10 +104,44 @@ const BARBIE: Record<Ticket, TicketForms> = {
   },
 };
 
+const HUNGER_GAMES: Record<Ticket, TicketForms> = {
+  taxi: { nom: 'rydwan', gen: 'rydwanu', acc: 'rydwan', ins: 'rydwanem', goes: 'jedzie rydwanem' },
+  bus: {
+    nom: 'wóz Strażników Pokoju',
+    gen: 'wozu Strażników Pokoju',
+    acc: 'wóz Strażników Pokoju',
+    ins: 'wozem Strażników Pokoju',
+    goes: 'jedzie wozem Strażników Pokoju',
+  },
+  underground: {
+    nom: 'pociąg trybutów',
+    gen: 'pociągu trybutów',
+    acc: 'pociąg trybutów',
+    ins: 'pociągiem trybutów',
+    goes: 'jedzie pociągiem trybutów',
+  },
+  river: {
+    nom: 'poduszkowiec',
+    gen: 'poduszkowca',
+    acc: 'poduszkowiec',
+    ins: 'poduszkowcem',
+    goes: 'leci poduszkowcem',
+  },
+  secret: { nom: 'kamuflaż', gen: 'kamuflażu', acc: 'kamuflaż', ins: 'kamuflażem', goes: 'rusza w kamuflażu' },
+  double: {
+    nom: 'dar sponsorów',
+    gen: 'daru sponsorów',
+    acc: 'dar sponsorów',
+    ins: 'darem sponsorów',
+    goes: 'rusza z darem sponsorów',
+  },
+};
+
 const FORMS: Record<ThemeName, Record<Ticket, TicketForms>> = {
   classic: CLASSIC,
   'harry-potter': HARRY_POTTER,
   barbie: BARBIE,
+  'hunger-games': HUNGER_GAMES,
 };
 
 export const ticket = (theme: ThemeName, kind: Ticket): TicketForms => FORMS[theme][kind];

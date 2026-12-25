@@ -4,6 +4,8 @@ import type { Journey } from '../stores/journey-store';
 
 const t = wording().table.cabin;
 
+const BOATS: Partial<Record<Journey['theme'], string>> = { barbie: t.pinkBoat, 'hunger-games': t.capitolBoat };
+
 const styled = (properties: Record<string, string | number>) => properties as CSSProperties;
 
 export const Cabin = memo(function Cabin({ journey, built }: { journey: Journey; built: boolean }) {
@@ -25,7 +27,7 @@ export const Cabin = memo(function Cabin({ journey, built }: { journey: Journey;
           {ride === 'taxi' && <Cab doll={theme === 'barbie'} hushed={hushed} />}
           {ride === 'bus' && <TopDeck journey={journey} />}
           {ride === 'underground' && <Carriage place={journey.place} />}
-          {ride === 'river' && <Deck name={theme === 'barbie' ? t.pinkBoat : t.boat} />}
+          {ride === 'river' && <Deck name={BOATS[theme] ?? t.boat} />}
         </>
       )}
       {hushed && <Newspaper />}

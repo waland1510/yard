@@ -10,6 +10,7 @@ const HAILS: Record<ThemeName, string> = {
   classic: 'Увага всім постам, увага всім постам.',
   'harry-potter': 'Увага всім аврорам, увага всім аврорам.',
   barbie: 'Увага, увага, збираємося всім загоном!',
+  'hunger-games': 'Увага всім округам, увага всім округам.',
 };
 
 const feed: Wording['chase']['feed'] = {

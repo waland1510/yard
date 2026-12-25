@@ -179,6 +179,7 @@ const map: Table['map'] = {
     classic: 'коли всі сплять',
     'harry-potter': 'маґлам не читати',
     barbie: 'у рожевих снах',
+    'hunger-games': 'за наказом Капітолію',
   },
   river: 'Річка Темза',
   label: 'Мапа нічного Лондона',
@@ -373,6 +374,7 @@ const cabin: Table['cabin'] = {
   doors: 'Не притуляти капелюхів до дверей',
   boat: 'ТИХА ВОДА',
   pinkBoat: 'ПЕРЛИНКА',
+  capitolBoat: 'ПАНЕМ-1',
   headline: 'ДОСІ НА ВОЛІ',
   story: 'Поліція безсила. Винні капелюхи.',
 };

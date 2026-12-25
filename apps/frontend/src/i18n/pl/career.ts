@@ -75,12 +75,37 @@ const themedTitles: Wording['career']['themedTitles'] = {
       'Różowa Zjawa',
     ],
   },
+  'hunger-games': {
+    detective: [
+      'Trybut z dożynek',
+      'Rekrut',
+      'Sojusznik',
+      'Strzelec wyborowy',
+      'Zwycięzca igrzysk',
+      'Mentor',
+      'Dowódca oddziału',
+      'Komendant rebeliantów',
+      'Kosogłos',
+    ],
+    fugitive: [
+      'Intruz na bankiecie',
+      'Złodziej astragali',
+      'Naciągacz sponsorów',
+      'Zbiegły Strażnik Pokoju',
+      'Stylista na gigancie',
+      'Główny organizator igrzysk',
+      'Mistrz ceremonii',
+      'Wróg dystryktów',
+      'Duch Kapitolu',
+    ],
+  },
 };
 
 const issuers: Wording['career']['issuers'] = {
   classic: 'Scotland Yard',
   'harry-potter': 'Ministerstwo Magii',
   barbie: 'Centrala Domu Marzeń',
+  'hunger-games': 'Dowództwo 13. Dystryktu',
 };
 
 const POUNDS = { one: 'funt', few: 'funty', many: 'funtów', other: 'funta' };

@@ -84,4 +84,25 @@ export const themes: Record<string, Theme> = {
       river: 'Pink Yacht',
     },
   },
+  'hunger-games': {
+    name: 'Hunger Games',
+    characters: {
+      culprit: { name: 'Snow', image: '/images/hunger-games/snow.svg' },
+      detectives: [
+        { name: 'Katniss', image: '/images/hunger-games/katniss.svg' },
+        { name: 'Peeta', image: '/images/hunger-games/peeta.svg' },
+        { name: 'Gale', image: '/images/hunger-games/gale.svg' },
+        { name: 'Finnick', image: '/images/hunger-games/finnick.svg' },
+        { name: 'Johanna', image: '/images/hunger-games/johanna.svg' },
+      ],
+    },
+    transportation: {
+      taxi: 'Chariot',
+      bus: 'Peacekeeper Truck',
+      underground: 'Tribute Train',
+      secret: 'Camouflage',
+      double: 'Sponsor Gift',
+      river: 'Hovercraft',
+    },
+  },
 };

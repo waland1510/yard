@@ -142,7 +142,50 @@ const barbie: Record<TransportKind, JourneyScript> = {
   },
 };
 
-const scripts: Wording['journey']['scripts'] = { classic, 'harry-potter': harryPotter, barbie };
+const hungerGames: Record<TransportKind, JourneyScript> = {
+  taxi: {
+    speaker: 'Cocher',
+    lines: [
+      'Tête haute, et saluez. {Place.le} vous regarde.',
+      'Prochaine ovation, {place}. Tâchez d’avoir l’air volontaire.',
+      'Les chevaux connaissent le chemin. On les a dressés. Comme nous tous.',
+    ],
+    hushed: ['Une cape sur le costume. {Place}, et on ne salue personne.'],
+  },
+  bus: {
+    speaker: 'Pacificateur',
+    lines: [
+      'Assis, regard devant. {Place} dans trois minutes.',
+      'On ne chante pas dans le fourgon. Prochain arrêt, {place}.',
+      'Casques sur la tête. Moi non plus, je ne sais pas qui est qui.',
+    ],
+    hushed: ['Visière baissée, bouche cousue. {Place}.'],
+  },
+  underground: {
+    speaker: 'Chef de bord',
+    lines: [
+      'Quatre cents kilomètres à l’heure. Goûtez donc le ragoût d’agneau avant {place.le}.',
+      'Prochain arrêt, {place}. Menton levé, sourire aux lèvres !',
+      'C’est de l’acajou. Pas de coudes dessus avant {place.le}, je vous prie.',
+    ],
+    hushed: ['Stores baissés. {Place.le} n’a pas besoin de savoir.'],
+  },
+  river: {
+    speaker: 'Pilote',
+    lines: [
+      'Hovercraft en vol. {Place.le} est juste en dessous.',
+      'Tenez bien l’échelle. Elle vous le rend, c’est donnant-donnant.',
+    ],
+    hushed: [],
+  },
+};
+
+const scripts: Wording['journey']['scripts'] = {
+  classic,
+  'harry-potter': harryPotter,
+  barbie,
+  'hunger-games': hungerGames,
+};
 
 export const journey: Wording['journey'] = {
   scripts,

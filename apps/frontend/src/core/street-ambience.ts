@@ -42,6 +42,7 @@ const TOWN: Record<ThemeName, readonly StreetSound[]> = {
   classic: ['bell', 'bicycle', 'chirps', 'drips', 'pigeons', 'pub', 'siren'],
   'harry-potter': ['bell', 'drips', 'owl', 'pub', 'train'],
   barbie: ['bicycle', 'chirps', 'sprinkler', 'waves'],
+  'hunger-games': ['bell', 'chirps', 'drips', 'pigeons', 'train'],
 };
 const EVERYWHERE: readonly StreetSound[] = ['footsteps', 'car'];
 

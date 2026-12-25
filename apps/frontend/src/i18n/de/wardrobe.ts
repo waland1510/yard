@@ -78,6 +78,23 @@ export const wardrobe: Wording['wardrobe'] = {
       line: 'Der Flamingo hat nichts gesehen.',
       how: `${medal('double-trouble')} Halb für dich, halb für den Flamingo.`,
     },
+    president: { name: 'Präsidenten-Weiß', line: 'Frische Rose im Knopfloch. Frag nicht, was sie überdeckt.' },
+    peacekeeper: { name: 'Friedenswächter-Weiß', line: 'Einer von zehntausend. Viel Glück beim Raussuchen.' },
+    gamemaker: {
+      name: 'Spielmacher-Lila',
+      line: 'Drückt den Knopf. Schuld ist dann das Wetter.',
+      how: `Werde ${dodger}. Der Zug ins Kapitol ist nur beim ersten Mal umsonst.`,
+    },
+    stylist: {
+      name: 'Kapitol-Couture',
+      line: 'Blaue Haare, goldene Wimpern. Hier gilt das als Tarnung.',
+      how: `Werde ${cracker}. Niemand hat einen Kleiderschrank schneller offen.`,
+    },
+    victor: {
+      name: 'Siegerkrone',
+      line: 'Einmal gewonnen. Erzählt es seither bei jedem Essen.',
+      how: `${medal('gone-by-morning')} Sieger ist, wer bei Sonnenaufgang noch da ist.`,
+    },
   },
   vehicles: {
     standard: {

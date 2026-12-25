@@ -42,6 +42,7 @@ const CASTING: Record<ThemeName, readonly Voice[]> = {
   classic: ['theorist', 'rookie', 'veteran', 'stickler', 'hungry'],
   'harry-potter': ['theorist', 'stickler', 'hungry', 'veteran', 'rookie'],
   barbie: ['theorist', 'rookie', 'stickler', 'veteran', 'hungry'],
+  'hunger-games': ['veteran', 'hungry', 'theorist', 'rookie', 'stickler'],
 };
 
 export const voiceOf = (role: RoleType, theme: ThemeName): Voice =>

@@ -69,6 +69,23 @@ const outfits: Wording['wardrobe']['outfits'] = {
     line: 'Flaming nic nie widział.',
     how: 'Zdobądź medal „Podwójne kłopoty”. Połowa dla ciebie, połowa dla flaminga.',
   },
+  president: { name: 'Prezydencka biel', line: 'Świeża róża w butonierce. Nie pytaj, co zagłusza.' },
+  peacekeeper: { name: 'Biel Strażnika Pokoju', line: 'Jeden z dziesięciu tysięcy. Powodzenia w szukaniu.' },
+  gamemaker: {
+    name: 'Fiolet organizatora',
+    line: 'Naciska guzik. Zwala na pogodę.',
+    how: 'Zostań gapowiczem. Pociąg do Kapitolu jest darmowy tylko raz.',
+  },
+  stylist: {
+    name: 'Ostatni krzyk Kapitolu',
+    line: 'Niebieskie włosy, złote rzęsy. W tym tłumie to kamuflaż.',
+    how: 'Zostań kasiarzem. Nikt szybciej nie otwiera szafy.',
+  },
+  victor: {
+    name: 'Korona zwycięzcy',
+    line: 'Wygrał raz. Od tamtej pory odcina kupony.',
+    how: 'Zdobądź medal „Zniknąć przed świtem”. Zwycięzcą zostaje ten, kto doczeka świtu.',
+  },
 };
 
 const vehicles: Wording['wardrobe']['vehicles'] = {

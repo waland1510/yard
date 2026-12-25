@@ -7,7 +7,11 @@ import { type Theme, type ThemeName, transportLabel } from './theme-registry';
 export type KeepsakeKind = 'chart' | 'album';
 
 /** The souvenir each world makes out of a finished chase. London keeps its newspaper. */
-const KEEPSAKES: Partial<Record<ThemeName, KeepsakeKind>> = { 'harry-potter': 'chart', barbie: 'album' };
+const KEEPSAKES: Partial<Record<ThemeName, KeepsakeKind>> = {
+  'harry-potter': 'chart',
+  barbie: 'album',
+  'hunger-games': 'chart',
+};
 
 export const keepsakeFor = (theme: ThemeName): KeepsakeKind | null => KEEPSAKES[theme] ?? null;
 

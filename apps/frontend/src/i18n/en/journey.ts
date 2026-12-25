@@ -137,10 +137,46 @@ const barbie: Record<TransportKind, JourneyScript> = {
   },
 };
 
+const hungerGames: Record<TransportKind, JourneyScript> = {
+  taxi: {
+    speaker: 'Charioteer',
+    lines: [
+      'Chin up and wave. {place} is watching.',
+      'Next cheer, {place}. Look as if you chose this.',
+      'The horses know the way. They were trained. Weren’t we all.',
+    ],
+    hushed: ['Cloak over the costume. {place}, and no waving.'],
+  },
+  bus: {
+    speaker: 'Peacekeeper',
+    lines: [
+      'Sit down, face front. {place} in three minutes.',
+      'No singing in the truck. {place} next.',
+      'Helmets on. I can’t tell you lot apart either.',
+    ],
+    hushed: ['Visor down, mouth shut. {place}.'],
+  },
+  underground: {
+    speaker: 'Train steward',
+    lines: [
+      'Two hundred miles an hour. Lamb stew before {place}?',
+      'Next stop {place}. Chins up, smiles on!',
+      'That’s mahogany. Elbows off it until {place}, please.',
+    ],
+    hushed: ['Blinds down. {place} needn’t know.'],
+  },
+  river: {
+    speaker: 'Pilot',
+    lines: ['Hovercraft away. {place} is just below us.', 'Hold the ladder. It holds you back, so that’s fair.'],
+    hushed: [],
+  },
+};
+
 const scripts: Record<ThemeName, Record<TransportKind, JourneyScript>> = {
   classic,
   'harry-potter': harryPotter,
   barbie,
+  'hunger-games': hungerGames,
 };
 
 const words = (destination: Stop): Words => ({ place: nameOf(destination), where: whereIs(destination) });

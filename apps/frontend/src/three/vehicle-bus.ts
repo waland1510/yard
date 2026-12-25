@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { nodeDisplayName } from '../core/map-data';
+import type { ThemeName } from '../core/theme-registry';
 import { addLettering, type Chassis, dress, hitBox } from './vehicle-assembly';
 import { type Cell, cell, lampsMat, letters, partsMat, type Swatch, saloonMat } from './vehicle-atlas';
 import { type CoachKit, chamfered, coachwork } from './vehicle-coach';
@@ -11,6 +12,8 @@ import { type CabinPlan, cabinGlass, Glazier } from './vehicle-windows';
 interface BusPaint {
   body?: number;
   hover?: number;
+  /** The world whose name for the stop goes on the blind. */
+  names?: ThemeName;
 }
 
 const BUS_RED = 0xc02f2f;
@@ -40,6 +43,7 @@ export interface BusDesign {
   boardReach: number;
   blind?: { cell: Cell; height: number };
   grime: number;
+  names?: ThemeName;
 }
 
 function busShell(decks: 2 | 3): Shell {
@@ -472,7 +476,9 @@ export function buildBus(targetNodeId: number, design: BusDesign, fine: boolean)
       const alone = !design.blind && !fine;
       addLettering(group, board, letters(String(targetNodeId), ROUTE.height, 'route'), seat(alone ? -0.5 : ROUTE.x));
       if (design.blind || alone) continue;
-      const stop = nodeDisplayName(targetNodeId, 'classic').toUpperCase().replaceAll("'", '’');
+      const stop = nodeDisplayName(targetNodeId, design.names ?? 'classic')
+        .toUpperCase()
+        .replaceAll("'", '’');
       addLettering(group, board, letters(stop, STOP.height, 'stop', STOP.room), seat(STOP.x));
     }
   }
@@ -496,10 +502,10 @@ const LONDON: BusDesign = {
 
 export function createBus(
   targetNodeId: number,
-  { body = LONDON.colour, hover = LONDON.tint }: BusPaint = {},
+  { body = LONDON.colour, hover = LONDON.tint, names }: BusPaint = {},
   fine = true
 ): VehicleHandle {
-  const { group, paint, lamps } = buildBus(targetNodeId, { ...LONDON, colour: body }, fine);
+  const { group, paint, lamps } = buildBus(targetNodeId, { ...LONDON, colour: body, names }, fine);
   const handle = makeHandle(
     group,
     hitBox(group, [2.8, 4.5, 8.3], 2.25),

@@ -19,7 +19,7 @@ describe('street names', () => {
 
   it('streetName_otherThemes_neverBorrowALondonStreet', () => {
     const london = new Set(STREETS.map((id) => streetName(id, 'classic')));
-    for (const theme of ['harry-potter', 'barbie'] as const) {
+    for (const theme of ['harry-potter', 'barbie', 'hunger-games'] as const) {
       expect(STREETS.filter((id) => london.has(streetName(id, theme)))).toEqual([]);
     }
   });

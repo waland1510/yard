@@ -1,4 +1,5 @@
 import { FakeAudio, installFakeAudio } from '../test/fake-audio';
+import { CAPITOL_SOUNDS } from './ambience/capitol';
 import { DREAM_SOUNDS } from './ambience/dream';
 import { barsIn, LONGEST_VOICE, type SoundScenes, type Tune, type Voice } from './ambience/sound-scene';
 import { WIZARDING_SOUNDS } from './ambience/wizarding';
@@ -12,6 +13,7 @@ import { hasSounds, hasTune, loadSounds, startWorldAmbience } from './world-ambi
 const WORLDS: readonly (readonly [string, SoundScenes])[] = [
   ['harry-potter', WIZARDING_SOUNDS],
   ['barbie', DREAM_SOUNDS],
+  ['hunger-games', CAPITOL_SOUNDS],
 ];
 const landmarks = Object.keys(WIZARDING_SOUNDS) as (keyof SoundScenes)[];
 

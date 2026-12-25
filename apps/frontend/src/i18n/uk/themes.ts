@@ -64,4 +64,25 @@ export const themes: Wording['themes'] = {
       river: 'Яхта',
     },
   },
+  'hunger-games': {
+    name: 'Голодні ігри',
+    culprit: 'Сноу',
+    detectives: ['Катніс', 'Піта', 'Гейл', 'Фінік', 'Джоанна'],
+    transportation: {
+      taxi: 'Колісниця',
+      bus: 'Фургон миротворців',
+      underground: 'Потяг трибутів',
+      secret: 'Камуфляж',
+      double: 'Дарунок спонсорів',
+      river: 'Вертоліт',
+    },
+    transportationShort: {
+      taxi: 'Повіз',
+      bus: 'Фургон',
+      underground: 'Потяг',
+      secret: 'Камуфляж',
+      double: 'Дарунок',
+      river: 'Вертоліт',
+    },
+  },
 };

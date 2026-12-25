@@ -405,11 +405,102 @@ const yacht: Piece = (kit, at) => {
   };
 };
 
+const chariot: Piece = (kit, at) => {
+  const { tone, hiss, hushed } = kit;
+  const wheels = kit.bed(700);
+  glide(wheels, at + 0.3, 0.12, 0.5);
+  if (!hushed) {
+    [62, 69, 74].forEach((key, i) => {
+      tone('sawtooth', midi(key), at + 0.1 + i * 0.16, { peak: 0.07, attack: 0.02, decay: 0.34, cutoff: 1500 });
+    });
+  }
+  for (let beat = 0; beat < 14; beat++) {
+    const hoof = at + 0.7 + beat * 0.21;
+    tone('sine', beat % 2 ? 620 : 520, hoof, { peak: 0.16, decay: 0.03, slideTo: 300 });
+    hiss(hoof, { peak: 0.12, decay: 0.025, cutoff: beat % 2 ? 2400 : 1900 });
+    tone('sine', beat % 2 ? 560 : 480, hoof + 0.07, { peak: 0.1, decay: 0.03, slideTo: 280 });
+  }
+  return (there) => {
+    glide(wheels, there, 0.0001, 0.8);
+    for (let beat = 0; beat < 4; beat++) {
+      tone('sine', 500, there + beat * 0.3, { peak: 0.12 - beat * 0.02, decay: 0.03, slideTo: 280 });
+    }
+    thunk(kit, there + 1.4, 0.25);
+  };
+};
+
+const peacekeeperTruck: Piece = (kit, at) => {
+  const { tone, hiss, hushed } = kit;
+  const diesel = kit.engine('sawtooth', 36, 210, 17);
+  const tyres = kit.bed(600);
+  glide(diesel.level, at, 0.4, 0.3);
+  thunk(kit, at + 0.3, 0.6);
+  thunk(kit, at + 0.52, 0.45);
+  hiss(at + 0.75, { peak: 0.2, attack: 0.02, decay: 0.3, cutoff: 3200 });
+  glide(diesel.pitch, at + 0.9, 58, 0.9);
+  glide(tyres, at + 0.9, 0.07, 0.6);
+  glide(diesel.pitch, at + 2, 46, 0.15);
+  glide(diesel.pitch, at + 2.2, 64, 1.2);
+  if (!hushed) {
+    for (const beep of [0.1, 0.42]) tone('square', 880, at + 1.2 + beep, { peak: 0.04, decay: 0.12, cutoff: 2400 });
+  }
+  return (there) => {
+    glide(diesel.pitch, there, 38, 1);
+    glide(tyres, there, 0.0001, 0.5);
+    hiss(there + 1, { peak: 0.24, attack: 0.02, decay: 0.4, cutoff: 3000 });
+    glide(diesel.level, there + 1.2, 0.0001, 0.6);
+    thunk(kit, there + 1.7, 0.4);
+  };
+};
+
+const tributeTrain: Piece = (kit, at) => {
+  const { hushed } = kit;
+  const hum = kit.engine('sine', 110, 900, 0);
+  const air = kit.bed(2600);
+  if (!hushed) [79, 76, 72].forEach((key, i) => bell(kit, at + 0.1 + i * 0.22, midi(key), 0.08, 0.5));
+  glide(hum.level, at + 0.6, 0.2, 0.5);
+  glide(hum.pitch, at + 0.8, 440, 2.4);
+  glide(air, at + 1, 0.16, 1.2);
+  return (there) => {
+    glide(hum.pitch, there, 120, 1.4);
+    glide(air, there, 0.0001, 0.9);
+    glide(hum.level, there + 1.2, 0.0001, 0.5);
+    kit.hiss(there + 1.5, { peak: 0.2, attack: 0.03, decay: 0.5, cutoff: 2200 });
+    if (!hushed) bell(kit, there + 1.7, midi(84), 0.07, 0.6);
+  };
+};
+
+const hovercraft: Piece = (kit, at) => {
+  const fans = kit.engine('sawtooth', 52, 380, 9);
+  const whine = kit.engine('triangle', 300, 1800, 0);
+  const wash = kit.bed(1100);
+  glide(fans.level, at, 0.3, 0.6);
+  glide(fans.pitch, at + 0.4, 96, 1.6);
+  glide(whine.level, at + 0.3, 0.05, 0.8);
+  glide(whine.pitch, at + 0.4, 760, 2);
+  glide(wash, at + 0.9, 0.2, 1);
+  thunk(kit, at + 0.5, 0.3);
+  return (there) => {
+    glide(fans.pitch, there, 50, 1.2);
+    glide(whine.pitch, there, 280, 1.2);
+    glide(wash, there + 0.2, 0.0001, 0.8);
+    glide(whine.level, there + 1, 0.0001, 0.4);
+    glide(fans.level, there + 1.3, 0.0001, 0.6);
+    thunk(kit, there + 1.8, 0.35);
+  };
+};
+
 /** Each piece with the trim that brings it level with the rest. */
 const PIECES: Record<ThemeName, Record<TransportKind, readonly [Piece, number]>> = {
   classic: { taxi: [blackCab, 1], bus: [routemaster, 0.8], underground: [tubeTrain, 1.1], river: [ferry, 1.45] },
   'harry-potter': { taxi: [apparition, 1], bus: [knightBus, 1], underground: [flooFire, 0.9], river: [portkey, 1] },
   barbie: { taxi: [convertible, 1.1], bus: [camper, 0.95], underground: [slide, 1.6], river: [yacht, 2.6] },
+  'hunger-games': {
+    taxi: [chariot, 1.2],
+    bus: [peacekeeperTruck, 0.85],
+    underground: [tributeTrain, 1.3],
+    river: [hovercraft, 1.2],
+  },
 };
 
 /** One trip across town, heard from inside. Null where audio is unavailable. */

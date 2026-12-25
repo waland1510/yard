@@ -25,6 +25,10 @@ const INSIDES: Partial<Record<string, (trip: CabinTrip) => CabinInside>> = {
   'barbie taxi': taxiInside,
   'barbie bus': busInside,
   'barbie river': boatInside,
+  'hunger-games taxi': taxiInside,
+  'hunger-games bus': busInside,
+  'hunger-games underground': tubeInside,
+  'hunger-games river': boatInside,
 };
 
 const LAMP_GAP = 13;

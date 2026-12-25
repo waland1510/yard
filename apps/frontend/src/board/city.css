@@ -66,6 +66,28 @@
   --string: #ff4fa8;
 }
 
+[data-theme="hunger-games"] :is(.map-stage, .lamp-map) {
+  --sheet-light: #3a2a24;
+  --sheet-dark: #17110f;
+  --park: #2f3d2a;
+  --bank: #0f0b0a;
+  --river: #3f5560;
+  --current: #6b8794;
+  --glint: #e6eef2;
+  --wall: #4a3a36;
+  --face: #6a5148;
+  --roof: #241a18;
+  --accent: #b2382c;
+  --leaf: #46603a;
+  --water: #4d6a78;
+  --ink: #c9a877;
+  --window: #ffb45a;
+  --halo: #e2603a;
+  --paper: #ece2cc;
+  --paper-ink: #3a1410;
+  --string: #c9a24a;
+}
+
 .lamp-map {
   display: block;
   width: 100%;

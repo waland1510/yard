@@ -140,7 +140,50 @@ const barbie: Record<TransportKind, JourneyScript> = {
   },
 };
 
-const scripts: Wording['journey']['scripts'] = { classic, 'harry-potter': harryPotter, barbie };
+const hungerGames: Record<TransportKind, JourneyScript> = {
+  taxi: {
+    speaker: 'Візничий',
+    lines: [
+      'Голову вище й махай. {Where} вже дивляться.',
+      'Наступні овації: {place}. Удавай, ніби це був твій вибір.',
+      'Коні знають дорогу. Їх вимуштрували. А кого з нас ні.',
+    ],
+    hushed: ['Плащ поверх костюма. {Place}, і цього разу не махати.'],
+  },
+  bus: {
+    speaker: 'Миротворець',
+    lines: [
+      'Сісти, дивитися вперед. {Place} за три хвилини.',
+      'У фургоні не співати. Далі {place}.',
+      'Шоломи вдягнути. Я вас теж не розрізняю.',
+    ],
+    hushed: ['Забрало вниз, рот на замок. {Place}.'],
+  },
+  underground: {
+    speaker: 'Провідник',
+    lines: [
+      'Триста кілометрів на годину. До станції «{Place}» ще встигнете скуштувати ягняче рагу.',
+      'Наступна станція — «{Place}». Підборіддя вгору, усмішки на місце!',
+      'Це червоне дерево. Лікті зі столу, будь ласка, аж до станції «{Place}».',
+    ],
+    hushed: ['Штори опущено. Станції «{Place}» знати не обов’язково.'],
+  },
+  river: {
+    speaker: 'Пілот',
+    lines: [
+      'Вертоліт у повітрі. {Place} просто під нами.',
+      'Тримайся за драбину. Вона тебе теж тримає, тож усе чесно.',
+    ],
+    hushed: [],
+  },
+};
+
+const scripts: Wording['journey']['scripts'] = {
+  classic,
+  'harry-potter': harryPotter,
+  barbie,
+  'hunger-games': hungerGames,
+};
 
 function words(destination: Stop): Words {
   const cases = casesOf(destination);

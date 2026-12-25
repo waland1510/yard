@@ -170,6 +170,7 @@ const map: Table['map'] = {
     classic: 'nocą',
     'harry-potter': 'nie dla mugoli',
     barbie: 'w blasku marzeń',
+    'hunger-games': 'z rozkazu Kapitolu',
   },
   river: 'Tamiza',
   label: 'Mapa nocnego Londynu',
@@ -360,6 +361,7 @@ const cabin: Table['cabin'] = {
   doors: 'Nie opierać kapeluszy o drzwi',
   boat: 'CICHA FALA',
   pinkBoat: 'PERŁA RÓŻU',
+  capitolBoat: 'PANEM I',
   headline: 'ŚLAD ZAGINĄŁ',
   story: 'Policja bezradna. Winne kapelusze.',
 };

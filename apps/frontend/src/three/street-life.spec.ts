@@ -19,6 +19,7 @@ const SCENES: readonly Scene[] = [
   'bloomsbury',
   'harry-potter',
   'barbie',
+  'hunger-games',
 ];
 
 const plan = (change: Partial<StreetPlan> = {}): StreetPlan => ({

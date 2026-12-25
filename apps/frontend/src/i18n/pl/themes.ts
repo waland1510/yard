@@ -64,4 +64,25 @@ export const themes: Wording['themes'] = {
       river: 'Jacht',
     },
   },
+  'hunger-games': {
+    name: 'Igrzyska śmierci',
+    culprit: 'Snow',
+    detectives: ['Katniss', 'Peeta', 'Gale', 'Finnick', 'Johanna'],
+    transportation: {
+      taxi: 'Rydwan',
+      bus: 'Wóz Strażników Pokoju',
+      underground: 'Pociąg trybutów',
+      secret: 'Kamuflaż',
+      double: 'Dar sponsorów',
+      river: 'Poduszkowiec',
+    },
+    transportationShort: {
+      taxi: 'Rydwan',
+      bus: 'Wóz',
+      underground: 'Pociąg',
+      secret: 'Kamuflaż',
+      double: 'Dar',
+      river: 'Poduszka',
+    },
+  },
 };

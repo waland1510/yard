@@ -76,6 +76,30 @@ const themedTitles: Career['themedTitles'] = {
       'Das Pinke Phantom',
     ],
   },
+  'hunger-games': {
+    detective: [
+      'Tribut wider Willen',
+      'Neuling im Trainingscenter',
+      'Verbündeter',
+      'Scharfschütze',
+      'Sieger',
+      'Mentor',
+      'Truppführer',
+      'Rebellenkommandant',
+      'Der Spotttölpel',
+    ],
+    fugitive: [
+      'Ungeladener Gast im Kapitol',
+      'Rationendieb',
+      'Sponsorenschwindler',
+      'Entlaufener Friedenswächter',
+      'Stylist auf Abwegen',
+      'Oberster Spielmacher',
+      'Zeremonienmeister',
+      'Feind der Distrikte',
+      'Das Phantom des Kapitols',
+    ],
+  },
 };
 
 const figures = new Intl.NumberFormat('de-DE');
@@ -87,6 +111,7 @@ export const career: Career = {
     classic: 'Scotland Yard',
     'harry-potter': 'Zaubereiministerium',
     barbie: 'Traumhaus-Zentrale',
+    'hunger-games': 'Kommando Distrikt 13',
   },
   reward: (amount, theme) => `${figures.format(amount)} ${theme === 'harry-potter' ? 'Galleonen' : 'Pfund'}`,
   atTheYard: (title) => `Beim Yard: ${title}`,

@@ -11,6 +11,7 @@ const GENDERS: Record<ThemeName, readonly Gender[]> = {
   classic: ['m', 'm', 'f', 'f', 'm', 'm'],
   'harry-potter': ['f', 'm', 'f', 'm', 'm', 'f'],
   barbie: ['f', 'm', 'f', 'f', 'm', 'f'],
+  'hunger-games': ['m', 'f', 'm', 'm', 'm', 'f'],
 };
 
 export const genderOf = (theme: ThemeName, role: RoleType): Gender => GENDERS[theme][SEATS.indexOf(role)];

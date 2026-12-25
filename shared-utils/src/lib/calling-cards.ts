@@ -36,6 +36,13 @@ const TAUNTS: Record<string, readonly string[]> = {
     'Gone shopping. Don’t wait up!',
     'Kisses from the fast lane.',
   ],
+  'hunger-games': [
+    'The odds were never in your favour.',
+    'I left you a rose. Do smell it.',
+    'Tick, tock. Wrong wedge of the clock.',
+    'So close. Shall I fire the cannon?',
+    'A president is never late. You are.',
+  ],
 };
 
 export function tauntsFor(themeId: string | undefined): readonly string[] {

@@ -269,16 +269,20 @@ describe('street lamps', () => {
     }
   });
 
-  it.each(['classic', 'harry-potter', 'barbie'])('createVehicle_%s_addsNoRealLightButItsStationGlows', (theme) => {
-    for (const kind of ['taxi', 'bus', 'underground', 'river'] as const)
-      expect(createVehicle(kind, 7, theme).group.getObjectByProperty('isLight', true)).toBeUndefined();
-    expect(lampsUnder(createVehicle('underground', 7, theme).group)).not.toEqual([]);
-  });
+  it.each(['classic', 'harry-potter', 'barbie', 'hunger-games'])(
+    'createVehicle_%s_addsNoRealLightButItsStationGlows',
+    (theme) => {
+      for (const kind of ['taxi', 'bus', 'underground', 'river'] as const)
+        expect(createVehicle(kind, 7, theme).group.getObjectByProperty('isLight', true)).toBeUndefined();
+      expect(lampsUnder(createVehicle('underground', 7, theme).group)).not.toEqual([]);
+    }
+  );
 
   it('buildIntersection_byDay_leavesTheStreetLampsOff', () => {
     const lit = (id: number, theme?: string) =>
       lampsUnder(buildOnAPhone(id, theme)).filter(({ hooded }) => hooded).length;
     expect(lit(100, 'harry-potter')).toBeGreaterThan(8);
+    expect(lit(100, 'hunger-games')).toBeGreaterThan(8);
     expect(lit(100, 'barbie')).toBe(0);
     expect(lit(59)).toBe(0);
   });

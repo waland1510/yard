@@ -61,7 +61,7 @@ pompous newspaper, a cab driver with opinions. It never explains a joke and is n
 | hungry | Missed lunch; everything leads back to food |
 | fugitive | Mr. X on the squad's own frequency: polite, amused, a step ahead |
 
-One script serves three worlds, so the same voice may be a man in one and a woman in another
+One script serves every world, so the same voice may be a man in one and a woman in another
 (`core/cast.ts` has everyone's gender). Where a verb or adjective has to agree, write both forms:
 
 - `{me:бачив|бачила}`: the speaker, man's form first.
@@ -132,6 +132,16 @@ Apparieren, Galleonen.
 **Barbie world**: Dazzle, Marlo, Juno, Priya, Beau and Odette are the game's own characters. In Ukrainian
 they are written in Cyrillic; elsewhere they keep their spelling. The Barbie words for things (Dreamhouse,
 Dream Camper) are playful, so coin something equally silly.
+
+**Hunger Games world**: use the names of the published translation, and its words for the Capitol's
+things. Ukrainian: Катніс, Піта, Гейл, Фінік, Джоанна, Сноу (Катніс and Сноу are not declined), Капітолій,
+округ, трибут, миротворці, Голодні ігри. Polish: Katniss, Peeta, Gale, Finnick, Johanna, Snow, Kapitol,
+dystrykt, trybut, Strażnicy Pokoju, kosogłos, Igrzyska śmierci. French: Katniss, Peeta, Gale, Finnick,
+Johanna, Snow, le Capitole, district, tribut, Pacificateurs, geai moqueur. German: Katniss, Peeta, Gale,
+Finnick, Johanna, Snow, das Kapitol, Distrikt, Tribut, Friedenswächter, Spotttölpel, Die Tribute von Panem.
+The rides are the game's own (Chariot, Peacekeeper Truck, Tribute Train, Hovercraft): translate what they
+are. Snow is polite and never raises his voice; the Capitol's notices are pompous, and the jokes are about
+the pomp, never about the children in the arena.
 
 **London**: landmarks use the name a local newspaper would print. The streets are invented jokes: write new
 ones. A street's name is at most 30 characters, ideally under 20, and unique on the board.

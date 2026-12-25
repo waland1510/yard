@@ -82,12 +82,37 @@ const themedTitles: Record<Exclude<ThemeName, 'classic'>, Record<CareerSide, rea
       'The Pink Phantom',
     ],
   },
+  'hunger-games': {
+    detective: [
+      'Reaped Tribute',
+      'Trainee',
+      'Ally',
+      'Sharpshooter',
+      'Victor',
+      'Mentor',
+      'Squad Leader',
+      'Rebel Commander',
+      'The Mockingjay',
+    ],
+    fugitive: [
+      'Capitol Gatecrasher',
+      'Ration Thief',
+      'Sponsor Swindler',
+      'Peacekeeper Deserter',
+      'Rogue Stylist',
+      'Head Gamemaker',
+      'Master of Ceremonies',
+      'Enemy of the Districts',
+      'The Ghost of the Capitol',
+    ],
+  },
 };
 
 const issuers: Record<ThemeName, string> = {
   classic: 'Scotland Yard',
   'harry-potter': 'Ministry of Magic',
   barbie: 'Dreamhouse HQ',
+  'hunger-games': 'District 13 Command',
 };
 
 function reward(amount: number, theme: ThemeName): string {

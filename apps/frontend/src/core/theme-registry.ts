@@ -4,14 +4,14 @@
 import type { RoleType } from '@yard/shared-utils';
 import { wording } from '../i18n/wording';
 
-export type ThemeName = 'classic' | 'harry-potter' | 'barbie';
+export type ThemeName = 'classic' | 'harry-potter' | 'barbie' | 'hunger-games';
 
 export interface ThemeCharacter {
   name: string;
   image: string;
 }
 
-export type ConfettiCut = 'paper' | 'star' | 'heart' | 'sequin';
+export type ConfettiCut = 'paper' | 'star' | 'heart' | 'sequin' | 'flame';
 
 export interface ThemePalette {
   /** Primary UI accent (buttons, focus rings). */
@@ -81,6 +81,14 @@ const PORTRAITS: Record<ThemeName, readonly [string, string, string, string, str
     '/images/barbie/beau.svg',
     '/images/barbie/odette.svg',
   ],
+  'hunger-games': [
+    '/images/hunger-games/snow.svg',
+    '/images/hunger-games/katniss.svg',
+    '/images/hunger-games/peeta.svg',
+    '/images/hunger-games/gale.svg',
+    '/images/hunger-games/finnick.svg',
+    '/images/hunger-games/johanna.svg',
+  ],
 };
 
 function named(id: ThemeName): Pick<Theme, 'id' | 'name' | 'characters' | 'transportation' | 'transportationShort'> {
@@ -146,6 +154,22 @@ export const THEMES: Record<ThemeName, Theme> = {
       reveal: '/audio/reveal-barbie.wav',
       ticketSpent: '/audio/ticket-barbie.wav',
       lowTicketWarn: '/audio/low-warn-barbie.wav',
+    },
+  },
+  'hunger-games': {
+    ...named('hunger-games'),
+    palette: {
+      accent: '#e2483a',
+      reveal: '#f2b84b',
+      confetti: ['#e2483a', '#f2b84b', '#ff8a2a', '#f6f1e4', '#8c9aa6'],
+      confettiCuts: ['flame', 'paper'],
+      river: '#9fb7c4',
+    },
+    sfx: {
+      capture: '/audio/capture-hg.wav',
+      reveal: '/audio/reveal-hg.wav',
+      ticketSpent: '/audio/ticket-hg.wav',
+      lowTicketWarn: '/audio/low-warn-hg.wav',
     },
   },
 };

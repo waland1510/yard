@@ -34,6 +34,7 @@ const MASTHEADS: Record<ThemeName, { masthead: string; strapline: string }> = {
   classic: { masthead: 'The Evening Lamplighter', strapline: 'Late Night Final · One Penny' },
   'harry-potter': { masthead: 'The Midnight Owl', strapline: 'Delivered by Owl · Two Knuts' },
   barbie: { masthead: 'The Dream Gazette', strapline: 'Sparkle Edition · Free with Every Smile' },
+  'hunger-games': { masthead: 'The Capitol Courier', strapline: 'Mandatory Reading · One Tessera' },
 };
 
 function write(story: FrontPageFacts): FrontPageCopy {

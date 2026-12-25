@@ -9,6 +9,7 @@ const HAILS: Record<ThemeName, string> = {
   classic: 'Do wszystkich patroli, do wszystkich patroli.',
   'harry-potter': 'Do wszystkich aurorów, do wszystkich aurorów.',
   barbie: 'Wzywam całą ekipę!',
+  'hunger-games': 'Do wszystkich dystryktów, do wszystkich dystryktów.',
 };
 
 const feed: Wording['chase']['feed'] = {

@@ -2,7 +2,7 @@ import { tauntsFor } from '@yard/shared-utils';
 import { wording } from '../i18n/wording';
 import type { ThemeName } from './theme-registry';
 
-const THEMES: readonly ThemeName[] = ['classic', 'harry-potter', 'barbie'];
+const THEMES: readonly ThemeName[] = ['classic', 'harry-potter', 'barbie', 'hunger-games'];
 
 export interface Preset {
   /** What goes over the wire, the same in every language. */

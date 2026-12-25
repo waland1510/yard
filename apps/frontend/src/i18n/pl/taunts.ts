@@ -22,4 +22,11 @@ export const taunts: Wording['taunts'] = {
     'Jestem na zakupach. Nie czekajcie!',
     'Całuski z lewego pasa.',
   ],
+  'hunger-games': [
+    'Los jakoś nigdy wam nie sprzyjał.',
+    'Zostawiłem wam różę. Proszę powąchać.',
+    'Tik-tak. Szukacie w złym wycinku zegara.',
+    'O włos. Kazać już strzelić z armaty?',
+    'Prezydent nigdy się nie spóźnia. Wy tak.',
+  ],
 };

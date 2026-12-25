@@ -111,6 +111,74 @@ const DREAM_NIGHT: Atmosphere = {
   ],
 };
 
+// The Capitol an hour before the anthem: embers along the skyline, slate overhead.
+const CAPITOL_EMBER: Atmosphere = {
+  clouds: [0.5, 0.6],
+  disc: true,
+  londonGrade: 0.2,
+  zenith: 0x25303f,
+  horizon: 0xe08a4a,
+  ground: 0x6a5048,
+  sunColor: 0xffa565,
+  sunIntensity: 2.1,
+  sunPosition: [30, 24, -28],
+  hemiSky: 0x9aa4b8,
+  hemiGround: 0x6a4a3a,
+  hemiIntensity: 0.8,
+  fogRange: [42, 200],
+  sky: [
+    [0.22, '#2a3546'],
+    [0.36, '#4a4a5c'],
+    [0.44, '#8f5f55'],
+    [0.48, '#d8824a'],
+    [0.51, '#f4b46a'],
+  ],
+};
+
+const CAPITOL_MARBLE: Atmosphere = {
+  clouds: [0.55, 0.45],
+  disc: true,
+  londonGrade: 0.2,
+  zenith: 0x6f93b4,
+  horizon: 0xdfe4e2,
+  ground: 0xcfcbc2,
+  sunColor: 0xfff0d6,
+  sunIntensity: 2.6,
+  sunPosition: [26, 46, 24],
+  hemiSky: 0xc4d6e6,
+  hemiGround: 0x9a948a,
+  hemiIntensity: 0.85,
+  fogRange: [48, 210],
+  sky: [
+    [0.24, '#7397b6'],
+    [0.38, '#a4bccd'],
+    [0.47, '#d6dedf'],
+    [0.51, '#f2e6d2'],
+  ],
+};
+
+const CAPITOL_CURFEW: Atmosphere = {
+  clouds: [0.4, 0.4],
+  disc: true,
+  londonGrade: 0.2,
+  zenith: 0x0d1420,
+  horizon: 0x4a3a3c,
+  ground: 0x2c2626,
+  sunColor: 0xc4d2e8,
+  sunIntensity: 1.05,
+  sunPosition: [26, 38, -24],
+  hemiSky: 0x66788f,
+  hemiGround: 0x3c302c,
+  hemiIntensity: 0.7,
+  fogRange: [34, 175],
+  sky: [
+    [0.2, '#101826'],
+    [0.36, '#1f2836'],
+    [0.46, '#3a3438'],
+    [0.51, '#5e4238'],
+  ],
+};
+
 const WIZARDING_FROST: Atmosphere = {
   clouds: [0.75, 0.6],
   disc: true,
@@ -763,6 +831,10 @@ const ATMOSPHERES: Record<string, Atmosphere> = {
   'barbie-dusk': DREAM_SUNSET,
   'barbie-night': DREAM_NIGHT,
   'barbie-moonless': { ...DREAM_NIGHT, disc: false },
+  'hunger-games': CAPITOL_EMBER,
+  'hunger-games-day': CAPITOL_MARBLE,
+  'hunger-games-night': CAPITOL_CURFEW,
+  'hunger-games-moonless': { ...CAPITOL_CURFEW, disc: false },
 };
 export function atmosphereNamed(name: string): Atmosphere {
   return ATMOSPHERES[name] ?? LONDON_DAY;
