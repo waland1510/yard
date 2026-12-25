@@ -285,7 +285,7 @@ const phone: Table['phone'] = {
   moveThere: 'Joue ton déplacement sur ton téléphone',
   connecting: 'Connexion à l’ordinateur…',
   pairAgain:
-    'Sur l’ordinateur, dans les Réglages, choisis « Dissocier » si le bouton est là, puis « Associer ton téléphone ».',
+    'Sur l’ordinateur, choisis « Dissocier » si le bouton est là, puis « Associer ton téléphone » dans les Réglages.',
 };
 
 const lobby: Table['lobby'] = {

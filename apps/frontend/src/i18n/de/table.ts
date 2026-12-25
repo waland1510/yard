@@ -263,7 +263,7 @@ export const table: Table = {
     lost: 'Dein anderer Bildschirm ist verstummt. Du kannst hier weitermachen.',
     moveThere: 'Mach den Zug auf deinem Handy',
     connecting: 'Verbindung zum Computer wird aufgebaut…',
-    pairAgain: 'Wähle am Computer in den Einstellungen „Trennen“, falls es da steht, und dann „Handy koppeln“.',
+    pairAgain: 'Wähle am Computer „Trennen“, falls es da steht, und dann in den Einstellungen „Handy koppeln“.',
   },
   lobby: {
     title: 'Wer kommt mit?',
