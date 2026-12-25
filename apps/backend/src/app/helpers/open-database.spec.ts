@@ -1,7 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { type AddressInfo, createServer, type Socket } from 'node:net';
 import { sql } from 'drizzle-orm';
-import type { PoolClient } from 'pg';
 import { openDatabase } from './open-database';
 
 it('openDatabase_whenAConnectionDrops_staysUpAndSaysSoOnce', () => {
@@ -25,7 +24,7 @@ describe('transaction', () => {
       if (refused && text.startsWith(refused)) throw new Error('Connection terminated');
       return { rows: [] };
     };
-    vi.spyOn(db.$client, 'connect').mockImplementation(async () => ({ query, release }) as unknown as PoolClient);
+    vi.spyOn(db.$client, 'connect').mockImplementation(async () => ({ query, release }) as never);
     return { db, asked, release };
   };
 

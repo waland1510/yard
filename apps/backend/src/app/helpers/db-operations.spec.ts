@@ -1,4 +1,4 @@
-import type { PoolClient } from 'pg';
+import type { NodePgClient } from 'drizzle-orm/node-postgres';
 
 const { transaction, query } = vi.hoisted(() => {
   process.env.DATABASE_URL = 'postgres://nowhere';
@@ -6,7 +6,7 @@ const { transaction, query } = vi.hoisted(() => {
 });
 vi.mock('./open-database', async () => {
   const { drizzle } = await import('drizzle-orm/node-postgres');
-  const db = drizzle({ query } as unknown as PoolClient, { casing: 'snake_case' });
+  const db = drizzle({ query } as unknown as NodePgClient, { casing: 'snake_case' });
   return { openDatabase: () => Object.assign(db, { transaction }) };
 });
 
@@ -15,7 +15,7 @@ import { hasActiveGame, setSeat } from './db-operations';
 it('hasActiveGame_whileAMoveIsBeingStored_seesAllOfItOrNothing', async () => {
   const inside = vi.fn().mockResolvedValue({ rows: [[7]] });
   const { drizzle } = await import('drizzle-orm/node-postgres');
-  transaction.mockImplementation((read) => read(drizzle({ query: inside } as unknown as PoolClient)));
+  transaction.mockImplementation((read) => read(drizzle({ query: inside } as unknown as NodePgClient)));
   await expect(hasActiveGame('abc12')).resolves.toMatchObject({ id: 7 });
   const tables = inside.mock.calls.map(([{ text }]) => text.match(/ from "(\w+)"/)?.[1]);
   expect(tables).toEqual(['games', 'players', 'moves']);
