@@ -27,6 +27,7 @@ import { CallingCardRegistry } from './app/helpers/calling-card-registry';
 import { CompanionResumeRegistry } from './app/helpers/companion-resume-registry';
 import { addMove, hasActiveGame, setSeat, updateGame } from './app/helpers/db-operations';
 import { ENV } from './app/helpers/env';
+import { readMessage, readMove } from './app/helpers/read-message';
 import { SquadPinRegistry } from './app/helpers/squad-pin-registry';
 
 const host = ENV.HOST;
@@ -62,7 +63,8 @@ server.register(cors, {
   allowedHeaders: ['Content-Type', 'Authorization'],
 });
 
-const channels: Record<string, Set<WebSocket>> = {};
+// Pages choose what a channel is called, and a plain {} already has a `constructor`.
+const channels: Record<string, Set<WebSocket>> = Object.create(null);
 // Per-channel member presence — which role each connection is using. Lets new joiners
 // know who's already claimed a seat. Maintained on joinGame and on socket close.
 // `clientId`/`deviceType`/`surface` (companion pairing, #1) distinguish two devices that
@@ -83,7 +85,7 @@ const channelMembers: Record<
       cam?: boolean;
     }
   >
-> = {};
+> = Object.create(null);
 
 // Authoritative companion-pairing code registry (#1). Single-use, time-bounded codes.
 const pairing = new PairingRegistry();
@@ -160,7 +162,8 @@ server.get<{ Params: { channel: string } }>('/api/presence/:channel', async (req
 });
 
 server.register(app);
-server.register(ws);
+// Many times the longest message a page sends, which is the offer of a call.
+server.register(ws, { options: { maxPayload: 256 * 1024 } });
 
 const aiMoveInProgress = new Set<string>();
 
@@ -511,6 +514,8 @@ server.register(async (fastify) => {
     let currentClientId: string | null = null;
     let resumeInProgress = false;
     let pendingResume: { token: string; phoneClientId: string } | undefined;
+    let sittingDown: Promise<GameState | null> | null = null;
+    const pairCodes: string[] = [];
     const socket = connection as unknown as WebSocket;
 
     function hostFor(channel: string, role: string, clientId: string): WebSocket | null {
@@ -570,10 +575,10 @@ server.register(async (fastify) => {
     }
 
     const handleMessage = async (message: Buffer) => {
-      let parsedMessage: Message;
-      try {
-        parsedMessage = JSON.parse(message.toString());
-      } catch {
+      // A page speaks as soon as it is connected, but can't be heard before it has its seat.
+      while (sittingDown) await sittingDown;
+      const parsedMessage = readMessage(message.toString());
+      if (!parsedMessage) {
         server.log.warn({ channel: currentChannel }, 'ws: ignoring malformed message');
         return;
       }
@@ -583,31 +588,24 @@ server.register(async (fastify) => {
       }
       if (resumeInProgress || (pendingResume && parsedMessage.type !== 'pairReady')) return;
       switch (parsedMessage.type) {
-        case 'startGame': {
-          const ch = parsedMessage.data.ch;
-          if (!ch) break;
-          currentChannel = ch;
-          channels[currentChannel] = new Set();
-          channels[currentChannel].add(connection as unknown as WebSocket);
-          // biome-ignore lint/suspicious/noConsole: join trace predates a request logger here
-          console.log(`Client joined channel: ${currentChannel}`);
-          break;
-        }
-
         case 'joinGame': {
-          currentChannel = parsedMessage.channel ?? null;
-          if (!currentChannel) break;
-          if (!knowsTheRules(currentChannel, parsedMessage.data.rounds)) {
-            currentChannel = null;
+          const { channel } = parsedMessage;
+          // A connection is only ever seen to leave the last table it joined.
+          if (!channel || (currentChannel && currentChannel !== channel)) break;
+          if (!knowsTheRules(channel, parsedMessage.data.rounds)) {
             connection.send(JSON.stringify({ type: 'error', data: 'This page is older than the game. Reload it.' }));
             break;
           }
 
           // Read as one piece: half a move could look like the end of the game.
-          const game = await hasActiveGame(currentChannel, true);
-          if (!channels[currentChannel]) {
+          sittingDown = hasActiveGame(channel, true).finally(() => {
+            sittingDown = null;
+          });
+          const game = await sittingDown;
+          if (connection.readyState !== connection.OPEN) break;
+          if (!channels[channel]) {
             if (game?.status === 'active') {
-              channels[currentChannel] = new Set();
+              channels[channel] = new Set();
             } else {
               connection.send(
                 JSON.stringify({
@@ -618,6 +616,7 @@ server.register(async (fastify) => {
               return;
             }
           }
+          currentChannel = channel;
           channels[currentChannel].add(connection as unknown as WebSocket);
 
           // Track presence: which role this connection has claimed
@@ -691,6 +690,8 @@ server.register(async (fastify) => {
           const me = channelMembers[currentChannel]?.get(connection as unknown as WebSocket);
           const hostClientId = parsedMessage.data.clientId;
           if (!me?.role || me.surface === 'fpv-companion' || !hostClientId) break;
+          const holder = findByClientId(currentChannel, hostClientId);
+          if (holder && holder !== socket) break;
           me.clientId = hostClientId;
           currentClientId = hostClientId;
           const { code, expiresAt } = pairing.issue({
@@ -699,6 +700,9 @@ server.register(async (fastify) => {
             hostClientId,
             now: Date.now(),
           });
+          // Not only the latest: opened twice in a row, the dialog shows the first code it hears.
+          pairCodes.push(code);
+          for (const old of pairCodes.splice(0, pairCodes.length - 3)) pairing.revoke(old);
           connection.send(JSON.stringify({ type: 'pairCode', data: { code, expiresAt } }));
           break;
         }
@@ -849,14 +853,14 @@ server.register(async (fastify) => {
 
         case 'makeMove':
           if (currentChannel && channels[currentChannel]?.has(socket)) {
-            const { taunt, ...publicMove } = parsedMessage.data;
-            const { role, double, position } = publicMove;
-            const moveType = parsedMessage.data.type;
-            if (!role || !moveType || position === undefined) break;
+            const move = readMove(parsedMessage.data);
+            if (!move) break;
+            const { role, type, position, secret, double } = move;
+            const { taunt } = parsedMessage.data;
 
             const game = await hasActiveGame(currentChannel);
             if (!game?.id || game.status !== 'active' || !channels[currentChannel]?.has(socket)) break;
-            await addMove(game.id, role, moveType, position, parsedMessage.data.secret, double);
+            await addMove(game.id, role, type, position, secret, double);
             const isMrX = channelMembers[currentChannel]?.get(socket)?.role === 'culprit';
             if (taunt && role === 'culprit' && isMrX) leaveCard(currentChannel, game, taunt);
 
@@ -867,7 +871,7 @@ server.register(async (fastify) => {
             broadcast(currentChannel, {
               type: 'makeMove',
               data: {
-                ...publicMove,
+                ...move,
                 currentTurn: next.turn ?? 'culprit',
               },
             });
@@ -911,8 +915,7 @@ server.register(async (fastify) => {
       });
     });
 
-    connection.on('close', () => {
-      pulse.stop();
+    const leaveTable = () => {
       if (currentChannel && channels[currentChannel]) {
         notifyPairLoss(currentChannel, socket);
         channels[currentChannel].delete(socket);
@@ -926,6 +929,16 @@ server.register(async (fastify) => {
           broadcastPresence(currentChannel);
           noticeAbsence(currentChannel);
         }
+      }
+    };
+
+    // Node also exits on whatever a listener throws.
+    connection.on('close', () => {
+      pulse.stop();
+      try {
+        leaveTable();
+      } catch (error) {
+        server.log.error({ err: error, channel: currentChannel }, 'ws: leaving the table failed');
       }
     });
   });

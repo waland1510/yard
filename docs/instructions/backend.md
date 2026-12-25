@@ -21,7 +21,8 @@
 - Event types are defined in `shared-utils` — add new events there first.
 - Payload shape changes are a **breaking change** — flag `breaking_change: true` and coordinate frontend.
 - Server emits events via `socket.send(JSON.stringify({ type, payload }))`.
-- All WebSocket handlers are in `src/app/routes/ws.ts`.
+- Anybody can send anything. Read what arrives with `readMessage`, and add a field to its list when the server keeps it or passes it on.
+- All WebSocket handlers are in `src/main.ts`.
 
 ## AI Helpers
 

@@ -161,7 +161,7 @@ it('companionResume_afterSocketDrops_syncsBeforeHandoffAndRejectsAnUnpairedCrede
   expect((await resumed.next('paired')).data.peerClientId).toBe('desktop');
   expect((await desktop.next('paired')).data.peerClientId).toBe('phone');
   expect(mockAddMove).toHaveBeenCalledTimes(1);
-  expect(mockAddMove).toHaveBeenCalledWith(1, 'culprit', 'taxi', 9, undefined, undefined);
+  expect(mockAddMove).toHaveBeenCalledWith(1, 'culprit', 'taxi', 9, false, false);
 
   desktop.send('pairUnlink');
   expect((await resumed.next('paired')).data.reason).toBe('unpaired');
