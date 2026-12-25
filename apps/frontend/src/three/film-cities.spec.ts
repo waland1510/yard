@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { allNodes, landmarkNames } from '../core/map-data';
 import { ALL_EDGES } from '../game/london-coords';
 import { installFakeCanvas } from '../test/fake-canvas';
+import { roadMaterial } from './aerial-paint';
 import { cityLook, hasCity, loadCity } from './film-cities';
 import { buildNightCity } from './night-city';
 import { RIVER, RIVER_HALF_WIDTH } from './night-river';
@@ -77,6 +78,36 @@ it('torontoCity_sights_standClearOfStopsRoadsAndRiver', () => {
       expect(road.closestPointToPoint(at, true, near).distanceTo(at)).toBeGreaterThan(radius + 0.14);
     for (const water of river) expect(Math.hypot(water.x - x, water.z - z)).toBeGreaterThan(radius + RIVER_HALF_WIDTH);
   }
+});
+
+it('torontoCity_traffic_keepsToTheRightAndLondonsToTheLeft', async () => {
+  await loadCity('toronto');
+  const lanes = (theme: string) =>
+    /vRoad\.x \* way (.) 0\.066/.exec(roadMaterial(cityLook(theme).paint).fragmentShader)?.[1];
+  expect([lanes('classic'), lanes('toronto')]).toEqual(['-', '+']);
+
+  const city = buildNightCity(cityLook('toronto'), true);
+  const cars = city.group.getObjectByName('streetcars') as THREE.InstancedMesh;
+  const lines = CAR_LINES.flatMap((line) =>
+    line.slice(1).map((stop, i) => new THREE.Line3(cityPosition(line[i], 0), cityPosition(stop, 0)))
+  );
+  const [pose, at, right, near] = [new THREE.Matrix4(), ...[0, 0, 0].map(() => new THREE.Vector3())] as const;
+  let straight = 0;
+  for (let t = 0; t < 40; t += 5) {
+    city.tick(t);
+    for (let car = 0; car < cars.count; car++) {
+      cars.getMatrixAt(car, pose);
+      at.setFromMatrixPosition(pose).setY(0);
+      right.setFromMatrixColumn(pose, 0).negate();
+      const beside = lines.some((line) => {
+        const middle = line.closestPointToPoint(at, true, near);
+        return Math.abs(at.clone().sub(middle).dot(right) - 0.066) < 0.004;
+      });
+      if (beside) straight++;
+    }
+  }
+  expect(straight).toBeGreaterThan(cars.count * 8 * 0.8);
+  city.dispose();
 });
 
 it('torontoCity_streetcars_runOnRealBusStreetsAndKeepMoving', async () => {

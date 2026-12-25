@@ -9,7 +9,7 @@ import { CAR_RED, CREAM, DARK } from './pieces';
 const STEP = 0.2;
 const LENGTH = 0.72;
 const PACE = 0.55;
-const LANE = 0.066;
+const LANE = -0.066;
 const [ROAD, DECK] = [0.055, 0.165];
 const HEADWAYS = [0, 0.95, 17];
 

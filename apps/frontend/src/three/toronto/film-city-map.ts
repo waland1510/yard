@@ -6,10 +6,14 @@ export const SITES = {
   tower: { x: -1.4, z: 12.4, radius: 0.9 },
   dome: { x: 1, z: 13.9, radius: 1.7 },
   cityHall: { x: 27.4, z: -10.6, radius: 1.5 },
+  oldCityHall: { x: 13.2, z: 0.2, radius: 1.3 },
   castle: { x: 11.5, z: -2.6, radius: 1.7 },
   hearn: { x: -31.2, z: 45.6, radius: 2.5 },
   fort: { x: 28, z: 10, radius: 1.4 },
 } as const satisfies Record<string, Clearing>;
+
+/** Nothing hides the clock from its own stop. */
+const FORECOURT: Clearing = { x: 14.3, z: 1.3, radius: 0.6 };
 
 const QUARTERS: readonly (Clearing & { towers: number })[] = [
   { x: 10, z: 28.2, radius: 3, towers: 7 },
@@ -51,11 +55,13 @@ function goUp(): Condo[] {
 
 export const CONDOS: readonly Condo[] = goUp();
 
-export const CLEARINGS: readonly Clearing[] = [...Object.values(SITES), ...CONDOS].map(({ x, z, radius }) => ({
-  x,
-  z,
-  radius: radius + 0.15,
-}));
+export const CLEARINGS: readonly Clearing[] = [...Object.values(SITES), FORECOURT, ...CONDOS].map(
+  ({ x, z, radius }) => ({
+    x,
+    z,
+    radius: radius + 0.15,
+  })
+);
 
 export const CAR_LINES: readonly (readonly number[])[] = [
   [100, 63, 65, 67, 102, 127, 116, 118, 105, 89],
