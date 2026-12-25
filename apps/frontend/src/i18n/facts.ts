@@ -23,5 +23,8 @@ export interface Stop {
 
 export type Ticket = MoveType | 'secret' | 'double';
 
+/** Whose screen the words are on: Mr. X's own, or a detective's. */
+export type Reader = 'fugitive' | 'squad';
+
 export type Genders = Readonly<Record<string, Gender>>;
 export type Words = Readonly<Record<string, string | undefined>>;

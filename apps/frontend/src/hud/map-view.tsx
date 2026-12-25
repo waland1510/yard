@@ -39,6 +39,7 @@ import { type EffectHandle, spawnPulse, spawnSpotlight, spawnTrailDot } from './
 import { MapLegend } from './map-legend';
 import { MapCorner, mapPill } from './map-switch';
 import { NetCaption, useNetClosing } from './net-closing';
+import { SearchForecast } from './search-forecast';
 import { PinButton, useSquadPins } from './squad-pins';
 import { SuspectSearch } from './suspect-lamps';
 import { SCREEN_MARGIN } from './tokens';
@@ -396,10 +397,11 @@ export function MapView({
   const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
   const closeUp = narrow || onPhone;
   const playing = useGameStateStore(selectPlaying);
-  const hunting = playing && !isReplay && viewerRole !== null && viewerRole !== 'culprit';
+  const inTheChase = playing && !isReplay && viewerRole !== null;
+  const reader = viewerRole === 'culprit' ? 'fugitive' : 'squad';
   const possible = useMemo(
-    () => (hunting ? whereabouts(moves, players, rules) : null),
-    [hunting, moves, players, rules]
+    () => (inTheChase ? whereabouts(moves, players, rules) : null),
+    [inTheChase, moves, players, rules]
   );
   const lit = searching && possible?.size ? possible : null;
   const seen = useMemo(() => (lit ? lastSeen(moves, rules) : null), [lit, moves, rules]);
@@ -898,7 +900,7 @@ export function MapView({
         />
       )}
       <div className="google-caption">
-        <NetCaption closing={closing} lit={lit} />
+        <NetCaption closing={closing} lit={lit} reader={reader} />
       </div>
       <div ref={controlsRef}>
         <MapCorner>
@@ -938,7 +940,16 @@ export function MapView({
               </button>
             </div>
           </div>
-          {possible && possible.size > 0 && <SuspectSearch possible={possible} />}
+          {possible && possible.size > 0 && <SuspectSearch possible={possible} reader={reader} />}
+          {lit && reader === 'fugitive' && interactive && (
+            <SearchForecast
+              possible={lit}
+              players={players}
+              connections={connections}
+              tickets={tickets}
+              blocked={blocked}
+            />
+          )}
           {pins && <PinButton />}
         </MapCorner>
         <MapLegend note={touch ? undefined : t.streetViewHint} />

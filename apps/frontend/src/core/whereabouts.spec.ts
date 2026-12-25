@@ -8,7 +8,8 @@ import {
   VALID_STARTING_NODES,
 } from '@yard/shared-utils';
 import { isRevealRound } from './map-data';
-import { whereabouts } from './whereabouts';
+import { moveTicketKind } from './move-validator';
+import { searchAfter, whereabouts } from './whereabouts';
 
 const DETECTIVES: readonly RoleType[] = ['detective1', 'detective2', 'detective3', 'detective4', 'detective5'];
 const KINDS: readonly MoveType[] = ['taxi', 'bus', 'underground', 'river'];
@@ -80,6 +81,23 @@ describe('whereabouts', () => {
       const hidden = players.map((p) => (p.role === 'culprit' ? { ...p, position: -1 } : p));
       expect(whereabouts(masked, hidden, FULL_GAME)).toEqual(whereabouts(moves, players, FULL_GAME));
     });
+  });
+
+  it('searchAfter_overRandomGames_foretellsTheSearchHisMoveLeaves', () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      play(seed, (played, players) => {
+        const his = played[played.length - 1];
+        const round = played.filter(({ role }) => role === 'culprit').length;
+        if (his.role !== 'culprit' || isRevealRound(round, FULL_GAME)) return;
+        const ticket = moveTicketKind(his.type, his.secret);
+        const moves = [...played.slice(0, -1), { ...his, secret: ticket === 'secret' }];
+        const before = whereabouts(moves.slice(0, -1), players, FULL_GAME);
+        expect(searchAfter(before, ticket, players)).toBe(whereabouts(moves, players, FULL_GAME).size);
+        checked++;
+      });
+    }
+    expect(checked).toBeGreaterThan(100);
   });
 
   it('whereabouts_beforeAnyMove_lightsTheStartsNobodyTook', () => {

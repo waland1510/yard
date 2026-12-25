@@ -5944,5 +5944,99 @@
       "timestamp": "2026-12-25T16:29:37Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.95,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/hud/night-map.tsx",
+        "action": "modified",
+        "summary": "Mr. X gets the suspect lamps, last-seen marker and closing net. hud/map-view.tsx does the same on the Google map."
+      },
+      {
+        "file": "apps/frontend/src/hud/search-forecast.tsx",
+        "action": "created",
+        "summary": "On Mr. X's turn, how many stops the detectives would have to search after each ticket he can play."
+      },
+      {
+        "file": "apps/frontend/src/core/whereabouts.ts",
+        "action": "modified",
+        "summary": "searchAfter counts the stops left to search after a ticket."
+      },
+      {
+        "file": "apps/frontend/src/i18n/",
+        "action": "modified",
+        "summary": "The search and the closing net address Mr. X in his own words, in all five languages."
+      }
+    ],
+    "issues": [
+      "The Google map was not seen with its tiles: the API key refuses localhost. Its controls were checked in a browser and its lamps in component tests."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "The map gives away nothing the detectives do not know",
+        "method": "whereabouts.spec.ts, and 8,369 simulated positions compared with the AI detectives' own deduction",
+        "passed": true,
+        "evidence": "The AI never ruled out a stop the map still lit."
+      },
+      {
+        "check": "Layout",
+        "method": "Chrome at 1280 x 800 and 390 x 844",
+        "passed": true,
+        "evidence": "The caption stands clear of the Secret and Double buttons."
+      },
+      {
+        "check": "Tests",
+        "method": "Vitest, whole frontend suite",
+        "passed": true,
+        "evidence": "6,033 tests passed."
+      }
+    ],
+    "audit": {
+      "intent_ref": "suspect-map-for-mr-x",
+      "timestamp": "2026-12-25T17:04:13Z",
+      "agent_version": "1.0"
+    }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.99,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/backend/src/app/helpers/create-game.ts",
+        "action": "modified",
+        "summary": "Starting stops are drawn one by one from those left. Sorting by a random comparison dealt Mr. X stop 13 in 12.5% of games instead of 5.6%."
+      },
+      {
+        "file": "apps/backend/src/app/helpers/create-game.spec.ts",
+        "action": "created",
+        "summary": "Every seat gets every stop equally often, and every deal is a legal one."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Even deal",
+        "method": "18,000 seeded deals, each seat and stop within 15% of an even share",
+        "passed": true,
+        "evidence": "Fails on the old shuffle and passes on the new one."
+      },
+      {
+        "check": "Tests",
+        "method": "Vitest, whole backend suite",
+        "passed": true,
+        "evidence": "305 tests passed."
+      }
+    ],
+    "audit": {
+      "intent_ref": "even-starting-stops",
+      "timestamp": "2026-12-25T17:33:18Z",
+      "agent_version": "1.0"
+    }
   }
 ]

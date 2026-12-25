@@ -67,9 +67,12 @@ const closeCall: Chase['closeCall'] = {
 };
 
 const net: Chase['net'] = {
-  cornered: (suspect, at) => ({
+  cornered: (suspect, at, reader) => ({
     title: 'Kein Versteck mehr übrig',
-    detail: `${suspect.name} muss ${whereOnTheBoard(at)} sein`,
+    detail:
+      reader === 'fugitive'
+        ? `Sie wissen, dass du ${whereOnTheBoard(at)} bist`
+        : `${suspect.name} muss ${whereOnTheBoard(at)} sein`,
   }),
   tight: (from, to) => ({
     title: `Nur noch ${to} Verstecke übrig`,

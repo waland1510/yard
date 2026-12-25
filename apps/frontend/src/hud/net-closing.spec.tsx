@@ -4,6 +4,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FULL_GAME, type Move, type Player, type RoleType } from '@yard/shared-utils';
 import { at, frameOf } from '../board/geometry';
 import { isRevealRound } from '../core/map-data';
+import type { MoveTicketInventory } from '../core/move-validator';
+import { whereabouts } from '../core/whereabouts';
 import { getConnections } from '../game/connections';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { useGameStateStore } from '../stores/game-state-store';
@@ -23,17 +25,27 @@ const SEEN = [ours(13), his(171), his(188), his(199)];
 /** From Holborn a taxi reaches 188 and 200. */
 const ONE_ON = [...SEEN, his(188)];
 
-function Board({ viewer = 'detective1', hidden = false }: { viewer?: RoleType; hidden?: boolean }) {
+interface BoardProps {
+  viewer?: RoleType;
+  hidden?: boolean;
+  interactive?: boolean;
+  tickets?: MoveTicketInventory;
+}
+
+const ONE_OF_EACH: MoveTicketInventory = { taxi: 1, bus: 1, underground: 1, secret: 0 };
+
+function Board({ viewer = 'detective1', hidden = false, interactive = true, tickets = ONE_OF_EACH }: BoardProps) {
   const moves = useGameStateStore((s) => s.moves);
+  const his = moves.filter(({ role }) => role === 'culprit').at(-1)?.position ?? PLAYERS[0].position;
   return (
     <NightMap
-      currentNodeId={13}
-      connections={[]}
-      interactive
+      currentNodeId={viewer === 'culprit' ? his : 13}
+      connections={viewer === 'culprit' ? getConnections(his) : []}
+      interactive={interactive}
       viewerRole={viewer}
       players={PLAYERS}
       culpritMoveCount={moves.filter(({ role }) => role === 'culprit').length}
-      tickets={{ taxi: 1, bus: 1, underground: 1, secret: 0 }}
+      tickets={tickets}
       blocked={new Map()}
       secretArmed={false}
       isReplay={false}
@@ -121,11 +133,50 @@ describe('netClosing', () => {
     expect(caption()).toContain('Nowhere left to hide');
   });
 
-  it('netClosing_forMrX_showsNothing', () => {
-    render(<Board viewer="culprit" />);
+  it('netClosing_forMrX_showsTheSearchInWordsMeantForHim', () => {
+    const { container } = render(<Board viewer="culprit" />);
+    const lit = () => container.querySelectorAll('.suspect-lamp[data-lit="true"]').length;
+    expect(screen.queryByRole('button', { name: /Where is/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /What they know\s*2 stops/ })).toBeTruthy();
+    expect(lit()).toBe(2);
+    expect(screen.getByText('Seen here, 1 round ago')).toBeTruthy();
     play([...ONE_ON, ours(200)]);
-    expect(screen.queryByText(/Seen here/)).toBeNull();
-    expect(caption()).toBe('');
+    expect(lit()).toBe(1);
+    expect(caption()).toBe('Nowhere left to hideThey know you’re at Lost Biscuit Row #188');
+  });
+
+  it.each([
+    ['onAPhone', true, '#188'],
+    ['onAWideScreen', false, 'Lost Biscuit Row #188'],
+  ])('suspectSearch_withOneStopLeft%s_namesItAsRoomAllows', (_, narrow, place) => {
+    installMatchMedia(narrow);
+    useGameStateStore.setState({ moves: [...ONE_ON, ours(200)] });
+    render(<Board />);
+    expect(screen.getByRole('button', { name: /Where is/ }).lastChild?.textContent).toBe(place);
+  });
+
+  it('searchForecast_onMrXsTurn_countsTheStopsEachTicketHeCanUseHereWouldLeave', () => {
+    useGameStateStore.setState({ moves: SEEN });
+    const searched = (type: Move['type'], secret = false) =>
+      whereabouts([...SEEN, { ...his(1, type), secret }], PLAYERS, FULL_GAME).size;
+    render(<Board viewer="culprit" tickets={{ taxi: 3, bus: 1, underground: 2, secret: 1 }} />);
+    const chips = screen.getAllByRole('img').flatMap((chip) => chip.getAttribute('aria-label') ?? []);
+    expect(chips.filter((label) => / stops?$/.test(label))).toEqual([
+      `Taxi: ${searched('taxi')} stops`,
+      `Bus: ${searched('bus')} stops`,
+      `Secret: ${searched('taxi', true)} stops`,
+    ]);
+    expect(searched('taxi', true)).toBeGreaterThan(Math.max(searched('taxi'), searched('bus')));
+  });
+
+  it.each([
+    ['toADetective', <Board key="d" />, ONE_ON],
+    ['whileTheDetectivesMove', <Board key="w" viewer="culprit" interactive={false} />, ONE_ON],
+    ['beforeAMoveThatShowsHim', <Board key="s" viewer="culprit" />, SEEN.slice(0, 3)],
+  ])('searchForecast_%s_staysSilent', (_, board, moves) => {
+    useGameStateStore.setState({ moves });
+    render(board);
+    expect(screen.queryByText('After your move')).toBeNull();
   });
 
   it('nightMap_whenHiddenPositionsChange_drawsTheSame', () => {

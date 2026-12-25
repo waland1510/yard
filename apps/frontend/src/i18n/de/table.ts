@@ -170,9 +170,15 @@ export const table: Table = {
     tag: (round) => `Runde ${round}`,
     lastSeen,
     lastSeenAt: (roundsAgo, at) => `${lastSeen(roundsAgo)}: ${labelOf(at)}`,
-    whereIs: (fugitive) => `Wo ist ${fugitive.name}?`,
-    whereIsHint: (fugitive) => `Jede Haltestelle beleuchten, an der ${fugitive.name} sein könnte`,
+    whereIs: (fugitive, reader) => (reader === 'fugitive' ? 'Was sie wissen' : `Wo ist ${fugitive.name}?`),
+    whereIsHint: (fugitive, reader) =>
+      reader === 'fugitive'
+        ? 'Jede Haltestelle beleuchten, an der dich die Detektive suchen könnten'
+        : `Jede Haltestelle beleuchten, an der ${fugitive.name} sein könnte`,
     couldBeAt: (count) => stops(count),
+    afterMove: 'Nach deinem Zug',
+    afterMoveHint: 'So viele Haltestellen müssten sie absuchen, je nach Ticket',
+    afterRide: (theme, paying, count) => `${nameOfRide(theme, paying)}: ${stops(count)}`,
     pin: 'Nadel setzen',
     pinning: 'Tippe auf den Ort',
     pinHint: 'Zeig deinem Team deinen besten Tipp. Tippe auf deine Nadel, um sie wieder herauszuziehen.',

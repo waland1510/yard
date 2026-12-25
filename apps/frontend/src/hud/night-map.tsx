@@ -25,6 +25,7 @@ import { useSquadPinStore } from '../stores/squad-pin-store';
 import { MapLegend } from './map-legend';
 import { MapCorner } from './map-switch';
 import { EscapeTrails, LastSeenMarker, NetCaption, NetRing, useNetClosing } from './net-closing';
+import { SearchForecast } from './search-forecast';
 import { NightPins, PinButton, pinStop, useSquadPins } from './squad-pins';
 import { SuspectLamps, SuspectSearch } from './suspect-lamps';
 import { PLAYER_COLOR } from './tokens';
@@ -100,10 +101,11 @@ export function NightMap({
     return { node, ways, best: ways.filter(({ open }) => open).at(-1) };
   });
 
-  const hunting = playing && !isReplay && viewerRole !== null && viewerRole !== 'culprit';
+  const inTheChase = playing && !isReplay && viewerRole !== null;
+  const reader = viewerRole === 'culprit' ? 'fugitive' : 'squad';
   const possible = useMemo(
-    () => (hunting ? whereabouts(moves, players, rules) : null),
-    [hunting, moves, players, rules]
+    () => (inTheChase ? whereabouts(moves, players, rules) : null),
+    [inTheChase, moves, players, rules]
   );
   const lit = searching && possible?.size ? possible : null;
   const seen = useMemo(() => (lit ? lastSeen(moves, rules) : null), [lit, moves, rules]);
@@ -286,9 +288,18 @@ export function NightMap({
           </div>
         </div>
       </div>
-      <NetCaption closing={closing} lit={lit} />
+      <NetCaption closing={closing} lit={lit} reader={reader} />
       <MapCorner>
-        {possible && possible.size > 0 && <SuspectSearch possible={possible} />}
+        {possible && possible.size > 0 && <SuspectSearch possible={possible} reader={reader} />}
+        {lit && reader === 'fugitive' && interactive && (
+          <SearchForecast
+            possible={lit}
+            players={players}
+            connections={connections}
+            tickets={tickets}
+            blocked={blocked}
+          />
+        )}
         {pins && <PinButton />}
       </MapCorner>
       <MapLegend note={googleFailed ? t.googleFailed : undefined} />

@@ -68,9 +68,12 @@ const closeCall: Wording['chase']['closeCall'] = {
 };
 
 const net: Wording['chase']['net'] = {
-  cornered: (suspect, at) => ({
+  cornered: (suspect, at, reader) => ({
     title: 'Plus nulle part où se cacher',
-    detail: `${suspect.name} est forcément ${placeOnTheBoard(at).where}`,
+    detail:
+      reader === 'fugitive'
+        ? `Ils savent que tu es ${placeOnTheBoard(at).where}`
+        : `${suspect.name} est forcément ${placeOnTheBoard(at).where}`,
   }),
   tight: (from, to) => ({
     title: `Plus que ${to} cachettes possibles`,

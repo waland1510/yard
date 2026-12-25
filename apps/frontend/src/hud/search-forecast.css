@@ -1,0 +1,33 @@
+.search-forecast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 10px;
+  max-width: max(180px, 100vw - var(--dock-w, 0px) - 48px);
+  padding: 6px 12px;
+  border-radius: 16px;
+  color: #fff;
+  background: #2b2e36;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+  font: 600 12px var(--font-ui);
+}
+
+.search-forecast ul {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-forecast li {
+  display: flex;
+}
+
+.search-forecast li > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+}
