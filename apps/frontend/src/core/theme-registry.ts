@@ -74,12 +74,12 @@ const PORTRAITS: Record<ThemeName, readonly [string, string, string, string, str
     '/images/harry-potter/tonks.webp',
   ],
   barbie: [
-    '/images/barbie/dazzle.svg',
-    '/images/barbie/marlo.svg',
-    '/images/barbie/juno.svg',
-    '/images/barbie/priya.svg',
-    '/images/barbie/beau.svg',
-    '/images/barbie/odette.svg',
+    '/images/barbie/dazzle.webp',
+    '/images/barbie/marlo.webp',
+    '/images/barbie/juno.webp',
+    '/images/barbie/priya.webp',
+    '/images/barbie/beau.webp',
+    '/images/barbie/odette.webp',
   ],
   'hunger-games': [
     '/images/hunger-games/snow.webp',
