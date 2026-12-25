@@ -222,6 +222,11 @@
   animation-play-state: paused;
 }
 
+/* Paused, a scene still needs its first picture, or the player browses a black screen. */
+.tour[data-paused="true"] .tour-stage picture:first-child {
+  animation-play-state: running;
+}
+
 @keyframes tour-arrive {
   to {
     opacity: 1;

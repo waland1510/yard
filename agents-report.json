@@ -6181,5 +6181,58 @@
       "timestamp": "2026-12-25T19:15:40Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Docs",
+    "status": "success",
+    "confidence": 0.95,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/i18n/*/settings.ts",
+        "action": "modified",
+        "summary": "How to play explains the lamps for both sides, the roads on from a stop and the random start, in five languages. It quotes the map's buttons from their own wording."
+      },
+      {
+        "file": "apps/frontend/src/tour/scenes.ts, src/i18n/*/tour.ts",
+        "action": "modified",
+        "summary": "A new scene, Stay one step ahead, after the one about playing Mr. X."
+      },
+      {
+        "file": "apps/frontend/public/tour",
+        "action": "modified",
+        "summary": "New pictures known and roads. The pictures lamps and pins are retaken on the illustrated map."
+      },
+      {
+        "file": "apps/frontend/src/tour/tour.css",
+        "action": "modified",
+        "summary": "A paused tour shows the first picture of each scene instead of a black screen."
+      },
+      {
+        "file": "README.md",
+        "action": "modified",
+        "summary": "Two more pictures under The chase, and the random start in the rules."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "How to play names buttons that exist",
+        "method": "Vitest in every language, world and game length",
+        "passed": true,
+        "evidence": "Both button names appear in the rules of all five languages."
+      },
+      {
+        "check": "Tour and rules panel",
+        "method": "Looked at in Chrome at 1280x720 and 390x844",
+        "passed": true,
+        "evidence": "Nothing is cut off or covered, and paused scenes show their picture."
+      }
+    ],
+    "audit": {
+      "intent_ref": "guides-for-the-night-map",
+      "timestamp": "2026-12-25T20:30:09Z",
+      "agent_version": "1.0"
+    }
   }
 ]
