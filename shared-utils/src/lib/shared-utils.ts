@@ -249,6 +249,10 @@ export interface Message {
     to?: string;
     from?: string;
     signal?: CallSignal;
+    /** Sent with `makeMove`, both ways: how many moves were on the board before this one. */
+    after?: number;
+    /** Sent with a page's own move: the stop it starts from. */
+    start?: number;
     /** Sent with Mr. X's own move. The server must never broadcast it. */
     taunt?: string;
     cardsLeft?: number;

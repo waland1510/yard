@@ -19,7 +19,7 @@ import { whereabouts } from '../core/whereabouts';
 import type { Connection, TransportKind } from '../game/connections';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { wording } from '../i18n/wording';
-import { selectRules, useGameStateStore } from '../stores/game-state-store';
+import { selectPlaying, selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
 import { MapLegend } from './map-legend';
@@ -82,7 +82,7 @@ export function NightMap({
   const theme = getTheme(useGameStateStore((s) => s.theme));
   const moves = useGameStateStore((s) => s.moves);
   const rules = useGameStateStore(selectRules);
-  const playing = useGameStateStore((s) => s.status === 'active');
+  const playing = useGameStateStore(selectPlaying);
   const searching = useRunnerStore((s) => s.heatmapEnabled);
   const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
   const closeUp = useNarrowViewport() || onPhone;

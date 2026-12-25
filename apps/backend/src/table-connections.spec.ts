@@ -8,6 +8,7 @@ type MoveParts = [Move['role'], Move['type'], number, boolean | undefined, boole
 let server: FastifyInstance;
 let game: GameState;
 let reading: () => Promise<void> | undefined;
+let writing: () => Promise<void> | undefined;
 let answerReads: () => void;
 
 vi.mock('fastify', async () => {
@@ -45,7 +46,10 @@ vi.mock('./app/helpers/db-operations', () => ({
     return read.then(() => (channel === game.channel ? structuredClone(game) : null));
   },
   addMove: async (_id: number, ...[role, type, position, secret, double]: MoveParts) => {
+    await writing();
     game.moves.push({ role, type, position, secret, double });
+    const mover = game.players.find((p) => p.role === role);
+    if (mover) mover.position = position;
   },
   setSeat: async (_id: number, role: Player['role'], seat: Partial<Player>) => {
     const player = game.players.find((p) => p.role === role);
@@ -107,7 +111,7 @@ beforeAll(async () => {
 }, 30_000);
 
 beforeEach(() => {
-  reading = () => undefined;
+  reading = writing = () => undefined;
   crash.mockClear();
   process.prependListener('uncaughtException', crash);
   game = {
@@ -252,6 +256,16 @@ describe('table', () => {
     expect(await rolesAt()).toEqual(['detective1']);
   });
 
+  it('table_whenAPageComesInAfterTheEnd_isToldTheGame', async () => {
+    const ada = await join('detective1');
+    game.status = 'finished';
+    const late = await join('culprit');
+    await late.hears('updateGameState');
+    const told = late.heard.find(({ type }) => type === 'updateGameState');
+    expect(told?.data.gameState).toMatchObject({ status: 'finished', moves: [] });
+    for (const { socket } of [ada, late]) socket.terminate();
+  });
+
   it('table_whenAPageLeavesWhileItIsSittingDown_keepsNoSeatForIt', async () => {
     await join('culprit');
     slowDatabase();
@@ -294,6 +308,116 @@ describe('table', () => {
     expect(game.moves).toEqual([]);
   });
 
+  it('table_whenTwoMovesComeRightAfterEachOther_keepsThemInOrder', async () => {
+    const page = await join('culprit');
+    const waiting: (() => void)[] = [];
+    reading = () => {
+      reading = () => undefined;
+      return new Promise((resolve) => waiting.push(resolve));
+    };
+    page.send('makeMove', { role: 'culprit', type: 'taxi', position: 21, double: true, after: 0 });
+    page.send('makeMove', { role: 'culprit', type: 'taxi', position: 22, after: 1 });
+    await serverCatchesUp();
+    waiting[0]();
+    const heard = () => page.heard.flatMap(({ type, data }) => (type === 'makeMove' ? [data.position] : []));
+    await vi.waitFor(() => expect(heard()).toHaveLength(2));
+    expect(heard()).toEqual([21, 22]);
+    expect(game.moves.map(({ position }) => position)).toEqual([21, 22]);
+    page.socket.terminate();
+  });
+
+  it('table_whenTheFirstHalfOfADoubleIsNotStored_dropsTheSecondToo', async () => {
+    const page = await join('culprit');
+    reading = () => {
+      reading = () => undefined;
+      return Promise.reject(new Error('refused'));
+    };
+    page.send('makeMove', { role: 'culprit', type: 'taxi', position: 21, double: true, after: 0 });
+    page.send('makeMove', { role: 'culprit', type: 'taxi', position: 22, after: 1 });
+    await serverCatchesUp();
+    expect(game.moves).toEqual([]);
+    page.send('makeMove', { role: 'culprit', type: 'taxi', position: 23, after: 0 });
+    await page.hears('makeMove');
+    expect(game.moves[0].position).toBe(23);
+  });
+
+  it('table_whenAMoveWasMadeOnAnotherBoard_showsThatPageItsOwn', async () => {
+    const [mrX, ada] = [await join('culprit'), await join('detective1')];
+    mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 60, after: 0 });
+    await ada.hears('makeMove');
+    ada.heard.length = mrX.heard.length = 0;
+    ada.send('makeMove', { role: 'detective1', type: 'taxi', position: 61, after: 0 });
+    await ada.hears('updateGameState');
+    expect(ada.heard[0].data.gameState?.moves).toMatchObject([{ role: 'culprit', position: 60 }]);
+    expect(movers()).toEqual(['culprit']);
+    expect(mrX.heard).toEqual([]);
+  });
+
+  it('table_whenAnotherDeviceMovesJustBeforeADouble_takesNeitherHalf', async () => {
+    const [phone, computer] = [await join('culprit'), await join('culprit', { clientId: 'computer' })];
+    phone.send('makeMove', { role: 'culprit', type: 'taxi', position: 60, after: 0 });
+    await computer.hears('makeMove');
+    computer.send('makeMove', { role: 'culprit', type: 'taxi', position: 61, double: true, after: 0 });
+    computer.send('makeMove', { role: 'culprit', type: 'taxi', position: 62, after: 1 });
+    await serverCatchesUp();
+    expect(game.moves.map(({ position }) => position)).toEqual([60]);
+  });
+
+  it('table_whenHalfADoubleStartsFromAnotherStop_isNotTaken', async () => {
+    const [page, ada] = [await join('culprit'), await join('detective1')];
+    page.send('makeMove', { role: 'culprit', type: 'taxi', position: 60, double: true, after: 0, start: 10 });
+    page.send('makeMove', { role: 'culprit', type: 'taxi', position: 61, double: true, after: 0, start: 10 });
+    page.send('makeMove', { role: 'culprit', type: 'taxi', position: 62, after: 1, start: 61 });
+    await serverCatchesUp();
+    expect(game.moves.map(({ position }) => position)).toEqual([60]);
+    page.send('makeMove', { role: 'culprit', type: 'taxi', position: 63, after: 1, start: 60 });
+    await vi.waitFor(() => expect(game.moves.map(({ position }) => position)).toEqual([60, 63]));
+    await vi.waitFor(() => expect(ada.heard.filter(({ type }) => type === 'makeMove')).toHaveLength(2));
+    const turns = ada.heard.flatMap(({ type, data }) => (type === 'makeMove' ? [data.currentTurn] : []));
+    expect(turns).toEqual([undefined, 'detective1']);
+  });
+
+  it.each(['refused', 'lost'])('table_whenAMoveWithACardIs%s_saysHowManyCardsAreLeft', async (why) => {
+    const page = await join('culprit');
+    page.heard.length = 0;
+    const lost = () => {
+      reading = () => undefined;
+      return Promise.reject(new Error('refused'));
+    };
+    if (why === 'lost') reading = lost;
+    const taunt = 'Too slow!';
+    page.send('makeMove', { role: 'culprit', type: 'taxi', position: 60, after: why === 'lost' ? 0 : 1, taunt });
+    await page.hears('cardHand');
+    expect(page.heard.find(({ type }) => type === 'cardHand')?.data).toEqual({ cardsLeft: 3 });
+    expect(game.moves).toEqual([]);
+  });
+
+  it('table_whenAPlayerMovesJustAsTheAiDoes_countsTheFirstMoveAlone', async () => {
+    const [mrX, ada] = [await join('culprit'), await join('detective1')];
+    const waiting: (() => void)[] = [];
+    mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 60, after: 0 });
+    await ada.hears('makeMove');
+    writing = () => {
+      writing = () => {
+        writing = () => undefined;
+        return new Promise((resolve) => waiting.push(resolve));
+      };
+      return undefined;
+    };
+    ada.send('makeMove', { role: 'detective1', type: 'taxi', position: 61, after: 1 });
+    await vi.waitFor(() => expect(waiting).toHaveLength(1));
+    const bram = await join('detective2');
+    bram.heard.length = 0;
+    bram.send('makeMove', { role: 'detective2', type: 'taxi', position: 62, after: 2 });
+    await serverCatchesUp();
+    waiting[0]();
+    await vi.waitFor(() => expect(movers()).toHaveLength(6));
+    expect(movers()).toEqual(ROLES);
+    const [ais] = bram.heard.filter(({ type }) => type === 'makeMove');
+    expect(ais.data).toMatchObject({ role: 'detective2', position: 102, after: 2 });
+    await bram.hears('updateGameState');
+  });
+
   it('table_whenAMoveBringsMoreThanAMove_passesOnTheMoveAlone', async () => {
     const [mrX, ada] = [await join('culprit'), await join('detective1')];
     mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 60, secret: true, winner: 'culprit', nest: [[]] });
@@ -304,6 +428,7 @@ describe('table', () => {
       position: 60,
       secret: true,
       double: false,
+      after: 0,
       currentTurn: 'detective1',
     });
     expect(game.moves[0]).toMatchObject({ position: 60, secret: true });

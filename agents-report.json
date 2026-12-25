@@ -5654,5 +5654,135 @@
       "timestamp": "2026-12-25T11:32:20Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.93,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/app/game.tsx",
+        "action": "modified",
+        "summary": "The page waits for the server before it ends an online game, looks at the whole board first, asks for its game until somebody answers, counts each of its own moves once, asks again when a move does not fit its board, locks the Double button with the first half, and no longer hears a phone that has been unpaired"
+      },
+      {
+        "file": "apps/frontend/src/net/websocket-client.ts",
+        "action": "modified",
+        "summary": "Passes on which place on the board a move has"
+      },
+      {
+        "file": "apps/frontend/src/stores/game-state-store.ts",
+        "action": "modified",
+        "summary": "selectEnding and selectPlaying say what the board shows, and a copy whose move log has ended counts as finished"
+      },
+      {
+        "file": "apps/frontend/src/net/rest-client.ts",
+        "action": "modified",
+        "summary": "getGame gives null for a game that does not exist and undefined when nobody could say. Requests give up after 20 seconds"
+      },
+      {
+        "file": "apps/frontend/src/setup/setup-flow.tsx",
+        "action": "modified",
+        "summary": "The start page asks again about your last game, and forgets it only when it is over or does not exist"
+      },
+      {
+        "file": "apps/frontend/src/hud/pair-control.tsx",
+        "action": "modified",
+        "summary": "A fresh pairing code after four minutes and after a lost connection. Closing the dialog keeps a phone that is only quiet"
+      },
+      {
+        "file": "apps/frontend/src/hud/pair-control.css",
+        "action": "modified",
+        "summary": "The pairing dialog keeps its size while it has no code"
+      },
+      {
+        "file": "apps/frontend/src/hud/night-map.tsx",
+        "action": "modified",
+        "summary": "The search for Mr. X ends as soon as the board shows an ending"
+      },
+      {
+        "file": "apps/frontend/src/hud/map-view.tsx",
+        "action": "modified",
+        "summary": "The same on the Google map"
+      },
+      {
+        "file": "apps/frontend/src/hud/reveal-sequence.tsx",
+        "action": "modified",
+        "summary": "No sighting film for the move that ends the game"
+      },
+      {
+        "file": "apps/frontend/src/core/move-validator.ts",
+        "action": "modified",
+        "summary": "A comment that was no longer true is gone"
+      },
+      {
+        "file": "apps/frontend/src/i18n",
+        "action": "modified",
+        "summary": "Four languages say where the button for unpairing is"
+      },
+      {
+        "file": "apps/backend/src/main.ts",
+        "action": "modified",
+        "summary": "The moves of a table, the AI's too, are stored one after the other. One made on another board than the table's is refused, and its page gets the right board and its calling card back. A page that joins after the end is told the game, with the message that every other page gets"
+      },
+      {
+        "file": "shared-utils/src/lib/shared-utils.ts",
+        "action": "modified",
+        "summary": "makeMove has two new optional fields: after, how many moves were on the board before this one, and start, the stop it starts from. Pages and servers without them work as before"
+      }
+    ],
+    "issues": [
+      "Changes shared-utils and what makeMove carries. The new fields are optional, and both apps are changed together",
+      "Right after a reconnect with a slow database, a copy of the game can arrive that is from before the latest move, which then seems undone for a moment, as before",
+      "If the page on the computer is reloaded while a phone is paired, the phone does not say that it has to be paired again, as before",
+      "A phone that reloads the page after its computer has left does not show the end, as before",
+      "If the connection of the computer dies without its browser noticing, the pairing dialog can show a dead code until it is five minutes old",
+      "A phone that loses its connection right after sending its code has to be paired again, as before",
+      "An invitation to a game that does not exist does not say so, and somebody who joins after the end gets the result on their own record, as before"
+    ],
+    "acceptance_checks": [
+      {
+        "check": "All tests, types, lint and both builds",
+        "method": "vitest in all three projects' suites, bun check, biome ci, nx build",
+        "passed": true,
+        "evidence": "5775 page tests and 303 server tests pass, no type errors, no lint findings, both builds succeed"
+      },
+      {
+        "check": "Every piece of the change is held by a test",
+        "method": "83 pieces of the change undone one at a time",
+        "passed": true,
+        "evidence": "Each time at least one test fails"
+      },
+      {
+        "check": "A game ends only when the server says so",
+        "method": "Real page in a browser with the real server in memory: a catch, an escape, and a catch whose message gets lost",
+        "passed": true,
+        "evidence": "The first two show the end after the server's answer. After the lost one it is the player's turn again, and the second try counts"
+      },
+      {
+        "check": "A bad connection does no harm",
+        "method": "Random games with lost messages, stalled connections and restarts, real page and real server in memory",
+        "passed": true,
+        "evidence": "887 games and 190 pairing dialogs without trouble. 5 of 156 paired phones had to be paired again, which is listed as a limit"
+      },
+      {
+        "check": "A table takes one move at a time, in order",
+        "method": "A player and the AI move the same detective at once, and Mr. X plays quick doubles on a slow database",
+        "passed": true,
+        "evidence": "One move counts in 31 of 31 races, and no impossible move in 108 doubles"
+      },
+      {
+        "check": "The apps can be deployed in either order",
+        "method": "The same random games with today's page or today's server",
+        "passed": true,
+        "evidence": "New page with today's server: 248 games without trouble. Today's page with the new server: 7 of 192 with trouble, against 32 of 196 with today's server"
+      }
+    ],
+    "audit": {
+      "intent_ref": "endings-and-pairing",
+      "timestamp": "2026-12-25T15:37:09Z",
+      "agent_version": "1.0"
+    }
   }
 ]
