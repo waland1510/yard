@@ -1,4 +1,4 @@
-import { announce, blinker, doorChime, gong, honk, squeal } from './ambience/toronto-parts';
+import { blinker, doorChime, gong, honk, squeal } from './ambience/toronto-parts';
 import { bell, glide, gull, type Kit, type Piece, shipHorn, thunk, water } from './journey-kit';
 import { DOORS_SHUT, JOURNEY_TIMING } from './journey-timing';
 import type { TransportKind } from './map-data';
@@ -101,6 +101,15 @@ const streetcar: Piece = (kit, at) => {
   };
 };
 
+/** The loudspeaker opens and clears its throat before the voice that follows. */
+function attention({ tone, hiss }: Kit, at: number, peak: number) {
+  hiss(at, { peak: peak * 0.7, attack: 0.03, decay: 0.05, cutoff: 2200 });
+  for (const [i, pitch] of [392, 587].entries()) {
+    tone('sine', pitch, at + 0.06 + i * 0.2, { peak, attack: 0.006, decay: 0.5 });
+    tone('triangle', pitch * 2, at + 0.06 + i * 0.2, { peak: peak * 0.25, attack: 0.006, decay: 0.25, cutoff: 3000 });
+  }
+}
+
 const subway: Piece = (kit, at) => {
   const { tone, hiss, hushed } = kit;
   const { approachMs, rideMs } = JOURNEY_TIMING.underground;
@@ -123,6 +132,7 @@ const subway: Piece = (kit, at) => {
     hiss(at + 0.04 + stair * 0.13, { peak: 0.2, decay: 0.035, cutoff: stair % 2 ? 1300 : 1600 });
     tone('sine', stair % 2 ? 170 : 188, at + 0.04 + stair * 0.13, { peak: 0.18, decay: 0.05, slideTo: 104 });
   }
+  if (!hushed) attention(kit, at + 0.06, 0.16);
   glide(draught, at + 0.05, 0.42, 0.5);
   glide(draught, doors - 0.05, 0.03, 0.2);
   if (!hushed) doorChime(kit, doors - 0.5, 0.17, { every: 0.16 });
@@ -140,8 +150,7 @@ const subway: Piece = (kit, at) => {
   glide(motor.level, stopped - 0.2, 0.0001, 0.2);
   glide(motor.pitch, stopped - 0.2, 60, 0.25);
   thunk(kit, stopped, 0.3);
-  if (hushed) hiss(stopped + 0.2, { peak: 0.12, attack: 0.08, decay: 0.2, cutoff: 900 });
-  else announce({ tone, hiss, random: Math.random }, stopped + 0.06, 150, [0, 2, 0], { peak: 0.2, every: 0.13 });
+  hiss(stopped + 0.2, { peak: 0.12, attack: 0.08, decay: 0.2, cutoff: 900 });
   const again = stopped + 0.6;
   glide(rumble, again, 0.95, 0.6);
   glide(motor.level, again, 0.15, 0.3);

@@ -484,7 +484,20 @@ const places: Readonly<Record<number, readonly string[]>> = {
   [HOLBORN]: ['Holborn. There’s an L in it. It’s undercover.'],
 };
 
-/** The voice that reads dispatches aloud, by how it's named on people's devices. */
-const speech = { lang: 'en-GB', prefer: /daniel|george|ryan|male/i, avoid: /female/i };
+interface DeviceVoice {
+  lang: string | RegExp;
+  prefer: RegExp;
+  avoid: RegExp;
+}
 
-export const radio = { temperament, shared, themed, places, shows, words, speech };
+/** The voice that reads dispatches aloud, by how it's named on people's devices. */
+const speech: DeviceVoice = { lang: 'en-GB', prefer: /daniel|george|ryan|male/i, avoid: /female/i };
+
+/** Toronto's loudspeaker. Where the device has none of these, the voice above reads its lines. */
+const loudspeaker: DeviceVoice = {
+  lang: /^en-(CA|US)$/,
+  prefer: /clara|heather|linda|samantha|ava|allison|susan|jenny|aria|zira|female/i,
+  avoid: /compact/i,
+};
+
+export const radio = { temperament, shared, themed, places, shows, words, speech, loudspeaker };

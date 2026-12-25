@@ -489,4 +489,10 @@ const places: Wording['radio']['places'] = {
 
 const speech = { lang: 'fr-FR', prefer: /thomas|paul|henri|claude|male/i, avoid: /female/i };
 
-export const radio: Wording['radio'] = { temperament, shared, themed, places, shows, words, speech };
+const loudspeaker: Wording['radio']['loudspeaker'] = {
+  lang: /^fr-(CA|FR)$/,
+  prefer: /amélie|audrey|aurélie|denise|hortense|julie|female/i,
+  avoid: /compact/i,
+};
+
+export const radio: Wording['radio'] = { temperament, shared, themed, places, shows, words, speech, loudspeaker };

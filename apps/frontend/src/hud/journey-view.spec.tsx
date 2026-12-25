@@ -117,6 +117,31 @@ describe('JourneyView', () => {
     expect(speakOnRadio).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['classic', 'dispatcher'],
+    ['toronto', 'loudspeaker'],
+  ] as const)('journeyView_everyRideIn_%s_isReadByIts_%s', (theme, speaker) => {
+    useGameStateStore.setState({ theme });
+    render(<JourneyView />);
+    for (const ride of ['taxi', 'bus', 'underground', 'river'] as const) {
+      board('detective1', ride);
+      const caption = screen.getByRole('status').textContent;
+      speechTime();
+      const [text, voice] = vi.mocked(speakOnRadio).mock.lastCall ?? [];
+      expect(caption).toContain(text);
+      expect(voice).toBe(speaker);
+    }
+    expect(speakOnRadio).toHaveBeenCalledTimes(4);
+  });
+
+  it('journeyView_torontoHiddenTicket_isUnspoken', () => {
+    useGameStateStore.setState({ theme: 'toronto' });
+    render(<JourneyView />);
+    board('culprit', 'underground', true);
+    speechTime();
+    expect(speakOnRadio).not.toHaveBeenCalled();
+  });
+
   it('journeyView_muted_makesNoSoundAtAll', () => {
     useRunnerStore.setState({ muted: true });
     render(<JourneyView />);

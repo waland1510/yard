@@ -24,6 +24,8 @@ Streetcar, Subway and Island Ferry, with the Shuttle Bus for a secret move and a
   the station announcements.
 - **Announcements.** A calm station loudspeaker and Gord, an old regular on the bench, follow the chase in the slot the
   Hunger Games presenters use. `SHOWS` in `core/radio-lines.ts` holds one show for each world that has one.
+- **Rides are read aloud**, as in London, by a station voice of their own (`loudspeaker` in `i18n/*/radio.ts`). Where
+  the device has no such voice, the dispatcher's reads the line. The other worlds only show theirs.
 - **London's hour stays.** The other themed worlds bring one sky for all their landmarks. Toronto's stand under the sky
   London gave each of them, so `worlds.ts` lets a world leave out its `hour`.
 - **Streets** (`three/look-toronto.ts`) are the East End's brick quarter with its own shops, streetcar tracks and wires,
