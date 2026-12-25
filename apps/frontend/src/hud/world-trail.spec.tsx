@@ -18,19 +18,22 @@ const draw = (theme: ThemeName, moves: readonly Move[]) =>
 describe('WorldTrail', () => {
   afterEach(cleanup);
 
-  it.each(['harry-potter', 'barbie'] as const)('worldTrail_whereverMrXHides_looksTheSame in %s', (theme) => {
-    const game = (hiding: readonly number[]) => [
-      move('culprit', hiding[0]),
-      move('detective1', 14),
-      move('culprit', hiding[1], hiding[1] > 100 ? 'bus' : 'taxi'),
-      move('detective1', 13, 'underground'),
-    ];
-    const before = draw(theme, game([150, 138])).innerHTML;
-    cleanup();
-    expect(draw(theme, game([9, 20])).innerHTML).toBe(before);
-    expect(before).toContain('data-role="detective1"');
-    expect(before).not.toContain('culprit');
-  });
+  it.each(['harry-potter', 'barbie', 'hunger-games'] as const)(
+    'worldTrail_whereverMrXHides_looksTheSame in %s',
+    (theme) => {
+      const game = (hiding: readonly number[]) => [
+        move('culprit', hiding[0]),
+        move('detective1', 14),
+        move('culprit', hiding[1], hiding[1] > 100 ? 'bus' : 'taxi'),
+        move('detective1', 13, 'underground'),
+      ];
+      const before = draw(theme, game([150, 138])).innerHTML;
+      cleanup();
+      expect(draw(theme, game([9, 20])).innerHTML).toBe(before);
+      expect(before).toContain('data-role="detective1"');
+      expect(before).not.toContain('culprit');
+    }
+  );
 
   it('worldTrail_inLondon_leavesTheMapAlone', () => {
     expect(draw('classic', DETECTIVE_WALK).querySelectorAll('g')).toHaveLength(0);

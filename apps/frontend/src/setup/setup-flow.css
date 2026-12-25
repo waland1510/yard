@@ -19,6 +19,9 @@
 .setup--barbie {
   background: radial-gradient(ellipse at 70% 30%, #46243a, #1b101d 60%, #100b13);
 }
+.setup--hunger-games {
+  background: radial-gradient(ellipse at 70% 30%, #40241c, #17110f 60%, #0b0908);
+}
 .setup-grid {
   position: fixed;
   inset: 0;

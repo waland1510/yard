@@ -74,4 +74,25 @@ export const themes: Record<ThemeName, ThemeWording> = {
       river: 'Yacht',
     },
   },
+  'hunger-games': {
+    name: 'Hunger Games',
+    culprit: 'Snow',
+    detectives: ['Katniss', 'Peeta', 'Gale', 'Finnick', 'Johanna'],
+    transportation: {
+      taxi: 'Chariot',
+      bus: 'Peacekeeper Truck',
+      underground: 'Tribute Train',
+      secret: 'Camouflage',
+      double: 'Sponsor Gift',
+      river: 'Hovercraft',
+    },
+    transportationShort: {
+      taxi: 'Chariot',
+      bus: 'Truck',
+      underground: 'Train',
+      secret: 'Camo',
+      double: 'Gift',
+      river: 'Hover',
+    },
+  },
 };

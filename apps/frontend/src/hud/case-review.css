@@ -42,6 +42,10 @@
   --review-sheet: #2b1240;
 }
 
+.case-review[data-theme="hunger-games"] {
+  --review-sheet: #17120f;
+}
+
 .case-review::backdrop {
   background: #120d0b;
 }

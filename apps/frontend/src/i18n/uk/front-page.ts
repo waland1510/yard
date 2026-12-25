@@ -30,6 +30,12 @@ const PAPERS: Record<ThemeName, Pick<FrontPageCopy, 'masthead' | 'strapline'> & 
     secrets: 'Перевдягань',
     shame: 'Штаб Мрієхати піймав облизня',
   },
+  'hunger-games': {
+    masthead: 'Капітолійський вісник',
+    strapline: 'Читати обов’язково · Ціна одна тесера',
+    secrets: 'Виходів у камуфляжі',
+    shame: 'Штаб Округу 13 піймав облизня',
+  },
 };
 
 const byline = (who: Cases, form: 'nom' | 'acc', alias: Person | null) =>

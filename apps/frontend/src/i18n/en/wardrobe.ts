@@ -70,6 +70,23 @@ const outfits = {
     line: 'The flamingo saw nothing.',
     how: 'Win the Double Trouble medal. One for you, one for the flamingo.',
   },
+  president: { name: 'Presidential White', line: 'A fresh rose in the lapel. Don’t ask what it covers.' },
+  peacekeeper: { name: 'Peacekeeper White', line: 'One of ten thousand. Good luck picking him out.' },
+  gamemaker: {
+    name: 'Gamemaker Purple',
+    line: 'Presses the button. Blames the weather.',
+    how: 'Become a Fare Dodger. The train to the Capitol is free only once.',
+  },
+  stylist: {
+    name: 'Capitol Couture',
+    line: 'Blue hair, gold lashes. In this crowd, that’s hiding.',
+    how: 'Become a Safe-Cracker. Nobody opens a wardrobe faster.',
+  },
+  victor: {
+    name: 'Victor’s Crown',
+    line: 'Won once. Has dined out on it ever since.',
+    how: 'Win the Gone by Morning medal. A victor is whoever is still there at sunrise.',
+  },
 };
 
 const vehicles = {

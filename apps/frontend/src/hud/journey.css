@@ -499,6 +499,30 @@
   }
 }
 
+.journey[data-theme="hunger-games"] {
+  --gold: #f2b84b;
+
+  & .cab-roof {
+    background: linear-gradient(#2a2523, #14110f);
+  }
+
+  & .cab-pillar {
+    background: linear-gradient(90deg, #14110f, #e7c15a 75%, #14110f);
+  }
+
+  & .cab-dash {
+    background: linear-gradient(#e7c15a, #3a2f2a 14%, #14110f);
+  }
+
+  & :is(.cab-mirror-arm, .cab-mirror-frame) {
+    fill: #14110f;
+  }
+
+  & .cab-mirror-frame {
+    stroke: #e7c15a;
+  }
+}
+
 .deck-window {
   position: absolute;
   inset: calc(15vh + 6px) clamp(14px, 5vw, 80px) calc(var(--dash) + 3vh);
@@ -710,6 +734,32 @@
 
   & .deck-rail {
     background: linear-gradient(#fff, #ffd1e6 40%, #ef7db7);
+  }
+}
+
+.journey[data-theme="hunger-games"] {
+  & .journey-cabin:has(.deck-window)::before {
+    background: linear-gradient(#f4f5f6 0 9vh, #a3231f 9vh 10.4vh, #e6e9ec 10.4vh, #c9ced3 60%, #9aa1a8);
+  }
+
+  & .deck-pillar {
+    background: linear-gradient(90deg, #9aa1a8, #f4f5f6 35% 65%, #9aa1a8);
+  }
+
+  & .deck-window {
+    --wall: #e6e9ec;
+
+    border-color: #2a2d33;
+  }
+
+  & .deck-blind {
+    border-color: #2a2d33;
+    color: #f4f5f6;
+    background: #a3231f;
+  }
+
+  & .deck-rail {
+    background: linear-gradient(#f4f5f6, #c9ced3 40%, #8c9aa6);
   }
 }
 
@@ -1120,6 +1170,24 @@
 
   & .boat-mist {
     opacity: 0.35;
+  }
+
+  & .boat-lantern {
+    display: none;
+  }
+}
+
+.journey[data-theme="hunger-games"] {
+  & .boat-paint {
+    fill: #8c9aa6;
+  }
+
+  & .boat-handrail {
+    stroke: #e7c15a;
+  }
+
+  & .boat-ring-bands {
+    stroke: #a3231f;
   }
 
   & .boat-lantern {

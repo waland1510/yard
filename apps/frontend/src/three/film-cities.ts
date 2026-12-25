@@ -5,6 +5,7 @@ const cities = arrivals<CityLook>(
   {
     'harry-potter': async () => (await import('./wizarding/film-city')).WIZARDING_CITY,
     barbie: async () => (await import('./dream/film-city')).DREAM_CITY,
+    'hunger-games': async () => (await import('./capitol/film-city')).CAPITOL_CITY,
   },
   'Getaway film: London stands in for'
 );

@@ -75,12 +75,37 @@ const themedTitles: Wording['career']['themedTitles'] = {
       'La Panthère pailletée',
     ],
   },
+  'hunger-games': {
+    detective: [
+      'Tribut de la Moisson',
+      'Recrue à l’entraînement',
+      'Allié',
+      'Tireur d’élite',
+      'Vainqueur',
+      'Mentor',
+      'Chef d’escouade',
+      'Commandant rebelle',
+      'Le Geai moqueur',
+    ],
+    fugitive: [
+      'Invité surprise du Capitole',
+      'Voleur de rations',
+      'Arnaqueur de sponsors',
+      'Pacificateur déserteur',
+      'Styliste en cavale',
+      'Haut Juge',
+      'Maître de cérémonie',
+      'Ennemi des districts',
+      'Le Fantôme du Capitole',
+    ],
+  },
 };
 
 const issuers: Record<ThemeName, string> = {
   classic: 'Scotland Yard',
   'harry-potter': 'Ministère de la Magie',
   barbie: 'QG de la Maison de rêve',
+  'hunger-games': 'QG du district Treize',
 };
 
 function reward(amount: number, theme: ThemeName): string {

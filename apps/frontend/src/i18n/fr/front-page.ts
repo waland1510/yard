@@ -11,6 +11,7 @@ const MASTHEADS: Record<ThemeName, { masthead: string; strapline: string }> = {
   classic: { masthead: 'Le Petit Réverbère', strapline: 'Édition de la nuit · Un penny' },
   'harry-potter': { masthead: 'Le Hibou de Minuit', strapline: 'Livré par hibou · Deux Noises' },
   barbie: { masthead: 'Rose-Matin', strapline: 'Édition à paillettes · Offert contre un sourire' },
+  'hunger-games': { masthead: 'Le Courrier du Capitole', strapline: 'Lecture obligatoire · Un tessera' },
 };
 
 const KM_PER_MILE = 1.609344;

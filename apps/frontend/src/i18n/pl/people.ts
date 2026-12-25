@@ -88,6 +88,38 @@ const CAST: Record<ThemeName, Record<RoleType, Character>> = {
     detective4: fixed('Beau', 'm'),
     detective5: fixed('Odette', 'f'),
   },
+  'hunger-games': {
+    culprit: { gender: 'm', nom: 'Snow', gen: 'Snowa', dat: 'Snowowi', acc: 'Snowa', ins: 'Snowem', voc: 'Snow' },
+    detective1: fixed('Katniss', 'f'),
+    detective2: { gender: 'm', nom: 'Peeta', gen: 'Peety', dat: 'Peecie', acc: 'Peetę', ins: 'Peetą', voc: 'Peeta' },
+    detective3: {
+      gender: 'm',
+      nom: 'Gale',
+      gen: 'Gale’a',
+      dat: 'Gale’owi',
+      acc: 'Gale’a',
+      ins: 'Gale’em',
+      voc: 'Gale',
+    },
+    detective4: {
+      gender: 'm',
+      nom: 'Finnick',
+      gen: 'Finnicka',
+      dat: 'Finnickowi',
+      acc: 'Finnicka',
+      ins: 'Finnickiem',
+      voc: 'Finnick',
+    },
+    detective5: {
+      gender: 'f',
+      nom: 'Johanna',
+      gen: 'Johanny',
+      dat: 'Johannie',
+      acc: 'Johannę',
+      ins: 'Johanną',
+      voc: 'Johanno',
+    },
+  },
 };
 
 /** A real player's name stays as it is, behind a noun that declines for it. */

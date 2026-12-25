@@ -120,7 +120,7 @@ const jobs: Wording['orders']['jobs'] = {
   },
   'out-of-this-world': {
     name: 'Un autre monde',
-    task: 'Gagner une partie dans le monde de Harry Potter ou dans celui de Barbie.',
+    task: 'Gagner une partie dans un monde autre que Londres.',
     praise: 'Hors de ma juridiction, ça. Il va falloir remplir le formulaire rose.',
   },
   'camera-shy': {

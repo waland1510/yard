@@ -39,7 +39,7 @@ const SHIRTS = [0xc8ccd1, 0xb4bdc8, 0x8f9aa8, 0x3a3d44, 0x6d2f33, 0x4d5a48, 0xc9
 const TOWN_WOMEN: readonly Cut[] = ['dress', 'dress', 'coat', 'parka', 'jacket'];
 const TOWN_MEN: readonly Cut[] = ['coat', 'jacket', 'parka', 'jacket'];
 
-export const WARDROBES: Record<District | 'harry-potter' | 'barbie', Wardrobe> = {
+export const WARDROBES: Record<District | 'harry-potter' | 'barbie' | 'hunger-games', Wardrobe> = {
   city: {
     coats: [0x1f2430, 0x2b3242, 0x33353b, 0x16181d, 0x8f7450, 0x4a4037, 0x4d555f, 0x5a2a30],
     legs: [0x1c1f27, 0x2a2e38, 0x16171b, 0x3a3d44],
@@ -167,6 +167,20 @@ export const WARDROBES: Record<District | 'harry-potter' | 'barbie', Wardrobe> =
     women: ['dress', 'dress', 'jacket'],
     men: ['jacket', 'jacket', 'coat'],
     mixed: 0,
+  },
+  'hunger-games': {
+    coats: [0x1fa39a, 0xb8358c, 0xd9a521, 0x6a2fa0, 0xe2553a, 0x2e7fd0, 0xf0ede4, 0x1a1a1f, 0x7fc241],
+    legs: [0x17171c, 0xf0ede4, 0x3a1f5a, 0x0f4a52],
+    accents: [0xe8c04a, 0xe2483a, 0x35d0c0, 0xf4f0e6],
+    hats: ['brim', 'brim', 'bowler'],
+    hatted: 0.55,
+    umbrellas: 0,
+    scarves: 0.45,
+    bags: ['handbag', 'case'],
+    rucksacks: 0,
+    women: ['dress', 'robe', 'coat', 'dress'],
+    men: ['coat', 'jacket', 'robe'],
+    mixed: 0.1,
   },
 };
 

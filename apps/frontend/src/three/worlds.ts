@@ -1,7 +1,7 @@
 import { arrivals } from '../core/arrivals';
 import type { LandmarkScene } from '../core/map-data';
 import { LANDMARKS, type LandmarkStaging } from './landmarks';
-import { dreamPaint, wizardingPaint } from './world-paints';
+import { capitolPaint, dreamPaint, wizardingPaint } from './world-paints';
 import { type Hour, type Restyle, restyled, type World, type WorldStaging } from './world-set';
 
 type Sets = Record<LandmarkScene, Restyle>;
@@ -33,6 +33,16 @@ const WORLDS: Partial<Record<string, ThemedWorld>> = {
     without: new RegExp(`${LONDON_SKY.source}|reflection|^wet-|^painted-glow$|-mist$|-fog$`),
     fetchSets: async () => (await import('./dream-sets')).DREAM_SETS,
     hour: 'day',
+  },
+  'hunger-games': {
+    wardrobe: 'hunger-games',
+    paint: capitolPaint,
+    wall: { kind: 'stucco', seed: 75, wear: 0.05 },
+    shine: 1,
+    staging: { plate: undefined },
+    without: LONDON_SKY,
+    fetchSets: async () => (await import('./capitol-sets')).CAPITOL_SETS,
+    hour: 'dusk',
   },
 };
 

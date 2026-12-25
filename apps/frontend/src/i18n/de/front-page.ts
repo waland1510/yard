@@ -11,6 +11,7 @@ const MASTHEADS: Record<ThemeName, { masthead: string; strapline: string }> = {
   classic: { masthead: 'Londoner Abendlaterne', strapline: 'Nachtausgabe · Ein Penny' },
   'harry-potter': { masthead: 'Der Mitternachtskauz', strapline: 'Per Eule zugestellt · Zwei Knuts' },
   barbie: { masthead: 'Die Traumpost', strapline: 'Glitzerausgabe · Gratis zu jedem Lächeln' },
+  'hunger-games': { masthead: 'Der Kapitol-Kurier', strapline: 'Pflichtlektüre · Ein Tesserastein' },
 };
 
 const write: FrontPage['write'] = (story) => {

@@ -156,6 +156,14 @@
   --ride: #ff6fb5;
 }
 
+[data-theme="hunger-games"] .ride--taxi {
+  --ride: #e0b04a;
+}
+
+[data-theme="hunger-games"] .ride--bus {
+  --ride: #e6e9ec;
+}
+
 .route-spark {
   top: calc(-2.6px * var(--u));
   left: calc(-2.6px * var(--u));

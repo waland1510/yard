@@ -122,14 +122,17 @@ it('buildIntersection_twoStationsInARow_leavesTheirPlotsFree', () => {
   expect(onThePlots(plots)).toEqual([]);
 });
 
-it.each(['classic', 'harry-potter', 'barbie'])('buildIntersection_riverStopIn%s_hasWaterAndFreesIt', (theme) => {
-  const id = theme === 'classic' ? 115 : RIVER_STOP;
-  const street = streetAt(id, { river: true, theme });
-  expect(street.meshes.filter(({ name }) => name === 'street-river')).not.toHaveLength(0);
-  street.tick(3);
-  expect(survey(street).left).toEqual([]);
-  expect(street.group.children).toEqual([]);
-});
+it.each(['classic', 'harry-potter', 'barbie', 'hunger-games'])(
+  'buildIntersection_riverStopIn%s_hasWaterAndFreesIt',
+  (theme) => {
+    const id = theme === 'classic' ? 115 : RIVER_STOP;
+    const street = streetAt(id, { river: true, theme });
+    expect(street.meshes.filter(({ name }) => name === 'street-river')).not.toHaveLength(0);
+    street.tick(3);
+    expect(survey(street).left).toEqual([]);
+    expect(street.group.children).toEqual([]);
+  }
+);
 
 it('buildIntersection_marksOnTheRoad_areDrawnUnderTheShadowOfATaxi', () => {
   const taxi = createVehicle('taxi', 7, 'classic');

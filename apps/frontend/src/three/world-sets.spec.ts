@@ -25,7 +25,7 @@ const PLACES = allNodes().flatMap(({ id }) => {
   const landmark = landmarkScene(id);
   return landmark ? [[landmark, id] as const] : [];
 });
-const EVERY = ['harry-potter', 'barbie'].flatMap((theme) =>
+const EVERY = ['harry-potter', 'barbie', 'hunger-games'].flatMap((theme) =>
   PLACES.map(([landmark, id]) => [landmark, theme, id] as const)
 );
 
@@ -35,7 +35,7 @@ const beforeAnyDownload = {
   here: hasWorld('barbie'),
 };
 beforeAll(async () => {
-  await Promise.all(['harry-potter', 'barbie'].map(loadWorld));
+  await Promise.all(['harry-potter', 'barbie', 'hunger-games'].map(loadWorld));
   installFakeCanvas();
   installMatchMedia(false);
   vi.spyOn(performance, 'now').mockReturnValue(0);
@@ -109,17 +109,18 @@ it('landmarkStaging_classic_isLondonItself', () => {
 
 it('landmarkStaging_beforeItsWorldArrives_isLondonsUnderTheWorldsOwnSky', () => {
   expect(beforeAnyDownload).toEqual({ sets: LANDMARKS.bank, sky: 'barbie', here: false });
-  expect(['classic', 'harry-potter', 'barbie'].map(hasWorld)).toEqual([true, true, true]);
+  expect(['classic', 'harry-potter', 'barbie', 'hunger-games'].map(hasWorld)).toEqual([true, true, true, true]);
   expect(landmarkStaging('bank', 'barbie')).not.toBe(LANDMARKS.bank);
 });
 
 it('landmarkStaging_afterAThemedVisit_leavesLondonAsItWas', () => {
   const before = survey(LANDMARKS['kings-cross'].build('high')).plan;
-  for (const theme of ['barbie', 'harry-potter']) visit('kings-cross', theme, 'high');
+  for (const theme of ['barbie', 'harry-potter', 'hunger-games']) visit('kings-cross', theme, 'high');
   expect(survey(LANDMARKS['kings-cross'].build('high')).plan).toEqual(before);
 });
 
 it('worldSky_ordinaryStreet_isTheWorldsOwn', () => {
   expect(worldSky(null, 'barbie')).toBe('barbie');
   expect(worldSky(null, 'harry-potter')).toBe('harry-potter');
+  expect(worldSky(null, 'hunger-games')).toBe('hunger-games');
 });

@@ -173,6 +173,48 @@ const DREAM: StopLivery = {
   },
 };
 
-const LIVERIES: Partial<Record<string, StopLivery>> = { 'harry-potter': WIZARDING, barbie: DREAM };
+const goldOrb: Finial = (kit, [x, y, z]) => kit.ball('trim', 0xe7c15a, [x, y + 0.1, z], [0.13, 0.13, 0.13]);
+
+const CAPITOL: StopLivery = {
+  taxi: {
+    board: twoLines({
+      title: 'CHARIOTS',
+      small: 'Wave as you board',
+      field: '#1d1a18',
+      ink: '#e7c15a',
+      font: '700 {} Georgia, "Times New Roman", serif',
+    }),
+    chequer: ['#1d1a18', '#c9a24a'],
+    iron: 0x2a2623,
+    bollard: 0xc9a24a,
+    finial: goldOrb,
+  },
+  bus: {
+    name: 'TRUCK',
+    onRoad: 'TRUCKS',
+    ring: '#b2382c',
+    bar: '#23201d',
+    pole: 0x2a2d33,
+    post: 0x5d6165,
+    steel: 0x3b3f44,
+    fascia: 0xd9dde2,
+    bench: 0x8a8f96,
+    routes: (numbers) => numbers.map((number, i) => `D${((number + i * 5) % 12) + 1}`),
+    finial: goldOrb,
+  },
+  pier: {
+    names: ['CITY CIRCLE PIER', 'TRIBUTE PIER', 'VICTORS PIER', 'ROSE GARDEN PIER'],
+    tower: 'TOWER HOVERPAD',
+    westminster: 'MANSION HOVERPAD',
+    paint: { iron: 0x3a3d44, plank: 0x8a8f96, beam: 0x4a4d55, buoy: 0xb2382c },
+    rails: 0x3a3d44,
+  },
+};
+
+const LIVERIES: Partial<Record<string, StopLivery>> = {
+  'harry-potter': WIZARDING,
+  barbie: DREAM,
+  'hunger-games': CAPITOL,
+};
 
 export const liveryFor = (theme: string): StopLivery => LIVERIES[theme] ?? LONDON;

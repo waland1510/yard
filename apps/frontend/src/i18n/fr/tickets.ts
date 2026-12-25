@@ -82,6 +82,30 @@ const RIDES: Record<ThemeName, Record<MoveType, RideForms>> = {
       takes: 'embarque sur le Yacht rose',
     },
   },
+  'hunger-games': {
+    taxi: { name: 'char', le: 'le char', un: 'un char', en: 'en char', takes: 'monte sur un char' },
+    bus: {
+      name: 'fourgon',
+      le: 'le fourgon des Pacificateurs',
+      un: 'un fourgon de Pacificateurs',
+      en: 'en fourgon de Pacificateurs',
+      takes: 'grimpe dans un fourgon de Pacificateurs',
+    },
+    underground: {
+      name: 'train',
+      le: 'le train des tributs',
+      un: 'un train des tributs',
+      en: 'par le train des tributs',
+      takes: 'prend le train des tributs',
+    },
+    river: {
+      name: 'hovercraft',
+      le: 'l’hovercraft',
+      un: 'un hovercraft',
+      en: 'en hovercraft',
+      takes: 'embarque dans l’hovercraft',
+    },
+  },
 };
 
 interface TrickForms {
@@ -113,6 +137,10 @@ const TRICKS: Record<ThemeName, Record<'secret' | 'double', TrickForms>> = {
   barbie: {
     secret: { one: 'déguisement', many: 'déguisements', takes: 'enfile un déguisement' },
     double: { one: 'sprint glamour', many: 'sprints glamour', takes: 'pique un sprint glamour' },
+  },
+  'hunger-games': {
+    secret: { one: 'camouflage', many: 'camouflages', takes: 'se camoufle' },
+    double: { one: 'cadeau de sponsor', many: 'cadeaux de sponsors', takes: 'reçoit un cadeau de sponsor' },
   },
 };
 
@@ -156,7 +184,10 @@ const masculine = (name: string): TicketForms => ({
 /** One ticket, or a choice between several rides: "un ticket de bus ou de métro". Nobody needs a ticket for the river. */
 export function ticketForms(theme: ThemeName, kinds: readonly Ticket[]): TicketForms {
   const [only] = kinds;
-  if (only === 'river') return masculine(RIDES[theme].river.name);
+  if (only === 'river') {
+    const { name, le, un } = RIDES[theme].river;
+    return { name, le, un, du: le.startsWith('l’') ? `de ${le}` : `du ${name}`, last: 'le dernier' };
+  }
   if (isTrick(only)) {
     const { one, feminine } = TRICKS[theme][only];
     return feminine

@@ -223,6 +223,7 @@ const map = {
     classic: 'by night',
     'harry-potter': 'for wizards only',
     barbie: 'by dreamlight',
+    'hunger-games': 'by Capitol decree',
   } satisfies Record<ThemeName, string>,
   /** Written along the water. */
   river: 'River Thames',
@@ -455,6 +456,7 @@ const cabin = {
   /** Around a lifebelt, up to 11 letters each. The second is Barbie's yacht. */
   boat: 'QUIET TIDE',
   pinkBoat: 'PINK PEARL',
+  capitolBoat: 'PANEM ONE',
   /** The newspaper somebody holds up. The headline is in capitals, up to 16 letters. */
   headline: 'STILL AT LARGE',
   story: 'Police baffled. Hats blamed.',

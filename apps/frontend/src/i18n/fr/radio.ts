@@ -29,7 +29,7 @@ import type { Words } from '../facts';
 import type { Wording } from '../wording';
 import { que, slots } from './grammar';
 import { inWords, rounds } from './numbers';
-import { called } from './people';
+import { called, fugitiveGender } from './people';
 import { placeOf, placeSlots } from './places';
 import { themes } from './themes';
 import { rideSlots } from './tickets';
@@ -38,7 +38,7 @@ import { rideSlots } from './tickets';
 function words({ theme, ride, stop, mate, count, roundsLeft }: RadioFacts): Words {
   const place = stop && placeOf(stop);
   return {
-    il: theme === 'classic' ? 'il' : 'elle',
+    il: fugitiveGender(theme) === 'f' ? 'elle' : 'il',
     x: themes[theme].culprit,
     ...(ride && rideSlots('ride', theme, ride)),
     n: count === undefined ? undefined : inWords(count),
@@ -448,7 +448,50 @@ const barbie: RadioScript = {
   },
 };
 
-const themed: Record<ThemeName, RadioScript> = { classic, 'harry-potter': harryPotter, barbie };
+const hungerGames: RadioScript = {
+  taxi: {
+    veteran: ['Un char. Moi, j’ai fait le même trajet en feu. Il s’en remettra.'],
+    rookie: ['Un char ! J’étais superbe sur le mien. Je portais surtout un filet.'],
+    stickler: ['Un char. Saluer la foule est obligatoire. J’ai vérifié. Je n’ai pas salué.'],
+    theorist: ['Un char. Deux chevaux, une seule route. Une route, ça se prend au collet.'],
+    hungry: ['Il a pris un char. On leur lance des roses. Jamais de pain. Pas une fois.'],
+  },
+  bus: {
+    veteran: ['Un fourgon de Pacificateurs. Évidemment qu’ils l’ont pris en stop.'],
+    rookie: ['Le fourgon des Pacificateurs ! J’ai fait coucou. Ils n’ont pas répondu. Malpolis.'],
+    stickler: ['Fourgon de Pacificateurs. Je veux le numéro de plaque. Ensuite, je veux ma hache.'],
+    theorist: ['Fourgon blanc, costume blanc. Il se cache dans la lessive.'],
+    hungry: ['Le fourgon des Pacificateurs. Là-dedans, ils ont un repas chaud à midi. Je dis ça, je dis rien.'],
+  },
+  underground: {
+    veteran: ['Le train des tributs. La dernière fois, à moi non plus, personne n’a demandé où j’allais.'],
+    rookie: ['Le train des tributs ! Ils ont toujours les morceaux de sucre ? Demandez pour les morceaux de sucre.'],
+    stickler: ['Train des tributs. Les places sont attribuées à la Moisson. Non remboursables. J’ai demandé.'],
+    theorist: ['Le train des tributs. Il ne roule que dans deux sens, et j’ai un plan pour chacun.'],
+    hungry: ['Le train des tributs. Il y a un wagon-restaurant. Un wagon entier, rien que pour manger.'],
+  },
+  secret: {
+    stickler: ['Il s’est peint en haie. Très bien. Je taille toutes les haies.'],
+    theorist: ['Camouflage. Cherchez le coin de la ville qui sent la rose.'],
+    hungry: ['Camouflage. Je pourrais le fondre dans ce mur au glaçage. Il en faudrait des kilos.'],
+  },
+  double: {
+    veteran: ['Un cadeau de sponsor. Quelqu’un l’aime bien, là-haut. J’aimerais lui en toucher un mot.'],
+    rookie: ['Deux déplacements ! Il a reçu un parachute ! Moi, on ne m’a jamais rien envoyé pour prendre la fuite.'],
+  },
+  idle: {
+    veteran: ['Si quelqu’un trouve un arc, il est à moi. Si quelqu’un trouve ma patience, pareil.'],
+    stickler: ['L’ascenseur est encore en panne. Je me suis plainte. Très fort. Dans l’ascenseur.'],
+    hungry: ['J’ai glacé un plan de la ville. Que personne ne mange le fleuve tout de suite.'],
+  },
+};
+
+const themed: Record<ThemeName, RadioScript> = {
+  classic,
+  'harry-potter': harryPotter,
+  barbie,
+  'hunger-games': hungerGames,
+};
 
 const places: Wording['radio']['places'] = {
   [REGENTS_PARK]: ['Regent’s Park. Le zoo confirme que personne ne manque, pingouins compris.'],

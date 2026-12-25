@@ -137,7 +137,47 @@ const barbie: Record<TransportKind, JourneyScript> = {
   },
 };
 
-const scripts: Wording['journey']['scripts'] = { classic, 'harry-potter': harryPotter, barbie };
+const hungerGames: Record<TransportKind, JourneyScript> = {
+  taxi: {
+    speaker: 'Woźnica',
+    lines: [
+      'Broda do góry i machamy. {Where} wszyscy patrzą.',
+      'Następne owacje: {place}. I mina, jakby to był własny pomysł.',
+      'Konie znają drogę. Wytresowano je. Jak nas wszystkich.',
+    ],
+    hushed: ['Peleryna na kostium. Jedziemy {to} i bez machania.'],
+  },
+  bus: {
+    speaker: 'Strażnik Pokoju',
+    lines: [
+      'Siadać, patrzeć przed siebie. Za trzy minuty {place}.',
+      'W wozie się nie śpiewa. Następny postój: {place}.',
+      'Hełmy na głowy. Ja was też nie rozróżniam.',
+    ],
+    hushed: ['Wizjer w dół, usta na kłódkę. Kierunek: {place}.'],
+  },
+  underground: {
+    speaker: 'Steward',
+    lines: [
+      'Trzysta kilometrów na godzinę. Proszę spróbować potrawki z jagnięciny, zanim mignie {place}.',
+      'Następna stacja: {place}. Brody w górę, uśmiechy na twarz!',
+      'To mahoń! Łokcie ze stołu. Wolno je oprzeć dopiero {where}.',
+    ],
+    hushed: ['Rolety w dół. {Where} nikt nie musi wiedzieć.'],
+  },
+  river: {
+    speaker: 'Pilot',
+    lines: ['Poduszkowiec w górze. Pod nami {place}.', 'Łapiemy drabinkę. Ona łapie nas, więc jesteśmy kwita.'],
+    hushed: [],
+  },
+};
+
+const scripts: Wording['journey']['scripts'] = {
+  classic,
+  'harry-potter': harryPotter,
+  barbie,
+  'hunger-games': hungerGames,
+};
 
 const words: Wording['journey']['words'] = (destination) => {
   const { name, where, to } = placeForms(destination);

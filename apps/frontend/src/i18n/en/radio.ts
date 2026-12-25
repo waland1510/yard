@@ -37,7 +37,7 @@ const SHE = { he: 'she', him: 'her', his: 'her' };
 /** The words a line may use in braces. A capital inside them gives a capital outside: `{He}` is He or She. */
 function words({ theme, ride, stop, mate, count, roundsLeft }: RadioFacts): Words {
   return {
-    ...(theme === 'classic' ? HE : SHE),
+    ...(theme === 'harry-potter' || theme === 'barbie' ? SHE : HE),
     x: themes[theme].culprit,
     ride:
       ride && (theme === 'classic' && ride !== 'underground' ? ticket(theme, ride).toLowerCase() : ticket(theme, ride)),
@@ -444,7 +444,50 @@ const barbie: RadioScript = {
   },
 };
 
-const themed: Record<ThemeName, RadioScript> = { classic, 'harry-potter': harryPotter, barbie };
+const hungerGames: RadioScript = {
+  taxi: {
+    veteran: ['A Chariot. I rode one of those on fire. He’ll manage.'],
+    rookie: ['A Chariot! I looked marvellous in mine. I mostly wore a net.'],
+    stickler: ['A Chariot. Waving is compulsory. I checked. I didn’t wave.'],
+    theorist: ['A Chariot. Two horses, one road. I can snare a road.'],
+    hungry: ['He took a Chariot. They throw roses at those. Never bread. Not once.'],
+  },
+  bus: {
+    veteran: ['A Peacekeeper Truck. Of course they gave him a lift.'],
+    rookie: ['Peacekeeper Truck! I waved. They did not wave back. Rude.'],
+    stickler: ['Peacekeeper Truck. I’ll want the number plate, and then I’ll want an axe.'],
+    theorist: ['White truck, white suit. He’s hiding in the laundry.'],
+    hungry: ['Peacekeeper Truck. They get a hot lunch in there. I’m only saying.'],
+  },
+  underground: {
+    veteran: ['The Tribute Train. Last time I took it, nobody asked me where to, either.'],
+    rookie: ['The Tribute Train! Do they still do the sugar cubes? Ask about the sugar cubes.'],
+    stickler: ['Tribute Train. Seats are assigned at a Reaping. No refunds. I asked.'],
+    theorist: ['Tribute Train. It only goes two ways, and I’ve a plan for both.'],
+    hungry: ['Tribute Train. There’s a dining car. A whole car, for dining.'],
+  },
+  secret: {
+    stickler: ['He’s painted himself as a hedge. Fine. I’m pruning every hedge.'],
+    theorist: ['Camouflage. Look for the bit of the city that smells of roses.'],
+    hungry: ['Camouflage. I could ice him into that wall myself. I’d need a lot of icing.'],
+  },
+  double: {
+    veteran: ['A Sponsor Gift. Somebody up there likes him. I’d like a word with them.'],
+    rookie: ['Two moves! He got a parachute! Nobody ever sent me one for running away.'],
+  },
+  idle: {
+    veteran: ['If anyone finds a bow, it’s mine. If anyone finds my patience, same.'],
+    stickler: ['The lift’s out again. I’ve complained. Loudly. In the lift.'],
+    hungry: ['I’ve frosted a map of the city. Nobody eat the river yet.'],
+  },
+};
+
+const themed: Record<ThemeName, RadioScript> = {
+  classic,
+  'harry-potter': harryPotter,
+  barbie,
+  'hunger-games': hungerGames,
+};
 
 /** For whichever detective is standing there. */
 const places: Readonly<Record<number, readonly string[]>> = {

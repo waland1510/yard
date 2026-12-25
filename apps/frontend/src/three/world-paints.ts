@@ -51,3 +51,27 @@ export const wizardingPaint: Paint = (colour, part) => {
   if (PLANT.test(part.name)) recolour(colour, (h, s, l) => [h, s * 0.72, l * 0.82]);
   else recolour(colour, (h, s, l) => enchanted(part, h, s, l));
 };
+
+const MARBLE = new THREE.Color(1.5, 1.47, 1.42);
+const WHITEWASH = new THREE.Color(1.9, 1.84, 1.74);
+
+function gilded({ glows, pictured }: Part, h: number, s: number, l: number): readonly [number, number, number] {
+  if (glows) return isWarm(h) || s < 0.25 ? [0.075, Math.max(0.75, s), l] : [h, s * 0.8, l];
+  if (pictured) return [h, s * 0.6, mix(l, 1, 0.3)];
+  if (s < 0.14) return [0.1, 0.07, 0.46 + l * 0.5];
+  if (isWarm(h)) return s > 0.6 && l < 0.5 ? [0.01, 0.7, l * 0.95] : [mix(h, 0.1, 0.5), s * 0.4, 0.5 + l * 0.44];
+  return [h, Math.min(0.5, s * 0.8), 0.42 + l * 0.5];
+}
+
+export const capitolPaint: Paint = (colour, part) => {
+  if (part.ground && part.pictured && !part.glows) {
+    colour.lerp(MARBLE, 0.6);
+    return;
+  }
+  if (part.pictured && /wall/.test(part.name)) {
+    colour.lerp(WHITEWASH, 0.55);
+    return;
+  }
+  if (PLANT.test(part.name)) recolour(colour, (h, s, l) => [h, s * 0.85, l * 0.92]);
+  else recolour(colour, (h, s, l) => gilded(part, h, s, l));
+};

@@ -11,6 +11,7 @@ const HAILS: Record<ThemeName, string> = {
   classic: 'À toutes les unités, à toutes les unités.',
   'harry-potter': 'À tous les Aurors, à tous les Aurors.',
   barbie: 'Toute l’équipe sur le pont !',
+  'hunger-games': 'À tous les districts, à tous les districts.',
 };
 
 const spotted = (theme: ThemeName) => (fugitiveGender(theme) === 'f' ? 'repérée' : 'repéré');

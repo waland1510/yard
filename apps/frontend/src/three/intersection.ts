@@ -94,7 +94,8 @@ export function buildIntersection(
     life && !landmark
       ? buildStreetLife({
           nodeId,
-          scene: districtFor(nodeId, theme) ?? (theme === 'barbie' ? 'barbie' : 'harry-potter'),
+          scene:
+            districtFor(nodeId, theme) ?? (theme === 'barbie' || theme === 'hunger-games' ? theme : 'harry-potter'),
           plan: {
             roads,
             rivers,

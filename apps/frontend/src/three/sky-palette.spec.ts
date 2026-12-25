@@ -8,7 +8,7 @@ const away = (colour: THREE.Color, other: number) => {
   return Math.hypot(colour.r - wanted.r, colour.g - wanted.g, colour.b - wanted.b);
 };
 
-it.each([...DISTRICTS, 'harry-potter', 'barbie', 'trafalgar-square'])(
+it.each([...DISTRICTS, 'harry-potter', 'barbie', 'hunger-games', 'hunger-games-night', 'trafalgar-square'])(
   'skyPalette_%s_keepsThePaintedZenithAndNeverLeavesARange',
   (name) => {
     const atmosphere = atmosphereNamed(name);
@@ -54,6 +54,6 @@ it('skyPalette_rain_hidesTheStars', () => {
   expect(skyPalette(atmosphereNamed('soho')).stars).toBe(0);
 });
 
-it.each(['harry-potter', 'barbie', 'kensington', 'nowhere'])('atmosphereNamed_%s_staysDry', (name) => {
+it.each(['harry-potter', 'barbie', 'hunger-games', 'kensington', 'nowhere'])('atmosphereNamed_%s_staysDry', (name) => {
   expect(atmosphereNamed(name).weather ?? 'none').toBe('none');
 });

@@ -59,8 +59,40 @@ const showtime: Flourish = ({ tone, hiss }, at) => {
   }
 };
 
+// A cannon somewhere over the rooftops, then brass that expects everybody to stand up.
+const FANFARE: readonly (readonly [step: number, note: number])[] = [
+  [6, 57],
+  [9, 62],
+  [12, 64],
+  [16, 69],
+  [22, 67],
+  [24, 71],
+];
+const anthem: Flourish = ({ tone, hiss }, at) => {
+  tone('sine', 70, at, { peak: 0.9, decay: 1.1, slideTo: 24 });
+  hiss(at, { peak: 0.5, decay: 0.5, cutoff: 500 });
+  hiss(at + 0.3, { peak: 0.12, attack: 0.3, decay: 1.2, cutoff: 320 });
+  for (const [step, note] of FANFARE) {
+    for (const part of [0, 7, 12]) {
+      tone('sawtooth', midi(note + part), at + step * SIXTEENTH, {
+        peak: part ? 0.07 : 0.11,
+        attack: 0.03,
+        decay: step > 20 ? 1.3 : 0.34,
+        cutoff: 1700,
+      });
+    }
+  }
+  for (const step of [6, 12, 16, 24]) tone('sine', 98, at + step * SIXTEENTH, { peak: 0.5, decay: 0.22, slideTo: 50 });
+  for (let roll = 0; roll < 6; roll++)
+    hiss(at + (18 + roll * 0.66) * SIXTEENTH, { peak: 0.1, decay: 0.04, cutoff: 2600 });
+};
+
 /** What follows the shutter, in place of London's tom-toms. */
-const FLOURISHES: Partial<Record<ThemeName, Flourish>> = { 'harry-potter': starlight, barbie: showtime };
+const FLOURISHES: Partial<Record<ThemeName, Flourish>> = {
+  'harry-potter': starlight,
+  barbie: showtime,
+  'hunger-games': anthem,
+};
 
 export function createRevealScore(theme: ThemeName = 'classic'): RevealScore {
   const synth = createSynth(VOLUME);

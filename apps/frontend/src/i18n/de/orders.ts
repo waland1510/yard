@@ -122,7 +122,7 @@ const jobs: Orders['jobs'] = {
   },
   'out-of-this-world': {
     name: 'Nicht von dieser Welt',
-    task: 'Ein Spiel in der Harry-Potter- oder der Barbie-Welt gewinnen.',
+    task: 'Ein Spiel in einer anderen Welt als London gewinnen.',
     praise: 'Das liegt außerhalb meiner Zuständigkeit. Jetzt brauche ich den Passierschein A38.',
   },
   'camera-shy': {

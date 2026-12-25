@@ -120,7 +120,7 @@ const jobs = {
   },
   'out-of-this-world': {
     name: 'Out of This World',
-    task: 'Win a game in the Harry Potter or the Barbie world.',
+    task: 'Win a game in any world but London.',
     praise: 'Outside my jurisdiction, that. I’ll have to fill in the pink form.',
   },
   'camera-shy': {

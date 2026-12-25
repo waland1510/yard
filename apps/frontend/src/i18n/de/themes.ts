@@ -64,4 +64,25 @@ export const themes: Wording['themes'] = {
       river: 'Yacht',
     },
   },
+  'hunger-games': {
+    name: 'Die Tribute von Panem',
+    culprit: 'Snow',
+    detectives: ['Katniss', 'Peeta', 'Gale', 'Finnick', 'Johanna'],
+    transportation: {
+      taxi: 'Streitwagen',
+      bus: 'Friedenswächter-Laster',
+      underground: 'Tributzug',
+      secret: 'Tarnung',
+      double: 'Sponsorengeschenk',
+      river: 'Hovercraft',
+    },
+    transportationShort: {
+      taxi: 'Wagen',
+      bus: 'Laster',
+      underground: 'Zug',
+      secret: 'Tarnung',
+      double: 'Geschenk',
+      river: 'Hover',
+    },
+  },
 };

@@ -36,6 +36,16 @@ const LIVERIES: Record<string, Livery> = {
     name: 'PINK PEARL',
     lantern: false,
   },
+  'hunger-games': {
+    hull: 0x8f989f,
+    line: 0xe7c15a,
+    rail: 0x3a3d44,
+    post: 0xb9c0c6,
+    deck: 0x5a5f66,
+    band: '#a3231f',
+    name: 'PANEM ONE',
+    lantern: false,
+  },
 };
 
 const BEAM = 2.05;

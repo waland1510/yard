@@ -459,7 +459,50 @@ const barbie: RadioScript = {
   },
 };
 
-const themed: Wording['radio']['themed'] = { classic, 'harry-potter': harryPotter, barbie };
+const hungerGames: RadioScript = {
+  taxi: {
+    veteran: ['Rydwan. Ja na takim jechałam w płomieniach. Poradzi sobie.'],
+    rookie: ['Rydwan! Ja w swoim wyglądałem zjawiskowo. Miałem na sobie głównie sieć.'],
+    stickler: ['Rydwan. Machanie jest obowiązkowe. Sprawdziłam. Nie machałam.'],
+    theorist: ['Rydwan. Dwa konie, jedna droga. A na drogę umiem zastawić sidła.'],
+    hungry: ['Wziął rydwan. W rydwany rzucają różami. Chlebem nigdy. Ani razu.'],
+  },
+  bus: {
+    veteran: ['Wóz Strażników Pokoju. No jasne, że go podwieźli.'],
+    rookie: ['Wóz Strażników Pokoju! Pomachałem. Nie odmachali. Co za maniery.'],
+    stickler: ['Wóz Strażników Pokoju. Poproszę numer rejestracyjny. A potem siekierę.'],
+    theorist: ['Biały wóz, biały garnitur. Schował się w praniu.'],
+    hungry: ['Wóz Strażników Pokoju. Oni tam dostają ciepły obiad. Tak tylko mówię.'],
+  },
+  underground: {
+    veteran: ['Pociąg trybutów. Mnie ostatnio też nikt nie pytał, dokąd chcę jechać.'],
+    rookie: ['Pociąg trybutów! Dają tam jeszcze cukier w kostkach? Zapytajcie o kostki cukru.'],
+    stickler: ['Pociąg trybutów. Miejscówki losuje się na dożynkach. Zwrotów nie ma. Pytałam.'],
+    theorist: ['Pociąg trybutów. Jeździ tylko w dwie strony. Mam plan na obie.'],
+    hungry: ['Pociąg trybutów. Jest tam wagon restauracyjny. Cały wagon. Do jedzenia.'],
+  },
+  secret: {
+    stickler: ['Przemalował się na żywopłot. Dobrze. Przytnę każdy żywopłot.'],
+    theorist: ['Kamuflaż. Szukajcie tego kawałka miasta, który pachnie różami.'],
+    hungry: ['Kamuflaż. Ja bym go lepiej wtopił w ten mur. Lukrem. Poszłoby dużo lukru.'],
+  },
+  double: {
+    veteran: ['Dar sponsorów. Ktoś tam na górze go lubi. Chętnie zamienię z tym kimś słowo.'],
+    rookie: ['Dwa ruchy! Dostał spadochron! Mnie za uciekanie nikt nigdy nic nie przysłał.'],
+  },
+  idle: {
+    veteran: ['Jak ktoś znajdzie łuk, to mój. Jak ktoś znajdzie moją cierpliwość, to też.'],
+    stickler: ['Winda znowu nie działa. Złożyłam skargę. Głośno. W windzie.'],
+    hungry: ['Polukrowałem mapę miasta. Rzeki na razie nikt nie je.'],
+  },
+};
+
+const themed: Wording['radio']['themed'] = {
+  classic,
+  'harry-potter': harryPotter,
+  barbie,
+  'hunger-games': hungerGames,
+};
 
 const places: Wording['radio']['places'] = {
   [at.REGENTS_PARK]: ['Regent’s Park. W zoo mówią, że stan się zgadza. Pingwiny liczyli dwa razy.'],

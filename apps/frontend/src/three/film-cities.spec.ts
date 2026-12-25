@@ -17,22 +17,25 @@ function ranges(group: THREE.Group) {
 
 beforeEach(() => installFakeCanvas());
 
-it.each(['classic', 'harry-potter', 'barbie'])('seeFurther_in%sCity_movesAllHazeAndPutsItBack', async (theme) => {
-  await loadCity(theme);
-  for (const fine of [true, false]) {
-    const city = buildNightCity(cityLook(theme), fine);
-    const near = ranges(city.group);
-    expect(near.length).toBeGreaterThan(0);
-    city.seeFurther(3);
-    city.seeFurther(2.5);
-    ranges(city.group).forEach((far, i) => {
-      expect(far).toBeCloseTo(near[i] * 2.5);
-    });
-    city.seeFurther(1);
-    expect(ranges(city.group)).toEqual(near);
-    city.dispose();
+it.each(['classic', 'harry-potter', 'barbie', 'hunger-games'])(
+  'seeFurther_in%sCity_movesAllHazeAndPutsItBack',
+  async (theme) => {
+    await loadCity(theme);
+    for (const fine of [true, false]) {
+      const city = buildNightCity(cityLook(theme), fine);
+      const near = ranges(city.group);
+      expect(near.length).toBeGreaterThan(0);
+      city.seeFurther(3);
+      city.seeFurther(2.5);
+      ranges(city.group).forEach((far, i) => {
+        expect(far).toBeCloseTo(near[i] * 2.5);
+      });
+      city.seeFurther(1);
+      expect(ranges(city.group)).toEqual(near);
+      city.dispose();
+    }
   }
-});
+);
 
 it('cityLook_perWorld_hasItsOwnSkylineAndLondonStandsInElsewhere', async () => {
   await Promise.all(['harry-potter', 'barbie'].map(loadCity));
@@ -45,4 +48,12 @@ it('cityLook_perWorld_hasItsOwnSkylineAndLondonStandsInElsewhere', async () => {
     expect(look.without).toContain('stPauls');
     expect(look.raise).toBeDefined();
   }
+});
+
+it('cityLook_hungerGames_keepsLondonsSightsAndAddsItsOwn', async () => {
+  await loadCity('hunger-games');
+  const capitol = cityLook('hunger-games');
+  expect(capitol).not.toBe(cityLook('classic'));
+  expect(capitol.without).toEqual([]);
+  expect(capitol.raise).toBeDefined();
 });

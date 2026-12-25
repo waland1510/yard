@@ -6,4 +6,5 @@ export const taunts: Record<ThemeName, readonly string[]> = {
   classic: tauntsFor('classic'),
   'harry-potter': tauntsFor('harry-potter'),
   barbie: tauntsFor('barbie'),
+  'hunger-games': tauntsFor('hunger-games'),
 };

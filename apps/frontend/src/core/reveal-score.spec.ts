@@ -25,15 +25,18 @@ describe('createRevealScore', () => {
     expect(JSON.stringify(strike())).toBe(tunes[THEME_NAMES.indexOf('classic')]);
   });
 
-  it.each(['harry-potter', 'barbie'] as const)('revealScore_theTuneOf %s_runsNoLongerOrLouderThanLondons', (theme) => {
-    const furthest = (notes: ReturnType<typeof strike>) => ({
-      at: Math.max(...notes.map(({ at }) => at)),
-      peak: Math.max(...notes.map(({ peak }) => peak)),
-    });
-    const [own, london] = [furthest(strike(theme)), furthest(strike('classic'))];
-    expect(own.at).toBeLessThanOrEqual(london.at);
-    expect(own.peak).toBeLessThanOrEqual(london.peak);
-  });
+  it.each(['harry-potter', 'barbie', 'hunger-games'] as const)(
+    'revealScore_theTuneOf %s_runsNoLongerOrLouderThanLondons',
+    (theme) => {
+      const furthest = (notes: ReturnType<typeof strike>) => ({
+        at: Math.max(...notes.map(({ at }) => at)),
+        peak: Math.max(...notes.map(({ peak }) => peak)),
+      });
+      const [own, london] = [furthest(strike(theme)), furthest(strike('classic'))];
+      expect(own.at).toBeLessThanOrEqual(london.at);
+      expect(own.peak).toBeLessThanOrEqual(london.peak);
+    }
+  );
 
   it('revealScore_withoutAudio_staysSilent', () => {
     vi.mocked(createSynth).mockReturnValue(null);

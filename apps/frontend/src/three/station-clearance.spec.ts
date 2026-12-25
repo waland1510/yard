@@ -61,24 +61,27 @@ describe.each(['high', 'low'] as const)('on %s', (quality) => {
     dispose();
   });
 
-  it.each(['classic', 'harry-potter', 'barbie'] as const)('court_besideAStationIn_%s_isPavedUpToItsHouses', (theme) => {
-    const { group, dispose } = streetWith(NATURAL_HISTORY_MUSEUM, [{ x: -11.2, z: 7.8 }], quality, theme);
-    group.updateMatrixWorld(true);
-    const down = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, 1.3);
-    const bare = [
-      [1.3, 23],
-      [1.3, 25],
-      [-12.5, 13],
-      [-12.5, 19],
-      [-12.5, 25],
-      [11.5, 24],
-    ].filter(([x, z]) => {
-      down.ray.origin.set(x, 1.2, z);
-      return down.intersectObject(group).length === 0;
-    });
-    expect(bare).toEqual([]);
-    dispose();
-  });
+  it.each(['classic', 'harry-potter', 'barbie', 'hunger-games'] as const)(
+    'court_besideAStationIn_%s_isPavedUpToItsHouses',
+    (theme) => {
+      const { group, dispose } = streetWith(NATURAL_HISTORY_MUSEUM, [{ x: -11.2, z: 7.8 }], quality, theme);
+      group.updateMatrixWorld(true);
+      const down = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, 1.3);
+      const bare = [
+        [1.3, 23],
+        [1.3, 25],
+        [-12.5, 13],
+        [-12.5, 19],
+        [-12.5, 25],
+        [11.5, 24],
+      ].filter(([x, z]) => {
+        down.ray.origin.set(x, 1.2, z);
+        return down.intersectObject(group).length === 0;
+      });
+      expect(bare).toEqual([]);
+      dispose();
+    }
+  );
 
   it('court_besideAStation_growsNoTreesInsideIt', () => {
     const station = new THREE.Box3(new THREE.Vector3(-14.3, 0.3, 7.9), new THREE.Vector3(-8.1, 5.6, 12.3));

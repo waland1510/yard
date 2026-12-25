@@ -21,6 +21,7 @@ describe('keepsakeFor', () => {
   it('keepsakeFor_eachWorld_makesItsOwnSouvenir', () => {
     expect(keepsakeFor('harry-potter')).toBe('chart');
     expect(keepsakeFor('barbie')).toBe('album');
+    expect(keepsakeFor('hunger-games')).toBe('chart');
     expect(keepsakeFor('classic')).toBeNull();
   });
 });

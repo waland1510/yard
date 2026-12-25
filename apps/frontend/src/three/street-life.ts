@@ -38,7 +38,7 @@ import {
 
 export interface StreetLifeOptions {
   nodeId: number;
-  scene: District | 'harry-potter' | 'barbie';
+  scene: District | 'harry-potter' | 'barbie' | 'hunger-games';
   plan: StreetPlan;
   quality: QualityTier;
   parked: number;
@@ -129,6 +129,25 @@ class Casting {
     const bare = { bag: undefined, phone: false };
     this.person(outing, { ...bare, umbrella: undefined, hat: undefined }, 'linkLeft', -0.23);
     this.person(outing, { ...bare, umbrella: shared, scale: 0.94 }, 'linkRight', 0.23);
+  }
+
+  /** Peacekeepers in step, all in white. */
+  patrol(strength: number) {
+    const outing = this.walk({ speed: 1.25, crossings: 1 });
+    if (!outing) return;
+    const white = {
+      coat: 0xf1f2f0,
+      cut: 'jacket',
+      weave: 'plain',
+      shirt: 0x1d1f24,
+      trim: 0x1d1f24,
+      legs: 0xe9eae7,
+      shoes: 0x16171a,
+      gloves: 0x16171a,
+      hat: { kind: 'helmet', colour: 0xf6f6f3 },
+      ...{ scarf: undefined, umbrella: undefined, bag: undefined, rucksack: undefined, phone: false, beard: false },
+    } satisfies Partial<Outfit>;
+    for (let i = 0; i < strength; i++) this.person(outing, white, 'plain', (i - (strength - 1) / 2) * 0.62);
   }
 
   family() {
@@ -472,6 +491,7 @@ const DOGS: Record<StreetLifeOptions['scene'], readonly (keyof typeof BREEDS)[]>
   bloomsbury: ['terrier', 'corgi'],
   'harry-potter': ['terrier'],
   barbie: ['poodle'],
+  'hunger-games': ['poodle', 'corgi'],
 };
 
 const SIGNATURES: Record<StreetLifeOptions['scene'], (cast: Casting) => void> = {
@@ -484,6 +504,7 @@ const SIGNATURES: Record<StreetLifeOptions['scene'], (cast: Casting) => void> = 
   bloomsbury: (cast) => cast.cyclist('books'),
   'harry-potter': (cast) => cast.prowler('cat'),
   barbie: (cast) => cast.poodleOnSkates(),
+  'hunger-games': (cast) => cast.hatChase(),
 };
 
 /** How many passers-by stay at home to make room for a world's own performers, on high and on low. */
@@ -500,7 +521,7 @@ export function buildStreetLife({ nodeId, scene, plan, quality, parked }: Street
   const wardrobe = WARDROBES[scene];
   const cast = new Casting(puppets, plan, rng, wardrobe);
   const busy = quality === 'high';
-  const themed = scene === 'harry-potter' || scene === 'barbie';
+  const themed = scene === 'harry-potter' || scene === 'barbie' || scene === 'hunger-games';
 
   const walkers = busy ? 12 - 2 * Math.max(0, parked - 7) : 4;
   const [fewer, fewerOnLow] = PERFORMERS[scene] ?? [0, 0];
@@ -510,9 +531,11 @@ export function buildStreetLife({ nodeId, scene, plan, quality, parked }: Street
     if (scene === 'harry-potter') {
       cast.owlPost(busy ? 5 : 3, own);
       cast.broomRider(busy, own);
-    } else {
+    } else if (scene === 'barbie') {
       const show = cast.rollerCrew(busy, own);
       cast.beginner(cast.flamingos(busy ? 3 : 2, show, own), own);
+    } else {
+      cast.patrol(busy ? 3 : 2);
     }
   }
   if (busy) {

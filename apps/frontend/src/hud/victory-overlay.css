@@ -165,6 +165,10 @@
   border-radius: 50%;
 }
 
+.endgame-confetti [data-cut="flame"] {
+  clip-path: polygon(50% 0, 66% 24%, 62% 40%, 78% 30%, 90% 62%, 76% 90%, 50% 100%, 24% 90%, 10% 62%, 24% 36%, 38% 48%);
+}
+
 @media (min-width: 1000px) {
   .endgame-side {
     width: 310px;

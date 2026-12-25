@@ -176,6 +176,7 @@ const map: Table['map'] = {
     classic: 'au clair de lune',
     'harry-potter': 'sorciers seulement',
     barbie: 'au clair de rêve',
+    'hunger-games': 'ordre du Capitole',
   },
   river: 'La Tamise',
   label: 'Plan de Londres la nuit',
@@ -369,6 +370,7 @@ const cabin: Table['cabin'] = {
   doors: 'Gare aux chapeaux pincés',
   boat: 'MARÉE BASSE',
   pinkBoat: 'PERLE ROSE',
+  capitolBoat: 'PANEM UN',
   headline: 'COURT TOUJOURS',
   story: 'La police sèche. On accuse les chapeaux.',
 };

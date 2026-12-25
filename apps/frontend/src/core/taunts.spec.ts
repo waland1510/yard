@@ -5,11 +5,16 @@ import { setWording } from '../i18n/wording';
 import { presetTaunts, readTaunt } from './taunts';
 import type { ThemeName } from './theme-registry';
 
-const THEMES: readonly ThemeName[] = ['classic', 'harry-potter', 'barbie'];
+const THEMES: readonly ThemeName[] = ['classic', 'harry-potter', 'barbie', 'hunger-games'];
 const translated = (theme: ThemeName) => tauntsFor(theme).map((_, i) => `${theme} no. ${i}`);
 const elsewhere: Wording = {
   ...en,
-  taunts: { classic: translated('classic'), 'harry-potter': translated('harry-potter'), barbie: translated('barbie') },
+  taunts: {
+    classic: translated('classic'),
+    'harry-potter': translated('harry-potter'),
+    barbie: translated('barbie'),
+    'hunger-games': translated('hunger-games'),
+  },
 };
 
 describe('taunts', () => {

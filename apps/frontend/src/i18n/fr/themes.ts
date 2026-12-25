@@ -64,4 +64,25 @@ export const themes: Wording['themes'] = {
       river: 'Yacht',
     },
   },
+  'hunger-games': {
+    name: 'Hunger Games',
+    culprit: 'Snow',
+    detectives: ['Katniss', 'Peeta', 'Gale', 'Finnick', 'Johanna'],
+    transportation: {
+      taxi: 'Char',
+      bus: 'Fourgon des Pacificateurs',
+      underground: 'Train des tributs',
+      secret: 'Camouflage',
+      double: 'Cadeau de sponsor',
+      river: 'Hovercraft',
+    },
+    transportationShort: {
+      taxi: 'Char',
+      bus: 'Fourgon',
+      underground: 'Train',
+      secret: 'Camo',
+      double: 'Cadeau',
+      river: 'Hover',
+    },
+  },
 };
