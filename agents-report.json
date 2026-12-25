@@ -5378,5 +5378,45 @@
       "timestamp": "2026-12-24T15:27:05Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/hud/google-pins.ts",
+        "action": "modified",
+        "summary": "Escapes the letter on a detective’s pin instead of dropping it, and takes the first character of the name that can be drawn"
+      },
+      {
+        "file": "apps/frontend/src/hud/google-pins.spec.ts",
+        "action": "created",
+        "summary": "Reads the letter back from the drawn pin for ordinary names, names with markup and broken names"
+      }
+    ],
+    "issues": [
+      "The server passes player names on unchecked, so whatever draws one has to cope with any text"
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Tests",
+        "method": "vitest run in both apps",
+        "passed": true,
+        "evidence": "All pass; five of the eight new cases failed before the fix"
+      },
+      {
+        "check": "Any name",
+        "method": "Every Unicode character tried as the first of a name",
+        "passed": true,
+        "evidence": "Before: 2,048 crashed the map, 31 lost the pin and 2 left it blank. Now none do"
+      }
+    ],
+    "audit": {
+      "intent_ref": "code-scanning-1",
+      "timestamp": "2026-12-25T02:43:43Z",
+      "agent_version": "1.0"
+    }
   }
 ]
