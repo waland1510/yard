@@ -53,6 +53,9 @@ const TIER_SETTINGS: Record<QualityTier, TierSettings> = {
   high: { maxPixelRatio: 2, shadowMapSize: 4096, rain: true },
 };
 
+// Reuse at 60 Hz, but refresh every frame at 30 Hz so walking shadows keep up on a slower phone.
+const SHADOW_REUSE_MS = 25;
+
 /**
  * Facades and plates outlive their street in a cache, and would pile up on the graphics card
  * at every stop. A texture that is used again is simply uploaded again.
@@ -68,7 +71,16 @@ function unloadTextures(root: THREE.Object3D) {
   });
 }
 
-export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = {}): World {
+interface WorldOptions {
+  quality?: QualityTier;
+  reflections?: boolean;
+}
+
+export function createWorld(
+  canvas: HTMLCanvasElement,
+  { quality = 'high', reflections = true }: WorldOptions = {}
+): World {
+  let tier = quality;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -78,15 +90,17 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
   renderer.debug.checkShaderErrors = import.meta.env.DEV;
 
   const scene = new THREE.Scene();
-  const lamps = lightLamps(scene, 'high');
+  const lamps = lightLamps(scene, tier);
 
   const heavens = createSkyDome(renderer);
   scene.add(heavens.dome, heavens.stars);
   let palette: SkyPalette | null = null;
   const openSky: Backdrop = { behind: null, haze: new THREE.Color(1, 1, 1), range: [45, 170] };
   let backdrop = openSky;
-  let tier: QualityTier = 'high';
   let framesOwed = 0;
+  let shadowAt = -Infinity;
+  const shadowEye = new THREE.Vector3();
+  const shadowView = new THREE.Quaternion();
   let drawn = false;
   let stale = true;
   const leaving = new AbortController();
@@ -96,7 +110,7 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
 
   const sun = new THREE.DirectionalLight();
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(TIER_SETTINGS.high.shadowMapSize);
+  sun.shadow.mapSize.setScalar(TIER_SETTINGS[tier].shadowMapSize);
   sun.shadow.bias = -0.0002;
   sun.shadow.normalBias = 0.03;
   scene.add(sun);
@@ -109,9 +123,8 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
   scene.add(hemi);
   scene.add(new THREE.AmbientLight(0xffffff, 0.06));
 
-  // Post-processing pipeline (#3) — owns the final render. Defaults to the high tier;
-  // game.tsx sets the device-appropriate tier on mount.
-  const post = createPostProcessing(renderer, scene, camera, 'high');
+  // Binding the first render target allocates it. Start at the requested tier even for shader preparation.
+  const post = createPostProcessing(renderer, scene, camera, tier);
   // Procedural weather (#9) — tier-gated rain, toggled by setQuality.
   const weather = createWeather(scene);
   const streetMirror = createStreetMirror(renderer, scene, camera);
@@ -123,7 +136,6 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
   let covered = false;
   let preparing: Promise<void> | null = null;
   let detailHeld = false;
-  let maxPixelRatio = TIER_SETTINGS.high.maxPixelRatio;
   let fullPixelRatio = 1;
   let governor = createDetailGovernor(fullPixelRatio);
   let last = performance.now();
@@ -134,22 +146,43 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
 
   /** Resizing wipes the canvas, so this is left to the frame that fills it again. */
   function applyDetail() {
-    renderer.setPixelRatio(governor.pixelRatio);
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    // setPixelRatio alone would first reallocate the canvas at the previous viewport size.
+    const { innerWidth: width, innerHeight: height } = window;
+    renderer.setDrawingBufferSize(width, height, governor.pixelRatio);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
     post.setQuality(tier);
     post.resize(governor.pixelRatio / fullPixelRatio);
   }
 
   function fitScreen() {
-    const full = Math.min(window.devicePixelRatio, maxPixelRatio);
+    const full = Math.min(window.devicePixelRatio, TIER_SETTINGS[tier].maxPixelRatio);
     // A phone resizes whenever its address bar moves, which is no reason to forget what it can manage.
     if (full !== fullPixelRatio) governor = createDetailGovernor(full);
     fullPixelRatio = full;
     stale = true;
     framesOwed = 2;
   }
-  fitScreen();
+  function setQuality(next: QualityTier) {
+    const settings = TIER_SETTINGS[next];
+    if (next !== tier) {
+      tier = next;
+      paintSky();
+    }
+    sun.shadow.radius = tier === 'high' ? SOFT_RADIUS : 1;
+    if (sun.shadow.mapSize.x !== settings.shadowMapSize) {
+      sun.shadow.mapSize.setScalar(settings.shadowMapSize);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+    }
+    lamps.setQuality(tier);
+    streetMirror.setEnabled(tier === 'high');
+    weather.setEnabled(settings.rain);
+    fitScreen();
+  }
+  setQuality(tier);
   applyDetail();
+  stale = false;
 
   // A rebuilt street is still drawn under its cover, so its shaders are ready and the old one never shows.
   scene.addEventListener('childadded', () => {
@@ -157,7 +190,34 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
     governor.settle();
   });
 
-  scene.addEventListener('childremoved', ({ child }) => unloadTextures(child));
+  scene.addEventListener('childremoved', ({ child }) => {
+    shadowAt = -Infinity;
+    unloadTextures(child);
+  });
+
+  function draw(now: number) {
+    // A rehearsal can overwrite the shadow map with just one prop. Only reuse consecutive
+    // street frames, and never carry a shadow over a turn, ride, new set or resumption.
+    const steady = tier === 'low' && !detailHeld && !covered && !paused && backdrop === openSky && !framesOwed;
+    if (
+      steady &&
+      now - shadowAt < SHADOW_REUSE_MS &&
+      shadowEye.equals(camera.position) &&
+      shadowView.equals(camera.quaternion)
+    ) {
+      sun.shadow.autoUpdate = false;
+      try {
+        post.render();
+      } finally {
+        sun.shadow.autoUpdate = true;
+      }
+      return;
+    }
+    shadowAt = steady ? now : -Infinity;
+    shadowEye.copy(camera.position);
+    shadowView.copy(camera.quaternion);
+    post.render();
+  }
 
   function loop(now: number) {
     raf = requestAnimationFrame(loop);
@@ -176,7 +236,7 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
     if (!stillAir) heavens.drift(t);
     settleSky();
     streetMirror.refresh();
-    post.render();
+    draw(now);
   }
   raf = requestAnimationFrame(loop);
 
@@ -254,6 +314,7 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
       };
     },
     setAtmosphere(themeId) {
+      shadowAt = -Infinity;
       const a = atmosphereNamed(themeId);
       weather.setStyle(stillAir ? 'none' : (a.weather ?? 'none'));
       palette = skyPalette(a);
@@ -278,6 +339,7 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
       hemi.intensity = a.hemiIntensity * THREE.MathUtils.lerp(1.5, 0.62, palette.day);
     },
     setBackdrop(next) {
+      shadowAt = -Infinity;
       backdrop = next ?? openSky;
       hangBackdrop();
     },
@@ -285,6 +347,7 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
       pace = v;
     },
     setPaused(v) {
+      shadowAt = -Infinity;
       paused = v;
       governor.settle();
     },
@@ -312,24 +375,7 @@ export function createWorld(canvas: HTMLCanvasElement, { reflections = true } = 
       detailHeld = v;
       governor.settle();
     },
-    setQuality(next) {
-      const settings = TIER_SETTINGS[next];
-      if (next !== tier) {
-        tier = next;
-        paintSky();
-      }
-      sun.shadow.radius = tier === 'high' ? SOFT_RADIUS : 1;
-      if (sun.shadow.mapSize.x !== settings.shadowMapSize) {
-        sun.shadow.mapSize.setScalar(settings.shadowMapSize);
-        sun.shadow.map?.dispose();
-        sun.shadow.map = null;
-      }
-      lamps.setQuality(tier);
-      streetMirror.setEnabled(tier === 'high');
-      maxPixelRatio = settings.maxPixelRatio;
-      fitScreen();
-      weather.setEnabled(settings.rain);
-    },
+    setQuality,
     destroy() {
       leaving.abort();
       cancelAnimationFrame(raf);

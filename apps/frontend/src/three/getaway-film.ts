@@ -225,8 +225,7 @@ function buildStreetScene(
 
 export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
   const { canvas, story, storyboard, onBeat, onSuspect, onEnd } = options;
-  const world = createWorld(canvas);
-  world.setQuality(options.quality);
+  const world = createWorld(canvas, { quality: options.quality });
   const { scene, camera } = world;
 
   const look = cityLook(options.themeId);

@@ -590,7 +590,8 @@ export function Game() {
     // Hoisted function declarations below don't inherit the null-check narrowing.
     const fadeEl: HTMLDivElement = fade;
 
-    const world = createWorld(canvas);
+    let lastBuiltTier = chosenTier();
+    const world = createWorld(canvas, { quality: lastBuiltTier });
     worldRef.current = world;
     let currentIntersection: IntersectionBuild | null = null;
     const stopTick = world.addTick((_, t) => {
@@ -602,8 +603,6 @@ export function Game() {
     let lastBuiltForNode: number | null = null;
     let lastBuiltTheme: string | null = null;
     let lastAtmosphere: string | null = null;
-    let lastBuiltTier = chosenTier();
-    world.setQuality(lastBuiltTier);
 
     function rebuildScene(nodeId: number) {
       if (currentIntersection) currentIntersection.dispose();

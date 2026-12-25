@@ -111,9 +111,8 @@ function releaseAll(root: THREE.Object3D) {
 
 /** Dusk on the Embankment, with Mr. X catching a cab behind the menu. */
 export function createTitleScene({ canvas, quality, outfit, still, onReady, onSound }: TitleSceneOptions): TitleScene {
-  const world = createWorld(canvas, { reflections: quality === 'high' });
+  const world = createWorld(canvas, { quality, reflections: quality === 'high' });
   const { scene, camera } = world;
-  world.setQuality(quality);
   world.setAtmosphere('waterloo');
   const set = buildIntersection(
     scene,

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { installMatchMedia } from '../test/match-media';
 import { atmosphereNamed } from './atmospheres';
+import { createPostProcessing } from './post-processing';
 import { playRide } from './ride';
 import type { VehicleHandle } from './vehicles';
 import { createWorld } from './world';
@@ -20,8 +21,7 @@ vi.mock('three', async (load) => ({
     shadowMap = {};
     debug = {};
     state = { reset: vi.fn() };
-    setPixelRatio = vi.fn();
-    setSize = vi.fn();
+    setDrawingBufferSize = vi.fn();
     setClearColor = vi.fn();
     dispose = vi.fn();
   },
@@ -38,7 +38,13 @@ vi.mock('./sky-dome', () => ({
   }),
 }));
 vi.mock('./post-processing', () => ({
-  createPostProcessing: () => ({ render, resize: vi.fn(), setGrade: vi.fn(), setQuality: vi.fn(), dispose: vi.fn() }),
+  createPostProcessing: vi.fn(() => ({
+    render,
+    resize: vi.fn(),
+    setGrade: vi.fn(),
+    setQuality: vi.fn(),
+    dispose: vi.fn(),
+  })),
 }));
 vi.mock('./rehearsal', () => ({ createRehearsal: () => ({ run: rehearse, runHidden: rehearseHidden, release }) }));
 vi.mock('./tunnel', () => ({
@@ -62,11 +68,67 @@ beforeEach(() => {
 
 afterEach(() => {
   world.destroy();
+  render.mockReset();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
   vi.clearAllMocks();
 });
 
 const frames = (count: number) => vi.advanceTimersByTimeAsync(count * 17);
+
+function sunlight() {
+  const sun = world.scene.children.find((light) => light instanceof THREE.DirectionalLight && light.castShadow);
+  if (!(sun instanceof THREE.DirectionalLight)) throw new Error('missing sunlight');
+  return sun.shadow;
+}
+
+it('world_smoothAtStartup_allocatesOnlyThePhoneBufferUntilQualityChanges', async () => {
+  world.destroy();
+  vi.stubGlobal('devicePixelRatio', 3);
+  world = createWorld(canvas, { quality: 'low' });
+  await frames(3);
+  const { renderer, scene, camera } = world;
+  expect(createPostProcessing).toHaveBeenLastCalledWith(renderer, scene, camera, 'low');
+  expect(renderer.setDrawingBufferSize).toHaveBeenCalledExactlyOnceWith(window.innerWidth, window.innerHeight, 1);
+  expect(sunlight().mapSize.x).toBe(1024);
+  world.setQuality('high');
+  await frames(1);
+  expect(renderer.setDrawingBufferSize).toHaveBeenLastCalledWith(window.innerWidth, window.innerHeight, 2);
+  expect(sunlight().mapSize.x).toBe(4096);
+});
+
+it('world_smooth_reusesRecentShadowsOnlyWithAStillCamera', async () => {
+  world.setQuality('low');
+  const shadow = sunlight();
+  const updates: boolean[] = [];
+  render.mockImplementation(() => updates.push(shadow.autoUpdate));
+  await frames(5);
+  expect(updates).toEqual([true, true, false, true, false]);
+  expect(shadow.autoUpdate).toBe(true);
+
+  updates.length = 0;
+  const stop = world.addTick(() => world.camera.rotateY(0.1));
+  await frames(3);
+  stop();
+  world.camera.position.x++;
+  await frames(1);
+  world.setAtmosphere('waterloo');
+  await frames(1);
+  world.setQuality('high');
+  await frames(3);
+  expect(updates).toEqual(Array(8).fill(true));
+});
+
+it('world_smoothAtThirtyFps_refreshesShadowsEveryFrame', () => {
+  world.destroy();
+  const request = vi.fn<typeof requestAnimationFrame>();
+  vi.stubGlobal('requestAnimationFrame', request);
+  world = createWorld(canvas, { quality: 'low' });
+  const shadow = sunlight();
+  render.mockImplementation(() => expect(shadow.autoUpdate).toBe(true));
+  for (let i = 1; i <= 6; i++) request.mock.calls[i - 1][0]((i * 1000) / 30);
+  expect(render).toHaveBeenCalledTimes(6);
+});
 
 function outside() {
   const { fog, background } = world.scene;
@@ -146,7 +208,7 @@ describe('world with a street that takes long to get ready', () => {
   });
 
   it('world_tierChanged_keepsTheOldPictureUntilTheNewOneIsReady', async () => {
-    const { setSize } = world.renderer;
+    const { setDrawingBufferSize: setSize } = world.renderer;
     vi.mocked(setSize).mockClear();
     world.setQuality('low');
     void world.prepare();

@@ -107,6 +107,12 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+it('game_smoothAtStartup_opensTheWorldAtTheSelectedQuality', () => {
+  choose('low');
+  play();
+  expect(createWorld).toHaveBeenCalledWith(expect.any(HTMLCanvasElement), { quality: 'low' });
+});
+
 it('game_pictureQualityChanged_rebuildsTheStopOnceAndKeepsTheView', () => {
   const { world, tiers } = play();
   world.camera.rotation.set(0.2, 1.3, 0, 'YXZ');

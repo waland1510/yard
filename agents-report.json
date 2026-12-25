@@ -6563,5 +6563,68 @@
       "timestamp": "2026-12-25T23:38:27Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.95,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/world.ts",
+        "action": "modified",
+        "summary": "Size the renderer once at the chosen tier. On Smooth, reuse a sun shadow under 25 ms old when the street view stays still."
+      },
+      {
+        "file": "apps/frontend/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Choose graphics quality before allocating the game renderer."
+      },
+      {
+        "file": "apps/frontend/src/three/title-scene.ts",
+        "action": "modified",
+        "summary": "Start the title at its requested quality."
+      },
+      {
+        "file": "apps/frontend/src/three/getaway-film.ts",
+        "action": "modified",
+        "summary": "Start the getaway film at its requested quality."
+      },
+      {
+        "file": "apps/frontend/src/three/world.spec.ts",
+        "action": "modified",
+        "summary": "Check initial allocation, tier changes, moving and stationary views, and shadow updates at 30 Hz."
+      },
+      {
+        "file": "apps/frontend/src/app/game.spec.tsx",
+        "action": "modified",
+        "summary": "Check that Smooth reaches the renderer at startup."
+      },
+      {
+        "file": "apps/frontend/PERFORMANCE.md",
+        "action": "modified",
+        "summary": "Document the before and after WebGL profiles and a repeatable DevTools check for phones."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Smooth startup and draw submissions",
+        "method": "Production builds in Chrome on an M1 Pro with touch emulation at 390 × 844, DPR 3",
+        "passed": true,
+        "evidence": "No temporary four-sample targets in the title or four London streets. Mean draws fell 12–20% in the stationary street samples. Median frame interval stayed at 16.7 ms. No physical phone was connected."
+      },
+      {
+        "check": "Frontend regression checks",
+        "method": "Nx frontend build, typecheck and tests, React Doctor diff",
+        "passed": true,
+        "evidence": "6,498 tests passed with five workers, including the film city test that timed out in the first run. After syncing the concurrent Toronto film update, 115 focused tests including the new traffic test passed, along with the build and type check. React Doctor found no new issues."
+      }
+    ],
+    "audit": {
+      "intent_ref": "mobile-rendering-profile",
+      "timestamp": "2026-12-25T23:55:10Z",
+      "agent_version": "1.0"
+    }
   }
 ]
