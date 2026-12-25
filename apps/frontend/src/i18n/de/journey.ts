@@ -209,6 +209,7 @@ const toronto: Record<TransportKind, JourneyScript> = {
       'Wir halten hier, damit sich der Zug vor uns wertgeschätzt fühlt.',
       'Grund der Verspätung ist eine frühere Verspätung. Nächster Halt: {place}.',
       'Nächste Station: {place}. Der Ausstieg ist auf einer Seite. Raten Sie.',
+      'Ab {place} ist die Strecke gesperrt. Es fahren Ersatzbusse.',
     ],
     hushed: ['Dieser Zug hält nirgends. Außer {where}. Psst.'],
   },

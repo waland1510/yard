@@ -200,6 +200,7 @@ const toronto: Record<TransportKind, JourneyScript> = {
       'Stoimy, żeby pociąg przed nami mógł poczuć się doceniony.',
       'Przyczyną opóźnienia jest wcześniejsze opóźnienie. Następna stacja: {place}.',
       'Następna stacja: {place}. Drzwi otworzą się z jednej strony. Proszę zgadywać.',
+      'Za stacją {place} ruch wstrzymany. Kursują autobusy zastępcze.',
     ],
     hushed: ['Ten pociąg nigdzie się nie zatrzymuje. Dopiero {where}. Ciii.'],
   },
