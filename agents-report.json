@@ -6234,5 +6234,99 @@
       "timestamp": "2026-12-25T20:30:09Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "needs_human",
+    "confidence": 0.85,
+    "needs_human": true,
+    "artifacts": [
+      {
+        "file": "shared-utils/src/lib/themes.ts",
+        "action": "modified",
+        "summary": "The toronto theme: cast, tickets and portraits."
+      },
+      {
+        "file": "apps/frontend/src/core/theme-registry.ts",
+        "action": "modified",
+        "summary": "The world itself, and isInLondon(theme) for everything that names the city."
+      },
+      {
+        "file": "apps/frontend/src/three/toronto/",
+        "action": "created",
+        "summary": "All 27 landmarks, the rides, signs and the film city."
+      },
+      {
+        "file": "apps/frontend/src/three/look-toronto.ts",
+        "action": "created",
+        "summary": "Brick streets with streetcar tracks and the CN Tower."
+      },
+      {
+        "file": "apps/frontend/src/board/toronto-art.ts",
+        "action": "created",
+        "summary": "The board's own drawings, chosen by drawn-cities.ts."
+      },
+      {
+        "file": "apps/frontend/src/core/ambience/toronto.ts",
+        "action": "created",
+        "summary": "Sounds for the landmarks, streets and rides."
+      },
+      {
+        "file": "apps/frontend/src/i18n/*/transit-show.ts",
+        "action": "created",
+        "summary": "The station speaker and Gord, in five languages."
+      },
+      {
+        "file": "apps/frontend/src/board/stop-names.ts",
+        "action": "modified",
+        "summary": "Names on nearly the same line make room for each other."
+      },
+      {
+        "file": "apps/frontend/src/core/taunts.ts",
+        "action": "modified",
+        "summary": "Preset taunts are translated for every world."
+      },
+      {
+        "file": "docs/decisions/2026-12-25-toronto-world.md",
+        "action": "created",
+        "summary": "Why a fifth world over the same board."
+      }
+    ],
+    "issues": [
+      "The four translations need a native reader.",
+      "Nobody has listened to the sounds; only loudness and structure were measured.",
+      "The theme id is stored in games, so frontend and backend deploy together."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Frontend tests",
+        "method": "Vitest, whole suite in two parallel parts, with main merged in",
+        "passed": true,
+        "evidence": "6,484 passed."
+      },
+      {
+        "check": "Backend tests",
+        "method": "Vitest",
+        "passed": true,
+        "evidence": "305 passed."
+      },
+      {
+        "check": "Lint, types and builds",
+        "method": "Biome, bun check and nx build for all three projects",
+        "passed": true,
+        "evidence": "No diagnostics; three builds succeed."
+      },
+      {
+        "check": "Seen on screen",
+        "method": "Chrome, high tier for all 27 landmarks and low tier for a part of them; board, reveal, getaway film, rides and cabins",
+        "passed": true,
+        "evidence": "Upright phones were checked for only some landmarks."
+      }
+    ],
+    "audit": {
+      "intent_ref": "toronto-world",
+      "timestamp": "2026-12-25T21:55:50Z",
+      "agent_version": "1.0"
+    }
   }
 ]

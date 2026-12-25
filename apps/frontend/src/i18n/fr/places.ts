@@ -35,6 +35,38 @@ const landmarks: Wording['places']['landmarks'] = {
   [at.HOLBORN]: 'Holborn',
 };
 
+const toronto: Wording['places']['landmarks'] = {
+  [at.REGENTS_PARK]: 'High Park',
+  [at.MARYLEBONE]: 'Avenue Danforth',
+  [at.BAKER_STREET]: 'Mirvish Village',
+  [at.CAMDEN_MARKET]: 'Kensington Market',
+  [at.KINGS_CROSS]: 'Union Station',
+  [at.NOTTING_HILL]: 'Cabbagetown',
+  [at.HYDE_PARK]: 'Centre Island',
+  [at.OXFORD_CIRCUS]: 'Yonge-Bloor',
+  [at.CHINATOWN]: 'Chinatown',
+  [at.PICCADILLY_CIRCUS]: 'Sankofa Square',
+  [at.TRAFALGAR_SQUARE]: 'Nathan Phillips Square',
+  [at.COVENT_GARDEN]: 'Marché St. Lawrence',
+  [at.LEICESTER_SQUARE]: 'King West',
+  [at.NATURAL_HISTORY_MUSEUM]: 'Musée royal de l’Ontario',
+  [at.BUCKINGHAM_PALACE]: 'Casa Loma',
+  [at.SOMERSET_HOUSE]: 'Harbourfront',
+  [at.MILE_END]: 'Distillery District',
+  [at.WESTMINSTER]: 'Ancien hôtel de ville',
+  [at.TOWER_BRIDGE]: 'Pont de Cherry Street',
+  [at.TOWER_HILL]: 'Fort York',
+  [at.ST_PAULS]: 'SkyDome',
+  [at.BANK]: 'Bay Street',
+  [at.LIVERPOOL_STREET]: 'Station Eglinton',
+  [at.WATERLOO]: 'Expo',
+  [at.BOND_STREET]: 'Yorkville',
+  [at.BATTERSEA]: 'Centrale Hearn',
+  [at.HOLBORN]: 'Osgoode Hall',
+};
+
+const landmarksIn = (theme: ThemeName) => (theme === 'toronto' ? toronto : landmarks);
+
 const streets: Wording['places']['streets'] = {
   city: {
     100: 'Rue des Gros-Sous',
@@ -323,6 +355,36 @@ const PARTS: Record<Exclude<ThemeName, 'classic'>, NameParts> = {
       'du Pain-Brûlé',
     ],
   },
+  toronto: {
+    first: ['Rue', 'Avenue', 'Allée', 'Chemin', 'Ruelle', 'Place', 'Passage', 'Cour'],
+    last: [
+      'du Raton-Laveur',
+      'du Bonnet-à-Pompon',
+      'du Sirop-d’Érable',
+      'du Détour-Obligatoire',
+      'du Ravin',
+      'du Nid-de-Poule',
+      'du Dollar-à-Plumes',
+      'des Deux-Dollars',
+      'du Glaçon-qui-Goutte',
+      'de la Tour-de-Trop',
+      'de la Terrasse-Givrée',
+      'du Chalet-au-Lac',
+      'du Bacon-Pané',
+      'de la Poutine-Tiède',
+      'de la Gadoue',
+      'du Canoë-Percé',
+      'du Palet-Baladeur',
+      'des Mille-Excuses',
+      'de la Pelle-à-Neige',
+      'du Gardien-de-But',
+      'de l’Arrêté-Municipal',
+      'de la Moufle-Unique',
+      'de la Doudoune',
+      'du Curling',
+      'du Castor-Débordé',
+    ],
+  },
 };
 
 function street(node: number, theme: ThemeName): string {
@@ -364,7 +426,20 @@ const KINDS: Readonly<Record<string, Openings>> = {
   musée: masculine('au '),
   palais: masculine('au '),
   cathédrale: feminine('à la '),
+  ancien: elided('à l’'),
+  centrale: feminine('à la '),
+  marché: masculine('au '),
+  pont: masculine('sur le '),
+  station: feminine('à la '),
 };
+
+const WITH_ARTICLE: Readonly<Record<string, Openings>> = {
+  'Distillery District': masculine('dans le '),
+  Expo: elided('à l’'),
+  SkyDome: masculine('au '),
+};
+
+const STOOD_ON: ReadonlySet<string> = new Set(['Tower Bridge', 'Bay Street', 'King West', 'Centre Island']);
 
 /** A place as a sentence needs it. `name` goes without an article, `where` answers "où ?". */
 export interface PlaceForms {
@@ -377,15 +452,16 @@ export interface PlaceForms {
 
 /** With its number beside it, or nobody could find the street on the board. */
 function named(stop: Stop, numbered: boolean): PlaceForms {
-  const label = landmarks[stop.node] ?? street(stop.node, stop.theme);
-  const openings = KINDS[label.split(' ')[0].toLowerCase()];
-  const name = `${openings ? uncapital(label) : label}${numbered && !landmarks[stop.node] ? ` #${stop.node}` : ''}`;
+  const landmark = landmarksIn(stop.theme)[stop.node];
+  const label = landmark ?? street(stop.node, stop.theme);
+  const kind = KINDS[label.split(' ')[0].toLowerCase()];
+  const openings = kind ?? WITH_ARTICLE[label];
+  const name = `${kind ? uncapital(label) : label}${numbered && !landmark ? ` #${stop.node}` : ''}`;
   if (openings) {
     const { le, de, a, where } = openings;
     return { name, le: le + name, de: de + name, a: a + name, where: where + name };
   }
-  const where = stop.node === at.TOWER_BRIDGE ? `sur ${name}` : `à ${name}`;
-  return { name, le: name, de: de(name), a: `à ${name}`, where };
+  return { name, le: name, de: de(name), a: `à ${name}`, where: `${STOOD_ON.has(name) ? 'sur' : 'à'} ${name}` };
 }
 
 export const placeOf = (stop: Stop) => named(stop, false);
@@ -394,10 +470,14 @@ export const placeOnTheBoard = (stop: Stop) => named(stop, true);
 /** `{place}`, `{place.le}`, `{place.de}` and `{place.a}`. */
 export const placeSlots = (key: string, { name, le, de, a }: PlaceForms): Words => slots(key, { '': name, le, de, a });
 
-const labelOf = (stop: Stop): string => landmarks[stop.node] ?? `${street(stop.node, stop.theme)} #${stop.node}`;
+const labelOf = (stop: Stop): string =>
+  landmarksIn(stop.theme)[stop.node] ?? `${street(stop.node, stop.theme)} #${stop.node}`;
+
+export const cityOf = (theme: ThemeName) => (theme === 'toronto' ? 'Toronto' : 'Londres');
 
 export const places: Wording['places'] = {
   landmarks,
+  landmarksIn,
   streets,
   street,
   number: (node) => `#${node}`,

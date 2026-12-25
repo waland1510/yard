@@ -105,4 +105,25 @@ export const themes: Record<string, Theme> = {
       river: 'District 4 Boat',
     },
   },
+  toronto: {
+    name: 'Toronto',
+    characters: {
+      culprit: { name: 'Rocco', image: '/images/toronto/rocco.svg' },
+      detectives: [
+        { name: 'Queenie', image: '/images/toronto/queenie.svg' },
+        { name: 'Duff', image: '/images/toronto/duff.svg' },
+        { name: 'Dina', image: '/images/toronto/dina.svg' },
+        { name: 'Winston', image: '/images/toronto/winston.svg' },
+        { name: 'Roncy', image: '/images/toronto/roncy.svg' },
+      ],
+    },
+    transportation: {
+      taxi: 'City Bike',
+      bus: 'Streetcar',
+      underground: 'Subway',
+      secret: 'Shuttle Bus',
+      double: 'Streetcar Pair',
+      river: 'Island Ferry',
+    },
+  },
 };

@@ -80,6 +80,8 @@ export interface CityLook {
   paint: CityPaint;
   sky: () => THREE.CanvasTexture;
   label: { font: string; colour: string; shadow: string };
+  /** Its landmarks by stop, where they aren't London's. */
+  names?: Readonly<Record<number, string>>;
   /** For a city in which the world's own accent would not stand out. */
   route?: string;
   /** London's sights that this city does not have. */

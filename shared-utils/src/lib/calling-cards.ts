@@ -43,6 +43,13 @@ const TAUNTS: Record<string, readonly string[]> = {
     'So close. Shall I fire the cannon?',
     'A president is never late. You are.',
   ],
+  toronto: [
+    'Missed me. The next one is in 40 minutes.',
+    'I ate the evidence. And the bin.',
+    'Your delay is important to us.',
+    'You took the streetcar, didn’t you.',
+    'Sorry! Not really. But sorry.',
+  ],
 };
 
 export function tauntsFor(themeId: string | undefined): readonly string[] {

@@ -87,6 +87,23 @@ const outfits = {
     line: 'Always knows which way the wind blows.',
     how: 'Win the Gone by Morning medal. By sunrise the roof was missing its rooster.',
   },
+  commuter: { name: 'Ordinary Commuter', line: 'Coat, briefcase, tail. Nothing to see here.' },
+  goalie: { name: 'Practice Goalie', line: 'The mask goes on over the mask.' },
+  inspector: {
+    name: 'Hi-Vis Inspector',
+    line: 'Carries a clipboard. No door in the city has ever questioned it.',
+    how: 'Become a Fare Dodger. Nobody checks the ticket of whoever checks tickets.',
+  },
+  'green-bin': {
+    name: 'Green Bin',
+    line: 'Collected on Wednesday. Gone by Tuesday.',
+    how: 'Become a Safe-Cracker. The lid is the harder of the two.',
+  },
+  stacked: {
+    name: 'Three in a Coat',
+    line: 'The top one does the talking. The bottom one does the walking. The middle one regrets this.',
+    how: 'Win The Grand Tour medal. It takes three to carry the map.',
+  },
 };
 
 const vehicles = {

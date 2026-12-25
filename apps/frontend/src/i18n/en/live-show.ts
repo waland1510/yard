@@ -1,5 +1,5 @@
 import * as at from '../../core/landmark-nodes';
-import type { Exchange, ShowScript } from '../../core/radio-lines';
+import type { Exchange, Show, ShowScript } from '../../core/radio-lines';
 
 /**
  * In the Hunger Games world the President has slipped out of his own mansion, and the Capitol's own
@@ -199,12 +199,10 @@ const standBy = {
   ],
 };
 
-export const show = {
-  /** On a small red badge beside the presenters' names, up to 7 letters. */
+export const show: Show = {
   live: 'LIVE',
-  caesar: 'Caesar Flickerman',
-  claudius: 'Claudius Templesmith',
-  /** Read aloud before the last card of the show. */
+  host: 'Caesar Flickerman',
+  foil: 'Claudius Templesmith',
   channel: 'Capitol Television, live',
   sofaTitle: 'On the sofa with Caesar',
   sofa,

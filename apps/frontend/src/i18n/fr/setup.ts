@@ -3,6 +3,7 @@ import type { Wording } from '../wording';
 import { names } from './names';
 import { allOf, roundsInFigures as rounds } from './numbers';
 import { called } from './people';
+import { cityOf } from './places';
 import { themes } from './themes';
 
 type Setup = Wording['setup'];
@@ -33,7 +34,7 @@ const title: Setup['title'] = {
 
 const world: Setup['world'] = {
   title: 'Choisis ton monde',
-  about: 'Chaque monde a ses personnages, son Londres et sa façon de s’y déplacer.',
+  about: 'Chaque monde a ses personnages, sa ville et sa façon de s’y déplacer.',
   cast: (theme) => `${themes[theme].culprit} contre ${allOf(themes[theme].detectives)}`,
 };
 
@@ -97,11 +98,11 @@ const challenge: Setup['challenge'] = {
       : { before: 'A tenu ', strong: rounds(count), after: ' en cavale' },
   dare: { gotAway: 'Et toi, tu leur échappes ?', caught: 'Et toi, tu tiens plus longtemps ?' },
   terms: (you, count) =>
-    `Tu es ${called(you).le}. Même arrêt de départ, mêmes cinq détectives aux trousses. Tiens ${rounds(count)} et Londres est à toi.`,
+    `Tu es ${called(you).le}. Même arrêt de départ, mêmes cinq détectives aux trousses. Tiens ${rounds(count)} et ${cityOf(you.theme)} est à toi.`,
   length: (game, about) => `${game} : ${about}.`,
   name: 'Ton nom',
   start: 'Prendre la fuite',
-  opening: 'On ouvre Londres…',
+  opening: 'On ouvre l’enquête…',
   menu: 'Menu principal',
   back: 'Retour',
   refused: 'Le Yard n’a pas pu ouvrir l’enquête. Réessaie.',

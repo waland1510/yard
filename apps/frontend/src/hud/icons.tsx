@@ -246,6 +246,51 @@ const GLYPHS = {
       />
     </>
   ),
+  cityBike: (
+    <>
+      <circle {...TINT} cx="5.6" cy="15.8" r="3.9" />
+      <circle {...TINT} cx="18.4" cy="15.8" r="3.9" />
+      <path d="M5.6 15.8l4-7.2h5.8l3 7.2M9.6 8.6l2.7 7.2 3.1-7.2M12.3 15.8H5.6M8 6.4h3M15.4 8.6l-.9-3.2h2.7" />
+    </>
+  ),
+  streetcar: (
+    <>
+      <path {...TINT} d="M4.6 18.4V9.2a2.6 2.6 0 0 1 2.6-2.6h9.6a2.6 2.6 0 0 1 2.6 2.6v9.2z" />
+      <path d="M4.6 13.6h14.8M9.4 6.6v7M14.6 6.6v7M11 6.6l5.4-4.2M5.4 21.4h13.2" />
+      <circle {...SOLID} cx="8" cy="16.2" r="1" />
+      <circle {...SOLID} cx="16" cy="16.2" r="1" />
+    </>
+  ),
+  subwayCar: (
+    <>
+      <path {...TINT} d="M5.4 17.6V6.2a2.4 2.4 0 0 1 2.4-2.4h8.4a2.4 2.4 0 0 1 2.4 2.4v11.4z" />
+      <path d="M10 17.6V7.4h4v10.2M7.4 21l1.6-3.4M16.6 21L15 17.6M9.4 5.6h5.2" />
+      <circle {...SOLID} cx="7.7" cy="14.8" r=".9" />
+      <circle {...SOLID} cx="16.3" cy="14.8" r=".9" />
+    </>
+  ),
+  islandFerry: (
+    <>
+      <path {...TINT} d="M2.8 14.4h18.4l-2 4.4H4.8z" />
+      <path d="M5.4 14.4v-3.8h13.2v3.8M7.8 10.6V7.4h8.4v3.2M12 7.4V3.6M12 3.6l3.2 1.1L12 5.8M2.6 21.4c1.6-1 3.1-1 4.7 0s3.1 1 4.7 0 3.1-1 4.7 0 3.1 1 4.7 0" />
+    </>
+  ),
+  shuttleBus: (
+    <>
+      <path {...TINT} d="M2.8 17.4V8a2 2 0 0 1 2-2h12.8a3 3 0 0 1 2.9 2.2l.7 4.4v4.8z" />
+      <path d="M9.9 9.7a2.1 2.1 0 1 1 3 1.9c-.7.3-.9.7-.9 1.4" />
+      <circle {...SOLID} cx="12" cy="14.9" r=".8" />
+      <circle cx="7" cy="18" r="1.8" />
+      <circle cx="17" cy="18" r="1.8" />
+    </>
+  ),
+  streetcarPair: (
+    <>
+      <path d="M8 6.8V5.6a1.8 1.8 0 0 1 1.8-1.8h9a1.8 1.8 0 0 1 1.8 1.8v8.6a1 1 0 0 1-1 1h-1.2" />
+      <path {...TINT} d="M3.4 18.8V9.6a2 2 0 0 1 2-2h9.4a2 2 0 0 1 2 2v9.2z" />
+      <path d="M3.4 14h13.4M7.8 7.6V14M12.4 7.6V14M4.4 21.4h11.4" />
+    </>
+  ),
   shades: (
     <>
       <path {...TINT} d="M1.6 7.2c3.2-.2 6.5.2 9 1.5.3 5-1.3 8.1-4.6 8.1-3 0-4.3-2.6-4.4-9.6z" />
@@ -526,6 +571,14 @@ const TICKET_ICONS: Record<ThemeName, Record<TicketIconKind, IconName>> = {
     river: 'tridentBoat',
     secret: 'parachute',
     double: 'flameCards',
+  },
+  toronto: {
+    taxi: 'cityBike',
+    bus: 'streetcar',
+    underground: 'subwayCar',
+    river: 'islandFerry',
+    secret: 'shuttleBus',
+    double: 'streetcarPair',
   },
 };
 

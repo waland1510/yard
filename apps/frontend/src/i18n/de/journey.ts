@@ -184,11 +184,50 @@ const hungerGames: Record<TransportKind, JourneyScript> = {
   },
 };
 
+const toronto: Record<TransportKind, JourneyScript> = {
+  taxi: {
+    speaker: 'Radstation',
+    lines: [
+      'Rad entsperrt. {Place.zu} geht’s bergab. Zurück leider nicht.',
+      'Ruhig klingeln. Der Lieferwagen parkt trotzdem weiter. Aber klingeln.',
+      'Zehn Minuten bis {place.zu}. Das sagt die Straßenbahn auch.',
+    ],
+    hushed: ['Nicht klingeln, Licht aus. {Place}, und Vorsicht, Gleise.'],
+  },
+  bus: {
+    speaker: 'Bordansage',
+    lines: [
+      'Nächster Halt: {place}. Danach eine rote Ampel. Danach dieselbe rote Ampel.',
+      'Vor uns möchte jemand links abbiegen. Machen Sie es sich gemütlich.',
+      'Noch zwei Minuten bis {place.zu}. Bitte nicht mitstoppen.',
+    ],
+    hushed: ['Außer Betrieb. {Where} wundert das niemanden.'],
+  },
+  underground: {
+    speaker: 'Durchsage',
+    lines: [
+      'Wir halten hier, damit sich der Zug vor uns wertgeschätzt fühlt.',
+      'Grund der Verspätung ist eine frühere Verspätung. Nächster Halt: {place}.',
+      'Nächste Station: {place}. Der Ausstieg ist auf einer Seite. Raten Sie.',
+    ],
+    hushed: ['Dieser Zug hält nirgends. Außer {where}. Psst.'],
+  },
+  river: {
+    speaker: 'Matrose',
+    lines: [
+      'Alle an Bord, es geht {place.zu}. Links die Skyline, rechts die Gänse.',
+      'Das ist eine Fähre. Von schnell hat nie jemand was gesagt.',
+    ],
+    hushed: [],
+  },
+};
+
 const scripts: Record<ThemeName, Record<TransportKind, JourneyScript>> = {
   classic,
   'harry-potter': harryPotter,
   barbie,
   'hunger-games': hungerGames,
+  toronto,
 };
 
 const words = (destination: Stop): Words => ({

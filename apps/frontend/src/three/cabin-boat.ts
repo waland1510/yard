@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { settled } from './cabin-city-props';
 import type { CabinInside, CabinTrip } from './cabin-inside';
 import { CabinKit, cabinLight, type Spot } from './cabin-kit';
 import { paintTexture } from './canvas-textures';
 import { makeRng, pickFloat } from './rng';
+import { sternGoose } from './toronto/vehicle-critters';
 
 interface Livery {
   hull: number;
@@ -14,6 +16,7 @@ interface Livery {
   name: string;
   home: string;
   lantern: boolean;
+  goose?: boolean;
 }
 
 const LIVERIES: Record<string, Livery> = {
@@ -49,6 +52,18 @@ const LIVERIES: Record<string, Livery> = {
     name: 'MARIGOLD',
     home: 'DISTRICT 4',
     lantern: true,
+  },
+  toronto: {
+    hull: 0xf1eee4,
+    line: 0x1f5b45,
+    rail: 0x1f5b45,
+    post: 0xf6f3ea,
+    deck: 0x9b7a52,
+    band: '#e8622c',
+    name: 'SLOW GOOSE',
+    home: 'TORONTO',
+    lantern: false,
+    goose: true,
   },
 };
 
@@ -296,6 +311,10 @@ export function boatInside({ theme, steady }: CabinTrip): CabinInside {
     }
   }
   fittings(kit, livery);
+  if (livery.goose) {
+    const [x, z] = bow(0.3, 0.05);
+    settled(kit, sternGoose, [x, RAIL + sheer(0.3) + 0.03, z], { turn: [0, -0.9, 0], size: 0.62 });
+  }
 
   const [ringX, ringZ] = bow(-0.5, 0.02);
   const facing = 0.62;

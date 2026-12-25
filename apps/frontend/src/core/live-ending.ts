@@ -3,7 +3,7 @@ import { fill } from '../i18n/grammar';
 import { wording } from '../i18n/wording';
 import { characterPerson, gendersOf } from './cast';
 import type { ChaseStory } from './chase-story';
-import { type Exchange, LIVE_SHOW } from './radio-lines';
+import type { Exchange, Show } from './radio-lines';
 import { seedOf } from './scorecard';
 import type { Theme } from './theme-registry';
 
@@ -18,9 +18,9 @@ export type LiveEnding =
  * How the broadcast ends: with whoever caught him on the sofa, or with an apology if nobody did. The guest goes
  * by the character's name, as on the radio, because the lines need to know a "he" from a "she".
  */
-export function liveEnding({ legs, captor, finalNode }: ChaseStory, theme: Theme): LiveEnding {
+export function liveEnding({ legs, captor, finalNode }: ChaseStory, theme: Theme, show: Show): LiveEnding {
   const seed = seedOf(legs.map(({ to }) => to));
-  const { sofa, standBy } = LIVE_SHOW;
+  const { sofa, standBy } = show;
   if (!captor) return { kind: 'stand-by', title: standBy.title, note: standBy.notes[seed % standBy.notes.length] };
   const facts = { theme: theme.id, mate: characterPerson(theme, captor), stop: { node: finalNode, theme: theme.id } };
   const words = wording().radio.words(facts);

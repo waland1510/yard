@@ -172,6 +172,13 @@ const specials: Table['specials'] = {
       { note: 'Białe rękawiczki. Proszę nie dotykać Kapitolu.', from: 'Pański krawiec' },
       { note: 'Uśmiech, proszę. Jest pan na żywo w dwunastu dystryktach.', from: 'Caesar' },
     ],
+    toronto: [
+      { note: 'W tym płaszczu zmieści się was trzech. Mierzyłem.', from: 'Twój krawiec' },
+      { note: 'Jedź zastępczym. Jeszcze nikt go nie znalazł.', from: 'Stały pasażer' },
+      { note: 'Pół pączka. Za drugie pół przepraszam.', from: 'Twój kuzyn' },
+      { note: 'Bilet przesiadkowy z 1987 roku. A nuż się uda.', from: 'Gord' },
+      { note: 'Nowa pokrywa na zielonym kuble. Powodzenia.', from: 'Urząd Miasta' },
+    ],
   },
 };
 
@@ -195,15 +202,16 @@ const lastSeen: Table['map']['lastSeen'] = (roundsAgo) =>
   roundsAgo === 0 ? 'Widziano tu przed chwilą' : `Widziano tu ${ago(roundsAgo)}`;
 
 const map: Table['map'] = {
-  city: 'Londyn',
+  city: (theme) => (theme === 'toronto' ? 'Toronto' : 'Londyn'),
   mottoes: {
     classic: 'nocą',
     'harry-potter': 'nie dla mugoli',
     barbie: 'w blasku marzeń',
     'hunger-games': 'z rozkazu Kapitolu',
+    toronto: 'możliwe opóźnienia',
   },
-  river: 'Tamiza',
-  label: 'Mapa nocnego Londynu',
+  river: (theme) => (theme === 'toronto' ? 'Potężny Don' : 'Tamiza'),
+  label: (theme) => `Mapa nocnego ${theme === 'toronto' ? 'Toronto' : 'Londynu'}`,
   piece: (who, at) => `${who.name}, ${labelOf(at)}`,
   youAreHere: (at) => `Tu jesteś: ${labelOf(at)}`,
   tag: (round) => `runda ${round}`,
@@ -243,7 +251,7 @@ const map: Table['map'] = {
 };
 
 const street: Table['street'] = {
-  preparing: 'Mgła się podnosi…',
+  preparing: (theme) => (theme === 'toronto' ? 'Następna ulica przyjedzie za dwie minuty…' : 'Mgła się podnosi…'),
   preparingLong: 'Za pierwszym razem to chwilę trwa. Potem ulice pojawiają się od razu.',
   here: 'Tu jesteś',
   tickets: 'Twoje bilety',
@@ -253,7 +261,10 @@ const street: Table['street'] = {
 const intro: Table['intro'] = {
   kicker: 'Scotland Yard · Twoimi oczami',
   title: 'Ruszaj w pościg',
-  text: 'Londyn czeka. Rozejrzyj się, zanim on zauważy ciebie.',
+  text: (theme) =>
+    theme === 'toronto'
+      ? 'Toronto czeka. Jest do tego przyzwyczajone.'
+      : 'Londyn czeka. Rozejrzyj się, zanim on zauważy ciebie.',
   controls: 'Sterowanie w widoku ulicy',
   mouse: [
     ['Mysz', 'Rozglądasz się'],
@@ -291,6 +302,7 @@ const sighting: Table['sighting'] = {
     'harry-potter': 'List gończy Ministerstwa',
     barbie: 'Przyłapana!',
     'hunger-games': 'Prezydent Panem',
+    toronto: 'Prosimy nie dokarmiać',
   },
 };
 
@@ -300,7 +312,8 @@ const toasts: Table['toasts'] = {
   escaped: (fugitive) => `${fugitive.name} ucieka z miasta`,
   captured: (fugitive) => `${fugitive.name} w kajdankach!`,
   over: 'Koniec gry',
-  connection: 'Trzaski na linii z Yardem. Chwileczkę…',
+  connection: (theme) =>
+    theme === 'toronto' ? 'Stoimy z powodu awarii sygnalizacji…' : 'Trzaski na linii z Yardem. Chwileczkę…',
   notYourTurn: (who) => `Spokojnie, nie pali się. Teraz ruch ma ${who.name}.`,
 };
 

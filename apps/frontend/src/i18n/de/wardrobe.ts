@@ -95,6 +95,26 @@ export const wardrobe: Wording['wardrobe'] = {
       line: 'Weiß immer, woher der Wind weht.',
       how: `${medal('gone-by-morning')} Bei Sonnenaufgang fehlte dem Dach der Hahn.`,
     },
+    commuter: {
+      name: 'Ganz normaler Pendler',
+      line: 'Mantel, Aktentasche, buschiger Schwanz. Hier gibt es nichts zu sehen.',
+    },
+    goalie: { name: 'Ersatztorwart', line: 'Die Maske kommt über die Maske.' },
+    inspector: {
+      name: 'Prüfer mit Warnweste',
+      line: 'Trägt ein Klemmbrett. Dem hat noch keine Tür der Stadt widersprochen.',
+      how: `Werde ${dodger}. Wer Tickets kontrolliert, wird nicht kontrolliert.`,
+    },
+    'green-bin': {
+      name: 'Biotonne',
+      line: 'Abholung am Mittwoch. Weg ist sie am Dienstag.',
+      how: `Werde ${cracker}. Gegen den Deckel ist ein Tresor ein Kinderspiel.`,
+    },
+    stacked: {
+      name: 'Drei in einem Mantel',
+      line: 'Der Obere redet. Der Untere läuft. Der Mittlere bereut das alles.',
+      how: `${medal('grand-tour')} Zum Kartentragen braucht es drei.`,
+    },
   },
   vehicles: {
     standard: {

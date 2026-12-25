@@ -1,6 +1,6 @@
 import './night-map.css';
 import type { Player, RoleType } from '@yard/shared-utils';
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CasePins, CaseThread } from '../board/case-string';
 import { CityGround, CityLife, CityRoads, CityStops } from '../board/city';
 import { at, frameOf } from '../board/geometry';
@@ -10,11 +10,11 @@ import { Traffic } from '../board/traffic';
 import { useMapView } from '../board/use-map-view';
 import { personOnBoard, typedNames } from '../core/cast';
 import { lastSeen } from '../core/last-seen';
-import { isRevealRound, LANDMARK_NAMES, nodeDisplayName } from '../core/map-data';
+import { isRevealRound, LANDMARK_NAMES, landmarkNames, nodeDisplayName } from '../core/map-data';
 import { type BlockedStops, type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
 import { rideOf } from '../core/ride';
 import { sightings } from '../core/sightings';
-import { characterFor, getTheme } from '../core/theme-registry';
+import { characterFor, getTheme, type ThemeName } from '../core/theme-registry';
 import { whereabouts } from '../core/whereabouts';
 import { type Connection, getConnections, type TransportKind } from '../game/connections';
 import { ALL_NODE_IDS } from '../game/london-coords';
@@ -59,7 +59,6 @@ const PHONE_WIDEST = 850;
 const MAX_TEXT_SCALE = 1.7;
 /** Widest first, so a stop served by several shows them all. */
 const ROUTE_ORDER: readonly TransportKind[] = ['underground', 'river', 'bus', 'taxi'];
-const NAMED_STOPS = Object.entries(LANDMARK_NAMES).map(([id, name]) => ({ name, spot: nameSpot(Number(id)) }));
 
 const { map: t, rides } = wording().table;
 
@@ -73,6 +72,17 @@ function stopNear(x: number, y: number, reach: number): number | null {
 }
 
 const place = (node: number): CSSProperties => ({ transform: `translate(${at(node).x}px, ${at(node).y}px)` });
+
+const LandmarkNames = memo(function LandmarkNames({ theme }: { theme: ThemeName }) {
+  return Object.entries(landmarkNames(theme)).map(([id, name]) => {
+    const [x, y] = nameSpot(Number(id), theme);
+    return (
+      <text key={id} className="night-name" x={x} y={y}>
+        {name}
+      </text>
+    );
+  });
+});
 
 /** The strategic map without Google, by choice or because it can't be had: the daily case's London, drawn for play. */
 export function NightMap({
@@ -197,7 +207,7 @@ export function NightMap({
         <div className="night-frame">
           <div ref={stageRef} className="map-stage">
             <svg className="lamp-map" aria-hidden="true">
-              <CityGround motto={t.mottoes[theme.id]} wheelTurns />
+              <CityGround theme={theme.id} wheelTurns />
               <SuspectLamps possible={lit} dying={closing?.over ? undefined : closing?.dying} />
               <CityRoads numbered />
               {!isReplay && <WorldTrail moves={moves} theme={theme.id} />}
@@ -213,14 +223,14 @@ export function NightMap({
                 />
               ))}
               {onward && <OnwardRoads key={onward.from} {...onward} />}
-              <CaseThread seen={surfaced} />
+              <CaseThread seen={surfaced} theme={theme.id} />
             </svg>
             <div className="map-overlay">
               <CityLife />
               <Traffic view={frame} small={closeUp} />
               <RouteLights from={currentNodeId} open={openRoutes} pointed={pointed} />
             </div>
-            <svg ref={svgRef} className="lamp-map" role="img" aria-label={t.label}>
+            <svg ref={svgRef} className="lamp-map" role="img" aria-label={t.label(theme.id)}>
               <defs>
                 <radialGradient id="night-glow">
                   <stop offset="0" stopColor="#ffd894" stopOpacity="0.95" />
@@ -240,11 +250,7 @@ export function NightMap({
               <CityStops numbered />
               {lit && <EscapeTrails moves={moves} players={players} />}
               <NetRing closing={closing} />
-              {NAMED_STOPS.map(({ name, spot: [x, y] }) => (
-                <text key={name} className="night-name" x={x} y={y}>
-                  {name}
-                </text>
-              ))}
+              <LandmarkNames theme={theme.id} />
               {seen && (
                 <LastSeenMarker
                   sighting={seen}
@@ -287,7 +293,7 @@ export function NightMap({
               ))}
               {onward && <OnwardStops key={onward.from} {...onward} />}
               {street !== null && (
-                <text className="night-name" x={nameSpot(street)[0]} y={nameSpot(street)[1]}>
+                <text className="night-name" x={at(street).x} y={at(street).y + 29}>
                   {nodeDisplayName(street, theme.id)}
                 </text>
               )}
@@ -296,7 +302,7 @@ export function NightMap({
                 <circle className="night-disc" r={14} />
                 <text className="city-number">{currentNodeId}</text>
               </g>
-              <CasePins seen={surfaced} untagged={seen ? (surfaced.at(-1)?.round ?? null) : null} />
+              <CasePins seen={surfaced} theme={theme.id} untagged={seen ? (surfaced.at(-1)?.round ?? null) : null} />
               {culprit && isRevealRound(culpritMoveCount, rules) && (
                 <circle key={culpritMoveCount} className="night-ping" r={18} style={place(culprit.position)} />
               )}

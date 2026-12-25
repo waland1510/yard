@@ -2,6 +2,7 @@ import type { GameLength, GameRules } from '@yard/shared-utils';
 import type { ThemeName } from '../../core/theme-registry';
 import type { Reader } from '../facts';
 import { allOf, ticket } from './numbers';
+import { cityOf } from './places';
 import { table } from './table';
 import { themes } from './themes';
 
@@ -51,9 +52,10 @@ const pictures = {
 /** Two side by side, so the lines underneath are best kept under 45 letters. */
 const maps = {
   title: 'Map',
-  night: { name: 'Night map', says: 'London after dark, drawn for the game' },
+  night: { name: 'Night map', says: 'The city after dark, drawn for the game' },
   google: { name: 'Google map', says: 'Real streets, with photos to walk around in' },
   googleFailed: 'Google Maps isn’t loading right now',
+  wrongCity: 'It shows London, and this chase is in Toronto',
 };
 
 const atTheTable = {
@@ -67,8 +69,11 @@ const atTheTable = {
   pair: 'Pair your phone',
   pairAbout: 'Walk the street on your phone, keep the map here',
   chatter: { name: 'Squad chatter', says: 'Remarks from the AI players on the police radio' },
-  /** In its place where the chase is on television. */
-  commentary: { name: 'Live commentary', says: 'Caesar and Claudius, talking over the whole chase' },
+  /** In its place where two voices follow the chase. */
+  commentaries: {
+    'hunger-games': { name: 'Live commentary', says: 'Caesar and Claudius, talking over the whole chase' },
+    toronto: { name: 'Station announcements', says: 'The loudspeaker explains the delay. Gord doesn’t buy it.' },
+  } as Partial<Record<ThemeName, { name: string; says: string }>>,
 };
 
 const help = {
@@ -131,7 +136,7 @@ const rules = {
       {
         title: 'Goal',
         items: [
-          `${x} is hiding somewhere in London, and up to five detectives are out looking.`,
+          `${x} is hiding somewhere in ${cityOf(theme)}, and up to five detectives are out looking.`,
           `The detectives win by landing on ${x}’s stop, or by cornering ${x}: no move left when it’s ${x}’s turn.`,
           `${x} wins by staying free for all ${game.rounds} rounds, or if every detective is stuck without a move.`,
         ],

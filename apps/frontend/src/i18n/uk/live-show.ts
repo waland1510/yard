@@ -1,6 +1,5 @@
 import * as at from '../../core/landmark-nodes';
-import type { Exchange, ShowScript } from '../../core/radio-lines';
-import type { Wording } from '../wording';
+import type { Exchange, Show, ShowScript } from '../../core/radio-lines';
 
 const script: ShowScript = {
   opening: [
@@ -215,10 +214,10 @@ const standBy = {
   ],
 };
 
-export const show: Wording['radio']['show'] = {
+export const show: Show = {
   live: 'НАЖИВО',
-  caesar: 'Цезар Флікерман',
-  claudius: 'Клавдій Темплсміт',
+  host: 'Цезар Флікерман',
+  foil: 'Клавдій Темплсміт',
   channel: 'Капітолійське телебачення, наживо',
   sofaTitle: 'На дивані в Цезаря',
   sofa,

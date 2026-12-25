@@ -1,6 +1,7 @@
 import { FULL_GAME, type Move, QUICK_GAME } from '@yard/shared-utils';
-import { LANDMARK_NAMES } from '../core/map-data';
+import { landmarkNames } from '../core/map-data';
 import { sightings } from '../core/sightings';
+import { THEME_NAMES } from '../core/theme-registry';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { threadPath } from './case-string';
 import { at } from './geometry';
@@ -34,15 +35,18 @@ describe('case string', () => {
   });
 
   it('threadPath_betweenSightings_joinsEachToTheNext', () => {
-    expect(threadPath([{ node: 86, round: 3 }])).toBe('');
+    expect(threadPath([{ node: 86, round: 3 }], 'classic')).toBe('');
     const three = [86, 82, 62].map((node, i) => ({ node, round: i }));
-    expect(threadPath(three).match(/M/g)).toHaveLength(2);
+    expect(threadPath(three, 'classic').match(/M/g)).toHaveLength(2);
   });
 
-  it('pinSpot_anywhereOnTheBoard_leavesNamesReadable', () => {
-    const names = Object.entries(LANDMARK_NAMES).map(([id, name]) => ({ spot: nameSpot(Number(id)), name }));
+  it.each(THEME_NAMES)('pinSpot_anywhereOnTheBoardIn_%s_leavesNamesReadable', (theme) => {
+    const names = Object.entries(landmarkNames(theme)).map(([id, name]) => ({
+      spot: nameSpot(Number(id), theme),
+      name,
+    }));
     const covering = ALL_NODE_IDS.filter((node) => {
-      const { pin, tag } = pinSpot(node);
+      const { pin, tag } = pinSpot(node, theme);
       if (!tag) return false;
       const [x, y] = [at(node).x + pin[0] + tag[0], at(node).y + pin[1] + tag[1]];
       return names.some(
@@ -50,6 +54,6 @@ describe('case string', () => {
       );
     });
     expect(covering).toEqual([]);
-    expect(ALL_NODE_IDS.filter((node) => !pinSpot(node).tag).length).toBeLessThan(10);
+    expect(ALL_NODE_IDS.filter((node) => !pinSpot(node, theme).tag).length).toBeLessThan(10);
   });
 });

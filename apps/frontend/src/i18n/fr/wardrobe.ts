@@ -91,6 +91,23 @@ const outfits: Wording['wardrobe']['outfits'] = {
     line: 'Sait toujours d’où vient le vent.',
     how: 'Gagne la médaille « Disparition à l’aube ». Au lever du soleil, il manquait un coq sur le toit.',
   },
+  commuter: { name: 'Usager ordinaire', line: 'Manteau, mallette, queue. Rien à signaler.' },
+  goalie: { name: 'Gardien remplaçant', line: 'Le masque se met par-dessus le masque.' },
+  inspector: {
+    name: 'Contrôleur fluo',
+    line: 'Se promène avec un porte-bloc. Aucune porte de la ville n’a jamais osé poser de questions.',
+    how: 'Deviens Resquilleur. Personne ne contrôle le contrôleur.',
+  },
+  'green-bin': {
+    name: 'Poubelle verte',
+    line: 'Ramassée le mercredi. Partie dès le mardi.',
+    how: 'Deviens Perceur de coffres. Le plus dur des deux, c’est le couvercle.',
+  },
+  stacked: {
+    name: 'Trois dans un manteau',
+    line: 'Celui du haut parle. Celui du bas marche. Celui du milieu regrette.',
+    how: 'Gagne la médaille « Le Grand Tour ». Il faut être trois pour porter le plan.',
+  },
 };
 
 const vehicles: Wording['wardrobe']['vehicles'] = {
@@ -134,6 +151,7 @@ const WORLDS: Record<ThemeName, string> = {
   'harry-potter': 'Harry Potter',
   barbie: 'Barbie',
   'hunger-games': 'Hunger Games',
+  toronto: 'Toronto',
 };
 
 const room: Wording['wardrobe']['room'] = {

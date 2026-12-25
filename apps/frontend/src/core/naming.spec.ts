@@ -39,7 +39,7 @@ describe('nameProblem', () => {
     expect(problemLine('empty', barbie)).toBe(problems.empty);
     expect(problemLine('taken', barbie)).toBe(problems.taken);
     expect(problemLine('fugitive', barbie)).toContain(barbie.characters.culprit.name);
-    expect(problemLine('offline', barbie)).toBe(wording().table.toasts.connection);
+    expect(problemLine('offline', barbie)).toBe(wording().table.toasts.connection('barbie'));
   });
 });
 

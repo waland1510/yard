@@ -95,4 +95,25 @@ export const themes: Record<ThemeName, ThemeWording> = {
       river: 'D4 Boat',
     },
   },
+  toronto: {
+    name: 'Toronto',
+    culprit: 'Rocco',
+    detectives: ['Queenie', 'Duff', 'Dina', 'Winston', 'Roncy'],
+    transportation: {
+      taxi: 'City Bike',
+      bus: 'Streetcar',
+      underground: 'Subway',
+      secret: 'Shuttle Bus',
+      double: 'Streetcar Pair',
+      river: 'Island Ferry',
+    },
+    transportationShort: {
+      taxi: 'Bike',
+      bus: '501 Car',
+      underground: 'Subway',
+      secret: 'Shuttle',
+      double: 'Pair',
+      river: 'Ferry',
+    },
+  },
 };

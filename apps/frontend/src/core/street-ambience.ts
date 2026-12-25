@@ -1,4 +1,5 @@
 import { CAPITOL_STREET, type CapitolStreetSound } from './ambience/capitol-street';
+import { TORONTO_STREET, type TorontoStreetSound } from './ambience/toronto-street';
 import { type Corner, cornerOf, type Side } from './street-corner';
 import { createSynth, midi } from './synth';
 import type { ThemeName } from './theme-registry';
@@ -30,7 +31,8 @@ export type StreetSound =
   | 'sprinkler'
   | 'train'
   | 'waves'
-  | CapitolStreetSound;
+  | CapitolStreetSound
+  | TorontoStreetSound;
 
 const VOLUME = 0.038;
 const FADE_IN_SECONDS = 2.5;
@@ -45,6 +47,7 @@ const TOWN: Record<ThemeName, readonly StreetSound[]> = {
   'harry-potter': ['bell', 'drips', 'owl', 'pub', 'train'],
   barbie: ['bicycle', 'chirps', 'sprinkler', 'waves'],
   'hunger-games': ['applause', 'drone', 'hooves', 'loudspeaker', 'songbird'],
+  toronto: ['announcement', 'bicycle', 'bin-lid', 'geese', 'gong', 'pigeons', 'siren'],
 };
 const EVERYWHERE: readonly StreetSound[] = ['footsteps', 'car'];
 
@@ -71,6 +74,7 @@ export function streetSounds({ node, theme, siren }: Street): readonly StreetSou
 
 export const STREET_SOUNDS: Record<StreetSound, (corner: Corner, at: number, side: Side) => void> = {
   ...CAPITOL_STREET,
+  ...TORONTO_STREET,
   footsteps: ({ tone, hiss, cross, random }, at, side) => {
     const steps = 9;
     const stride = 0.46 + random() * 0.14;

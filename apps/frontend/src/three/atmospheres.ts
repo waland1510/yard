@@ -746,6 +746,29 @@ const MARYLEBONE_DUSK: Atmosphere = {
   ],
 };
 
+/** Over the lake at the end of the working day, which is when the streetcar is due. */
+const LAKE_EVENING: Atmosphere = {
+  clouds: [0.4, 0.62],
+  weather: 'none',
+  fogRange: [46, 210],
+  zenith: 0x1d2c56,
+  horizon: 0xe0a48c,
+  ground: 0x333640,
+  sunColor: 0xffbe8c,
+  sunIntensity: 2,
+  sunPosition: [-26, 16, 18],
+  hemiSky: 0xa9bfe8,
+  hemiGround: 0x96807a,
+  hemiIntensity: 0.95,
+  sky: [
+    [0.26, '#31477f'],
+    [0.34, '#6f7bab'],
+    [0.41, '#c08fa0'],
+    [0.456, '#f0a987'],
+    [0.49, '#ffdca6'],
+  ],
+};
+
 const LANDMARK_ATMOSPHERES: Record<LandmarkScene, Atmosphere> = {
   'tower-bridge': TOWER_BRIDGE_NIGHT,
   'somerset-house': SOMERSET_WINTER,
@@ -793,6 +816,7 @@ const ATMOSPHERES: Record<string, Atmosphere> = {
   'hunger-games-day': GOLDEN_HOUR,
   'hunger-games-night': ARENA_NIGHT,
   'hunger-games-moonless': { ...ARENA_NIGHT, disc: false },
+  toronto: LAKE_EVENING,
 };
 export function atmosphereNamed(name: string): Atmosphere {
   return ATMOSPHERES[name] ?? LONDON_DAY;

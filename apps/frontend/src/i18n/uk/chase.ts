@@ -1,3 +1,4 @@
+import { KINGS_CROSS } from '../../core/landmark-nodes';
 import type { ThemeName } from '../../core/theme-registry';
 import type { Person, Stop } from '../facts';
 import type { Wording } from '../wording';
@@ -11,11 +12,13 @@ const HAILS: Record<ThemeName, string> = {
   'harry-potter': 'Увага всім аврорам, увага всім аврорам.',
   barbie: 'Увага, увага, збираємося всім загоном!',
   'hunger-games': 'Увага всім округам, увага всім округам.',
+  toronto: 'Увага, шановні пасажири.',
 };
 
 const feed: Wording['chase']['feed'] = {
   moved: (who, by, to) => `${casesOf(who).nom} ${rideOf(who.theme, by).by} дістається ${labelledCases(to).gen}`,
-  spottedAtKingsCross: (who, round) => `${casesOf(who).acc} помічено на Кінгс-Кросі · Раунд ${round}`,
+  spottedAtKingsCross: (who, round) =>
+    `${casesOf(who).acc} помічено ${afterVowel(whereIs({ node: KINGS_CROSS, theme: who.theme }))} · Раунд ${round}`,
   surfaced: (who, at, round) => `${casesOf(who).nom} виринає ${afterVowel(whereOnTheBoard(at))} (раунд ${round})`,
   used: (who, by, double) =>
     `${casesOf(who).nom} використовує ${rideOf(who.theme, by).acc}${double ? ` і вдається до ${rideOf(who.theme, 'double').gen}` : ''}`,

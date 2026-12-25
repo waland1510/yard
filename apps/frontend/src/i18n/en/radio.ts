@@ -23,13 +23,14 @@ import {
   WATERLOO,
   WESTMINSTER,
 } from '../../core/landmark-nodes';
-import type { RadioFacts, RadioScript, Voice } from '../../core/radio-lines';
+import type { RadioFacts, RadioScript, Show, Voice } from '../../core/radio-lines';
 import type { ThemeName } from '../../core/theme-registry';
 import type { Words } from '../facts';
 import { show } from './live-show';
 import { ticket } from './numbers';
-import { nameOf, whereIs } from './places';
+import { midSentence, nameOf, whereIs } from './places';
 import { themes } from './themes';
+import { transit } from './transit-show';
 
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const HE = { he: 'he', him: 'him', his: 'his' };
@@ -43,7 +44,7 @@ function words({ theme, ride, stop, mate, count, roundsLeft }: RadioFacts): Word
     ride:
       ride && (theme === 'classic' && ride !== 'underground' ? ticket(theme, ride).toLowerCase() : ticket(theme, ride)),
     n: count === undefined ? undefined : (NUMBERS[count] ?? 'countless'),
-    place: stop && nameOf(stop),
+    place: stop && midSentence(nameOf(stop)),
     where: stop && whereIs(stop),
     mate: mate?.name,
     rounds: roundsLeft === undefined ? undefined : `${NUMBERS[roundsLeft]} ${roundsLeft === 1 ? 'round' : 'rounds'}`,
@@ -445,13 +446,16 @@ const barbie: RadioScript = {
   },
 };
 
-/** The Hunger Games world has presenters instead, in live-show.ts. */
+/** The Hunger Games world has presenters instead, in live-show.ts, and Toronto a loudspeaker, in transit-show.ts. */
 const themed: Record<ThemeName, RadioScript> = {
   classic,
   'harry-potter': harryPotter,
   barbie,
   'hunger-games': {},
+  toronto: {},
 };
+
+const shows: Partial<Record<ThemeName, Show>> = { 'hunger-games': show, toronto: transit };
 
 /** For whichever detective is standing there. */
 const places: Readonly<Record<number, readonly string[]>> = {
@@ -483,4 +487,4 @@ const places: Readonly<Record<number, readonly string[]>> = {
 /** The voice that reads dispatches aloud, by how it's named on people's devices. */
 const speech = { lang: 'en-GB', prefer: /daniel|george|ryan|male/i, avoid: /female/i };
 
-export const radio = { temperament, shared, themed, places, show, words, speech };
+export const radio = { temperament, shared, themed, places, shows, words, speech };

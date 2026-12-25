@@ -61,7 +61,7 @@ describe.each(['high', 'low'] as const)('on %s', (quality) => {
     dispose();
   });
 
-  it.each(['classic', 'harry-potter', 'barbie', 'hunger-games'] as const)(
+  it.each(['classic', 'harry-potter', 'barbie', 'hunger-games', 'toronto'] as const)(
     'court_besideAStationIn_%s_isPavedUpToItsHouses',
     (theme) => {
       const { group, dispose } = streetWith(NATURAL_HISTORY_MUSEUM, [{ x: -11.2, z: 7.8 }], quality, theme);

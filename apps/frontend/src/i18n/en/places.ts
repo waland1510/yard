@@ -32,6 +32,39 @@ const landmarks: Record<number, string> = {
   [at.HOLBORN]: 'Holborn',
 };
 
+/** Toronto is another city, so London's landmarks have local ones standing in their places. Up to 22 letters each. */
+const toronto: Record<number, string> = {
+  [at.REGENTS_PARK]: 'High Park',
+  [at.MARYLEBONE]: 'The Danforth',
+  [at.BAKER_STREET]: 'Mirvish Village',
+  [at.CAMDEN_MARKET]: 'Kensington Market',
+  [at.KINGS_CROSS]: 'Union Station',
+  [at.NOTTING_HILL]: 'Cabbagetown',
+  [at.HYDE_PARK]: 'Centre Island',
+  [at.OXFORD_CIRCUS]: 'Yonge and Bloor',
+  [at.CHINATOWN]: 'Chinatown',
+  [at.PICCADILLY_CIRCUS]: 'Sankofa Square',
+  [at.TRAFALGAR_SQUARE]: 'Nathan Phillips Square',
+  [at.COVENT_GARDEN]: 'St. Lawrence Market',
+  [at.LEICESTER_SQUARE]: 'King West',
+  [at.NATURAL_HISTORY_MUSEUM]: 'The ROM',
+  [at.BUCKINGHAM_PALACE]: 'Casa Loma',
+  [at.SOMERSET_HOUSE]: 'Harbourfront',
+  [at.MILE_END]: 'The Distillery',
+  [at.WESTMINSTER]: 'Old City Hall',
+  [at.TOWER_BRIDGE]: 'Cherry Street Bridge',
+  [at.TOWER_HILL]: 'Fort York',
+  [at.ST_PAULS]: 'The SkyDome',
+  [at.BANK]: 'Bay Street',
+  [at.LIVERPOOL_STREET]: 'Eglinton Station',
+  [at.WATERLOO]: 'The Ex',
+  [at.BOND_STREET]: 'Yorkville',
+  [at.BATTERSEA]: 'The Hearn',
+  [at.HOLBORN]: 'Osgoode Hall',
+};
+
+const landmarksIn = (theme: ThemeName) => (theme === 'toronto' ? toronto : landmarks);
+
 /** By the district each stop is drawn in, so the City gets bankers and Soho gets jazz. */
 const streets = {
   city: {
@@ -321,9 +354,41 @@ const PARTS: Record<Exclude<ThemeName, 'classic'>, NameParts> = {
     ],
     last: ['Avenue', 'Row', 'Circle', 'Square', 'Plaza', 'Street', 'Steps', 'Way'],
   },
+  toronto: {
+    first: [
+      'Raccoon',
+      'Toque',
+      'Maple',
+      'Detour',
+      'Ravine',
+      'Pothole',
+      'Loonie',
+      'Toonie',
+      'Icicle',
+      'Condo',
+      'Patio',
+      'Cottage',
+      'Peameal',
+      'Gravy',
+      'Slush',
+      'Canoe',
+      'Hockey',
+      'Sorry',
+      'Shovel',
+      'Goalie',
+      'Bylaw',
+      'Mitten',
+      'Parka',
+      'Curling',
+      'Beaver',
+    ],
+    last: ['Street', 'Avenue', 'Crescent', 'Road', 'Lane', 'Gardens', 'Way', 'Court'],
+  },
 };
 
-const STOOD_ON = /(Lane|Street|Road|Hill|Drive|Steps|Avenue|Way|Beach)$/;
+export const cityOf = (theme: ThemeName): string => (theme === 'toronto' ? 'Toronto' : 'London');
+
+const STOOD_ON = /(Lane|Street|Road|Hill|Drive|Steps|Avenue|Way|Beach|Crescent)$/;
 
 function street(node: number, theme: ThemeName): string {
   if (theme === 'classic') return LONDON[node] ?? `Junction #${node}`;
@@ -331,18 +396,27 @@ function street(node: number, theme: ThemeName): string {
   return `${first[node % first.length]} ${last[node % last.length]}`;
 }
 
-export const nameOf = ({ node, theme }: Stop): string => landmarks[node] ?? street(node, theme);
+export const nameOf = ({ node, theme }: Stop): string => landmarksIn(theme)[node] ?? street(node, theme);
 
 /** A street's name needs its number beside it, or nobody could find it on the board. */
-export const labelOf = (stop: Stop): string => (landmarks[stop.node] ? nameOf(stop) : `${nameOf(stop)} #${stop.node}`);
+export const labelOf = (stop: Stop): string =>
+  landmarksIn(stop.theme)[stop.node] ? nameOf(stop) : `${nameOf(stop)} #${stop.node}`;
+
+const ON_THE_STREET: ReadonlySet<string> = new Set(['The Danforth', 'Bay Street', 'King West', 'Centre Island']);
 
 /** "On Pickpocket Lane", but "at Custard Row". */
-const before = ({ node, theme }: Stop) => (!landmarks[node] && STOOD_ON.test(street(node, theme)) ? 'on' : 'at');
+const before = ({ node, theme }: Stop) => {
+  const landmark = landmarksIn(theme)[node];
+  return (landmark ? ON_THE_STREET.has(landmark) : STOOD_ON.test(street(node, theme))) ? 'on' : 'at';
+};
 
-export const whereIs = (stop: Stop): string => `${before(stop)} ${nameOf(stop)}`;
-export const whereOnTheBoard = (stop: Stop): string => `${before(stop)} ${labelOf(stop)}`;
+/** "The Danforth" on the board, but "near the Danforth". */
+export const midSentence = (name: string) => name.replace(/^The /, 'the ');
+
+export const whereIs = (stop: Stop): string => `${before(stop)} ${midSentence(nameOf(stop))}`;
+export const whereOnTheBoard = (stop: Stop): string => `${before(stop)} ${midSentence(labelOf(stop))}`;
 
 /** A stop's number on its own, as short as can be. */
 const number = (node: number) => `#${node}`;
 
-export const places = { landmarks, streets, street, number, labelOf, whereIs, whereOnTheBoard };
+export const places = { landmarks, landmarksIn, streets, street, number, labelOf, whereIs, whereOnTheBoard };

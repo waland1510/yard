@@ -5,7 +5,7 @@ import { capital } from '../grammar';
 import type { Wording } from '../wording';
 import { figures, onDate, roundsInFigures as rounds } from './numbers';
 import { called, fugitiveGender, peopleSlots } from './people';
-import { placeOnTheBoard, places } from './places';
+import { cityOf, placeOnTheBoard, places } from './places';
 import { rideForms, ticketForms } from './tickets';
 
 type Endgame = Wording['endgame'];
@@ -60,7 +60,8 @@ const film: Endgame['film'] = {
     },
   },
   recording: 'Rec',
-  camera: (number, at) => `Cam ${number} · ${places.landmarks[at.node] ?? places.street(at.node, at.theme)}`,
+  camera: (number, at) =>
+    `Cam ${number} · ${places.landmarksIn(at.theme)[at.node] ?? places.street(at.node, at.theme)}`,
   round: (round) => `Tour ${round}`,
   ride: (theme: ThemeName, kind, secretly) => {
     const { le, en } = rideForms(theme, kind);
@@ -102,11 +103,11 @@ const keepsake: Endgame['keepsake'] = {
   close: 'Fermer',
   stars: {
     kicker: 'UNE NOUVELLE CONSTELLATION',
-    drawnBy: (fugitive) => `Tracée au-dessus de Londres par ${fugitive.name}`,
+    drawnBy: (fugitive) => `Tracée au-dessus de ${cityOf(fugitive.theme)} par ${fugitive.name}`,
     star: seenAndEnded,
     facts: chartFacts,
     label: (name, fugitive, facts) =>
-      `${name} : la constellation que ${fugitive.name} a tracée au-dessus de Londres. ${facts}.`,
+      `${name} : la constellation que ${fugitive.name} a tracée au-dessus de ${cityOf(fugitive.theme)}. ${facts}.`,
   },
   stickers: {
     title: (fugitive) => `La folle nuit ${called(fugitive).de}`,

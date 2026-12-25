@@ -24,7 +24,16 @@ function landmark(
   return { name, nom: nom ?? name, gen, acc: acc ?? nom ?? name, where, to: to ?? `до ${gen}` };
 }
 
-const famous: Readonly<Record<number, PlaceCases>> = {
+const CITIES = {
+  london: { nom: 'Лондон', gen: 'Лондона', loc: 'Лондоні', ins: 'Лондоном', yours: 'Лондон твій' },
+  toronto: { nom: 'Торонто', gen: 'Торонто', loc: 'Торонто', ins: 'Торонто', yours: 'Торонто твоє' },
+};
+
+export const cityOf = (theme: ThemeName) => CITIES[theme === 'toronto' ? 'toronto' : 'london'];
+
+type Landmarks = Readonly<Record<number, PlaceCases>>;
+
+const london: Landmarks = {
   [at.REGENTS_PARK]: landmark('Ріджентс-парк', 'Ріджентс-парку', 'у Ріджентс-парку'),
   [at.MARYLEBONE]: landmark('Мерілебон', 'Мерілебону', 'у Мерілебоні'),
   [at.BAKER_STREET]: landmark('Бейкер-стріт', 'Бейкер-стріт', 'на Бейкер-стріт', { to: 'на Бейкер-стріт' }),
@@ -65,9 +74,71 @@ const famous: Readonly<Record<number, PlaceCases>> = {
   [at.HOLBORN]: landmark('Голборн', 'Голборну', 'у Голборні'),
 };
 
-const landmarks: Wording['places']['landmarks'] = Object.fromEntries(
-  Object.entries(famous).map(([node, { name }]) => [node, name])
-);
+const toronto: Landmarks = {
+  [at.REGENTS_PARK]: landmark('Гай-парк', 'Гай-парку', 'у Гай-парку'),
+  [at.MARYLEBONE]: landmark('Данфорт', 'Данфорту', 'на Данфорті', { to: 'на Данфорт' }),
+  [at.BAKER_STREET]: landmark('Мірвіш-Вілледж', 'Мірвіш-Вілледжу', 'у Мірвіш-Вілледжі'),
+  [at.CAMDEN_MARKET]: landmark('Кенсінгтонський ринок', 'Кенсінгтонського ринку', 'на Кенсінгтонському ринку'),
+  [at.KINGS_CROSS]: landmark('Юніон-стейшн', 'Юніон-стейшн', 'на Юніон-стейшн', { to: 'на Юніон-стейшн' }),
+  [at.NOTTING_HILL]: landmark('Кеббеджтаун', 'Кеббеджтауну', 'у Кеббеджтауні'),
+  [at.HYDE_PARK]: landmark('Центральний острів', 'Центрального острова', 'на Центральному острові', {
+    to: 'на Центральний острів',
+  }),
+  [at.OXFORD_CIRCUS]: landmark('Янг і Блур', 'рогу Янг і Блур', 'на розі Янг і Блур', {
+    nom: 'ріг Янг і Блур',
+    to: 'на ріг Янг і Блур',
+  }),
+  [at.CHINATOWN]: landmark('Чайнатаун', 'Чайнатауну', 'у Чайнатауні'),
+  [at.PICCADILLY_CIRCUS]: landmark('Площа Санкофа', 'площі Санкофа', 'на площі Санкофа', {
+    nom: 'площа Санкофа',
+    acc: 'площу Санкофа',
+    to: 'на площу Санкофа',
+  }),
+  [at.TRAFALGAR_SQUARE]: landmark('Площа Натана Філліпса', 'площі Натана Філліпса', 'на площі Натана Філліпса', {
+    nom: 'площа Натана Філліпса',
+    acc: 'площу Натана Філліпса',
+    to: 'на площу Натана Філліпса',
+  }),
+  [at.COVENT_GARDEN]: landmark('Ринок Сент-Лоренс', 'ринку Сент-Лоренс', 'на ринку Сент-Лоренс', {
+    nom: 'ринок Сент-Лоренс',
+    to: 'на ринок Сент-Лоренс',
+  }),
+  [at.LEICESTER_SQUARE]: landmark('Кінг-Вест', 'Кінг-Весту', 'на Кінг-Весті', { to: 'на Кінг-Вест' }),
+  [at.NATURAL_HISTORY_MUSEUM]: landmark('Музей Онтаріо', 'музею Онтаріо', 'у музеї Онтаріо', { nom: 'музей Онтаріо' }),
+  [at.BUCKINGHAM_PALACE]: landmark('Каса-Лома', 'Каса-Ломи', 'у Каса-Ломі', { acc: 'Каса-Лому' }),
+  [at.SOMERSET_HOUSE]: landmark('Гарборфронт', 'Гарборфронту', 'на Гарборфронті', { to: 'на Гарборфронт' }),
+  [at.MILE_END]: landmark('Винокурний квартал', 'Винокурного кварталу', 'у Винокурному кварталі'),
+  [at.WESTMINSTER]: landmark('Стара ратуша', 'Старої ратуші', 'біля Старої ратуші', { acc: 'Стару ратушу' }),
+  [at.TOWER_BRIDGE]: landmark('Міст Черрі-стріт', 'мосту Черрі-стріт', 'на мосту Черрі-стріт', {
+    nom: 'міст Черрі-стріт',
+  }),
+  [at.TOWER_HILL]: landmark('Форт-Йорк', 'Форт-Йорка', 'у Форт-Йорку'),
+  [at.ST_PAULS]: landmark('Скайдом', 'Скайдому', 'у Скайдомі'),
+  [at.BANK]: landmark('Бей-стріт', 'Бей-стріт', 'на Бей-стріт', { to: 'на Бей-стріт' }),
+  [at.LIVERPOOL_STREET]: landmark('Станція Еглінтон', 'станції Еглінтон', 'на станції Еглінтон', {
+    nom: 'Еглінтон',
+    acc: 'станцію Еглінтон',
+    to: 'на станцію Еглінтон',
+  }),
+  [at.WATERLOO]: landmark('Ярмарок Екс', 'ярмарку Екс', 'на ярмарку Екс', {
+    nom: 'ярмарок Екс',
+    to: 'на ярмарок Екс',
+  }),
+  [at.BOND_STREET]: landmark('Йорквілл', 'Йорквіллу', 'у Йорквіллі'),
+  [at.BATTERSEA]: landmark('Електростанція Герн', 'електростанції Герн', 'біля електростанції Герн', {
+    nom: 'електростанція Герн',
+    acc: 'електростанцію Герн',
+  }),
+  [at.HOLBORN]: landmark('Осгуд-Голл', 'Осгуд-Голлу', 'біля Осгуд-Голлу'),
+};
+
+const famousIn = (theme: ThemeName): Landmarks => (theme === 'toronto' ? toronto : london);
+
+const namesOf = (famous: Landmarks): Record<number, string> =>
+  Object.fromEntries(Object.entries(famous).map(([node, { name }]) => [node, name]));
+
+const landmarks = namesOf(london);
+const torontoLandmarks = namesOf(toronto);
 
 const streets: Wording['places']['streets'] = {
   city: {
@@ -358,6 +429,36 @@ const PARTS: Record<Exclude<ThemeName, 'classic'>, NameParts> = {
       'Підгорілого Хліба',
     ],
   },
+  toronto: {
+    kinds: ['Вулиця', 'Проспект', 'Алея', 'Бульвар', 'Провулок', 'Завулок', 'Узвіз', 'Двір'],
+    of: [
+      'Ситого Єнота',
+      'Шапки з Помпоном',
+      'Кленового Сиропу',
+      'Вічного Об’їзду',
+      'Глибокого Яру',
+      'Улюбленої Вибоїни',
+      'Долара з Гагарою',
+      'Двох Доларів',
+      'Підступної Бурульки',
+      'Ще Однієї Висотки',
+      'Тераси в Січні',
+      'Дачних Заторів',
+      'Бекону в Булці',
+      'Картоплі з Підливою',
+      'Снігової Каші',
+      'Перевернутого Каное',
+      'Дворового Хокею',
+      'Тисячі Вибачень',
+      'Зламаної Лопати',
+      'Сонного Воротаря',
+      'Місцевих Заборон',
+      'Лівої Рукавички',
+      'Теплого Пуховика',
+      'Мітли для Керлінгу',
+      'Упертого Бобра',
+    ],
+  },
 };
 
 type Kind = Pick<PlaceCases, 'gen' | 'acc'> & { loc: string; on: 'на' | 'у' };
@@ -413,12 +514,12 @@ function streetCases(name: string): PlaceCases {
   };
 }
 
-export const casesOf = ({ node, theme }: Stop): PlaceCases => famous[node] ?? streetCases(street(node, theme));
+export const casesOf = ({ node, theme }: Stop): PlaceCases => famousIn(theme)[node] ?? streetCases(street(node, theme));
 
 /** A street's name needs its number beside it, or nobody could find it on the board. */
 export function labelledCases(stop: Stop): PlaceCases {
   const cases = casesOf(stop);
-  if (famous[stop.node]) return cases;
+  if (famousIn(stop.theme)[stop.node]) return cases;
   const numbered = (text: string) => `${text} №\u00a0${stop.node}`;
   return {
     name: numbered(cases.name),
@@ -447,6 +548,7 @@ export const together = (before: string, phrase: string) =>
 
 export const places: Wording['places'] = {
   landmarks,
+  landmarksIn: (theme) => (theme === 'toronto' ? torontoLandmarks : landmarks),
   streets,
   street,
   number: (node) => `№\u00a0${node}`,

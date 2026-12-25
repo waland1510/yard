@@ -6,7 +6,7 @@ import type { Wording } from '../wording';
 import { de } from './grammar';
 import { rounds, roundsInFigures, stops, stopsInFigures } from './numbers';
 import { called, fugitiveGender } from './people';
-import { placeOf, places } from './places';
+import { cityOf, placeOf, places } from './places';
 import { themes } from './themes';
 import { countTickets, rideForms, ticketForms } from './tickets';
 
@@ -179,6 +179,13 @@ const specials: Table['specials'] = {
       { note: 'Des gants blancs. Évitez de toucher au Capitole.', from: 'Votre tailleur' },
       { note: 'Souriez, monsieur. Vous êtes en direct dans douze districts.', from: 'Caesar' },
     ],
+    toronto: [
+      { note: 'On tient à trois dans ce manteau. J’ai vérifié.', from: 'Ton tailleur' },
+      { note: 'Prends la navette. Personne ne la trouve jamais.', from: 'Un habitué' },
+      { note: 'Un demi-donut. Désolé pour l’autre moitié.', from: 'Ton cousin' },
+      { note: 'Un ticket de correspondance, de 1987. Essaie quand même.', from: 'Gord' },
+      { note: 'Nouveau couvercle sur la poubelle verte. Bon courage.', from: 'La mairie' },
+    ],
   },
 };
 
@@ -202,15 +209,16 @@ const lastSeen = (roundsAgo: number) =>
   roundsAgo === 0 ? 'Était ici à l’instant' : `Était ici il y a ${rounds(roundsAgo)}`;
 
 const map: Table['map'] = {
-  city: 'Londres',
+  city: cityOf,
   mottoes: {
     classic: 'au clair de lune',
     'harry-potter': 'sorciers seulement',
     barbie: 'au clair de rêve',
     'hunger-games': 'ordre du Capitole',
+    toronto: 'retards à prévoir',
   },
-  river: 'La Tamise',
-  label: 'Plan de Londres la nuit',
+  river: (theme) => (theme === 'toronto' ? 'L’immense Don' : 'La Tamise'),
+  label: (theme) => `Plan de ${cityOf(theme)} la nuit`,
   piece: (who, at) => `${called(who).opening}, ${labelOf(at)}`,
   youAreHere: (at) => `Tu es ici : ${labelOf(at)}`,
   tag: (round) => `tour ${round}`,
@@ -250,7 +258,7 @@ const map: Table['map'] = {
 };
 
 const street: Table['street'] = {
-  preparing: 'Le brouillard se lève…',
+  preparing: (theme) => (theme === 'toronto' ? 'Prochaine rue dans deux minutes…' : 'Le brouillard se lève…'),
   preparingLong: 'La première visite prend un instant. Ensuite, les rues arrivent tout de suite.',
   here: 'Tu es ici',
   tickets: 'Tes tickets',
@@ -260,7 +268,10 @@ const street: Table['street'] = {
 const intro: Table['intro'] = {
   kicker: 'Scotland Yard · À la première personne',
   title: 'Entre en chasse',
-  text: 'Londres t’attend. Repère les lieux avant que les lieux ne te repèrent.',
+  text: (theme) =>
+    theme === 'toronto'
+      ? 'Toronto t’attend. Toronto a l’habitude.'
+      : 'Londres t’attend. Repère les lieux avant que les lieux ne te repèrent.',
   controls: 'Commandes de la vue de rue',
   mouse: [
     ['Souris', 'Regarder autour de toi'],
@@ -298,6 +309,7 @@ const sighting: Table['sighting'] = {
     'harry-potter': 'Recherchée par le ministère',
     barbie: 'Paparazzée !',
     'hunger-games': 'Président de Panem',
+    toronto: 'Prière de ne pas nourrir',
   },
 };
 
@@ -307,7 +319,8 @@ const toasts: Table['toasts'] = {
   escaped: (fugitive) => `${fugitive.name} a quitté la ville`,
   captured: (fugitive) => `${fugitive.name} ${agrees(fugitive, 'capturé', 'capturée')} !`,
   over: 'Partie terminée',
-  connection: 'Friture sur la ligne du Yard. Ne quitte pas…',
+  connection: (theme) =>
+    theme === 'toronto' ? 'Problème de signal. Arrêt en pleine voie…' : 'Friture sur la ligne du Yard. Ne quitte pas…',
   notYourTurn: (who) => `Minute, papillon ! C’est au tour ${called(who).de}.`,
 };
 

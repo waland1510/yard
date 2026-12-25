@@ -1,17 +1,19 @@
 import { useEffect, useRef } from 'react';
+import type { ThemeName } from '../core/theme-registry';
 import { wording } from '../i18n/wording';
 import { Icon } from './icons';
 import { COLOR, FONT, RADIUS, SHADOW } from './tokens';
 import './intro.css';
 
 interface IntroProps {
+  theme: ThemeName;
   touch: boolean;
   onDismiss: () => void;
 }
 
 const t = wording().table.intro;
 
-export function Intro({ touch, onDismiss }: IntroProps) {
+export function Intro({ theme, touch, onDismiss }: IntroProps) {
   const hints = touch ? t.touch : t.mouse;
   const enterRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -27,7 +29,7 @@ export function Intro({ touch, onDismiss }: IntroProps) {
           {t.title}
           <span style={{ color: COLOR.gold }}>.</span>
         </h1>
-        <p style={subtitle}>{t.text}</p>
+        <p style={subtitle}>{t.text(theme)}</p>
         <div style={divider} />
         <p style={label}>{t.controls}</p>
         <dl style={controls}>

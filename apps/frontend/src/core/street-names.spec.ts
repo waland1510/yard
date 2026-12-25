@@ -1,7 +1,7 @@
 import { wording } from '../i18n/wording';
 import { allNodes, BANK, LANDMARK_NAMES, nodeDisplayName } from './map-data';
 import { streetName } from './street-names';
-import { THEME_NAMES } from './theme-registry';
+import { isInLondon, THEME_NAMES } from './theme-registry';
 
 const STREETS = allNodes()
   .map(({ id }) => id)
@@ -19,7 +19,7 @@ describe('street names', () => {
 
   it('streetName_otherThemes_neverBorrowALondonStreet', () => {
     const london = new Set(STREETS.map((id) => streetName(id, 'classic')));
-    for (const theme of ['harry-potter', 'barbie', 'hunger-games'] as const) {
+    for (const theme of THEME_NAMES.filter((name) => name !== 'classic')) {
       expect(STREETS.filter((id) => london.has(streetName(id, theme)))).toEqual([]);
     }
   });
@@ -28,7 +28,8 @@ describe('street names', () => {
     expect(nodeDisplayName(84, 'classic')).toBe('Pickpocket Lane');
     LANDMARK_NAMES[84] = 'The Lighthouse';
     try {
-      for (const theme of THEME_NAMES) expect(nodeDisplayName(84, theme)).toBe('The Lighthouse');
+      for (const theme of THEME_NAMES.filter(isInLondon)) expect(nodeDisplayName(84, theme)).toBe('The Lighthouse');
+      expect(nodeDisplayName(84, 'toronto')).not.toBe('The Lighthouse');
     } finally {
       delete LANDMARK_NAMES[84];
     }

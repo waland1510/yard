@@ -10,11 +10,26 @@ class FakeParam {
   cancelScheduledValues = vi.fn();
 }
 
+/** Vitest keeps every mock for the whole file, so a parameter gets its own only once somebody asks for it. */
 export class FakeNode {
-  gain = new FakeParam();
-  frequency = new FakeParam();
-  pan = new FakeParam();
-  Q = new FakeParam();
+  private readonly params = new Map<string, FakeParam>();
+  private param(name: string) {
+    const param = this.params.get(name) ?? new FakeParam();
+    this.params.set(name, param);
+    return param;
+  }
+  get gain() {
+    return this.param('gain');
+  }
+  get frequency() {
+    return this.param('frequency');
+  }
+  get pan() {
+    return this.param('pan');
+  }
+  get Q() {
+    return this.param('Q');
+  }
   connect = vi.fn((target: unknown) => target);
   disconnect = vi.fn();
   start = vi.fn((_at?: number) => undefined);

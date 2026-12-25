@@ -4,6 +4,7 @@ import type { ThemeName } from '../../core/theme-registry';
 import type { Person } from '../facts';
 import { names } from './names';
 import { allOf, rounds } from './numbers';
+import { cityOf } from './places';
 import { themes } from './themes';
 
 /** Buttons on the title screen: about 16 letters. */
@@ -34,7 +35,7 @@ const title = {
 
 const world = {
   title: 'Choose your world',
-  about: 'Each world has its own cast, its own London and its own way to get about.',
+  about: 'Each world has its own cast, its own city and its own way to get about.',
   /** Under each world's name. */
   cast: (theme: ThemeName) => `${themes[theme].culprit} vs ${allOf(themes[theme].detectives)}`,
 };
@@ -103,12 +104,12 @@ const challenge = {
       : { before: 'On the run for ', strong: rounds(count), after: '' },
   dare: { gotAway: 'Can you get away too?', caught: 'Can you last longer?' },
   terms: (you: Person, count: number) =>
-    `You are ${you.name}. Same starting stop, same five detectives on your tail. Survive ${rounds(count)} and London is yours.`,
+    `You are ${you.name}. Same starting stop, same five detectives on your tail. Survive ${rounds(count)} and ${cityOf(you.theme)} is yours.`,
   /** "Quick game: 12 rounds, about 8 minutes." */
   length: (name: string, about: string) => `${name}: ${about}.`,
   name: 'Your name',
   start: 'Start running',
-  opening: 'Opening London…',
+  opening: 'Opening your case…',
   menu: 'Main menu',
   back: 'Back',
   refused: 'The Yard couldn’t open your case. Please try again.',

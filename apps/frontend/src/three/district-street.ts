@@ -195,7 +195,7 @@ export function buildDistrictStreet(options: DistrictStreetOptions): DistrictStr
             side,
             from,
             lampsFrom: beside && facesWholeSide && from < SIDE_STREET.to + 1 ? PAST_THE_SET : from,
-            beacons: look.markings !== 'none' && !(beside && set?.hidesBeacons),
+            beacons: look.markings !== 'none' && look.beacons !== false && !(beside && set?.hidesBeacons),
             doors: stations
               .filter((at) => stationFacing({ ...site, stations: [at] }, dir, side))
               .map(({ x, z }) => Math.max(Math.abs(x), Math.abs(z))),

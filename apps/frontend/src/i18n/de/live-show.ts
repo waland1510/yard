@@ -1,6 +1,5 @@
 import * as at from '../../core/landmark-nodes';
-import type { Exchange, ShowScript } from '../../core/radio-lines';
-import type { Wording } from '../wording';
+import type { Exchange, Show, ShowScript } from '../../core/radio-lines';
 
 const script: ShowScript = {
   opening: [
@@ -246,10 +245,10 @@ const standBy = {
   ],
 };
 
-export const show: Wording['radio']['show'] = {
+export const show: Show = {
   live: 'LIVE',
-  caesar: 'Caesar Flickerman',
-  claudius: 'Claudius Templesmith',
+  host: 'Caesar Flickerman',
+  foil: 'Claudius Templesmith',
   channel: 'Kapitol-Fernsehen, live',
   sofaTitle: 'Bei Caesar auf dem Sofa',
   sofa,

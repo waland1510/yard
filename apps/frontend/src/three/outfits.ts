@@ -8,6 +8,7 @@ import { weathercock } from './outfits-panem-cockerel';
 import { usher } from './outfits-panem-usher';
 import { grandWig } from './outfits-panem-wig';
 import { gent, jogger, tourist, trench } from './outfits-street';
+import { commuter, goalie, greenBin, inspector, stacked } from './outfits-toronto';
 import { armour, darkRobes, prisoner, seeker } from './outfits-wizarding';
 
 export const TAILORS: Record<OutfitId, (wearer: Wearer) => Gesture> = {
@@ -34,4 +35,9 @@ export const TAILORS: Record<OutfitId, (wearer: Wearer) => Gesture> = {
   'grand-wig': grandWig,
   candelabra,
   weathercock,
+  commuter,
+  goalie,
+  inspector,
+  'green-bin': greenBin,
+  stacked,
 };

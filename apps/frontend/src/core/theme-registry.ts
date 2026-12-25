@@ -4,7 +4,7 @@
 import type { RoleType } from '@yard/shared-utils';
 import { wording } from '../i18n/wording';
 
-export type ThemeName = 'classic' | 'harry-potter' | 'barbie' | 'hunger-games';
+export type ThemeName = 'classic' | 'harry-potter' | 'barbie' | 'hunger-games' | 'toronto';
 
 export interface ThemeCharacter {
   name: string;
@@ -89,6 +89,14 @@ const PORTRAITS: Record<ThemeName, readonly [string, string, string, string, str
     '/images/hunger-games/finnick.webp',
     '/images/hunger-games/johanna.webp',
   ],
+  toronto: [
+    '/images/toronto/rocco.svg',
+    '/images/toronto/queenie.svg',
+    '/images/toronto/duff.svg',
+    '/images/toronto/dina.svg',
+    '/images/toronto/winston.svg',
+    '/images/toronto/roncy.svg',
+  ],
 };
 
 function named(id: ThemeName): Pick<Theme, 'id' | 'name' | 'characters' | 'transportation' | 'transportationShort'> {
@@ -106,6 +114,9 @@ function named(id: ThemeName): Pick<Theme, 'id' | 'name' | 'characters' | 'trans
     transportationShort,
   };
 }
+
+/** A world in another city has its own landmark names, and Google's map of London is no use there. */
+export const isInLondon = (theme: ThemeName) => theme !== 'toronto';
 
 export const THEMES: Record<ThemeName, Theme> = {
   classic: {
@@ -170,6 +181,22 @@ export const THEMES: Record<ThemeName, Theme> = {
       reveal: '/audio/reveal-hg.wav',
       ticketSpent: '/audio/ticket-hg.wav',
       lowTicketWarn: '/audio/low-warn-hg.wav',
+    },
+  },
+  toronto: {
+    ...named('toronto'),
+    palette: {
+      accent: '#e4572e',
+      reveal: '#ffb81c',
+      confetti: ['#d8322a', '#f7f1e3', '#ffb81c', '#3f8fc0', '#5b8f4e'],
+      confettiCuts: ['paper'],
+      river: '#6fb6d6',
+    },
+    sfx: {
+      capture: '/audio/capture-toronto.wav',
+      reveal: '/audio/reveal-toronto.wav',
+      ticketSpent: '/audio/ticket-toronto.wav',
+      lowTicketWarn: '/audio/low-warn-toronto.wav',
     },
   },
 };

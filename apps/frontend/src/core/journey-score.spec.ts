@@ -42,13 +42,17 @@ describe('journey score', () => {
     expect(FakeAudio.last.sources).toHaveLength(length);
   });
 
-  it('journeyScore_hiddenTicket_ringsNoBell', () => {
+  it.each([
+    ['classic', 'bus', 2090],
+    ['toronto', 'bus', 742],
+    ['toronto', 'taxi', 2350],
+  ] as const)('journeyScore_hiddenTicketOn %s %s_ringsNoBell', (theme, ride, bell) => {
     const pitches = (hushed: boolean) => {
-      createJourneyScore({ ride: 'bus', theme: 'classic', hushed });
+      createJourneyScore({ ride, theme, hushed })?.arrive();
       return FakeAudio.last.sources.flatMap((s) => s.frequency.setValueAtTime.mock.calls.map(([pitch]) => pitch));
     };
-    expect(pitches(false)).toContain(2090);
-    expect(pitches(true)).not.toContain(2090);
+    expect(pitches(false)).toContain(bell);
+    expect(pitches(true)).not.toContain(bell);
   });
 
   it('journeyScore_withoutAudio_isNull', () => {

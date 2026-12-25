@@ -14,6 +14,8 @@ export interface Breed {
   ears: 'up' | 'flop';
   tail: 'stub' | 'brush' | 'whip';
   fluff: number;
+  /** Dark round the eyes, with rings on the tail. */
+  masked?: boolean;
   colours: { coat: number; belly: number; face: number; socks: number; tip: number };
 }
 
@@ -115,6 +117,21 @@ export const BREEDS = {
     tail: 'whip',
     fluff: 0.03,
     colours: { coat: 0x23202a, belly: 0x2d2935, face: 0x2d2935, socks: 0x23202a, tip: 0x23202a },
+  },
+  raccoon: {
+    tall: 0.27,
+    long: 0.4,
+    wide: 0.112,
+    deep: 0.125,
+    skull: 0.074,
+    snout: 0.06,
+    proud: 0.045,
+    legs: 0.024,
+    ears: 'up',
+    tail: 'brush',
+    fluff: 0.08,
+    masked: true,
+    colours: { coat: 0x7d7873, belly: 0xa49d92, face: 0xe4ded2, socks: 0x2b2729, tip: 0x241f21 },
   },
 } as const satisfies Record<string, Breed>;
 
@@ -229,7 +246,7 @@ export function beastBody(breed: Breed, grain: Grain): THREE.BufferGeometry {
       y: head[1] + (y + k * h) * skull * (muzzle ? 1 : lump),
       z: head[2] + z * skull,
       tone: 0.92 + 0.14 * k,
-      dye: muzzle || k < -0.4 ? COAT.face : COAT.coat,
+      dye: breed.masked && z === 0.5 && k > -0.2 ? COAT.dark : muzzle || k < -0.4 ? COAT.face : COAT.coat,
       pulls: onHead,
     };
   });
@@ -292,7 +309,7 @@ export function beastBody(breed: Breed, grain: Grain): THREE.BufferGeometry {
       y: tail[1] + Math.cos(angle) * full,
       z: tail[2] + 0.02 - reach * along,
       tone: 0.95,
-      dye: breed.tail === 'brush' && along > 0.72 ? COAT.tip : COAT.coat,
+      dye: (breed.masked ? r % 2 === 1 : breed.tail === 'brush' && along > 0.72) ? COAT.tip : COAT.coat,
       pulls: [
         [TAIL, 1],
         [RUMP, r === 0 ? 1 : 0],

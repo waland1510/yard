@@ -30,4 +30,11 @@ export const taunts: Wording['taunts'] = {
     'Si près du but. Je fais tirer le canon ?',
     'Un président n’est jamais en retard. Vous, si.',
   ],
+  toronto: [
+    'Raté. Le prochain passe dans 40 minutes.',
+    'J’ai mangé les preuves. Et la poubelle.',
+    'Votre retard est important pour nous.',
+    'Vous avez pris le tram, vous. Ça se voit.',
+    'Pardon ! Enfin, non. Mais pardon.',
+  ],
 };

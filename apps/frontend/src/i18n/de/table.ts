@@ -2,7 +2,7 @@ import type { Person } from '../facts';
 import { capital } from '../grammar';
 import type { Wording } from '../wording';
 import { rounds, roundsDative, stops } from './numbers';
-import { labelOf, placeForms } from './places';
+import { cityOf, labelOf, placeForms } from './places';
 import { nameOfRide, noTicket, rideForms, ticketCount } from './rides';
 
 type Table = Wording['table'];
@@ -168,6 +168,13 @@ export const table: Table = {
         { note: 'Weiße Handschuhe. Bitte das Kapitol nicht anfassen.', from: 'Ihr Schneider' },
         { note: 'Bitte lächeln! Sie sind live in zwölf Distrikten.', from: 'Caesar' },
       ],
+      toronto: [
+        { note: 'Der Mantel ist für drei. Ich habe nachgemessen.', from: 'Ihr Schneider' },
+        { note: 'Nimm den Ersatzbus. Den findet kein Mensch.', from: 'Ein Stammfahrgast' },
+        { note: 'Ein halber Donut. Die andere Hälfte war gut.', from: 'Dein Cousin' },
+        { note: 'Ein Umsteigeticket von 1987. Versuch’s trotzdem.', from: 'Gord' },
+        { note: 'Neuer Deckel auf der Biotonne. Viel Glück.', from: 'Ihre Stadtverwaltung' },
+      ],
     },
   },
   cards: {
@@ -186,15 +193,16 @@ export const table: Table = {
     postmarkAtStart: 'Start',
   },
   map: {
-    city: 'London',
+    city: cityOf,
     mottoes: {
       classic: 'bei Nacht',
       'harry-potter': 'nur für Zauberer',
       barbie: 'im Traumlicht',
       'hunger-games': 'im Namen Panems',
+      toronto: 'mit Verspätung',
     },
-    river: 'Themse',
-    label: 'Karte von London bei Nacht',
+    river: (theme) => (theme === 'toronto' ? 'Der mächtige Don' : 'Themse'),
+    label: (theme) => `Karte von ${cityOf(theme)} bei Nacht`,
     piece: (who, at) => `${who.name}, ${labelOf(at)}`,
     youAreHere: (at) => `Du bist hier: ${labelOf(at)}`,
     tag: (round) => `Runde ${round}`,
@@ -233,7 +241,8 @@ export const table: Table = {
     coin: (detective) => (detective === null ? 'X' : `D${detective}`),
   },
   street: {
-    preparing: 'Der Nebel lichtet sich …',
+    preparing: (theme) =>
+      theme === 'toronto' ? 'Die nächste Straße kommt in zwei Minuten …' : 'Der Nebel lichtet sich …',
     preparingLong: 'Beim ersten Besuch dauert es einen Moment. Danach sind die Straßen sofort da.',
     here: 'Du bist hier',
     tickets: 'Deine Tickets',
@@ -242,7 +251,10 @@ export const table: Table = {
   intro: {
     kicker: 'Scotland Yard · Ego-Perspektive',
     title: 'Mitten in die Jagd',
-    text: 'London wartet. Sieh dich um, bevor es dich bemerkt.',
+    text: (theme) =>
+      theme === 'toronto'
+        ? 'Toronto wartet. Toronto ist das gewohnt.'
+        : 'London wartet. Sieh dich um, bevor es dich bemerkt.',
     controls: 'Steuerung der Straßenansicht',
     mouse: [
       ['Maus', 'Umsehen'],
@@ -279,6 +291,7 @@ export const table: Table = {
       'harry-potter': 'Vom Ministerium gesucht',
       barbie: 'Erwischt!',
       'hunger-games': 'Präsident von Panem',
+      toronto: 'Bitte nicht füttern',
     },
   },
   toasts: {
@@ -287,7 +300,8 @@ export const table: Table = {
     escaped: (fugitive) => `${fugitive.name} ist aus der Stadt entkommen`,
     captured: (fugitive) => `${fugitive.name} geschnappt!`,
     over: 'Spiel vorbei',
-    connection: 'Die Leitung zum Yard knackt. Bleib dran…',
+    connection: (theme) =>
+      theme === 'toronto' ? 'Wir halten wegen einer Signalstörung…' : 'Die Leitung zum Yard knackt. Bleib dran…',
     notYourTurn: (who) => `Immer mit der Ruhe. ${who.name} ist dran.`,
   },
   refusals: {

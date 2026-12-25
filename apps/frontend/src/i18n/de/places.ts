@@ -35,6 +35,41 @@ const landmarks: Record<number, string> = {
   [at.HOLBORN]: 'Holborn',
 };
 
+/** Toronto is another city, so London's landmarks have local ones standing in their places. */
+const toronto: Record<number, string> = {
+  [at.REGENTS_PARK]: 'High Park',
+  [at.MARYLEBONE]: 'Danforth Avenue',
+  [at.BAKER_STREET]: 'Mirvish Village',
+  [at.CAMDEN_MARKET]: 'Kensington Market',
+  [at.KINGS_CROSS]: 'Union Station',
+  [at.NOTTING_HILL]: 'Cabbagetown',
+  [at.HYDE_PARK]: 'Centre Island',
+  [at.OXFORD_CIRCUS]: 'Yonge & Bloor',
+  [at.CHINATOWN]: 'Chinatown',
+  [at.PICCADILLY_CIRCUS]: 'Sankofa Square',
+  [at.TRAFALGAR_SQUARE]: 'Nathan Phillips Square',
+  [at.COVENT_GARDEN]: 'St. Lawrence Market',
+  [at.LEICESTER_SQUARE]: 'King Street West',
+  [at.NATURAL_HISTORY_MUSEUM]: 'Royal Ontario Museum',
+  [at.BUCKINGHAM_PALACE]: 'Casa Loma',
+  [at.SOMERSET_HOUSE]: 'Harbourfront',
+  [at.MILE_END]: 'Distillery District',
+  [at.WESTMINSTER]: 'Altes Rathaus',
+  [at.TOWER_BRIDGE]: 'Cherry Street Bridge',
+  [at.TOWER_HILL]: 'Fort York',
+  [at.ST_PAULS]: 'SkyDome',
+  [at.BANK]: 'Bay Street',
+  [at.LIVERPOOL_STREET]: 'Eglinton Station',
+  [at.WATERLOO]: 'Exhibition Place',
+  [at.BOND_STREET]: 'Yorkville',
+  [at.BATTERSEA]: 'Kraftwerk Hearn',
+  [at.HOLBORN]: 'Osgoode Hall',
+};
+
+const landmarksIn = (theme: ThemeName) => (theme === 'toronto' ? toronto : landmarks);
+
+export const cityOf = (theme: ThemeName) => (theme === 'toronto' ? 'Toronto' : 'London');
+
 /** By the district each stop is drawn in, so the City gets bankers and Soho gets jazz. */
 const streets: Wording['places']['streets'] = {
   city: {
@@ -324,6 +359,36 @@ const PARTS: Record<Exclude<ThemeName, 'classic'>, NameParts> = {
     ],
     last: ['allee', 'zeile', 'ring', 'platz', 'hof', 'straße', 'treppe', 'weg'],
   },
+  toronto: {
+    first: [
+      'Waschbären',
+      'Pudelmützen',
+      'Ahornsirup',
+      'Umleitungs',
+      'Schluchten',
+      'Schlagloch',
+      'Eistaucher',
+      'Zweidollar',
+      'Eiszapfen',
+      'Baukran',
+      'Heizpilz',
+      'Blockhütten',
+      'Speckbrötchen',
+      'Bratensoßen',
+      'Schneematsch',
+      'Kanu',
+      'Eishockey',
+      'Entschuldigungs',
+      'Schneeschaufel',
+      'Torwart',
+      'Ordnungsamts',
+      'Fäustlings',
+      'Parka',
+      'Curling',
+      'Biber',
+    ],
+    last: ['straße', 'allee', 'ring', 'weg', 'gasse', 'platz', 'steig', 'hof'],
+  },
 };
 
 function street(node: number, theme: ThemeName): string {
@@ -344,12 +409,12 @@ function forms(name: string, preposition: string, genus: Genus): PlaceForms {
   return { ...definite(genus, name), in: `${preposition} ${name}`, zu: `${zu} ${name}`, von: `${von} ${name}` };
 }
 
-/** Whole districts have no article: "in Chinatown, nach Chinatown". */
-const district = (name: string): PlaceForms => ({
+/** Whole districts and islands have no article: "in Chinatown, nach Chinatown", "auf Centre Island". */
+const district = (name: string, preposition = 'in'): PlaceForms => ({
   der: name,
   den: name,
   dem: name,
-  in: `in ${name}`,
+  in: `${preposition} ${name}`,
   zu: `nach ${name}`,
   von: `von ${name}`,
 });
@@ -378,6 +443,43 @@ const LANDMARK_GRAMMAR: Readonly<Record<number, Grammar>> = {
   [at.BOND_STREET]: ['in der', 'f'],
 };
 
+const TORONTO_GRAMMAR: Readonly<Record<number, Grammar>> = {
+  [at.REGENTS_PARK]: ['im', 'm'],
+  [at.MARYLEBONE]: ['auf der', 'f'],
+  [at.KINGS_CROSS]: ['an der', 'f'],
+  [at.OXFORD_CIRCUS]: ['an der', 'f', 'Kreuzung'],
+  [at.PICCADILLY_CIRCUS]: ['am', 'm'],
+  [at.TRAFALGAR_SQUARE]: ['am', 'm'],
+  [at.COVENT_GARDEN]: ['auf dem', 'm'],
+  [at.LEICESTER_SQUARE]: ['in der', 'f'],
+  [at.NATURAL_HISTORY_MUSEUM]: ['am', 'n'],
+  [at.BUCKINGHAM_PALACE]: ['am', 'n', 'Schloss'],
+  [at.SOMERSET_HOUSE]: ['an der', 'f'],
+  [at.MILE_END]: ['im', 'm'],
+  [at.TOWER_BRIDGE]: ['auf der', 'f'],
+  [at.TOWER_HILL]: ['am', 'n'],
+  [at.ST_PAULS]: ['am', 'm'],
+  [at.BANK]: ['in der', 'f'],
+  [at.LIVERPOOL_STREET]: ['an der', 'f'],
+  [at.WATERLOO]: ['am', 'm'],
+  [at.BATTERSEA]: ['am', 'n'],
+  [at.HOLBORN]: ['an der', 'f'],
+};
+
+const grammarIn = (theme: ThemeName) => (theme === 'toronto' ? TORONTO_GRAMMAR : LANDMARK_GRAMMAR);
+
+/** Names that change or need another preposition than the tables give them. */
+const TORONTO_FORMS: Readonly<Record<number, PlaceForms>> = {
+  [at.HYDE_PARK]: district('Centre Island', 'auf'),
+  [at.WESTMINSTER]: {
+    ...definite('n', 'Alte Rathaus'),
+    dem: 'dem Alten Rathaus',
+    in: 'am Alten Rathaus',
+    zu: 'zum Alten Rathaus',
+    von: 'vom Alten Rathaus',
+  },
+};
+
 const KINDS: readonly (readonly [RegExp, ...Grammar])[] = [
   [/(gasse|straße|zeile|allee)$/i, 'in der', 'f'],
   [/(parade|meile|treppe)$/i, 'auf der', 'f'],
@@ -400,18 +502,20 @@ function streetForms(name: string): PlaceForms {
   return { ...forms(`Straße ${name}`, '', 'f'), in: uncapital(name) };
 }
 
-export const nameOf = ({ node, theme }: Stop): string => landmarks[node] ?? street(node, theme);
+export const nameOf = ({ node, theme }: Stop): string => landmarksIn(theme)[node] ?? street(node, theme);
 
 export function placeForms(stop: Stop): PlaceForms {
+  const { node, theme } = stop;
   const name = nameOf(stop);
-  if (!landmarks[stop.node]) return streetForms(name);
-  const [preposition, genus, noun] = LANDMARK_GRAMMAR[stop.node] ?? [];
+  if (!landmarksIn(theme)[node]) return streetForms(name);
+  if (theme === 'toronto' && TORONTO_FORMS[node]) return TORONTO_FORMS[node];
+  const [preposition, genus, noun] = grammarIn(theme)[node] ?? [];
   if (!preposition || !genus) return district(name);
   return forms(noun ? `${noun} ${name}` : name, preposition, genus);
 }
 
 /** A street's name needs its number beside it, or nobody could find it on the board. */
-const numbered = ({ node }: Stop, text: string) => (landmarks[node] ? text : `${text} #${node}`);
+const numbered = ({ node, theme }: Stop, text: string) => (landmarksIn(theme)[node] ? text : `${text} #${node}`);
 
 export const boardForms = (stop: Stop): PlaceForms => {
   const { der, den, dem, in: where, zu, von } = placeForms(stop);
@@ -431,6 +535,7 @@ export const whereOnTheBoard = (stop: Stop): string => boardForms(stop).in;
 
 export const places: Wording['places'] = {
   landmarks,
+  landmarksIn,
   streets,
   street,
   number: (node) => `#${node}`,

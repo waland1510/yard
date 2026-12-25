@@ -25,9 +25,8 @@ const PLACES = allNodes().flatMap(({ id }) => {
   const landmark = landmarkScene(id);
   return landmark ? [[landmark, id] as const] : [];
 });
-const EVERY = ['harry-potter', 'barbie', 'hunger-games'].flatMap((theme) =>
-  PLACES.map(([landmark, id]) => [landmark, theme, id] as const)
-);
+const WORLDS = ['harry-potter', 'barbie', 'hunger-games', 'toronto'];
+const EVERY = WORLDS.flatMap((theme) => PLACES.map(([landmark, id]) => [landmark, theme, id] as const));
 
 const beforeAnyDownload = {
   sets: landmarkStaging('bank', 'barbie'),
@@ -35,7 +34,7 @@ const beforeAnyDownload = {
   here: hasWorld('barbie'),
 };
 beforeAll(async () => {
-  await Promise.all(['harry-potter', 'barbie', 'hunger-games'].map(loadWorld));
+  await Promise.all(WORLDS.map(loadWorld));
   installFakeCanvas();
   installMatchMedia(false);
   vi.spyOn(performance, 'now').mockReturnValue(0);
@@ -49,7 +48,8 @@ function cornersOfExtras(group: THREE.Object3D): THREE.Vector3[] {
   group.updateMatrixWorld(true);
   const corners: THREE.Vector3[] = [];
   group.getObjectByName(EXTRAS)?.traverse((part) => {
-    if (!(part instanceof THREE.Mesh)) return;
+    // A shader puts carried props into their owner's hands; their own points all lie at the origin.
+    if (!(part instanceof THREE.Mesh) || part.name === 'life-oddments') return;
     const { position } = part.geometry.attributes;
     const copies = part instanceof THREE.InstancedMesh ? part.count : 1;
     const place = new THREE.Matrix4();
@@ -109,13 +109,13 @@ it('landmarkStaging_classic_isLondonItself', () => {
 
 it('landmarkStaging_beforeItsWorldArrives_isLondonsUnderTheWorldsOwnSky', () => {
   expect(beforeAnyDownload).toEqual({ sets: LANDMARKS.bank, sky: 'barbie', here: false });
-  expect(['classic', 'harry-potter', 'barbie', 'hunger-games'].map(hasWorld)).toEqual([true, true, true, true]);
+  expect(['classic', ...WORLDS].filter((theme) => !hasWorld(theme))).toEqual([]);
   expect(landmarkStaging('bank', 'barbie')).not.toBe(LANDMARKS.bank);
 });
 
 it('landmarkStaging_afterAThemedVisit_leavesLondonAsItWas', () => {
   const before = survey(LANDMARKS['kings-cross'].build('high')).plan;
-  for (const theme of ['barbie', 'harry-potter', 'hunger-games']) visit('kings-cross', theme, 'high');
+  for (const theme of WORLDS) visit('kings-cross', theme, 'high');
   expect(survey(LANDMARKS['kings-cross'].build('high')).plan).toEqual(before);
 });
 
@@ -123,4 +123,9 @@ it('worldSky_ordinaryStreet_isTheWorldsOwn', () => {
   expect(worldSky(null, 'barbie')).toBe('barbie');
   expect(worldSky(null, 'harry-potter')).toBe('harry-potter');
   expect(worldSky(null, 'hunger-games')).toBe('hunger-games');
+  expect(worldSky(null, 'toronto')).toBe('toronto');
+});
+
+it('worldSky_overATorontoLandmark_isLondonsOwn', () => {
+  expect(worldSky('bank', 'toronto')).toBe('bank');
 });

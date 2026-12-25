@@ -17,7 +17,7 @@ The classic deduction board game, played from street level, in the browser, with
 [![CI](https://github.com/waland1510/yard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/waland1510/yard/actions/workflows/ci.yml)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-14163A)](https://deepwiki.com/waland1510/yard)
 
-[The worlds](#one-london-four-worlds) · [The chase](#the-chase) · [Rules](#rules-in-a-minute) · [Run it locally](#run-it-locally) · [How it's built](#how-its-built)
+[The worlds](#one-board-five-worlds) · [The chase](#the-chase) · [Rules](#rules-in-a-minute) · [Run it locally](#run-it-locally) · [How it's built](#how-its-built)
 
 </div>
 
@@ -27,9 +27,9 @@ Mr. X slips through London by taxi, bus, Underground and river. You see the tick
 
 Play as a detective or as Mr. X. Chase on an illustrated night map, or walk the streets in 3D and step into the cab yourself. The game runs on desktop and phone, with nothing to install.
 
-## One London, four worlds
+## One board, five worlds
 
-All 27 landmarks are built four times over, each with its own streets, sounds and cast. Here is the Natural History Museum in three of them:
+All 27 landmarks are built five times over, each with its own streets, sounds and cast. Here is the Natural History Museum in three of them:
 
 <table>
   <tr>
@@ -45,6 +45,8 @@ All 27 landmarks are built four times over, each with its own streets, sounds an
 </table>
 
 The fourth world is the Hunger Games: London as the Capitol of Panem, with President Snow on the run from Katniss and her squad while two presenters cover the hunt live.
+
+The fifth leaves London behind. In Toronto a raccoon in a trench coat is on the run, the streetcar is two minutes away, and it has been two minutes away since Tuesday.
 
 There isn't a single 3D model or sound recording in this repository. Every building, crowd, tune and raindrop is made in code.
 

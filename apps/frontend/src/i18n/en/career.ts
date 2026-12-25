@@ -106,6 +106,30 @@ const themedTitles: Record<Exclude<ThemeName, 'classic'>, Record<CareerSide, rea
       'The Ghost of the Capitol',
     ],
   },
+  toronto: {
+    detective: [
+      'Token Collector',
+      'Junior Inspector',
+      'Delay Investigator',
+      'Platform Detective',
+      'Transfer Specialist',
+      'Night Bus Veteran',
+      'Head of Raccoons',
+      'Keeper of the Timetable',
+      'Mayor of the 501',
+    ],
+    fugitive: [
+      'Lid Lifter',
+      'Fare Evader',
+      'Green Bin Burglar',
+      'Attic Tenant',
+      'Shed Baron',
+      'Compost Kingpin',
+      'Patio Menace',
+      'Public Nuisance No.\u00a01',
+      'The Ghost of Queen Street',
+    ],
+  },
 };
 
 const issuers: Record<ThemeName, string> = {
@@ -113,11 +137,13 @@ const issuers: Record<ThemeName, string> = {
   'harry-potter': 'Ministry of Magic',
   barbie: 'Dreamhouse HQ',
   'hunger-games': 'District 13 Command',
+  toronto: 'Raccoon Control',
 };
 
 function reward(amount: number, theme: ThemeName): string {
   const figure = amount.toLocaleString('en-GB');
-  return theme === 'harry-potter' ? `${figure} Galleons` : `£${figure}`;
+  if (theme === 'harry-potter') return `${figure} Galleons`;
+  return `${theme === 'toronto' ? '$' : '£'}${figure}`;
 }
 
 export const career = { ranks, themedTitles, issuers, reward, atTheYard: (title: string) => `At the Yard: ${title}` };

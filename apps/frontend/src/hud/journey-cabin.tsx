@@ -1,10 +1,15 @@
 import { type CSSProperties, memo } from 'react';
 import { wording } from '../i18n/wording';
 import type { Journey } from '../stores/journey-store';
+import { DashRaccoon, FrontSeat, Handlebars } from './journey-cabin-toronto';
 
 const t = wording().table.cabin;
 
-const BOATS: Partial<Record<Journey['theme'], string>> = { barbie: t.pinkBoat, 'hunger-games': t.capitolBoat };
+const BOATS: Partial<Record<Journey['theme'], string>> = {
+  barbie: t.pinkBoat,
+  'hunger-games': t.capitolBoat,
+  toronto: 'SLOW GOOSE',
+};
 
 const styled = (properties: Record<string, string | number>) => properties as CSSProperties;
 
@@ -32,14 +37,20 @@ export const Cabin = memo(function Cabin({ journey, built }: { journey: Journey;
 function Drawn({ journey }: { journey: Journey }) {
   const { ride, theme, hushed, place } = journey;
   if (ride === 'bus') return <TopDeck journey={journey} />;
-  if (ride === 'underground') return <Carriage place={place} />;
+  if (ride === 'underground') return <Carriage place={place} front={theme === 'toronto'} />;
   if (ride === 'river') return <Deck name={BOATS[theme] ?? t.boat} />;
   return (
     <>
       <PassingLights />
-      {theme === 'hunger-games' ? <Chariot /> : <Cab doll={theme === 'barbie'} hushed={hushed} />}
+      <Seat theme={theme} hushed={hushed} />
     </>
   );
+}
+
+function Seat({ theme, hushed }: Pick<Journey, 'theme' | 'hushed'>) {
+  if (theme === 'hunger-games') return <Chariot />;
+  if (theme === 'toronto') return <Handlebars />;
+  return <Cab doll={theme === 'barbie'} hushed={hushed} />;
 }
 
 const LIGHTS = [
@@ -288,10 +299,14 @@ function Chariot() {
   );
 }
 
-const ROUTES = [9, 11, 14, 24, 38, 73, 88];
+const ROUTES: Partial<Record<Journey['theme'], { day: readonly number[]; night: string }>> = {
+  classic: { day: [9, 11, 14, 24, 38, 73, 88], night: 'N' },
+  toronto: { day: [501], night: '301' },
+};
 
 function TopDeck({ journey: { theme, place, destination, hushed } }: { journey: Journey }) {
   const wizarding = theme === 'harry-potter';
+  const routes = ROUTES[theme];
   return (
     <>
       <div className="deck-window">
@@ -306,7 +321,7 @@ function TopDeck({ journey: { theme, place, destination, hushed } }: { journey: 
         <i />
       </div>
       <div className="deck-blind">
-        {theme === 'classic' && <b>{hushed ? 'N' : ROUTES[destination % ROUTES.length]}</b>}
+        {routes && <b>{hushed ? routes.night : routes.day[destination % routes.day.length]}</b>}
         <span>{hushed ? t.notInService : place}</span>
       </div>
       <div className="deck-stopping">{wizarding ? t.brace : t.stopping}</div>
@@ -314,11 +329,23 @@ function TopDeck({ journey: { theme, place, destination, hushed } }: { journey: 
         <path d="M0 8q125 26 250 0t250 0 250 0 250 0" />
       </svg>
       <div className="deck-rail" />
+      {theme === 'toronto' && <DashRaccoon />}
     </>
   );
 }
 
-function Carriage({ place }: { place: string }) {
+function Carriage({ place, front }: { place: string; front: boolean }) {
+  return (
+    <>
+      {front ? <FrontSeat /> : <Doors />}
+      <div className="train-header">
+        <LineMap place={place} />
+      </div>
+    </>
+  );
+}
+
+function Doors() {
   return (
     <>
       <div className="train-door" data-side="left">
@@ -330,9 +357,6 @@ function Carriage({ place }: { place: string }) {
       </div>
       <div className="train-pole" data-side="left" />
       <div className="train-pole" data-side="right" />
-      <div className="train-header">
-        <LineMap place={place} />
-      </div>
     </>
   );
 }

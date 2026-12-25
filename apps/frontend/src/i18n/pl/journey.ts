@@ -175,11 +175,47 @@ const hungerGames: Record<TransportKind, JourneyScript> = {
   },
 };
 
+const toronto: Record<TransportKind, JourneyScript> = {
+  taxi: {
+    speaker: 'Stacja rowerów',
+    lines: [
+      'Odblokowano. {To} jest z górki. Z powrotem już nie.',
+      'Proszę dzwonić. Furgonetka i tak nie odjedzie, ale dzwonić warto.',
+      'Dziesięć minut {to}. Tramwaj też tak twierdzi.',
+    ],
+    hushed: ['Bez dzwonka i bez świateł. Jedziemy {to}. Uwaga na szyny.'],
+  },
+  bus: {
+    speaker: 'Głośnik w tramwaju',
+    lines: [
+      'Następny przystanek: {place}. Potem czerwone. Potem to samo czerwone.',
+      'Stoimy za kimś, kto skręca w lewo. Proszę się rozgościć.',
+      'Za dwie minuty: {place}. Prosimy nie mierzyć czasu.',
+    ],
+    hushed: ['Zjazd do zajezdni. {Where} nikogo to nie zdziwi.'],
+  },
+  underground: {
+    speaker: 'Głośnik w metrze',
+    lines: [
+      'Stoimy, żeby pociąg przed nami mógł poczuć się doceniony.',
+      'Przyczyną opóźnienia jest wcześniejsze opóźnienie. Następna stacja: {place}.',
+      'Następna stacja: {place}. Drzwi otworzą się z jednej strony. Proszę zgadywać.',
+    ],
+    hushed: ['Ten pociąg nigdzie się nie zatrzymuje. Dopiero {where}. Ciii.'],
+  },
+  river: {
+    speaker: 'Marynarz z promu',
+    lines: ['Płyniemy {to}. Po lewej wieżowce, po prawej gęsi.', 'To prom. Nikt nie obiecywał, że będzie szybko.'],
+    hushed: [],
+  },
+};
+
 const scripts: Wording['journey']['scripts'] = {
   classic,
   'harry-potter': harryPotter,
   barbie,
   'hunger-games': hungerGames,
+  toronto,
 };
 
 const words: Wording['journey']['words'] = (destination) => {

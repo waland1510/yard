@@ -23,7 +23,7 @@ import {
   WATERLOO,
   WESTMINSTER,
 } from '../../core/landmark-nodes';
-import type { RadioFacts, RadioScript } from '../../core/radio-lines';
+import type { RadioFacts, RadioScript, Show } from '../../core/radio-lines';
 import type { ThemeName } from '../../core/theme-registry';
 import type { Words } from '../facts';
 import type { Wording } from '../wording';
@@ -33,6 +33,7 @@ import { form, rounds, times } from './numbers';
 import { casesOf as casesOfPerson, fugitiveOf } from './people';
 import { afterVowel, casesOf as casesOfPlace, placeSlots, together } from './places';
 import { rideOf } from './rides';
+import { transit } from './transit-show';
 
 const left = (count: number) =>
   `${form(count, { one: 'лишився', other: 'лишилося' })} ${count === 0 ? 'нуль раундів' : rounds(count)}`;
@@ -454,7 +455,10 @@ const themed: Record<ThemeName, RadioScript> = {
   'harry-potter': harryPotter,
   barbie,
   'hunger-games': {},
+  toronto: {},
 };
+
+const shows: Partial<Record<ThemeName, Show>> = { 'hunger-games': show, toronto: transit };
 
 const places: Wording['radio']['places'] = {
   [REGENTS_PARK]: ['Ріджентс-парк. У зоопарку всіх перевірили. Пінгвіни мають алібі.'],
@@ -484,4 +488,4 @@ const places: Wording['radio']['places'] = {
 
 const speech: Wording['radio']['speech'] = { lang: 'uk-UA', prefer: /lesya|леся|ostap|остап/i, avoid: /compact/i };
 
-export const radio: Wording['radio'] = { temperament, shared, themed, places, show, words, speech };
+export const radio: Wording['radio'] = { temperament, shared, themed, places, shows, words, speech };

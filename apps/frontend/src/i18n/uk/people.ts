@@ -46,6 +46,14 @@ const cast: Record<ThemeName, Record<RoleType, Character>> = {
     detective4: he(declined('Фінік', 'Фініка', 'Фінікові', 'Фініка', 'Фініком', 'Фініку')),
     detective5: she(declined('Джоанна', 'Джоанни', 'Джоанні', 'Джоанну', 'Джоанною', 'Джоанно')),
   },
+  toronto: {
+    culprit: he(undeclined('Рокко')),
+    detective1: she(undeclined('Квіні')),
+    detective2: he(declined('Дафф', 'Даффа', 'Даффові', 'Даффа', 'Даффом', 'Даффе')),
+    detective3: she(declined('Діна', 'Діни', 'Діні', 'Діну', 'Діною', 'Діно')),
+    detective4: he(declined('Вінстон', 'Вінстона', 'Вінстонові', 'Вінстона', 'Вінстоном', 'Вінстоне')),
+    detective5: he(undeclined('Ронсі')),
+  },
 };
 
 /** A name somebody typed stays as it is, so the noun in front of it does the declining. */

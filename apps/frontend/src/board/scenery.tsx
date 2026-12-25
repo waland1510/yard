@@ -1,58 +1,73 @@
 import './scenery.css';
 import { type CSSProperties, memo } from 'react';
 import { RIVER_PATH } from '../core/daily-case';
-import { LANDMARK_NAMES } from '../core/map-data';
+import type { ThemeName } from '../core/theme-registry';
 import { ALL_NODE_IDS } from '../game/london-coords';
 import { wording } from '../i18n/wording';
 import { makeRng } from '../three/rng';
+import { cityDrawn, type SmallScene } from './drawn-cities';
 import { at } from './geometry';
 import { EYE_HUB, eyeWheel, WATERLOO_FOOT } from './landmark-art';
 import { makePen, type Pen, type Spot, type Stroke, type Words } from './pen';
 import { RiverName, THAMES } from './river';
-import { bridge, compass, deer, drawTown, PARK_PATH, PARKS, scotlandYard, skyline, tallShip } from './scenery-art';
+import { bridge, compass, drawTown, PARK_PATH, PARKS } from './scenery-art';
 import { type Box, BRIDGES, boxOf, fillTown, placeLandmarks, SHEET } from './scenery-layout';
 import { tornPaper } from './torn-paper';
 
 export interface SceneryProps {
+  theme: ThemeName;
   motto: string;
   /** Leave the Eye's wheel to `CityLife`, which turns it. */
   wheelTurns?: boolean;
 }
 
-const SMALL_SCENES: readonly { foot: Spot; width: number; height: number; draw: (pen: Pen) => void }[] = [
-  { foot: [592, 534], width: 116, height: 64, draw: scotlandYard },
-  { foot: [1092, 566], width: 108, height: 64, draw: tallShip },
-  { foot: [1050, 228], width: 60, height: 130, draw: skyline },
-  { foot: [252, 474], width: 26, height: 30, draw: deer },
-  { foot: [286, 480], width: 26, height: 30, draw: deer },
-];
 const TITLE: Box = { left: 1040, right: 1206, top: 722, bottom: 836 };
 const COMPASS: Box = { left: 1132, right: 1206, top: 46, bottom: 132 };
 
-const LANDMARKS = placeLandmarks(Object.keys(LANDMARK_NAMES).map(Number));
 const boundsOf = (spots: readonly Spot[]): Box => ({
   left: Math.min(...spots.map(([x]) => x)),
   right: Math.max(...spots.map(([x]) => x)),
   top: Math.min(...spots.map(([, y]) => y)),
   bottom: Math.max(...spots.map(([, y]) => y)),
 });
-const TOWN = drawTown(
-  fillTown([...LANDMARKS.map(boxOf), ...SMALL_SCENES.map(boxOf), TITLE, COMPASS], PARKS.map(boundsOf))
-);
 
 function drawn(seed: number, draw: (pen: Pen) => void): { strokes: Stroke[]; words: Words[] } {
   const pen = makePen(seed);
   draw(pen);
   return pen;
 }
-const LANDMARK_INK = LANDMARKS.map(({ node, foot, width, height, draw }) => ({
-  node,
-  foot,
-  width,
-  height,
-  ink: drawn(node, draw),
-}));
-const SMALL_INK = SMALL_SCENES.map(({ foot, draw }, i) => ({ foot, ink: drawn(500 + i, draw) }));
+
+interface Sheet {
+  town: readonly Stroke[];
+  small: readonly { foot: Spot; ink: ReturnType<typeof drawn> }[];
+  places: readonly { node: number; foot: Spot; width: number; height: number; ink: ReturnType<typeof drawn> }[];
+}
+
+function drawSheet({ names, artwork, scenes }: ReturnType<typeof cityDrawn>): Sheet {
+  const landmarks = placeLandmarks(Object.keys(names).map(Number), { names, artwork });
+  const taken = [...landmarks.map(boxOf), ...scenes.map((scene: SmallScene) => boxOf(scene)), TITLE, COMPASS];
+  return {
+    town: drawTown(fillTown(taken, PARKS.map(boundsOf), names)),
+    small: scenes.map(({ foot, draw }, i) => ({ foot, ink: drawn(500 + i, draw) })),
+    places: landmarks.map(({ node, foot, width, height, draw }) => ({
+      node,
+      foot,
+      width,
+      height,
+      ink: drawn(node, draw),
+    })),
+  };
+}
+
+const sheets = new Map<ReturnType<typeof cityDrawn>, Sheet>();
+
+function sheetOf(theme: ThemeName): Sheet {
+  const city = cityDrawn(theme);
+  const known = sheets.get(city) ?? drawSheet(city);
+  sheets.set(city, known);
+  return known;
+}
+
 const BRIDGE_INK = drawn(600, bridge);
 const WHEEL_INK = drawn(601, eyeWheel);
 const COMPASS_INK = drawn(602, compass);
@@ -98,7 +113,8 @@ function Ink({ strokes, words = [] }: { strokes: readonly Stroke[]; words?: read
   );
 }
 
-export default memo(function Scenery({ motto, wheelTurns = false }: SceneryProps) {
+export default memo(function Scenery({ theme, motto, wheelTurns = false }: SceneryProps) {
+  const { town, small, places } = sheetOf(theme);
   const { left, top } = SHEET;
   const [width, height] = [SHEET.right - left, SHEET.bottom - top];
   return (
@@ -135,21 +151,21 @@ export default memo(function Scenery({ motto, wheelTurns = false }: SceneryProps
         <path className="scenery-river" d={THAMES} />
         <path className="scenery-current" d={THAMES} />
         <path className="scenery-ripple" d={RIPPLES} />
-        <RiverName />
+        <RiverName theme={theme} />
       </g>
       {BRIDGES.map(({ x, y, turn }) => (
         <use key={`${x}-${y}`} href="#scenery-bridge" transform={`translate(${x} ${y}) rotate(${turn})`} />
       ))}
       <g className="scenery-town">
-        <Ink strokes={TOWN} />
+        <Ink strokes={town} />
       </g>
       <g className="scenery-places">
-        {SMALL_INK.map(({ foot, ink }) => (
+        {small.map(({ foot, ink }) => (
           <g key={foot.join()} transform={`translate(${foot.join(' ')})`}>
             <Ink {...ink} />
           </g>
         ))}
-        {LANDMARK_INK.map(({ node, foot, width, height, ink }) => (
+        {places.map(({ node, foot, width, height, ink }) => (
           <g key={node} transform={`translate(${foot.join(' ')})`} data-place={node}>
             <ellipse className="place-light" cy={height * -0.3} rx={width * 0.72} ry={height * 0.72} />
             <Ink {...ink} />
@@ -172,7 +188,7 @@ export default memo(function Scenery({ motto, wheelTurns = false }: SceneryProps
         <path className="scenery-paper" d={tornPaper(146, 82, 5)} />
         <path className="scenery-title-rule" d="M-61 -27H61M-61 26H61M-14 9H14" />
         <text className="scenery-title-name" y={1}>
-          {wording().table.map.city}
+          {wording().table.map.city(theme)}
         </text>
         <text className="scenery-title-motto" y={20}>
           {motto}

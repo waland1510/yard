@@ -3,6 +3,7 @@ import type { Reader } from '../facts';
 import { capital } from '../grammar';
 import type { Wording } from '../wording';
 import { allOf } from './numbers';
+import { cityOf } from './places';
 import { table } from './table';
 import { themes } from './themes';
 import { countTickets, ofRide, rideForms, ticketForms } from './tickets';
@@ -47,9 +48,10 @@ const pictures: Settings['pictures'] = {
 
 const maps: Settings['maps'] = {
   title: 'Plan',
-  night: { name: 'Plan de nuit', says: 'Londres la nuit, dessiné pour le jeu' },
+  night: { name: 'Plan de nuit', says: 'La ville la nuit, dessinée pour le jeu' },
   google: { name: 'Plan Google', says: 'Les vraies rues, avec photos à explorer' },
   googleFailed: 'Google Maps ne répond pas pour le moment',
+  wrongCity: 'Il montre Londres, et ici, on est à Toronto',
 };
 
 const atTheTable: Settings['atTheTable'] = {
@@ -63,7 +65,10 @@ const atTheTable: Settings['atTheTable'] = {
   pair: 'Associer ton téléphone',
   pairAbout: 'La rue sur ton téléphone, le plan ici',
   chatter: { name: 'Bavardages de l’équipe', says: 'Les remarques des joueurs IA sur la radio de la police' },
-  commentary: { name: 'Commentaire en direct', says: 'Caesar et Claudius commentent toute la poursuite' },
+  commentaries: {
+    'hunger-games': { name: 'Commentaire en direct', says: 'Caesar et Claudius commentent toute la poursuite' },
+    toronto: { name: 'Annonces en station', says: 'Le haut-parleur explique le retard. Gord n’en croit pas un mot.' },
+  },
 };
 
 const help: Settings['help'] = {
@@ -125,7 +130,7 @@ const rules: Settings['rules'] = {
       {
         title: 'But du jeu',
         items: [
-          `${x} se cache quelque part dans Londres, et jusqu’à cinq détectives sont à ses trousses.`,
+          `${x} se cache quelque part dans ${cityOf(theme)}, et jusqu’à cinq détectives sont à ses trousses.`,
           `Les détectives gagnent en arrivant sur l’arrêt de ${x}, ou en coinçant ${x} : plus aucun trajet possible quand vient son tour.`,
           `${x} gagne en restant en liberté pendant les ${game.rounds}\u00a0tours, ou si tous les détectives sont bloqués.`,
         ],
@@ -149,7 +154,7 @@ const rules: Settings['rules'] = {
       {
         title: `Les ruses de ${x}`,
         items: [
-          `Personne ne sait où est ${x}, sauf aux tours ${allOf(game.reveals.map(String))}. Là, tout Londres est au courant.`,
+          `Personne ne sait où est ${x}, sauf aux tours ${allOf(game.reveals.map(String))}. Là, tout ${cityOf(theme)} est au courant.`,
           `${capital(secret.un)} cache le transport choisi par ${x}.`,
           `${capital(double.un)} permet à ${x} de jouer deux déplacements d’affilée.`,
           `${capital(river.le)} (ligne bleue en pointillé) est réservé à ${x}, et coûte toujours ${secret.un}.`,

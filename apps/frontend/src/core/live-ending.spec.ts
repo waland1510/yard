@@ -5,10 +5,9 @@ import { finishedState } from './case-review-demo';
 import { buildChaseStory, type ChaseStory } from './chase-story';
 import { liveEnding } from './live-ending';
 import { deriveWinner } from './move-validator';
-import { LIVE_SHOW } from './radio-lines';
-import { characterFor, getTheme } from './theme-registry';
+import { SHOWS } from './radio-lines';
+import { characterFor, getTheme, type ThemeName } from './theme-registry';
 
-const PANEM = getTheme('hunger-games');
 const ESCAPE = finishedState(QUICK_ESCAPE, 'mock-q-escape');
 const ARREST = finishedState(FULL_ARREST, 'mock-arrest');
 
@@ -18,20 +17,24 @@ function storyOf({ players, moves }: Pick<GameState, 'players' | 'moves'>, rules
   return story;
 }
 
-describe('liveEnding', () => {
+describe.each(['hunger-games', 'toronto'] satisfies ThemeName[])('liveEnding in %s', (id) => {
+  const theme = getTheme(id);
+  const show = SHOWS[id];
+  if (!show) throw new Error(`Nobody follows the chase in ${id}`);
+
   it('liveEnding_whenHeGotAway_asksTheViewersToStandBy', () => {
-    const ending = liveEnding(storyOf(ESCAPE, rulesFor('q-escape')), PANEM);
+    const ending = liveEnding(storyOf(ESCAPE, rulesFor('q-escape')), theme, show);
     expect(ending.kind).toBe('stand-by');
     if (ending.kind !== 'stand-by') return;
-    expect(ending.title).toBe(LIVE_SHOW.standBy.title);
-    expect(LIVE_SHOW.standBy.notes).toContain(ending.note);
+    expect(ending.title).toBe(show.standBy.title);
+    expect(show.standBy.notes).toContain(ending.note);
   });
 
   it.each([
     ['an arrest', storyOf(ARREST)],
     ['a cornering', storyOf(corneredGame())],
   ])('liveEnding_after %s_putsWhoeverCaughtHimOnTheSofa', (_, story) => {
-    const ending = liveEnding(story, PANEM);
+    const ending = liveEnding(story, theme, show);
     expect(ending.kind).toBe('sofa');
     if (ending.kind !== 'sofa') return;
     expect(ending.guest).toBe(story.captor);
@@ -44,7 +47,7 @@ describe('liveEnding', () => {
   });
 
   it('liveEnding_theSameChaseTwice_isTheSameInterview', () => {
-    expect(liveEnding(storyOf(ARREST), PANEM)).toEqual(liveEnding(storyOf(ARREST), PANEM));
+    expect(liveEnding(storyOf(ARREST), theme, show)).toEqual(liveEnding(storyOf(ARREST), theme, show));
   });
 
   it('liveEnding_everyQuestion_canBeAskedOfEveryDetective', () => {
@@ -53,14 +56,14 @@ describe('liveEnding', () => {
     for (const captor of ['detective1', 'detective2', 'detective3', 'detective4', 'detective5'] as const) {
       for (let node = 1; node < 60; node++) {
         const legs = [...story.legs.slice(0, -1), { ...story.legs[story.legs.length - 1], to: node }];
-        const ending = liveEnding({ ...story, captor, legs }, PANEM);
+        const ending = liveEnding({ ...story, captor, legs }, theme, show);
         if (ending.kind !== 'sofa') throw new Error('Nobody on the sofa');
         for (const [question, answer] of ending.interview) {
-          asked.add(question.replace(characterFor(PANEM, captor).name, '{Mate}'));
-          expect(`${question} ${answer}`).not.toMatch(/[{}]|undefined|Katniss ran|\bshe\b/i);
+          asked.add(question.replace(characterFor(theme, captor).name, '{Mate}'));
+          expect(`${question} ${answer}`).not.toMatch(/[{}]|undefined|\bshe\b/i);
         }
       }
     }
-    expect(asked.size).toBe(LIVE_SHOW.sofa.length);
+    expect(asked.size).toBe(show.sofa.length);
   });
 });

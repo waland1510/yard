@@ -37,7 +37,8 @@
 
 .setup--harry-potter .title-backdrop,
 .setup--barbie .title-backdrop,
-.setup--hunger-games .title-backdrop {
+.setup--hunger-games .title-backdrop,
+.setup--toronto .title-backdrop {
   opacity: 0;
 }
 

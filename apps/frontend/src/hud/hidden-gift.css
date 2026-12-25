@@ -85,6 +85,12 @@
   --gift-beat: 2.1s;
 }
 
+.gift[data-theme="toronto"] {
+  --gift-from: #a3402c;
+  --gift-swing: 4deg;
+  --gift-beat: 1.3s;
+}
+
 @keyframes gift-fall {
   0% {
     opacity: 0;

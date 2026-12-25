@@ -40,7 +40,7 @@ const TOWN_WOMEN: readonly Cut[] = ['dress', 'dress', 'coat', 'parka', 'jacket']
 const TOWN_MEN: readonly Cut[] = ['coat', 'jacket', 'parka', 'jacket'];
 
 /** The worlds besides London, whose streets have a cast of their own. */
-export type ThemedScene = 'harry-potter' | 'barbie' | 'hunger-games';
+export type ThemedScene = 'harry-potter' | 'barbie' | 'hunger-games' | 'toronto';
 
 export const WARDROBES: Record<District | ThemedScene, Wardrobe> = {
   city: {
@@ -184,6 +184,21 @@ export const WARDROBES: Record<District | ThemedScene, Wardrobe> = {
     women: ['gown', 'dress', 'dress', 'coat'],
     men: ['tails', 'coat', 'tails'],
     mixed: 0,
+  },
+  toronto: {
+    coats: [0x1f2a3c, 0xb3262a, 0x2f5d50, 0x3a3d44, 0x1c1f24, 0xc9a24a, 0x4f6f94, 0x7a4a34, 0xd8d3c6, 0x5a3a5c],
+    legs: [0x20242c, 0x17181d, 0x3a3d44, ...DENIM],
+    accents: [0xc8322c, 0xf2f2ee, 0x2f66a8, 0xf0b22e],
+    hats: ['beanie', 'beanie', 'beanie', 'cap'],
+    hatted: 0.55,
+    umbrellas: 0,
+    scarves: 0.6,
+    bags: ['tote', 'tote', 'case'],
+    rucksacks: 0.42,
+    women: ['parka', 'parka', 'coat', 'jacket'],
+    men: ['parka', 'parka', 'jacket', 'coat'],
+    mixed: 0.4,
+    drifting: { colours: [0xd9482b, 0xe9762b, 0xf0a63a, 0xc7352f], kind: 'leaf' },
   },
 };
 

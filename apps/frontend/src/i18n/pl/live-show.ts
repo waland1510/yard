@@ -1,8 +1,5 @@
 import * as at from '../../core/landmark-nodes';
-import type { Exchange, ShowScript } from '../../core/radio-lines';
-import type { Wording } from '../wording';
-
-type Show = Wording['radio']['show'];
+import type { Exchange, Show, ShowScript } from '../../core/radio-lines';
 
 /** Nothing {mate} does is in the past tense: it may be a nickname whose gender nobody knows. */
 const script: ShowScript = {
@@ -233,8 +230,8 @@ const standBy: Show['standBy'] = {
 
 export const show: Show = {
   live: 'NA ŻYWO',
-  caesar: 'Caesar Flickerman',
-  claudius: 'Claudius Templesmith',
+  host: 'Caesar Flickerman',
+  foil: 'Claudius Templesmith',
   channel: 'Telewizja Kapitolu, na żywo',
   sofaTitle: 'Na kanapie u Caesara',
   sofa,

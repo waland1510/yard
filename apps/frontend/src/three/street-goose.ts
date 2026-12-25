@@ -153,12 +153,12 @@ export class Goose {
     private readonly puppets: Puppets,
     private readonly tall: number,
     private readonly quirk: number,
-    { feathers = 0xf7f3e8, wig }: { feathers?: number; wig?: number } = {}
+    { feathers = 0xf7f3e8, wig, neck = feathers }: { feathers?: number; wig?: number; neck?: number } = {}
   ) {
     this.body = puppets.piece(BODY, feathers);
-    this.neck = Array.from({ length: JOINTS }, () => puppets.piece(NECK, feathers));
-    this.head = puppets.piece(HEAD, feathers);
-    this.feet = [0, 1].map(() => puppets.piece(FOOT, 0xf08a2c, 'thin'));
+    this.neck = Array.from({ length: JOINTS }, () => puppets.piece(NECK, neck));
+    this.head = puppets.piece(HEAD, neck);
+    this.feet = [0, 1].map(() => puppets.piece(FOOT, neck === feathers ? 0xf08a2c : neck, 'thin'));
     this.wings = [0, 1].map(() => puppets.piece(WING, feathers, 'thin'));
     this.shade = puppets.piece('shade', 0xffffff, 'shade');
     this.wig = wig === undefined ? null : puppets.piece(SWIRL, wig, 'hair');

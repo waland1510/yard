@@ -25,7 +25,7 @@ describe('createRevealScore', () => {
     expect(JSON.stringify(strike())).toBe(tunes[THEME_NAMES.indexOf('classic')]);
   });
 
-  it.each(['harry-potter', 'barbie', 'hunger-games'] as const)(
+  it.each(['harry-potter', 'barbie', 'hunger-games', 'toronto'] as const)(
     'revealScore_theTuneOf %s_runsNoLongerOrLouderThanLondons',
     (theme) => {
       const furthest = (notes: ReturnType<typeof strike>) => ({

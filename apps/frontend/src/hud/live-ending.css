@@ -87,3 +87,44 @@
   font-size: 20px;
   font-weight: 800;
 }
+
+.sofa[data-show="toronto"] {
+  background: linear-gradient(160deg, #26404f, #141c24);
+
+  & .sofa-title {
+    color: #ffc94d;
+  }
+
+  & dt .sofa-line {
+    color: #ffc94d;
+    background: #0d1217;
+  }
+
+  & dd .sofa-line {
+    color: #17222b;
+    background: #cfe6f2;
+  }
+}
+
+.stand-by[data-show="toronto"] {
+  background:
+    repeating-linear-gradient(rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px), linear-gradient(#24323d, #12181e);
+
+  & svg {
+    width: 96px;
+    fill: #f3e7cb;
+  }
+
+  & .stand-by-stripe {
+    fill: #a3281f;
+    stroke: none;
+  }
+
+  & .stand-by-glass {
+    fill: #1a232b;
+  }
+
+  & .stand-by-title {
+    color: #ffc94d;
+  }
+}

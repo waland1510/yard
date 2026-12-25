@@ -12,11 +12,26 @@ const MASTHEADS: Record<ThemeName, { masthead: string; strapline: string }> = {
   'harry-potter': { masthead: 'Der Mitternachtskauz', strapline: 'Per Eule zugestellt · Zwei Knuts' },
   barbie: { masthead: 'Die Traumpost', strapline: 'Glitzerausgabe · Gratis zu jedem Lächeln' },
   'hunger-games': { masthead: 'Der Kapitol-Kurier', strapline: 'Pflichtlektüre · Ein Tesserastein' },
+  toronto: { masthead: 'Verspätungs-Anzeiger', strapline: 'News von gestern, in Kürze · Zwei Dollar' },
+};
+
+const YARD = {
+  force: 'Scotland Yard',
+  humiliated: 'Blamage für Scotland Yard',
+  town: 'die Hauptstadt',
+  appeal: 'Die Polizei bittet um Hinweise auf Personen im langen Mantel, die auffällig zufrieden wirken.',
+};
+const RACCOON_CONTROL: typeof YARD = {
+  force: 'das Waschbärenamt',
+  humiliated: 'Blamage für die Stadt',
+  town: 'die Stadt',
+  appeal: 'Alle Haushalte werden gebeten, ihre Biotonne abzuschließen und nachzusehen, wer den Schlüssel hat.',
 };
 
 const write: FrontPage['write'] = (story) => {
   const { fugitive, alias, ending, closeCall, duel } = story;
   const who = fugitive.name;
+  const { force, humiliated, town, appeal } = fugitive.theme === 'toronto' ? RACCOON_CONTROL : YARD;
   const byline = alias ? `${who}, im Freundeskreis als ${alias.name} bekannt,` : who;
   const where = whereIs(story.stop);
   const whereabouts = story.near ? `${where}, nahe ${placeForms(story.near).dem},` : where;
@@ -45,7 +60,7 @@ const write: FrontPage['write'] = (story) => {
         `${allOf(ending.wall.map(({ name }) => name))} ${alone ? 'versperrt' : 'versperren'} ${where} jeden Ausweg`,
       photoCaption: `Ende Gelände, ${where}.`,
       article: [
-        `${byline} wurde vergangene Nacht ${where} eingekesselt. Damit endete eine Jagd über ${distance} Kilometer quer durch die Hauptstadt.`,
+        `${byline} wurde vergangene Nacht ${where} eingekesselt. Damit endete eine Jagd über ${distance} Kilometer quer durch ${town}.`,
         alone
           ? `${last.name} stand im einzigen Ausweg und rührte sich nicht. „Ich habe einfach gewartet“, hieß es auf Nachfrage.`
           : `${last.name} machte den letzten Ausweg dicht. „Wir mussten nicht mal rennen“, so das Team.`,
@@ -62,7 +77,7 @@ const write: FrontPage['write'] = (story) => {
       standfirst: duel ?? `Verfolgungsjagd endet nach ${roundsDative(story.rounds)}: ${captor} greift zu`,
       photoCaption: `Zuletzt gesehen ${where}, Sekunden vor den Handschellen.`,
       article: [
-        `${byline} wurde vergangene Nacht ${whereabouts} gefasst. Damit endete eine Jagd über ${distance} Kilometer quer durch die Hauptstadt.`,
+        `${byline} wurde vergangene Nacht ${whereabouts} gefasst. Damit endete eine Jagd über ${distance} Kilometer quer durch ${town}.`,
         `Die letzten Meter ging ${captor} allein. „Ich bin bloß den Tickets gefolgt“, hieß es danach bescheiden.`,
         closest,
       ],
@@ -72,12 +87,12 @@ const write: FrontPage['write'] = (story) => {
   return {
     ...page,
     headline: `${who} ${where} spurlos verschwunden!`,
-    standfirst: duel ?? `Blamage für Scotland Yard: Nach ${roundsDative(story.rounds)} ist das Netz leer`,
+    standfirst: duel ?? `${humiliated}: Nach ${roundsDative(story.rounds)} ist das Netz leer`,
     photoCaption: `Die letzte bekannte Sichtung, ${where}.`,
     article: [
-      `${byline} ist vergangene Nacht ${whereabouts} untergetaucht. Zuvor ging es ${distance} Kilometer quer durch die Hauptstadt, Scotland Yard immer schön hinterher.`,
+      `${byline} ist vergangene Nacht ${whereabouts} untergetaucht. Zuvor ging es ${distance} Kilometer quer durch ${town}, ${force} immer schön hinterher.`,
       closest,
-      'Die Polizei bittet um Hinweise auf Personen im langen Mantel, die auffällig zufrieden wirken.',
+      appeal,
     ],
   };
 };
@@ -85,5 +100,5 @@ const write: FrontPage['write'] = (story) => {
 export const frontPage: FrontPage = {
   write,
   date: (date) => date.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-  mapCaption: 'Die Fluchtroute, von Scotland Yard in mühevoller Kleinarbeit rekonstruiert.',
+  mapCaption: 'Die Fluchtroute, von den Detektiven in mühevoller Kleinarbeit rekonstruiert.',
 };

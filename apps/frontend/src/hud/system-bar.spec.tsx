@@ -57,6 +57,7 @@ describe('SystemBar', () => {
   it.each([
     ['classic', 'Squad chatter'],
     ['hunger-games', 'Live commentary'],
+    ['toronto', 'Station announcements'],
   ] as const)('settings_in %s_nameTheSwitchForWhoeverTalks', (theme, name) => {
     show('mock-bank');
     act(() => useGameStateStore.getState().setTheme(theme));

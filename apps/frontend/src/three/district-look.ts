@@ -41,6 +41,8 @@ export interface DistrictLook {
   roadKind?: GroundKind;
   pavingKind?: GroundKind;
   markings?: 'crossings' | 'none';
+  /** London puts an amber globe at each end of a crossing. */
+  beacons?: false;
   wet?: number;
   night: boolean;
   shine: number;

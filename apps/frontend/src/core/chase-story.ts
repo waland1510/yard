@@ -11,7 +11,14 @@ import {
 } from '@yard/shared-utils';
 import { coordsForNode } from '../game/london-coords';
 import { wording } from '../i18n/wording';
-import { isRevealRound, LANDMARK_NAMES, type LandmarkScene, landmarkScene, nodeDisplayName } from './map-data';
+import {
+  isRevealRound,
+  LANDMARK_NAMES,
+  type LandmarkScene,
+  landmarkNames,
+  landmarkScene,
+  nodeDisplayName,
+} from './map-data';
 import type { ThemeName } from './theme-registry';
 
 export type DetectivePositions = ReadonlyMap<RoleType, number>;
@@ -223,7 +230,7 @@ export function placeOf(nodeId: number, theme: ThemeName): Place {
     name: nodeDisplayName(nodeId, theme),
     label: places.labelOf(stop),
     where: places.whereIs(stop),
-    near: near === null ? null : LANDMARK_NAMES[near],
+    near: near === null ? null : landmarkNames(theme)[near],
   };
 }
 

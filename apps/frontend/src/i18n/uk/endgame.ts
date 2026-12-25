@@ -3,7 +3,7 @@ import { capital } from '../grammar';
 import type { Wording } from '../wording';
 import { count, roundsShort, stops } from './numbers';
 import { casesOf, casesOfAll } from './people';
-import { labelOf, nameOf } from './places';
+import { cityOf, labelOf, nameOf } from './places';
 import { rideOf } from './rides';
 
 type Endgame = Wording['endgame'];
@@ -84,7 +84,7 @@ const keepsake: Endgame['keepsake'] = {
   close: 'Закрити',
   stars: {
     kicker: 'НОВЕ СУЗІР’Я',
-    drawnBy: (fugitive) => `Малюнок над Лондоном: ${casesOf(fugitive).nom}`,
+    drawnBy: (fugitive) => `Малюнок над ${cityOf(fugitive.theme).ins}: ${casesOf(fugitive).nom}`,
     star: spot,
     facts: ({ rounds, miles, sightings, ending }, date) =>
       [
@@ -95,7 +95,7 @@ const keepsake: Endgame['keepsake'] = {
         onDay(date),
       ].join('  ·  '),
     label: (name, fugitive, facts) =>
-      `${name}: сузір’я над Лондоном, намальоване слідами ${casesOf(fugitive).gen}. ${facts}.`,
+      `${name}: сузір’я над ${cityOf(fugitive.theme).ins}, намальоване слідами ${casesOf(fugitive).gen}. ${facts}.`,
   },
   stickers: {
     title: (fugitive) => `${casesOf(fugitive).nom}: велика втеча`,

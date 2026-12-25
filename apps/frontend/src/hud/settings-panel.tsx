@@ -3,8 +3,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { type GraphicsQuality, resolveQualityTier } from '../core/device-surface';
 import type { JourneyMode } from '../core/journey-timing';
-import { isTelevised } from '../core/radio-lines';
-import { getTheme } from '../core/theme-registry';
+import { getTheme, isInLondon } from '../core/theme-registry';
 import { wording } from '../i18n/wording';
 import { selectCallAvailable, selectCallJoined, selectOthersInCall, useCallStore } from '../stores/call-store';
 import { useGameStateStore } from '../stores/game-state-store';
@@ -136,6 +135,7 @@ function PictureSettings() {
   const nightMap = useRunnerStore(selectNightMap);
   const googleFailed = useRunnerStore((s) => s.googleFailed);
   const setMapChoice = useRunnerStore((s) => s.setMapChoice);
+  const abroad = useGameStateStore((s) => !isInLondon(getTheme(s.theme).id));
   const automatic = resolveQualityTier('auto', deviceType) === 'high' ? 'high' : 'low';
   return (
     <>
@@ -156,15 +156,15 @@ function PictureSettings() {
         <legend>{t.maps.title}</legend>
         <div className="settings-pair">
           {MAPS.map((value) => {
-            const missing = value === 'google' && googleFailed;
+            const missing = value === 'google' && (googleFailed || abroad);
             return (
               <Choice
                 key={value}
                 group="map"
                 name={t.maps[value].name}
-                says={missing ? t.maps.googleFailed : t.maps[value].says}
+                says={missing ? (abroad ? t.maps.wrongCity : t.maps.googleFailed) : t.maps[value].says}
                 disabled={missing}
-                checked={(nightMap || googleFailed) === (value === 'night')}
+                checked={(nightMap || googleFailed || abroad) === (value === 'night')}
                 onPick={() => setMapChoice(value)}
               />
             );
@@ -190,7 +190,7 @@ function TableSettings({ onPair, onClose }: { onPair: () => void; onClose: () =>
   const { channel, copied, invite } = useInvite();
   const radioOn = useRunnerStore((s) => s.radioOn);
   const setRadioOn = useRunnerStore((s) => s.setRadioOn);
-  const chatter = useGameStateStore((s) => (isTelevised(getTheme(s.theme).id) ? words.commentary : words.chatter));
+  const chatter = useGameStateStore((s) => words.commentaries[getTheme(s.theme).id] ?? words.chatter);
   const canPair = useCanPair();
   const canCall = useCallStore((s) => selectCallAvailable(s) && !selectCallJoined(s));
   const onPhone = useRunnerStore((s) => s.pairingRole === 'controller');

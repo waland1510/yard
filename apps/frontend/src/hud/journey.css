@@ -353,14 +353,16 @@
   }
 }
 
-.journey[data-ride="taxi"]:not([data-theme="harry-potter"], [data-theme="hunger-games"]) .journey-caption {
+.journey[data-ride="taxi"]:not([data-theme="harry-potter"], [data-theme="hunger-games"], [data-theme="toronto"])
+  .journey-caption {
   top: calc(clamp(250px, 27vw, 400px) * 0.4 + var(--clear) - 4px);
   bottom: auto;
   color: #1c1a16;
   background: #fffaf0;
 }
 
-.journey[data-ride="taxi"]:not([data-theme="harry-potter"], [data-theme="hunger-games"]) .journey-caption::before {
+.journey[data-ride="taxi"]:not([data-theme="harry-potter"], [data-theme="hunger-games"], [data-theme="toronto"])
+  .journey-caption::before {
   content: "";
   position: absolute;
   top: -9px;
@@ -372,7 +374,8 @@
   translate: -50% 0;
 }
 
-.journey[data-ride="taxi"]:not([data-theme="harry-potter"], [data-theme="hunger-games"]) .journey-speaker {
+.journey[data-ride="taxi"]:not([data-theme="harry-potter"], [data-theme="hunger-games"], [data-theme="toronto"])
+  .journey-speaker {
   color: #96571a;
 }
 
@@ -1195,6 +1198,178 @@
   & .boat-ring-bands {
     stroke: #d9573a;
   }
+}
+
+.journey[data-theme="toronto"] {
+  --gold: #ffb02e;
+
+  &[data-ride="taxi"] .journey-caption {
+    top: calc(var(--clear) + 14px);
+    bottom: auto;
+  }
+
+  & .journey-cabin:has(.deck-window)::before {
+    background: linear-gradient(#f1e6cc 0 13vh, #b3202a 13vh 60%, #7d141b);
+  }
+
+  & .deck-window {
+    --wall: #f1e6cc;
+  }
+
+  & .deck-pillar,
+  & .deck-cord {
+    display: none;
+  }
+
+  & .deck-blind {
+    border-color: #2b2e33;
+    color: #ffb02e;
+    background: #120d08;
+    font-family: "DIN Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  }
+
+  & .deck-stopping {
+    top: max(15vh + 26px, var(--clear) + 72px);
+  }
+
+  & .deck-rail {
+    background: linear-gradient(#e6e9ea, #b9bec2 40%, #767c80);
+  }
+
+  & .train-header {
+    background: linear-gradient(#f6efdc, #e6dcc2 82%, #8b8d8a);
+  }
+
+  & .train-header[data-bare] {
+    background: none;
+  }
+
+  & .train-line,
+  & .train-header[data-bare] .train-line::after {
+    background: #1b8389;
+  }
+
+  & .train-line > i {
+    border-radius: 5px;
+    rotate: 45deg;
+  }
+
+  & .train-line > i span {
+    top: 50%;
+    left: 50%;
+    font-family: var(--font-ui);
+    rotate: -45deg;
+    translate: -50% -50%;
+    transform: translateY(24px);
+  }
+
+  & .train-line em {
+    width: 46px;
+    background: repeating-linear-gradient(90deg, #8b8f98 0 8px, #24262c 8px 15px);
+  }
+
+  & .train-pole {
+    background: linear-gradient(90deg, #5e0f16, #e2474f 38%, #b3202a 60%, #5e0f16);
+  }
+
+  & .boat-paint {
+    fill: #f1eee4;
+  }
+
+  & .boat-trim,
+  & .boat-handrail {
+    stroke: #1f5b45;
+  }
+
+  & .boat-ring-bands {
+    stroke: #e8622c;
+  }
+
+  & .boat-lantern {
+    display: none;
+  }
+}
+
+.bike-bars {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: calc(var(--dash) + 36vh);
+  overflow: visible;
+  transform-origin: 50% 100%;
+  animation: bike-steer 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes bike-steer {
+  from {
+    transform: rotate(-0.9deg);
+  }
+  to {
+    transform: rotate(0.9deg);
+  }
+}
+
+.bike-bar {
+  fill: none;
+  stroke: #c3c9cc;
+  stroke-width: 19;
+  stroke-linecap: round;
+}
+
+.raccoon-head {
+  animation: raccoon-nod 0.36s ease-in-out infinite alternate;
+}
+
+@keyframes raccoon-nod {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg) translateY(-3px);
+  }
+}
+
+.dash-raccoon {
+  position: absolute;
+  bottom: calc(var(--dash) - 3vh);
+  left: 14vw;
+  width: clamp(110px, 14vw, 200px);
+  overflow: visible;
+}
+
+.front-window {
+  position: absolute;
+  inset: calc(max(17vh, var(--clear) + 80px) + 4vh) 22vw 26vh;
+  border: 9px solid #141517;
+  border-radius: 34px;
+  box-shadow:
+    0 0 0 3px #8b9093,
+    0 0 0 100vmax #a9aeb0;
+}
+
+.front-seat {
+  position: absolute;
+  bottom: -2vh;
+  left: -2vw;
+  width: 18vw;
+  height: 30vh;
+  border-radius: 0 34px 0 0;
+  background: linear-gradient(#c4303b, #a81f2b 40%, #6e121b);
+  box-shadow: 0 -9px 0 #cfd3d4;
+}
+
+.front-seat[data-side="right"] {
+  right: -2vw;
+  left: auto;
+  scale: -1 1;
+}
+
+.front-raccoon {
+  position: absolute;
+  bottom: 19vh;
+  left: 27vw;
+  width: clamp(150px, 19vw, 280px);
+  overflow: visible;
 }
 
 .journey {

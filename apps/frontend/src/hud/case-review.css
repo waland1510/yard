@@ -46,6 +46,10 @@
   --review-sheet: #17120f;
 }
 
+.case-review[data-theme="toronto"] {
+  --review-sheet: #0f1a24;
+}
+
 .case-review::backdrop {
   background: #120d0b;
 }

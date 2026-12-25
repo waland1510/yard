@@ -6,6 +6,7 @@ import { createSunwheel } from './panem-chariot';
 import { createSkimmer } from './panem-hovercraft';
 import { createCometStation } from './panem-station';
 import type { QualityTier } from './post-processing';
+import { createCityBike, createIslandFerry, createStreetcar, createSubway } from './toronto-vehicles';
 import { VEHICLE_TAILORS } from './vehicle-styles';
 import {
   createBus,
@@ -45,6 +46,12 @@ const VEHICLE_SETS: Record<string, VehicleSet> = {
     bus: createSkimmer,
     underground: createCometStation,
     river: createMarigold,
+  },
+  toronto: {
+    taxi: createCityBike,
+    bus: createStreetcar,
+    underground: createSubway,
+    river: createIslandFerry,
   },
 };
 

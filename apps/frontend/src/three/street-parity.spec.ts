@@ -25,6 +25,7 @@ const STOPS = [
   ['harry-potter', 49],
   ['barbie', 57],
   ['hunger-games', 100],
+  ['toronto', 60],
 ] as const;
 
 beforeEach(() => {

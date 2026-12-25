@@ -3,8 +3,8 @@ import './live-show.css';
 import type { RoleType } from '@yard/shared-utils';
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { automatedSeats, isOnAir, type Remark } from '../core/radio-banter';
-import { LIVE_SHOW } from '../core/radio-lines';
-import { getTheme } from '../core/theme-registry';
+import { SHOWS } from '../core/radio-lines';
+import { getTheme, type ThemeName } from '../core/theme-registry';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { selectTravelling, useJourneyStore } from '../stores/journey-store';
@@ -85,7 +85,7 @@ export function RadioBanter() {
           (remark.role ? (
             <Bubble key={remark.id} {...remark} role={remark.role} />
           ) : (
-            <LiveShow key={remark.id} {...remark} />
+            <LiveShow key={remark.id} {...remark} theme={theme} />
           ))}
       </div>
     </div>
@@ -114,19 +114,19 @@ function Bubble({ role, name, temperament, portrait, text }: Remark & { role: Ro
   );
 }
 
-function LiveShow({ name, text, reply }: Remark) {
+function LiveShow({ name, text, reply, theme }: Remark & { theme: ThemeName }) {
   return (
-    <div className="radio-bubble live-show">
-      <span className="live-badge">{LIVE_SHOW.live}</span>
+    <div className="radio-bubble live-show" data-show={theme}>
+      <span className="live-badge">{SHOWS[theme]?.live}</span>
       <div className="presenter">
-        <PresenterFace who="caesar" className="radio-face" />
+        <PresenterFace theme={theme} who="host" className="radio-face" />
         <p>
           <span className="radio-name">{name}</span> <span className="radio-text">{text}</span>
         </p>
       </div>
       {reply && (
         <div className="presenter presenter--answers">
-          <PresenterFace who="claudius" className="radio-face" />
+          <PresenterFace theme={theme} who="foil" className="radio-face" />
           <p>
             <span className="radio-name">{reply.name}</span> <span className="radio-text">{reply.text}</span>
           </p>

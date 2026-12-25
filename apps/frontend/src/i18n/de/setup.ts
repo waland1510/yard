@@ -1,6 +1,7 @@
 import type { Wording } from '../wording';
 import { names } from './names';
 import { allOf, rounds, roundsDative } from './numbers';
+import { cityOf } from './places';
 import { table } from './table';
 import { themes } from './themes';
 
@@ -28,7 +29,7 @@ const title: Setup['title'] = {
 
 const world: Setup['world'] = {
   title: 'Wähl deine Welt',
-  about: 'Jede Welt hat ihre eigene Besetzung, ihr eigenes London und ihren eigenen Nahverkehr.',
+  about: 'Jede Welt hat ihre eigene Besetzung, ihre eigene Stadt und ihren eigenen Nahverkehr.',
   cast: (theme) => `${themes[theme].culprit} gegen ${allOf(themes[theme].detectives)}`,
 };
 
@@ -92,11 +93,11 @@ const challenge: Setup['challenge'] = {
       : { before: '', strong: rounds(count), after: ' auf der Flucht' },
   dare: { gotAway: 'Entkommst du auch?', caught: 'Hältst du länger durch?' },
   terms: (you, count) =>
-    `Du bist ${you.name}. Gleicher Start, dieselben fünf Detektive im Nacken. Halte ${rounds(count)} durch, und London gehört dir.`,
+    `Du bist ${you.name}. Gleicher Start, dieselben fünf Detektive im Nacken. Halte ${rounds(count)} durch, und ${cityOf(you.theme)} gehört dir.`,
   length: (game, about) => `${game}: ${about}.`,
   name: 'Dein Name',
   start: 'Nichts wie weg',
-  opening: 'London macht auf…',
+  opening: 'Dein Fall wird geöffnet…',
   menu: 'Hauptmenü',
   back: 'Zurück',
   refused: `${refused}. Bitte versuch es noch mal.`,
