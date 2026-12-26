@@ -58,6 +58,14 @@ const maps = {
   wrongCity: 'It shows London, and this chase is in Toronto',
 };
 
+/** Beside the names of the seasons in the list. */
+const season = {
+  title: 'Season',
+  auto: 'Follow the calendar',
+  none: 'The usual streets',
+  says: 'Only the look changes. Missions keep to the calendar.',
+};
+
 const atTheTable = {
   title: 'At the table',
   invite: 'Invite a friend',
@@ -200,6 +208,7 @@ export const settings = {
   journeys,
   pictures,
   maps,
+  season,
   atTheTable,
   help,
   leaving,

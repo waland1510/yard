@@ -3,11 +3,19 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { type GraphicsQuality, resolveQualityTier } from '../core/device-surface';
 import type { JourneyMode } from '../core/journey-timing';
+import { isSeasonal, SEASON_LOOKS } from '../core/seasons';
 import { getTheme, isInLondon } from '../core/theme-registry';
 import { wording } from '../i18n/wording';
 import { selectCallAvailable, selectCallJoined, selectOthersInCall, useCallStore } from '../stores/call-store';
 import { useGameStateStore } from '../stores/game-state-store';
-import { type MapChoice, selectActiveSurface, selectNightMap, useRunnerStore } from '../stores/runner-store';
+import {
+  type MapChoice,
+  selectActiveSurface,
+  selectNightMap,
+  selectSeasonLook,
+  useRunnerStore,
+} from '../stores/runner-store';
+import { Dropdown } from './dropdown';
 import { Icon, type IconName } from './icons';
 import { isShared, useInvite } from './invite-button';
 import { LanguagePicker } from './language-picker';
@@ -25,6 +33,10 @@ const t = wording().settings;
 const JOURNEYS: readonly JourneyMode[] = ['cinematic', 'quick', 'instant'];
 const PICTURES: readonly GraphicsQuality[] = ['auto', 'low', 'high'];
 const MAPS: readonly Exclude<MapChoice, 'auto'>[] = ['night', 'google'];
+const LOOKS = SEASON_LOOKS.map((value) => ({
+  value,
+  name: value === 'auto' || value === 'none' ? t.season[value] : wording().seasons.names[value],
+}));
 const KEYS = ['tab', 'm', 'space', 's', 'o', 'esc'] as const;
 const STREET_KEYS: readonly string[] = ['tab', 'esc'];
 
@@ -74,6 +86,7 @@ export function SettingsPanel({ onClose, onRules }: SettingsPanelProps) {
             <SoundSettings />
             <JourneySettings />
             <PictureSettings />
+            <SeasonSettings />
             <TableSettings onPair={() => setView('pair')} onClose={close} />
             <LanguageSettings />
             <Help onRules={onRules} />
@@ -172,6 +185,27 @@ function PictureSettings() {
         </div>
       </fieldset>
     </>
+  );
+}
+
+function SeasonSettings() {
+  const look = useRunnerStore(selectSeasonLook);
+  const setLook = useRunnerStore((s) => s.setSeasonLook);
+  const seasonal = useGameStateStore((s) => isSeasonal(getTheme(s.theme).id));
+  if (!seasonal) return null;
+  return (
+    <section>
+      <h3>{t.season.title}</h3>
+      <Dropdown
+        icon="leaf"
+        label={t.season.title}
+        value={look}
+        options={LOOKS}
+        describedBy="season-says"
+        onPick={setLook}
+      />
+      <small id="season-says">{t.season.says}</small>
+    </section>
   );
 }
 

@@ -124,6 +124,12 @@ export const settings: Settings = {
       says: 'Leuchtende Laternen, weiche Schatten und Regen. Verlangt deinem Gerät mehr ab.',
     },
   },
+  season: {
+    title: 'Jahreszeit',
+    auto: 'Nach dem Kalender',
+    none: 'Straßen wie immer',
+    says: 'Nur das Aussehen ändert sich. Die Aufträge richten sich nach dem Kalender.',
+  },
   maps: {
     title: 'Karte',
     night: { name: 'Nachtkarte', says: 'Die Stadt bei Nacht, fürs Spiel gezeichnet' },

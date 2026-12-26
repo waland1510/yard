@@ -52,6 +52,13 @@ const maps: Settings['maps'] = {
   wrongCity: 'Pokazuje Londyn, a ten pościg trwa w Toronto',
 };
 
+const season: Settings['season'] = {
+  title: 'Pora roku',
+  auto: 'Według kalendarza',
+  none: 'Zwykłe ulice',
+  says: 'Zmienia się tylko wygląd. Misje trzymają się kalendarza.',
+};
+
 const atTheTable: Settings['atTheTable'] = {
   title: 'Przy stole',
   invite: 'Zaproś kogoś',
@@ -194,6 +201,7 @@ export const settings: Settings = {
   journeys,
   pictures,
   maps,
+  season,
   atTheTable,
   help,
   leaving,

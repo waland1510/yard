@@ -1,4 +1,4 @@
-import { readSeasonRun, SEASONS, seasonOn, timeOfYear } from './seasons';
+import { readSeasonLook, readSeasonRun, SEASONS, seasonOn, setSeasonLook, timeOfYear } from './seasons';
 import { THEME_NAMES } from './theme-registry';
 
 const on = (year: number, month: number, day: number, hour = 12) => new Date(year, month - 1, day, hour);
@@ -37,10 +37,10 @@ describe('seasonOn', () => {
 
 describe('timeOfYear', () => {
   it('timeOfYear_inWinter_changesOnlyLondonAndToronto', () => {
-    const seasonal = THEME_NAMES.filter((theme) => timeOfYear(theme, on(2026, 12, 25), null));
+    const seasonal = THEME_NAMES.filter((theme) => timeOfYear(theme, on(2026, 12, 25), 'auto'));
     expect(seasonal).toEqual(['classic', 'toronto']);
-    expect(timeOfYear('toronto', on(2026, 12, 25), null)).toEqual({ season: 'winter', world: 'toronto' });
-    expect(timeOfYear('classic', on(2027, 5, 1), null)).toBeNull();
+    expect(timeOfYear('toronto', on(2026, 12, 25), 'auto')).toEqual({ season: 'winter', world: 'toronto' });
+    expect(timeOfYear('classic', on(2027, 5, 1), 'auto')).toBeNull();
   });
 
   it('timeOfYear_askedForInTheAddress_ignoresTheDate', () => {
@@ -48,5 +48,19 @@ describe('timeOfYear', () => {
       expect(timeOfYear('classic', on(2027, 5, 1), season)).toEqual({ season, world: 'classic' });
     expect(timeOfYear('classic', on(2026, 12, 25), 'none')).toBeNull();
     expect(timeOfYear('barbie', on(2026, 12, 25), 'winter')).toBeNull();
+  });
+
+  it('timeOfYear_afterTheirChoice_followsItUntilTheCalendarIsBack', () => {
+    setSeasonLook('autumn');
+    expect(timeOfYear('toronto', on(2026, 12, 25))).toEqual({ season: 'autumn', world: 'toronto' });
+    setSeasonLook('none');
+    expect(timeOfYear('toronto', on(2026, 12, 25))).toBeNull();
+    setSeasonLook('auto');
+    expect(timeOfYear('toronto', on(2026, 12, 25))).toEqual({ season: 'winter', world: 'toronto' });
+  });
+
+  it('readSeasonLook_withAnythingUnknown_findsNothing', () => {
+    expect(readSeasonLook('spring')).toBe('spring');
+    for (const saved of ['monsoon', '', null, undefined, 3]) expect(readSeasonLook(saved)).toBeNull();
   });
 });

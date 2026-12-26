@@ -55,6 +55,13 @@ const maps: Settings['maps'] = {
   wrongCity: 'На ній Лондон, а ця погоня в Торонто',
 };
 
+const season: Settings['season'] = {
+  title: 'Сезон',
+  auto: 'За календарем',
+  none: 'Звичайні вулиці',
+  says: 'Змінюється лише вигляд. Місії йдуть за календарем.',
+};
+
 const atTheTable: Settings['atTheTable'] = {
   title: 'За столом',
   invite: 'Запросити в гру',
@@ -192,6 +199,7 @@ export const settings: Settings = {
   journeys,
   pictures,
   maps,
+  season,
   atTheTable,
   help,
   leaving,

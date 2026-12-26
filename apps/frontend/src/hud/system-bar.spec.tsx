@@ -31,6 +31,7 @@ describe('SystemBar', () => {
       googleFailed: false,
       mapChoice: 'auto',
       journeyMode: 'cinematic',
+      seasonLook: 'auto',
       deviceType: 'desktop',
     });
   });
@@ -139,6 +140,28 @@ describe('SystemBar', () => {
     click('Settings');
     fireEvent.click(screen.getByRole('radio', { name: /Smooth/ }));
     expect(runner().graphicsQuality).toBe('low');
+  });
+
+  it.each(['classic', 'toronto'] as const)('settings_in %s_offerEverySeason', (theme) => {
+    useGameStateStore.setState({ theme });
+    show('mock-bank');
+    click('Settings');
+    const picker = screen.getByRole('combobox', { name: 'Season' });
+    expect(
+      within(picker)
+        .getAllByRole('option')
+        .map(({ textContent }) => textContent)
+    ).toEqual(['Follow the calendar', 'Winter', 'Spring', 'Summer', 'Autumn', 'The usual streets']);
+    fireEvent.change(picker, { target: { value: 'spring' } });
+    expect(runner().seasonLook).toBe('spring');
+    expect((picker as HTMLSelectElement).value).toBe('spring');
+  });
+
+  it('settings_inAWorldWithoutSeasons_leaveThemOut', () => {
+    useGameStateStore.setState({ theme: 'barbie' });
+    show('mock-bank');
+    click('Settings');
+    expect(screen.queryByRole('combobox', { name: 'Season' })).toBeNull();
   });
 
   it('settings_howToPlay_opensTheRulesInstead', () => {

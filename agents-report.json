@@ -6883,5 +6883,63 @@
       "timestamp": "2026-12-26T05:29:08Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.95,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/core/seasons.ts",
+        "action": "modified",
+        "summary": "The season to draw follows the player's choice; missions still follow the calendar."
+      },
+      {
+        "file": "apps/frontend/src/stores/runner-store.ts",
+        "action": "modified",
+        "summary": "Keeps the chosen season with the other preferences. A season in the address is shown but not saved."
+      },
+      {
+        "file": "apps/frontend/src/hud/settings-panel.tsx",
+        "action": "modified",
+        "summary": "Season dropdown, only in the worlds with seasons."
+      },
+      {
+        "file": "apps/frontend/src/hud/dropdown.tsx",
+        "action": "created",
+        "summary": "The language picker's dropdown, shared with the season setting."
+      },
+      {
+        "file": "apps/frontend/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Rebuilds the street when the season changes."
+      },
+      {
+        "file": "apps/frontend/src/i18n/",
+        "action": "modified",
+        "summary": "Wording for the setting in all five languages."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Setting",
+        "method": "Unit and component tests",
+        "passed": true,
+        "evidence": "Saved, reloaded, unknown values ignored, address not saved, hidden in worlds without seasons."
+      },
+      {
+        "check": "Live change",
+        "method": "Chrome at 1280 x 800 and 390 x 844",
+        "passed": true,
+        "evidence": "Switched through the seasons with the panel open in London and Toronto; the choice survived a reload."
+      }
+    ],
+    "audit": {
+      "intent_ref": "season-setting",
+      "timestamp": "2026-12-26T05:21:44Z",
+      "agent_version": "1.0"
+    }
   }
 ]
