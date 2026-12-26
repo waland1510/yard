@@ -43,7 +43,10 @@ function openTitle() {
 }
 
 beforeEach(installFakeCanvas);
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.useRealTimers();
+});
 
 it('titleScene_leftWhilePreparing_letsGoOfTheGraphicsCardAtOnce', async () => {
   const { title, onReady } = openTitle();
@@ -61,5 +64,15 @@ it('titleScene_pausedWhilePreparing_staysPausedOnceReady', async () => {
   await curtain.rise();
   expect(onReady).toHaveBeenCalledOnce();
   expect(world.setPaused.mock.lastCall).toEqual([true]);
+  title.dispose();
+});
+
+it.each([
+  [new Date(2026, 11, 25), { season: 'winter', world: 'classic' }],
+  [new Date(2027, 4, 5), null],
+])('titleScene_on %s_hasTheStreetsOfThatTimeOfYear', (now, time) => {
+  vi.useFakeTimers({ now, toFake: ['Date'] });
+  const { title } = openTitle();
+  expect(world.setAtmosphere).toHaveBeenCalledWith('waterloo', time);
   title.dispose();
 });

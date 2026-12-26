@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { seasonNow } from '../foliage-season';
 import { DRUM } from '../front-shapes';
 import { WATER_LEVEL } from '../serpentine';
 import { clearBoxes, isUpright } from '../stagecraft/notting-hill-boards';
@@ -75,7 +76,7 @@ function lighthouse(kit: StreetKit) {
 
 export const hydePark: Restyle = {
   paint: (colour, { name, ground, glows }) => {
-    if (name !== '' || ground || glows) return;
+    if (name !== '' || ground || glows || seasonNow()) return;
     colour.getHSL(hsl, THREE.SRGBColorSpace);
     if (hsl.s > 0.4 && (hsl.h > 0.9 || hsl.h < 0.05)) colour.setHSL(0.27, 0.36, hsl.l * 0.85, THREE.SRGBColorSpace);
   },

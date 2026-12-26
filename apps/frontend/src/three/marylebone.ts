@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { type Bystander, bystanders } from './bystanders';
 import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
-import { growTree } from './foliage';
+import { growTree, treeThisSeason } from './foliage';
 import { globeLamp } from './globe-lamp';
 import { GROUND_TILE, groundMaterial } from './ground-surfaces';
 import { landmarkDetails } from './landmark-details';
@@ -36,13 +36,14 @@ function planes(kit: StreetKit) {
   for (const side of [-1, 1]) {
     kit.at(side * 10.9, 0, -10.28, 0, () => {
       const height = 9.4 + side * 0.3;
-      const { wood, leaves } = growTree(rng, {
+      const plane = {
         species: 'plane',
         height,
         colours: PLANE_LEAVES,
         bark: 0x8a7a66,
         detail: kit.fine ? 1.3 : 0.3,
-      });
+      } as const;
+      const { wood, leaves } = growTree(rng, treeThisSeason(plane, side < 0 ? 0.3 : 0.8));
       kit.shape(wood, 'bark', 0xffffff, [0, 0, 0], [1, 1, 1]);
       kit.shape(leaves, 'leaf', 0xffffff, [0, 0, 0], [1, 1, 1]);
       wood.dispose();

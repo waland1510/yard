@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { bushInStreet, type Species, treeInStreet } from './foliage';
+import { bushInStreet, type Species, treeInStreet, treeThisSeason } from './foliage';
+import { bushColours, luckAt } from './foliage-season';
 import { ledge } from './front-shapes';
 import type { UvRect } from './mesh-batch';
 import { makeRng, pickFloat, pickFrom } from './rng';
@@ -241,7 +242,7 @@ export function crown(
     }
     return;
   }
-  leafCards(kit, own, leaf, [x, y, z], [w, h, d], count, size, colours);
+  leafCards(kit, own, leaf, [x, y, z], [w, h, d], count, size, bushColours(colours));
 }
 
 function leafCards(
@@ -313,6 +314,7 @@ export function tree(
       0.06 * scale
     );
   }
+  const foot = kit.world(x, 0, z);
   leafCards(
     kit,
     own,
@@ -321,7 +323,7 @@ export function tree(
     [1.75 * scale, 1.5 * scale, 1.75 * scale],
     34,
     1.75 * scale,
-    colours
+    treeThisSeason({ species, height: 6.6 * scale, colours }, luckAt(foot.x, foot.z)).colours
   );
 }
 
@@ -365,10 +367,10 @@ export function festoon(
   count: number,
   hang: (x: number, y: number, i: number, slope: number) => void,
   line?: (a: readonly [number, number, number], b: readonly [number, number, number]) => void,
-  z = 0
+  z = 0,
+  segments = 14
 ) {
   const y = (x: number) => height - sag * (1 - (x / half) ** 2);
-  const segments = 14;
   for (let i = 0; line && i < segments; i++) {
     const [a, b] = [i, i + 1].map((k) => -half + (k / segments) * half * 2);
     line([a, y(a), z], [b, y(b), z]);

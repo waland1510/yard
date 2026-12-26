@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { UNCOVERED } from './ground-cover';
 import { patchMaterial } from './material-patch';
 import { driftTexture, holdTextures } from './relief-shader';
 import { MIRROR_FACE, reflectsStreet } from './street-mirror';
@@ -226,6 +227,7 @@ export function openWater(name: string, surface: THREE.BufferGeometry, options: 
     { uniforms }
   );
   material.name = name;
+  material.defines = { ...material.defines, ...UNCOVERED };
   material.userData.surface = 'none';
   holdTextures(material, { waterWaves: waves, waterDrift: drift });
   const variant = [piers.length, splashes.length, ...vessels.map(([key]) => key), lights ? name : '', !!disc].join();

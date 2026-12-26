@@ -35,6 +35,26 @@ const outfits: Wording['wardrobe']['outfits'] = {
     line: 'Stoi nieruchomo, dopóki nie skończysz rozmawiać.',
     how: 'Zdobądź medal „Duch”. Na budkę nikt nie patrzy dwa razy.',
   },
+  snowman: {
+    name: 'Bałwan',
+    line: 'Bez zarzutu do wpół do jedenastej. Potem wychodzi słońce.',
+    how: 'Wykonaj „Miasto w światełkach”, zimową misję w Londynie. Marchewka we własnym zakresie.',
+  },
+  tulip: {
+    name: 'Tulipan w doniczce',
+    line: 'Stoi tam, gdzie go postawią. Ktoś go ciągle podlewa.',
+    how: 'Wykonaj „Sezon na pyłki”, wiosenną misję w Londynie. Uwaga na pszczoły.',
+  },
+  'ice-cream': {
+    name: 'Dwie gałki',
+    line: 'Lodów nikt nie goni. Po lody stoi się w kolejce.',
+    how: 'Wykonaj „Truskawki ze śmietaną”, letnią misję w Londynie. Trzymaj się cienia.',
+  },
+  bedsheet: {
+    name: 'Duch z hotelu',
+    line: 'Jedno prześcieradło, dwie dziury, zero wyobraźni. Działa za każdym razem.',
+    how: 'Wykonaj „Spacer z duchami”, jesienną misję w Londynie. Hotel prosi o zwrot prześcieradła.',
+  },
   'dark-robes': { name: 'Najczarniejsza szata', line: 'Śmieje się z własnych żartów. Nikt nie pyta, z których.' },
   witch: { name: 'Szata na północ', line: 'Miotła jest na czarną godzinę. I do kątów.' },
   prisoner: {
@@ -102,6 +122,26 @@ const outfits: Wording['wardrobe']['outfits'] = {
     name: 'Trzech w płaszczu',
     line: 'Górny mówi. Dolny chodzi. Środkowy żałuje.',
     how: 'Zdobądź medal „Wycieczka objazdowa”. Mapę da się unieść tylko we trzech.',
+  },
+  'four-coats': {
+    name: 'Cztery kurtki',
+    line: 'Gotowy na styczeń. Ręce opuści dopiero w kwietniu.',
+    how: 'Wykonaj „Łyżwy we własnym zakresie”, zimową misję w Toronto. Ubierz się na cebulkę. Całą.',
+  },
+  'cherry-tree': {
+    name: 'Wiśnia w kwiatach',
+    line: 'Cztery tysiące osób zrobiło mu zdjęcie. Trzeba było sprzedawać bilety.',
+    how: 'Wykonaj „Pełny rozkwit”, wiosenną misję w Toronto. Ptaszek w zestawie.',
+  },
+  'traffic-cone': {
+    name: 'Pachołek drogowy',
+    line: 'Jedenaście tygodni na jednym rogu. Nikt nie zapytał dlaczego.',
+    how: 'Wykonaj „Sezon na remonty”, letnią misję w Toronto. Kiedyś się skończy.',
+  },
+  pumpkin: {
+    name: 'Dynia',
+    line: 'Środek wyjadł osobiście. Zrobiłby to jeszcze raz.',
+    how: 'Wykonaj „Zapasy na zimę”, jesienną misję w Toronto. Świeczkę trzymaj z dala od ogona.',
   },
 };
 

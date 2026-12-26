@@ -44,6 +44,7 @@ import { LiveEnding } from './live-ending';
 import { MedalCard } from './medal-card';
 import { OrderComplete, type OrderNews, useOrderNews, useOrderWatch } from './order-complete';
 import { savePicture } from './save-picture';
+import { SeasonDone, type SeasonNews, useSeasonNews, useSeasonWatch } from './season-mission';
 import { WardrobeNews } from './wardrobe-news';
 
 const t = wording().endgame.page;
@@ -73,6 +74,7 @@ export function VictoryOverlay() {
     if (starts && !channel.startsWith('mock')) noteGame(channel, { starts: starts.split('-').map(Number) });
   }, [channel, starts]);
   useOrderWatch();
+  useSeasonWatch();
   return finished ? <Endgame /> : null;
 }
 
@@ -110,14 +112,9 @@ function Endgame() {
   useEffect(() => {
     if (closed) useCareerStore.getState().file(closed);
   }, [closed]);
-  const orders = useOrderNews({
-    channel,
-    story,
-    moves,
-    role: myRole,
-    theme: themeId,
-    seenBefore: careerBefore.some((game) => game.channel === channel),
-  });
+  const seenBefore = careerBefore.some((game) => game.channel === channel);
+  const orders = useOrderNews({ channel, story, moves, role: myRole, theme: themeId, seenBefore });
+  const seasonal = useSeasonNews({ channel, story, moves, role: myRole, theme: themeId, seenBefore });
   const filmable = !!story && story.legs.length >= MIN_LEGS_FOR_FILM;
   const [showing, setShowing] = useState<'film' | 'page'>(() =>
     filmable && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'film' : 'page'
@@ -182,6 +179,7 @@ function Endgame() {
             wonBefore={wonBefore}
             outcome={outcome}
             orders={orders}
+            seasonal={seasonal}
             role={myRole}
             theme={themeId}
             broadcast={show && <LiveEnding story={story} theme={theme} show={show} />}
@@ -225,6 +223,7 @@ interface FrontPageProps {
   wonBefore: ReadonlySet<string>;
   outcome: CaseOutcome | null;
   orders: OrderNews | null;
+  seasonal: SeasonNews | null;
   role: RoleType | null;
   theme: ThemeName;
   verdict: string;
@@ -248,6 +247,7 @@ function FrontPage({
   wonBefore,
   outcome,
   orders,
+  seasonal,
   role,
   theme,
   verdict,
@@ -314,7 +314,13 @@ function FrontPage({
           role="img"
           aria-label={`${copy.masthead}. ${copy.headline}. ${copy.standfirst}. ${copy.article.join(' ')}`}
         />
-        <WardrobeNews outcome={outcome} medals={medals} wonBefore={wonBefore} theme={theme} />
+        <WardrobeNews
+          outcome={outcome}
+          medals={medals}
+          wonBefore={wonBefore}
+          season={seasonal?.disguise}
+          theme={theme}
+        />
       </div>
       <div className="endgame-side" data-promoted={outcome?.promoted ?? false}>
         <p className="endgame-verdict">{verdict}</p>
@@ -326,6 +332,7 @@ function FrontPage({
         )}
         {outcome && role && <CareerNews outcome={outcome} seat={role} name={myName} theme={theme} />}
         {orders && <OrderComplete news={orders} />}
+        {seasonal && <SeasonDone news={seasonal} quiet={orders !== null} />}
         {medals.length > 0 && (
           <ul className="medal-list endgame-medals" aria-label={t.medals}>
             {medals.map((medal) => (

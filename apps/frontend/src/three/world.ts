@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import type { TimeOfYear } from '../core/seasons';
 import { createAir, fillAir } from './air';
 import { atmosphereNamed } from './atmospheres';
 import { createDetailGovernor } from './detail-governor';
+import { layCover } from './ground-cover';
 import { lightLamps } from './lamp-light';
 import { createPostProcessing, type QualityTier } from './post-processing';
 import { createRehearsal } from './rehearsal';
@@ -26,7 +28,7 @@ export interface World {
   /** Switch the post-processing fidelity tier (#3). */
   setQuality: (tier: QualityTier) => void;
   /** Apply a theme's sky, fog and lighting. */
-  setAtmosphere: (themeId: string) => void;
+  setAtmosphere: (themeId: string, time?: TimeOfYear | null) => void;
   setBackdrop: (backdrop: Backdrop | null) => void;
   setPaused: (paused: boolean) => void;
   /** Something opaque lies over the street: draw it only when it has been rebuilt. */
@@ -127,6 +129,7 @@ export function createWorld(
   const post = createPostProcessing(renderer, scene, camera, tier);
   // Procedural weather (#9) — tier-gated rain, toggled by setQuality.
   const weather = createWeather(scene);
+  let time: TimeOfYear | null = null;
   const streetMirror = createStreetMirror(renderer, scene, camera);
   const rehearsal = createRehearsal(renderer, scene, camera, post.compile);
 
@@ -178,6 +181,7 @@ export function createWorld(
     lamps.setQuality(tier);
     streetMirror.setEnabled(tier === 'high');
     weather.setEnabled(settings.rain);
+    weather.setQuality(tier);
     fitScreen();
   }
   setQuality(tier);
@@ -262,6 +266,7 @@ export function createWorld(
     heavens.dome.visible = open && palette !== null && tier === 'high';
     heavens.stars.visible = open && palette !== null && tier === 'low' && palette.stars > 0;
     fillAir(open ? palette : null, openSky.range[1]);
+    layCover(open ? time : null);
     aimSunShadow(sun, key, open ? camera : null);
   }
 
@@ -313,10 +318,12 @@ export function createWorld(
         if (i >= 0) tickFns.splice(i, 1);
       };
     },
-    setAtmosphere(themeId) {
+    setAtmosphere(themeId, now = null) {
       shadowAt = -Infinity;
       const a = atmosphereNamed(themeId);
       weather.setStyle(stillAir ? 'none' : (a.weather ?? 'none'));
+      time = a.indoors ? null : now;
+      weather.setSeason(stillAir ? null : (time?.season ?? null));
       palette = skyPalette(a);
       openSky.range = a.fogRange ?? [45, 170];
       openSky.haze.copy(palette.hazeAway).lerp(palette.hazeGlow, 0.25);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { WESTMINSTER } from '../core/map-data';
+import { timeOfYear } from '../core/seasons';
 import type { TitleSound } from '../core/title-score';
 import type { OutfitId } from '../core/wardrobe';
 import { getActiveDirections } from '../game/connections';
@@ -113,7 +114,8 @@ function releaseAll(root: THREE.Object3D) {
 export function createTitleScene({ canvas, quality, outfit, still, onReady, onSound }: TitleSceneOptions): TitleScene {
   const world = createWorld(canvas, { quality, reflections: quality === 'high' });
   const { scene, camera } = world;
-  world.setAtmosphere('waterloo');
+  const time = timeOfYear('classic');
+  world.setAtmosphere('waterloo', time);
   const set = buildIntersection(
     scene,
     WESTMINSTER,
@@ -123,11 +125,11 @@ export function createTitleScene({ canvas, quality, outfit, still, onReady, onSo
     undefined,
     'westminster',
     // On phones the far bank casts no shadow, and this low sun would turn wet ground white.
-    { quality, wet: quality === 'high' }
+    { quality, wet: quality === 'high', time }
   );
   const rain = createWeather(scene);
   rain.setStyle('streaks');
-  rain.setEnabled(!still);
+  rain.setEnabled(!still && time?.season !== 'winter');
 
   const cab = buildCab(quality === 'high');
   const bus = createBus(WESTMINSTER, {}, quality === 'high');

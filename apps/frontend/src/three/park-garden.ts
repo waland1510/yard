@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { fallenLeaf, Grove, LEAF_CUTOUT } from './foliage';
+import { bushColours, crownTone, isTimeFor, parkLuckAt } from './foliage-season';
 import { foliageSheet } from './foliage-sheet';
 import type { QualityTier } from './post-processing';
 import { makeRng, pickFrom } from './rng';
@@ -36,7 +37,7 @@ function border(grove: Grove, side: number, rng: () => number) {
 
 // The park is built in entrance-local coordinates. Negative Z is into the garden.
 export function plantGarden(group: THREE.Group, reducedMotion: boolean, quality: QualityTier) {
-  const grove = quality === 'high' ? new Grove(makeRng(3121)) : null;
+  const grove = quality === 'high' ? new Grove(makeRng(3121), undefined, parkLuckAt) : null;
   const random = makeRng(1853);
   const detail = makeRng(2704);
   const dummy = new THREE.Object3D();
@@ -69,12 +70,13 @@ export function plantGarden(group: THREE.Group, reducedMotion: boolean, quality:
     instances.set(shape, batch);
   }
 
-  function tree(x: number, z: number, height: number, color: number) {
+  function tree(x: number, z: number, height: number, usual: number) {
     if (grove) {
       const near = Math.abs(x) < 14 && z > -28;
-      grove.tree(near && z < -14 ? 'lime' : 'plane', [x, 0, z], height * 1.06, color, near ? 1 : 0.4);
+      grove.tree(near && z < -14 ? 'lime' : 'plane', [x, 0, z], height * 1.06, usual, near ? 1 : 0.4);
       return;
     }
+    const color = crownTone(usual, parkLuckAt(x, z));
     const trunk = height * 0.045;
     const timber = pickFrom(random, bark);
     plant(wood, timber, x, height * 0.35, z, trunk, height * 0.7, trunk, (random() - 0.5) * 0.1);
@@ -139,7 +141,7 @@ export function plantGarden(group: THREE.Group, reducedMotion: boolean, quality:
   }
   function shrub(color: number, x: number, y: number, z: number, w: number, h: number, d: number) {
     if (grove) grove.bush([x, y, z], [w, h, d], color);
-    else plant(foliage, color, x, y, z, w, h, d, random(), random());
+    else plant(foliage, bushColours([color])[0], x, y, z, w, h, d, random(), random());
   }
 
   for (const side of [-1, 1]) {
@@ -177,7 +179,8 @@ export function plantGarden(group: THREE.Group, reducedMotion: boolean, quality:
   const leaf = grove ? fallenLeaf(0) : new THREE.OctahedronGeometry(1);
   const cutout = grove ? { map: foliageSheet().texture, ...LEAF_CUTOUT } : {};
   const colors = [0xe8a328, 0xb34d21, 0x8c3a19, 0xe87f21, 0xf1bf55];
-  for (let i = 0; i < 680; i++) {
+  const strewn = isTimeFor('autumn') ? 680 : 0;
+  for (let i = 0; i < strewn; i++) {
     const depth = 1.5 + random() * 13;
     const x = (random() - 0.5) * 21;
     if (Math.abs(x) < 2 && random() < 0.65) continue;
@@ -203,6 +206,7 @@ export function plantGarden(group: THREE.Group, reducedMotion: boolean, quality:
 
   const sway = grove?.addTo(group);
   if (reducedMotion) return;
+  if (strewn === 0) return sway;
   const falling = new THREE.InstancedMesh(leaf, new THREE.MeshBasicMaterial(cutout), 64);
   const leaves = Array.from({ length: falling.count }, (_, i) => {
     falling.setColorAt(i, new THREE.Color(pickFrom(random, colors)));

@@ -3,6 +3,7 @@ import { CROSSING } from '../core/portobello-waltz';
 import { bystanders } from './bystanders';
 import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
+import { isTimeFor } from './foliage-season';
 import { noise, vertexShader } from './night-shaders';
 import { cherryTrees, fallingPetals } from './portobello-cherries';
 import { portobelloCycle } from './portobello-cycle';
@@ -152,7 +153,7 @@ export function buildNottingHill(quality: QualityTier = 'high') {
     portobelloMarket(group, textures);
   }
   raiseSet(kit, { recipe: { kind: 'stucco', seed: 59 }, shine: 0.35, breeze, signs }, group);
-  const flutter = fallingPetals(group, quality);
+  const flutter = isTimeFor('spring') ? fallingPetals(group, quality) : null;
   const pedal = portobelloCycle(group, quality);
   const walk = streetCrowd(group, {
     quality,
@@ -178,7 +179,7 @@ export function buildNottingHill(quality: QualityTier = 'high') {
     shade.value = t;
     breeze.value = t;
     pedal(t);
-    flutter(t);
+    flutter?.(t);
     walk(t * 0.857);
     wait?.(t);
   }

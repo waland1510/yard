@@ -364,3 +364,127 @@ export const PLAYED_GAMES: readonly PlayedGame[] = [
 0t20 1b46 2t10 3t20`,
   },
 ];
+
+/** The same, by a player with one of the seasons' missions in mind. */
+export const SEASONAL_GAMES: readonly PlayedGame[] = [
+  {
+    role: 'culprit',
+    captor: null,
+    theme: 'toronto',
+    cards: { played: 0, found: 0 },
+    starts: [174, 91, 26, 29, 197, 198],
+    log: `
+0t161 1t105 2t39 3b15 4t184 5t187
+0t135 1t89 2t52 3b41 4b153 5b159
+0t129 1t88 2b86 3b87 4u140 5t142
+0t135 1t117 2b116 3b105 4u159 5t143
+0t136 1t129 2b142 3t118 4b161 5t159
+0t162 1t128 2b116 3b135 4t160 5b142
+0t175 1t134 2t127 3b118 4t143 5b116
+0t174 1t142 2t133 3b135 4t159 5b118
+0t173 1t143 2t140 3t161 4t188 5b135
+0t200 1t160 2u159 3t174 4t199 5t136
+0t173* 2b187 3t175 4b159 5t135
+0t188+
+0t173 2t188 3t174 4b161 5b159
+0t200 2t199 3t173 4t174 5t188
+0t175+
+0t162 2t200 4t175 5t199
+0t136 3t188 4t162 5b161
+0t119 2t199 3t159 4t136 5b107
+0t118 2b161 3t142 5t119
+0t105 2b107 3b116 5t118
+0t88 2b72 3t104
+0t87 2t91`,
+  },
+  {
+    role: 'culprit',
+    captor: null,
+    theme: 'classic',
+    cards: { played: 0, found: 0 },
+    starts: [34, 103, 53, 155, 112, 94],
+    log: `
+0b46 1t86 2t54 3t156 4t111 5b74
+0b1 1b52 2t41 3t140 4u67 5b94
+0b58 1b13 2b52 3u153 4u79 5b77
+0t59 1u46 2b13 3b124 4t78 5b58
+0t76 1u74 2u46 3b77 4t61 5t45
+0t60 1t58 2u74 3b94 4t76 5t59
+0t45*+
+0t32 1t44 2u46 3b77 4t60 5t45
+0t19 1t32 2t33 3b58 4t61 5t46
+0t9* 1t19 2t32 3t59 4t60 5b58
+0t20* 1t8 2t19 3t45 4t61 5b1
+0t2 1t18 2t32 3t58 4t46 5t8
+0t20 1t31 2t33 3b1 4u13 5t19
+0t2* 1t44 2t20 3t9 4u46 5t32
+0t10* 1t58 2t2 3t20 4b34 5t33
+0t11 1b77 2t10 3t2 4t47 5t21
+0t22 1b58 3t20 5t33
+0b23 1b46 3t9
+0t22 1u13
+0t35 1b23
+0t65 1b22
+0t82 1b3`,
+  },
+  {
+    role: 'detective1',
+    captor: 'detective2',
+    theme: 'classic',
+    cards: { played: 0, found: 0 },
+    starts: [155, 117, 174, 198, 112, 138],
+    log: `
+0t156 1t88 2t161 3t187 4t111 5t124
+0b184* 1t89 2b159 3b185 4u67 5b153
+0t169 1u13 2u140 3t184 4u89 5u185
+0t156+
+0t155* 1u46 2t154 3t169 4u140 5b157
+0t168 1t47 2t155 3t184 4t154 5t156
+0t167 1t62 2t167`,
+  },
+  {
+    role: 'culprit',
+    captor: null,
+    theme: 'classic',
+    cards: { played: 0, found: 0 },
+    starts: [117, 112, 141, 53, 155, 26],
+    log: `
+0t116 1t100 2t133 3t69 4t156 5t15
+0t128 1b111 2t127 3t52 4t140 5b41
+0t142 1u67 2t116 3b86 4u159 5b52
+0t141 1u89 2t128 3b116 4t143 5b67
+0t133 1u159 2t142 3t127 4t135 5u89
+0b140+
+0t154* 1u140 2b157 3t133 4b159 5u67
+0t153 1t154 2b185 3t140 4u89 5u111
+0b180* 1t139 2b184 3b154 4u140 5t124
+0t181 1t153 2t183 3t155 4b154 5t138
+0t193 1b180 2t166 3t167 4t155 5t150
+0t194 1t165 2t153 3t183 4t156 5t151
+0t195 1b191 2b184 3t182 4t169 5t166
+0t194* 1t192 2t196 3t181 4t184 5t183
+0r157* 1t194 2t195 4t196 5t184
+0t170 1t192 4t183 5b180
+0t171* 1t191 5b184
+0t158 1b165 5b185
+0t171 1b180 5b157
+0t172 1b184 5b142
+0t171 1b185 5t158
+0t172 1b187 5t142
+0t159 1t198`,
+  },
+  {
+    role: 'detective1',
+    captor: 'detective3',
+    theme: 'toronto',
+    cards: { played: 0, found: 0 },
+    starts: [155, 132, 197, 174, 13, 141],
+    log: `
+0t168* 1t140 2t184 3t161 4u46 5t142
+0t167 1u89 2b153 3t135 4u13 5b157
+0t183 1t88 2b184 3b159 4u67 5b185
+0t182* 1t89 2t196 3u140 4b82 5t184
+0t181 1u13 2t183 3u153 4b140 5t168
+0t180* 1t14 2t166 3b180`,
+  },
+];

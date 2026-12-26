@@ -12,6 +12,8 @@ export interface Atmosphere {
   hemiGround: number;
   hemiIntensity: number;
   weather?: RainStyle;
+  /** Under a roof, where no snow or leaves come in. */
+  indoors?: boolean;
   fogRange?: [number, number];
   environment?: number;
   /** [offset, colour] in rising order: 0 is the zenith and 0.5 eye level. */

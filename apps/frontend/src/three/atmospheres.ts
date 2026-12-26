@@ -512,6 +512,7 @@ const PORTOBELLO_SPRING: Atmosphere = {
 };
 
 const MUSEUM_AFTERNOON: Atmosphere = {
+  indoors: true,
   clouds: [0.5, 0.6],
   weather: 'none',
   fogRange: [21, 98],

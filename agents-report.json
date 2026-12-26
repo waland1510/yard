@@ -6710,5 +6710,108 @@
       "timestamp": "2026-12-26T00:20:27Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.9,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/core/seasons.ts",
+        "action": "created",
+        "summary": "Calendar of four yearly runs by the player's own date, with a look-only ?season= override."
+      },
+      {
+        "file": "apps/frontend/src/core/season-missions.ts",
+        "action": "created",
+        "summary": "One mission per season for London and Toronto, beside the weekly orders."
+      },
+      {
+        "file": "apps/frontend/src/stores/season-store.ts",
+        "action": "created",
+        "summary": "Browser-only progress: missions done, season seals and the run each game began in."
+      },
+      {
+        "file": "apps/frontend/src/setup/season-card.tsx",
+        "action": "created",
+        "summary": "Season button and dialog on the title page."
+      },
+      {
+        "file": "apps/frontend/src/hud/season-mission.tsx",
+        "action": "created",
+        "summary": "News of a finished mission on the end screen."
+      },
+      {
+        "file": "apps/frontend/src/three/foliage-season.ts",
+        "action": "created",
+        "summary": "Seasonal trees and flowers, scoped to the street or set being built."
+      },
+      {
+        "file": "apps/frontend/src/three/ground-cover.ts",
+        "action": "created",
+        "summary": "Snow, petals and leaves on the ground in the shared shaders."
+      },
+      {
+        "file": "apps/frontend/src/three/street-season.ts",
+        "action": "created",
+        "summary": "Street decorations in a full desktop size and a light phone size."
+      },
+      {
+        "file": "apps/frontend/src/three/outfits-seasons.ts",
+        "action": "created",
+        "summary": "Four seasonal disguises for London; Toronto's four are in outfits-toronto-seasons.ts."
+      },
+      {
+        "file": "apps/frontend/src/i18n/",
+        "action": "modified",
+        "summary": "Seasonal wording and disguises in all five languages."
+      },
+      {
+        "file": "docs/decisions/2026-12-25-four-seasons.md",
+        "action": "created",
+        "summary": "Decision record."
+      }
+    ],
+    "issues": [
+      "Ukrainian, Polish, French and German wording has not been read by a native speaker."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Frontend gates",
+        "method": "Full Vitest suite in two shards, Biome, type checks, production build, React Doctor",
+        "passed": true,
+        "evidence": "6,793 frontend tests passed. Biome, types and build are clean. React Doctor found no issues in the changed files."
+      },
+      {
+        "check": "Backend unaffected",
+        "method": "Nx backend tests and diff against main",
+        "passed": true,
+        "evidence": "Backend tests passed. No change in apps/backend or shared-utils."
+      },
+      {
+        "check": "Missions can be done",
+        "method": "100 simulated full games per mission and side against the game's AI",
+        "passed": true,
+        "evidence": "A player going for the mission succeeded in 25-46% of games as Mr. X and 47-60% as a detective."
+      },
+      {
+        "check": "Phone budgets",
+        "method": "Triangles and draws measured at all 27 landmark stops, both worlds, all seasons",
+        "passed": true,
+        "evidence": "Every phone street stays under 45,000 triangles and 12 draws."
+      },
+      {
+        "check": "Look",
+        "method": "Screenshots in Chrome",
+        "passed": true,
+        "evidence": "Streets, landmarks, title page, dialog, wardrobe, end screen, film and rides seen with seasons on."
+      }
+    ],
+    "audit": {
+      "intent_ref": "four-seasons-london-toronto",
+      "timestamp": "2026-12-26T01:34:19Z",
+      "agent_version": "1.0"
+    }
   }
 ]

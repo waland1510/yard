@@ -4,6 +4,7 @@ import { boardwalk } from './boardwalk';
 import { raiseFronts } from './carved-front';
 import { disposeLandmark } from './dispose-landmark';
 import { fallenLeaf, Grove, LEAF_CUTOUT } from './foliage';
+import { crownTone, isTimeFor, seasonNow } from './foliage-season';
 import { foliageSheet } from './foliage-sheet';
 import { landmarkDetails } from './landmark-details';
 import { parkBanks, plantBanks } from './park-bank';
@@ -92,8 +93,10 @@ function shore(group: THREE.Group): undefined {
   const timber = surface(0x623726, 0x221720);
   const rim = surface(0xbd8456, 0x492c24);
   const shade = surface(0x233934, 0x09131c);
-  const leaves = [0x325840, 0x738536, 0xd18d26, 0xa8401c, 0xffbd33].map((c) => surface(c, 0x28191a));
-  const willow = [0x526126, 0x989834, 0xedb53d].map((c) => surface(c, 0x301e11));
+  const leaves = [0x325840, 0x738536, 0xd18d26, 0xa8401c, 0xffbd33].map((c, i) =>
+    surface(crownTone(c, 0.1 + i / 5), 0x28191a)
+  );
+  const willow = [0x526126, 0x989834, 0xedb53d].map((c) => surface(crownTone(c, 0.9), 0x301e11));
   const foliage = new THREE.IcosahedronGeometry(1, 1);
   const frond = new THREE.OctahedronGeometry(1);
   const trunk = new THREE.CylinderGeometry(0.35, 1, 1, 8);
@@ -210,6 +213,12 @@ function shore(group: THREE.Group): undefined {
     }
   }
   addTo(group);
+  // Toronto turns warm colours to brick, except on what is named a plant.
+  if (seasonNow()) {
+    for (const part of group.children)
+      if (part instanceof THREE.InstancedMesh && (part.geometry === foliage || part.geometry === frond))
+        part.name = 'season-foliage';
+  }
 }
 
 function fallingLeaves(group: THREE.Group, planted: boolean) {
@@ -263,13 +272,13 @@ export function buildHydePark(quality: QualityTier = 'high') {
   const sway = planted ? woodland(group) : shore(group);
   const { boat, row } = parkBoat(group);
   const { birds, glide } = parkSwans(group, quality);
-  const drift = fallingLeaves(group, planted);
+  const drift = isTimeFor('autumn') ? fallingLeaves(group, planted) : null;
   const reflect = serpentine(group, boat, birds, quality);
   function pose(t: number) {
     row(t);
     glide(t);
     reflect(t);
-    drift(t);
+    drift?.(t);
     sway?.(t);
   }
   pose(0);

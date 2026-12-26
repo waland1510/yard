@@ -2,6 +2,8 @@ import type { RoleType } from '@yard/shared-utils';
 import { type CareerSide, type CaseRecord, RANK_POINTS } from './career';
 import { rankFor } from './career-ranks';
 import { MEDALS } from './medals';
+import { missionFor } from './season-missions';
+import { isSeasonal, SEASONAL_WORLDS, SEASONS } from './seasons';
 import { THEME_NAMES } from './theme-registry';
 import {
   isEarned,
@@ -10,6 +12,7 @@ import {
   newlyEarned,
   OUTFITS,
   onlyEarned,
+  outfitForSeason,
   outfitsIn,
   progressFrom,
   putOn,
@@ -77,11 +80,24 @@ describe('wardrobe unlocks', () => {
     expect(opened.map((item) => item.id)).toEqual(ids);
   });
 
-  it('howToEarn_onEveryLockedItem_namesTheRealMedalOrRank', () => {
-    for (const { how, unlock } of ITEMS) {
+  it('isEarned_withASeasonsMission_opensThatSeasonsDisguiseInThatWorldOnly', () => {
+    for (const season of SEASONS) {
+      for (const world of SEASONAL_WORLDS) {
+        const opened = newlyEarned(FRESH, progressFrom([], [], [`${season}-${world}`]));
+        expect(opened).toEqual([outfitForSeason(season, world)]);
+      }
+    }
+  });
+
+  it('howToEarn_onEveryLockedItem_namesTheRealMedalRankOrMission', () => {
+    for (const item of ITEMS) {
+      const { how, unlock } = item;
       if (unlock.kind === 'start') expect(how).toBe('');
       else if (unlock.kind === 'rank') expect(how).toContain(rankFor(unlock.side, unlock.rank).title);
-      else expect(how).toContain(MEDALS.find(({ id }) => id === unlock.id)?.name);
+      else if (unlock.kind === 'season') {
+        if (item.type !== 'outfit' || !isSeasonal(item.world)) throw new Error(`${item.id} has no season`);
+        expect(how).toContain(missionFor(unlock.season, item.world).name);
+      } else expect(how).toContain(MEDALS.find(({ id }) => id === unlock.id)?.name);
     }
   });
 
