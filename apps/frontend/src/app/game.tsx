@@ -12,7 +12,7 @@ import { describeCover, describeJoin, describeMove } from '../core/move-feed';
 import { culpritEscaped, culpritMoveCount, deriveWinner, isCapture, validateMove } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
 import { replay, useReplay } from '../core/replay-singleton';
-import { timeOfYear } from '../core/seasons';
+import { type Season, timeOfYear } from '../core/seasons';
 import { routeEffects } from '../core/sound-levels';
 import { getTheme } from '../core/theme-registry';
 import { type Connection, getActiveDirections, getConnections, getNode, getRiverDirections } from '../game/connections';
@@ -604,6 +604,7 @@ export function Game() {
     let lastBuiltForNode: number | null = null;
     let lastBuiltTheme: string | null = null;
     let lastAtmosphere: string | null = null;
+    let lastSeason: Season | null = null;
 
     function rebuildScene(nodeId: number) {
       if (currentIntersection) currentIntersection.dispose();
@@ -666,8 +667,11 @@ export function Game() {
 
       const sameStop = nodeId === lastBuiltForNode && themeId === lastBuiltTheme;
       const atmosphere = atmosphereFor(nodeId, themeId);
-      if (themeId !== lastBuiltTheme || atmosphere !== lastAtmosphere) world.setAtmosphere(atmosphere, time);
+      const season = time?.season ?? null;
+      if (themeId !== lastBuiltTheme || atmosphere !== lastAtmosphere || season !== lastSeason)
+        world.setAtmosphere(atmosphere, time);
       lastAtmosphere = atmosphere;
+      lastSeason = season;
       lastBuiltTheme = themeId;
       const { vehicles: styles } = currentLook(runner.myRole, themeId);
       for (const conn of connections) {
@@ -993,7 +997,7 @@ export function Game() {
       if (nodeId !== lastBuiltForNode || theme !== lastBuiltTheme) return false;
       // A rebuild would freeze the film that covers the street.
       const hidden = status === 'finished' || useRunnerStore.getState().revealing;
-      return hidden || chosenTier() === lastBuiltTier;
+      return hidden || (chosenTier() === lastBuiltTier && (timeOfYear(theme)?.season ?? null) === lastSeason);
     };
 
     async function enterWorld(theme: string) {

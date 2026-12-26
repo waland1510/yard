@@ -425,17 +425,17 @@
     text-align: center;
   }
 
-  .daily-nav .language select {
+  .daily-nav .dropdown select {
     width: 44px;
     padding: 0;
     color: transparent;
   }
 
-  .daily-nav .language svg:first-child {
+  .daily-nav .dropdown svg:first-child {
     left: 13px;
   }
 
-  .daily-nav .language svg:last-child {
+  .daily-nav .dropdown svg:last-child {
     display: none;
   }
 }

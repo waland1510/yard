@@ -111,7 +111,7 @@
 
 .title .setup-ghostBtn,
 .setup[data-step="welcome"] .setup-rulesLink,
-.setup[data-step="welcome"] .language select {
+.setup[data-step="welcome"] .dropdown select {
   background: rgba(10, 14, 24, 0.62);
   border-color: rgba(255, 255, 255, 0.4);
 }

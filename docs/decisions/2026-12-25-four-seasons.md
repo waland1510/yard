@@ -24,6 +24,10 @@ A run is called after the year it begins in, so `winter-2026` keeps its name ove
 both cities look as they always did. `?season=winter` in the address shows any season on any day, and
 `?season=none` shows none. It changes the look only, never the missions.
 
+**Setting.** In London and Toronto the settings panel offers the same choice: follow the calendar, one season, or the
+usual streets. It is kept with the other preferences on that device, and the street is rebuilt behind the open
+panel. A season in the address comes first until the player picks one, and is never saved.
+
 **Missions.** Each season has one mission per city, in `core/season-missions.ts`, beside the week's three orders
 and not among them: the weekly ones are drawn by week number, so a new entry would change letters people are
 halfway through. Either side can do them, and only by winning. In 100 simulated full games per mission, a player

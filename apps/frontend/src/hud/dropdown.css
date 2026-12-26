@@ -1,22 +1,22 @@
-.language {
+.dropdown {
   position: relative;
   display: inline-flex;
   align-items: center;
   color: #f0ede6;
 }
-.language svg {
+.dropdown svg {
   position: absolute;
   pointer-events: none;
 }
-.language svg:first-child {
+.dropdown svg:first-child {
   left: 12px;
   color: #e8b64c;
 }
-.language svg:last-child {
+.dropdown svg:last-child {
   right: 12px;
   opacity: 0.6;
 }
-.language select {
+.dropdown select {
   appearance: none;
   width: 100%;
   min-height: 44px;
@@ -28,14 +28,14 @@
   font: 600 14px var(--font-ui);
   cursor: pointer;
 }
-.language select:hover {
+.dropdown select:hover {
   background: #262d3a;
 }
-.language select:focus-visible {
+.dropdown select:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
 }
-.language option {
+.dropdown option {
   background: #17191e;
   color: #f0ede6;
 }

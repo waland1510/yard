@@ -1,6 +1,9 @@
 export const SEASONS = ['winter', 'spring', 'summer', 'autumn'] as const;
 export type Season = (typeof SEASONS)[number];
 
+export const SEASON_LOOKS = ['auto', ...SEASONS, 'none'] as const;
+export type SeasonLook = (typeof SEASON_LOOKS)[number];
+
 export const SEASONAL_WORLDS = ['classic', 'toronto'] as const;
 export type SeasonalWorld = (typeof SEASONAL_WORLDS)[number];
 
@@ -31,7 +34,6 @@ const RUNS: Record<Season, { from: Day; to: Day }> = {
 };
 
 const DAY_MS = 86_400_000;
-const QUERY_KEY = 'season';
 
 export const isSeasonal = (theme: string): theme is SeasonalWorld =>
   (SEASONAL_WORLDS as readonly string[]).includes(theme);
@@ -63,17 +65,23 @@ export function readSeasonRun(id: string): { season: Season; year: number } | nu
   return season && /^\d{4}$/.test(year ?? '') ? { season, year: Number(year) } : null;
 }
 
+export const readSeasonLook = (saved: unknown): SeasonLook | null =>
+  SEASON_LOOKS.find((look) => look === saved) ?? null;
+
 /** `?season=` in the address shows any season's streets on any day, and `none` shows the usual ones. */
-function askedFor(search: string): Season | 'none' | null {
-  const asked = new URLSearchParams(search).get(QUERY_KEY);
-  return asked === 'none' ? asked : (SEASONS.find((season) => season === asked) ?? null);
+// Read as the page opens: starting a game rewrites the address.
+export const askedLook =
+  typeof window === 'undefined' ? null : readSeasonLook(new URLSearchParams(window.location.search).get('season'));
+
+let chosen: SeasonLook = askedLook ?? 'auto';
+
+export function setSeasonLook(look: SeasonLook): void {
+  chosen = look;
 }
 
-// Read as the page opens: starting a game rewrites the address.
-const asked = typeof window === 'undefined' ? null : askedFor(window.location.search);
-
-export function timeOfYear(theme: string, date = new Date(), look = asked): TimeOfYear | null {
+/** The season to draw, which is the player's choice. Missions go by `seasonOn`. */
+export function timeOfYear(theme: string, date = new Date(), look = chosen): TimeOfYear | null {
   if (!isSeasonal(theme) || look === 'none') return null;
-  const season = look ?? seasonOn(date)?.season;
+  const season = look === 'auto' ? seasonOn(date)?.season : look;
   return season ? { season, world: theme } : null;
 }

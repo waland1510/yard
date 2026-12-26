@@ -16,6 +16,7 @@ import {
   type ViewMode,
 } from '../core/device-surface';
 import type { JourneyMode } from '../core/journey-timing';
+import { askedLook, readSeasonLook, type SeasonLook, setSeasonLook } from '../core/seasons';
 import {
   type ChannelSetting,
   DEFAULT_MIX,
@@ -44,6 +45,8 @@ interface PersistedPrefs {
   viewMode: ViewMode;
   graphicsQuality: GraphicsQuality;
   journeyMode: JourneyMode;
+  /** The season on the streets of the worlds that have them. `auto` goes by the calendar. */
+  seasonLook: SeasonLook;
   /** Which strategic map to play on. `auto` picks the night map on phones, Google's elsewhere. */
   mapChoice: MapChoice;
   /** The squad's chatter over the police radio. */
@@ -59,6 +62,7 @@ const DEFAULT_PREFS: PersistedPrefs = {
   viewMode: 'auto',
   graphicsQuality: 'auto',
   journeyMode: 'cinematic',
+  seasonLook: 'auto',
   mapChoice: 'auto',
   radioOn: true,
 };
@@ -89,6 +93,9 @@ export interface RunnerStore {
   /** FPV graphics fidelity preference (#3). `auto` resolves from device class. Persisted. */
   graphicsQuality: GraphicsQuality;
   journeyMode: JourneyMode;
+  seasonLook: SeasonLook;
+  /** A season asked for in the address. It isn't saved, and gives way to a choice made here. */
+  seasonAsked: SeasonLook | null;
   /** Companion peer connected (heartbeat alive); false when unpaired or dropped (#12). */
   peerConnected: boolean;
   /** The move the paired peer is lining up, relayed for preview on this surface (#6). */
@@ -146,6 +153,7 @@ export interface RunnerStore {
   setPeerPendingMove(m: PendingMove | null): void;
   setGraphicsQuality(q: GraphicsQuality): void;
   setJourneyMode(mode: JourneyMode): void;
+  setSeasonLook(look: SeasonLook): void;
   /** Flip the active surface, persisting it as an explicit override. */
   toggleSurface(): void;
   setViewingAs(role: RoleType | null): void;
@@ -180,6 +188,7 @@ function loadPrefs(): PersistedPrefs {
       ...(nightMap && { mapChoice: 'night' }),
       ...parsed,
       journeyMode,
+      seasonLook: readSeasonLook(parsed.seasonLook) ?? 'auto',
       mix: readMix(parsed.mix),
       lastUsername: cleanName(parsed.lastUsername),
       squadNames: readSquadNames(parsed.squadNames),
@@ -209,6 +218,8 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
   pairingRole: null,
   graphicsQuality: persisted.graphicsQuality,
   journeyMode: persisted.journeyMode,
+  seasonLook: persisted.seasonLook,
+  seasonAsked: askedLook,
   peerConnected: false,
   peerPendingMove: null,
   pendingMove: null,
@@ -277,6 +288,11 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
 
   setJourneyMode(journeyMode) {
     set({ journeyMode });
+    savePrefs(currentPrefs(get));
+  },
+
+  setSeasonLook(seasonLook) {
+    set({ seasonLook, seasonAsked: null });
     savePrefs(currentPrefs(get));
   },
 
@@ -399,6 +415,8 @@ export function selectNightMap(s: RunnerStore): boolean {
   return s.mapChoice === 'auto' ? s.deviceType === 'phone' : s.mapChoice === 'night';
 }
 
+export const selectSeasonLook = (s: RunnerStore): SeasonLook => s.seasonAsked ?? s.seasonLook;
+
 /** How loud a channel plays, 0 to 1, with the mute button already counted in. */
 export const selectSoundLevel =
   (channel: SoundChannel) =>
@@ -416,6 +434,9 @@ useRunnerStore.subscribe((s, before) => {
   if (s.mix !== before.mix || s.muted !== before.muted) followMix(s);
 });
 
+setSeasonLook(selectSeasonLook(useRunnerStore.getState()));
+useRunnerStore.subscribe((s) => setSeasonLook(selectSeasonLook(s)));
+
 function currentPrefs(get: () => RunnerStore): PersistedPrefs {
   const s = get();
   return {
@@ -427,6 +448,7 @@ function currentPrefs(get: () => RunnerStore): PersistedPrefs {
     viewMode: s.viewMode,
     graphicsQuality: s.graphicsQuality,
     journeyMode: s.journeyMode,
+    seasonLook: s.seasonLook,
     mapChoice: s.mapChoice,
     radioOn: s.radioOn,
   };

@@ -30,6 +30,41 @@ describe('runnerStore journeys', () => {
   });
 });
 
+describe('runnerStore season', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'));
+
+  const drawn = async () => (await import('../core/seasons')).timeOfYear('classic', new Date(2027, 4, 1))?.season;
+
+  it.each([undefined, 'monsoon', null])('runnerStore_savedSeason_%s_goesByTheCalendar', async (seasonLook) => {
+    const { state } = await load({ seasonLook });
+    expect(state().seasonLook).toBe('auto');
+    expect(await drawn()).toBeUndefined();
+  });
+
+  it('runnerStore_setSeasonLook_changesTheStreetsAndIsRemembered', async () => {
+    const { state } = await load();
+    state().setSeasonLook('autumn');
+    expect(await drawn()).toBe('autumn');
+    state().setMuted(true);
+    vi.resetModules();
+    const { useRunnerStore } = await import('./runner-store');
+    expect(useRunnerStore.getState().seasonLook).toBe('autumn');
+    expect(await drawn()).toBe('autumn');
+  });
+
+  it('runnerStore_seasonInTheAddress_isShownButNotSavedAndGivesWayToAChoice', async () => {
+    window.history.replaceState(null, '', '/?season=spring');
+    const { state, selectSeasonLook } = await load({ seasonLook: 'summer' });
+    expect(selectSeasonLook(state())).toBe('spring');
+    expect(await drawn()).toBe('spring');
+    state().setMuted(true);
+    expect(JSON.parse(window.localStorage.getItem(KEY) ?? '{}').seasonLook).toBe('summer');
+    state().setSeasonLook('winter');
+    expect(selectSeasonLook(state())).toBe('winter');
+    expect(await drawn()).toBe('winter');
+  });
+});
+
 describe('runnerStore sound', () => {
   it('runnerStore_withSettingsSavedBeforeTheMix_keepsThemAndPlaysEverything', async () => {
     const { state, selectMusicLevel } = await load({ muted: false, graphicsQuality: 'low', debugEnabled: true });
