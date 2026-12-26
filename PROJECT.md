@@ -155,7 +155,6 @@ Supports multiple languages:
 - nameSeat
 - makeMove
 - updateGameState
-- impersonate
 - endGame
 
 ## AI Player Implementation

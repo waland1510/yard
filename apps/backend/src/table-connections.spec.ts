@@ -22,8 +22,15 @@ vi.mock('fastify', async () => {
   };
 });
 vi.mock('node:timers/promises', () => ({ setTimeout: async () => undefined }));
-vi.mock('./app/app', () => ({ app: async () => undefined }));
-vi.mock('./app/helpers/env', () => ({ ENV: { ALLOWED_ORIGINS: [] } }));
+const { ENV } = vi.hoisted(() => ({ ENV: { ALLOWED_ORIGINS: [], AI_DEBUG_BROADCAST: false } }));
+vi.mock('./app/app', () => ({
+  app: async (routes: FastifyInstance) => {
+    routes.post('/breaks', async () => {
+      throw new Error('connect ECONNREFUSED 10.0.0.7:5432');
+    });
+  },
+}));
+vi.mock('./app/helpers/env', () => ({ ENV }));
 vi.mock('./app/helpers/ai-player', () => {
   const move = async (_game: GameState, { role }: Player) => ({
     role,
@@ -35,7 +42,7 @@ vi.mock('./app/helpers/ai-player', () => {
       calculateMove = move;
       calculateDetectiveDecision = async (state: GameState, seat: Player) => ({
         move: await move(state, seat),
-        comparison: null,
+        comparison: { role: seat.role, chosen: 'heuristic' },
       });
     },
   };
@@ -112,6 +119,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   reading = writing = () => undefined;
+  ENV.AI_DEBUG_BROADCAST = false;
   crash.mockClear();
   process.prependListener('uncaughtException', crash);
   game = {
@@ -196,22 +204,40 @@ describe('server', () => {
     ada.send('callSignal', { to: 'culprit', signal: { type: 'offer', sdp: 'x'.repeat(50_000) } });
     await mrX.hears('callSignal');
   });
+
+  it('server_whenAStrangerAsksWhoIsThere_tellsSeatsAndNamesAlone', async () => {
+    await join('detective1', { deviceType: 'phone' });
+    expect(await presence()).toEqual([{ role: 'detective1', username: 'detective1' }]);
+  });
+
+  it('server_whenARouteFails_keepsTheReasonToItself', async () => {
+    const answer = await server.inject({ method: 'POST', url: '/breaks' });
+    expect(answer.statusCode).toBe(500);
+    expect(answer.json()).toEqual({ success: false, error: 'Internal Server Error' });
+  });
+
+  it('server_whenARequestCannotBeRead_saysWhy', async () => {
+    const headers = { 'content-type': 'application/json' };
+    const answer = await server.inject({ method: 'POST', url: '/breaks', headers, payload: '{' });
+    expect(answer.statusCode).toBe(400);
+    expect(answer.json().message).toContain('JSON');
+  });
 });
 
 describe('table', () => {
-  it('table_whenSomebodyJoinsAsNobodyInParticular_keepsPlaying', async () => {
+  it('table_whenSomebodyJoinsAsNobodyInParticular_tellsThemNothingAndPlaysOn', async () => {
     const [mrX, ada] = [await join('culprit'), await join('detective1')];
-    await join(5, { clientId: 5, username: { first: 'Eve' }, deviceType: [] });
+    const nobody = await connect();
+    nobody.send('joinGame', { role: 5, clientId: 5, username: { first: 'Eve' }, deviceType: [] });
+    await nobody.hears('error');
     ada.send('pinStop', { position: 13 });
     await ada.hears('squadPins');
     mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 60 });
     await ada.hears('makeMove');
     ada.send('makeMove', { role: 'detective1', type: 'taxi', position: 61 });
     await vi.waitFor(() => expect(movers()).toEqual(ROLES));
-    expect(await presence()).toEqual([
-      expect.objectContaining({ role: 'culprit' }),
-      expect.objectContaining({ role: 'detective1' }),
-    ]);
+    expect(await rolesAt()).toEqual(['culprit', 'detective1']);
+    expect(nobody.heard.map(({ type }) => type as string).filter((type) => type !== 'stillThere')).toEqual(['error']);
   });
 
   it('table_whenAPageSaysTheGameStarts_losesNobody', async () => {
@@ -306,6 +332,34 @@ describe('table', () => {
     mrX.send('makeMove', move);
     await serverCatchesUp();
     expect(game.moves).toEqual([]);
+  });
+
+  it.each([
+    ['full', 144],
+    ['quick', 72],
+  ])('table_ofA %s Game_storesNoMoreThan %i Moves', async (code, most) => {
+    game.channel = `${code}-${round}`;
+    const mrX = await join('culprit', { rounds: 12 });
+    game.moves = Array.from({ length: most - 1 }, () => ({ role: 'detective1', type: 'taxi', position: 61 }));
+    mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 60 });
+    mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 62 });
+    await serverCatchesUp();
+    expect(game.moves).toHaveLength(most);
+    expect(game.moves.at(-1)?.position).toBe(60);
+  });
+
+  it.each([
+    [false, []],
+    [true, AI_SQUAD],
+  ])('table_whenTheAiMovesWithDebugging %s_explainsTheMovesOf %j', async (on, explained) => {
+    ENV.AI_DEBUG_BROADCAST = on;
+    const [mrX, ada] = [await join('culprit'), await join('detective1')];
+    mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 60 });
+    await ada.hears('makeMove');
+    ada.send('makeMove', { role: 'detective1', type: 'taxi', position: 61 });
+    const moves = () => ada.heard.filter(({ type }) => type === 'makeMove');
+    await vi.waitFor(() => expect(moves()).toHaveLength(ROLES.length));
+    expect(moves().flatMap(({ data }) => data.aiDecision?.role ?? [])).toEqual(explained);
   });
 
   it('table_whenTwoMovesComeRightAfterEachOther_keepsThemInOrder', async () => {
@@ -434,11 +488,12 @@ describe('table', () => {
     expect(game.moves[0]).toMatchObject({ position: 60, secret: true });
   });
 
-  it('table_whenAPageSpeaksForAnotherRole_passesOnTheRoleAlone', async () => {
+  it('table_whenAPageSpeaksForAnotherRole_passesNothingOn', async () => {
     const [mrX, ada] = [await join('culprit'), await join('detective1')];
-    mrX.send('impersonate', { role: 'detective2', currentRole: 'nobody', nest: [[]] });
-    await ada.hears('impersonate');
-    expect(ada.heard.find(({ type }) => type === 'impersonate')?.data).toEqual({ role: 'detective2' });
+    mrX.send('impersonate', { role: 'detective2' });
+    mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 60 });
+    await ada.hears('makeMove');
+    expect(ada.heard.map(({ type }) => type)).not.toContain('impersonate');
   });
 
   it('table_whenAPageFindsItsGameAtTheSecondAttempt_hearsWhatItSaidMeanwhile', async () => {
@@ -475,6 +530,20 @@ describe('pairCodes', () => {
     const codes = await askFor(12, await join('detective1'));
     expect(await phoneWith(codes[1])).toBe(false);
     expect(await phoneWith(codes[11])).toBe(true);
+  });
+
+  it('pairRedeem_whenThePhoneIsGoneBeforeItsTurn_seatsNobody', async () => {
+    const [code] = await askFor(1, await join('detective1'));
+    slowDatabase();
+    const phone = await connect();
+    phone.send('joinGame', { role: 'detective1', clientId: 'phone' }, 'no-such-game');
+    phone.send('pairRedeem', { code, clientId: 'phone', deviceType: 'phone' });
+    await serverCatchesUp();
+    phone.socket.terminate();
+    await serverCatchesUp();
+    answerReads();
+    await serverCatchesUp();
+    expect(await rolesAt()).toEqual(['detective1']);
   });
 
   it('pairRequest_inSomebodyElsesName_getsNoCode', async () => {

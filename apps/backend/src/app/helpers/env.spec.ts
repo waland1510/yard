@@ -1,9 +1,9 @@
-describe('AI_DETECTIVE_POLICY', () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.resetModules();
-  });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.resetModules();
+});
 
+describe('AI_DETECTIVE_POLICY', () => {
   it.each([
     ['', 'heuristic', false],
     ['choose', 'heuristic', false],
@@ -16,5 +16,17 @@ describe('AI_DETECTIVE_POLICY', () => {
     const { jevEnabled } = await import('./jev-client');
     expect(ENV.AI_DETECTIVE_POLICY).toBe(policy);
     expect(jevEnabled()).toBe(jevRuns);
+  });
+});
+
+describe('AI_DEBUG_BROADCAST', () => {
+  it.each([
+    ['', false],
+    ['false', false],
+    ['true', true],
+  ])('env_withDebugBroadcast"%s"_is%s', async (setting, on) => {
+    vi.stubEnv('AI_DEBUG_BROADCAST', setting);
+    const { ENV } = await import('./env');
+    expect(ENV.AI_DEBUG_BROADCAST).toBe(on);
   });
 });

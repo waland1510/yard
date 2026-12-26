@@ -7011,5 +7011,74 @@
       "timestamp": "2026-12-26T16:37:33Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.93,
+    "needs_human": false,
+    "breaking_change": true,
+    "artifacts": [
+      {
+        "file": "apps/backend/src/app/routes/games.ts",
+        "action": "modified",
+        "summary": "Routes the page does not call are gone; a new game takes a known theme only; PATCH players takes username and isAI only."
+      },
+      {
+        "file": "apps/backend/src/app/routes/users.ts",
+        "action": "deleted",
+        "summary": "Leftover users routes, with plugins/db.ts, helpers/run-query.ts and the @fastify/postgres dependency."
+      },
+      {
+        "file": "apps/backend/src/main.ts",
+        "action": "modified",
+        "summary": "Error handler, limit on the move log, joining needs a role, fillSeats before the first move only, no AI play at an empty table, no work for closed sockets, smaller presence answer, impersonate relay removed, aiDecision broadcast behind AI_DEBUG_BROADCAST."
+      },
+      {
+        "file": "apps/backend/src/app/routes/routes.spec.ts",
+        "action": "created",
+        "summary": "Fixed list of the routes served."
+      },
+      {
+        "file": "docs/instructions/backend.md",
+        "action": "modified",
+        "summary": "Route list rule and AI_DEBUG_BROADCAST; README.md, PROJECT.md and two decision records updated to match."
+      }
+    ],
+    "issues": [
+      "Set AI_DEBUG_BROADCAST=true in the local backend environment to keep the AI comparison in the debug overlay.",
+      "A new theme has to reach the server before the page offers it."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Backend specs",
+        "method": "bun vitest run",
+        "passed": true,
+        "evidence": "336 passed; new specs failed on the old server, and each of 18 undone or altered guards was caught."
+      },
+      {
+        "check": "Compatibility with the page",
+        "method": "Built server and a local PostgreSQL, driven by the page client code",
+        "passed": true,
+        "evidence": "AI game, lobby, phone pairing, leaving and returning, database stopped."
+      },
+      {
+        "check": "CI checks",
+        "method": "Biome, type checks, frontend and backend tests and builds",
+        "passed": true,
+        "evidence": "All pass."
+      },
+      {
+        "check": "Regression review",
+        "method": "Two independent reviewers",
+        "passed": true,
+        "evidence": "No blockers; a rare stalled AI turn was found, reproduced in a spec and fixed."
+      }
+    ],
+    "audit": {
+      "intent_ref": "backend-route-guards",
+      "timestamp": "2026-12-26T23:26:25Z",
+      "agent_version": "1.0"
+    }
   }
 ]

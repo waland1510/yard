@@ -20,7 +20,7 @@ describe('readMessage', () => {
   });
 
   it('readMessage_withNonsenseAboutThePage_leavesItOut', () => {
-    const data = { role: 'detective9', currentRole: 'x', username: { first: 'Eve' }, clientId: [[]], deviceType: 7 };
+    const data = { role: 'detective9', username: { first: 'Eve' }, clientId: [[]], deviceType: 7 };
     expect(read({ type: 'joinGame', channel: 5, data: { ...data, rounds: 24 } })).toEqual({
       type: 'joinGame',
       data: { rounds: 24 },

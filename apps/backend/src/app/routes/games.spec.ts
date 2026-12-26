@@ -1,14 +1,12 @@
-import { type Player, QUICK_GAME, rulesFor } from '@yard/shared-utils';
+import { type Player, QUICK_GAME, rulesFor, themes } from '@yard/shared-utils';
 import fastify from 'fastify';
 import { hasActiveGame, type StoredGame } from '../helpers/db-operations';
 import { updatePlayer } from '../helpers/db-transactions';
 import games from './games';
 
-vi.mock('../helpers/db-operations', () => ({ hasActiveGame: vi.fn(), updateGame: vi.fn() }));
+vi.mock('../helpers/db-operations', () => ({ hasActiveGame: vi.fn() }));
 vi.mock('../helpers/db-transactions', () => ({
   createGame: async (channel: string, players: Player[]) => ({ channel, players }),
-  addMove: vi.fn(),
-  saveIpInfo: vi.fn(),
   updatePlayer: vi.fn(),
 }));
 
@@ -74,6 +72,14 @@ describe('POST /games', () => {
     expect((await create({ length: 'endless' })).status).toBe(400);
   });
 
+  it.each(Object.keys(themes))('createGame_in "%s"_isAGame', async (theme) => {
+    expect((await create({ theme })).status).toBe(201);
+  });
+
+  it.each(['atlantis', 'constructor', ''])('createGame_inAWorldCalled "%s"_isRefused', async (theme) => {
+    expect((await create({ theme })).status).toBe(400);
+  });
+
   it.each([
     ['a stop twice', [13, 13, 29, 34, 50, 53]],
     ['a stop nobody starts from', [13, 26, 29, 34, 50, 54]],
@@ -119,5 +125,14 @@ describe('PATCH /players/:id', () => {
 
   it('updatePlayer_withNothingToChange_isRefused', async () => {
     expect((await app.inject({ method: 'PATCH', url: '/players/7', payload: {} })).statusCode).toBe(400);
+  });
+
+  it('updatePlayer_withAStopOrTickets_changesNeither', async () => {
+    const patch = async (payload: object) =>
+      (await app.inject({ method: 'PATCH', url: '/players/7', payload })).statusCode;
+    const cheat = { position: 13, taxiTickets: 99, secretTickets: 99, doubleTickets: 99 };
+    expect(await patch(cheat)).toBe(400);
+    expect(await patch({ ...cheat, isAI: true })).toBe(200);
+    expect(updatePlayer).toHaveBeenLastCalledWith(7, { isAI: true });
   });
 });
