@@ -157,10 +157,10 @@ it('companionResume_afterSocketDrops_syncsBeforeHandoffAndRejectsAnUnpairedCrede
   expect(snapshot.peerClientId).toBeUndefined();
   expect(mockHasActiveGame).toHaveBeenCalledWith(CHANNEL);
 
-  const presence = await mockServer.inject({ url: `/api/presence/${CHANNEL}` });
-  expect(
-    presence.json().members.find(({ clientId }: { clientId: string }) => clientId === 'desktop').surface
-  ).toBeUndefined();
+  desktop.send('callState', { inCall: false });
+  const isNews = ({ data }: Message) => !!data.members?.some(({ inCall }) => inCall === false);
+  const { members } = (await desktop.next('presence', isNews)).data;
+  expect(members?.find(({ clientId }) => clientId === 'desktop')?.surface).toBeUndefined();
 
   resumed.send('makeMove', { role: 'culprit', type: 'taxi', position: 10 });
   resumed.send('pairReady');

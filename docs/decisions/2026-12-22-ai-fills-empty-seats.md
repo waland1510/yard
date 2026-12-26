@@ -14,7 +14,7 @@ The server owns who plays a seat, through the existing `isAI` flag:
 
 - **Joining** a seat turns its AI off, at any point in the game, even while the AI is choosing a move.
 - **`fillSeats`** (new client message, no payload) hands every seat without a connected player to the AI.
-  The lobby sends it when somebody presses "Start now".
+  The lobby sends it when somebody presses "Start now". After the first move the server ignores it.
 - **An absent player** is covered once a turn has waited 20 seconds for them. They get the seat back by rejoining.
 - Before the first move nothing is covered, because friends are still gathering.
 

@@ -10,6 +10,7 @@ import {
   cleanName,
   type Ending,
   type GameState,
+  initialPlayers,
   isNobodys,
   knowsTheRules,
   type Message,
@@ -21,7 +22,7 @@ import {
   rulesFor,
   tauntsFor,
 } from '@yard/shared-utils';
-import { fastify } from 'fastify';
+import { type FastifyError, fastify } from 'fastify';
 import { app } from './app/app';
 import { aiPin } from './app/helpers/ai-pin';
 import { AIPlayerService } from './app/helpers/ai-player';
@@ -40,6 +41,15 @@ const server = fastify({
   routerOptions: { ignoreTrailingSlash: true },
   // Behind a hosting proxy request.ip would otherwise be the proxy, not the player.
   trustProxy: true,
+});
+server.setErrorHandler<FastifyError>((error, request, reply) => {
+  const { statusCode = 500 } = error;
+  if (statusCode >= 400 && statusCode < 500) {
+    reply.send(error);
+    return;
+  }
+  request.log.error({ err: error }, 'request failed');
+  reply.code(500).send({ success: false, error: 'Internal Server Error' });
 });
 const aiService = new AIPlayerService();
 
@@ -159,7 +169,7 @@ server.get<{ Params: { channel: string } }>('/api/presence/:channel', async (req
   const { channel } = request.params;
   const members = channelMembers[channel];
   return {
-    members: members ? Array.from(members.values()) : [],
+    members: Array.from(members?.values() ?? [], ({ role, username }) => ({ role, username })),
   };
 });
 
@@ -419,12 +429,16 @@ async function addToBoard(
   return board;
 }
 
+/** By the rules nobody moves more than once a round, and both halves of a double count as rounds. */
+const isLogFull = ({ channel, moves }: GameState): boolean =>
+  moves.length >= rulesFor(channel).rounds * initialPlayers.length;
+
 /** Null when a player's move came too late, or was made on another board than the table's. */
 async function takeMove(channel: string, socket: WebSocket, data: Message['data']): Promise<StoredGame | null> {
   const move = readMove(data);
   if (!move) return null;
   const game = await readGame(channel);
-  if (game.status !== 'active' || !channels[channel]?.has(socket)) return null;
+  if (game.status !== 'active' || isLogFull(game) || !channels[channel]?.has(socket)) return null;
   const last = game.moves.at(-1);
   // The number alone can't tell: another move may have taken the place of the first half of this double.
   const again = last?.role === move.role && !last.double;
@@ -482,7 +496,7 @@ async function noticeAbsence(channel: string): Promise<void> {
 
 async function fillSeats(channel: string): Promise<void> {
   const game = await readGame(channel);
-  if (game.status !== 'active') return;
+  if (game.status !== 'active' || game.moves.length > 0) return;
   const empty = game.players.filter(({ role, isAI }) => !isAI && !isSeated(channel, role));
   await Promise.all(empty.map(({ role }) => leaveToAI(channel, game.id, role)));
   await shareGame(channel);
@@ -499,6 +513,7 @@ async function takeAITurn(
   const game = await readGame(channel);
   // The move in between may have found this seat still thinking, and left the turn to it.
   if (game.moves.length !== after) return game.status === 'active' && turnOf(game) ? { game } : null;
+  if (!channels[channel]?.size) return null;
   // A friend sat down while the AI was thinking, so the turn is theirs.
   const stillTheAis = game.players.find((p) => p.role === role)?.isAI;
   if (!stillTheAis || isSeated(channel, role)) return null;
@@ -517,7 +532,8 @@ async function takeAITurn(
   if (comparison) server.log.info({ aiDecision: comparison }, 'ai-decision');
   if (move.position === undefined) return null;
   const taunt = role === 'culprit' ? aiTaunt(game) : null;
-  const board = await addToBoard(channel, game, { ...move, role }, { taunt, aiDecision: comparison });
+  const aiDecision = ENV.AI_DEBUG_BROADCAST ? comparison : null;
+  const board = await addToBoard(channel, game, { ...move, role }, { taunt, aiDecision });
   if (whatNext(board).ending !== 'caught') pinForAI(channel, board, role);
   return { game: board };
 }
@@ -529,8 +545,10 @@ async function handleAIMove(currentTurn: RoleType, currentChannel: string, { mov
 
   try {
     const game = await readGame(currentChannel);
+    const deserted = !channels[currentChannel]?.size;
     // A move made since `moves` hands the turn on itself. Passing isn't a move, so the turn alone can't tell.
-    if (game.status !== 'active' || (game.moves.length !== moves.length && turnOf(game) !== currentTurn)) {
+    const outdated = game.moves.length !== moves.length && turnOf(game) !== currentTurn;
+    if (game.status !== 'active' || deserted || outdated) {
       aiMoveInProgress.delete(lockKey);
       return;
     }
@@ -662,6 +680,8 @@ server.register(async (fastify) => {
     const handleMessage = async (message: Buffer) => {
       // A page speaks as soon as it is connected, but can't be heard before it has its seat.
       while (sittingDown) await sittingDown;
+      // Its goodbye has already been dealt with, so a seat it took now would never be given up.
+      if (connection.readyState !== connection.OPEN) return;
       const parsedMessage = readMessage(message.toString());
       if (!parsedMessage) {
         server.log.warn({ channel: currentChannel }, 'ws: ignoring malformed message');
@@ -675,9 +695,14 @@ server.register(async (fastify) => {
       switch (parsedMessage.type) {
         case 'joinGame': {
           const { channel } = parsedMessage;
+          const { role, rounds, clientId, deviceType } = parsedMessage.data;
           // A connection is only ever seen to leave the last table it joined.
           if (!channel || (currentChannel && currentChannel !== channel)) break;
-          if (!knowsTheRules(channel, parsedMessage.data.rounds)) {
+          if (!role) {
+            connection.send(JSON.stringify({ type: 'error', data: 'Nobody joins without a seat' }));
+            break;
+          }
+          if (!knowsTheRules(channel, rounds)) {
             connection.send(JSON.stringify({ type: 'error', data: 'This page is older than the game. Reload it.' }));
             break;
           }
@@ -708,32 +733,21 @@ server.register(async (fastify) => {
             channelMembers[currentChannel] = new Map();
           }
           const username = cleanName(parsedMessage.data.username);
-          if (parsedMessage.data.role) {
-            currentClientId = parsedMessage.data.clientId ?? currentClientId;
-            channelMembers[currentChannel].set(connection as unknown as WebSocket, {
-              role: parsedMessage.data.role,
-              username,
-              clientId: parsedMessage.data.clientId,
-              deviceType: parsedMessage.data.deviceType,
-            });
-          }
+          currentClientId = clientId ?? currentClientId;
+          channelMembers[currentChannel].set(socket, { role, username, clientId, deviceType });
 
           dealCards(currentChannel, socket);
           sendPins(currentChannel, socket);
 
-          broadcast(currentChannel, {
-            type: 'joinGame',
-            data: { username, role: parsedMessage.data.role },
-          });
+          broadcast(currentChannel, { type: 'joinGame', data: { username, role } });
           broadcastPresence(currentChannel);
 
           if (game?.status === 'active') {
             try {
-              if (parsedMessage.data.role) {
-                await takeSeat(currentChannel, socket, game, parsedMessage.data.role, username);
-              }
-              // Also resumes a turn that stalled mid-game (e.g. a server restart).
-              await playOn(currentChannel, game);
+              await takeSeat(currentChannel, socket, game, role, username);
+              // Also resumes a turn that stalled mid-game (e.g. a server restart), or when the table emptied during the look-up.
+              const board = await readGame(currentChannel);
+              if (board.status === 'active') await playOn(currentChannel, board);
             } catch (error) {
               tryAgain(currentChannel, error);
               connection.send(
@@ -754,13 +768,6 @@ server.register(async (fastify) => {
         // had been passed on.
         case 'endGame':
         case 'updateGameState':
-          break;
-
-        case 'impersonate':
-          if (currentChannel) {
-            const { role, currentRole } = parsedMessage.data;
-            broadcast(currentChannel, { type: 'impersonate', data: { role, currentRole } });
-          }
           break;
 
         // Companion pairing (#1): the host (map-primary) requests a code for its role.

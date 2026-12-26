@@ -934,6 +934,57 @@ it('fillSeats_whenNoSeatIsEmptyAnyMore_tellsThePageSo', async () => {
   expect(mrX.heard.slice(before).map(({ type }) => type)).toContain('updateGameState');
 });
 
+it('fillSeats_onceTheGameHasBegun_leavesAbsentPlayersTheirSeats', async () => {
+  deal(ROLES.slice(2), [X_MOVED]);
+  const mrX = await join('culprit', 'Val');
+  await settle();
+  mrX.send('fillSeats');
+  await settle();
+  expect(isAI('detective1')).toBe(false);
+  expect(movers()).toEqual(['culprit']);
+});
+
+it('mixedSeats_whenEverybodyLeavesWhileTheAiThinks_theGameWaitsForThem', async () => {
+  deal(ROLES.slice(1), [X_MOVED]);
+  let decide: (() => void) | undefined;
+  thinking = () =>
+    new Promise((resolve) => {
+      decide = resolve;
+    });
+  const mrX = await join('culprit', 'Val');
+  await vi.waitFor(() => expect(decide).toBeDefined());
+  mrX.leave();
+  await settle();
+  thinking = null;
+  decide?.();
+  await settle();
+  expect(movers()).toEqual(['culprit']);
+
+  await join('culprit', 'Val');
+  await vi.waitFor(() => expect(movers()).toEqual(ROLES));
+});
+
+it('mixedSeats_whenEverybodyLeavesAsTheAiMoves_theNextOneIsNotAsked', async () => {
+  deal(ROLES.slice(1), [X_MOVED]);
+  let stored: (() => void) | undefined;
+  moving = () =>
+    new Promise((resolve) => {
+      stored = resolve;
+    });
+  const mrX = await join('culprit', 'Val');
+  await vi.waitFor(() => expect(stored).toBeDefined());
+  mrX.leave();
+  await settle();
+  moving = null;
+  stored?.();
+  await settle();
+  expect(movers()).toEqual(['culprit', 'detective1']);
+  expect(decisions).toBe(1);
+
+  await join('culprit', 'Val');
+  await vi.waitFor(() => expect(movers()).toEqual(ROLES));
+});
+
 it('mixedSeats_whenAPhoneLosesItsSignal_theAiStillCovers', async () => {
   deal(['detective2', 'detective3', 'detective4', 'detective5'], [{ role: 'culprit', type: 'taxi', position: 60 }]);
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
@@ -1170,4 +1221,32 @@ it('stranded_detective_losesTheirTurnAndTheNextOnePlays', async () => {
   await settle();
   expect(game.currentTurn).toBe('culprit');
   expect(ada.heard.filter(({ type }) => type === 'makeMove').at(-1)?.data.currentTurn).toBe('culprit');
+});
+it('joinGame_whenTheLastPlayerLeavesDuringTheLookUp_theAiGoesOnFromTheMoveSinceMade', async () => {
+  deal(ROLES.slice(2), [X_MOVED, { role: 'detective1', type: 'taxi', position: 61 }]);
+  let stored: (() => void) | undefined;
+  moving = () =>
+    new Promise((resolve) => {
+      stored = resolve;
+    });
+  const mrX = await join('culprit', 'Val');
+  await vi.waitFor(() => expect(stored).toBeDefined());
+  let deliver: (() => void) | undefined;
+  reading = () =>
+    new Promise((resolve) => {
+      deliver = resolve;
+    });
+  const coming = join('detective1', 'Ada');
+  await vi.waitFor(() => expect(deliver).toBeDefined());
+  reading = null;
+  mrX.leave();
+  await settle();
+  moving = null;
+  stored?.();
+  await settle();
+  expect(movers()).toEqual(['culprit', 'detective1', 'detective2']);
+
+  deliver?.();
+  await coming;
+  await vi.waitFor(() => expect(movers()).toEqual(ROLES));
 });

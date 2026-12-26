@@ -215,6 +215,7 @@ Only `DATABASE_URL` is required.
 | `JEV_MODEL` | `jev-latest` | Which Jev model to use |
 | `JEV_TIMEOUT_MS` | `4000` | How long to wait for one answer |
 | `JEV_MIN_CONFIDENCE` | `0` | Below this, the built-in AI plays instead |
+| `AI_DEBUG_BROADCAST` | none | `true` shows how each AI detective decided in the Ctrl+D overlay. For development only, because every page at the table receives it |
 
 </details>
 

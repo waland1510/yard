@@ -5,6 +5,7 @@
 ## Fastify Routes
 
 - One file per route group in `src/app/routes/`.
+- Every file in that folder is served to anybody. Delete a route nobody calls, and list a new one in `routes.spec.ts`.
 - Register plugins via `fastify.register()` — never mutate the fastify instance directly.
 - Validate request bodies with JSON Schema via `schema: { body: ... }` on route options.
 - Return typed responses — define a `Reply` type for each route.
@@ -42,6 +43,7 @@ AI_DETECTIVE_POLICY  heuristic | jev (default: heuristic). Anything other than `
 JEV_MODEL            Jev model id (default: jev-latest)
 JEV_TIMEOUT_MS       Per-attempt timeout for a Jev call (default: 4000)
 JEV_MIN_CONFIDENCE   Below this Jev confidence, fall back to the heuristic (default: 0)
+AI_DEBUG_BROADCAST   `true` sends the AI detectives' decisions to every page (default: off). For development.
 FRONTEND_URL         Allowed CORS origin
 ALLOWED_ORIGINS      Extra CORS origins, comma-separated (e.g. preview deployments)
 HOST                 Server host (default: 0.0.0.0)
@@ -57,8 +59,9 @@ choose, so a turn never waits for a human.
 - `jev`: with a `TYPESAFE_API_KEY`, Jev runs beside the heuristic, and its move is
   committed when it answers above `JEV_MIN_CONFIDENCE`. Otherwise the heuristic plays.
 
-Both picks travel to the client as `aiDecision` on the `makeMove` broadcast and
-render in the Ctrl+D debug overlay. Never log the API key.
+Both picks go to the server log. With `AI_DEBUG_BROADCAST=true` they also travel to every
+page at the table as `aiDecision` on the `makeMove` broadcast, and render in the Ctrl+D
+debug overlay. Leave it off in production. Never log the API key.
 
 ### Comparing deciders offline
 

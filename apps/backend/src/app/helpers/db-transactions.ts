@@ -1,6 +1,6 @@
-import type { IpInfo, Move, Player } from '@yard/shared-utils';
-import { asc, eq, sql } from 'drizzle-orm';
-import { gamesTable, ipInfoTable, movesTable, playersTable } from '../helpers/pg-tables';
+import type { IpInfo, Player } from '@yard/shared-utils';
+import { asc, eq } from 'drizzle-orm';
+import { gamesTable, ipInfoTable, playersTable } from '../helpers/pg-tables';
 import { ENV } from './env';
 import { openDatabase } from './open-database';
 
@@ -56,45 +56,6 @@ export async function updatePlayer(id: number, updates: Partial<typeof playersTa
   } catch (error) {
     console.error('Failed to update player:', error);
     throw new Error('Failed to update player');
-  }
-}
-
-export async function addMove(move: Move) {
-  const { gameId, role, type, position, secret = false, double = false } = move;
-  if (gameId == null || role == null) throw new Error('addMove requires gameId and role');
-  // A secret ticket pays instead of the ordinary one, not as well.
-  const paidOpenly = !secret;
-  try {
-    await db.transaction(async (trx) => {
-      await trx
-        .insert(movesTable)
-        .values({
-          gameId,
-          role,
-          type,
-          secret,
-          double,
-          position,
-        })
-        .execute();
-
-      await trx
-        .update(playersTable)
-        .set({
-          taxiTickets: sql`${playersTable.taxiTickets} - ${paidOpenly && type === 'taxi' ? 1 : 0}`,
-          busTickets: sql`${playersTable.busTickets} - ${paidOpenly && type === 'bus' ? 1 : 0}`,
-          undergroundTickets: sql`${playersTable.undergroundTickets} - ${paidOpenly && type === 'underground' ? 1 : 0}`,
-          secretTickets: sql`${playersTable.secretTickets} - ${secret ? 1 : 0}`,
-          doubleTickets: sql`${playersTable.doubleTickets} - ${double ? 1 : 0}`,
-          position,
-          previousPosition: sql`${playersTable.position}`,
-        })
-        .where(sql`${playersTable.gameId} = ${gameId} AND ${playersTable.role} = ${role}`)
-        .execute();
-    });
-  } catch (error) {
-    console.error('Failed to add move:', error);
-    throw new Error('Failed to add move');
   }
 }
 

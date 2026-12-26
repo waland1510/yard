@@ -51,3 +51,8 @@ waited up to 30 seconds for an answer. It held up the game, and it showed a huma
 Mr. X where the detectives meant to go. The question is gone, with its messages,
 panel and map marks. The heuristic now plays every AI detective. The Jev code stays,
 and `AI_DETECTIVE_POLICY=jev` turns it back on.
+
+## Update, 2026-12-26
+
+The comparison no longer reaches every page. It always goes to the server log, and travels on the
+`makeMove` broadcast, for the debug overlay, only with `AI_DEBUG_BROADCAST=true` on the server.
