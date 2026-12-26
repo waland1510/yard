@@ -1,10 +1,9 @@
 import type { GameLength } from '@yard/shared-utils';
 import type { Wording } from '../wording';
 import { names } from './names';
-import { allOf, roundsInFigures as rounds } from './numbers';
+import { roundsInFigures as rounds } from './numbers';
 import { called } from './people';
 import { cityOf } from './places';
-import { themes } from './themes';
 
 type Setup = Wording['setup'];
 
@@ -25,44 +24,31 @@ const title: Setup['title'] = {
   newGame: 'Nouvelle partie',
   today: 'L’affaire du jour',
   note: (length, about) => `${play[length]} : ${about}, contre l’IA.`,
-  otherLength: (length, count) =>
-    length === 'full'
-      ? `Toute la nuit devant toi ? Joue les ${rounds(count)}`
-      : `À la bourre ? Joue en ${rounds(count)}`,
   tour: 'Découvrir le jeu',
 };
 
 const world: Setup['world'] = {
   title: 'Choisis ton monde',
-  about: 'Chaque monde a ses personnages, sa ville et sa façon de s’y déplacer.',
-  cast: (theme) => `${themes[theme].culprit} contre ${allOf(themes[theme].detectives)}`,
 };
 
 const name: Setup['name'] = {
   title: 'Comment tu t’appelles ?',
-  about: 'Les autres joueurs le verront. Mister X aussi.',
-  label: 'Ton nom',
-  example: 'Détective Alice',
-  missing: 'Écris un nom pour continuer',
 };
 
 const role: Setup['role'] = {
   title: 'Choisis ton rôle',
   about: (culprit) =>
     `${culprit.theme === 'classic' ? 'Mister X' : `${culprit.name} (notre Mister X)`} se cache, et cinq détectives se lancent à ses trousses.`,
-  choices: 'Choix du rôle',
   seat: ({ role, theme }) => (role === 'culprit' && theme === 'classic' ? 'Se cache' : names.seat(role)),
-  missing: 'Choisis un rôle pour continuer',
 };
 
 const squad: Setup['squad'] = {
-  title: 'Monte ton équipe',
   about: 'Qui prend les autres places ?',
+  rename: 'Rebaptiser les détectives',
   roster: { allies: 'Ton équipe', hunters: 'À tes trousses' },
   rosterHint: 'Touche un portrait pour le rebaptiser. Le nom lui restera.',
   shuffle: 'Noms farfelus',
   usual: 'Noms d’origine',
-  choices: 'Choix de l’équipe',
   now: {
     name: 'Jouer tout de suite',
     about: 'L’IA joue les autres places. Tes amis pourront toujours en reprendre une en route.',
@@ -72,7 +58,6 @@ const squad: Setup['squad'] = {
     about: 'Envoie un lien et commence quand tu veux. L’IA joue les places libres.',
   },
   length: 'Tu as combien de temps ?',
-  lengths: 'Choix de la durée',
   start: 'Commencer la partie',
 };
 
@@ -140,15 +125,7 @@ export const setup: Setup = {
   page: 'Préparation de la partie',
   sound: { turnOn: 'Activer le son', turnOff: 'Couper le son' },
   howToPlay: 'Règles du jeu',
-  steps: {
-    progress: 'Étapes de la préparation',
-    names: { welcome: 'Briefing', theme: 'Monde', name: 'Identité', role: 'Rôle', options: 'Équipe' },
-    done: (step) => `${step} : c’est fait`,
-  },
-  eyebrow: 'Avant la poursuite',
-  footer: 'Attrape Mister X · ou sois Mister X',
   back: 'Retour',
-  next: 'Suivant',
   newPlayer: 'Bleusaille',
   title,
   world,

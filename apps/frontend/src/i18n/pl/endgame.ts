@@ -3,8 +3,8 @@ import type { Ending } from '../en/endgame';
 import { capital } from '../grammar';
 import type { Wording } from '../wording';
 import { allOf, count, kilometres, rounds } from './numbers';
-import { declined } from './people';
-import { labelOf, nameOf } from './places';
+import { agree, declined } from './people';
+import { labelOf, nameOf, whereIs } from './places';
 import { ticket, ticketName } from './tickets';
 
 const overCity = (theme: ThemeName) => (theme === 'toronto' ? 'Toronto' : 'Londynem');
@@ -31,20 +31,35 @@ const page: Endgame['page'] = {
   challengeFailed: 'Nie udało się wysłać wyzwania',
 };
 
+const verdict: Endgame['verdict'] = {
+  won: 'Wygrana',
+  lost: 'Przegrana',
+  title: ({ kind }, fugitive) => {
+    if (kind === 'cornered') return 'W potrzasku!';
+    return kind === 'caught' ? agree(fugitive, 'Złapany!', 'Złapana!') : 'Na wolności!';
+  },
+  story: ({ ending, fugitive, at, round, by }) => {
+    const who = declined(fugitive);
+    if (ending.kind === 'escaped')
+      return `Po ${rounds(round, 'loc')} ${who.nom} nadal na wolności. Ostatni przystanek: ${labelOf(at)}.`;
+    if (ending.kind === 'cornered')
+      return `Runda ${round}. ${who.nom} w potrzasku ${whereIs(at)}: wszystkie wyjścia ${ending.wall.length === 1 ? 'blokuje' : 'blokują'} ${allOf(ending.wall.map(({ name }) => name))}.`;
+    const ride = by ? ` ${ticket(fugitive.theme, by).ins}` : '';
+    return `Runda ${round}. ${ending.captor.name} przybywa${ride} i łapie ${who.acc} ${whereIs(at)}.`;
+  },
+  film: 'Krótki film z całego pościgu, razem z tajnymi ruchami.',
+};
+
 const film: Endgame['film'] = {
   label: 'Film z ucieczki',
   skip: 'Przejdź do pierwszej strony',
   suspect: 'Cel',
   opening: {
-    kicker: (cornered) => (cornered ? 'W potrzasku! Wszystkie wyjścia zajęte.' : 'Jedna noc. Jedna ucieczka.'),
+    kicker: (ending, fugitive) => `${verdict.title(ending, fugitive)} A było to tak.`,
     title: 'Ucieczka',
     route: (fugitive) => `Prawdziwa trasa ${declined(fugitive).gen}, nigdy dotąd niepokazywana`,
   },
   finale: {
-    title: ({ kind }) => {
-      if (kind === 'cornered') return 'W potrzasku!';
-      return kind === 'caught' ? 'Sieć się zamyka' : 'I ślad zaginął';
-    },
     facts: ({ rounds: lasted, miles, ending }) => {
       const how: Record<Ending['kind'], string> = {
         cornered: ending.kind === 'cornered' ? `drogi odcięte: ${allOf(ending.wall.map(({ name }) => name))}` : '',
@@ -172,4 +187,4 @@ const reviewMap: Endgame['reviewMap'] = {
   setOut: (who, from) => `${who.name}, start: ${labelOf(from)}`,
 };
 
-export const endgame: Endgame = { page, film, keepsake, medal, career, orders, wardrobe, reviewMap };
+export const endgame: Endgame = { page, verdict, film, keepsake, medal, career, orders, wardrobe, reviewMap };

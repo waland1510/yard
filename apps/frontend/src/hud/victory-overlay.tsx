@@ -34,9 +34,10 @@ import { loadCareer, useCareerStore } from '../stores/career-store';
 import { gameNote, noteGame } from '../stores/challenge-store';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useMedalStore } from '../stores/medal-store';
-import { useRunnerStore } from '../stores/runner-store';
+import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { CareerNews } from './career-card';
 import { CaseReviewDialog } from './case-review';
+import { EndingCard } from './ending-card';
 import { paintFrontPage } from './front-page';
 import { GetawayFilm } from './getaway-film';
 import { KEEPSAKE_COPY, KeepsakeDialog } from './keepsake';
@@ -51,6 +52,8 @@ const t = wording().endgame.page;
 
 const MIN_LEGS_FOR_FILM = 2;
 const SCORE_TAIL_MS = 9000;
+/** The last piece takes 1.4 s to glide to its stop, and the eye needs a moment more to see who it met. */
+const LAST_MOVE_MS = 2400;
 const DEMO_STARTS: ReadonlyMap<string, readonly number[]> = new Map([
   [GETAWAY_DEMO_CHANNEL, GETAWAY_DEMO_STARTS],
   [CASE_REVIEW_DEMO_CHANNEL, CASE_REVIEW_DEMO.starts],
@@ -68,6 +71,9 @@ function caseFile(moves: readonly Move[], players: readonly Player[], rules: Gam
 
 export function VictoryOverlay() {
   const finished = useGameStateStore((s) => s.status === 'finished');
+  const underWay = useGameStateStore((s) => s.status === 'active' && s.players.length > 0);
+  const [watched, setWatched] = useState(false);
+  if (underWay && !watched) setWatched(true);
   const channel = useGameStateStore((s) => s.channel);
   const starts = useGameStateStore((s) => readStarts(s.players, s.moves)?.join('-') ?? '');
   useEffect(() => {
@@ -75,10 +81,15 @@ export function VictoryOverlay() {
   }, [channel, starts]);
   useOrderWatch();
   useSeasonWatch();
-  return finished ? <Endgame /> : null;
+  return finished ? <Endgame watched={watched} /> : null;
 }
 
-function Endgame() {
+interface EndgameProps {
+  /** This page saw the chase go on, so its last move may only just have been made. */
+  watched: boolean;
+}
+
+function Endgame({ watched }: EndgameProps) {
   // Hold the final board: a late reconnect sync must not restart the film.
   const [{ players, moves, currentTurn, theme: themeId, winner: storedWinner, channel }] = useState(() =>
     useGameStateStore.getState()
@@ -116,10 +127,15 @@ function Endgame() {
   const orders = useOrderNews({ channel, story, moves, role: myRole, theme: themeId, seenBefore });
   const seasonal = useSeasonNews({ channel, story, moves, role: myRole, theme: themeId, seenBefore });
   const filmable = !!story && story.legs.length >= MIN_LEGS_FOR_FILM;
-  const [showing, setShowing] = useState<'film' | 'page'>(() =>
-    filmable && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'film' : 'page'
+  const [showing, setShowing] = useState<'board' | 'card' | 'film' | 'page'>(() =>
+    watched && selectActiveSurface(useRunnerStore.getState()) === 'map' ? 'board' : 'card'
   );
-  const [onPageYet, setOnPageYet] = useState(showing === 'page');
+  useEffect(() => {
+    if (showing !== 'board') return;
+    const timer = window.setTimeout(() => setShowing('card'), LAST_MOVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [showing]);
+  const [onPageYet, setOnPageYet] = useState(false);
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
   const scoreRef = useRef<ChaseScore | null>(null);
 
@@ -140,6 +156,12 @@ function Endgame() {
     setOnPageYet(true);
   }, []);
 
+  const openPage = useCallback(() => {
+    setShowing('page');
+    setOnPageYet(true);
+  }, []);
+  const openFilm = useCallback(() => setShowing('film'), []);
+
   const file = useMemo(
     () => (filmable && onPageYet ? caseFile(moves, players, rules, channel, theme) : null),
     [filmable, onPageYet, moves, players, rules, channel, theme]
@@ -154,13 +176,23 @@ function Endgame() {
   const [admiring, setAdmiring] = useState(false);
   const closeKeepsake = useCallback(() => setAdmiring(false), []);
 
-  if (!story || !copy) return null;
+  if (!story || !copy || showing === 'board') return null;
   const youWon = (winner === 'culprit') === (myRole === 'culprit');
   const rounds = roundsSurvived(story.legs.length, story.captor !== null, rules);
 
   return (
-    <div className="endgame" role="dialog" aria-modal="true" aria-label={copy.headline}>
-      {showing === 'film' ? (
+    <div className="endgame" data-showing={showing} role="dialog" aria-modal="true" aria-label={copy.headline}>
+      {showing === 'card' ? (
+        <EndingCard
+          story={story}
+          players={players}
+          moves={moves}
+          theme={theme}
+          won={myRole && youWon}
+          onFilm={filmable ? openFilm : undefined}
+          onPage={openPage}
+        />
+      ) : showing === 'film' ? (
         <GetawayFilm
           story={story}
           players={players}

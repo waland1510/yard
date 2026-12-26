@@ -6941,5 +6941,75 @@
       "timestamp": "2026-12-26T05:21:44Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.95,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/setup/setup-flow.tsx",
+        "action": "modified",
+        "summary": "Title page with two large buttons at most; the setup steps are gone."
+      },
+      {
+        "file": "apps/frontend/src/setup/new-game.tsx",
+        "action": "created",
+        "summary": "Every choice for a new game on one page, already made."
+      },
+      {
+        "file": "apps/frontend/src/hud/ending-card.tsx",
+        "action": "created",
+        "summary": "Says who won, how, where and when before the film or the front page."
+      },
+      {
+        "file": "apps/frontend/src/hud/victory-overlay.tsx",
+        "action": "modified",
+        "summary": "Waits for the last move on the map, then shows the card. The film starts only when asked for."
+      },
+      {
+        "file": "apps/frontend/src/hud/getaway-film.tsx",
+        "action": "modified",
+        "summary": "Opens and closes with the result."
+      },
+      {
+        "file": "apps/frontend/src/hud/visible-players.ts",
+        "action": "modified",
+        "summary": "Mr. X is on the board for everybody once the game is over."
+      },
+      {
+        "file": "apps/frontend/src/i18n/",
+        "action": "modified",
+        "summary": "Wording for the card in all five languages; wording of the old steps removed."
+      },
+      {
+        "file": "docs/decisions/2026-12-26-simpler-menu-and-a-clear-ending.md",
+        "action": "created",
+        "summary": "Why the menu, the setup and the ending changed."
+      }
+    ],
+    "issues": [
+      "The Ukrainian, Polish, French and German wording needs a native reader."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Ending",
+        "method": "Component tests and Chrome",
+        "passed": true,
+        "evidence": "Caught, cornered and escaped, from both sides, in all five worlds and languages; the last piece arrives before the card."
+      },
+      {
+        "check": "Menu and setup",
+        "method": "Component tests and Chrome at 1280 x 800, 1280 x 640, 390 x 844, 360 x 640 and 844 x 390",
+        "passed": true,
+        "evidence": "Newcomer and returning player; a new game starts with the choices as they stand."
+      }
+    ],
+    "audit": {
+      "intent_ref": "simpler-menu-clear-ending",
+      "timestamp": "2026-12-26T16:37:33Z",
+      "agent_version": "1.0"
+    }
   }
 ]

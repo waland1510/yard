@@ -54,10 +54,7 @@ export const training: Wording['training'] = {
     'Sur la carte, ouvre « Où est Mister X ? » pour voir les arrêts possibles.',
   ],
   invitation: {
-    newcomer: {
-      name: 'Tu débutes ? Résous ta première affaire',
-      about: 'Trois actions, une arrestation',
-    },
-    again: 'Rejouer l’entraînement',
+    name: 'Tu débutes ? Résous ta première affaire',
+    about: 'Trois actions, une arrestation',
   },
 };

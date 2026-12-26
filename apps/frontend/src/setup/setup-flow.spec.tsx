@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { GameState, Player } from '@yard/shared-utils';
 import { SEATS } from '../core/challenge';
 import { wording } from '../i18n/wording';
@@ -32,108 +32,80 @@ async function renderFlow() {
 
 const button = (name: RegExp | string) => screen.getByRole('button', { name }) as HTMLButtonElement;
 const heading = () => screen.getAllByRole('heading')[0].textContent;
-const nameField = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Player name' });
-const pressEnterOnFocused = () => fireEvent.click(document.activeElement as HTMLElement);
+const nameField = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'What’s your name?' });
+const chosen = (name: RegExp | string) => button(name).getAttribute('aria-pressed') === 'true';
 
-async function advanceToRoleStep() {
-  fireEvent.click(button(/begin|new game/i));
-  fireEvent.click(button('Next'));
-  fireEvent.change(nameField(), { target: { value: 'Val' } });
-  fireEvent.keyDown(nameField(), { key: 'Enter' });
+async function openNewGame() {
+  const flow = await renderFlow();
+  fireEvent.click(button('New game'));
+  return flow;
 }
+const start = () => act(async () => void fireEvent.click(button('Start game')));
 
-describe('SetupFlow', () => {
-  it('setupFlow_onThemePicked_marksItSelectedAndMovesFocusToNext', async () => {
-    await renderFlow();
-    fireEvent.click(button(/begin|new game/i));
-    expect(heading()).toBe('Choose your world');
-
-    const barbie = button(/Barbie World/);
-    expect(barbie.getAttribute('aria-pressed')).toBe('false');
-    fireEvent.click(barbie);
-
-    expect(barbie.getAttribute('aria-pressed')).toBe('true');
-    expect(button(/^Classic/).getAttribute('aria-pressed')).toBe('false');
-    expect(document.activeElement).toBe(button('Next'));
+describe('SetupFlow new game', () => {
+  afterEach(() => {
+    useRunnerStore.setState({ lastUsername: '' });
   });
 
-  it.each(['   ', '\u3164', 'AI_'])('setupFlow_onNameStepWithEmptyName (%j)_blocksNextAndSaysWhy', async (name) => {
-    await renderFlow();
-    fireEvent.click(button(/begin|new game/i));
-    fireEvent.click(button('Next'));
-    fireEvent.change(nameField(), { target: { value: name } });
-
-    expect(button('Next').disabled).toBe(true);
-    expect(screen.getByText('Enter a name to continue')).toBeTruthy();
-
-    fireEvent.keyDown(nameField(), { key: 'Enter' });
-    expect(heading()).toBe('What’s your name?');
-  });
-
-  it('setupFlow_onEnterInNameField_advancesToRoleStep', async () => {
-    await renderFlow();
-    await advanceToRoleStep();
-    expect(heading()).toBe('Pick your role');
-  });
-
-  it('setupFlow_onRoleStepBeforePicking_blocksNextAndSaysWhy', async () => {
-    await renderFlow();
-    await advanceToRoleStep();
-    expect(button('Next').disabled).toBe(true);
-    expect(screen.getByText('Pick a role to continue')).toBeTruthy();
-  });
-
-  it('setupFlow_onRolePicked_selectsItAndLetsEnterContinue', async () => {
-    await renderFlow();
-    await advanceToRoleStep();
-
-    const detective = button(/^Pearl/);
-    fireEvent.click(detective);
-
-    expect(detective.getAttribute('aria-pressed')).toBe('true');
-    expect(button(/Mr\. X/).getAttribute('aria-pressed')).toBe('false');
-    await waitFor(() => expect(document.activeElement).toBe(button('Next')));
-
-    pressEnterOnFocused();
-    expect(heading()).toBe('Assemble your squad');
-  });
-
-  it('setupFlow_onBack_returnsToPreviousStepKeepingTheSelection', async () => {
-    await renderFlow();
-    await advanceToRoleStep();
-    fireEvent.click(button(/^Pearl/));
-    fireEvent.click(button('Next'));
-    fireEvent.click(button('Back'));
-
-    expect(heading()).toBe('Pick your role');
-    expect(button(/^Pearl/).getAttribute('aria-pressed')).toBe('true');
-  });
-
-  it('setupFlow_onStart_handsOffTheChosenSession', async () => {
-    const { onStart } = await renderFlow();
-    await advanceToRoleStep();
-    fireEvent.click(button(/^Pearl/));
-    fireEvent.click(button('Next'));
-
+  it('setupFlow_onANewGame_isReadyToStartStraightAway', async () => {
+    const { onStart } = await openNewGame();
+    expect(heading()).toBe('New game');
     expect(document.activeElement).toBe(button('Start game'));
-    await act(async () => {
-      pressEnterOnFocused();
-    });
+    await start();
+    expect(createGame).toHaveBeenLastCalledWith({ theme: 'classic', withAI: true, length: 'full' });
+    expect(onStart).toHaveBeenCalledWith({ channel: 'abc123', role: 'detective1', name: 'Rookie', theme: 'classic' });
+  });
 
-    await waitFor(() =>
-      expect(onStart).toHaveBeenCalledWith({
-        channel: 'abc123',
-        role: 'detective2',
-        name: 'Val',
-        theme: 'classic',
-      })
-    );
+  it('setupFlow_withEverythingChosen_handsOffTheChosenSession', async () => {
+    const { onStart } = await openNewGame();
+    fireEvent.click(button('Barbie World'));
+    expect(chosen('Barbie World')).toBe(true);
+    expect(chosen('Classic')).toBe(false);
+    const fugitive = button(/Mr\. X/);
+    fireEvent.click(fugitive);
+    expect(fugitive.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.change(nameField(), { target: { value: 'Val' } });
+    await start();
+    expect(onStart).toHaveBeenCalledWith({ channel: 'abc123', role: 'culprit', name: 'Val', theme: 'barbie' });
+  });
+
+  it.each(['   ', '\u3164', 'AI_'])('setupFlow_startingWithoutAName (%j)_playsAsARookie', async (name) => {
+    const { onStart } = await openNewGame();
+    fireEvent.change(nameField(), { target: { value: name } });
+    await start();
+    expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ name: 'Rookie' }));
+  });
+
+  it('setupFlow_forAReturningPlayer_remembersTheirName', async () => {
+    useRunnerStore.setState({ lastUsername: 'Val' });
+    await openNewGame();
+    expect(nameField().value).toBe('Val');
+  });
+
+  it('setupFlow_onEnterInTheNameField_goesToStartWithoutPressingIt', async () => {
+    const { onStart } = await openNewGame();
+    nameField().focus();
+    const goesOn = fireEvent.keyDown(nameField(), { key: 'Enter' });
+    expect(goesOn).toBe(false);
+    expect(document.activeElement).toBe(button('Start game'));
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
+  it('setupFlow_goingBackToTheMenu_keepsWhatWasChosen', async () => {
+    await openNewGame();
+    fireEvent.click(button(/^Pearl/));
+    fireEvent.click(button('Quick game'));
+    fireEvent.click(button('Back'));
+    expect(heading()).toBe('Scotland Yard');
+    fireEvent.click(button('New game'));
+    expect(chosen(/^Pearl/)).toBe(true);
+    expect(chosen('Quick game')).toBe(true);
   });
 });
 
 describe('SetupFlow names', () => {
   const { silly } = wording().names;
-  const toName = () => screen.getAllByRole('button', { name: /^Rename / });
+  const toName = () => screen.getAllByRole('button', { name: /^Rename /, hidden: true });
   afterEach(() => {
     vi.restoreAllMocks();
     useRunnerStore.setState({ squadNames: {} });
@@ -142,16 +114,11 @@ describe('SetupFlow names', () => {
   it('setupFlow_onRollingTheDie_fillsInANameNobodyInTheSquadHas', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     useRunnerStore.setState({ squadNames: { classic: { detective3: silly[0] } } });
-    await renderFlow();
-    fireEvent.click(button(/new game/i));
-    fireEvent.click(button('Next'));
-    fireEvent.change(nameField(), { target: { value: '' } });
+    await openNewGame();
     fireEvent.click(button('Suggest a name'));
     expect(nameField().value).toBe(silly[1]);
     fireEvent.click(button('Suggest a name'));
     expect(nameField().value).toBe(silly[2]);
-    fireEvent.click(button('Next'));
-    expect(heading()).toBe('Pick your role');
   });
 
   it.each([
@@ -161,59 +128,37 @@ describe('SetupFlow names', () => {
     const players = SEATS.map((role, i) => ({ id: i + 1, role }) as Player);
     vi.mocked(createGame).mockResolvedValueOnce({ channel: 'abc123', players });
     vi.mocked(updatePlayer).mockClear();
-    await renderFlow();
-    await advanceToRoleStep();
+    await openNewGame();
     fireEvent.click(button(/^Pearl/));
-    fireEvent.click(button('Next'));
-    fireEvent.click(button(new RegExp(choice)));
+    fireEvent.click(button(choice));
+    fireEvent.click(screen.getByText('Rename the detectives'));
     fireEvent.click(button('Rename Bailey'));
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Biscuit' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /Bailey/ }), { target: { value: 'Biscuit' } });
     fireEvent.click(button('Save the name'));
-    await act(async () => void fireEvent.click(button('Start game')));
+    await start();
 
     expect(updatePlayer).toHaveBeenCalledTimes(updates);
     expect(updatePlayer).toHaveBeenCalledWith(SEATS.indexOf('detective3') + 1, update);
   });
 
-  it('setupFlow_onRoleStep_callsEverybodyByTheNameTheyWillHave', async () => {
+  it('setupFlow_amongTheRoles_callsEverybodyByTheNameTheyWillHave', async () => {
     useRunnerStore.setState({ squadNames: { classic: { detective2: 'Biscuit', detective3: 'Val' } } });
-    await renderFlow();
-    await advanceToRoleStep();
+    await openNewGame();
+    fireEvent.change(nameField(), { target: { value: 'Val' } });
     expect(button(/^Biscuit/).textContent).toContain('Detective 2');
     expect(button(/^Bailey/).textContent).toContain('Detective 3');
 
     fireEvent.click(button(/^Biscuit/));
-    expect(button(/^Pearl/).textContent).toContain('You · Val');
-
-    fireEvent.click(button(/^Bailey/));
-    expect(button(/^Biscuit/).textContent).toContain('Detective 2');
-    expect(button(/^Bailey/).textContent).toContain('You · Val');
+    expect(button(/^Pearl/).textContent).toContain('You');
   });
 
   it('setupFlow_onChoosingAnotherRole_offersTheOthersToName', async () => {
-    await renderFlow();
-    await advanceToRoleStep();
+    await openNewGame();
     fireEvent.click(button(/^Mr\. X/));
-    fireEvent.click(button('Next'));
     expect(toName()).toHaveLength(5);
-
-    fireEvent.click(button('Back'));
     fireEvent.click(button(/^Pearl/));
-    fireEvent.click(button('Next'));
     expect(toName()).toHaveLength(4);
-    expect(screen.queryByRole('button', { name: 'Rename Pearl' })).toBeNull();
-  });
-});
-
-describe('SetupFlow progress', () => {
-  it('setupFlow_onEachStep_marksTheCurrentStepAndCompletedOnes', async () => {
-    await renderFlow();
-    const current = () => document.querySelector('[aria-current="step"]')?.getAttribute('aria-label');
-    expect(current()).toBe('Briefing');
-
-    fireEvent.click(button(/new game/i));
-    expect(current()).toBe('World');
-    expect(screen.getByRole('listitem', { name: 'Briefing, done' })).toBeTruthy();
+    expect(toName().map((face) => face.getAttribute('aria-label'))).not.toContain('Rename Pearl');
   });
 });
 
@@ -222,9 +167,26 @@ describe('SetupFlow title screen', () => {
     await renderFlow();
     expect(heading()).toBe('Scotland Yard');
     expect(document.querySelector('.title-backdrop')?.getAttribute('data-ready')).toBe('false');
-    fireEvent.click(button(/new game/i));
-    expect(heading()).toBe('Choose your world');
+    fireEvent.click(button('New game'));
+    expect(heading()).toBe('New game');
     expect(document.querySelector('.title-backdrop')?.getAttribute('data-playing')).toBe('false');
+  });
+
+  it('setupFlow_forANewcomer_offersTheFirstCaseAndNothingToCollectYet', async () => {
+    window.localStorage.clear();
+    await renderFlow();
+    expect(button(/^Never played/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Today’s case' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Your file' })).toBeNull();
+  });
+
+  it('setupFlow_forAReturningPlayer_offersTheDailyCaseAndTheirFile', async () => {
+    useRunnerStore.setState({ lastUsername: 'Val' });
+    await renderFlow();
+    expect(button('Today’s case')).toBeTruthy();
+    expect(button('Your file')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Never played/ })).toBeNull();
+    useRunnerStore.setState({ lastUsername: '' });
   });
 });
 
@@ -256,6 +218,8 @@ describe('SetupFlow continue game', () => {
       expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
       await act(() => vi.advanceTimersByTimeAsync(5000));
       expect(button(/continue/i)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Quick play' })).toBeNull();
+      expect(button('New game')).toBeTruthy();
     } finally {
       vi.useRealTimers();
     }
@@ -283,13 +247,9 @@ describe('SetupFlow quick play', () => {
     expect(onStart).toHaveBeenCalledWith({ channel: 'abc123', role, name: 'Rookie', theme: 'classic' });
   });
 
-  it('setupFlow_onTheTitle_tellsHowLongItTakesAndOffersTheFullGame', async () => {
+  it('setupFlow_onTheTitle_tellsHowLongItTakes', async () => {
     await renderFlow();
     expect(screen.getByText(/^Quick play: 12 rounds, about \d+ minutes/)).toBeTruthy();
-    await act(async () => {
-      fireEvent.click(button(/Play the full 24 rounds/));
-    });
-    expect(createGame).toHaveBeenLastCalledWith({ theme: 'classic', withAI: true, length: 'full' });
   });
 
   it.each(['quick', 'full'] as const)('setupFlow_afterA %s Game_offersTheSameLengthAgain', async (length) => {
@@ -297,26 +257,18 @@ describe('SetupFlow quick play', () => {
     try {
       await renderFlow();
       expect(button(length === 'quick' ? 'Quick play' : 'Full game')).toBeTruthy();
-      await advanceToRoleStep();
-      fireEvent.click(button(/^Pearl/));
-      fireEvent.click(button('Next'));
-      const offered = button(new RegExp(`^.?${length} game`, 'i'));
-      expect(offered.getAttribute('aria-pressed')).toBe('true');
+      fireEvent.click(button('New game'));
+      expect(chosen(length === 'quick' ? 'Quick game' : 'Full game')).toBe(true);
     } finally {
       arrivedWith = null;
     }
   });
 
   it('setupFlow_choosingAQuickGameWithFriends_opensOne', async () => {
-    await renderFlow();
-    await advanceToRoleStep();
-    fireEvent.click(button(/^Pearl/));
-    fireEvent.click(button('Next'));
-    fireEvent.click(button(/Gather friends first/));
-    fireEvent.click(button(/Quick game/));
-    await act(async () => {
-      fireEvent.click(button('Start game'));
-    });
+    await openNewGame();
+    fireEvent.click(button('Gather friends first'));
+    fireEvent.click(button('Quick game'));
+    await start();
     expect(createGame).toHaveBeenLastCalledWith({ theme: 'classic', withAI: false, length: 'quick' });
   });
 

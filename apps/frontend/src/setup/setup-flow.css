@@ -99,37 +99,6 @@
   min-height: 44px;
   white-space: nowrap;
 }
-.setup-progress {
-  display: flex;
-  gap: 14px;
-  list-style: none;
-  padding: 0;
-}
-.setup-progress li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #a1aab5;
-  font-size: 11px;
-}
-.setup-progress li > span:first-child {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid #ffffff30;
-  border-radius: 50%;
-  font-size: 10px;
-}
-.setup-progress li[aria-current="step"] {
-  color: #fff;
-}
-.setup-progress li[aria-current="step"] > span:first-child,
-.setup-progress li[data-complete="true"] > span:first-child {
-  color: #10131a;
-  background: var(--setup-accent);
-  border-color: var(--setup-accent);
-}
 .setup-main {
   flex: 1 0 auto;
   width: 100%;
@@ -140,37 +109,6 @@
   justify-content: center;
   text-align: center;
   padding: clamp(40px, 7vh, 90px) 0;
-}
-.setup-eyebrow {
-  margin-bottom: 24px;
-  color: var(--setup-accent);
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  font-size: 11px;
-  line-height: 1.8;
-  letter-spacing: 2px;
-}
-.setup-hero {
-  font-size: clamp(42px, 6.5vw, 80px);
-  line-height: 1.06;
-  font-weight: 750;
-  letter-spacing: -3px;
-  margin-top: 16px;
-}
-.setup-hero span {
-  color: var(--setup-accent);
-}
-.setup-subtitle {
-  font-size: 14px;
-  color: #a7b3c0;
-  line-height: 1.6;
-}
-.setup-blurb {
-  max-width: 490px;
-  margin-top: 26px;
-  font-size: 17px;
-  line-height: 1.7;
-  color: #b4bfca;
 }
 .setup-welcomeActions,
 .setup-navigation {
@@ -214,100 +152,6 @@
   font-size: 15px;
   line-height: 1.7;
 }
-.setup-cardRow {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  width: 100%;
-  margin-top: 32px;
-}
-.setup-themeCard,
-.setup-roleCard,
-.setup-optionRow {
-  position: relative;
-  color: #f0ede6;
-  background: #ffffff04;
-  border: 1px solid #ffffff24;
-  border-radius: 12px;
-  transition:
-    background 160ms,
-    border-color 160ms,
-    transform 160ms;
-}
-.setup-themeCard:hover,
-.setup-roleCard:hover,
-.setup-optionRow:hover {
-  background: #ffffff0b;
-  border-color: #ffffff60;
-}
-.setup-themeCard[aria-pressed="true"],
-.setup-roleCard[aria-pressed="true"],
-.setup-optionRow[aria-pressed="true"] {
-  background: #ffffff0a;
-  border-color: var(--choice-accent, var(--setup-accent));
-  box-shadow: inset 0 0 0 1px var(--choice-accent, var(--setup-accent));
-}
-.setup-themeCard[aria-pressed="true"]::after,
-.setup-roleCard[aria-pressed="true"]::after {
-  content: "✓";
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  color: #fff;
-}
-.setup-themeCard {
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-  min-height: 220px;
-  padding: 44px 24px 24px;
-  overflow: hidden;
-}
-.setup-themeCard::before {
-  content: "";
-  position: absolute;
-  left: 24px;
-  top: 22px;
-  width: 30px;
-  height: 3px;
-  background: var(--choice-accent);
-}
-.setup-themeCast {
-  display: flex;
-  align-items: flex-end;
-  margin-bottom: 18px;
-}
-.setup-themeCast img {
-  width: 38px;
-  height: 38px;
-  margin-left: -10px;
-  border: 2px solid #131b24;
-  border-radius: 50%;
-  object-fit: cover;
-}
-.setup-themeCast img:first-child {
-  width: 72px;
-  height: 72px;
-  margin-left: 0;
-  border-color: var(--choice-accent);
-}
-.setup-themeCardTitle {
-  font-size: 23px;
-  font-weight: 650;
-  letter-spacing: -0.5px;
-}
-.setup-themeCardSub {
-  margin-top: 16px;
-  color: #c3ccd5;
-  font-size: 13px;
-  line-height: 1.65;
-}
-.setup-themeCardChars {
-  margin-top: 16px;
-  color: #a8b2bd;
-  font-size: 12px;
-  line-height: 1.65;
-}
 .setup-fieldLabel {
   margin-top: 32px;
   width: min(100%, 400px);
@@ -332,79 +176,6 @@
 .setup-nameInput::placeholder {
   color: #8995a2;
 }
-.setup-roleGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 28px;
-  width: 100%;
-  max-width: 700px;
-}
-.setup-roleCard {
-  padding: 24px 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-.setup-roleAvatar {
-  width: 48px;
-  height: 48px;
-  border: 2px solid var(--choice-accent);
-  border-radius: 50%;
-  object-fit: cover;
-}
-.setup-navHint {
-  margin: 10px 0 0;
-  color: #b4bfca;
-  font-size: 13px;
-}
-.setup-roleName {
-  font-size: 15px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.setup-roleSub {
-  max-width: 100%;
-  font-size: 11px;
-  letter-spacing: 1.2px;
-  color: #a9b5c1;
-  text-transform: uppercase;
-}
-.setup-roleCard[aria-pressed="true"] .setup-roleSub {
-  overflow: hidden;
-  letter-spacing: normal;
-  text-overflow: ellipsis;
-  text-transform: none;
-  white-space: nowrap;
-}
-.setup-optionGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 20px;
-  width: 100%;
-  max-width: 700px;
-}
-.setup-optionRow {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  text-align: left;
-  font-size: 15px;
-}
-.setup-optionMark {
-  font-size: 18px;
-  color: var(--setup-accent);
-}
-.setup-optionDesc {
-  font-size: 13px;
-  color: #adb9c6;
-  margin-top: 2px;
-  line-height: 1.4;
-  font-weight: 400;
-}
 .setup-launching {
   text-align: center;
   padding: 40px 0;
@@ -425,22 +196,7 @@
   padding-top: 22px;
   text-align: center;
 }
-.setup-footerText {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: #99a6b4;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-}
-@media (max-width: 1200px) {
-  .setup-progress li > span:last-child {
-    display: none;
-  }
-}
 @media (max-width: 900px) {
-  .setup-progress {
-    gap: 8px;
-  }
   .setup-topBar {
     flex-wrap: wrap;
   }
@@ -475,45 +231,6 @@
   .setup-main {
     padding: 36px 0;
   }
-  .setup-hero {
-    letter-spacing: -1.5px;
-  }
-  .setup-eyebrow {
-    font-size: 10px;
-    letter-spacing: 1px;
-  }
-  .setup-cardRow {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .setup-themeCard {
-    min-height: 0;
-    padding: 24px 20px 20px;
-  }
-  .setup-themeCard::before {
-    display: none;
-  }
-  .setup-themeCardTitle {
-    font-size: 20px;
-  }
-  .setup-themeCardSub,
-  .setup-themeCardChars {
-    margin-top: 8px;
-  }
-  .setup-roleGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .setup-roleCard {
-    padding: 20px 10px;
-  }
-  .setup-progress {
-    gap: 6px;
-  }
-  .setup-progress li > span:first-child {
-    width: 19px;
-    height: 19px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .setup *,
@@ -524,65 +241,5 @@
   }
   .setup button:hover {
     transform: none;
-  }
-}
-.setup-lengths {
-  flex-direction: row;
-  margin-top: 10px;
-}
-.setup-lengths .setup-optionRow {
-  flex: 1;
-}
-.setup-lengths .setup-optionDesc {
-  text-wrap: balance;
-}
-.setup[data-step="options"] .setup-main {
-  padding-block: clamp(24px, 3.5vh, 90px);
-}
-.setup[data-step="options"] .setup-eyebrow {
-  margin-bottom: 12px;
-}
-.setup[data-step="options"] .setup-navigation {
-  margin-top: 20px;
-}
-@media (min-width: 760px) {
-  .setup-seating {
-    flex-direction: row;
-  }
-  .setup-seating .setup-optionRow {
-    flex: 1;
-  }
-}
-@media (max-width: 759px) and (max-height: 1079px), (max-height: 789px) {
-  .setup[data-step="options"],
-  .setup[data-step="options"] .setup-main {
-    padding-bottom: 0;
-  }
-  .setup[data-step="options"] .setup-navigation {
-    position: sticky;
-    bottom: 0;
-    z-index: 1;
-    width: 100vw;
-    margin-top: 0;
-    padding: 30px 0 max(14px, env(safe-area-inset-bottom));
-    background: linear-gradient(transparent, var(--setup-ground) 26px);
-  }
-  .setup[data-step="options"] .setup-footer {
-    display: none;
-  }
-  .setup-optionGroup button,
-  .roster :is(button, form) {
-    scroll-margin-bottom: 100px;
-  }
-}
-@media (max-width: 600px), (max-height: 500px) {
-  .setup[data-step="options"] .setup-main {
-    padding-top: 20px;
-  }
-  .setup[data-step="options"] .setup-eyebrow {
-    display: none;
-  }
-  .setup-seating {
-    margin-top: 14px;
   }
 }

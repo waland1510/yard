@@ -5,6 +5,7 @@ import { soundsLike } from '../core/squad-names';
 import { THEME_NAMES } from '../core/theme-registry';
 import { de } from './de';
 import { en } from './en';
+import type { Ending } from './en/endgame';
 import type { Person, Reader, Stop, Words } from './facts';
 import { fr } from './fr';
 import { fill } from './grammar';
@@ -231,6 +232,38 @@ describe.each(LANGUAGE_CODES)('the wording in %s', (code) => {
       const pages = endings.map((ending) => leaves(wording.frontPage.write(ending)));
       expect(pages.map((page) => page.length)).toEqual(endings.map(() => 16));
       expect(pages.flat().filter(([, text]) => typeof text !== 'string' || !text || BROKEN.test(text))).toEqual([]);
+    }
+  });
+
+  it('verdict_everyEnding_saysWhoWonInAFewShortWords', () => {
+    const { verdict, film } = wording.endgame;
+    expect([verdict.won, verdict.lost].filter((line) => line.length > 14)).toEqual([]);
+    for (const theme of THEME_NAMES) {
+      const cast = (role: Person['role'], name: string, typed = false): Person => ({ role, theme, name, typed });
+      const fugitive = cast('culprit', wording.themes[theme].culprit);
+      const [first, second, third] = wording.themes[theme].detectives;
+      const wall = [cast('detective1', first), cast('detective2', second), cast('detective3', third)];
+      const endings: readonly Ending[] = [
+        { kind: 'escaped' },
+        { kind: 'caught', captor: wall[0] },
+        { kind: 'caught', captor: cast('detective4', 'Ada', true) },
+        { kind: 'cornered', wall: wall.slice(0, 1) },
+        { kind: 'cornered', wall },
+      ];
+      const titles = endings.map((ending) => verdict.title(ending, fugitive));
+      expect(new Set(titles).size).toBe(3);
+      expect(titles.filter((title) => title.length > 15 || BROKEN.test(title))).toEqual([]);
+      expect(endings.map((ending) => film.opening.kicker(ending, fugitive))).toEqual(
+        titles.map((title) => expect.stringContaining(title))
+      );
+      const stories = endings.flatMap((ending) =>
+        [184, 87, 46].flatMap((node) =>
+          ([null, 'taxi', 'bus', 'underground'] as const).map((by) =>
+            verdict.story({ ending, fugitive, at: { node, theme }, round: 21, by })
+          )
+        )
+      );
+      expect(stories.filter((story) => BROKEN.test(story) || story.length > 150 || !story.includes('21'))).toEqual([]);
     }
   });
 

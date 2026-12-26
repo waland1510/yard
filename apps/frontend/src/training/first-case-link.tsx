@@ -1,18 +1,16 @@
-import { useState } from 'react';
 import { Icon } from '../hud/icons';
 import { wording } from '../i18n/wording';
-import { isNewcomer } from './first-case-record';
 
-const { newcomer, again } = wording().training.invitation;
+const { name, about } = wording().training.invitation;
 
+/** On the title page for newcomers. Everybody else finds the training under "How to play". */
 export function FirstCaseLink({ onOpen }: { onOpen: () => void }) {
-  const [fresh] = useState(isNewcomer);
   return (
-    <button type="button" className="title-firstCase" data-fresh={fresh} onClick={onOpen}>
-      {fresh && <Icon name="torch" size={26} />}
+    <button type="button" className="title-firstCase" onClick={onOpen}>
+      <Icon name="torch" size={26} />
       <span>
-        {fresh ? newcomer.name : again}
-        {fresh && <small>{newcomer.about}</small>}
+        {name}
+        <small>{about}</small>
       </span>
     </button>
   );

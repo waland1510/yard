@@ -54,10 +54,7 @@ export const training: Wording['training'] = {
     'Unter „Wo ist Mister X?“ auf der Karte siehst du die möglichen Halte.',
   ],
   invitation: {
-    newcomer: {
-      name: 'Neu hier? Löse deinen ersten Fall',
-      about: 'Drei Züge, eine Festnahme',
-    },
-    again: 'Training wiederholen',
+    name: 'Neu hier? Löse deinen ersten Fall',
+    about: 'Drei Züge, eine Festnahme',
   },
 };

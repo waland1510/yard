@@ -20,6 +20,7 @@ import { useMedalStore } from '../stores/medal-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { corneredGame } from '../test/cornered-game';
 import { installDialog } from '../test/dialog';
+import { openFilm, openFrontPage, renderFrontPage, seeTheLastMove } from '../test/end-screen';
 import { installMatchMedia } from '../test/match-media';
 import { FULL_ARREST, FULL_STRANDED, QUICK_ARREST, QUICK_CORNERED, QUICK_ESCAPE } from '../test/recorded-games';
 import { paintFrontPage } from './front-page';
@@ -49,7 +50,7 @@ function finish(channel: string, role: RoleType, theme: ThemeName = 'classic') {
     useGameStateStore.getState().applyServerState({ ...getawayDemoState(), channel, theme });
     useRunnerStore.setState({ myRole: role, myName: 'Val' });
   });
-  return render(<VictoryOverlay />);
+  return renderFrontPage();
 }
 
 describe('VictoryOverlay career', () => {
@@ -99,7 +100,7 @@ describe('VictoryOverlay career', () => {
       useGameStateStore.getState().applyServerState(caseReviewDemoState());
       useRunnerStore.setState({ myRole: 'culprit', myName: 'Val' });
     });
-    render(<VictoryOverlay />);
+    renderFrontPage();
     expect(screen.getByRole('dialog', { name: /^Mr\. X vanishes/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Challenge a friend' })).toBeTruthy();
     expect(window.localStorage.getItem('yard-career')).toBeNull();
@@ -129,8 +130,8 @@ describe('VictoryOverlay career', () => {
 });
 
 describe('VictoryOverlay when Mr. X is cornered', () => {
-  const corner = (channel: string, role: RoleType, still = true) => {
-    installMatchMedia(still);
+  const corner = (channel: string, role: RoleType) => {
+    installMatchMedia(true);
     window.localStorage.clear();
     useCareerStore.setState({ games: [] });
     useMedalStore.setState({ won: [] });
@@ -141,7 +142,7 @@ describe('VictoryOverlay when Mr. X is cornered', () => {
       useGameStateStore.getState().applyServerState({ ...demo, ...game, channel, currentTurn: 'culprit' });
       useRunnerStore.setState({ myRole: role, myName: 'Val' });
     });
-    return render(<VictoryOverlay />);
+    return renderFrontPage();
   };
 
   it.each(['real1', 'quick-1'])('victoryOverlay_forMrXIn %s _isALossWithItsOwnHeadline', (channel) => {
@@ -201,7 +202,7 @@ describe('VictoryOverlay challenge', () => {
       useGameStateStore.getState().applyServerState({ ...demo, moves, channel: 'quick-1' });
       useRunnerStore.setState({ myRole: 'culprit', myName: 'Val' });
     });
-    render(<VictoryOverlay />);
+    renderFrontPage();
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Challenge a friend' })));
     expect(writeText.mock.calls[0][0]).toMatch(/clean away.*rounds=12&at=13-26-29-34-50-53&length=quick$/);
     fireEvent.click(screen.getByRole('button', { name: 'New game' }));
@@ -272,13 +273,22 @@ describe('VictoryOverlay reconstruction', () => {
   const wholeBoardOn = ({ width, height }: typeof stage) =>
     Math.max(WHOLE_BOARD.width / width, WHOLE_BOARD.height / height);
 
-  const show = (game: GameState, role: RoleType, theme: ThemeName = 'classic') => {
+  const seat = (game: GameState, role: RoleType, theme: ThemeName = 'classic') => {
     act(() => {
       useGameStateStore.getState().reset();
       useGameStateStore.getState().applyServerState({ ...game, theme });
       useRunnerStore.setState({ myRole: role, myName: 'Val' });
     });
-    return render(<VictoryOverlay />);
+  };
+  const show = (...game: Parameters<typeof seat>) => {
+    seat(...game);
+    return renderFrontPage();
+  };
+  const showTheFilm = (...game: Parameters<typeof seat>) => {
+    seat(...game);
+    const view = render(<VictoryOverlay />);
+    openFilm();
+    return view;
   };
   const reviewOf = ({ moves, players, channel }: GameState) => buildCaseReview(moves, players, rulesFor(channel));
   const rewritten = (game: RecordedGame, ride: string, as: string): RecordedGame => ({
@@ -324,7 +334,6 @@ describe('VictoryOverlay reconstruction', () => {
     unmount();
     return file;
   };
-  const skipTheFilm = () => fireEvent.click(screen.getByRole('button', { name: 'Skip to the front page' }));
   const leaveByBack = () => fireEvent.click(screen.getByRole('button', { name: 'Back to the front page' }));
   // jsdom does not close a dialog on Escape: a browser sends `cancel` unless the key was handled, then closes.
   const leaveByEscape = () => {
@@ -397,11 +406,7 @@ describe('VictoryOverlay reconstruction', () => {
     expect(actions()).toEqual(['Share the front page', 'New game']);
   });
 
-  it.each([
-    ['withTheFilmSwitchedOff', true],
-    ['withFilmsAllowed', false],
-  ] as const)('victoryOverlay_afterAChaseTooShortToFilm %s_neverBuildsTheReview', (_name, still) => {
-    installMatchMedia(still);
+  it('victoryOverlay_afterAChaseTooShortToFilm_neverBuildsTheReview', () => {
     show(finishedState({ length: 'full', starts: LINE_UP, log: CAUGHT_IN_ROUND_ONE }, 'real1'), 'detective1');
     expect(actions()).toEqual(['Share the front page', 'New game']);
     expect(buildCaseReview).not.toHaveBeenCalled();
@@ -424,12 +429,17 @@ describe('VictoryOverlay reconstruction', () => {
     expect(actions()).toEqual(['Share the front page', 'Watch the getaway', 'New game']);
   });
 
-  it('victoryOverlay_whileTheChaseIsStillOn_offersNoReconstructionUntilItIsOver', () => {
+  it('victoryOverlay_whileTheChaseIsStillOn_offersNoReconstructionUntilItIsOver', async () => {
+    vi.useFakeTimers();
     const over = caseReviewDemoState();
-    show({ ...over, moves: over.moves.slice(0, -1), status: 'active' }, 'culprit');
+    seat({ ...over, moves: over.moves.slice(0, -1), status: 'active' }, 'culprit');
+    render(<VictoryOverlay />);
     expect(screen.queryByRole('button', { name: 'Reconstruct the chase' })).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
     act(() => useGameStateStore.getState().applyServerState(over));
+    await seeTheLastMove();
+    openFrontPage();
+    vi.useRealTimers();
     expect(opener()).toBeTruthy();
   });
 
@@ -448,9 +458,8 @@ describe('VictoryOverlay reconstruction', () => {
   });
 
   it('victoryOverlay_openingTheReconstructionWhileTheFilmScorePlaysOut_stopsTheScore', () => {
-    installMatchMedia(false);
-    show(caseReviewDemoState(), 'detective2');
-    fireEvent.click(screen.getByRole('button', { name: 'Skip to the front page' }));
+    showTheFilm(caseReviewDemoState(), 'detective2');
+    openFrontPage();
     expect(scores).toHaveLength(1);
     expect(scores[0].stop).not.toHaveBeenCalled();
     fireEvent.click(opener());
@@ -592,24 +601,24 @@ describe('VictoryOverlay reconstruction', () => {
   });
 
   it('victoryOverlay_whileTheFirstFilmIsStillPlaying_buildsNoReviewUntilThePageIsReached', () => {
-    installMatchMedia(false);
-    show(caseReviewDemoState(), 'detective2');
+    showTheFilm(caseReviewDemoState(), 'detective2');
     expect(screen.getByRole('region', { name: 'The getaway film' })).toBeTruthy();
     expect(buildCaseReview).not.toHaveBeenCalled();
     expect(writeReviewCopy).not.toHaveBeenCalled();
-    skipTheFilm();
+    openFrontPage();
     expect(buildCaseReview).toHaveBeenCalledOnce();
     expect(writeReviewCopy).toHaveBeenCalledOnce();
     expect(screen.getByRole('button', { name: 'Reconstruct the chase', description: DEMO_HOOK })).toBeTruthy();
   });
 
   it.each([
-    ['afterTheFirstFilm', false],
-    ['onAScreenThatOpenedOnThePage', true],
-  ] as const)('victoryOverlay_watchingTheGetawayAgain %s_keepsTheReviewItBuiltOnce', (_name, still) => {
-    installMatchMedia(still);
-    show(caseReviewDemoState(), 'detective2');
-    if (!still) skipTheFilm();
+    ['afterTheFirstFilm', true],
+    ['afterGoingStraightToThePage', false],
+  ] as const)('victoryOverlay_watchingTheGetawayAgain %s_keepsTheReviewItBuiltOnce', (_name, filmed) => {
+    if (filmed) {
+      showTheFilm(caseReviewDemoState(), 'detective2');
+      openFrontPage();
+    } else show(caseReviewDemoState(), 'detective2');
     const before = openFile();
     leaveByBack();
     expect(buildCaseReview).toHaveBeenCalledOnce();
@@ -617,7 +626,7 @@ describe('VictoryOverlay reconstruction', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Watch the getaway' }));
     expect(screen.getByRole('region', { name: 'The getaway film' })).toBeTruthy();
-    skipTheFilm();
+    openFrontPage();
     expect(screen.getByRole('button', { name: 'Reconstruct the chase', description: before.hook })).toBeTruthy();
     expect(openFile()).toEqual(before);
     expect(before.hook).toBe(DEMO_HOOK);
@@ -627,12 +636,11 @@ describe('VictoryOverlay reconstruction', () => {
   });
 
   it.each([
-    ['theReviewCannotBeBuiltOnThePage', vi.mocked(buildCaseReview), true],
-    ['theReviewCannotBeBuiltAfterTheFilm', vi.mocked(buildCaseReview), false],
-    ['itsWordsCannotBeWrittenOnThePage', vi.mocked(writeReviewCopy), true],
-    ['itsWordsCannotBeWrittenAfterTheFilm', vi.mocked(writeReviewCopy), false],
-  ] as const)('victoryOverlay_when %s_stillShowsTheFrontPageAndFilesTheCareerAndMedals', (_name, broken, still) => {
-    installMatchMedia(still);
+    ['theReviewCannotBeBuiltOnThePage', vi.mocked(buildCaseReview), false],
+    ['theReviewCannotBeBuiltAfterTheFilm', vi.mocked(buildCaseReview), true],
+    ['itsWordsCannotBeWrittenOnThePage', vi.mocked(writeReviewCopy), false],
+    ['itsWordsCannotBeWrittenAfterTheFilm', vi.mocked(writeReviewCopy), true],
+  ] as const)('victoryOverlay_when %s_stillShowsTheFrontPageAndFilesTheCareerAndMedals', (_name, broken, filmed) => {
     const game = finishedState(CASE_REVIEW_DEMO, 'real1');
     show(game, 'culprit').unmount();
     const sound = { career: savedGames(), medals: useMedalStore.getState().won };
@@ -647,8 +655,10 @@ describe('VictoryOverlay reconstruction', () => {
       throw new Error('no reconstruction');
     });
 
-    show(game, 'culprit');
-    if (!still) skipTheFilm();
+    if (filmed) {
+      showTheFilm(game, 'culprit');
+      openFrontPage();
+    } else show(game, 'culprit');
     expect(broken.mock.results.map(({ type }) => type)).toEqual(['throw']);
     expect(screen.getByRole('dialog', { name: /^Mr\. X vanishes/ })).toBeTruthy();
     expect(actions()).toEqual(['Share the front page', 'Watch the getaway', 'New game']);
@@ -742,7 +752,7 @@ describe('VictoryOverlay live ending', () => {
       useGameStateStore.getState().applyServerState({ ...game, theme });
       useRunnerStore.setState({ myRole: role, myName: 'Val' });
     });
-    return render(<VictoryOverlay />);
+    return renderFrontPage();
   };
 
   it('victoryOverlay_whenSnowGotAway_endsTheShowOnAStandByCard', () => {

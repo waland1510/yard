@@ -152,19 +152,20 @@ describe('FirstCaseLink', () => {
     useRunnerStore.setState({ lastUsername: '' });
   });
 
-  it('firstCaseLink_forANewcomer_standsOutUntilTheyHavePlayed', () => {
-    render(<FirstCaseLink onOpen={vi.fn()} />);
-    expect(button(/^Never played/).getAttribute('data-fresh')).toBe('true');
-    useRunnerStore.setState({ lastUsername: 'Rookie' });
-    expect(isNewcomer()).toBe(false);
-  });
-
-  it('firstCaseLink_onceTheCaseIsClosed_stepsBackButStillOpens', () => {
-    closeFirstCase();
+  it('firstCaseLink_whenPressed_opensTheCase', () => {
     const onOpen = vi.fn();
     render(<FirstCaseLink onOpen={onOpen} />);
-    click('Replay the training case');
+    click(/^Never played/);
     expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['playingAGame', () => useRunnerStore.setState({ lastUsername: 'Rookie' })],
+    ['closingTheFirstCase', closeFirstCase],
+  ])('isNewcomer_after %s_isOver', (_, played) => {
+    expect(isNewcomer()).toBe(true);
+    played();
+    expect(isNewcomer()).toBe(false);
   });
 });
 

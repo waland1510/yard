@@ -52,10 +52,7 @@ export const training = {
     'Open “Where is Mr. X?” on the map to see the possible stops.',
   ],
   invitation: {
-    newcomer: {
-      name: 'Never played? Take your first case',
-      about: 'Three moves, one arrest',
-    },
-    again: 'Replay the training case',
+    name: 'Never played? Take your first case',
+    about: 'Three moves, one arrest',
   },
 };

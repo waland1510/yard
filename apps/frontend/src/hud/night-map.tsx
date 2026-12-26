@@ -104,6 +104,7 @@ export function NightMap({
   const moves = useGameStateStore((s) => s.moves);
   const rules = useGameStateStore(selectRules);
   const playing = useGameStateStore(selectPlaying);
+  const over = useGameStateStore((s) => s.status === 'finished') && !isReplay;
   const searching = useRunnerStore((s) => s.heatmapEnabled);
   const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
   const closeUp = useNarrowViewport() || onPhone;
@@ -191,7 +192,7 @@ export function NightMap({
   });
   useMapView(svgRef, frame, tapRef, surfaceRef, stageRef, holdRef);
 
-  const shown = visiblePlayers(players, viewerRole, culpritMoveCount, rules);
+  const shown = visiblePlayers(players, viewerRole, culpritMoveCount, rules, over);
   const culprit = shown.find(({ role }) => role === 'culprit');
   return (
     <>

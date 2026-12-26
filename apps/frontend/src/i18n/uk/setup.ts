@@ -1,9 +1,8 @@
 import type { Wording } from '../wording';
 import { names } from './names';
 import { rounds, roundsGen, roundsShort } from './numbers';
-import { casesOf, squadOf } from './people';
+import { casesOf } from './people';
 import { cityOf } from './places';
-import { themes } from './themes';
 
 type Setup = Wording['setup'];
 
@@ -24,42 +23,31 @@ const title: Setup['title'] = {
   newGame: 'Нова гра',
   today: 'Справа дня',
   note: (length, about) => `${play[length]}: ${about}. Суперник — ШІ.`,
-  otherLength: (length, count) =>
-    length === 'full' ? `Маєш більше часу? Зіграй усі ${rounds(count)}` : `Поспішаєш? Зіграй лише ${rounds(count)}`,
   tour: 'Екскурсія грою',
 };
 
 const world: Setup['world'] = {
   title: 'Обери свій світ',
-  about: 'У кожному світі свої герої, своє місто і свій транспорт.',
-  cast: (theme) => `${themes[theme].culprit} проти ${squadOf(theme).gen}`,
 };
 
 const name: Setup['name'] = {
   title: 'Як тебе звати?',
-  about: 'Ім’я побачать інші гравці. І Містер Ікс теж.',
-  label: 'Ім’я гравця',
-  example: 'Соломія',
-  missing: 'Щоб іти далі, впиши ім’я',
 };
 
 const role: Setup['role'] = {
   title: 'Обери роль',
   about: ({ theme, name: culprit }) =>
     `${theme === 'classic' ? culprit : `${culprit} (тутешній Містер Ікс)`} ховається, а п’ятеро детективів шукають.`,
-  choices: 'Вибір ролі',
   seat: ({ role: seat, theme }) => (seat === 'culprit' && theme === 'classic' ? 'Ховається' : names.seat(seat)),
-  missing: 'Щоб іти далі, обери роль',
 };
 
 const squad: Setup['squad'] = {
-  title: 'Збери загін',
   about: 'Хто займе решту місць?',
+  rename: 'Перейменувати детективів',
   roster: { allies: 'Твій загін', hunters: 'У тебе на хвості' },
   rosterHint: 'Торкнися портрета й дай нове ім’я. Ми запам’ятаємо.',
   shuffle: 'Кумедні імена',
   usual: 'Справжні імена',
-  choices: 'Вибір загону',
   now: {
     name: 'Грати зараз',
     about: 'Решту місць займе ШІ. Друзі зможуть долучитися пізніше, і він поступиться.',
@@ -69,7 +57,6 @@ const squad: Setup['squad'] = {
     about: 'Надішли посилання й починай, коли зручно. На вільних місцях пограє ШІ.',
   },
   length: 'Скільки маєш часу?',
-  lengths: 'Вибір тривалості гри',
   start: 'Почати гру',
 };
 
@@ -134,15 +121,7 @@ export const setup: Setup = {
   page: 'Підготовка до гри',
   sound: { turnOn: 'Увімкнути звук', turnOff: 'Вимкнути звук' },
   howToPlay: 'Як грати',
-  steps: {
-    progress: 'Кроки підготовки до гри',
-    names: { welcome: 'Зведення', theme: 'Світ', name: 'Ім’я', role: 'Роль', options: 'Загін' },
-    done: (step) => `${step}, готово`,
-  },
-  eyebrow: 'Готуйся до погоні',
-  footer: 'Спіймай Містера Ікса · або стань ним',
   back: 'Назад',
-  next: 'Далі',
   newPlayer: 'Новачок',
   title,
   world,

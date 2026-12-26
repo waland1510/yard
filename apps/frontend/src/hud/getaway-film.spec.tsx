@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { FULL_GAME } from '@yard/shared-utils';
 import { silenceLocationAudio, startLandmarkAmbience } from '../core/audio-bus';
 import type { ChaseLeg, ChaseStory } from '../core/chase-story';
@@ -14,7 +14,7 @@ vi.mock('../core/audio-bus', async (load) => ({
   startLandmarkAmbience: vi.fn(),
   silenceLocationAudio: vi.fn(),
 }));
-vi.mock('../core/chase-score', () => ({ createChaseScore: () => ({ stop: vi.fn() }) }));
+vi.mock('../core/chase-score', () => ({ createChaseScore: () => ({ stop: vi.fn(), setMood: vi.fn() }) }));
 
 const story: ChaseStory = {
   legs: [],
@@ -34,6 +34,22 @@ it('getawayFilm_pictureQualityChangedWhilePlaying_doesNotStartOver', () => {
   const { rerender } = render(film('high'));
   rerender(film('low'));
   expect(createGetawayFilm).toHaveBeenCalledOnce();
+});
+
+it.each([
+  ['caught', { captor: 'detective1' }, 'Caught!'],
+  ['cornered', { captor: 'detective1', cornered: ['detective1', 'detective2'] }, 'Cornered!'],
+  ['escaped', {}, 'Got away!'],
+] as const)('getawayFilm_ofAFugitiveWhoWas %s_saysSoAtBothEnds', (_, end, title) => {
+  vi.mocked(createGetawayFilm).mockClear();
+  render(
+    <GetawayFilm story={{ ...story, ...end }} players={[]} theme={getTheme('classic')} quality="high" onEnd={vi.fn()} />
+  );
+  const { onBeat } = vi.mocked(createGetawayFilm).mock.calls[0][0];
+  act(() => onBeat({ kind: 'title', duration: 4 }, 0));
+  expect(screen.getByText(`${title} Here is how it happened.`)).toBeTruthy();
+  act(() => onBeat({ kind: 'finale', duration: 5 }, 1));
+  expect(screen.getByRole('heading', { name: title })).toBeTruthy();
 });
 
 it('getawayFilm_soundOfACutaway_isMixedUnheardBeforeTheFilmBegins', () => {
