@@ -105,6 +105,8 @@ A line in a world's own script may simply use the right form.
 | raid (daily case) | облава | nalot | descente | Razzia |
 | case | справа | sprawa | affaire | Fall |
 | Underground, Tube | метро | metro | métro | U-Bahn |
+| season (of the year) | сезон | pora roku | saison | Jahreszeit |
+| the season’s mission | місія сезону | misja tej pory roku | mission de la saison | Auftrag der Jahreszeit |
 
 A better word found while writing is welcome, as long as the whole language then uses it.
 

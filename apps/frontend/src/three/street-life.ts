@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { District } from './districts';
 import type { BREEDS } from './figure-beasts';
 import { bearing, carried, type Vec } from './figure-maths';
+import { seasonNow } from './foliage-season';
 import type { QualityTier } from './post-processing';
 import { makeRng, pickFloat, pickFrom, pickInt } from './rng';
 import { Animal } from './street-animals';
@@ -622,7 +623,7 @@ export function buildStreetLife({ nodeId, scene, plan, quality, parked }: Street
     if (!themed || scene === 'toronto') cast.cyclist('dinner');
   }
   for (let i = 0; i < walkers - (busy ? fewer : fewerOnLow); i++) cast.walker();
-  if (wardrobe.drifting) cast.drift(wardrobe.drifting, busy ? 46 : 16);
+  if (wardrobe.drifting && !seasonNow()) cast.drift(wardrobe.drifting, busy ? 46 : 16);
   if (busy && !themed) cast.sweeper(makeRng(nodeId * 2731 + 9));
 
   const { actors, bicycles } = cast;

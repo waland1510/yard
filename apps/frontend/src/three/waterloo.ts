@@ -4,6 +4,7 @@ import { clockTower, DIAL, parliamentFront } from './clock-tower';
 import { disposeLandmark } from './dispose-landmark';
 import { farBank, TERRACE } from './far-bank';
 import { Grove } from './foliage';
+import { crownTone, seasonNow } from './foliage-season';
 import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
 import { eveningClouds } from './liverpool-art';
@@ -110,6 +111,9 @@ function plainRiverside(group: THREE.Group, clock: THREE.Texture, textures: THRE
   const night = new THREE.MeshBasicMaterial({ color: 0x17223f });
   const roof = new THREE.MeshBasicMaterial({ color: 0x342544 });
   const tower = new THREE.MeshBasicMaterial({ color: 0x303960 });
+  const dusky = (luck: number) =>
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(crownTone(0x4a6a3a, luck)).multiplyScalar(0.3) });
+  const [shaded, crown] = seasonNow() ? [dusky(0.1), dusky(0.5)] : [plum, night];
 
   // Long sunset behind the roofs, with successively hazier layers of high rises.
   const sun = new THREE.MeshBasicMaterial({ color: new THREE.Color(4.8, 2.36, 0.77) });
@@ -211,7 +215,7 @@ function plainRiverside(group: THREE.Group, clock: THREE.Texture, textures: THRE
         const y = height + (rng() - 0.5) * 3.1;
         const dx = r * Math.cos(a);
         const z = -distance + r * Math.sin(a);
-        block(i % 3 ? night : plum, x + dx, y, z, 1.51, 1.45, 1.51, a, leaf);
+        block(i % 3 ? crown : shaded, x + dx, y, z, 1.51, 1.45, 1.51, a, leaf);
         if (i % 2 === 0) block(i % 5 ? gold : warm, x + dx, y, -distance + 3.78, 0.061, 0.061, 0.061, 0, leaf);
       }
       for (let i = 0; i < 26; i++) {

@@ -1,17 +1,43 @@
 import type { MoveType, RoleType } from '@yard/shared-utils';
 import { wording } from '../i18n/wording';
 import { type CareerSide, type CaseRecord, pointsOn, standingFor } from './career';
+import type { Season, SeasonalWorld } from './seasons';
 import type { ThemeName } from './theme-registry';
 
-type LondonOutfit = 'trench' | 'tourist' | 'jogger' | 'sweep' | 'gent' | 'pearly' | 'beefeater' | 'phone-box';
+type LondonOutfit =
+  | 'trench'
+  | 'tourist'
+  | 'jogger'
+  | 'sweep'
+  | 'gent'
+  | 'pearly'
+  | 'beefeater'
+  | 'phone-box'
+  | 'snowman'
+  | 'tulip'
+  | 'ice-cream'
+  | 'bedsheet';
 type WizardingOutfit = 'dark-robes' | 'witch' | 'prisoner' | 'seeker' | 'armour';
 type DreamOutfit = 'stage' | 'pink' | 'roller' | 'astronaut' | 'flamingo';
 type CapitolOutfit = 'president' | 'usher' | 'grand-wig' | 'candelabra' | 'weathercock';
-export type TorontoOutfit = 'commuter' | 'goalie' | 'inspector' | 'green-bin' | 'stacked';
+export type TorontoOutfit =
+  | 'commuter'
+  | 'goalie'
+  | 'inspector'
+  | 'green-bin'
+  | 'stacked'
+  | 'four-coats'
+  | 'cherry-tree'
+  | 'traffic-cone'
+  | 'pumpkin';
 export type OutfitId = LondonOutfit | WizardingOutfit | DreamOutfit | CapitolOutfit | TorontoOutfit;
 export type VehicleStyleId = 'standard' | 'black' | 'jack' | 'wartime' | 'christmas' | 'steam' | 'barge';
 
-type Unlock = { kind: 'start' } | { kind: 'rank'; side: CareerSide; rank: number } | { kind: 'medal'; id: string };
+type Unlock =
+  | { kind: 'start' }
+  | { kind: 'rank'; side: CareerSide; rank: number }
+  | { kind: 'medal'; id: string }
+  | { kind: 'season'; season: Season };
 
 interface Garment {
   name: string;
@@ -50,6 +76,8 @@ export interface Look {
 export interface Progress {
   ranks: Readonly<Record<CareerSide, number>>;
   medals: ReadonlySet<string>;
+  /** Seasons whose mission has been done, each with its world: `winter-classic`. */
+  seasons: ReadonlySet<string>;
 }
 
 const { outfits, vehicles } = wording().wardrobe;
@@ -57,6 +85,15 @@ const { outfits, vehicles } = wording().wardrobe;
 const START: Pick<Garment, 'how' | 'unlock'> = { how: '', unlock: { kind: 'start' } };
 const rank = (side: CareerSide, needed: number): Unlock => ({ kind: 'rank', side, rank: needed });
 const medal = (id: string): Unlock => ({ kind: 'medal', id });
+const seasonal = (world: SeasonalWorld, season: Season, id: OutfitId & keyof typeof outfits, icon: string): Outfit => ({
+  type: 'outfit',
+  id,
+  world,
+  icon,
+  how: '',
+  ...outfits[id],
+  unlock: { kind: 'season', season },
+});
 
 /** The first of each world is what everybody else sees on Mr. X there. */
 export const OUTFITS: readonly Outfit[] = [
@@ -124,6 +161,10 @@ export const OUTFITS: readonly Outfit[] = [
     ...outfits['phone-box'],
     unlock: medal('ghost'),
   },
+  seasonal('classic', 'winter', 'snowman', '⛄'),
+  seasonal('classic', 'spring', 'tulip', '🌷'),
+  seasonal('classic', 'summer', 'ice-cream', '🍦'),
+  seasonal('classic', 'autumn', 'bedsheet', '👻'),
   {
     type: 'outfit',
     id: 'dark-robes',
@@ -284,6 +325,10 @@ export const OUTFITS: readonly Outfit[] = [
     ...outfits.stacked,
     unlock: medal('grand-tour'),
   },
+  seasonal('toronto', 'winter', 'four-coats', '🧥'),
+  seasonal('toronto', 'spring', 'cherry-tree', '🌸'),
+  seasonal('toronto', 'summer', 'traffic-cone', '🚧'),
+  seasonal('toronto', 'autumn', 'pumpkin', '🎃'),
 ];
 
 const standard = (kind: MoveType, icon: string): VehicleStyle => ({
@@ -406,13 +451,31 @@ export function readWardrobe(saved: unknown): Wardrobe {
   }, STANDARD_WARDROBE);
 }
 
-export function progressFrom(games: readonly CaseRecord[], medals: Iterable<string>): Progress {
-  const rankOn = (side: CareerSide) => standingFor(pointsOn(side, games)).rank;
-  return { ranks: { detective: rankOn('detective'), fugitive: rankOn('fugitive') }, medals: new Set(medals) };
+export function outfitForSeason(season: Season, world: SeasonalWorld): Outfit {
+  const outfit = OUTFITS.find(
+    ({ world: home, unlock }) => home === world && unlock.kind === 'season' && unlock.season === season
+  );
+  if (!outfit) throw new Error(`Nothing to wear for ${season} in ${world}`);
+  return outfit;
 }
 
-export function isEarned({ unlock }: WardrobeItem, { ranks, medals }: Progress): boolean {
+export function progressFrom(
+  games: readonly CaseRecord[],
+  medals: Iterable<string>,
+  seasons: Iterable<string> = []
+): Progress {
+  const rankOn = (side: CareerSide) => standingFor(pointsOn(side, games)).rank;
+  return {
+    ranks: { detective: rankOn('detective'), fugitive: rankOn('fugitive') },
+    medals: new Set(medals),
+    seasons: new Set(seasons),
+  };
+}
+
+export function isEarned(item: WardrobeItem, { ranks, medals, seasons }: Progress): boolean {
+  const { unlock } = item;
   if (unlock.kind === 'start') return true;
+  if (unlock.kind === 'season') return item.type === 'outfit' && seasons.has(`${unlock.season}-${item.world}`);
   return unlock.kind === 'medal' ? medals.has(unlock.id) : ranks[unlock.side] >= unlock.rank;
 }
 

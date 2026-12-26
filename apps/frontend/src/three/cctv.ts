@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Direction, LandmarkScene } from '../core/map-data';
+import { timeOfYear } from '../core/seasons';
 import type { ThemeName } from '../core/theme-registry';
 import { type Look, standardLook } from '../core/wardrobe';
 import { getActiveDirections } from '../game/connections';
@@ -71,6 +72,7 @@ function buildShot({ node, landmark, themeId, vehicle: kind, look = standardLook
   const set = buildIntersection(scene, node, directions, undefined, undefined, undefined, landmark, {
     theme: themeId,
     quality: 'low',
+    time: timeOfYear(themeId),
   });
   scene.add(new THREE.HemisphereLight(0xaebbd6, 0x4a4238, 1.1));
   const lamp = new THREE.DirectionalLight(0xfff0d8, 1.7);

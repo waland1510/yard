@@ -101,9 +101,10 @@ There isn't a single 3D model or sound recording in this repository. Every build
 |---|---|
 | 🔎 **Daily case** | One trail, three raids, the same puzzle for everyone |
 | ✉️ **Sealed orders** | Three new challenges every Monday |
+| ❄️ **Four seasons** | Snow, blossom, sunshine and falling leaves in London and Toronto, each with two missions and a seal to earn |
 | 🎖️ **Medals** | 14 to win, each drawn by hand |
 | 📈 **Two careers** | From Constable to Commissioner, and from Pickpocket to The Ghost of London |
-| 🎩 **Wardrobe** | 18 outfits for Mr. X, plus cabs, buses, stations and boats to match |
+| 🎩 **Wardrobe** | 36 outfits for Mr. X, plus cabs, buses, stations and boats to match |
 
 ### Five languages
 

@@ -12,6 +12,7 @@ import { describeCover, describeJoin, describeMove } from '../core/move-feed';
 import { culpritEscaped, culpritMoveCount, deriveWinner, isCapture, validateMove } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
 import { replay, useReplay } from '../core/replay-singleton';
+import { timeOfYear } from '../core/seasons';
 import { routeEffects } from '../core/sound-levels';
 import { getTheme } from '../core/theme-registry';
 import { type Connection, getActiveDirections, getConnections, getNode, getRiverDirections } from '../game/connections';
@@ -647,6 +648,7 @@ export function Game() {
         }
       }
       const themeId = useGameStateStore.getState().theme;
+      const time = timeOfYear(themeId);
       const landmark = landmarkScene(nodeId);
       const staging = landmark ? landmarkStaging(landmark, themeId) : null;
       const stations = planStations(connections, staging?.stationSides);
@@ -658,13 +660,13 @@ export function Game() {
         stopsByDirection,
         [...stations.values()].map(({ position }) => position),
         landmark,
-        { theme: themeId, quality, life: true, parked: connections.length }
+        { theme: themeId, quality, life: true, parked: connections.length, time }
       );
       currentIntersection = built;
 
       const sameStop = nodeId === lastBuiltForNode && themeId === lastBuiltTheme;
       const atmosphere = atmosphereFor(nodeId, themeId);
-      if (themeId !== lastBuiltTheme || atmosphere !== lastAtmosphere) world.setAtmosphere(atmosphere);
+      if (themeId !== lastBuiltTheme || atmosphere !== lastAtmosphere) world.setAtmosphere(atmosphere, time);
       lastAtmosphere = atmosphere;
       lastBuiltTheme = themeId;
       const { vehicles: styles } = currentLook(runner.myRole, themeId);

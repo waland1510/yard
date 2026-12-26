@@ -21,6 +21,7 @@ import { useWaitingRoom, WaitingRoom } from '../tour/waiting-room';
 import { FirstCaseLink } from '../training/first-case-link';
 import { MedalCabinet } from './medal-cabinet';
 import { SealedOrders } from './sealed-orders';
+import { SeasonCard } from './season-card';
 import { SquadRoster } from './squad-roster';
 import { TitleBackdrop } from './title-backdrop';
 import { useTitleSound } from './use-title-sound';
@@ -284,7 +285,10 @@ function Welcome({
         </h1>
         <SealedOrders onPlay={onPlayAs} />
       </div>
-      <p className="title-line">{title.line}</p>
+      <div className="title-tagline">
+        <p className="title-line">{title.line}</p>
+        <SeasonCard onPlay={onPlayAs} />
+      </div>
       <div className="setup-welcomeActions">
         {onResume && (
           <button type="button" className="setup-primaryBtn" onClick={onResume}>

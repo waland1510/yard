@@ -1,0 +1,255 @@
+.season-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin-top: 16px;
+  padding: 4px 18px 4px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 28px;
+  background: rgba(10, 14, 24, 0.62);
+  color: #fff;
+  font: 400 14px / 1.25 var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.season-button:hover {
+  border-color: rgba(255, 255, 255, 0.7);
+  background: rgba(24, 32, 50, 0.8);
+}
+
+.season-button .wax-seal {
+  flex: none;
+  width: 44px;
+}
+
+.season-button > span {
+  display: grid;
+  color: #d5dbe4;
+}
+
+.season-button strong {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.season {
+  --season: #8cc4ea;
+  width: min(620px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  overflow: auto;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--season) 26%, transparent), transparent 62%), #11151f;
+  color: #e6e9f0;
+  font: 400 15px / 1.45 var(--font-ui);
+}
+
+.season[data-season="spring"] {
+  --season: #f7a6c1;
+}
+
+.season[data-season="summer"] {
+  --season: #ffd46c;
+}
+
+.season[data-season="autumn"] {
+  --season: #f0935b;
+}
+
+.season::backdrop {
+  background: rgba(4, 6, 12, 0.78);
+}
+
+.season header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.season header .wax-seal {
+  flex: none;
+  width: 72px;
+}
+
+.season header div {
+  flex: 1;
+}
+
+.season h2 {
+  color: #fff;
+  font:
+    700 28px / 1.1 Georgia,
+    "Times New Roman",
+    serif;
+}
+
+.season header p {
+  margin-top: 6px;
+}
+
+.season-close {
+  align-self: flex-start;
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.season ul {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.season li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.season li > div {
+  display: grid;
+  gap: 3px;
+}
+
+.season li strong {
+  color: #fff;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.season li q {
+  color: var(--season);
+  font-style: italic;
+}
+
+.season-disguise {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--season) 24%, transparent);
+  font-size: 30px;
+}
+
+.season-world {
+  color: var(--season);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.season-gives {
+  margin-top: 4px;
+  color: #b9c0ce;
+  font-size: 13px;
+}
+
+.season li > button {
+  min-width: 84px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--season);
+  color: #14161c;
+  font: 650 15px var(--font-ui);
+  cursor: pointer;
+}
+
+.season-done {
+  color: var(--season);
+  font-weight: 650;
+}
+
+.season footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+  color: #b9c0ce;
+  font-size: 13px;
+}
+
+.season footer span:last-child {
+  flex: none;
+}
+
+.season button:focus-visible,
+.season-button:focus-visible {
+  outline: 3px solid var(--season, #8cc4ea);
+  outline-offset: 3px;
+}
+
+@media (max-height: 500px) {
+  .title-tagline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 24px;
+  }
+
+  .season-button {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .season {
+    padding: 18px;
+  }
+
+  .season header {
+    gap: 12px;
+  }
+
+  .season header .wax-seal {
+    width: 56px;
+  }
+
+  .season h2 {
+    font-size: 23px;
+  }
+
+  .season li {
+    grid-template-columns: auto 1fr;
+    align-items: start;
+  }
+
+  .season li > button,
+  .season-done {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .season-disguise {
+    width: 44px;
+    height: 44px;
+    font-size: 24px;
+  }
+
+  .season footer {
+    flex-direction: column;
+    gap: 4px;
+  }
+}

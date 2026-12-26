@@ -18,6 +18,7 @@ import { wording } from '../i18n/wording';
 import { useCareerStore } from '../stores/career-store';
 import { useMedalStore } from '../stores/medal-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { seasonsWon, useSeasonStore } from '../stores/season-store';
 import { useWardrobeStore } from '../stores/wardrobe-store';
 import type { WardrobeStage } from '../three/wardrobe-stage';
 
@@ -41,7 +42,8 @@ export function Wardrobe({ onClose }: { onClose: () => void }) {
   const [shown, setShown] = useState<WardrobeItem>(() => outfitWorn('classic', worn));
   const games = useCareerStore((s) => s.games);
   const medals = useMedalStore((s) => s.won);
-  const progress = useMemo(() => progressFrom(games, medals), [games, medals]);
+  const runs = useSeasonStore((s) => s.runs);
+  const progress = useMemo(() => progressFrom(games, medals, seasonsWon({ runs })), [games, medals, runs]);
 
   useEffect(() => {
     dialogRef.current?.showModal();

@@ -26,6 +26,7 @@ import {
   SIDE_STREET,
 } from './street-plan';
 import { buildEmbankment, type RiverWater, riverWater } from './street-river';
+import { isDecorated, type SeasonDress, seasonDress, stringsAlong } from './street-season';
 import { cornerIsBuilt, mouthOf, type StreetSite, stationFacing, terraceFrom } from './street-site';
 import {
   buildCorners,
@@ -117,6 +118,7 @@ function kerbside(
   kit: StreetKit,
   look: DistrictLook,
   dressing: Dressing,
+  season: SeasonDress | null,
   rng: () => number,
   { side, from, lampsFrom, beacons, doors, crowded }: Kerbside
 ) {
@@ -130,6 +132,7 @@ function kerbside(
     if (z !== last)
       kit.at(side * (ROAD_HALF + 0.55), PAVEMENT_Y, z, (-side * Math.PI) / 2, () => {
         dressing.lamp(kit, z < SIDE_STREET.from);
+        if (isDecorated(kit, spot)) season?.lamp(kit, spot === 0);
         kit.light(lamp, [0, LAMP_HEAD, 0]);
       });
     last = z;
@@ -146,6 +149,7 @@ export function buildDistrictStreet(options: DistrictStreetOptions): DistrictStr
   const rng = makeRng(nodeId * 7919 + 131);
   const atlas = new StreetAtlas();
   const dressing = look.dress(atlas, rng);
+  const season = seasonDress(atlas);
   const kit = new StreetKit(quality === 'high', makeRng(nodeId * 6131 + 17));
   const group = new THREE.Group();
   group.name = `district-${name}`;
@@ -191,7 +195,7 @@ export function buildDistrictStreet(options: DistrictStreetOptions): DistrictStr
         for (const side of [-1, 1] as const) {
           const beside = site.scene.has(armSideQuadrant(dir, side));
           const from = beside ? (terraceFrom(site, dir, side) ?? Number.POSITIVE_INFINITY) : 0;
-          kerbside(kit, look, dressing, rng, {
+          kerbside(kit, look, dressing, season, rng, {
             side,
             from,
             lampsFrom: beside && facesWholeSide && from < SIDE_STREET.to + 1 ? PAST_THE_SET : from,
@@ -212,6 +216,7 @@ export function buildDistrictStreet(options: DistrictStreetOptions): DistrictStr
           z += pickFloat(rng, 9, 12)
         )
           dressing.overhead(kit, rng, z);
+        if (enclosed && season) for (const z of stringsAlong(kit)) season.across(kit, z);
       }
       if (mouth === 'road' || mouth === 'court') dressing.skyline?.(kit, rng, arm);
     });

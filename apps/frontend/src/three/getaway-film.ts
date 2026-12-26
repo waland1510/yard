@@ -1,6 +1,7 @@
 import type { RoleType } from '@yard/shared-utils';
 import * as THREE from 'three';
 import type { Beat, ChaseLeg, ChaseStory } from '../core/chase-story';
+import { timeOfYear } from '../core/seasons';
 import type { Look } from '../core/wardrobe';
 import { getActiveDirections } from '../game/connections';
 import { cityLook } from './film-cities';
@@ -189,6 +190,7 @@ function buildStreetScene(
   const set = buildIntersection(scene, leg.to, getActiveDirections(leg.to), undefined, undefined, undefined, landmark, {
     theme: themeId,
     quality,
+    time: timeOfYear(themeId),
   });
   const { yaw, pitch, height = 1.7 } = staging.view;
   const ahead = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
@@ -307,7 +309,7 @@ export function createGetawayFilm(options: GetawayFilmOptions): GetawayFilm {
     aerial.visible = !street;
     if (street) {
       world.setBackdrop(null);
-      world.setAtmosphere(street.beat.landmark);
+      world.setAtmosphere(street.beat.landmark, timeOfYear(options.themeId));
     } else if (!previous || previous.kind === 'cutaway') showCity();
     onSuspect(null);
     onBeat(beat, index);

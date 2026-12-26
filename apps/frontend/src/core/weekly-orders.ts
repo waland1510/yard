@@ -63,8 +63,8 @@ const GROUND_TRANSPORT: readonly MoveType[] = ['taxi', 'bus', 'underground'];
 
 const isLandmark = (stop: number) => LANDMARK_NAMES[stop] !== undefined;
 const isStation = (stop: number) => (GAME_GRAPH.get(stop)?.underground?.length ?? 0) > 0;
-const visited = ({ rides }: Casework, stop: number) => rides.some(({ to }) => to === stop);
-const rode = ({ rides }: Casework, by: MoveType) => rides.filter((ride) => ride.by === by).length;
+export const visited = ({ rides }: Casework, stop: number) => rides.some(({ to }) => to === stop);
+export const rode = ({ rides }: Casework, by: MoveType) => rides.filter((ride) => ride.by === by).length;
 const runsOf = <T>(items: readonly T[], length: number) =>
   items.slice(length - 1).map((_, i) => items.slice(i, i + length));
 const seen = ({ legs }: ChaseStory): ChaseLeg[] => legs.filter(({ revealed }) => revealed);

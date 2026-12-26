@@ -2,7 +2,9 @@ import './wax-seal.css';
 import { type CSSProperties, type ReactNode, useId, useMemo } from 'react';
 import { type Emblem, sealFor } from '../core/weekly-seals';
 
-const LINE = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+type Wax = readonly [lit: string, main: string, shade: string];
+
+export const LINE = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 const RIM_POINTS = 26;
 const RIM = 43.5;
 
@@ -86,10 +88,27 @@ function rimOf(week: number): string {
   return `M${middle(RIM_POINTS - 1)}${curves.join('')}Z`;
 }
 
-export function WaxSeal({ week, className = '' }: { week: number; className?: string }) {
+export function WaxSeal({ week, className }: { week: number; className?: string }) {
   const { emblem, wax } = sealFor(week);
+  return (
+    <WaxDrop wax={wax} drip={week} className={className}>
+      {EMBLEMS[emblem]}
+    </WaxDrop>
+  );
+}
+
+interface WaxDropProps {
+  wax: Wax;
+  /** Gives the drop its own edge. */
+  drip: number;
+  className?: string;
+  /** Pressed into the wax: shapes in a box of 100 by 100. */
+  children: ReactNode;
+}
+
+export function WaxDrop({ wax, drip, className = '', children }: WaxDropProps) {
   const id = useId();
-  const rim = useMemo(() => rimOf(week), [week]);
+  const rim = useMemo(() => rimOf(drip), [drip]);
   const [lit, main, shade] = wax;
   return (
     <svg
@@ -121,9 +140,9 @@ export function WaxSeal({ week, className = '' }: { week: number; className?: st
         strokeLinecap="round"
       />
       <g fill="currentColor">
-        <g className="wax-seal-shadow">{EMBLEMS[emblem]}</g>
-        <g className="wax-seal-light">{EMBLEMS[emblem]}</g>
-        <g className="wax-seal-figure">{EMBLEMS[emblem]}</g>
+        <g className="wax-seal-shadow">{children}</g>
+        <g className="wax-seal-light">{children}</g>
+        <g className="wax-seal-figure">{children}</g>
       </g>
       <path
         d="M15 38c3-10 10-18 20-22"

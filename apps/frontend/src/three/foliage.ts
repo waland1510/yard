@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bushColours, crownColours, inBloom, luckAt, seasonNow, withyColours } from './foliage-season';
 import { barkMaps, foliageSheet, LEAF_CUTOFF, type Spray } from './foliage-sheet';
 import { bowed, FLAKING, Growth, taper, v3 } from './growth';
 import { patchMaterial } from './material-patch';
@@ -360,9 +361,18 @@ function framework(
   });
 }
 
+/** A broad tree in winter: the same crown, of frosted twigs. */
+const LEAFLESS: Partial<Habit> = { spray: 'twig', inside: 0.9 };
+
+const habitOf = (species: Species): Habit =>
+  seasonNow()?.season === 'winter' && species !== 'bare' ? { ...HABITS[species], ...LEAFLESS } : HABITS[species];
+
+/** A spring tree in blossom costs four times the cards of a leafy one, so it gets fewer. */
+const BLOSSOM_DETAIL = 0.45;
+
 export function growTree(rng: Rng, spec: TreeSpec): GrownTree {
   const { species, height, colours, bark = BARK_TONE, detail = 1 } = spec;
-  const { spray, fork, girth, crown, limbs, clusters, cards, card, inside } = HABITS[species];
+  const { spray, fork, girth, crown, limbs, clusters, cards, card, inside } = habitOf(species);
   const wood = new Growth();
   const leaves = new Growth();
   const tone = new THREE.Color(bark).multiplyScalar(BARK_LIFT);
@@ -509,7 +519,8 @@ export function growFir(
   rng: Rng,
   spec: { foot: number; height: number; radius: number; whorls: number; colours: readonly number[]; frost?: number }
 ) {
-  const { foot, height, radius, whorls, colours, frost = 0 } = spec;
+  const { foot, height, radius, whorls, colours } = spec;
+  const frost = seasonNow()?.season === 'winter' ? Math.max(spec.frost ?? 0, 0.6) : (spec.frost ?? 0);
   const leaves = new Growth();
   const rects = foliageSheet().rects.fir;
   const shade = new THREE.Color();
@@ -663,8 +674,29 @@ export const LEAF_CUTOUT = { alphaTest: LEAF_CUTOFF, side: THREE.DoubleSide } as
 const PLAIN = new THREE.Color(0xffffff);
 const NEUTRAL = [0xffffff, 0xffffff, 0xf2f4e8, 0xe2e6d6];
 
+const SUMMER_LEAVES = [0x6f9a45, 0x5f8a3c, 0x82a951];
+
+/** The tree that stands here at this time of year. */
+export function treeThisSeason(spec: TreeSpec, luck: number): TreeSpec {
+  const season = seasonNow()?.season;
+  const { species, detail = 1 } = spec;
+  if (!season || (species === 'cherry' && season === 'spring')) return spec;
+  if (species === 'cherry') return { ...spec, colours: crownColours(SUMMER_LEAVES, luck), species: 'lime' };
+  if (species === 'willow' && season === 'winter') return { ...spec, colours: withyColours(), detail: detail * 0.6 };
+  if (species === 'bare') {
+    const colours = crownColours(SUMMER_LEAVES, 1);
+    return season === 'spring' || season === 'summer' ? { ...spec, colours, species: 'lime' } : spec;
+  }
+  if (species === 'willow') return { ...spec, colours: crownColours(spec.colours, 1) };
+  const colours = crownColours(spec.colours, luck);
+  return inBloom(luck)
+    ? { ...spec, colours, species: 'cherry', detail: detail * BLOSSOM_DETAIL }
+    : { ...spec, colours };
+}
+
 export function treeInStreet(kit: StreetKit, rng: Rng, spec: TreeSpec, [x, y, z]: Point) {
-  const { wood, leaves } = growTree(rng, spec);
+  const foot = kit.world(x, y, z);
+  const { wood, leaves } = growTree(rng, treeThisSeason(spec, luckAt(foot.x, foot.z)));
   kit.shape(wood, 'bark', PLAIN, [x, y, z], [1, 1, 1]);
   kit.shape(leaves, 'leaf', PLAIN, [x, y, z], [1, 1, 1]);
   wood.dispose();
@@ -672,7 +704,7 @@ export function treeInStreet(kit: StreetKit, rng: Rng, spec: TreeSpec, [x, y, z]
 }
 
 export function bushInStreet(kit: StreetKit, rng: Rng, spec: BushSpec, [x, y, z]: Point) {
-  const leaves = growBush(rng, spec);
+  const leaves = growBush(rng, { ...spec, colours: bushColours(spec.colours) });
   kit.shape(leaves, 'leaf', PLAIN, [x, y, z], [1, 1, 1]);
   leaves.dispose();
 }
@@ -693,7 +725,8 @@ export class Grove {
 
   constructor(
     private readonly rng: Rng,
-    private readonly variants = 3
+    private readonly variants = 3,
+    private readonly luckOf = luckAt
   ) {}
 
   private set(name: string, grow: (rng: Rng) => Partial<GrownTree>, tint: THREE.Color, casts: boolean) {
@@ -707,8 +740,14 @@ export class Grove {
     known.planted.push({ matrix: this.placer.matrix.clone(), tint });
   }
 
-  tree(species: Species, [x, y, z]: Point, height: number, colour: number, detail = 1, bark?: number) {
-    const kind = Math.floor(this.rng() * this.variants);
+  tree(kept: Species, [x, y, z]: Point, height: number, usual: number, full = 1, bark?: number) {
+    const variant = Math.floor(this.rng() * this.variants);
+    const luck = this.luckOf(x, z);
+    const here = treeThisSeason({ species: kept, height, colours: [usual], detail: full }, luck);
+    const { species, colours, detail = 1 } = here;
+    const colour = colours[Math.floor(luck * 97) % colours.length];
+    // Every shape is a draw or two of its own, and the season's come on top of the usual ones.
+    const kind = species === kept ? variant : 0;
     this.placer.position.set(x, y, z);
     this.placer.rotation.set(0, this.rng() * Math.PI * 2, 0);
     this.placer.scale.setScalar(height / 10);
@@ -731,7 +770,7 @@ export class Grove {
       (rng) => ({
         leaves: growBush(rng, { size: [1, 1, 1], colours: NEUTRAL, spray, cards, leaf }),
       }),
-      leafTone(colour),
+      leafTone(bushColours([colour])[0]),
       false
     );
   }
@@ -745,7 +784,7 @@ export class Grove {
     this.set(
       `hedge-${size.join('-')}-${kind}`,
       (rng) => ({ leaves: growHedge(rng, { size, colours: NEUTRAL }) }),
-      leafTone(colour),
+      leafTone(bushColours([colour])[0]),
       false
     );
   }

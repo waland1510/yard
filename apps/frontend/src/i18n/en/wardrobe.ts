@@ -36,6 +36,26 @@ const outfits = {
     line: 'Stands perfectly still until you’ve finished your call.',
     how: 'Win The Ghost medal. Nobody looks twice at a phone box.',
   },
+  snowman: {
+    name: 'Snowman',
+    line: 'Perfect until about half past ten, when the sun comes round.',
+    how: 'Do Switching On, London’s winter mission. Bring your own carrot.',
+  },
+  tulip: {
+    name: 'Potted Tulip',
+    line: 'Stays where he’s put. Somebody keeps watering him.',
+    how: 'Do Pollen Count, London’s spring mission. Mind the bees.',
+  },
+  'ice-cream': {
+    name: 'Two Scoops',
+    line: 'Nobody chases an ice cream. They queue for it.',
+    how: 'Do Strawberries and Cream, London’s summer mission. Keep out of the sun.',
+  },
+  bedsheet: {
+    name: 'Hotel Ghost',
+    line: 'One sheet, two holes, no imagination. It works every time.',
+    how: 'Do The Ghost Walk, London’s autumn mission. The hotel would like its sheet back.',
+  },
   'dark-robes': { name: 'Darkest Robes', line: 'Laughs at her own jokes. Nobody asks which.' },
   witch: { name: 'Midnight Robes', line: 'The broom is for emergencies. And corners.' },
   prisoner: {
@@ -103,6 +123,26 @@ const outfits = {
     name: 'Three in a Coat',
     line: 'The top one does the talking. The bottom one does the walking. The middle one regrets this.',
     how: 'Win The Grand Tour medal. It takes three to carry the map.',
+  },
+  'four-coats': {
+    name: 'Four Coats',
+    line: 'Warm enough for January. Can’t put his arms down until April.',
+    how: 'Do Skates Not Included, Toronto’s winter mission. Dress in layers. All of them.',
+  },
+  'cherry-tree': {
+    name: 'Cherry Tree',
+    line: 'Four thousand people took his picture. He should have charged.',
+    how: 'Do Peak Bloom, Toronto’s spring mission. The bird comes with it.',
+  },
+  'traffic-cone': {
+    name: 'Traffic Cone',
+    line: 'Stood on one corner for eleven weeks. Nobody asked why.',
+    how: 'Do Construction Season, Toronto’s summer mission. It ends eventually.',
+  },
+  pumpkin: {
+    name: 'Pumpkin',
+    line: 'Hollowed out by the wearer. He’d do it again.',
+    how: 'Do Fattening Up, Toronto’s autumn mission. Keep the candle away from the tail.',
   },
 };
 

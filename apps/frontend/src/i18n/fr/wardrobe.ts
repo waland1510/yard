@@ -34,6 +34,26 @@ const outfits: Wording['wardrobe']['outfits'] = {
     line: 'Ne bouge pas d’un poil tant que tu n’as pas raccroché.',
     how: 'Gagne la médaille « Le Fantôme ». Personne ne se retourne sur une cabine.',
   },
+  snowman: {
+    name: 'Bonhomme de neige',
+    line: 'Impeccable jusqu’à dix heures et demie. Après, le soleil tourne.',
+    how: 'Remplis « Que la lumière soit », la mission d’hiver à Londres. Carotte non fournie.',
+  },
+  tulip: {
+    name: 'Tulipe en pot',
+    line: 'Reste où on la pose. Quelqu’un n’arrête pas de l’arroser.',
+    how: 'Remplis « Alerte au pollen », la mission de printemps à Londres. Attention aux abeilles.',
+  },
+  'ice-cream': {
+    name: 'Deux boules',
+    line: 'Personne ne poursuit une glace. On fait la queue pour en avoir une.',
+    how: 'Remplis « Fraises à la crème », la mission d’été à Londres. Évite le soleil.',
+  },
+  bedsheet: {
+    name: 'Fantôme d’hôtel',
+    line: 'Un drap, deux trous, aucune imagination. Ça marche à tous les coups.',
+    how: 'Remplis « La tournée des fantômes », la mission d’automne à Londres. L’hôtel aimerait récupérer son drap.',
+  },
   'dark-robes': {
     name: 'La Robe la plus noire',
     line: 'Rit de ses propres blagues. Personne ne demande lesquelles.',
@@ -107,6 +127,26 @@ const outfits: Wording['wardrobe']['outfits'] = {
     name: 'Trois dans un manteau',
     line: 'Celui du haut parle. Celui du bas marche. Celui du milieu regrette.',
     how: 'Gagne la médaille « Le Grand Tour ». Il faut être trois pour porter le plan.',
+  },
+  'four-coats': {
+    name: 'Quatre manteaux',
+    line: 'Paré pour janvier. Ne pourra baisser les bras qu’en avril.',
+    how: 'Remplis « Patins non fournis », la mission d’hiver à Toronto. Superpose les couches. Toutes.',
+  },
+  'cherry-tree': {
+    name: 'Cerisier',
+    line: 'Quatre mille personnes l’ont pris en photo. Il aurait dû faire payer.',
+    how: 'Remplis « En pleine floraison », la mission de printemps à Toronto. L’oiseau est compris.',
+  },
+  'traffic-cone': {
+    name: 'Cône de chantier',
+    line: 'Onze semaines au même carrefour. Personne n’a demandé pourquoi.',
+    how: 'Remplis « La saison des travaux », la mission d’été à Toronto. Elle finira bien par finir.',
+  },
+  pumpkin: {
+    name: 'Citrouille',
+    line: 'Évidée par celui qui la porte. Il recommencerait volontiers.',
+    how: 'Remplis « Provisions pour l’hiver », la mission d’automne à Toronto. Pas de bougie près de la queue.',
   },
 };
 

@@ -5,7 +5,7 @@ import { wording } from '../i18n/wording';
 import { useDailyStore } from '../stores/daily-store';
 import { useMedalStore } from '../stores/medal-store';
 import { CareerFile } from './career-file';
-import { SealShelf } from './seal-shelf';
+import { SealShelf, SeasonShelf } from './seal-shelf';
 import { Wardrobe } from './wardrobe';
 
 const { file } = wording().setup;
@@ -57,6 +57,7 @@ function Cabinet({ won, onDress, onClose }: CabinetProps) {
       </button>
       <CareerFile />
       <SealShelf />
+      <SeasonShelf />
       <h3>{file.medals(won.size, MEDALS.length)}</h3>
       {SHELVES.map((side) => (
         <section key={side}>

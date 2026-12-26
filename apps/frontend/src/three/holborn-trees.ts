@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Grove, growTree } from './foliage';
+import { Grove, growTree, treeThisSeason } from './foliage';
+import { crownColours } from './foliage-season';
 import type { landmarkDetails } from './landmark-details';
 import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
@@ -14,7 +15,7 @@ export function courtTrees(details: ReturnType<typeof landmarkDetails>, group: T
   const grove = new Grove(makeRng(851));
   for (const [i, side] of [-1, 1].entries()) {
     const spec = { species: 'bare', height: 13.4, colours: [0x9a4322, 0x7c3a22, 0xb0642a], bark: 0x5a4a44 } as const;
-    const tree = growTree(makeRng(851 + i * 37), { ...spec, detail: 1.5 });
+    const tree = growTree(makeRng(851 + i * 37), treeThisSeason({ ...spec, detail: 1.5 }, 1));
     grove.specimen(tree, new THREE.Matrix4().makeTranslation(side * TREES_AT, 0.15, -12.67));
   }
   grove.addTo(group);
@@ -27,7 +28,9 @@ function plainTrees({ block }: ReturnType<typeof landmarkDetails>) {
   const wood = new THREE.MeshStandardMaterial({ color: 0x251820, roughness: 0.96 });
   const bark = new THREE.CylinderGeometry(0.75, 1, 1, 7);
   const leaf = new THREE.OctahedronGeometry();
-  const canopy = [0x843219, 0x5d2718, 0x9e5018].map((color) => new THREE.MeshStandardMaterial({ color }));
+  const canopy = crownColours([0x843219, 0x5d2718, 0x9e5018], 1)
+    .slice(0, 3)
+    .map((color) => new THREE.MeshStandardMaterial({ color }));
   function branch(start: THREE.Vector3, yaw: number, lean: number, length: number, radius: number, order: number) {
     const end = new THREE.Vector3(Math.sin(lean) * Math.cos(yaw), Math.cos(lean), -Math.sin(lean) * Math.sin(yaw))
       .multiplyScalar(length)

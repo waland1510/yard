@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { petals } from '../dream/holborn-drift';
+import { isTimeFor, seasonNow } from '../foliage-season';
 import { gateName } from '../stagecraft/regents-park-gate';
 import type { Point, StreetKit } from '../street-kit';
 import type { Restyle } from '../world-set';
@@ -73,10 +74,10 @@ export const regentsPark: Restyle = {
   without: ['park-name'],
   atlas: [1024, 512],
   paint: (colour, { name, ground }) => {
-    if (name === 'grove-leaves' && !ground) blossom(colour, 1.9);
+    if (name === 'grove-leaves' && !ground && !seasonNow()) blossom(colour, 1.9);
   },
   add: ({ kit, atlas, group, london, fine, onTick }) => {
-    if (!fine) plainBlossom(london);
+    if (!fine && !seasonNow()) plainBlossom(london);
     gateName(kit, atlas.cell('name', 1010, 124, shopBoard('H I G H   P A R K', '#1c4a35', '#ffeec4', 0.4)));
     const bloom = atlas.cell(
       'bloom',
@@ -96,6 +97,7 @@ export const regentsPark: Restyle = {
     capybara(kit, [1.35, PAVEMENT, -8.7], 1.35, -1.1, true);
     capybara(kit, [2.95, PAVEMENT, -9.2], 1.2, -1.35);
     raccoon(kit, [-6.15, 0.62, -7.95], { size: 1.05, yaw: 0.45 });
-    onTick(petals(group, { seed: 416, count: fine ? 90 : 36, centre: [0, 0.1, -12], size: [20, 9, 11] }));
+    if (isTimeFor('spring'))
+      onTick(petals(group, { seed: 416, count: fine ? 90 : 36, centre: [0, 0.1, -12], size: [20, 9, 11] }));
   },
 };

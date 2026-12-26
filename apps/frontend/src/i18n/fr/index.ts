@@ -13,6 +13,7 @@ import { orders } from './orders';
 import { places } from './places';
 import { radio } from './radio';
 import { review } from './review';
+import { seasons } from './seasons';
 import { settings } from './settings';
 import { setup } from './setup';
 import { site } from './site';
@@ -32,6 +33,7 @@ export const fr: Wording = {
   chase,
   career,
   orders,
+  seasons,
   medals,
   names,
   table,

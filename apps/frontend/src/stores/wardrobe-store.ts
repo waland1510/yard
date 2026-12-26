@@ -16,6 +16,7 @@ import {
 } from '../core/wardrobe';
 import { useCareerStore } from './career-store';
 import { useMedalStore } from './medal-store';
+import { seasonsWon, useSeasonStore } from './season-store';
 
 const STORAGE_KEY = 'yard-wardrobe';
 
@@ -29,7 +30,7 @@ interface WardrobeStore {
 }
 
 export const progressSoFar = (): Progress =>
-  progressFrom(useCareerStore.getState().games, useMedalStore.getState().won);
+  progressFrom(useCareerStore.getState().games, useMedalStore.getState().won, seasonsWon(useSeasonStore.getState()));
 
 function load(otherwise: Wardrobe): Wardrobe {
   try {

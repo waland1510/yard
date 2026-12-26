@@ -41,6 +41,26 @@ export const wardrobe: Wording['wardrobe'] = {
       line: 'Rührt sich nicht, bis du aufgelegt hast. Fasse dich kurz!',
       how: `${medal('ghost')} Nach einer Telefonzelle dreht sich keiner um.`,
     },
+    snowman: {
+      name: 'Schneemann',
+      line: 'Perfekt bis etwa halb elf. Dann kommt die Sonne ums Eck.',
+      how: 'Schaffe „Lichterfahrt“, den Winterauftrag in London. Karotte bitte selbst mitbringen.',
+    },
+    tulip: {
+      name: 'Topftulpe',
+      line: 'Bleibt, wo man sie hinstellt. Irgendwer gießt sie ständig.',
+      how: 'Schaffe „Pollenflug“, den Frühlingsauftrag in London. Vorsicht, Bienen.',
+    },
+    'ice-cream': {
+      name: 'Zwei Kugeln',
+      line: 'Ein Eis jagt keiner. Für ein Eis steht man an.',
+      how: 'Schaffe „Erdbeeren mit Sahne“, den Sommerauftrag in London. Meide die Sonne.',
+    },
+    bedsheet: {
+      name: 'Hotelgespenst',
+      line: 'Ein Laken, zwei Löcher, null Fantasie. Klappt jedes Mal.',
+      how: 'Schaffe „Die Gespenstertour“, den Herbstauftrag in London. Das Hotel hätte gern sein Laken zurück.',
+    },
     'dark-robes': {
       name: 'Die schwärzeste Robe',
       line: 'Lacht über die eigenen Witze. Niemand fragt, über welche.',
@@ -114,6 +134,26 @@ export const wardrobe: Wording['wardrobe'] = {
       name: 'Drei in einem Mantel',
       line: 'Der Obere redet. Der Untere läuft. Der Mittlere bereut das alles.',
       how: `${medal('grand-tour')} Zum Kartentragen braucht es drei.`,
+    },
+    'four-coats': {
+      name: 'Vier Mäntel',
+      line: 'Warm genug für Januar. Die Arme gehen erst im April wieder runter.',
+      how: 'Schaffe „Schlittschuhe selbst mitbringen“, den Winterauftrag in Toronto. Zieh dich in Schichten an. In allen.',
+    },
+    'cherry-tree': {
+      name: 'Kirschbaum',
+      line: 'Viertausend Leute haben ihn fotografiert. Er hätte Eintritt nehmen sollen.',
+      how: 'Schaffe „In voller Blüte“, den Frühlingsauftrag in Toronto. Der Vogel gehört dazu.',
+    },
+    'traffic-cone': {
+      name: 'Baustellenkegel',
+      line: 'Stand elf Wochen an derselben Ecke. Keiner hat gefragt, warum.',
+      how: 'Schaffe „Baustellensaison“, den Sommerauftrag in Toronto. Irgendwann ist sie vorbei.',
+    },
+    pumpkin: {
+      name: 'Kürbis',
+      line: 'Vom Träger selbst ausgehöhlt. Er würde es wieder tun.',
+      how: 'Schaffe „Winterspeck“, den Herbstauftrag in Toronto. Keine Kerze in die Nähe des Schwanzes.',
     },
   },
   vehicles: {

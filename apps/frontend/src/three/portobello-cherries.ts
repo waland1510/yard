@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { bushInStreet, growTree } from './foliage';
+import { bushInStreet, growTree, treeThisSeason } from './foliage';
+import { isTimeFor } from './foliage-season';
 import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
 import { treePit } from './street-furniture';
@@ -14,13 +15,14 @@ const TREES = [
 const DEPTH = -9.784;
 
 function cherry(kit: StreetKit, rng: () => number, height: number) {
-  const { wood, leaves } = growTree(rng, {
+  const tree = {
     species: 'cherry',
     height,
     colours: BLOSSOM,
     bark: 0x5b463f,
     detail: kit.fine ? 1.55 : 0.12,
-  });
+  } as const;
+  const { wood, leaves } = growTree(rng, treeThisSeason(tree, height % 1));
   kit.shape(wood, 'bark', 0xffffff, [0, 0, 0], [1, 1, 1]);
   kit.shape(leaves, 'leaf', PALE, [0, 0, 0], [1, 1, 1]);
   wood.dispose();
@@ -48,7 +50,7 @@ export function cherryTrees(kit: StreetKit) {
       }
     });
   }
-  const petals = kit.fine ? 2400 : 380;
+  const petals = isTimeFor('spring') ? (kit.fine ? 2400 : 380) : 0;
   for (let i = 0; i < petals; i++) {
     const { x } = TREES[i % 2];
     const [angle, reach] = [rng() * Math.PI * 2, 0.5 + 5.6 * rng() ** 0.8];

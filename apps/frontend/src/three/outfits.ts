@@ -7,8 +7,10 @@ import { candelabra } from './outfits-panem';
 import { weathercock } from './outfits-panem-cockerel';
 import { usher } from './outfits-panem-usher';
 import { grandWig } from './outfits-panem-wig';
+import { bedsheet, iceCream, snowman, tulip } from './outfits-seasons';
 import { gent, jogger, tourist, trench } from './outfits-street';
 import { commuter, goalie, greenBin, inspector, stacked } from './outfits-toronto';
+import { cherryTree, fourCoats, pumpkin, trafficCone } from './outfits-toronto-seasons';
 import { armour, darkRobes, prisoner, seeker } from './outfits-wizarding';
 
 export const TAILORS: Record<OutfitId, (wearer: Wearer) => Gesture> = {
@@ -20,6 +22,10 @@ export const TAILORS: Record<OutfitId, (wearer: Wearer) => Gesture> = {
   pearly,
   beefeater,
   'phone-box': phoneBox,
+  snowman,
+  tulip,
+  'ice-cream': iceCream,
+  bedsheet,
   'dark-robes': darkRobes,
   witch,
   prisoner,
@@ -40,4 +46,8 @@ export const TAILORS: Record<OutfitId, (wearer: Wearer) => Gesture> = {
   inspector,
   'green-bin': greenBin,
   stacked,
+  'four-coats': fourCoats,
+  'cherry-tree': cherryTree,
+  'traffic-cone': trafficCone,
+  pumpkin,
 };

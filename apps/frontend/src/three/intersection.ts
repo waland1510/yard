@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import type { LandmarkScene } from '../core/map-data';
+import type { TimeOfYear } from '../core/seasons';
 import { DIRECTION_FORWARD, type Direction } from './directions';
 import type { DistrictLook } from './district-look';
 import { LOOKS } from './district-looks';
 import { buildDistrictStreet } from './district-street';
 import { districtFor } from './districts';
+import { growIn } from './foliage-season';
 import { finishLandmark } from './landmark-finish';
 import { buildStop, type StopKind } from './london-stops';
 import { mergeStatic } from './merge-static';
@@ -35,6 +37,8 @@ export interface StreetOptions {
   /** Fill the pavements. Left off for the cameras that stage a scene of their own. */
   life?: boolean;
   wet?: boolean;
+  /** How the trees and the decorations look, in the worlds that have seasons. */
+  time?: TimeOfYear | null;
 }
 
 function lookAt(
@@ -58,14 +62,14 @@ export function buildIntersection(
   stopsByDirection: Partial<Record<Direction, StopKind>> = {},
   stations: readonly { x: number; z: number }[] = [],
   landmark: LandmarkScene | null = null,
-  { theme = 'classic', quality = 'high', life = false, parked = 0, wet: soaked }: StreetOptions = {}
+  { theme = 'classic', quality = 'high', life = false, parked = 0, wet: soaked, time = null }: StreetOptions = {}
 ): IntersectionBuild {
   const group = new THREE.Group();
   group.name = `intersection-${nodeId}`;
 
   const staging = landmark ? landmarkStaging(landmark, theme) : null;
-  const rained = soaked ?? staging?.wetRoads ?? false;
-  const scenery = staging?.build(quality);
+  const rained = time?.season !== 'winter' && (soaked ?? staging?.wetRoads ?? false);
+  const scenery = growIn(time, () => staging?.build(quality));
   if (scenery) {
     finishLandmark(scenery.group, quality);
     group.add(scenery.group);
@@ -79,16 +83,18 @@ export function buildIntersection(
   const roads = ALL_DIRS.filter((dir) => activeDirections.has(dir) && !riverDirections.has(dir));
   const rivers = new Set(ALL_DIRS.filter((dir) => activeDirections.has(dir) && riverDirections.has(dir)));
   const { name, look } = lookAt(nodeId, theme, landmark, rained);
-  const street = buildDistrictStreet({
-    nodeId,
-    look,
-    name,
-    roads,
-    rivers,
-    stations,
-    quality,
-    set: staging ?? undefined,
-  });
+  const street = growIn(time, () =>
+    buildDistrictStreet({
+      nodeId,
+      look,
+      name,
+      roads,
+      rivers,
+      stations,
+      quality,
+      set: staging ?? undefined,
+    })
+  );
   group.add(street.group);
 
   const crowd =
