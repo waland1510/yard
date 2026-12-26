@@ -20,6 +20,8 @@ export interface TitleSceneOptions {
   outfit: OutfitId;
   /** Reduced motion: hold the frame where he looks at the camera. */
   still: boolean;
+  /** In training the cab waits for the player, then the camera goes after it. */
+  pursuing?: () => boolean;
   onReady: () => void;
   onSound: (sound: TitleSound) => void;
 }
@@ -111,7 +113,15 @@ function releaseAll(root: THREE.Object3D) {
 }
 
 /** Dusk on the Embankment, with Mr. X catching a cab behind the menu. */
-export function createTitleScene({ canvas, quality, outfit, still, onReady, onSound }: TitleSceneOptions): TitleScene {
+export function createTitleScene({
+  canvas,
+  quality,
+  outfit,
+  still,
+  onReady,
+  onSound,
+  pursuing,
+}: TitleSceneOptions): TitleScene {
   const world = createWorld(canvas, { quality, reflections: quality === 'high' });
   const { scene, camera } = world;
   const time = timeOfYear('classic');
@@ -158,10 +168,18 @@ export function createTitleScene({ canvas, quality, outfit, still, onReady, onSo
     camera.updateProjectionMatrix();
   }
 
-  let clock = still ? TITLE_STILL : 0;
+  let pursuitStart: number | undefined;
+  let clock = still || pursuing ? TITLE_STILL : 0;
   function pose(t: number) {
     const cue = titleCue(t);
     frame(cue.look);
+    if (pursuing) {
+      const wide = camera.aspect >= 1;
+      const follow = THREE.MathUtils.smoothstep(cue.cab, 0, 12);
+      const distance = Math.max(0, cue.cab - 3);
+      camera.position.set(-4.7 + follow * 6.8, 1.36 + follow * 0.36, 1 - follow * 5 + distance);
+      camera.lookAt(CAB.x, wide ? 1.36 : -0.45, CAB.z + cue.cab - (wide ? 2.4 * (1 - follow) : 0));
+    }
     bus.group.position.set(BUS_LANE, 0, cue.bus);
     cab.group.position.set(CAB.x, 0, CAB.z + cue.cab);
     cab.openDoor(cue.door);
@@ -183,9 +201,12 @@ export function createTitleScene({ canvas, quality, outfit, still, onReady, onSo
   let disposed = false;
   let playing = true;
   const stopTick = world.addTick((dt, t) => {
-    if (!still) {
-      titleSounds(clock, clock + dt).forEach(onSound);
-      clock += dt;
+    if (!still && (!pursuing || pursuing())) {
+      // Keep the cab in sync with the cut to the map, even when frames are slow.
+      pursuitStart ??= t;
+      const next = pursuing ? Math.min(17, TITLE_STILL + (t - pursuitStart) * 1.4) : clock + dt;
+      titleSounds(clock, next).forEach(onSound);
+      clock = next;
     }
     pose(clock);
     set.tick?.(clock);

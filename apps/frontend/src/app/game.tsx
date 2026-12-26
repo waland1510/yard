@@ -70,6 +70,7 @@ import { createVehicle } from '../three/vehicle-factory';
 import { addEveningDetails, STATION_FOOTPRINT, type VehicleHandle, type VehicleKind } from '../three/vehicles';
 import { createWorld, type World } from '../three/world';
 import { hasWorld, landmarkStaging, loadWorld } from '../three/worlds';
+import { FirstGameTips } from '../training/first-game-tips';
 import { initializeMockSession, isShowcase } from './mock-session';
 import { hearPins } from './squad-pins';
 import { parseUrlSession } from './url-params';
@@ -1195,6 +1196,22 @@ export function Game() {
         <div style={phonePairStatus} role="status">
           {failedPairCode === urlSession?.pairCode ? t.phone.pairAgain : t.phone.connecting}
         </div>
+      )}
+      {myRole === 'detective1' && new URLSearchParams(location.search).get('guide') === '1' && (
+        <FirstGameTips
+          key={seatChannel}
+          turn={moves.filter((move) => move.role === myRole).length}
+          ready={
+            gameStatus === 'active' &&
+            isMyTurn &&
+            !replayView.isActive &&
+            !riding &&
+            !needsJoin &&
+            !introOpen &&
+            !revealing &&
+            !awaitingPhonePair
+          }
+        />
       )}
       <HudShell streetTune={streetTune} introOpen={introOpen} />
       <StreetSounds node={outside && !landmark ? myPosition : null} />

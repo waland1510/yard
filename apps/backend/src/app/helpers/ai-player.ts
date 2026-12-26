@@ -13,7 +13,7 @@ import {
   VALID_STARTING_NODES,
 } from '@yard/shared-utils';
 import { type DetectiveDecision, DetectiveDecisionArbiter } from './ai-decision-arbiter';
-import { decideCraftyMove } from './crafty-culprit';
+import { DEFAULT_CUNNING, decideCraftyMove } from './crafty-culprit';
 import { decideLocalMove } from './local-move-decision';
 
 type NodeConnections = {
@@ -210,6 +210,12 @@ export function calculateDetectiveMove(gameState: GameState, detective: Player):
 
 /** With every way out blocked, he can only walk into a detective. */
 function calculateCulpritMove(gameState: GameState, culprit: Player): Move {
+  if (gameState.channel.startsWith('quick-rookie-')) {
+    // Give a first-time detective a readable trail. A secret ticket can still be the only way out.
+    const plain = { ...culprit, secretTickets: 0, doubleTickets: 0 };
+    const move = decideCraftyMove(gameState, plain, Math.random, { ...DEFAULT_CUNNING, whim: 16 });
+    if (move) return move;
+  }
   const surrender = () => ({ ...decideLocalMove(gameState, culprit), role: culprit.role });
   return decideCraftyMove(gameState, culprit) ?? surrender();
 }

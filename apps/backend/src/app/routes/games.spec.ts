@@ -43,6 +43,18 @@ describe('POST /games', () => {
     expect(new Set(stops.values()).size).toBe(6);
   });
 
+  it.each([
+    [{ length: 'quick', withAI: true, rookie: true }, true],
+    [{ length: 'quick', withAI: true }, false],
+    [{ length: 'quick', rookie: true }, false],
+    [{ length: 'full', withAI: true, rookie: true }, false],
+  ])('createGame_onlyTheFirstQuickAIGame_getsAnEasierOpponent %j', async (payload, easier) => {
+    const response = await app.inject({ method: 'POST', url: '/games', payload });
+    const { channel } = response.json().createdGame;
+    expect(channel.startsWith('quick-rookie-')).toBe(easier);
+    expect(rulesFor(channel).length).toBe(payload.length);
+  });
+
   it('createGame_quick_marksTheCodeAndDealsFewerTickets', async () => {
     const response = await app.inject({ method: 'POST', url: '/games', payload: { length: 'quick' } });
     const { channel, players } = response.json().createdGame as { channel: string; players: Player[] };

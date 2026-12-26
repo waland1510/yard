@@ -1,70 +1,34 @@
 import './training.css';
-import { FULL_GAME, type RoleType } from '@yard/shared-utils';
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { RoleType } from '@yard/shared-utils';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { play } from '../core/audio-bus';
 import { playStamp } from '../core/career-sound';
-import { isRevealRound, KINGS_CROSS, neighborsOf, nodeDisplayName } from '../core/map-data';
+import { type ChaseScore, createChaseScore } from '../core/chase-score';
+import { nodeDisplayName } from '../core/map-data';
 import { speakOnRadio, warmUpRadioVoice } from '../core/radio-voice';
 import { routeEffects } from '../core/sound-levels';
 import { THEMES } from '../core/theme-registry';
-import { ALL_NODE_IDS } from '../game/london-coords';
-import { Icon, type IconName } from '../hud/icons';
+import { Icon } from '../hud/icons';
 import { wording } from '../i18n/wording';
 import { isServerAwake } from '../net/rest-client';
 import { useRunnerStore } from '../stores/runner-store';
 import { useWaitingRoom, WaitingRoom } from '../tour/waiting-room';
-import { BRIEFING, CHIEF, nudgeFor, PATIENCE, PRAISE, TIP_OFFS, WELCOME } from './chief-lines';
 import { ChiefPortrait } from './chief-portrait';
-import {
-  colleaguesMove,
-  culpritMoves,
-  type FirstCase,
-  LESSONS,
-  type Lesson,
-  lamps,
-  openCase,
-  type Ride,
-  ROOKIE,
-  ROUNDS,
-  ride,
-  roundOf,
-  standing,
-  TIPS,
-  type Tip,
-  tipFits,
-  waysTo,
-} from './first-case';
+import { CHAPTER, ROOKIE, type Scene, SIGHTING } from './first-case';
 import { closeFirstCase } from './first-case-record';
 import { startGame } from './start-game';
+import { needsStillImages, TrainingFilm } from './training-film';
 import { TrainingMap } from './training-map';
 
-type TicketKind = Ride | 'secret';
-
 const t = wording().training;
-const TICKET_NAME: Record<TicketKind, string> = wording().themes.classic.transportationShort;
-const TICKET_ICON: Record<TicketKind, IconName> = { taxi: 'cab', bus: 'bus', underground: 'tube', secret: 'secret' };
-const LESSON_RIDES: Partial<Record<Lesson, readonly Ride[]>> = Object.fromEntries(
-  ROUNDS.map(({ lesson, answer }) => [lesson, answer.rides])
-);
-const LESSON_RIDE: Partial<Record<Lesson, Ride>> = { taxi: 'taxi', bus: 'bus', tube: 'underground' };
-
-const COLLEAGUES_AFTER_MS = 1100;
-const CULPRIT_AFTER_MS = 2300;
-const BRIEF_AFTER_MS = 3000;
-const SIGHTING_MS = 2400;
-const LAMPS_MS = 2300;
-const CUFFS_MS = 1600;
-const NO_RIDES: readonly Ride[] = [];
-const NONE: ReadonlySet<number> = new Set();
-/** Room for the pins and the Palace's long name. */
-const AROUND_THE_TIPS = [4, 115, 85];
-const WHOLE_CITY = ALL_NODE_IDS;
-const KINGS_CROSS_STREETS = (['taxi', 'bus', 'underground'] as const).flatMap((kind) => neighborsOf(KINGS_CROSS, kind));
+const scenes = {
+  chase: { ...t.chase, icon: 'cab', next: 'departing' },
+  clue: { ...t.clue, icon: 'torch', next: 'searching' },
+  arrest: { ...t.arrest, icon: 'handcuffs', next: 'caught' },
+} as const;
 
 export function TrainingPage() {
-  const muted = useRunnerStore((s) => s.muted);
-  const setMuted = useRunnerStore((s) => s.setMuted);
   const [attempt, setAttempt] = useState(0);
   useEffect(routeEffects, []);
   useEffect(() => {
@@ -75,356 +39,178 @@ export function TrainingPage() {
       document.title = before;
     };
   }, []);
-  return (
-    <div className="training">
-      <header className="training-top">
-        <Link to="/">{t.home}</Link>
-        <button type="button" onClick={() => setMuted(!muted)} aria-pressed={!muted}>
-          {muted ? t.sound.off : t.sound.on}
-        </button>
-      </header>
-      <Case key={attempt} onAgain={() => setAttempt(attempt + 1)} />
-    </div>
-  );
-}
-
-function useLater() {
-  const timers = useRef(new Set<number>());
-  useEffect(() => {
-    const pending = timers.current;
-    return () => {
-      for (const timer of pending) window.clearTimeout(timer);
-    };
-  }, []);
-  return useCallback((ms: number, then: () => void) => {
-    timers.current.add(window.setTimeout(then, ms));
-  }, []);
+  return <Case key={attempt} onAgain={() => setAttempt(attempt + 1)} />;
 }
 
 function Case({ onAgain }: { onAgain: () => void }) {
+  const [scene, setScene] = useState<Scene>('chase');
+  const [film, setFilm] = useState<'chase' | 'arrest' | null>(null);
+  const [arrived, setArrived] = useState(false);
+  const [searched, setSearched] = useState(0);
+  const [still] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const muted = useRunnerStore((s) => s.muted);
-  const later = useLater();
-  const mapRef = useRef<SVGSVGElement>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const firstTipRef = useRef<HTMLButtonElement>(null);
-  const byKeyboard = useRef(false);
-  const [started, setStarted] = useState(false);
-  const [file, setFile] = useState<FirstCase>(openCase);
-  const [lampsUp, setLampsUp] = useState(false);
-  const [aside, setAside] = useState<string | null>(null);
-  const [misses, setMisses] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [sighted, setSighted] = useState(false);
-  const [cuffed, setCuffed] = useState(false);
+  const setMuted = useRunnerStore((s) => s.setMuted);
+  const score = useRef<ChaseScore | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const closed = scene === 'closed';
+  const chapter = CHAPTER[scene];
+  const ready = film === (scene === 'caught' ? 'arrest' : 'chase');
+  const map = scene === 'clue' || scene === 'searching' || scene === 'arrest';
+  const prompt = scene === 'chase' || scene === 'clue' || scene === 'arrest' ? scenes[scene] : null;
+  const line =
+    prompt?.line ?? (scene === 'searching' ? (searched ? t.oneClear : t.searching) : closed ? t.ending.says : null);
+  const skipTo =
+    scene === 'departing' ? 'clue' : scene === 'searching' ? 'arrest' : scene === 'caught' ? 'closed' : null;
 
-  const { lesson } = file;
-  const closed = lesson === 'closed';
-  const ready = started && !busy && !closed;
-  const briefing = closed ? null : BRIEFING[lesson];
-  const line = started ? (aside ?? briefing?.says ?? PRAISE.arrest) : WELCOME;
-
-  useEffect(() => (started && !muted ? speakOnRadio(line) : undefined), [started, muted, line]);
+  useEffect(() => () => score.current?.stop(), []);
   useEffect(() => {
-    if (cuffed) headingRef.current?.focus();
-  }, [cuffed]);
+    if (scene === 'chase' || !line || muted) return;
+    return speakOnRadio(line);
+  }, [scene, line, muted]);
   useEffect(() => {
-    if (!ready || !byKeyboard.current) return;
-    byKeyboard.current = false;
-    if (lesson === 'tip') firstTipRef.current?.focus();
-    else mapRef.current?.focus();
-  }, [ready, lesson]);
-
-  const brief = () => {
-    setAside(null);
-    setMisses(0);
-    setBusy(false);
-  };
-
-  const start = (keyboard: boolean) => {
-    byKeyboard.current = keyboard;
-    play('map-open');
-    setStarted(true);
-  };
-
-  const refuse = (says: string) => {
-    play('invalid-move');
-    setAside(says);
-    setMisses(misses + 1);
-  };
-
-  const pickTip = (tip: Tip, keyboard: boolean) => {
-    if (!tipFits(file, tip)) {
-      refuse(TIP_OFFS[tip].nudge);
-      return;
-    }
-    byKeyboard.current = keyboard;
-    play('secret-armed');
-    setBusy(true);
-    setAside(PRAISE.tip);
-    setLampsUp(true);
-    setFile({ ...file, lesson: 'bus' });
-    later(LAMPS_MS, brief);
-  };
-
-  const move = (node: number, keyboard: boolean) => {
-    const round = roundOf(file);
-    if (!round) return;
-    const verdict = ride(file, node);
-    if (!verdict.ok) {
-      refuse(nudgeFor(round.lesson, node, verdict, misses + 1));
-      return;
-    }
-    byKeyboard.current = keyboard;
-    play('ride-start');
-    setBusy(true);
-    setAside(PRAISE[round.lesson]);
-    setFile(verdict.file);
-    if (verdict.file.lesson === 'closed') {
-      closeFirstCase();
-      play('capture');
-      later(CUFFS_MS, () => {
-        setCuffed(true);
+    if (scene !== 'chase') heading.current?.focus({ preventScroll: true });
+  }, [scene]);
+  useEffect(() => {
+    // A fallback image needs just a beat. Give slow 3D scenes a deadline and time their cuts from the first frame.
+    const fallback = needsStillImages() ? 1300 : 4800;
+    const timers: number[] = [];
+    const after = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
+    switch (scene) {
+      case 'departing':
+        after(still ? 300 : ready ? 5500 : fallback, () => setScene('clue'));
+        break;
+      case 'clue':
+        score.current?.setMood('street');
+        after(still ? 0 : 180, () => setArrived(true));
+        break;
+      case 'searching':
+        score.current?.setMood('danger');
+        after(still ? 350 : 1300, () => {
+          setSearched(1);
+          play('ticket-spent');
+        });
+        after(still ? 800 : 3100, () => setScene('arrest'));
+        break;
+      case 'arrest':
+        score.current?.setTension(1);
+        play('reveal');
+        break;
+      case 'caught':
+        score.current?.setMood('chase');
+        if (ready) after(1450, () => score.current?.shutter());
+        after(still ? 500 : ready ? 2800 : fallback, () => setScene('closed'));
+        break;
+      case 'closed':
+        score.current?.slam();
+        score.current?.setMood('finale');
+        play('capture');
         playStamp(500);
-      });
-      return;
+        after(5200, () => {
+          score.current?.stop();
+          score.current = null;
+        });
+        break;
     }
-    const joined = colleaguesMove(verdict.file);
-    const next = culpritMoves(joined);
-    const surfaces = next.lesson === 'tube';
-    later(COLLEAGUES_AFTER_MS, () => setFile(joined));
-    later(CULPRIT_AFTER_MS, () => {
-      setFile(next);
-      setSighted(surfaces);
-      play(surfaces ? 'reveal' : next.lesson === 'secret' ? 'secret-armed' : 'ticket-spent');
-      if (surfaces) setAside(null);
-    });
-    later(surfaces ? CULPRIT_AFTER_MS + SIGHTING_MS : BRIEF_AFTER_MS, () => {
-      setSighted(false);
-      brief();
-    });
-  };
+    return () => {
+      for (const timer of timers) window.clearTimeout(timer);
+    };
+  }, [scene, still, ready]);
 
-  const pick = (node: number, keyboard: boolean) => {
-    if (lesson !== 'tip') {
-      move(node, keyboard);
-      return;
+  const advance = () => {
+    if (!prompt) return;
+    if (scene === 'chase') {
+      score.current = createChaseScore();
+      score.current.setMood('chase');
+      play('map-open');
     }
-    const tip = TIPS.find((other) => other === node);
-    if (tip) pickTip(tip, keyboard);
+    if (scene === 'clue') setArrived(true);
+    if (scene === 'arrest') closeFirstCase();
+    setScene(prompt.next);
   };
-
-  const lit = useMemo(() => (lampsUp && !closed ? lamps(file) : NONE), [lampsUp, closed, file]);
-  const destinations = useMemo(
-    () =>
-      ready && lesson !== 'tip'
-        ? ALL_NODE_IDS.map((node) => ({ node, rides: waysTo(file, node) })).filter(({ rides }) => rides.length > 0)
-        : [],
-    [ready, lesson, file]
-  );
-  const me = standing(file);
-  const focus = (() => {
-    if (!started) return WHOLE_CITY;
-    if (closed) return [KINGS_CROSS];
-    if (sighted) return [KINGS_CROSS, ...KINGS_CROSS_STREETS];
-    if (lesson === 'tip') return [me, ...TIPS, ...AROUND_THE_TIPS];
-    if (lesson === 'bus' && busy) return [me, ...lit];
-    if (lesson === 'secret') return [me, ...KINGS_CROSS_STREETS];
-    if (lesson === 'arrest') return [me, KINGS_CROSS];
-    const taught = LESSON_RIDES[lesson] ?? NO_RIDES;
-    const reach = destinations.filter(({ rides }) => rides.some((way) => taught.includes(way))).map(({ node }) => node);
-    return [me, ...reach, ...(lesson === 'tube' ? [KINGS_CROSS] : [])];
-  })();
-  const answer = roundOf(file)?.answer.to ?? null;
-  const surfaced = lesson === 'tube' || closed;
 
   return (
-    <main className="training-case" data-closed={cuffed}>
-      <section className="training-radio" aria-label={t.radio}>
-        <div className="training-set">
-          <div className="training-window">
-            <ChiefPortrait key={line} line={line} />
-          </div>
-          <div className="training-grille">
-            <strong>{CHIEF}</strong>
-            {started && !closed && (
-              <span className="training-progress">{t.step(LESSONS.indexOf(lesson) + 1, LESSONS.length - 1)}</span>
-            )}
-          </div>
-          <Dial step={started ? LESSONS.indexOf(lesson) + 1 : 0} />
+    <main className="training" data-scene={scene}>
+      <header className="training-top">
+        <Link to="/">
+          <Icon name="torch" size={24} />
+          {t.home}
+        </Link>
+        <button
+          type="button"
+          aria-label={muted ? t.sound.off : t.sound.on}
+          aria-pressed={!muted}
+          onClick={() => setMuted(!muted)}
+        >
+          <Icon name={muted ? 'speakerOff' : 'speaker'} size={20} />
+        </button>
+        {!closed && <Link to="/">{t.skip}</Link>}
+      </header>
+      {map ? (
+        <TrainingMap
+          arrived={arrived}
+          checked={scene === 'arrest' ? 2 : searched}
+          onArrest={scene === 'arrest' ? advance : undefined}
+        />
+      ) : closed ? (
+        <div className="training-photo" aria-hidden="true">
+          <img alt="" src={THEMES.classic.characters.culprit.image} />
+          <span>{t.stamp}</span>
         </div>
-
-        {cuffed ? (
-          <Ending headingRef={headingRef} onAgain={onAgain} />
-        ) : (
-          <>
-            <div className="training-slip" data-nudge={misses > 0 && !busy}>
-              {!started && <h1>{t.title}</h1>}
-              <p className="training-says" role="status">
+      ) : (
+        <TrainingFilm
+          key={chapter}
+          ready={ready}
+          onReady={setFilm}
+          arrest={scene === 'caught'}
+          moving={scene === 'departing'}
+          still={still}
+        />
+      )}
+      {scene === 'chase' && (
+        <div className="training-location">
+          <Icon name="place" size={16} />
+          {nodeDisplayName(SIGHTING, 'classic')}
+        </div>
+      )}
+      {closed ? (
+        <Ending headingRef={heading} onAgain={onAgain} />
+      ) : (
+        <section className="training-brief">
+          <div className="training-progress">
+            {t.title}
+            <span>0{chapter} / 03</span>
+            <i aria-hidden="true" data-chapter={chapter} />
+          </div>
+          <h1 ref={heading} tabIndex={-1}>
+            {[t.chase.title, t.clue.title, t.arrest.title][chapter - 1]}
+          </h1>
+          {line && (
+            <div className="training-chief">
+              <ChiefPortrait key={line} line={line} />
+              <p role="status">
+                <strong>{t.chief}</strong>
                 {line}
               </p>
-              {ready && briefing && (
-                <p className="training-task">
-                  <TaskIcon lesson={lesson} />
-                  {briefing.task}
-                </p>
-              )}
             </div>
-            {!started && (
-              <div className="training-actions">
-                <button type="button" className="training-go" onClick={(event) => start(event.detail === 0)}>
-                  {t.start}
-                </button>
-                <Link to="/">{t.skip}</Link>
-              </div>
-            )}
-            {ready && lesson === 'tip' && (
-              <ul className="training-tips">
-                {TIPS.map((tip, i) => (
-                  <li key={tip}>
-                    <button
-                      type="button"
-                      ref={i === 0 ? firstTipRef : undefined}
-                      data-hint={misses >= PATIENCE && tipFits(file, tip)}
-                      onClick={(event) => pickTip(tip, event.detail === 0)}
-                    >
-                      <strong>{nodeDisplayName(tip, 'classic')}</strong>
-                      {TIP_OFFS[tip].report}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {started && (
-              <>
-                <Trail file={file} />
-                {lesson !== 'tip' && <Wallet file={file} spend={ready ? LESSON_RIDE[lesson] : undefined} />}
-                <Link className="training-skip" to="/">
-                  {t.skip}
-                </Link>
-              </>
-            )}
-          </>
-        )}
-      </section>
-
-      <div className="training-board">
-        <TrainingMap
-          svgRef={mapRef}
-          file={file}
-          destinations={destinations}
-          taught={LESSON_RIDES[lesson] ?? NO_RIDES}
-          lit={lit}
-          tips={ready && lesson === 'tip' ? TIPS : []}
-          focus={focus}
-          closest={closed ? 300 : 400}
-          culpritShown={surfaced}
-          hint={ready && misses >= PATIENCE && lesson !== 'tip' ? answer : null}
-          onPick={ready ? pick : null}
-        />
-        {sighted && (
-          <p className="training-sighted">
-            <span>{t.sighted}</span>
-            {nodeDisplayName(KINGS_CROSS, 'classic')}
-          </p>
-        )}
-        {closed && <Arrest cuffed={cuffed} />}
-      </div>
+          )}
+          {prompt && (
+            <button type="button" className="training-go" onClick={advance}>
+              <Icon name={prompt.icon} size={25} />
+              {prompt.action}
+              <Icon name="arrowRight" size={21} />
+            </button>
+          )}
+          {skipTo && (
+            <button className="training-next" type="button" onClick={() => setScene(skipTo)}>
+              {t.skipScene}
+              <Icon name="arrowRight" />
+            </button>
+          )}
+        </section>
+      )}
     </main>
   );
 }
-
-function TaskIcon({ lesson }: { lesson: Lesson }) {
-  const kind = LESSON_RIDE[lesson];
-  const icon: IconName = kind ? TICKET_ICON[kind] : lesson === 'arrest' ? 'handcuffs' : 'torch';
-  return (
-    <span className="training-taskIcon" data-kind={kind ?? 'none'}>
-      <Icon name={icon} size={20} />
-    </span>
-  );
-}
-
-function Dial({ step }: { step: number }) {
-  const turn = -60 + (120 / (LESSONS.length - 1)) * Math.min(step, LESSONS.length - 1);
-  return (
-    <svg className="training-dial" viewBox="0 0 64 64" aria-hidden="true">
-      <circle cx="32" cy="32" r="30" />
-      <path d="M13 28a22 22 0 0 1 38 0" />
-      <path className="training-needle" d="M32 42V13" style={{ '--turn': `${turn}deg` } as CSSProperties} />
-      <circle className="training-hub" cx="32" cy="42" r="4" />
-    </svg>
-  );
-}
-
-/** The tickets Mr. X has left behind, one slot to a round. */
-function Trail({ file }: { file: FirstCase }) {
-  const his = file.moves.filter(({ role }) => role === 'culprit');
-  return (
-    <div className="training-trail">
-      <h2>{t.hisTickets}</h2>
-      <ol>
-        {ROUNDS.map(({ lesson }, i) => {
-          const spent = his[i];
-          const kind: TicketKind | null = spent ? (spent.secret ? 'secret' : (spent.type as Ride)) : null;
-          const surfaces = isRevealRound(i + 1, FULL_GAME);
-          return (
-            <li key={lesson} className={kind ? `training-ticket training-ticket--${kind}` : 'training-ticket'}>
-              {kind ? (
-                <>
-                  <Icon name={TICKET_ICON[kind]} size={20} />
-                  {TICKET_NAME[kind]}
-                </>
-              ) : (
-                <>
-                  {surfaces && <Icon name="eye" size={20} />}
-                  {surfaces ? t.surfaces : i + 1}
-                </>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </div>
-  );
-}
-
-function Wallet({ file, spend }: { file: FirstCase; spend?: Ride }) {
-  const me = file.players.find(({ role }) => role === ROOKIE);
-  if (!me) return null;
-  const purse = [
-    { kind: 'taxi', left: me.taxiTickets },
-    { kind: 'bus', left: me.busTickets },
-    { kind: 'underground', left: me.undergroundTickets },
-  ] as const;
-  return (
-    <div className="training-wallet">
-      <h2>{t.yourTickets}</h2>
-      <ul>
-        {purse.map(({ kind, left }) => (
-          <li key={kind} data-kind={kind} data-spend={spend === kind}>
-            <Icon name={TICKET_ICON[kind]} size={20} />
-            {TICKET_NAME[kind]}
-            <b key={left}>{left}</b>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function Arrest({ cuffed }: { cuffed: boolean }) {
-  return (
-    <div className="training-arrest" data-cuffed={cuffed} aria-hidden="true">
-      {cuffed && (
-        <div className="training-mugshot">
-          <img src={THEMES.classic.characters.culprit.image} alt="" />
-          <div className="training-bars" />
-          <span className="training-stamp">{t.stamp}</span>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function Ending({
   headingRef,
   onAgain,
@@ -434,6 +220,7 @@ function Ending({
 }) {
   const { ending } = t;
   const navigate = useNavigate();
+  const [tips, setTips] = useState(true);
   const [seat, setSeat] = useState<RoleType | null>(null);
   const [refused, setRefused] = useState(false);
   const leaving = useRef<AbortController | null>(null);
@@ -448,7 +235,7 @@ function Ending({
     leaving.current = attempt;
     setSeat(role);
     setRefused(false);
-    const address = await startGame(role, attempt.signal);
+    const address = await startGame(role, attempt.signal, tips);
     if (attempt.signal.aborted) return;
     if (address) {
       room.admit(() => navigate(address));
@@ -466,6 +253,15 @@ function Ending({
         <p className="training-says">{ending.says}</p>
       </div>
       <div className="training-actions">
+        <label>
+          <input
+            type="checkbox"
+            checked={tips}
+            disabled={seat !== null}
+            onChange={(event) => setTips(event.target.checked)}
+          />
+          {ending.tips}
+        </label>
         <button type="button" className="training-go" disabled={seat !== null} onClick={() => begin(ROOKIE)}>
           {seat === ROOKIE ? ending.detective.busy : ending.detective.name}
           <small>{ending.detective.about}</small>

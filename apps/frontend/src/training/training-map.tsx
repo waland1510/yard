@@ -1,214 +1,143 @@
-import { type CSSProperties, type KeyboardEvent, type RefObject, useEffect, useMemo, useRef } from 'react';
-import { CityGround, CityRoads, CityStops } from '../board/city';
-import { at, frameOf, has } from '../board/geometry';
-import { useMapView } from '../board/use-map-view';
-import { BUCKINGHAM_PALACE, CAMDEN_MARKET, CHINATOWN, COVENT_GARDEN, LANDMARK_NAMES } from '../core/map-data';
+import { at } from '../board/geometry';
+import { nodeDisplayName } from '../core/map-data';
 import { characterFor, THEMES } from '../core/theme-registry';
-import { ALL_NODE_IDS } from '../game/london-coords';
-import { PLAYER_COLOR } from '../hud/tokens';
+import { ALL_EDGES } from '../game/london-coords';
+import { Icon } from '../hud/icons';
 import { wording } from '../i18n/wording';
-import { type FirstCase, type Ride, ROOKIE, standing } from './first-case';
+import { ARREST, CHASE, ROOKIE, remaining, SIGHTING, SQUAD, TRAIL } from './first-case';
 
-export interface Destination {
-  node: number;
-  rides: readonly Ride[];
-}
+const t = wording().training;
+const palace = nodeDisplayName(ARREST, 'classic');
+const origin = at(SIGHTING);
+const x = (node: number) => 240 + (at(node).x - origin.x) * 1.94;
+const y = (node: number) => 217 + (at(node).y - origin.y) * (at(node).y < origin.y ? 1.5 : 1.2);
+const point = (node: number) => `${x(node)},${y(node)}`;
 
-interface TrainingMapProps {
-  svgRef: RefObject<SVGSVGElement | null>;
-  file: FirstCase;
-  destinations: readonly Destination[];
-  /** The tickets this lesson is about; the rest step back. */
-  taught: readonly Ride[];
-  lit: ReadonlySet<number>;
-  tips: readonly number[];
-  /** Keep these stops in view. */
-  focus: readonly number[];
-  closest: number;
-  culpritShown: boolean;
-  hint: number | null;
-  onPick: ((node: number, byKeyboard: boolean) => void) | null;
-}
-
-const { map } = wording().training;
-
-const TAP_REACH_PX = 32;
-const WIDEST_FIRST: readonly Ride[] = ['underground', 'bus', 'taxi'];
-const PIECES = [
-  { role: 'detective3', name: characterFor(THEMES.classic, 'detective3').name },
-  { role: 'detective2', name: characterFor(THEMES.classic, 'detective2').name },
-  { role: ROOKIE, name: map.you },
-] as const;
-
-/** Stops whose neighbour would run into their name. */
-const NAMED_ABOVE: ReadonlySet<number> = new Set([CAMDEN_MARKET, COVENT_GARDEN, BUCKINGHAM_PALACE]);
-
-const place = (node: number): CSSProperties => ({ transform: `translate(${at(node).x}px, ${at(node).y}px)` });
-
-export function TrainingMap({
-  svgRef,
-  file,
-  destinations,
-  taught,
-  lit,
-  tips,
-  focus,
-  closest,
-  culpritShown,
-  hint,
-  onPick,
-}: TrainingMapProps) {
-  const stops = focus.join();
-  const frame = useMemo(() => frameOf(stops.split(',').map(Number), closest), [stops, closest]);
-  const tapRef = useRef<(x: number, y: number, unitsPerPixel: number) => void>(() => undefined);
-  useEffect(() => {
-    tapRef.current = (x, y, unitsPerPixel) => {
-      if (!onPick) return;
-      const away = (node: number) => Math.hypot(at(node).x - x, at(node).y - y);
-      const nearest = (tips.length > 0 ? tips : ALL_NODE_IDS).reduce((a, b) => (away(b) < away(a) ? b : a));
-      if (away(nearest) < TAP_REACH_PX * unitsPerPixel) onPick(nearest, false);
-    };
-  });
-  useMapView(svgRef, frame, tapRef);
-
-  const here = standing(file);
-  const isTaught = (rides: readonly Ride[]) => rides.some((ride) => taught.includes(ride));
-  const open = destinations.filter(({ rides }) => isTaught(rides)).map(({ node }) => node);
-  const named = new Set([here, ...open, ...lit, ...tips]);
+function Token({
+  role,
+  from,
+  to,
+  move,
+}: {
+  role: 'detective1' | 'detective2' | 'detective3';
+  from: number;
+  to: number;
+  move: boolean;
+}) {
+  const node = move ? to : from;
+  const portrait = characterFor(THEMES.classic, role);
   return (
-    // biome-ignore lint/a11y/useSemanticElements: an SVG drawing cannot be a fieldset
-    <svg
-      ref={svgRef}
-      className="lamp-map training-map"
-      role="group"
-      tabIndex={-1}
-      onMouseDown={(event) => event.preventDefault()}
-      aria-label={map.label({ node: here, theme: 'classic' }, lit.size)}
-      data-lamps={lit.size > 0}
-    >
-      <defs>
-        <radialGradient id="training-lamp">
-          <stop offset="0" stopColor="#ff5a6e" />
-          <stop offset="0.45" stopColor="#ff2e55" stopOpacity="0.6" />
-          <stop offset="1" stopColor="#ff2e55" stopOpacity="0" />
-        </radialGradient>
-        <clipPath id="training-face">
-          <circle r={14} />
-        </clipPath>
-      </defs>
-      <CityGround />
-      {ALL_NODE_IDS.map((node) => (
-        <circle
-          key={node}
-          className="training-lamp"
-          data-lit={lit.has(node)}
-          cx={at(node).x}
-          cy={at(node).y}
-          r={38}
-          fill="url(#training-lamp)"
+    <g className="case-token" style={{ transform: `translate(${x(node)}px,${y(node)}px)` }}>
+      <circle r="24" fill="#13243b" stroke={role === ROOKIE ? '#ffce65' : '#70d8ff'} strokeWidth="3" />
+      <image href={portrait.image} x="-21" y="-21" width="42" height="42" clipPath="url(#case-portrait)" />
+      <text y="42">{role === ROOKIE ? t.you : portrait.name}</text>
+    </g>
+  );
+}
+
+/** A fixed close-up of the real roads. No panning, zooming or tiny tap targets to learn. */
+export function TrainingMap({
+  checked,
+  arrived,
+  onArrest,
+}: {
+  checked: number;
+  arrived: boolean;
+  onArrest?: () => void;
+}) {
+  const lit = remaining(checked);
+  return (
+    <div className="training-board">
+      <svg viewBox="0 0 480 450" aria-hidden="true">
+        <defs>
+          <clipPath id="case-portrait">
+            <circle r="21" />
+          </clipPath>
+          <radialGradient id="case-glow">
+            <stop stopColor="#ff284b" stopOpacity=".75" />
+            <stop offset="1" stopColor="#fb233f" stopOpacity="0" />
+          </radialGradient>
+          <pattern id="case-blocks" width="72" height="60" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
+            <path d="M2 2h39v22H2zM46 2h24v42H46zM2 29h18v29H2zM25 29h16v29H25zM46 49h24v9H46z" fill="#263550" />
+          </pattern>
+        </defs>
+        <rect width="480" height="450" fill="url(#case-blocks)" opacity=".48" />
+        <g stroke="#75829c" strokeWidth="2" opacity=".32">
+          {ALL_EDGES.filter(({ a, b }) => [a, b].some((n) => x(n) > -50 && x(n) < 530 && y(n) > -40 && y(n) < 490)).map(
+            ({ a, b, kind }) => (
+              <line key={`${a}-${b}-${kind}`} x1={x(a)} y1={y(a)} x2={x(b)} y2={y(b)} />
+            )
+          )}
+        </g>
+        <path
+          d="M-20 367Q55 313 90 353T220 376T355 395T510 335"
+          stroke="#275375"
+          strokeWidth="27"
+          fill="none"
+          opacity=".5"
         />
-      ))}
-      <CityRoads numbered />
-      <CityStops numbered />
-      {WIDEST_FIRST.map((ride) =>
-        destinations
-          .filter(({ rides }) => rides.includes(ride))
-          .map(({ node }) => (
+        <g fill="none" strokeLinecap="round">
+          {TRAIL.map((node) => (
             <line
-              key={`${ride}-${node}`}
-              className={`training-road training-road--${ride}`}
-              data-taught={taught.includes(ride)}
-              x1={at(here).x}
-              y1={at(here).y}
-              x2={at(node).x}
-              y2={at(node).y}
+              key={node}
+              x1={x(SIGHTING)}
+              y1={y(SIGHTING)}
+              x2={x(node)}
+              y2={y(node)}
+              stroke={lit.includes(node) ? '#f7c964' : '#7e91a3'}
+              strokeWidth="4"
             />
-          ))
-      )}
-      {Object.entries(LANDMARK_NAMES).map(([id, name]) => (
-        <text
-          key={id}
-          className="training-name"
-          data-near={named.has(Number(id))}
-          x={at(+id).x - (+id === CHINATOWN ? 28 : 0)}
-          y={at(+id).y + (NAMED_ABOVE.has(+id) && !tips.includes(+id) ? -23 : 34)}
-        >
-          {name}
+          ))}
+          <path
+            d={`M${point(CHASE.from)} L${point(CHASE.to)} L${point(ARREST)}`}
+            stroke="#fed475"
+            strokeWidth="3"
+            strokeDasharray="6 7"
+          />
+          {SQUAD.map(({ from, to }) => (
+            <path key={to} d={`M${point(from)}L${point(to)}`} stroke="#8edbff" strokeWidth="3" strokeDasharray="4 6" />
+          ))}
+        </g>
+        <g transform={`translate(${point(SIGHTING)})`}>
+          <circle r="18" stroke="#f0c977" strokeWidth="2" fill="#0e1726" />
+          <text y="6">{SIGHTING}</text>
+          <text x="96" y="-7">
+            {nodeDisplayName(SIGHTING, 'classic')}
+          </text>
+        </g>
+        {lit.map((node) => (
+          <g key={node} transform={`translate(${point(node)})`}>
+            <circle className="case-glow" r="51" fill="url(#case-glow)" />
+            <circle r="19" fill="#ae1d38" stroke="#ffc9a7" strokeWidth="2" />
+            <text y="6">{node}</text>
+          </g>
+        ))}
+        <text x={x(ARREST) + 53} y={y(ARREST) - 62}>
+          {palace}
         </text>
-      ))}
-      {destinations.map(({ node, rides }) => (
-        // biome-ignore lint/a11y/useSemanticElements: SVG has no button element
-        <g
-          key={node}
-          className="training-stop"
-          data-taught={isTaught(rides)}
-          role="button"
-          tabIndex={0}
-          aria-label={map.stop(rides, { node, theme: 'classic' }, lit.has(node))}
-          style={place(node)}
-          onKeyDown={(event: KeyboardEvent) => {
-            if (event.key !== 'Enter' && event.key !== ' ') return;
-            event.preventDefault();
-            onPick?.(node, true);
-          }}
-          onClick={(event) => {
-            // Pointer taps are read by the map itself; only assistive technology clicks with no detail.
-            if (event.detail === 0) onPick?.(node, true);
-          }}
+        <Token role={ROOKIE} from={CHASE.from} to={CHASE.to} move={arrived} />
+        {SQUAD.map((officer, i) => (
+          <Token key={officer.role} {...officer} move={checked > i} />
+        ))}
+      </svg>
+      <div className="case-ticket" aria-hidden="true">
+        <Icon name="cab" size={20} />
+        {wording().themes.classic.transportation.taxi}
+        <span>
+          {SIGHTING} → {onArrest ? ARREST : '?'}
+        </span>
+      </div>
+      {onArrest && (
+        <button
+          type="button"
+          className="training-target"
+          style={{ top: `${(y(ARREST) / 450) * 100}%` }}
+          aria-label={palace}
+          onClick={onArrest}
         >
-          <circle className="training-focus" r={26} />
-          {has(node, 'underground') && <circle className="training-ring training-ring--underground" r={20} />}
-          {has(node, 'bus') && <circle className="training-ring training-ring--bus" r={15.5} />}
-          <circle className="training-disc" r={12.5} />
-          <text className="city-number">{node}</text>
-        </g>
-      ))}
-      {tips.map((node) => (
-        <g key={node} className="training-tip" style={place(node)}>
-          <path d="M0 -18C-9 -29 -13 -35 -13 -42a13 13 0 0 1 26 0c0 7-4 13-13 24z" />
-          <text y={-41}>?</text>
-        </g>
-      ))}
-      {hint !== null && (
-        <g className="training-hint" style={place(hint)}>
-          <circle r={30} />
-        </g>
+          {ARREST}
+        </button>
       )}
-      {culpritShown && (
-        <g className="training-culprit" style={place(standing(file, 'culprit'))}>
-          <circle className="training-ping" r={18} />
-          <g transform="translate(-17 -19)">
-            <circle r={17} fill={PLAYER_COLOR.culprit} />
-            <image
-              href={THEMES.classic.characters.culprit.image}
-              x={-14}
-              y={-14}
-              width={28}
-              height={28}
-              clipPath="url(#training-face)"
-              preserveAspectRatio="xMidYMid slice"
-            />
-          </g>
-        </g>
-      )}
-      {PIECES.map(({ role, name }) => (
-        <g key={role} className="training-piece" style={place(standing(file, role))}>
-          {role === ROOKIE && <circle className="training-here" r={19} />}
-          <g transform="translate(17 -19)">
-            <circle r={17} fill={PLAYER_COLOR[role]} />
-            <image
-              href={characterFor(THEMES.classic, role).image}
-              x={-14}
-              y={-14}
-              width={28}
-              height={28}
-              clipPath="url(#training-face)"
-              preserveAspectRatio="xMidYMid slice"
-            />
-            <text y={-22}>{name}</text>
-          </g>
-        </g>
-      ))}
-    </svg>
+    </div>
   );
 }

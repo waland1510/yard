@@ -24,9 +24,12 @@ export function readStarts(stops: readonly number[]): StartingPositions | null {
 export function createGameState(
   themeName = 'classic',
   startingPositions = getStartingPositions(),
-  rules = FULL_GAME
+  rules = FULL_GAME,
+  rookie = false
 ): GameState {
-  const channel = channelFor(Math.random().toString(36).substring(7), rules);
+  // Like the length, the first-game setting survives reconnects and server restarts in the code.
+  const prefix = rookie && rules.length === 'quick' ? 'rookie-' : '';
+  const channel = channelFor(prefix + Math.random().toString(36).substring(7), rules);
   const theme = themes[themeName] ?? themes.classic;
 
   return {
