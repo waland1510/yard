@@ -53,7 +53,9 @@ export default async function (fastify: FastifyInstance) {
   );
 
   // Create New Game
-  fastify.post<{ Body: { theme?: string; withAI?: boolean; starts?: number[]; length?: GameLength } | undefined }>(
+  fastify.post<{
+    Body: { theme?: string; withAI?: boolean; starts?: number[]; length?: GameLength; rookie?: boolean } | undefined;
+  }>(
     '/games',
     {
       schema: {
@@ -62,6 +64,7 @@ export default async function (fastify: FastifyInstance) {
           properties: {
             theme: { type: 'string', maxLength: 50 },
             withAI: { type: 'boolean' },
+            rookie: { type: 'boolean' },
             starts: { type: 'array', items: NODE_ID, minItems: 6, maxItems: 6 },
             length: { type: 'string', enum: Object.keys(RULES) },
           },
@@ -69,12 +72,17 @@ export default async function (fastify: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const { theme, starts, length = 'full' } = request.body ?? {};
+      const { theme, starts, length = 'full', rookie, withAI } = request.body ?? {};
       const startingPositions = starts && readStarts(starts);
       if (startingPositions === null) {
         return reply.code(400).send({ success: false, error: 'Not a possible start' });
       }
-      const { channel, players, currentTurn } = createGameState(theme, startingPositions, RULES[length]);
+      const { channel, players, currentTurn } = createGameState(
+        theme,
+        startingPositions,
+        RULES[length],
+        rookie && withAI
+      );
       try {
         const createdGame = await createGame(channel, players, currentTurn, theme);
         reply.code(201).send({

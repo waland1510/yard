@@ -19,6 +19,8 @@ function baseUrl(): string {
 }
 
 export interface CreateGameRequest {
+  /** A first chase against an easier fugitive. */
+  rookie?: boolean;
   theme: ThemeName;
   withAI?: boolean;
   /** Starting stops in seat order, to replay someone else's start. Random when left out. */

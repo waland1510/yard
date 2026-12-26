@@ -6815,6 +6815,76 @@
     }
   },
   {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.96,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/training/",
+        "action": "modified",
+        "summary": "Replace the six lessons with a cab chase, a ticket clue and a palace arrest. Keep the film skippable and offer a quick game, a role switch or a replay."
+      },
+      {
+        "file": "apps/frontend/src/three/title-scene.ts",
+        "action": "modified",
+        "summary": "Let the training camera wait for the first move and follow the departing cab."
+      },
+      {
+        "file": "apps/frontend/src/i18n/",
+        "action": "modified",
+        "summary": "Write the new case and optional tips in all five languages."
+      },
+      {
+        "file": "apps/frontend/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Show tips only on the detective’s first three turns when requested."
+      },
+      {
+        "file": "apps/frontend/src/net/rest-client.ts",
+        "action": "modified",
+        "summary": "Request an easier opponent for a detective starting from training."
+      },
+      {
+        "file": "apps/backend/src/app/",
+        "action": "modified",
+        "summary": "Keep the easier opponent setting in the quick game code. Prefer visible tickets and allow less optimal escapes in those games."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Case and handoff",
+        "method": "Frontend unit and component tests",
+        "passed": true,
+        "evidence": "Verified taxi connections, the three possible stops, the last lamp, completion, replay, skipping, reduced motion, optional tips and both seats."
+      },
+      {
+        "check": "Viewport and motion",
+        "method": "Production build in local Chrome with desktop and emulated touch viewports",
+        "passed": true,
+        "evidence": "Verified the cab and camera at the palace, and tested the final map target on a 320 × 568 screen with reduced motion and data saving."
+      },
+      {
+        "check": "Game creation and AI",
+        "method": "Nx backend tests",
+        "passed": true,
+        "evidence": "311 tests passed, including the opt-in quick game, ordinary games and moving with only a secret ticket."
+      },
+      {
+        "check": "Frontend and backend verification",
+        "method": "Nx tests, type checks, builds and React Doctor diff",
+        "passed": true,
+        "evidence": "Both projects built and type checked. 6786 frontend tests passed in the full run. Two city rendering tests timed out and passed on rerun. React Doctor found no issues in the changes."
+      }
+    ],
+    "audit": {
+      "intent_ref": "first-case-chase-clue-arrest",
+      "timestamp": "2026-12-26T05:29:08Z",
+      "agent_version": "1.0"
+    }
+  },
+  {
     "agent": "Developer",
     "status": "success",
     "confidence": 0.95,

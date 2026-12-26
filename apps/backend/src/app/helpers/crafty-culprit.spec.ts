@@ -66,6 +66,23 @@ describe('craftyCulprit', () => {
     }
   });
 
+  it.each([true, false])(
+    'craftyCulprit_rookie_usesASecretOnlyWhenNecessary (ordinary tickets %s)',
+    async (ordinary) => {
+      const culprit = seat('culprit', 1, {
+        taxiTickets: ordinary ? 1 : 0,
+        busTickets: 0,
+        undergroundTickets: 0,
+        secretTickets: 2,
+        doubleTickets: 1,
+      });
+      const game = { ...table(culprit, [seat('detective1', 8)]), channel: 'quick-rookie-abc' };
+      const move = await new AIPlayerService().calculateMove(game, culprit);
+      expect(move.secret).toBe(!ordinary);
+      if (ordinary) expect(move.double).toBe(false);
+    }
+  );
+
   it('craftyCulprit_withEveryWayOutBlocked_givesHimselfUp', async () => {
     const exits = [...new Set(GAME_GRAPH.get(3)?.taxi), ...(GAME_GRAPH.get(3)?.bus ?? [])];
     const culprit = seat('culprit', 3);
