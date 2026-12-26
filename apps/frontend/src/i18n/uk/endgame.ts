@@ -3,7 +3,7 @@ import { capital } from '../grammar';
 import type { Wording } from '../wording';
 import { count, roundsShort, stops } from './numbers';
 import { casesOf, casesOfAll } from './people';
-import { cityOf, labelOf, nameOf } from './places';
+import { cityOf, labelOf, nameOf, whereIs } from './places';
 import { rideOf } from './rides';
 
 type Endgame = Wording['endgame'];
@@ -37,18 +37,32 @@ const howItEnded = (ending: ChaseFacts['ending']) => {
     : `у кут заганяє ${casesOf(ending.wall[0]).nom}`;
 };
 
+const verdict: Endgame['verdict'] = {
+  won: 'Перемога',
+  lost: 'Поразка',
+  title: ({ kind }) => (kind === 'cornered' ? 'Глухий кут!' : kind === 'caught' ? 'Спіймано!' : 'Утеча вдалася!'),
+  story: ({ ending, fugitive, at, round, by }) => {
+    const whom = casesOf(fugitive);
+    if (ending.kind === 'escaped')
+      return `Позаду ${roundsShort(round)}, а ${whom.acc} так і не спіймано. Остання зупинка: ${labelOf(at)}.`;
+    if (ending.kind === 'cornered')
+      return `Раунд ${round}. ${capital(whom.nom)} у пастці ${whereIs(at)}: усі виходи ${ending.wall.length === 1 ? 'перекриває' : 'перекривають'} ${casesOfAll(ending.wall).nom}.`;
+    const ride = by ? ` ${rideOf(fugitive.theme, by).by}` : '';
+    return `Раунд ${round}. ${capital(casesOf(ending.captor).nom)} прибуває${ride}, і ${whom.acc} спіймано ${whereIs(at)}.`;
+  },
+  film: 'Короткий фільм про всю погоню, разом із таємними ходами.',
+};
+
 const film: Endgame['film'] = {
   label: 'Фільм про втечу',
   skip: 'До першої шпальти',
   suspect: 'Об’єкт',
   opening: {
-    kicker: (cornered) => (cornered ? 'Глухий кут! Усі виходи перекрито.' : 'Одна ніч. Один утікач.'),
+    kicker: (ending, fugitive) => `${verdict.title(ending, fugitive)} А ось як усе було.`,
     title: 'Велика втеча',
     route: (fugitive) => `Справжній маршрут ${casesOf(fugitive).gen}. Показуємо вперше`,
   },
   finale: {
-    title: ({ kind }) =>
-      kind === 'cornered' ? 'Глухий кут!' : kind === 'caught' ? 'Сітка затягнулася' : 'Шукай вітру в полі',
     facts: ({ rounds, miles, ending }) =>
       [
         roundsShort(rounds),
@@ -169,4 +183,4 @@ const reviewMap: Endgame['reviewMap'] = {
   setOut: (who, from) => `${casesOf(who).nom}, старт: ${labelOf(from)}`,
 };
 
-export const endgame: Endgame = { page, film, keepsake, medal, career, orders, wardrobe, reviewMap };
+export const endgame: Endgame = { page, verdict, film, keepsake, medal, career, orders, wardrobe, reviewMap };

@@ -23,7 +23,7 @@ export function MedalCabinet() {
   }, [games, bestStreak, spread]);
   return (
     <>
-      <button type="button" className="setup-ghostBtn" onClick={() => setOpen(true)}>
+      <button type="button" className="title-link" onClick={() => setOpen(true)}>
         {file.title}
       </button>
       {open && <Cabinet won={won} onDress={() => setDressing(true)} onClose={() => setOpen(false)} />}

@@ -1,9 +1,8 @@
 import type { Wording } from '../wording';
 import { names } from './names';
-import { allOf, rounds, roundsDative } from './numbers';
+import { rounds, roundsDative } from './numbers';
 import { cityOf } from './places';
 import { table } from './table';
-import { themes } from './themes';
 
 type Setup = Wording['setup'];
 
@@ -22,42 +21,31 @@ const title: Setup['title'] = {
   newGame: 'Neues Spiel',
   today: 'Fall des Tages',
   note: (length, about) => `${play[length]}: ${about}, gegen die KI.`,
-  otherLength: (length, count) =>
-    length === 'full' ? `Mehr Zeit? Spiel volle ${rounds(count)}` : `Keine Zeit? Spiel flotte ${rounds(count)}`,
   tour: 'Erst mal umsehen',
 };
 
 const world: Setup['world'] = {
   title: 'Wähl deine Welt',
-  about: 'Jede Welt hat ihre eigene Besetzung, ihre eigene Stadt und ihren eigenen Nahverkehr.',
-  cast: (theme) => `${themes[theme].culprit} gegen ${allOf(themes[theme].detectives)}`,
 };
 
 const name: Setup['name'] = {
   title: 'Wie heißt du?',
-  about: 'Alle am Tisch sehen deinen Namen. Mister X auch.',
-  label: 'Dein Name',
-  example: 'Kommissar Zufall',
-  missing: 'Ohne Namen geht’s nicht weiter',
 };
 
 const role: Setup['role'] = {
   title: 'Wähl deine Rolle',
   about: ({ theme, name: culprit }) =>
     `${culprit}${theme === 'classic' ? '' : ' (unser Mister X)'} versteckt sich, und fünf Detektive suchen.`,
-  choices: 'Deine Rolle',
   seat: ({ role: seat, theme }) => (seat === 'culprit' && theme === 'classic' ? 'Versteckt sich' : names.seat(seat)),
-  missing: 'Ohne Rolle geht’s nicht weiter',
 };
 
 const squad: Setup['squad'] = {
-  title: 'Stell dein Team zusammen',
   about: 'Wer nimmt die anderen Plätze?',
+  rename: 'Detektive umbenennen',
   roster: { allies: 'An deiner Seite', hunters: 'Dir auf den Fersen' },
   rosterHint: 'Tipp ein Gesicht an und tauf es um. Der Yard merkt sich das.',
   shuffle: 'Alberne Namen',
   usual: 'Echte Namen',
-  choices: 'Dein Team',
   now: {
     name: 'Sofort spielen',
     about: 'Die KI spielt die anderen Plätze. Freunde können später noch einen übernehmen.',
@@ -67,7 +55,6 @@ const squad: Setup['squad'] = {
     about: 'Verschick einen Link und starte, wann du willst. Freie Plätze spielt die KI.',
   },
   length: 'Wie viel Zeit hast du?',
-  lengths: 'Spiellänge wählen',
   start: 'Spiel starten',
 };
 
@@ -132,15 +119,7 @@ export const setup: Setup = {
   page: 'Spiel einrichten',
   sound: { turnOn: 'Ton einschalten', turnOff: 'Ton ausschalten' },
   howToPlay: 'So geht’s',
-  steps: {
-    progress: 'Schritte bis zum Spiel',
-    names: { welcome: 'Lage', theme: 'Welt', name: 'Deckname', role: 'Rolle', options: 'Team' },
-    done: (step) => `${step}, erledigt`,
-  },
-  eyebrow: 'Mach dich bereit für die Jagd',
-  footer: 'Fang Mister X · oder sei Mister X',
   back: 'Zurück',
-  next: 'Weiter',
   newPlayer: 'Grünschnabel',
   title,
   world,

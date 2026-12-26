@@ -7,6 +7,7 @@ import { useCareerStore } from '../stores/career-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { useWeeklyStore, weekFile } from '../stores/weekly-store';
+import { openFrontPage, renderFrontPage, seeTheLastMove } from '../test/end-screen';
 import { installMatchMedia } from '../test/match-media';
 import { VictoryOverlay } from './victory-overlay';
 
@@ -29,12 +30,12 @@ function play(channel: string, status: 'active' | 'finished', role: RoleType = '
 function finish(channel: string, role?: RoleType) {
   act(() => useGameStateStore.getState().reset());
   play(channel, 'finished', role);
-  return render(<VictoryOverlay />);
+  return renderFrontPage();
 }
 
 describe('OrderComplete', () => {
   beforeEach(() => {
-    vi.useFakeTimers({ now: new Date(2026, 11, 27, 23, 50), toFake: ['Date'] });
+    vi.useFakeTimers({ now: new Date(2026, 11, 27, 23, 50), toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     installMatchMedia(true);
     window.localStorage.clear();
     useCareerStore.setState({ games: [] });
@@ -93,18 +94,20 @@ describe('OrderComplete', () => {
     expect(news()).toBeNull();
   });
 
-  it('orderComplete_forAGameBegunOnSunday_countsForThatWeek', () => {
+  it('orderComplete_forAGameBegunOnSunday_countsForThatWeek', async () => {
     play('real1', 'active');
     const { unmount } = render(<VictoryOverlay />);
     vi.setSystemTime(new Date(2026, 11, 28, 0, 10));
     play('real1', 'finished');
+    await seeTheLastMove();
+    openFrontPage();
     expect(news()).toBeTruthy();
     expect(Object.keys(doneIn(1))).toEqual(['smile-please']);
     expect(doneIn(2)).toEqual({});
     unmount();
   });
 
-  it('orderComplete_withCardsFoundDuringTheGame_remembersThemForTheEnd', () => {
+  it('orderComplete_withCardsFoundDuringTheGame_remembersThemForTheEnd', async () => {
     vi.setSystemTime(new Date(2027, 0, 12, 12));
     play('real1', 'active');
     render(<VictoryOverlay />);
@@ -118,6 +121,8 @@ describe('OrderComplete', () => {
       }
     });
     play('real1', 'finished');
+    await seeTheLastMove();
+    openFrontPage();
     expect(screen.getByText('Yours Sincerely')).toBeTruthy();
     expect(Object.keys(doneIn(4))).toEqual(['yours-sincerely']);
   });

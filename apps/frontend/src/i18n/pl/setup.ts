@@ -1,9 +1,8 @@
 import type { GameLength } from '@yard/shared-utils';
 import type { Wording } from '../wording';
 import { names } from './names';
-import { allOf, rounds } from './numbers';
+import { rounds } from './numbers';
 import { declined } from './people';
-import { themes } from './themes';
 
 type Setup = Wording['setup'];
 
@@ -21,44 +20,31 @@ const title: Setup['title'] = {
   newGame: 'Nowa gra',
   today: 'Sprawa dnia',
   note: (length, about) => `${play[length]}: ${about}, przeciwko AI.`,
-  otherLength: (length, count) =>
-    length === 'full'
-      ? `Masz więcej czasu? Pełna gra to ${rounds(count)}`
-      : `Spieszysz się? Szybka gra to ${rounds(count)}`,
   tour: 'Zobacz, co jest w grze',
 };
 
 const world: Setup['world'] = {
   title: 'Wybierz swój świat',
-  about: 'Każdy ma własną obsadę, własne miasto i własny sposób na korki.',
-  cast: (theme) => `${themes[theme].culprit} kontra ${allOf(themes[theme].detectives)}`,
 };
 
 const name: Setup['name'] = {
   title: 'Jak masz na imię?',
-  about: 'Zobaczą to inni gracze. Mister X też.',
-  label: 'Imię gracza',
-  example: 'Alicja',
-  missing: 'Wpisz imię, żeby przejść dalej',
 };
 
 const role: Setup['role'] = {
   title: 'Kim chcesz być?',
   about: (culprit) =>
     `${culprit.name}${culprit.theme === 'classic' ? '' : ' (tutejszy Mister X)'} ucieka, a pięciu detektywów rusza w pościg.`,
-  choices: 'Wybierz rolę',
   seat: ({ role: seat, theme }) => (seat === 'culprit' && theme === 'classic' ? 'Ucieka' : names.seat(seat)),
-  missing: 'Wybierz rolę, żeby przejść dalej',
 };
 
 const squad: Setup['squad'] = {
-  title: 'Zbierz ekipę',
   about: 'Kto zajmie pozostałe miejsca?',
+  rename: 'Zmień imiona detektywów',
   roster: { allies: 'Twoja ekipa', hunters: 'Depczą ci po piętach' },
   rosterHint: 'Dotknij portretu, żeby zmienić imię. Zostanie na następny raz.',
   shuffle: 'Śmieszne ksywki',
   usual: 'Zwykłe imiona',
-  choices: 'Wybierz ekipę',
   now: {
     name: 'Gram od razu',
     about: 'Na pozostałych miejscach gra AI. Znajomi mogą dołączyć później i przejąć któreś z nich.',
@@ -68,7 +54,6 @@ const squad: Setup['squad'] = {
     about: 'Wyślij link i zacznij, kiedy chcesz. Na wolnych miejscach zagra AI.',
   },
   length: 'Ile masz czasu?',
-  lengths: 'Wybierz długość gry',
   start: 'Zacznij grę',
 };
 
@@ -133,15 +118,7 @@ export const setup: Setup = {
   page: 'Przygotowanie gry',
   sound: { turnOn: 'Włącz dźwięk', turnOff: 'Wyłącz dźwięk' },
   howToPlay: 'Jak grać',
-  steps: {
-    progress: 'Postęp przygotowań',
-    names: { welcome: 'Odprawa', theme: 'Świat', name: 'Tożsamość', role: 'Rola', options: 'Ekipa' },
-    done: (step) => `${step}: gotowe`,
-  },
-  eyebrow: 'Szykuj się do pościgu',
-  footer: 'Złap Mistera X · albo nim bądź',
   back: 'Wstecz',
-  next: 'Dalej',
   newPlayer: 'Żółtodziób',
   title,
   world,

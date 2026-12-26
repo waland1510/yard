@@ -37,18 +37,37 @@ const page: Endgame['page'] = {
   challengeFailed: 'Impossible de partager le défi',
 };
 
+const verdict: Endgame['verdict'] = {
+  won: 'Victoire',
+  lost: 'Défaite',
+  title: ({ kind }, fugitive) => {
+    if (kind === 'cornered') return 'Dos au mur !';
+    if (kind === 'escaped') return 'En fuite !';
+    return fugitiveGender(fugitive.theme) === 'f' ? 'Attrapée !' : 'Attrapé !';
+  },
+  story: ({ ending, fugitive, at, round, by }) => {
+    const who = called(fugitive);
+    const where = places.whereIs(at);
+    if (ending.kind === 'escaped')
+      return `Après ${rounds(round)}, ${who.le} court toujours. Dernier arrêt : ${places.labelOf(at)}.`;
+    if (ending.kind === 'cornered')
+      return `Tour ${round}. ${who.opening} est dos au mur ${where} : ${peopleSlots('wall', ending.wall).wall} ${ending.wall.length === 1 ? 'bouche' : 'bouchent'} toutes les issues.`;
+    const ride = by ? ` ${rideForms(fugitive.theme, by).en}` : '';
+    return `Tour ${round}. ${called(ending.captor).opening} arrive${ride} et attrape ${who.le} ${where}.`;
+  },
+  film: 'Un petit film de toute la poursuite, coups secrets compris.',
+};
+
 const film: Endgame['film'] = {
   label: 'Le film de la cavale',
   skip: 'Aller à la une',
   suspect: 'Suspect',
   opening: {
-    kicker: (cornered) => (cornered ? 'Dos au mur ! Toutes les issues étaient bouchées.' : 'Une nuit. Une cavale.'),
+    kicker: (ending, fugitive) => `${verdict.title(ending, fugitive)} Voici comment ça s’est passé.`,
     title: 'La Cavale',
     route: (fugitive) => `Le vrai trajet ${called(fugitive).de}, images inédites`,
   },
   finale: {
-    title: ({ kind }) =>
-      kind === 'cornered' ? 'Dos au mur !' : kind === 'caught' ? 'Le filet se referme' : 'Sans laisser de trace',
     facts: ({ rounds: lasted, miles, ending }) => {
       const end =
         ending.kind === 'cornered'
@@ -183,4 +202,4 @@ const reviewMap: Endgame['reviewMap'] = {
   setOut: (who, from) => `${called(who).opening}, au départ ${placeOnTheBoard(from).de}`,
 };
 
-export const endgame: Endgame = { page, film, keepsake, medal, career, orders, wardrobe, reviewMap };
+export const endgame: Endgame = { page, verdict, film, keepsake, medal, career, orders, wardrobe, reviewMap };

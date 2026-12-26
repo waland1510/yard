@@ -433,7 +433,10 @@
 
 @media (max-width: 480px) {
   .orders-envelope {
+    position: static;
     gap: 12px;
+    translate: none;
+    margin: -4px 0 14px;
   }
 
   .orders-envelopeText strong {

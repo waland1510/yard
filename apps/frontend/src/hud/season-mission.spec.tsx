@@ -5,6 +5,7 @@ import { useCareerStore } from '../stores/career-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { useSeasonStore } from '../stores/season-store';
+import { openFrontPage, renderFrontPage, seeTheLastMove } from '../test/end-screen';
 import { installMatchMedia } from '../test/match-media';
 import { VictoryOverlay } from './victory-overlay';
 
@@ -27,12 +28,12 @@ function play(channel: string, status: 'active' | 'finished', theme = 'classic',
 function finish(channel: string, theme?: string, role?: RoleType) {
   act(() => useGameStateStore.getState().reset());
   play(channel, 'finished', theme, role);
-  return render(<VictoryOverlay />);
+  return renderFrontPage();
 }
 
 describe('SeasonDone', () => {
   beforeEach(() => {
-    vi.useFakeTimers({ now: new Date(2027, 10, 6, 23, 50), toFake: ['Date'] });
+    vi.useFakeTimers({ now: new Date(2027, 10, 6, 23, 50), toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     installMatchMedia(true);
     window.localStorage.clear();
     useCareerStore.setState({ games: [] });
@@ -84,11 +85,13 @@ describe('SeasonDone', () => {
     expect(runs()).toEqual({});
   });
 
-  it('seasonDone_forAGameBegunOnTheLastEvening_stillCounts', () => {
+  it('seasonDone_forAGameBegunOnTheLastEvening_stillCounts', async () => {
     play('real1', 'active');
     render(<VictoryOverlay />);
     vi.setSystemTime(new Date(2027, 10, 7, 0, 10));
     play('real1', 'finished');
+    await seeTheLastMove();
+    openFrontPage();
     expect(news()).toBeTruthy();
     expect(runs()).toEqual({ 'autumn-2027': { classic: 'real1' } });
   });

@@ -8,6 +8,7 @@ import { useGameStateStore } from '../stores/game-state-store';
 import { useMedalStore } from '../stores/medal-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { useWardrobeStore } from '../stores/wardrobe-store';
+import { openFilm, openFrontPage } from '../test/end-screen';
 import { installMatchMedia } from '../test/match-media';
 import { createGetawayFilm } from '../three/getaway-film';
 import { VictoryOverlay } from './victory-overlay';
@@ -19,13 +20,15 @@ vi.mock('../three/getaway-film', () => ({
   createGetawayFilm: vi.fn(() => ({ still: () => null, dispose: vi.fn() })),
 }));
 
-function finish(channel: string, role: RoleType, theme: ThemeName = 'classic') {
+function finish(channel: string, role: RoleType, theme: ThemeName = 'classic', open = openFrontPage) {
   act(() => {
     useGameStateStore.getState().reset();
     useGameStateStore.getState().applyServerState({ ...getawayDemoState(), channel, theme });
     useRunnerStore.setState({ myRole: role, myName: 'Val' });
   });
-  return render(<VictoryOverlay />);
+  const view = render(<VictoryOverlay />);
+  open();
+  return view;
 }
 const news = () => within(screen.getByRole('list', { name: 'New in your wardrobe' }));
 
@@ -97,13 +100,13 @@ describe('GetawayFilm outfits', () => {
   });
 
   it.each(['detective1', 'detective5'] as const)('getawayFilm_watchedBy_%s_showsTheTrenchCoat', async (role) => {
-    finish('mock-getaway', role);
+    finish('mock-getaway', role, 'classic', openFilm);
     await waitFor(() => expect(createGetawayFilm).toHaveBeenCalled());
     expect(vi.mocked(createGetawayFilm).mock.calls[0][0].look).toEqual(standardLook('classic'));
   });
 
   it('getawayFilm_watchedByMrX_showsWhatHeWore', async () => {
-    finish('mock-getaway', 'culprit');
+    finish('mock-getaway', 'culprit', 'classic', openFilm);
     await waitFor(() => expect(createGetawayFilm).toHaveBeenCalled());
     expect(vi.mocked(createGetawayFilm).mock.calls[0][0].look).toMatchObject({
       outfit: 'gent',

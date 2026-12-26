@@ -1,8 +1,8 @@
 import { capital, uncapital } from '../grammar';
 import type { Wording } from '../wording';
 import { genitive } from './cases';
-import { allOf, kilometres, rounds } from './numbers';
-import { boardForms, cityOf, labelOf, nameOf } from './places';
+import { allOf, kilometres, rounds, roundsDative } from './numbers';
+import { boardForms, cityOf, labelOf, nameOf, whereIs } from './places';
 import { nameOfRide, rideForms } from './rides';
 
 type Endgame = Wording['endgame'];
@@ -29,18 +29,31 @@ const page: Endgame['page'] = {
   challengeFailed: 'Die Herausforderung ließ sich nicht teilen',
 };
 
+const verdict: Endgame['verdict'] = {
+  won: 'Gewonnen',
+  lost: 'Verloren',
+  title: ({ kind }) => `${ENDED[kind]}!`,
+  story: ({ ending, fugitive, at, round, by }) => {
+    if (ending.kind === 'escaped')
+      return `Nach ${roundsDative(round)} ist ${fugitive.name} immer noch auf freiem Fuß. Letzter Halt: ${labelOf(at)}.`;
+    if (ending.kind === 'cornered')
+      return `Runde ${round}. ${fugitive.name} sitzt ${whereIs(at)} fest: ${allOf(ending.wall.map(({ name }) => name))} ${ending.wall.length === 1 ? 'versperrt' : 'versperren'} jeden Ausweg.`;
+    const ride = by ? ` ${rideForms(fugitive.theme, by).by}` : '';
+    return `Runde ${round}. ${ending.captor.name} kommt${ride} und schnappt sich ${fugitive.name} ${whereIs(at)}.`;
+  },
+  film: 'Ein kurzer Film der ganzen Jagd, geheime Züge inklusive.',
+};
+
 const film: Endgame['film'] = {
   label: 'Der Film zur Flucht',
   skip: 'Direkt zur Titelseite',
   suspect: 'Gesucht',
   opening: {
-    kicker: (cornered) => (cornered ? 'Umzingelt! Jeder Ausweg war dicht.' : 'Eine Nacht. Ein Phantom.'),
+    kicker: (ending, fugitive) => `${verdict.title(ending, fugitive)} Und so ist es passiert.`,
     title: 'Die Flucht',
     route: (fugitive) => `Die wahre Route von ${fugitive.name}, nie zuvor gezeigt`,
   },
   finale: {
-    title: ({ kind }) =>
-      kind === 'cornered' ? 'Umzingelt!' : kind === 'caught' ? 'Das Netz ist zu' : 'Spurlos verschwunden',
     facts: ({ rounds: lasted, miles, ending }) => {
       const end =
         ending.kind === 'cornered'
@@ -117,6 +130,7 @@ const keepsake: Endgame['keepsake'] = {
 
 export const endgame: Endgame = {
   page,
+  verdict,
   film,
   keepsake,
   medal: {

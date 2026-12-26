@@ -1,11 +1,9 @@
 import type { GameLength } from '@yard/shared-utils';
 import type { MedalSide } from '../../core/medals';
-import type { ThemeName } from '../../core/theme-registry';
 import type { Person } from '../facts';
 import { names } from './names';
-import { allOf, rounds } from './numbers';
+import { rounds } from './numbers';
 import { cityOf } from './places';
-import { themes } from './themes';
 
 /** Buttons on the title screen: about 16 letters. */
 const play: Record<GameLength, string> = { quick: 'Quick play', full: 'Full game' };
@@ -27,40 +25,28 @@ const title = {
   today: 'Today’s case',
   /** `about` says "12 rounds, about 8 minutes". */
   note: (length: GameLength, about: string) => `${play[length]}: ${about}, against the AI.`,
-  /** Offers whichever length the big button doesn't. */
-  otherLength: (length: GameLength, count: number) =>
-    length === 'full' ? `Got longer? Play the full ${rounds(count)}` : `In a hurry? Play a quick ${rounds(count)}`,
   tour: 'See what’s in the game',
 };
 
 const world = {
   title: 'Choose your world',
-  about: 'Each world has its own cast, its own city and its own way to get about.',
-  /** Under each world's name. */
-  cast: (theme: ThemeName) => `${themes[theme].culprit} vs ${allOf(themes[theme].detectives)}`,
 };
 
 const name = {
   title: 'What’s your name?',
-  about: 'The other players will see it. So will Mr. X.',
-  label: 'Player name',
-  example: 'Detective Alice',
-  missing: 'Enter a name to continue',
 };
 
 const role = {
   title: 'Pick your role',
   about: (culprit: Person) =>
     `${culprit.theme === 'classic' ? 'Mr. X' : `${culprit.name} (our Mr. X)`} hides, and five detectives go looking.`,
-  choices: 'Choose your role',
   /** Under the character's name: their seat or, for Mr. X himself, what he does. About 14 letters. */
   seat: ({ role, theme }: Person) => (role === 'culprit' && theme === 'classic' ? 'Hides' : names.seat(role)),
-  missing: 'Pick a role to continue',
 };
 
 const squad = {
-  title: 'Assemble your squad',
   about: 'Who’s taking the other seats?',
+  rename: 'Rename the detectives',
   /** Over the portraits of the detectives the player isn't, up to 24 letters each. */
   roster: { allies: 'Your squad', hunters: 'Hot on your heels' },
   /** Under them, up to 60 letters. */
@@ -68,14 +54,12 @@ const squad = {
   /** Two small buttons side by side, up to 18 letters each. */
   shuffle: 'Silly names',
   usual: 'Usual names',
-  choices: 'Choose your squad',
   now: { name: 'Play now', about: 'AI plays the other seats. Friends can still join later and take one over.' },
   friends: {
     name: 'Gather friends first',
     about: 'Share a link and start when you’re ready. AI plays any seat nobody takes.',
   },
   length: 'How long have you got?',
-  lengths: 'Choose how long to play',
   start: 'Start game',
 };
 
@@ -152,16 +136,7 @@ export const setup = {
   page: 'Game setup',
   sound: { turnOn: 'Turn sound on', turnOff: 'Turn sound off' },
   howToPlay: 'How to play',
-  steps: {
-    progress: 'Game setup progress',
-    /** Five of them side by side at the top of a phone: about 9 letters each. */
-    names: { welcome: 'Briefing', theme: 'World', name: 'Identity', role: 'Role', options: 'Squad' },
-    done: (step: string) => `${step}, done`,
-  },
-  eyebrow: 'Prepare for the pursuit',
-  footer: 'Catch Mr. X · or be Mr. X',
   back: 'Back',
-  next: 'Next',
   /** Whoever plays without giving a name. */
   newPlayer: 'Rookie',
   title,

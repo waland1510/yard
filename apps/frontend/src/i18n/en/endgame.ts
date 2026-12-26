@@ -2,7 +2,7 @@ import type { ThemeName } from '../../core/theme-registry';
 import type { Person, Stop } from '../facts';
 import type { FrontPageFacts } from './front-page';
 import { allOf, rounds, ticket } from './numbers';
-import { cityOf, labelOf, nameOf } from './places';
+import { cityOf, labelOf, nameOf, whereIs } from './places';
 import type { Ride } from './table';
 
 /** How the chase ended, and who ended it. */
@@ -14,6 +14,16 @@ export interface ChaseFacts {
   /** How often everybody saw him. */
   sightings: number;
   ending: Ending;
+}
+
+export interface VerdictFacts {
+  ending: Ending;
+  fugitive: Person;
+  /** Where he was when it ended. */
+  at: Stop;
+  round: number;
+  /** What the captor came by. Null when he got away, or when nobody knows. */
+  by: Ride['by'] | null;
 }
 
 const amount = (count: number) => count.toLocaleString('en-GB');
@@ -38,6 +48,26 @@ const page = {
   challengeFailed: 'Could not share the challenge',
 };
 
+/** The first thing on screen when a game ends: what just happened, before the film and the front page. */
+const verdict = {
+  won: 'You win',
+  lost: 'You lose',
+  /** In huge letters, up to 15 of them. The film opens and closes with it too. */
+  title: ({ kind }: Ending, _fugitive: Person): string =>
+    kind === 'cornered' ? 'Cornered!' : kind === 'caught' ? 'Caught!' : 'Got away!',
+  /** Two short sentences, up to 150 letters. */
+  story: ({ ending, fugitive, at, round, by }: VerdictFacts): string => {
+    if (ending.kind === 'escaped')
+      return `${fugitive.name} was still free after ${rounds(round)}. Last stop: ${labelOf(at)}.`;
+    if (ending.kind === 'cornered')
+      return `Round ${round}. ${fugitive.name} is stuck ${whereIs(at)}: ${allOf(ending.wall.map(({ name }) => name))} ${ending.wall.length === 1 ? 'blocks' : 'block'} every way out.`;
+    const arrives = by ? `arrives by ${ticket(fugitive.theme, by)}` : 'arrives';
+    return `Round ${round}. ${ending.captor.name} ${arrives} and catches ${fugitive.name} ${whereIs(at)}.`;
+  },
+  /** Under the button that starts the film. */
+  film: 'A short film of the whole chase, secret moves included.',
+};
+
 /** Large captions over a short film of the escape. */
 const film = {
   label: 'The getaway film',
@@ -45,16 +75,12 @@ const film = {
   /** On the camera's frame around him, up to 9 letters. */
   suspect: 'Suspect',
   opening: {
-    kicker: (cornered: boolean): string =>
-      cornered ? 'Cornered! Every way out was blocked.' : 'One night. One fugitive.',
+    kicker: (ending: Ending, fugitive: Person) => `${verdict.title(ending, fugitive)} Here is how it happened.`,
     /** In huge capitals, up to 14 letters. */
     title: 'The Getaway',
     route: (fugitive: Person) => `The true route of ${fugitive.name}, never seen before`,
   },
   finale: {
-    /** In large capitals, up to 22 letters. */
-    title: ({ kind }: Ending): string =>
-      kind === 'cornered' ? 'Cornered!' : kind === 'caught' ? 'The net closes' : 'Gone without a trace',
     facts: ({ rounds: lasted, miles: covered, ending }: Omit<ChaseFacts, 'sightings'>) => {
       const end =
         ending.kind === 'cornered'
@@ -208,4 +234,4 @@ const reviewMap = {
   setOut: (who: Person, from: Stop) => `${who.name}, set out from ${labelOf(from)}`,
 };
 
-export const endgame = { page, film, keepsake, medal, career, orders, wardrobe, reviewMap };
+export const endgame = { page, verdict, film, keepsake, medal, career, orders, wardrobe, reviewMap };

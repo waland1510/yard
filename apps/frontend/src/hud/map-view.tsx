@@ -336,6 +336,7 @@ export function MapView({
   const lastTurnZoomRef = useRef<string | null>(null);
   const themeId = useGameStateStore((s) => s.theme);
   const status = useGameStateStore((s) => s.status);
+  const over = status === 'finished' && !isReplay;
 
   const [mapReady, setMapReady] = useState(false);
   const [streetViewLocation, setStreetViewLocation] = useState<{ lat: number; lng: number; label: string } | null>(
@@ -604,7 +605,7 @@ export function MapView({
     if (!map || !mapReady) return;
     const seen = new Set<string>();
 
-    for (const p of visiblePlayers(players, viewerRole, culpritMoveCount, rules)) {
+    for (const p of visiblePlayers(players, viewerRole, culpritMoveCount, rules, over)) {
       seen.add(p.role);
       const { lat: toLat, lng: toLng } = portraitAt(p.position);
 
@@ -664,7 +665,7 @@ export function MapView({
         playerMarkersRef.current.delete(role);
       }
     }
-  }, [mapReady, players, viewerRole, culpritMoveCount, rules, themeId]);
+  }, [mapReady, players, viewerRole, culpritMoveCount, rules, themeId, over]);
 
   // Animation tick — runs every frame while the map is mounted. Lerps each
   // marker from its `from` to its `to` lat/lng over `animDuration` ms with a
@@ -893,7 +894,7 @@ export function MapView({
           mapRef={mapRef}
           sighting={seen}
           inReach={inReach}
-          standing={visiblePlayers(players, viewerRole, culpritMoveCount, rules)}
+          standing={visiblePlayers(players, viewerRole, culpritMoveCount, rules, over)}
           portraitAt={portraitAt}
           pins={pins}
           controlsRef={controlsRef}

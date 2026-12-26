@@ -26,7 +26,7 @@ interface GetawayFilmProps {
   onEnd: (still: HTMLCanvasElement | null, score: ChaseScore | null) => void;
 }
 
-const t = wording().endgame.film;
+const { film: t, verdict } = wording().endgame;
 
 const DETECTIVE_COLORS: Partial<Record<RoleType, string>> = PLAYER_COLOR;
 
@@ -148,12 +148,13 @@ interface CaptionProps {
 }
 
 function Caption({ beat, index, story, players, theme }: CaptionProps) {
+  const fugitive = characterPerson(theme, 'culprit');
   if (beat.kind === 'title') {
     return (
       <div className="getaway-title">
-        <p>{t.opening.kicker(story.cornered !== null)}</p>
+        <p>{t.opening.kicker(endingOf(story, players, theme), fugitive)}</p>
         <h2>{t.opening.title}</h2>
-        <p>{t.opening.route(characterPerson(theme, 'culprit'))}</p>
+        <p>{t.opening.route(fugitive)}</p>
       </div>
     );
   }
@@ -161,7 +162,7 @@ function Caption({ beat, index, story, players, theme }: CaptionProps) {
     const ending = endingOf(story, players, theme);
     return (
       <div className="getaway-title getaway-title--finale">
-        <h2>{t.finale.title(ending)}</h2>
+        <h2>{verdict.title(ending, fugitive)}</h2>
         <p>{t.finale.facts({ rounds: story.legs.length, miles: story.miles, ending })}</p>
       </div>
     );
