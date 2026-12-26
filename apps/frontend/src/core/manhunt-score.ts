@@ -1,10 +1,11 @@
 import { createSynth } from './synth';
+import type { ThemeName } from './theme-registry';
 
 export interface ManhuntScore {
   /** One lub-dub. Strength runs from 0 to 1. */
   heartbeat: (strength: number) => void;
-  /** A two-tone siren that comes near and passes. */
-  siren: () => void;
+  /** The sound of this world's pursuers closing in. */
+  siren: (theme: ThemeName) => void;
   /** The breath held, then let go. */
   closeCall: () => void;
   stop: () => void;
@@ -33,8 +34,39 @@ export function createManhuntScore(): ManhuntScore | null {
       thump(at, 0.75 * strength);
       thump(at + 0.21, 0.48 * strength);
     },
-    siren: () => {
+    siren: (theme) => {
       const start = audio.currentTime;
+      if (theme === 'harry-potter') {
+        // A gust whips past, with a high, glassy tail.
+        hiss(start, { peak: 0.32, cutoff: 620, attack: 0.75, decay: 1.8 });
+        for (const f of [1240, 1270, 2410])
+          tone('sine', f, start, { peak: 0.065, slideTo: f * 0.43, attack: 0.95, decay: 1.7 });
+        return;
+      }
+      if (theme === 'barbie') {
+        // Paparazzi shutters and the rising whine of the flash recharging.
+        for (const delay of [0, 0.33, 1.15, 1.38]) {
+          hiss(start + delay, { peak: 0.36, decay: 0.045, cutoff: 3800 });
+          hiss(start + delay + 0.075, { peak: 0.23, decay: 0.065, cutoff: 1550 });
+        }
+        tone('sine', 810, start + 0.1, { peak: 0.043, attack: 0.2, slideTo: 2950, decay: 1.6 });
+        return;
+      }
+      if (theme === 'hunger-games') {
+        // A search aircraft passes overhead.
+        for (const f of [86, 91, 172])
+          tone('sawtooth', f, start, { peak: 0.11, cutoff: 320, attack: 1.25, slideTo: f * 0.68, decay: 2.4 });
+        hiss(start, { peak: 0.26, cutoff: 440, attack: 1.5, decay: 1.95 });
+        return;
+      }
+      if (theme === 'toronto') {
+        // Double strike of a streetcar bell, followed by the brakes.
+        for (const delay of [0, 0.32]) {
+          for (const f of [780, 1178, 2050]) tone('sine', f, start + delay, { peak: 0.075, decay: 1.05 });
+        }
+        hiss(start + 0.38, { peak: 0.21, cutoff: 1820, attack: 0.43, decay: 1.1 });
+        return;
+      }
       const pass = start + SIREN_SECONDS * 0.55;
       const end = start + SIREN_SECONDS;
       const horn = audio.createOscillator();

@@ -213,6 +213,7 @@ export const table: Table = {
       reader === 'fugitive'
         ? 'Jede Haltestelle beleuchten, an der dich die Detektive suchen könnten'
         : `Jede Haltestelle beleuchten, an der ${fugitive.name} sein könnte`,
+    dispatch: { closing: 'Der Kreis wird enger!', lock: 'Nur ein möglicher Halt!', near: 'Ein Halt bis zur Sichtung!' },
     couldBeAt: (count) => stops(count),
     afterMove: 'Nach deinem Zug',
     afterMoveHint: 'So viele Haltestellen müssten sie absuchen, je nach Ticket',

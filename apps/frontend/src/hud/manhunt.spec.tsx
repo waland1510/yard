@@ -92,3 +92,20 @@ describe('Manhunt', () => {
     expect(screen.getByRole('status').textContent).toContain('was one stop away');
   });
 });
+
+it('manhunt_whenViewingADetective_retiresThePrivateWarningAndAlarm', () => {
+  installMatchMedia(true);
+  useGameStateStore.getState().applyServerState({ ...manhuntDemoState(), theme: 'barbie' });
+  const score = { heartbeat: vi.fn(), siren: vi.fn(), closeCall: vi.fn(), stop: vi.fn() };
+  vi.mocked(createManhuntScore).mockReturnValueOnce(score);
+  sit('culprit');
+  const { container } = render(<Manhunt />);
+  expect(score.siren).toHaveBeenCalledWith('barbie');
+  expect(score.heartbeat).toHaveBeenCalled();
+  expect(container.querySelector<HTMLElement>('.manhunt-dread')?.style.opacity).toBeTruthy();
+  act(() => useRunnerStore.getState().setViewingAs('detective1'));
+  expect(score.stop).toHaveBeenCalledOnce();
+  expect(container.innerHTML).toBe('');
+  expect(useManhuntStore.getState()).toMatchObject({ danger: null, closeCall: null, alarms: 0 });
+  act(() => useGameStateStore.getState().reset());
+});

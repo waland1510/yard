@@ -6626,5 +6626,89 @@
       "timestamp": "2026-12-25T23:55:10Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.96,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/core/chase-pressure.ts",
+        "action": "created",
+        "summary": "Match the public score clock, distinguish confirmed near misses from deductions, and calculate private pulse timing from tickets and unguarded exits."
+      },
+      {
+        "file": "apps/frontend/src/core/whereabouts.ts",
+        "action": "modified",
+        "summary": "Count ferry journeys as secret tickets even when the move omits the secret flag."
+      },
+      {
+        "file": "apps/frontend/src/core/chase-signal.ts",
+        "action": "created",
+        "summary": "Use the effects bus for short public radio and camera sounds."
+      },
+      {
+        "file": "apps/frontend/src/core/manhunt-score.ts",
+        "action": "modified",
+        "summary": "Give each world a pursuit sound on the private audio path."
+      },
+      {
+        "file": "apps/frontend/src/hud/chase-frame.tsx",
+        "action": "created",
+        "summary": "Add themed edge lighting and temporary radio messages in the existing countdown row."
+      },
+      {
+        "file": "apps/frontend/src/i18n/",
+        "action": "modified",
+        "summary": "Translate detective dispatches for all five languages."
+      },
+      {
+        "file": "apps/frontend/src/stores/manhunt-store.ts",
+        "action": "modified",
+        "summary": "Clear private alerts on a change of perspective, game or channel."
+      },
+      {
+        "file": "apps/frontend/src/hud/manhunt.tsx",
+        "action": "modified",
+        "summary": "Keep danger feedback on the fugitive screen and adapt the heartbeat as the squad closes in."
+      },
+      {
+        "file": "apps/frontend/src/app/use-manhunt-street.ts",
+        "action": "modified",
+        "summary": "Bring themed beams to every street and disable rotation and slow motion for reduced motion."
+      },
+      {
+        "file": "apps/frontend/src/three/police-lights.ts",
+        "action": "modified",
+        "summary": "Colour the existing two searchlights for each world."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Clue privacy and timing",
+        "method": "Frontend unit and component tests",
+        "passed": true,
+        "evidence": "Hidden positions at every stop gave the same detective cues. Tests cover secret tickets, public sightings, both game lengths, role changes, audio controls, calls, paired devices and countdown restoration."
+      },
+      {
+        "check": "Mobile layout and effects",
+        "method": "Production build in Chrome with a 390 × 844 touch viewport",
+        "passed": true,
+        "evidence": "Checked fugitive warnings and pre-reveal lighting across five worlds. Confirmed the frame cleared for CCTV in London and Toronto and stayed still under reduced motion. Audio scheduling tested with fake Web Audio."
+      },
+      {
+        "check": "Frontend gates",
+        "method": "Nx frontend tests, build and typecheck, React Doctor diff including new files",
+        "passed": true,
+        "evidence": "6,522 frontend tests passed. Build and typecheck passed. React Doctor found no new issues."
+      }
+    ],
+    "audit": {
+      "intent_ref": "five-world-chase-suspense",
+      "timestamp": "2026-12-26T00:20:27Z",
+      "agent_version": "1.0"
+    }
   }
 ]

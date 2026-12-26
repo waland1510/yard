@@ -222,6 +222,11 @@ const map: Table['map'] = {
     reader === 'fugitive'
       ? 'Zapal wszystkie przystanki, na których mogą cię szukać detektywi'
       : `Zapal wszystkie przystanki, na których może być ${fugitive.name}`,
+  dispatch: {
+    closing: 'Krąg się zacieśnia!',
+    lock: 'Tylko jeden możliwy przystanek!',
+    near: 'O przystanek od miejsca obserwacji!',
+  },
   couldBeAt: (count) => stops(count),
   afterMove: 'Po twoim ruchu',
   afterMoveHint: 'Ile przystanków będą mieć do przeszukania, zależnie od biletu',

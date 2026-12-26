@@ -10,7 +10,6 @@ export interface PoliceLights {
   dispose: () => void;
 }
 
-const BLUE = 0x2458ff;
 const BEAM_CANDELA = 560;
 const BEAM_REACH = 70;
 const FAR = 64;
@@ -19,16 +18,16 @@ const NEAR = 21;
 const TURNS_PER_SECOND = 0.8;
 const ARRIVE_PER_SECOND = 0.55;
 
-function glowTexture(): THREE.CanvasTexture {
+function glowTexture(colour: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     const glow = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
     glow.addColorStop(0, '#ffffff');
-    glow.addColorStop(0.18, '#8fb0ff');
-    glow.addColorStop(0.5, 'rgba(40, 90, 255, 0.35)');
-    glow.addColorStop(1, 'rgba(40, 90, 255, 0)');
+    glow.addColorStop(0.18, colour);
+    glow.addColorStop(0.5, `${colour}59`);
+    glow.addColorStop(1, `${colour}00`);
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 64, 64);
   }
@@ -36,15 +35,15 @@ function glowTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Blue lights turning at the end of a road. Create them before the street is first drawn and keep
+ * Twin lights turning at the end of a road. Create them before the street is first drawn and keep
  * them: changing how many lights a scene has makes Three.js rebuild every shader in it.
  */
-export function createPoliceLights(scene: THREE.Scene): PoliceLights {
+export function createPoliceLights(scene: THREE.Scene, beam = '#377aff', flare = beam): PoliceLights {
   const car = new THREE.Group();
   markRestless(car);
-  const texture = glowTexture();
+  const texture = glowTexture(beam);
   const beams = [0, Math.PI].map((phase) => {
-    const light = new THREE.SpotLight(BLUE, 0, BEAM_REACH, 0.5, 0.7, 1.1);
+    const light = new THREE.SpotLight(phase ? flare : beam, 0, BEAM_REACH, 0.5, 0.7, 1.1);
     light.position.y = 1.7;
     const glow = new THREE.Sprite(
       new THREE.SpriteMaterial({ map: texture, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })

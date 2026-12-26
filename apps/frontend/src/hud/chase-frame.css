@@ -1,0 +1,111 @@
+/* Keep the centre clear for the board. Only the two strips at the edges animate. */
+.chase-frame {
+  --sweep: 2.8s;
+  --glint: var(--beam);
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.chase-frame[data-cue="watch"] {
+  --sweep: 2.1s;
+  --glint: var(--flare);
+}
+
+.chase-frame[data-clock="final"] {
+  --sweep: 1.65s;
+  --glint: var(--flare);
+  background: linear-gradient(to bottom, #0a050f59, transparent 12%, transparent 88%, #0a050f59);
+}
+
+.chase-frame:is([data-cue="near"], [data-cue="lock"]) {
+  --sweep: 1.25s;
+}
+
+.chase-frame::before,
+.chase-frame::after {
+  position: absolute;
+  inset-block: 0;
+  width: min(18vw, 200px);
+  content: "";
+  background:
+    radial-gradient(ellipse 5px 42% at 0 50%, var(--glint), transparent),
+    radial-gradient(ellipse 100% 68% at 0 50%, color-mix(in srgb, var(--glint) 42%, transparent), transparent),
+    radial-gradient(ellipse 75% 50% at 0 85%, color-mix(in srgb, var(--beam) 28%, transparent), transparent);
+  opacity: 0.28;
+  animation: chase-breathe var(--sweep) ease-in-out 3;
+}
+
+.chase-frame::before {
+  left: var(--dock-w, 0px);
+}
+
+.chase-frame::after {
+  right: 0;
+  scale: -1 1;
+}
+
+@keyframes chase-breathe {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: translateX(-12%);
+  }
+  48% {
+    opacity: 0.9;
+    transform: translateX(0);
+  }
+}
+
+.chase-dispatch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: #fff;
+  max-width: 100%;
+  line-height: 1.2;
+  white-space: normal;
+  font-size: 13px;
+  background: #10131ef2;
+  box-shadow: 0 4px 16px #0004;
+  pointer-events: none;
+  animation: chase-dispatch 4s ease both;
+}
+
+.chase-dispatch::before {
+  content: "";
+  width: 18px;
+  height: 14px;
+  flex: none;
+  --bar: linear-gradient(currentColor, currentColor);
+  background:
+    var(--bar) left center / 2px 4px,
+    var(--bar) 4px center / 2px 9px,
+    var(--bar) 8px center / 2px 14px,
+    var(--bar) 12px center / 2px 8px,
+    var(--bar) right center / 2px 4px;
+  background-repeat: no-repeat;
+}
+
+@keyframes chase-dispatch {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  84% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chase-frame::before,
+  .chase-frame::after,
+  .chase-dispatch {
+    animation: none;
+  }
+}

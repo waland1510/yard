@@ -142,8 +142,10 @@
   content: "";
 }
 
-.hud-reveal[data-hot="true"]::before {
-  animation: sy-blink 1.4s infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .hud-reveal[data-hot="true"]::before {
+    animation: sy-blink 1.4s infinite;
+  }
 }
 
 .hud-demo {

@@ -229,6 +229,7 @@ const map: Table['map'] = {
     reader === 'fugitive'
       ? 'Allume tous les arrêts où les détectives pourraient te chercher'
       : `Allume tous les arrêts où ${fugitive.name} pourrait être`,
+  dispatch: { closing: 'L’étau se resserre !', lock: 'Un seul arrêt possible !', near: 'À un arrêt du signalement !' },
   couldBeAt: stopsInFigures,
   afterMove: 'Après ton coup',
   afterMoveHint: 'Combien d’arrêts ils auraient à fouiller, selon le ticket',

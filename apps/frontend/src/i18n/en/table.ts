@@ -284,6 +284,11 @@ const map = {
     reader === 'fugitive'
       ? 'Light every stop where the detectives could look for you'
       : `Light every stop ${fugitive.name} could be at`,
+  dispatch: {
+    closing: 'Closing in. Check the lamps!',
+    lock: 'One possible stop!',
+    near: 'One stop from the sighting!',
+  },
   couldBeAt: (count: number) => stops(count),
   /** Mr. X's own, beneath the pill: before a number of stops for each ticket he could play. Up to 18 letters. */
   afterMove: 'After your move',

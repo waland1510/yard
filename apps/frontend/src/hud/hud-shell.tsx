@@ -36,7 +36,7 @@ export function HudShell({ streetTune = false, introOpen = false }: HudShellProp
   return (
     <>
       {onMap && <Dock />}
-      <TopPills />
+      <TopPills introOpen={introOpen} />
       {!introOpen && <SpecialMoves />}
       <TurnBanner />
       <Manhunt />

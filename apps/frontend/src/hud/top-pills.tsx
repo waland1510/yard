@@ -1,6 +1,7 @@
 import './top-pills.css';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { characterPerson, personOnBoard } from '../core/cast';
+import { deadline, readTrail } from '../core/chase-pressure';
 import { culpritMoveCount } from '../core/move-validator';
 import { useReplay } from '../core/replay-singleton';
 import { roundClock } from '../core/round-clock';
@@ -10,6 +11,7 @@ import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { usePointerLocked } from './calm';
+import { ChaseFrame, ChaseNotice } from './chase-frame';
 import { Icon } from './icons';
 import { PairStatus } from './pair-control';
 import { COLOR, PLAYER_COLOR } from './tokens';
@@ -49,7 +51,7 @@ function SkipRide({ controller }: { controller: AbortController }) {
 }
 
 /** The round, whose turn it is and the way to the other view, with the countdown to Mr. X's next sighting beneath. */
-export function TopPills() {
+export function TopPills({ introOpen = false }: { introOpen?: boolean } = {}) {
   const currentTurn = useGameStateStore((s) => s.currentTurn);
   const status = useGameStateStore((s) => s.status);
   const moves = useGameStateStore((s) => s.moves);
@@ -71,8 +73,18 @@ export function TopPills() {
   const whoseTurn = isMyTurn ? turn.yours : turn.of(personOnBoard(currentTurn, players, theme));
   const turnLabel = status === 'finished' ? t.over : whoseTurn;
 
+  const radio = useRunnerStore((s) => s.radioOn);
+  const revealing = useRunnerStore((s) => s.revealing);
+  const quiet = introOpen || revealing || !!ride || status !== 'active' || !myRole || myRole !== viewer;
+  const detective = myRole && myRole !== 'culprit';
+  const trail = useMemo(
+    () => (detective && status === 'active' ? readTrail(moves, players, rules) : null),
+    [detective, status, moves, players, rules]
+  );
+  const dispatch = radio && !quiet ? trail : null;
+  const count = culpritMoveCount(moves);
   const { round, nextSighting, soon, seenNow } = roundClock(
-    { culpritMoves: culpritMoveCount(moves), currentTurn, finished: status === 'finished' },
+    { culpritMoves: count, currentTurn, finished: status === 'finished' },
     rules
   );
   const fugitive = characterPerson(theme, 'culprit');
@@ -83,48 +95,53 @@ export function TopPills() {
   const onStreet = activeSurface === 'fpv';
 
   return (
-    <div className="hud-top" data-surface={activeSurface}>
-      <div className="hud-top-pill">
-        <span className="hud-round" title={t.roundOf(round, rules.rounds)}>
-          <span>{t.round}</span> {round}
-          <span>/{rules.rounds}</span>
-        </span>
-        <span className="hud-turn" data-mine={isMyTurn} role="status">
-          {!isMyTurn && status !== 'finished' && (
-            <i style={{ background: PLAYER_COLOR[currentTurn] ?? COLOR.fg2 }} aria-hidden />
+    <>
+      <ChaseFrame theme={theme.id} clock={deadline(count, rules)} trail={trail} quiet={quiet} />
+      <div className="hud-top" data-surface={activeSurface}>
+        <div className="hud-top-pill">
+          <span className="hud-round" title={t.roundOf(round, rules.rounds)}>
+            <span>{t.round}</span> {round}
+            <span>/{rules.rounds}</span>
+          </span>
+          <span className="hud-turn" data-mine={isMyTurn} role="status">
+            {!isMyTurn && status !== 'finished' && (
+              <i style={{ background: PLAYER_COLOR[currentTurn] ?? COLOR.fg2 }} aria-hidden />
+            )}
+            <span className="hud-turn-label" title={turnLabel}>
+              {turnLabel}
+            </span>
+          </span>
+          {ride ? (
+            <SkipRide controller={ride} />
+          ) : (
+            <button
+              type="button"
+              className={onStreet ? 'hud-switch hud-quiet' : 'hud-switch'}
+              onClick={toggleSurface}
+              aria-label={onStreet ? t.toMap : t.toStreet}
+            >
+              <Icon name={onStreet ? 'map' : 'streetLamp'} />
+              {onStreet ? t.map : t.street}
+              {onStreet && locked && <kbd>{t.tabKey}</kbd>}
+            </button>
           )}
-          <span className="hud-turn-label" title={turnLabel}>
-            {turnLabel}
-          </span>
-        </span>
-        {ride ? (
-          <SkipRide controller={ride} />
-        ) : (
-          <button
-            type="button"
-            className={onStreet ? 'hud-switch hud-quiet' : 'hud-switch'}
-            onClick={toggleSurface}
-            aria-label={onStreet ? t.toMap : t.toStreet}
-          >
-            <Icon name={onStreet ? 'map' : 'streetLamp'} />
-            {onStreet ? t.map : t.street}
-            {onStreet && locked && <kbd>{t.tabKey}</kbd>}
-          </button>
-        )}
+        </div>
+        <div className={onStreet ? 'hud-top-notes hud-quiet' : 'hud-top-notes'}>
+          <ChaseNotice key={dispatch ?? 'countdown'} theme={theme.id} trail={dispatch}>
+            {sighting && status === 'active' && (
+              <span className="hud-reveal" data-hot={seenNow || soon}>
+                {sighting}
+              </span>
+            )}
+          </ChaseNotice>
+          {demo && (
+            <span className="hud-demo" title={t.demoHint}>
+              {t.demo}
+            </span>
+          )}
+          <PairStatus />
+        </div>
       </div>
-      <div className={onStreet ? 'hud-top-notes hud-quiet' : 'hud-top-notes'}>
-        {sighting && status === 'active' && (
-          <span className="hud-reveal" data-hot={seenNow || soon}>
-            {sighting}
-          </span>
-        )}
-        {demo && (
-          <span className="hud-demo" title={t.demoHint}>
-            {t.demo}
-          </span>
-        )}
-        <PairStatus />
-      </div>
-    </div>
+    </>
   );
 }

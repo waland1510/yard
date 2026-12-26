@@ -39,3 +39,16 @@ it('policeLights_turning_stayOutOfTheStillReflection', () => {
   createPoliceLights(scene);
   expect(scene.children.every(isRestless)).toBe(true);
 });
+
+it('policeLights_themedSearch_projectsBothColours', () => {
+  const scene = new THREE.Scene();
+  const lights = createPoliceLights(scene, '#ff4ca9', '#66efff');
+  lights.aim('east', 1);
+  lights.tick(1, 0);
+  const beams: string[] = [];
+  scene.traverse((object) => {
+    if (object instanceof THREE.SpotLight && object.intensity > 0) beams.push(object.color.getHexString());
+  });
+  expect(beams).toEqual(['ff4ca9', '66efff']);
+  lights.dispose();
+});

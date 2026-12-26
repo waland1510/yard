@@ -8,7 +8,7 @@ import {
   VALID_STARTING_NODES,
 } from '@yard/shared-utils';
 import { isRevealRound } from './map-data';
-import type { MoveTicketKind } from './move-validator';
+import { type MoveTicketKind, moveTicketKind } from './move-validator';
 
 /**
  * Every stop Mr. X could be at, from what the detectives know: his tickets, the rounds he
@@ -28,7 +28,7 @@ export function whereabouts(moves: readonly Move[], players: readonly Player[], 
       round++;
       possible = isRevealRound(round, rules)
         ? new Set([position])
-        : prune(expand(possible, secret ? 'secret' : type, GAME_GRAPH), new Set(detectives.values()));
+        : prune(expand(possible, moveTicketKind(type, secret), GAME_GRAPH), new Set(detectives.values()));
     } else if (role) {
       detectives.set(role, position);
       possible = prune(possible, new Set([position]));

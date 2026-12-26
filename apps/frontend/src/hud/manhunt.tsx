@@ -1,14 +1,14 @@
 import './manhunt.css';
-import { useEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useRef } from 'react';
+import { deadline, escapeRoutes, pulse, SIGNALS } from '../core/chase-pressure';
 import { createManhuntScore, type ManhuntScore } from '../core/manhunt-score';
 import { compassFromDelta, getNode } from '../core/map-data';
-import { useGameStateStore } from '../stores/game-state-store';
-import { useManhuntStore } from '../stores/manhunt-store';
+import { culpritMoveCount } from '../core/move-validator';
+import { selectRules, useGameStateStore } from '../stores/game-state-store';
+import { selectHunted, useManhuntStore } from '../stores/manhunt-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { useOverheard } from './use-overheard';
 
-const BEAT_MS: Record<number, number> = { 1: 540, 2: 800 };
-const STRENGTH: Record<number, number> = { 1: 1, 2: 0.5 };
 /** The heart races on arrival, then settles so nobody has to think over a drum. */
 const RACING_MS = 11_000;
 const SETTLED = 0.4;
@@ -17,6 +17,13 @@ const SIREN_REST_MS = 25_000;
 
 /** What being hunted feels like. Shown to Mr. X alone. */
 export function Manhunt() {
+  const hunted = useRunnerStore(selectHunted);
+  const active = useGameStateStore((s) => s.status === 'active');
+  useEffect(() => useManhuntStore.getState().follow(), []);
+  return hunted && active ? <FugitiveWarning /> : null;
+}
+
+function FugitiveWarning() {
   const dreadRef = useRef<HTMLDivElement>(null);
   const scoreRef = useRef<ManhuntScore | null>(null);
   const sirenAt = useRef(Number.NEGATIVE_INFINITY);
@@ -25,31 +32,33 @@ export function Manhunt() {
   const closeCall = useManhuntStore((s) => s.closeCall);
   const revealing = useRunnerStore((s) => s.revealing);
   const onMap = useRunnerStore(selectActiveSurface) === 'map';
-  const classic = useGameStateStore((s) => s.theme === 'classic');
+  const theme = useGameStateStore((s) => s.theme);
+
   const home = useGameStateStore((s) => s.players.find((p) => p.role === 'culprit')?.position ?? null);
-  const hunted = useRunnerStore((s) => s.myRole === 'culprit');
+  const exits = useGameStateStore((s) => (danger ? escapeRoutes(s.players) : 0));
+  const clock = useGameStateStore((s) => deadline(culpritMoveCount(s.moves), selectRules(s)));
   // On a call the detectives could hear these through his microphone. A paired phone lies beside
   // the desktop, which already makes the noise.
   const onCall = useOverheard();
+
   const audible = useRunnerStore((s) => s.pairingRole !== 'controller') && !onCall && !revealing;
 
-  useEffect(() => useManhuntStore.getState().follow(), []);
-
   useEffect(() => {
-    if (!hunted || !audible) return;
+    if (!audible) return;
     const score = createManhuntScore();
     scoreRef.current = score;
     return () => {
       score?.stop();
       scoreRef.current = null;
     };
-  }, [hunted, audible]);
+  }, [audible]);
 
   const stops = danger?.stops ?? null;
+  const { strength, interval } = pulse(stops ?? 2, exits, clock);
   useEffect(() => {
     const dread = dreadRef.current;
     if (stops === null || revealing || !dread) return;
-    const strength = STRENGTH[stops] ?? 1;
+    let animation: Animation | undefined;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) dread.style.opacity = String(strength * 0.6);
     const start = performance.now();
     const beat = () => {
@@ -57,7 +66,7 @@ export function Manhunt() {
       const force = strength * (performance.now() - start < RACING_MS ? 1 : SETTLED);
       scoreRef.current?.heartbeat(force);
       if (dread.style.opacity) return;
-      dread.animate(
+      animation = dread.animate(
         [
           { opacity: force * 0.45 },
           { opacity: force, offset: 0.12 },
@@ -65,24 +74,25 @@ export function Manhunt() {
           { opacity: force * 0.85, offset: 0.4 },
           { opacity: force * 0.45 },
         ],
-        { duration: BEAT_MS[stops] ?? 540, easing: 'ease-out' }
+        { duration: interval, easing: 'ease-out' }
       );
     };
     beat();
-    const timer = window.setInterval(beat, BEAT_MS[stops] ?? 540);
+    const timer = window.setInterval(beat, interval);
     return () => {
       window.clearInterval(timer);
+      animation?.cancel();
       dread.style.opacity = '';
     };
-  }, [stops, alarms, revealing]);
+  }, [stops, alarms, revealing, strength, interval]);
 
   useEffect(() => {
     const now = performance.now();
-    if (alarms === 0 || !classic || document.hidden || now - sirenAt.current < SIREN_REST_MS) return;
+    if (alarms === 0 || document.hidden || now - sirenAt.current < SIREN_REST_MS) return;
     if (!scoreRef.current) return;
     sirenAt.current = now;
-    scoreRef.current.siren();
-  }, [alarms, classic]);
+    scoreRef.current.siren(theme);
+  }, [alarms, theme]);
 
   useEffect(() => {
     if (!closeCall) return;
@@ -91,12 +101,12 @@ export function Manhunt() {
     return () => window.clearTimeout(timer);
   }, [closeCall]);
 
-  if (!hunted || revealing) return null;
+  if (revealing) return null;
   const here = home === null ? undefined : getNode(home);
   const there = danger ? getNode(danger.node) : undefined;
   return (
     <>
-      <div className="manhunt" aria-hidden="true">
+      <div className="manhunt" aria-hidden="true" style={{ '--beacon': SIGNALS[theme].beam } as CSSProperties}>
         <div ref={dreadRef} className="manhunt-dread" />
         {onMap && here && there && (
           <div

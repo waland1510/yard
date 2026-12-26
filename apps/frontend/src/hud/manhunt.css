@@ -27,12 +27,12 @@
 
 .manhunt-beacon[data-from="west"] {
   left: 0;
-  background: radial-gradient(ellipse at 0 50%, rgba(38, 98, 255, 0.85), transparent 68%);
+  background: radial-gradient(ellipse at 0 50%, color-mix(in srgb, var(--beacon) 85%, transparent), transparent 68%);
 }
 
 .manhunt-beacon[data-from="east"] {
   right: 0;
-  background: radial-gradient(ellipse at 100% 50%, rgba(38, 98, 255, 0.85), transparent 68%);
+  background: radial-gradient(ellipse at 100% 50%, color-mix(in srgb, var(--beacon) 85%, transparent), transparent 68%);
 }
 
 .manhunt-beacon[data-from="north"],
@@ -43,12 +43,12 @@
 
 .manhunt-beacon[data-from="north"] {
   top: 0;
-  background: radial-gradient(ellipse at 50% 0, rgba(38, 98, 255, 0.85), transparent 68%);
+  background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--beacon) 85%, transparent), transparent 68%);
 }
 
 .manhunt-beacon[data-from="south"] {
   bottom: 0;
-  background: radial-gradient(ellipse at 50% 100%, rgba(38, 98, 255, 0.85), transparent 68%);
+  background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--beacon) 85%, transparent), transparent 68%);
 }
 
 .manhunt-call {
@@ -133,6 +133,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .manhunt-call {
+    animation: none;
+  }
   .manhunt-beacon {
     opacity: 0.35;
     animation: none;

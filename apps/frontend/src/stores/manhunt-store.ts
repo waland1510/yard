@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { type CloseCall, type Danger, readCloseCall, readDanger } from '../core/manhunt';
 import { getTheme } from '../core/theme-registry';
 import { selectRules, useGameStateStore } from './game-state-store';
-import { useRunnerStore } from './runner-store';
+import { type RunnerStore, useRunnerStore } from './runner-store';
 
 interface ManhuntStore {
   /** The nearest detective, once one is near. Only ever set on Mr. X's own screen. */
@@ -16,8 +16,7 @@ interface ManhuntStore {
 }
 
 /** The detectives must never learn where he is from what this screen shows. */
-function isHunted(): boolean {
-  const { myRole, viewingAs } = useRunnerStore.getState();
+export function selectHunted({ myRole, viewingAs }: RunnerStore): boolean {
   return myRole === 'culprit' && (viewingAs ?? myRole) === 'culprit';
 }
 
@@ -32,7 +31,11 @@ export const useManhuntStore = create<ManhuntStore>((set, get) => ({
     let lastCallRound = 0;
     const look = () => {
       const { players, status } = useGameStateStore.getState();
-      const danger = isHunted() && status === 'active' ? readDanger(players) : null;
+      if (!selectHunted(useRunnerStore.getState()) || status !== 'active') {
+        if (get().danger || get().closeCall || get().alarms) set({ danger: null, closeCall: null, alarms: 0 });
+        return;
+      }
+      const danger = readDanger(players);
       const before = get().danger;
       if (danger?.stops === before?.stops && danger?.node === before?.node) return;
       const nearer = danger !== null && danger.stops < (before?.stops ?? Number.POSITIVE_INFINITY);
@@ -41,10 +44,10 @@ export const useManhuntStore = create<ManhuntStore>((set, get) => ({
     const offGame = useGameStateStore.subscribe((state, previous) => {
       if (state.channel !== previous.channel || state.status !== 'active') {
         lastCallRound = 0;
-        set({ closeCall: null });
+        set({ danger: null, alarms: 0, closeCall: null });
       } else if (
         state.moves.length === previous.moves.length + 1 &&
-        isHunted() &&
+        selectHunted(useRunnerStore.getState()) &&
         !useRunnerStore.getState().revealing
       ) {
         // The log grows before the piece moves, so `previous` is always the board before this move.
@@ -61,7 +64,7 @@ export const useManhuntStore = create<ManhuntStore>((set, get) => ({
     return () => {
       offGame();
       offRunner();
-      set({ danger: null, closeCall: null });
+      set({ danger: null, alarms: 0, closeCall: null });
     };
   },
 }));
