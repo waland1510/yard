@@ -3,6 +3,7 @@ import { CASE_REVIEW_DEMO_CHANNEL } from '../core/case-review-demo';
 import { DETECTIVES, personOf } from '../core/cast';
 import { culpritMoveCount } from '../core/move-validator';
 import { THEMES } from '../core/theme-registry';
+import { TOUR_CHANNEL } from '../core/tour-walk';
 import { getConnections } from '../game/connections';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
@@ -104,6 +105,14 @@ describe('a demo that nobody else plays', () => {
     expect(players[0]).toMatchObject(FULL_GAME.tickets.culprit);
     expect(players[1]).toMatchObject(FULL_GAME.tickets.detective);
   });
+});
+
+it('mockSession_theTour_joinsAChaseAlreadyUnderWay', () => {
+  const { startNode } = initializeMockSession('detective1', '', TOUR_CHANNEL);
+  const { status, currentTurn, moves, players } = useGameStateStore.getState();
+  expect({ status, currentTurn }).toEqual({ status: 'active', currentTurn: 'detective1' });
+  expect(culpritMoveCount(moves)).toBe(5);
+  expect(players.find(({ role }) => role === 'detective1')?.position).toBe(startNode);
 });
 
 it('mockSession_regularDemo_keepsItsUsualStart', () => {

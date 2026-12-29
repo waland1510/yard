@@ -14,6 +14,7 @@ import { TEMPERAMENT, voiceOf } from '../core/radio-lines';
 import { type RoundClock, roundClock } from '../core/round-clock';
 import { soundsLike } from '../core/squad-names';
 import { characterFor, getTheme, type Theme } from '../core/theme-registry';
+import { TOUR_CHANNEL } from '../core/tour-walk';
 import type { Person } from '../i18n/facts';
 import { wording } from '../i18n/wording';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
@@ -38,7 +39,11 @@ import {
 
 type DockTab = 'squad' | 'trail';
 
-const { names, table: t } = wording();
+const {
+  names,
+  table: t,
+  tour: { walk },
+} = wording();
 
 const STORAGE_KEY = 'yard.dock';
 const NARROW_VIEWPORT = 900;
@@ -122,11 +127,13 @@ export function Dock() {
   };
 
   const caseLabel =
-    channel === 'mock' || channel.startsWith('mock-')
-      ? 'Mock game'
-      : channel
-        ? t.dock.caseName(channel.slice(channel.lastIndexOf('-') + 1).toUpperCase())
-        : theme.name;
+    channel === TOUR_CHANNEL
+      ? walk.kicker
+      : channel === 'mock' || channel.startsWith('mock-')
+        ? 'Mock game'
+        : channel
+          ? t.dock.caseName(channel.slice(channel.lastIndexOf('-') + 1).toUpperCase())
+          : theme.name;
 
   return (
     <aside

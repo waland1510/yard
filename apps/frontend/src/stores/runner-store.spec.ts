@@ -49,6 +49,21 @@ describe('runnerStore walking', () => {
   );
 });
 
+describe('runnerStore staged surface', () => {
+  it('runnerStore_whileAPageStagesASurface_showsItWithoutTouchingTheChosenOne', async () => {
+    const { state, selectActiveSurface } = await load({ viewMode: 'map' });
+    state().stageSurface('fpv');
+    expect(selectActiveSurface(state())).toBe('fpv');
+    state().toggleSurface();
+    expect(selectActiveSurface(state())).toBe('map');
+    state().toggleSurface();
+    state().setMuted(true);
+    expect(JSON.parse(window.localStorage.getItem(KEY) ?? '{}')).toMatchObject({ viewMode: 'map', muted: true });
+    state().stageSurface(null);
+    expect(selectActiveSurface(state())).toBe('map');
+  });
+});
+
 describe('runnerStore season', () => {
   afterEach(() => window.history.replaceState(null, '', '/'));
 

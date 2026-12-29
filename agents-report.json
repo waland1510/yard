@@ -7397,5 +7397,105 @@
       "timestamp": "2026-12-29T19:40:54Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.9,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/core/tour-walk.ts",
+        "action": "created",
+        "summary": "Route, steps and the staged chase of the guided walk."
+      },
+      {
+        "file": "apps/frontend/src/stores/tour-store.ts",
+        "action": "created",
+        "summary": "The step the visitor is on."
+      },
+      {
+        "file": "apps/frontend/src/tour/tour-guide.tsx",
+        "action": "created",
+        "summary": "The card with one hint per step, and skipping."
+      },
+      {
+        "file": "apps/frontend/src/tour/waypoint.tsx",
+        "action": "created",
+        "summary": "The gold marker over the next door."
+      },
+      {
+        "file": "apps/frontend/src/tour/tour-welcome.tsx",
+        "action": "created",
+        "summary": "The first screen, with the pictures as the other choice."
+      },
+      {
+        "file": "apps/frontend/src/tour/scenes.ts",
+        "action": "modified",
+        "summary": "A slide about walking in the slideshow."
+      },
+      {
+        "file": "apps/frontend/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Hosts the walk and boards only the vehicle the guide means."
+      },
+      {
+        "file": "apps/frontend/src/app/root.tsx",
+        "action": "modified",
+        "summary": "/tour opens the walk, or the pictures without 3D or a keyboard."
+      },
+      {
+        "file": "apps/frontend/src/three/boarding.ts",
+        "action": "modified",
+        "summary": "Where the door into a vehicle is, and the one that opens on arrival."
+      },
+      {
+        "file": "apps/frontend/src/stores/runner-store.ts",
+        "action": "modified",
+        "summary": "A staged view that covers the choice of map or street and is not saved."
+      },
+      {
+        "file": "apps/frontend/src/i18n",
+        "action": "modified",
+        "summary": "The words of the guide in five languages."
+      },
+      {
+        "file": "docs/decisions/2026-12-29-a-tour-on-foot.md",
+        "action": "created",
+        "summary": "Why the tour is a walk and what can break it."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Frontend tests",
+        "method": "Vitest, whole suite in two parts",
+        "passed": true,
+        "evidence": "8,821 tests passed in 403 files."
+      },
+      {
+        "check": "Static checks",
+        "method": "Biome over the repository, bun check on both configs, production build",
+        "passed": true,
+        "evidence": "No findings."
+      },
+      {
+        "check": "The walk from start to end",
+        "method": "Chrome, following only the marker, rides in full and skipped",
+        "passed": true,
+        "evidence": "Every step was reached, also at low quality and with reduced motion, and on the production build."
+      },
+      {
+        "check": "The card in five languages",
+        "method": "Chrome, windows from 1024x640 to 1440x800",
+        "passed": true,
+        "evidence": "Nothing cut off, covered or outside the window."
+      }
+    ],
+    "audit": {
+      "intent_ref": "Remake the tour as a guided walk in first person",
+      "timestamp": "2026-12-29T20:22:50Z",
+      "agent_version": "1.0"
+    }
   }
 ]

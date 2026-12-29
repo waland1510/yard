@@ -1,5 +1,6 @@
 import { cleanName, type RoleType } from '@yard/shared-utils';
 import { THEME_NAMES, type ThemeName } from '../core/theme-registry';
+import { TOUR_CHANNEL, VISITOR } from '../core/tour-walk';
 
 const VALID_ROLES: ReadonlySet<RoleType> = new Set<RoleType>([
   'culprit',
@@ -39,6 +40,8 @@ export interface UrlSession {
  * string, or shares the link.
  */
 export function parseUrlSession(pathname: string, search: string): UrlSession | null {
+  if (/^\/tour\/?$/i.test(pathname))
+    return { channel: TOUR_CHANNEL, role: VISITOR, name: '', theme: 'classic', isMock: true, roleExplicit: true };
   const match = pathname.match(/\/game\/([^/?#]+)/);
   if (!match) return null;
   const channel = decodeURIComponent(match[1]);

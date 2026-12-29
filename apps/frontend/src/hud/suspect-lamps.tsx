@@ -66,6 +66,7 @@ export function SuspectSearch({ possible, reader }: { possible: ReadonlySet<numb
   return (
     <button
       type="button"
+      className="suspect-search"
       style={on ? searchOn : mapPill}
       aria-pressed={on}
       title={t.whereIsHint(suspect, reader)}

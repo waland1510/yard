@@ -1,16 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { play } from '../core/audio-bus';
-import { detectDeviceProfile, deviceTypeFromProfile, resolveQualityTier } from '../core/device-surface';
+import {
+  detectDeviceProfile,
+  deviceTypeFromProfile,
+  needsStillImages,
+  resolveQualityTier,
+} from '../core/device-surface';
 import { standardLook } from '../core/wardrobe';
 import { useRunnerStore } from '../stores/runner-store';
 import type { Cctv } from '../three/cctv';
 import type { TitleScene } from '../three/title-scene';
 import { ARREST } from './first-case';
-
-export function needsStillImages() {
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  return !('WebGL2RenderingContext' in window) || !!connection?.saveData;
-}
 
 /** Keep the still visible until the first frame is ready. */
 export function TrainingFilm({

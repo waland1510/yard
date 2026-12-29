@@ -1,10 +1,16 @@
-import { places } from './places';
+import type { TourRide, TourStep } from '../../core/tour-walk';
+import type { Stop } from '../facts';
+import { nameOf, places } from './places';
 
 /** Large words over a picture, read in about six seconds: a title of up to 30 letters, then two short sentences. */
 const scenes = {
   city: {
     title: 'London, after dark',
     says: `${Object.keys(places.landmarks).length} places to chase through, from Big Ben at midnight to a blue whale in the museum.`,
+  },
+  walk: {
+    title: 'Walk it yourself',
+    says: 'Stroll the streets, hop on a bus and wander about while it drives, or take the Underground.',
   },
   lamps: {
     title: 'Close the net',
@@ -48,11 +54,67 @@ const scenes = {
   },
 };
 
+interface Hint {
+  title: string;
+  says: string;
+}
+
+/** The same tour on foot. Its guide is a small card: a title of up to 26 letters, then up to 100 letters. */
+const walk = {
+  /** Also the name of the game on the map's panel, before the round. Up to 14 letters. */
+  kicker: 'Guided tour',
+  /** Large. A gold full stop follows. */
+  title: 'Come for a walk',
+  about: 'Three rides, four famous places and one fugitive. It takes about two minutes.',
+  begin: 'Start walking',
+  pictures: 'Just show me pictures',
+  guide: 'Your guide',
+  /** The guide puts the keys to press under these. The marker is the gold sign over the next vehicle. */
+  steps: {
+    look: { title: 'Welcome to Westminster', says: 'Move the mouse to look around. Big Ben enjoys being admired.' },
+    walk: { title: 'Stretch your legs', says: 'Walk with the arrow keys or W A S D. Hold Shift to run.' },
+    taxi: { title: 'Take the taxi', says: 'Follow the gold marker to your taxi. Look at it and press E.' },
+    bus: {
+      title: 'Now catch the bus',
+      says: 'Follow the marker, step on at the back and press E. Nobody checks tickets today.',
+    },
+    underground: { title: 'Down you go', says: 'Follow the marker into the station and press E. Stand on the right.' },
+    map: { title: 'Time to think', says: 'Every ride brings you closer to Mr. X. Press Tab to open the map.' },
+    lamps: { title: 'So where is he?', says: 'Press the glowing button, “Where is Mr. X?”.' },
+    end: {
+      title: 'He’s under a red lamp',
+      says: 'Each lamp is a stop he could be at. Now you know everything the Yard does.',
+    },
+  } as Record<TourStep, Hint>,
+  /** During a ride. */
+  riding: {
+    taxi: { title: 'Sit back', says: 'Look out of the window. In a hurry? Space skips any ride.' },
+    bus: { title: 'Have a wander', says: 'Walk around while it drives. C crouches, and Z looks closer.' },
+    underground: {
+      title: 'Mind the gap',
+      says: 'Get on the train and walk about while it runs. F switches on your torch.',
+    },
+  } as Record<TourRide, Hint>,
+  /** After a ride, still inside the vehicle. */
+  out: { title: 'Here we are', says: 'The door is open. Walk out, and the marker will show you the way.' },
+  /** They have opened the map before the guide got to it. */
+  early: { title: 'That’s the map', says: 'We’ll get to it. Your guide is waiting in the street.' },
+  /** Two small buttons on the card, up to 18 letters each. */
+  skip: 'Skip this step',
+  leave: 'End the tour',
+  /** A button beside `startPlaying`, `firstCase` and `today`: stay in the city, without the guide. */
+  wander: 'Keep walking',
+  wrongRide: (to: Stop) => `Not that one. Yours goes to ${nameOf(to)}.`,
+  /** On the marker. */
+  away: (metres: number) => `${metres} m`,
+};
+
 export const tour = {
   /** The browser tab. */
   tab: 'A look around Scotland Yard',
   label: 'A look around the game',
   scenes,
+  walk,
   /** While the server wakes up, the tour fills the wait. */
   waking: 'Waking up Scotland Yard. Your game is next…',
   ready: 'Your game is ready',
@@ -67,4 +129,6 @@ export const tour = {
   startPlaying: 'Start playing',
   firstCase: 'Take your first case',
   today: 'Today’s case',
+  /** At the end of the pictures, for those who can walk the same tour. */
+  onFoot: 'Take the walk',
 };

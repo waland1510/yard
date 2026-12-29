@@ -90,6 +90,8 @@ export interface RunnerStore {
   /** Local viewer's surface preference. `auto` resolves from device class; `fpv`/`map`
    *  are explicit overrides chosen via the surface toggle. Persisted. */
   viewMode: ViewMode;
+  /** The surface a guided tour is on. It comes before the player's own preference and isn't saved. */
+  stagedSurface: Surface | null;
   /** Surface role assigned by companion pairing (#1): `controller` (fpv) on the phone,
    *  `viewer` (map) on the desktop. Null while unpaired. Outranks device-class default. */
   pairingRole: SurfaceRole | null;
@@ -152,6 +154,7 @@ export interface RunnerStore {
   nameSquad(world: ThemeName, nicknames: Nicknames): void;
   setDeviceType(t: DeviceType): void;
   setViewMode(m: ViewMode): void;
+  stageSurface(surface: Surface | null): void;
   setPairingRole(r: SurfaceRole | null): void;
   setPeerConnected(v: boolean): void;
   setPeerPendingMove(m: PendingMove | null): void;
@@ -221,6 +224,7 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
   viewingAs: null,
   deviceType: 'desktop',
   viewMode: persisted.viewMode,
+  stagedSurface: null,
   pairingRole: null,
   graphicsQuality: persisted.graphicsQuality,
   journeyMode: persisted.journeyMode,
@@ -281,6 +285,10 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
     savePrefs({ ...currentPrefs(get), viewMode: m });
   },
 
+  stageSurface(stagedSurface) {
+    set({ stagedSurface });
+  },
+
   setPairingRole(r) {
     set({ pairingRole: r });
   },
@@ -309,13 +317,11 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
   },
 
   toggleSurface() {
-    const s = get();
-    const current = resolveSurface({
-      deviceType: s.deviceType,
-      viewMode: s.viewMode,
-      pairing: s.pairingRole != null ? { surfaceRole: s.pairingRole } : null,
-    });
-    const next: Surface = current === 'map' ? 'fpv' : 'map';
+    const next: Surface = selectActiveSurface(get()) === 'map' ? 'fpv' : 'map';
+    if (get().stagedSurface) {
+      set({ stagedSurface: next });
+      return;
+    }
     set({ viewMode: next });
     savePrefs({ ...currentPrefs(get), viewMode: next });
   },
@@ -416,6 +422,7 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
 /** The surface the local viewer should currently see. Pairing is not yet wired (#1),
  *  so resolution is device-class + manual-override only for now. */
 export function selectActiveSurface(s: RunnerStore): Surface {
+  if (s.stagedSurface) return s.stagedSurface;
   return resolveSurface({
     deviceType: s.deviceType,
     viewMode: s.viewMode,

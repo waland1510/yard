@@ -1,3 +1,4 @@
+import { isShowcase } from './mock-session';
 import { parseUrlSession } from './url-params';
 
 describe('parseUrlSession', () => {
@@ -9,5 +10,13 @@ describe('parseUrlSession', () => {
     ['no name at all', '?role=detective2', ''],
   ])('parseUrlSession_withANameThatHas %s_tidiesIt', (_, search, name) => {
     expect(parseUrlSession('/game/abc12', search)?.name).toBe(name);
+  });
+
+  it('parseUrlSession_theTour_isAnOpenDemoForANamelessDetective', () => {
+    const session = parseUrlSession('/tour', '?role=culprit&name=Ada&theme=barbie');
+    expect(session).toMatchObject({ role: 'detective1', name: '', theme: 'classic', isMock: true });
+    expect(isShowcase(session?.channel ?? '')).toBe(true);
+    expect(parseUrlSession('/Tour/', '')).toEqual(session);
+    expect(parseUrlSession('/tours', '')).toBeNull();
   });
 });

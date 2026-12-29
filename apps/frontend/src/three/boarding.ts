@@ -3,6 +3,8 @@ import { ease, tween } from './ride';
 import { isInside } from './vehicle-kit';
 import type { VehicleHandle } from './vehicles';
 
+const DOOR_HEIGHT = 1.6;
+const PAVEMENT_SIDE = 1;
 const PACE = { street: 8, step: 4 };
 const TIME = { street: [220, 900], step: [380, 1500], door: 340 } as const;
 
@@ -37,6 +39,18 @@ export async function stepInside(
     within.splice(0, within.length - 1);
   }
   await walk(camera, within, ahead, PACE.step, TIME.step, signal);
+}
+
+export function entryOf({ group, entrance }: VehicleHandle, from: THREE.Vector3): THREE.Vector3 {
+  group.updateWorldMatrix(true, false);
+  const door = entrance?.way(group.worldToLocal(from.clone())).at(-1);
+  return group.localToWorld(door ?? new THREE.Vector3(0, DOOR_HEIGHT, 0));
+}
+
+/** After a ride only the door on the pavement's side stands open. */
+export function exitOf(vehicle: VehicleHandle): THREE.Vector3 {
+  vehicle.group.updateWorldMatrix(true, false);
+  return entryOf(vehicle, vehicle.group.localToWorld(new THREE.Vector3(PAVEMENT_SIDE, DOOR_HEIGHT, 0)));
 }
 
 function gaze(facing: THREE.Vector3) {

@@ -49,6 +49,7 @@ import {
 import { culpritMoveCount } from '../core/move-validator';
 import { REVEAL_DEMO_CHANNEL, revealDemos } from '../core/reveal-demo';
 import { demoPins, PIN_DEMO_CHANNEL, pinDemoState } from '../core/squad-pin-demo';
+import { TOUR_CHANNEL, TOUR_LEGS, tourState } from '../core/tour-walk';
 import { useCallingCardStore } from '../stores/calling-card-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
@@ -93,6 +94,7 @@ const DEMO_CHANNELS: ReadonlySet<string> = new Set([
   MANHUNT_DEMO_CHANNEL,
   PIN_DEMO_CHANNEL,
   REVEAL_DEMO_CHANNEL,
+  TOUR_CHANNEL,
 ]);
 
 /** The demos made to be looked at, as opposed to a game that never reached a server. */
@@ -231,7 +233,7 @@ function playAlone(viewer: RoleType, channel: string) {
 }
 
 export function initializeMockSession(localRole: RoleType = 'detective1', localName = 'Player', channel = 'mock') {
-  const preview = PREVIEW_NODES.get(channel);
+  const preview = channel === TOUR_CHANNEL ? TOUR_LEGS[0].from : PREVIEW_NODES.get(channel);
   const startNode = preview ?? pickDemoStartingNode();
   useCallingCardStore.getState().enter(channel);
   useSquadPinStore.getState().enter(channel);
@@ -261,6 +263,12 @@ export function initializeMockSession(localRole: RoleType = 'detective1', localN
   if (channel === PIN_DEMO_CHANNEL) {
     useGameStateStore.getState().applyServerState(pinDemoState(localRole));
     if (localRole !== 'culprit') playPinDemo(localRole);
+    return { localRole, localName, startNode };
+  }
+
+  if (channel === TOUR_CHANNEL) {
+    useGameStateStore.getState().applyServerState(tourState(localName));
+    playAlone(localRole, channel);
     return { localRole, localName, startNode };
   }
 
