@@ -1,5 +1,5 @@
 import { corneredBy, type Move, type MoveType, nextStep, rulesFor } from '@yard/shared-utils';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
 import { play as playSfx } from '../core/audio-bus';
@@ -7,7 +7,7 @@ import { characterPerson, personOnBoard } from '../core/cast';
 import type { SurfaceRole } from '../core/device-surface';
 import { detectDeviceProfile, deviceTypeFromProfile, isTouchPrimary, resolveQualityTier } from '../core/device-surface';
 import { focusTick } from '../core/focus-tick';
-import { createFootsteps, type Ground } from '../core/footsteps';
+import { createFootsteps, type Footsteps, type Ground } from '../core/footsteps';
 import { compassFromDelta, isRevealRound, landmarkScene, nodeDisplayName } from '../core/map-data';
 import { describeCover, describeJoin, describeMove } from '../core/move-feed';
 import { culpritEscaped, culpritMoveCount, deriveWinner, isCapture, validateMove } from '../core/move-validator';
@@ -36,6 +36,7 @@ import { type Legs, TouchStick } from '../hud/touch-stick';
 import { guardHalfTypedWords } from '../hud/typing-target';
 import { useBlockedStops } from '../hud/use-blocked-stops';
 import { useLandmarkAudio } from '../hud/use-landmark-audio';
+import { useProtectLocation } from '../hud/use-overheard';
 import { VehicleLabels } from '../hud/vehicle-labels';
 import { wording } from '../i18n/wording';
 import { CallMesh } from '../net/call-mesh';
@@ -210,6 +211,20 @@ export function Game() {
   const activeRide = useRef<AbortController | null>(null);
 
   useEffect(routeEffects, []);
+
+  // The location mute disconnects any ringing step. Keep the walking controls alive
+  // during a call, then give them a fresh output when it is safe to be heard.
+  const protectLocation = useProtectLocation();
+  const footsteps = useRef<Footsteps | null>(null);
+  useLayoutEffect(() => {
+    if (protectLocation) return;
+    const steps = createFootsteps();
+    footsteps.current = steps;
+    return () => {
+      footsteps.current = null;
+      steps.stop();
+    };
+  }, [protectLocation]);
 
   // Classify the device (phone vs desktop) so the default surface resolves correctly.
   // Re-run on resize: a narrowed desktop window can cross into the phone threshold.
@@ -1060,7 +1075,6 @@ export function Game() {
 
     vehicleClickRef.current = onVehicleClick;
 
-    const footsteps = createFootsteps();
     const groundUnderfoot = (): Ground => {
       if (aboard) return INDOOR_GROUND[aboard.vehicle.kind];
       const indoors = visible.find((vehicle) => vehicle.entrance?.solids && isInside(vehicle, world.camera.position));
@@ -1082,7 +1096,7 @@ export function Game() {
         if (seen) void onVehicleClick(seen);
       },
       onTorch: () => torchRef.current(),
-      onFootfall: (kind: Footfall, force: number) => footsteps.fall(groundUnderfoot(), force, kind === 'land'),
+      onFootfall: (kind: Footfall, force: number) => footsteps.current?.fall(groundUnderfoot(), force, kind === 'land'),
       getFeel: () => useRunnerStore.getState().feel,
       onHoverChange: (v: VehicleHandle | null) => {
         aimedRef.current = v;
@@ -1200,7 +1214,6 @@ export function Game() {
       stopTick();
       controls?.detach();
       legsRef.current = null;
-      footsteps.stop();
       street?.dispose();
       world.destroy();
     };

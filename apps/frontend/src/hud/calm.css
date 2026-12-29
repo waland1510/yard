@@ -24,4 +24,10 @@
 :root[data-calm="riding"] .hud-quiet:not(:focus-visible, :has(:focus-visible)) {
   opacity: 0;
   transition: opacity 0.6s ease;
+
+  /* Some controls explicitly restore pointer events inside a transparent wrapper. */
+  &,
+  & * {
+    pointer-events: none !important;
+  }
 }

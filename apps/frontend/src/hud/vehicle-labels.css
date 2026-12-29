@@ -199,3 +199,62 @@
     opacity: 0;
   }
 }
+
+/* In landscape the space between the turn and the tickets can be just 50px tall. */
+@media (orientation: landscape) and (max-height: 360px) {
+  .vehicle-labels[data-prompt="tap"] .vehicle-label[data-focus="true"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    max-width: calc(100vw - 240px);
+    min-height: 44px;
+    padding: 3px 9px;
+    font-size: 15px;
+    transition: opacity 0.2s ease;
+  }
+
+  .vehicle-labels[data-prompt="tap"]
+    .vehicle-label[data-focus="true"]
+    .vehicle-label-name
+    > span:not(.vehicle-label-stop, .no-entry) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .vehicle-labels[data-prompt="tap"] .vehicle-label-cost {
+    grid-column: 1;
+    min-width: 0;
+    transition: none;
+  }
+
+  .vehicle-labels[data-prompt="tap"] .vehicle-label-cost > span {
+    font-size: 12px;
+    padding-top: 0;
+  }
+
+  .vehicle-labels[data-prompt="tap"] .vehicle-label-start {
+    grid-area: 1 / 2 / 4;
+    margin: 0 0 0 8px;
+    padding: 0 0 0 8px;
+    border-top: none;
+    border-left: 1px solid var(--hud-glass-line);
+    font-size: 13px;
+    white-space: normal;
+    max-width: 98px;
+  }
+
+  .vehicle-labels[data-prompt="tap"] .vehicle-label[data-within="true"][data-read="false"] {
+    padding-block: 1px;
+    font-size: 14px;
+  }
+
+  .vehicle-labels[data-prompt="tap"] .vehicle-label-name svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .vehicle-labels[data-prompt="tap"] .vehicle-label-out {
+    grid-column: 1;
+    margin: 0;
+    font-size: 12px;
+  }
+}

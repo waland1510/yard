@@ -92,7 +92,7 @@ describe('inside a vehicle', () => {
     for (const tick of ticks) tick();
   };
   let marked: VehicleHandle | null = null;
-  const show = (prompt: 'keys' | 'tap', around: VehicleHandle = bus) => {
+  const show = (prompt: 'keys' | 'tap', around: VehicleHandle = bus, specials = false) => {
     ticks.length = 0;
     useGameStateStore.setState({ players: SQUAD, theme: 'classic' });
     render(
@@ -104,7 +104,7 @@ describe('inside a vehicle', () => {
         tickets={TICKETS}
         blocked={new Map()}
         secretArmed={false}
-        specials={false}
+        specials={specials}
         prompt={prompt}
         getMarked={() => marked}
         onVehicleClick={() => undefined}
@@ -117,6 +117,31 @@ describe('inside a vehicle', () => {
     vi.restoreAllMocks();
   });
   const shown = (all: readonly HTMLElement[]) => all.map((sign) => sign.dataset.shown === 'true');
+
+  it('vehicleLabels_onAShortPhone_useTheSpaceBetweenTheTurnAndTheActualTicketRow', () => {
+    vi.stubGlobal('innerWidth', 568);
+    vi.stubGlobal('innerHeight', 320);
+    const top = document.createElement('div');
+    const tickets = document.createElement('div');
+    top.className = 'hud-top';
+    tickets.className = 'hud-specials';
+    top.getBoundingClientRect = () => new DOMRect(120, 16, 290, 91);
+    tickets.getBoundingClientRect = () => new DOMRect(155, 172, 260, 44);
+    document.body.append(top, tickets);
+    try {
+      const [sign] = show('tap', parked(taxiTo(14), 20, { hovered: true }), true);
+      Object.defineProperties(sign, { offsetWidth: { value: 310 }, offsetHeight: { value: 44 } });
+      stand(0);
+      expect(sign.dataset.shown).toBe('true');
+      const [, down] = sign.style.transform.match(/, ([\d.]+)px/) ?? [];
+      expect(Number(down) - sign.offsetHeight).toBeGreaterThan(top.getBoundingClientRect().bottom);
+      expect(Number(down)).toBeLessThan(tickets.getBoundingClientRect().top);
+    } finally {
+      top.remove();
+      tickets.remove();
+      vi.unstubAllGlobals();
+    }
+  });
 
   it('vehicleLabels_insideAVehicle_showItsOwnInTheMiddleAndNoOther', () => {
     const all = show('keys');

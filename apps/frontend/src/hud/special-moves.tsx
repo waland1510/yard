@@ -98,7 +98,7 @@ export function SpecialMoves() {
       }}
     >
       {pendingSecret && !travelling && <HiddenGift theme={theme.id} left={secretTickets} />}
-      <div style={buttons}>
+      <div className="hud-specials" style={buttons}>
         <button
           type="button"
           className={pendingSecret ? 'hud-pill-gold' : 'hud-pill-dark'}

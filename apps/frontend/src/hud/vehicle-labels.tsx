@@ -71,7 +71,7 @@ const SIDE_ROOM = 12;
 const TOP_GAP = 8;
 const STRIP_ROOM = 80;
 const STRIP_ROOM_NARROW = 108;
-const SPECIALS_ROOM = 56;
+const SPECIALS_GAP = 5;
 const IN_THE_WAY = '.thumb-stick, .thumb-buttons, .hud-destinations[data-surface="fpv"][data-open="true"]';
 
 const boxOf = ({ left, right, bottom, width, height }: DOMRect): LabelBox => ({
@@ -185,6 +185,9 @@ export function VehicleLabels({
     let measureAt = 1;
     let grownAt = 0;
     let topRoom = 0;
+    let bottomRoom = 0;
+    let width = 0;
+    let height = 0;
     let taken: LabelBox[] = [];
 
     const stop = world.addTick(() => {
@@ -207,13 +210,19 @@ export function VehicleLabels({
         for (const label of labels) label.el.dataset.marked = String(label.vehicle === marked);
         measureAt = 0;
       }
-      if (now > measureAt || now < grownAt) {
+      if (now > measureAt || now < grownAt || width !== innerWidth || height !== innerHeight) {
+        width = innerWidth;
+        height = innerHeight;
         measureAt = Math.max(grownAt, now >= grownAt ? now + REMEASURE_MS : 0);
         for (const label of labels) {
           label.width = label.el.offsetWidth;
           label.height = label.el.offsetHeight;
         }
         topRoom = (document.querySelector('.hud-top')?.getBoundingClientRect().bottom ?? 0) + TOP_GAP;
+        bottomRoom = innerHeight - (narrow ? STRIP_ROOM_NARROW : STRIP_ROOM);
+        // A ticket row can wrap, and a fixed allowance can leave too little room even for one label.
+        const ticketsTop = specials && document.querySelector('.hud-specials')?.getBoundingClientRect().top;
+        if (ticketsTop) bottomRoom = Math.min(bottomRoom, ticketsTop - SPECIALS_GAP);
         taken = [...document.querySelectorAll(IN_THE_WAY)].map((el) => boxOf(el.getBoundingClientRect()));
       }
 
@@ -268,7 +277,7 @@ export function VehicleLabels({
           left: SIDE_ROOM,
           right: innerWidth - SIDE_ROOM,
           top: topRoom,
-          bottom: innerHeight - (narrow ? STRIP_ROOM_NARROW : STRIP_ROOM) - (specials ? SPECIALS_ROOM : 0),
+          bottom: bottomRoom,
         },
         container.dataset.prompt === 'keys' ? [ring, ...taken] : taken
       );

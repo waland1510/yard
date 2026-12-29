@@ -7269,5 +7269,64 @@
       "timestamp": "2026-12-29T18:20:19Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.96,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Pause footfalls under the same call privacy rule as landmark sounds."
+      },
+      {
+        "file": "apps/frontend/src/core/footsteps.ts",
+        "action": "modified",
+        "summary": "Route footfalls through location audio so a call cuts off a step already playing."
+      },
+      {
+        "file": "apps/frontend/src/hud/vehicle-labels.tsx",
+        "action": "modified",
+        "summary": "Use the measured ticket row and refresh label bounds on rotation."
+      },
+      {
+        "file": "apps/frontend/src/hud/vehicle-labels.css",
+        "action": "modified",
+        "summary": "Keep the ticket cost and boarding action together between the thumb controls on short phones."
+      },
+      {
+        "file": "apps/frontend/src/hud/calm.css",
+        "action": "modified",
+        "summary": "Let taps pass through hidden ride controls, including nested buttons."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Call privacy",
+        "method": "Game tests with simulated Web Audio",
+        "passed": true,
+        "evidence": "Joining cuts the current step, paired calls and fugitive views suppress footsteps, and leaving restores them."
+      },
+      {
+        "check": "Phone controls",
+        "method": "Production build in Chrome with touch emulation",
+        "passed": true,
+        "evidence": "Boarded at 568 × 320 and 390 × 844. Hidden Settings ignored taps, the torch and Skip worked, and Settings reopened after arrival."
+      },
+      {
+        "check": "Frontend verification",
+        "method": "Nx test, typecheck and build",
+        "passed": true,
+        "evidence": "271 tests passed across 15 files. Type checking and the production build passed."
+      }
+    ],
+    "audit": {
+      "intent_ref": "PR 31 call privacy, landscape boarding and hidden ride controls",
+      "timestamp": "2026-12-29T19:18:49Z",
+      "agent_version": "1.0"
+    }
   }
 ]

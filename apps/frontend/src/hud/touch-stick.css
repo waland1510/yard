@@ -75,3 +75,26 @@
   border-color: #e8b64c;
   color: #e8b64c;
 }
+
+/* Leave a lane for the ticket prompt between the two thumbs on short phones. */
+@media (orientation: landscape) and (max-width: 600px) and (max-height: 420px) {
+  .thumb-pad {
+    bottom: min(164px, 100dvh - 168px);
+  }
+  .thumb-stick {
+    width: 98px;
+    height: 98px;
+  }
+  .thumb-stick span {
+    width: 42px;
+    height: 42px;
+    margin: -21px 0 0 -21px;
+  }
+  .thumb-buttons {
+    gap: 8px;
+  }
+  .thumb-buttons button {
+    width: 44px;
+    height: 44px;
+  }
+}

@@ -8,9 +8,11 @@ import { StreetSounds } from '../hud/journey-street';
 import { getCompanionSession } from '../net/companion-session';
 import { getGame, updatePlayer } from '../net/rest-client';
 import { getWebSocketClient } from '../net/websocket-singleton';
+import { useCallStore } from '../stores/call-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useJourneyStore } from '../stores/journey-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { FakeAudio, installFakeAudio } from '../test/fake-audio';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
 import { stepInside } from '../three/boarding';
@@ -177,6 +179,66 @@ it('game_pictureQualityChangedUnderAFilm_waitsUntilTheStreetIsSeenAgain', () => 
   expect(tiers()).toEqual(NOTHING);
   act(() => useRunnerStore.getState().setRevealing(false));
   expect(tiers()).toEqual(ONCE);
+});
+
+describe('footsteps during a call', () => {
+  beforeEach(() => {
+    installFakeAudio();
+    useRunnerStore.setState({ pairingRole: null });
+  });
+
+  afterEach(() => {
+    useCallStore.setState({ joined: false, joining: false, othersInCall: 0 });
+    vi.unstubAllGlobals();
+  });
+
+  it('game_joiningMidStride_cutsTheTailAndResumesOnlyAfterLeaving', () => {
+    play('culprit');
+    const [{ onFootfall }] = vi.mocked(createPovControls).mock.calls[0];
+    onFootfall?.('step', 1);
+    const before = FakeAudio.last;
+    const played = before.sources.length;
+    expect(played).toBeGreaterThan(0);
+    act(() => useCallStore.setState({ joining: true }));
+    expect(before.limiter.disconnect).toHaveBeenCalledOnce();
+    onFootfall?.('step', 1);
+    act(() => useCallStore.setState({ joining: false, joined: true }));
+    onFootfall?.('land', 1);
+    expect(before.sources).toHaveLength(played);
+    expect(FakeAudio.last).toBe(before);
+    act(() => useCallStore.setState({ joined: false }));
+    onFootfall?.('step', 1);
+    expect(FakeAudio.last).not.toBe(before);
+    expect(FakeAudio.last.sources.length).toBeGreaterThan(0);
+  });
+
+  it.each(['viewer', 'controller'] as const)('game_aCallOnThePaired%s_blocksTheFirstFootstep', (pairingRole) => {
+    play('culprit');
+    act(() => {
+      useRunnerStore.setState({ pairingRole });
+      useCallStore.setState({ othersInCall: 1 });
+    });
+    const [{ onFootfall }] = vi.mocked(createPovControls).mock.calls[0];
+    const count = FakeAudio.all.length;
+    onFootfall?.('land', 1);
+    expect(FakeAudio.all).toHaveLength(count);
+    act(() => useCallStore.setState({ othersInCall: 0 }));
+    onFootfall?.('step', 1);
+    expect(FakeAudio.all).toHaveLength(count + 1);
+  });
+
+  it('game_detectiveOnCall_keepsFootstepsUntilViewingAsTheFugitive', () => {
+    play();
+    act(() => useCallStore.setState({ joined: true }));
+    const [{ onFootfall }] = vi.mocked(createPovControls).mock.calls[0];
+    onFootfall?.('step', 1);
+    const before = FakeAudio.last;
+    expect(before.sources.length).toBeGreaterThan(0);
+    act(() => useRunnerStore.setState({ viewingAs: 'culprit' }));
+    expect(before.limiter.disconnect).toHaveBeenCalledOnce();
+    onFootfall?.('land', 1);
+    expect(FakeAudio.last).toBe(before);
+  });
 });
 
 it('game_streetOutOfSight_takesNoKeys', () => {

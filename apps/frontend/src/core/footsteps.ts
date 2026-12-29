@@ -41,7 +41,9 @@ export interface Footsteps {
   stop: () => void;
 }
 
-export function createFootsteps(make: () => Synth | null = () => createSynth(VOLUME)): Footsteps {
+export function createFootsteps(
+  make: () => Synth | null = () => createSynth(VOLUME, 'effects', 'location')
+): Footsteps {
   let synth: Synth | null | undefined;
   let left = false;
   return {
