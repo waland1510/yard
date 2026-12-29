@@ -9,24 +9,30 @@ const script: ShowScript = {
     ],
     ['Guten Abend, Panem! Wer freut sich?', 'Das ist Pflicht, Caesar. Alle freuen sich.'],
     ['Und weg ist er! Zur eigenen Haustür hinaus!', 'Er nahm die mit dem Schild „Ausgang“. Ganz hohe Schule.'],
+    ['Panem, die Jagd beginnt auf mein Zeichen!', 'Sie begann, während du gewinkt hast.'],
+    ['Alle Augen aufs Palasttor!', 'Vor allem die Wache, die es gerade geöffnet hat.'],
+    ['Spürst du die Spannung?', 'Dein Jackett hängt am Stromanschluss meines Stuhls.'],
   ],
   taxi: [
     ['Ein Streitwagen! Und er brennt nur ein bisschen!', '„Ein bisschen“ ist die gesetzliche Obergrenze.'],
     ['Seht nur, wie die Pferde laufen!', 'Die kriegen Zuckerwürfel dafür. Ich kriege nicht mal das.'],
     ['Der weiße Anzug! Die Flammen! Das Drama!', 'Die Reinigungsrechnung.'],
     ['Er nimmt den Streitwagen, meine Damen und Herren!', 'Ohne zu blinken. Ich habe es notiert.'],
+    ['Das eine Pferd holt auf!', 'Sie ziehen denselben Wagen.'],
   ],
   bus: [
     ['Ein Hovercraft! Sanft, still, silbern!', 'Und elf Minuten zu spät.'],
     ['Er hebt ab! Hoch, höher, davon!', 'Zwei Meter hoch. Steht im Faltblatt.'],
     ['Gibt es an Bord eigentlich Getränke?', 'Es gibt ein Getränk. Es schwebt.'],
     ['Der Präsident in öffentlichen Verkehrsmitteln!', 'Er hat darum gebeten, dass sie weniger öffentlich sind.'],
+    ['Was für eine Luftaufnahme!', 'Das ist die Unterseite des Hovercrafts.'],
   ],
   underground: [
     ['Der Tributzug! Dreihundert Stundenkilometer!', 'Und wieder kein Platz in Fahrtrichtung.'],
     ['Es gibt einen Speisewagen. Mit Mahagoni!', 'Im Tisch steckt schon wieder ein Messer.'],
     ['Ab in den Tunnel, und das mit Stil!', 'Und mit einem Brötchen. Das Buffet hat Anzeige erstattet.'],
     ['Nächster Halt: Ruhm!', 'Nächster Halt laut Fahrplan. Es ist ein Zug.'],
+    ['Kriegen wir eine Kamera in den Zug?', 'Ja. Sie ist schon im nächsten Distrikt.'],
   ],
   streak: [
     ['Schon wieder {ride}! {N}mal hintereinander!', 'Beim nächsten Mal gibt es ein belegtes Brötchen gratis.'],
@@ -40,12 +46,14 @@ const script: ShowScript = {
     ['Er ist verschwunden! Ein Rätsel! Wo ist unsere Kamera?', 'Die filmt eine Gans. Es war eine sehr gute Gans.'],
     ['Womit ist er gereist? Wir werden es nie erfahren!', 'Wir hatten eine Aufgabe, Caesar. Sie lautete „Kameras“.'],
     ['Ein Raunen geht durch die Menge!', 'Man hat der Menge ein Schild gezeigt. Darauf steht „Raunen“.'],
+    ['Eine geheime Fahrkarte! Was zeigen wir jetzt?', 'Dein Gesicht. Steht im Vertrag.'],
   ],
   double: [
     ['Das Jubel-Jubiläum! Zweimal in einem Zug!', 'Steht in den Regeln. Ganz klein gedruckt. Von ihm.'],
     ['Zwei Züge! Zurückspulen! Noch mal von vorn!', 'Geht nicht. Wir sind live. Das hatten wir schon.'],
     ['Tick, tack! Einmal rund um die Uhr!', 'Mein Butterbrot ist noch nicht mal ausgepackt.'],
     ['Zweimal! Mir läuft es heiß und kalt den Rücken runter!', 'Heiß sind deine Lämpchen. Kalt ist die Klimaanlage.'],
+    ['Zwei Züge! Eine Wiederholung, bitte!', 'Dann liegen wir vier Züge zurück.'],
   ],
   sighting: [
     [
@@ -57,6 +65,8 @@ const script: ShowScript = {
     ['Er ist {where}! Er strahlt! Strahlt er?', 'Das ist der weiße Anzug, Caesar. Der macht das im Scheinwerferlicht.'],
     ['{X} {where}! Er hat mich direkt angesehen!', 'Er hat die Kamera angesehen. Die Kamera wurde versetzt.'],
     ['Gesichtet {where}! Und nicht ein Lächeln!', 'Das war das Lächeln.'],
+    ['Livebilder {where}! Dieses Lächeln!', 'Das ist das Plakat. Er steht dahinter.'],
+    ['Da! {Where}! Standbild!', 'Wenn das bei ihm auch ginge.'],
   ],
   arrive: [
     ['Großer Auftritt für {mate} {where}!', 'Durch den Ausgang. Das Drehkreuz dreht sich noch.'],
@@ -117,6 +127,7 @@ const script: ShowScript = {
     ['Ist Livefernsehen nicht herrlich?', 'Man hatte mir das Wetter versprochen. Ich habe Wetter gelernt.'],
     ['Kater Butterblume ist das Thema des Abends!', 'Ein Interview hat er abgelehnt. Mit den Krallen.'],
     ['Die Spotttölpel singen mit!', 'Sie können jetzt meinen Klingelton.'],
+    ['Eine Zuschauerfrage!', 'Deine Mutter will ihr Jackett zurück.'],
   ],
 };
 
@@ -231,6 +242,8 @@ const sofa: readonly Exchange[] = [
   ['Würdest du das alles noch einmal machen?', 'Angeblich geht es in einer Minute wieder los.'],
   ['Ein Lächeln für die Zuschauer zu Hause?', 'Das war es schon.'],
   ['Was machst du mit dem Preisgeld?', 'Brot.'],
+  ['Was war am schwersten?', 'An deinem Kamerateam vorbeizukommen.'],
+  ['Eine Botschaft an die Nation?', 'Kriege ich jetzt meinen Mantel zurück?'],
 ];
 
 const standBy = {

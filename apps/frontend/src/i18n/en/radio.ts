@@ -64,12 +64,36 @@ const temperament: Record<Voice, string> = {
 /** Rides stand alone ("{ride} again"), never after "a" or "an". */
 const shared: RadioScript = {
   opening: {
-    veteran: ['Radio check. If you can hear me, try to sound less excited about it.'],
-    rookie: ['Testing, testing. Is this on? I’ve always wanted to say ‘over’. Over.'],
-    stickler: ['All units, keep this channel clear for police business. And grammar.'],
-    theorist: ['I already know how this ends. It’s the middle I’m hazy on.'],
-    hungry: ['Before we start, did anyone pack sandwiches? No? Unbelievable.'],
-    fugitive: ['Good evening, all. Don’t mind me. I only tuned in for the drama.'],
+    veteran: [
+      'Radio check. If you can hear me, try to sound less excited about it.',
+      'Fresh batteries. Same old hiss. Let’s go.',
+      'Start with the exits. Everyone forgets the exits.',
+    ],
+    rookie: [
+      'Testing, testing. Is this on? I’ve always wanted to say ‘over’. Over.',
+      'Can you hear me? Good. That was my confident voice.',
+      'First clue! Oh. That’s my own footprint.',
+    ],
+    stickler: [
+      'All units, keep this channel clear for police business. And grammar.',
+      'Start your watches. Whoever’s whistling, stop.',
+      'One voice at a time. Mine first.',
+    ],
+    theorist: [
+      'I already know how this ends. It’s the middle I’m hazy on.',
+      'Suppose the first move is a message. Who’s it for?',
+      'I’ve got two theories. Give me a minute for a third.',
+    ],
+    hungry: [
+      'Before we start, did anyone pack sandwiches? No? Unbelievable.',
+      'Someone take the map. My hands are full of toast.',
+      'If we wrap this up by six, I know a place.',
+    ],
+    fugitive: [
+      'Good evening, all. Don’t mind me. I only tuned in for the drama.',
+      'I can hear you breathing. Nervous already?',
+      'Shall I give you a head start? Too late.',
+    ],
   },
   streak: {
     veteran: [
@@ -118,6 +142,7 @@ const shared: RadioScript = {
       'How did I travel? Comfortably, thank you.',
       'I’d show you my ticket, but we’d both be embarrassed.',
       'A little mystery keeps the romance alive, officers.',
+      'You can keep the ticket. I’m keeping the story.',
     ],
   },
   double: {
@@ -141,33 +166,42 @@ const shared: RadioScript = {
       'Moved twice? I’ve moved twice all day, and both were towards the kettle.',
       'Twice in one go. That’s how I approach a carvery.',
     ],
-    fugitive: ['Two steps to every one of yours. Do keep up.', 'I’d have waited, but you all looked so comfortable.'],
+    fugitive: [
+      'Two steps to every one of yours. Do keep up.',
+      'I’d have waited, but you all looked so comfortable.',
+      'You blinked. Twice.',
+    ],
   },
   sighting: {
     veteran: [
       'Seen {where}. And me in the wrong shoes.',
       '{X} {where}, bold as brass. Thirty years and it still stings.',
       '{Where}. Lovely. Another part of London I can never enjoy again.',
+      '{Where}. Watch who leaves when we arrive.',
     ],
     rookie: [
       'Seen {where}! I know where that is! Roughly! I’m running!',
       'It’s {him}! {Where}! {He}’s taller than the poster!',
       '{Where}! That’s on my map! It’s under my thumb!',
+      '{Where}! I’m on it! Which way’s north again?',
     ],
     stickler: [
       'Sighting {where}, logged in ink. Nobody touch that street.',
       '{Where}. I’ve put a pin in the map, and a second pin for emphasis.',
       'Seen {where}. Everybody note the time. No, the correct time.',
+      '{Where}. Mark the time before you all start running.',
     ],
     theorist: [
       '{Where}. I had that circled. I had everything circled, but still.',
       '{Where}. Exactly as I predicted, give or take the location.',
       '{Where}. Of course. It’s so obvious now that I’ve been told.',
+      '{Where}. That explains the first move. Almost.',
     ],
     hungry: [
       '{Where}? There’s a decent pie shop round there. I mention it for operational reasons.',
       'Seen {where}. Nobody eat anything until I arrive.',
       '{Where}. I was there at lunchtime. Or I would’ve been, if I’d had one.',
+      '{Where}. I can get there with my eyes shut. Follow the coffee.',
     ],
     fugitive: [
       'Yes, that was me {where}. I’d wave, but you’d only write it down.',
@@ -175,6 +209,7 @@ const shared: RadioScript = {
       'Lovely spot, {place}. I’d recommend it to anyone who isn’t being chased.',
       'You’ve found out where I was. History is such an underrated subject.',
       'Did you like the coat? I wore it specially.',
+      '{Where}. You got my good side, I hope.',
     ],
   },
   arrive: {
@@ -305,30 +340,35 @@ const shared: RadioScript = {
       'Whoever’s breathing on this channel, well done. Keep it up.',
       'Thirty years on the force, and the tea’s still beige.',
       'My feet have applied for early retirement. I’m countersigning.',
+      'Hear that click? Somebody’s leaning on the switch.',
     ],
     rookie: [
       'I shouted ‘freeze’ at a man and he was a statue. He did really well.',
       'Is it bad if the map was upside down? Hypothetically? Since we started?',
       'I blew my whistle by accident. Sorry, everyone. Sorry, that horse.',
       'Do we get the magnifying glass now, or is that after the first month?',
+      'How fast are we allowed to run on duty?',
     ],
     stickler: [
       'A reminder that ‘oi’ is not an approved call sign.',
       'I’ve cautioned myself for loitering. It’s only fair.',
       'Somebody has left this radio sticky. I will be dusting it for prints.',
       'Who keeps clicking that pen? I’ll find you before I find {him}.',
+      'If you fold the map like that, we lose a district.',
     ],
     theorist: [
       'I know how {he}’s doing it. I’ve just lost the middle bit.',
       'Everyone’s a suspect. Especially that pigeon. It’s been at two of my stops.',
       'There are no coincidences. Funny, I was just about to say that.',
       'I followed my instincts. We are both lost now.',
+      'I’ve joined the dots. It looks like a duck.',
     ],
     hungry: [
       'Does anyone else smell onions, or is that hope?',
       'I only volunteered because I misheard “stake-out”.',
       'Surveillance report: one chip shop, closed. Morale: also closed.',
       'Somebody’s eating crisps on this channel, and I want a name.',
+      'That crackle was my crisp packet. Sorry.',
     ],
   },
 };
@@ -339,13 +379,16 @@ const classic: RadioScript = {
       'Taxi. I hope he got one of the chatty ones. Serve him right.',
       'A black cab on a black night. So we’re looking for something dark.',
     ],
-    rookie: ['He took a taxi! Can I say ‘follow that cab’? I’ve been practising!'],
+    rookie: [
+      'He took a taxi! Can I say ‘follow that cab’? I’ve been practising!',
+      'A cab! Do I flag down another one or just run dramatically?',
+    ],
     stickler: ['Taxi. I trust he’s keeping the receipts. I would.'],
     theorist: ['Taxi. The driver knows something. They always do. And they’ll tell you, for miles.'],
     hungry: ['A taxi? On my wages that’s a three-course dinner.'],
   },
   bus: {
-    veteran: ['Night bus. Look for a man regretting his choices.'],
+    veteran: ['Night bus. Look for a man regretting his choices.', 'Never chase a bus. Meet it at the lights.'],
     rookie: ['He’s on a bus! Top deck, right at the front, I bet. I would be.'],
     stickler: ['He took the bus. I do hope he thanked the driver.'],
     theorist: ['Bus. You wait all night for a clue, then it’s not in service.'],
@@ -358,7 +401,10 @@ const classic: RadioScript = {
     ],
     rookie: ['Underground! Do I mind the gap, or does he? Both? Both.'],
     stickler: ['Underground. If he stood on the left of the escalator, add it to the charges.'],
-    theorist: ['He’s gone underground. I’ve been saying that for weeks, but now it’s literal.'],
+    theorist: [
+      'He’s gone underground. I’ve been saying that for weeks, but now it’s literal.',
+      'If I fold the Tube map just here, we’ve got him.',
+    ],
     hungry: ['Underground. Warm air and a stranger’s kebab. I’m almost jealous.'],
   },
   secret: {
@@ -376,7 +422,10 @@ const harryPotter: RadioScript = {
     veteran: ['Apparition. One loud crack and gone. Constant vigilance. And earplugs.'],
     rookie: ['She Apparated! Last time I tried that I left an eyebrow in Kent.'],
     stickler: ['Destination, determination, deliberation. I’ll grant her two of the three.'],
-    theorist: ['She Apparated. I felt it in my scar. Or I slept on it funny.'],
+    theorist: [
+      'She Apparated. I felt it in my scar. Or I slept on it funny.',
+      'Did you hear the crack? Or was that my glasses?',
+    ],
     hungry: ['Apparating on an empty stomach? Mental. Respect, though.'],
   },
   bus: {
@@ -384,12 +433,18 @@ const harryPotter: RadioScript = {
     rookie: ['Knight Bus! I’ve fallen over on every deck of that bus!'],
     stickler: ['The Knight Bus has no seat belts. Cushions do not count.'],
     theorist: ['Knight Bus. Nobody saw her get on. Nobody’s ever in a state to notice.'],
-    hungry: ['Knight Bus. The tea’s extra. Worth it, mind. Most of it goes on you.'],
+    hungry: [
+      'Knight Bus. The tea’s extra. Worth it, mind. Most of it goes on you.',
+      'Quick, before the bus turns my lunch into soup.',
+    ],
   },
   underground: {
     veteran: ['Floo Network. Check every fireplace. Then check behind you.'],
     rookie: ['Floo Network! I always land in the wrong kitchen. They’ve started setting me a place.'],
-    stickler: ['Floo Network. One has to speak clearly. So that rules out most of you.'],
+    stickler: [
+      'Floo Network. One has to speak clearly. So that rules out most of you.',
+      'A clean hearth at a time like this is highly suspicious.',
+    ],
     theorist: ['Follow the soot. It’s always the soot. Unless it’s just a chimney.'],
     hungry: ['Floo. One wrong word and you’ve missed dinner. I have nightmares about it.'],
   },
@@ -411,7 +466,10 @@ const harryPotter: RadioScript = {
 
 const barbie: RadioScript = {
   taxi: {
-    veteran: ['The Pink Convertible. I taught her to park that thing. Nobody ever thanks you.'],
+    veteran: [
+      'The Pink Convertible. I taught her to park that thing. Nobody ever thanks you.',
+      'Look for the car with a better manicure than mine.',
+    ],
     rookie: ['Pink Convertible! Follow that sparkle!'],
     stickler: ['Pink Convertible. I hope she indicated. With flair, but indicated.'],
     theorist: ['A Pink Convertible. Or is that what the pink wants us to think?'],
@@ -421,12 +479,15 @@ const barbie: RadioScript = {
     veteran: ['A Dream Camper. In my day we had a Dream Tent, and it leaked.'],
     rookie: ['Dream Camper! It’s got bunk beds! Ours has got a draught!'],
     stickler: ['Dream Camper. I should very much like to see the parking permit.'],
-    theorist: ['Who brings a camper to a getaway? Somebody who planned ahead. Chilling.'],
+    theorist: [
+      'Who brings a camper to a getaway? Somebody who planned ahead. Chilling.',
+      'What if the camper is just a handbag with wheels?',
+    ],
     hungry: ['The Dream Camper has a fridge. I repeat, a fridge. All units.'],
   },
   underground: {
     veteran: ['She took the Dream Slide. My hips took it personally.'],
-    rookie: ['Dream Slide! Can I go on the slide? For work?'],
+    rookie: ['Dream Slide! Can I go on the slide? For work?', 'I can see the splash from here! Save me a towel!'],
     stickler: ['One at a time on the Dream Slide, feet first. There’s a sign.'],
     theorist: ['Everybody asks where the slide goes. Nobody asks who built the ladder.'],
     hungry: ['Never use a slide straight after lunch. Not that I’ve had the chance.'],

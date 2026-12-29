@@ -7,24 +7,30 @@ const script: ShowScript = {
     ['Witajcie, witajcie! Prezydent wyszedł na miasto, a ja mam na sobie dwa tysiące lampek!', 'Jedna się przepaliła.'],
     ['Dobry wieczór, Panem! Kto się cieszy?', 'To obowiązkowe, Caesarze. Cieszą się wszyscy.'],
     ['I ruszył! Wyszedł własnymi drzwiami!', 'Tymi z napisem „Wyjście”. Wyższa szkoła jazdy.'],
+    ['Panem, pościg ruszy na mój znak!', 'Ruszył, gdy machałeś.'],
+    ['Oczy na bramę pałacu!', 'Zwłaszcza oczy strażnika, który ją otworzył.'],
+    ['Czujesz tę elektryzującą atmosferę?', 'Twoja marynarka jest podłączona do mojego fotela.'],
   ],
   taxi: [
     ['Rydwan! I płonie tylko troszeczkę!', 'Przepisy dopuszczają właśnie „troszeczkę”.'],
     ['Ależ te konie pędzą!', 'Płacą im kostkami cukru. Czyli lepiej niż mnie.'],
     ['Biały garnitur! Płomienie! Dramat!', 'Rachunek z pralni.'],
     ['Proszę państwa, wsiadł do rydwanu!', 'I nie włączył kierunkowskazu. Zanotowałem.'],
+    ['Jeden koń dogania drugiego!', 'Ciągną ten sam rydwan.'],
   ],
   bus: [
     ['Poduszkowiec! Smukły, srebrny, bezszelestny!', 'I spóźniony o jedenaście minut.'],
     ['Wzbił się w przestworza!', 'Na dwa metry. Tak jest w ulotce.'],
     ['Czy na pokładzie podają napoje?', 'Podają jeden. Też się unosi.'],
     ['Prezydent w komunikacji publicznej!', 'Poprosił, żeby była trochę mniej publiczna.'],
+    ['Jakie piękne ujęcie z powietrza!', 'To spód poduszkowca.'],
   ],
   underground: [
     ['Pociąg trybutów! Trzysta kilometrów na godzinę!', 'I znowu miejsce tyłem do kierunku jazdy.'],
     ['Mają tam wagon restauracyjny. Cały w mahoniu!', 'Ktoś już wbił nóż w stół.'],
     ['Prosto w tunel, i to z klasą!', 'I z bułką. Bufet zgłosił już stratę.'],
     ['Następna stacja: chwała!', 'Następna stacja jest w rozkładzie. To pociąg.'],
+    ['Mamy kamerę w pociągu?', 'Tak. Już jest w następnym dystrykcie.'],
   ],
   streak: [
     ['Znowu {ride}! To już {n} razy z rzędu!', 'Jeszcze raz i dostanie kanapkę gratis.'],
@@ -38,6 +44,7 @@ const script: ShowScript = {
     ['Zniknął! Czysta tajemnica! Gdzie nasza kamera?', 'Poszła za gęsią. Trafiła się wyjątkowo udana gęś.'],
     ['Czym pojechał? Tego nie dowiemy się nigdy!', 'Mieliśmy jedno zadanie, Caesarze. Kamery.'],
     ['Tłum wstrzymuje oddech!', 'Tłumowi pokazano tabliczkę „wstrzymać oddech”.'],
+    ['Tajny bilet! Co pokażemy widzom?', 'Twoją twarz. Tak jest w umowie.'],
   ],
   double: [
     [
@@ -47,6 +54,7 @@ const script: ShowScript = {
     ['Dwa ruchy! Cofnijcie! Pokażcie to jeszcze raz!', 'Nie da się cofnąć. To jest na żywo. Już to przerabialiśmy.'],
     ['Tik-tak! Obiegł cały zegar!', 'A ja nawet nie rozpakowałem kanapki.'],
     ['Dwa razy! Mam gęsią skórkę!', 'To od lampek. Grzeją się.'],
+    ['Dwa ruchy! Można powtórkę?', 'Bylibyśmy cztery ruchy do tyłu.'],
   ],
   sighting: [
     ['Oto i on, {where}! I cóż to za broda!', 'Twarz ma czterdzieści metrów. Prędzej czy później byśmy go znaleźli.'],
@@ -55,6 +63,8 @@ const script: ShowScript = {
     ['Jest {where}! Promienieje! Czy on promienieje?', 'To biały garnitur, Caesarze. W świetle reflektorów tak ma.'],
     ['{X} {where}! Spojrzał prosto na mnie!', 'Spojrzał w kamerę. Kamerę przeniesiono już na inne stanowisko.'],
     ['Widziano go {where}! I ani jednego uśmiechu!', 'To był uśmiech.'],
+    ['Na żywo {where}! Co za uśmiech!', 'To plakat. On jest tuż za nim.'],
+    ['Tam! {Where}! Zatrzymać obraz!', 'Gdyby tak dało się zatrzymać i jego.'],
   ],
   arrive: [
     ['{Mate} robi wielkie wejście {where}!', 'Wyjściem. Bramka kręci się do tej pory.'],
@@ -109,6 +119,7 @@ const script: ShowScript = {
     ['Czy telewizja na żywo nie jest cudowna?', 'Miałem prowadzić pogodę. Kształciłem się na pogodę.'],
     ['Kot Jaskier bije rekordy popularności!', 'Odmówił wywiadu. Pazurami.'],
     ['Kosogłosy śpiewają razem z nami!', 'Nauczyły się mojego dzwonka.'],
+    ['Mamy pytanie od widza!', 'Twoja mama chce odzyskać marynarkę.'],
   ],
 };
 
@@ -214,6 +225,8 @@ const sofa: readonly Exchange[] = [
   ['{mate:Zrobiłbyś|Zrobiłabyś} to wszystko jeszcze raz?', 'Podobno zaczynamy za minutę.'],
   ['Jeden uśmiech dla widzów przed telewizorami?', 'Właśnie był.'],
   ['Na co wydasz wygraną?', 'Na chleb.'],
+  ['Co było najtrudniejsze?', 'Przedostanie się przez twoją ekipę filmową.'],
+  ['Co powiesz narodowi?', 'Mogę odzyskać płaszcz?'],
 ];
 
 const standBy: Show['standBy'] = {

@@ -351,6 +351,7 @@ function Arrest({
       themeId="classic"
       transport={last === 'secret' ? null : last}
       dispatch={dispatch}
+      drums={file.number}
       band={film.band}
       corner={t.caseName(filedAs(file.number))}
       kicker={caught ? film.kicker.caught : film.kicker.escaped}

@@ -6,6 +6,9 @@ const script: Show['script'] = {
     ['Achtung, Fahrgäste. Ein Waschbär hat das Netz ohne Ticket betreten.', 'Für den sind also die Sperren gedacht.'],
     ['Guten Abend. Alle Linien fahren pünktlich.', 'Schnell, macht mal einer ein Foto.'],
     ['Willkommen an Bord. Es liegen keine Verspätungen vor.', 'Da stimmt was nicht. Das sagen die sonst nie.'],
+    ['Achtung. Ein kleiner Fahrgast reist unter einem Sitz.', 'Endlich hat jemand einen Sitz gefunden.'],
+    ['Bitte sichern Sie Ihr Mittagessen.', 'Die Ansage kommt ein Sandwich zu spät.'],
+    ['Wir prüfen ein Klopfen an den Sperren.', 'Vier Pfoten. Ein Fahrschein. Geht klar.'],
   ],
   taxi: [
     [
@@ -18,6 +21,7 @@ const script: Show['script'] = {
       'Immer derselbe. Der kriegt da inzwischen seine Post hin.',
     ],
     ['Fahrgästen in Eile empfehlen wir das Fahrrad.', 'Die erste ehrliche Durchsage seit Jahren.'],
+    ['Bitte alle Räder an der Station abgeben.', 'Erklär das mal einem, der auf einem Baum wohnt.'],
   ],
   bus: [
     ['Die nächste Straßenbahn kommt in zwei Minuten.', 'In zwei Minuten kommt die seit Dienstag.'],
@@ -30,6 +34,7 @@ const script: Show['script'] = {
       'Lasst euch Zeit. In einer Stunde steht er noch an derselben Ampel.',
     ],
     ['Wir stehen hinter einem Auto, das links abbiegen möchte.', 'Hinter dem hab ich schon Geburtstage gefeiert.'],
+    ['Die Straßenbahn kommt sehr gut voran.', 'Schiebt jemand an?'],
   ],
   underground: [
     [
@@ -42,6 +47,7 @@ const script: Show['script'] = {
       'Dieser Zug fährt jetzt in Schrittgeschwindigkeit weiter.',
       'Gerade hat uns ein Kinderwagen überholt. Das Kind hat gewinkt.',
     ],
+    ['Bitte hinter der gelben Linie bleiben.', 'Geht das auch auf Waschbärisch?'],
   ],
   streak: [
     ['Wieder {ride}. Das war {n}mal in Folge.', '{N}mal! Mir würde einmal reichen.'],
@@ -63,11 +69,13 @@ const script: Show['script'] = {
       'Fragt im Fundbüro. Das hat donnerstags offen, ungefähr bis Donnerstag.',
     ],
     ['Bitte folgen Sie den Schildern zum Ersatzbus.', 'Das Schild klebt an einer Taube. Die ist schon umgestiegen.'],
+    ['Keine Routeninformationen verfügbar.', 'Er hat also dieselbe App wie wir.'],
   ],
   double: [
     ['Es fahren jetzt zwei Straßenbahnen ein.', 'Vierzig Minuten nichts, und dann alle beide.'],
     ['Der Verdächtige ist zweimal hintereinander gefahren.', 'Na klar. Die erste Bahn war voll.'],
     ['Hier kommt die nächste Bahn. Und hier kommt die nächste.', 'Und das war’s dann bis zum Frühjahr.'],
+    ['Unser Fahrgast hat zwei Anschlüsse erwischt.', 'Ich hätte gern Nachhilfe.'],
   ],
   sighting: [
     ['Kein Zugverkehr {where}. Grund ist ein Waschbär im Gleis.', 'Der hat Vorfahrt.'],
@@ -75,6 +83,8 @@ const script: Show['script'] = {
     ['Der Waschbär {where} möchte sich bitte am Schalter melden.', 'War er schon. Er hat die Tickets gefressen.'],
     ['{X} ist {where}. Bitte rechnen Sie mit Verspätungen.', 'Haben wir. Tun wir. Werden wir.'],
     ['Der Verdächtige ist {where} und trägt eine schwarze Maske.', 'Das ist sein Gesicht.'],
+    ['Ein gestreifter Schwanz {where}.', 'Und wo ist der Rest von ihm?'],
+    ['Hilfe für einen Fahrgast {where} erbeten.', 'Wenn er Pommes will, sag nein.'],
   ],
   arrive: [
     ['{Mate} ist {where} angekommen.', 'Es ist jemand angekommen? Schreibt das auf.'],
@@ -134,6 +144,7 @@ const script: Show['script'] = {
     ['Im Fundbüro wurde ein Fäustling abgegeben.', 'Der linke. Es ist immer der linke.'],
     ['In diesem Winter ist mit Schnee zu rechnen.', 'Sagt das bloß nicht der Straßenbahn. Die kriegt Panik.'],
     ['Es ist jetzt 8:52 Uhr.', 'Das war es vor einer Stunde auch schon.'],
+    ['Die nächste Durchsage folgt in Kürze.', 'Das ist meine Lieblingsdurchsage.'],
   ],
 };
 
@@ -268,6 +279,8 @@ const sofa: Show['sofa'] = [
   ['Waren unsere Schilder hilfreich?', 'Eins haben wir gefunden. Es zeigte auf eine Wand.'],
   ['Liegt etwas im Kummerkasten?', 'Er. Er wohnt da drin.'],
   ['Bitte nennen Sie den Grund Ihrer Verspätung.', 'Waschbär.'],
+  ['Woran hast du ihn erkannt?', 'Er hat sich in meinem Kaffee die Hände gewaschen.'],
+  ['Ein Tipp für Pendler?', 'Die Muffintüte doppelt zuknoten.'],
 ];
 
 const standBy: Show['standBy'] = {

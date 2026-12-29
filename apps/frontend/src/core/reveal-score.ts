@@ -26,9 +26,14 @@ const VOLUME = 0.6;
 const SIXTEENTH = 60 / 132 / 4;
 const BARS = 2;
 // One bar of sixteenths: low tom, high tom, and the off-beat rim.
-const LOW_TOM = [0, 3, 6, 8, 11, 14];
-const HIGH_TOM = [4, 10, 12, 13];
-const RIM = [2, 7, 15];
+const TOMS = [
+  { low: [0, 3, 6, 8, 11, 14], high: [4, 10, 12, 13], rim: [2, 7, 15] },
+  { low: [0, 2, 6, 8, 10, 14], high: [4, 7, 12, 15], rim: [3, 11, 13] },
+  { low: [0, 3, 8, 9, 11], high: [4, 6, 12, 14], rim: [2, 10, 15] },
+];
+/** One for each sighting of a full game: the same tune, this many semitones away. */
+const TAKES = [0, 2, -2, 3, -3];
+export const STRIKES = TAKES.map((_, take) => take);
 
 type Flourish = (synth: Pick<Synth, 'tone' | 'hiss'>, at: number) => void;
 
@@ -137,6 +142,15 @@ const lateService: Flourish = (synth, at) => {
   for (const step of [28, 30]) gong(synth, at + step * SIXTEENTH, 0.2);
 };
 
+function transposed({ tone, hiss }: Synth, semitones: number): Pick<Synth, 'tone' | 'hiss'> {
+  const by = 2 ** (semitones / 12);
+  return {
+    hiss,
+    tone: (type, pitch, at, shape) =>
+      tone(type, pitch * by, at, { ...shape, slideTo: shape.slideTo && shape.slideTo * by }),
+  };
+}
+
 /** What follows the shutter, in place of London's tom-toms. */
 const FLOURISHES: Partial<Record<ThemeName, Flourish>> = {
   'harry-potter': starlight,
@@ -145,11 +159,13 @@ const FLOURISHES: Partial<Record<ThemeName, Flourish>> = {
   toronto: lateService,
 };
 
-export function createRevealScore(theme: ThemeName = 'classic'): RevealScore {
+export function createRevealScore(theme: ThemeName = 'classic', take = 0): RevealScore {
   const synth = createSynth(VOLUME);
   if (!synth) return SILENT;
   const { audio, tone, hiss, noiseBed, close } = synth;
   const bed = noiseBed(2100);
+  const shift = TAKES[take % TAKES.length];
+  const { low, high, rim } = TOMS[take % TOMS.length];
   const ride = (level: number, seconds: number) => bed.gain.setTargetAtTime(level, audio.currentTime, seconds);
 
   return {
@@ -187,22 +203,26 @@ export function createRevealScore(theme: ThemeName = 'classic'): RevealScore {
       tone('sine', 92, down, { peak: 1, decay: 0.7, slideTo: 28 });
       hiss(down, { peak: 0.5, decay: 0.3, cutoff: 700 });
       const flourish = FLOURISHES[theme];
-      if (flourish) return flourish(synth, down + SIXTEENTH * 2);
+      if (flourish) return flourish(transposed(synth, shift), down + SIXTEENTH * 2);
       for (const note of [38, 45, 50, 53]) {
-        tone('sawtooth', midi(note), down, { peak: 0.13, attack: 0.02, decay: 1.5, cutoff: 1300 });
+        tone('sawtooth', midi(note + shift), down, { peak: 0.13, attack: 0.02, decay: 1.5, cutoff: 1300 });
       }
       for (let bar = 0; bar < BARS; bar++) {
         const start = down + SIXTEENTH * 2 + bar * 16 * SIXTEENTH;
         const swell = 0.7 + bar * 0.3;
-        for (const i of LOW_TOM) {
+        for (const i of low) {
           tone('sine', 104, start + i * SIXTEENTH, { peak: 0.62 * swell, decay: 0.2, slideTo: 52 });
         }
-        for (const i of HIGH_TOM) {
+        for (const i of high) {
           tone('sine', 176, start + i * SIXTEENTH, { peak: 0.42 * swell, decay: 0.15, slideTo: 98 });
         }
-        for (const i of RIM) hiss(start + i * SIXTEENTH, { peak: 0.16 * swell, decay: 0.03, cutoff: 2600 });
+        for (const i of rim) hiss(start + i * SIXTEENTH, { peak: 0.16 * swell, decay: 0.03, cutoff: 2600 });
         for (const i of [0, 8]) {
-          tone('sawtooth', midi(bar ? 41 : 38), start + i * SIXTEENTH, { peak: 0.24, decay: 0.5, cutoff: 520 });
+          tone('sawtooth', midi((bar ? 41 : 38) + shift), start + i * SIXTEENTH, {
+            peak: 0.24,
+            decay: 0.5,
+            cutoff: 520,
+          });
         }
       }
     },

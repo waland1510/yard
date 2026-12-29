@@ -1,4 +1,4 @@
-import { FULL_GAME, type Move, type Player, type RoleType } from '@yard/shared-utils';
+import { FULL_GAME, type Move, type Player, QUICK_GAME, type RoleType } from '@yard/shared-utils';
 import { KINGS_CROSS } from './map-data';
 import { revealDemos } from './reveal-demo';
 import { freshSighting, writeRevealReport } from './reveal-report';
@@ -43,6 +43,21 @@ describe('freshSighting', () => {
 
 describe('writeRevealReport', () => {
   const classic = getTheme('classic');
+
+  it.each([FULL_GAME, QUICK_GAME])('writeRevealReport_inA$lengthGame_variesTheCallsAndKeepsTheFacts', (rules) => {
+    const players = [player('detective1', KINGS_CROSS + 1)];
+    const calls = rules.reveals.map((round) => {
+      const moves = culpritMoves(round, { position: KINGS_CROSS, type: 'taxi', secret: true });
+      const report = writeRevealReport(moves, players, classic, rules, 'case');
+      const other = moves.map((move) => ({ ...move, type: 'bus' as const }));
+      expect(report?.dispatch).toEqual(writeRevealReport(other, players, classic, rules, 'case')?.dispatch);
+      expect(report?.dispatch[1]).toMatch(/Mr\. X.*at King’s Cross/);
+      return report?.dispatch;
+    });
+    expect(new Set(calls.map((call) => call?.[0])).size).toBe(calls.length);
+    expect(new Set(calls.map((call) => call?.[1])).size).toBe(calls.length);
+    expect(new Set(calls.map((call) => call?.[2])).size).toBe(calls.length);
+  });
 
   it('writeRevealReport_atLandmark_namesItExactly', () => {
     const report = writeRevealReport(culpritMoves(3, { position: KINGS_CROSS, type: 'bus' }), [], classic, FULL_GAME);

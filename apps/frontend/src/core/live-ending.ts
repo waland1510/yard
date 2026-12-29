@@ -3,13 +3,12 @@ import { fill } from '../i18n/grammar';
 import { wording } from '../i18n/wording';
 import { characterPerson, gendersOf } from './cast';
 import type { ChaseStory } from './chase-story';
+import { shuffledLine } from './dialogue';
 import type { Exchange, Show } from './radio-lines';
 import { seedOf } from './scorecard';
 import type { Theme } from './theme-registry';
 
 const QUESTIONS = 2;
-/** Far enough apart that two questions are never the same one. */
-const STRIDE = 3;
 
 export type LiveEnding =
   { kind: 'sofa'; guest: RoleType; interview: readonly Exchange[] } | { kind: 'stand-by'; title: string; note: string };
@@ -26,7 +25,7 @@ export function liveEnding({ legs, captor, finalNode }: ChaseStory, theme: Theme
   const words = wording().radio.words(facts);
   const genders = gendersOf(theme.id, { x: 'culprit', mate: captor });
   const interview = Array.from({ length: QUESTIONS }, (_, i) => {
-    const [question, answer] = sofa[(seed + i * STRIDE) % sofa.length];
+    const [question, answer] = shuffledLine(sofa, i, `${theme.id}:interview:${seed}`);
     return [fill(question, words, genders), fill(answer, words, genders)] as const;
   });
   return { kind: 'sofa', guest: captor, interview };

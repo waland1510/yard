@@ -1,5 +1,5 @@
 import { FULL_GAME } from '@yard/shared-utils';
-import { type ChaseMusic, createChaseMusic } from './chase-music';
+import { type ChaseMusic, createChaseMusic, type SetList } from './chase-music';
 import { beatSeconds } from './chase-music-composer';
 
 class FakeParam {
@@ -53,6 +53,12 @@ class FakeContext {
 
 const NIGHT = { round: 1, holding: false, rules: FULL_GAME };
 const LAST = { round: 21, holding: false, rules: FULL_GAME };
+const heard: string[] = [];
+const SET_LIST: SetList = {
+  theme: 'classic',
+  seed: 'seed',
+  next: (chapter) => heard.push(chapter) - 1,
+};
 let music: ChaseMusic | null = null;
 
 /** Lets the clock and the audio run side by side. */
@@ -71,7 +77,8 @@ describe('chase music', () => {
     FakeContext.all = [];
     FakeContext.blocked = false;
     starts.length = 0;
-    music = createChaseMusic(NIGHT);
+    heard.length = 0;
+    music = createChaseMusic(NIGHT, SET_LIST);
   });
   afterEach(() => {
     music?.stop();
@@ -83,7 +90,7 @@ describe('chase music', () => {
     music?.stop();
     FakeContext.all = [];
     FakeContext.blocked = true;
-    music = createChaseMusic(NIGHT);
+    music = createChaseMusic(NIGHT, SET_LIST);
     FakeContext.all[0].state = 'suspended';
     music?.setPlaying(true);
     run(3);
@@ -125,6 +132,45 @@ describe('chase music', () => {
     run(2);
     expect(audio.state).toBe('running');
     expect(starts.length).toBeGreaterThan(0);
+  });
+
+  it('chaseMusic_betweenTunes_restsAndThenPlaysAnother', () => {
+    music?.setPlaying(true);
+    run(200);
+    expect(heard).toEqual(['night', 'night']);
+    const gaps = [...starts].sort((a, b) => a - b).map((at, i, all) => at - (all[i - 1] ?? at));
+    expect(Math.max(...gaps)).toBeGreaterThan(40);
+    expect(gaps.filter((gap) => gap > 8)).toHaveLength(1);
+  });
+
+  it('chaseMusic_pausedInTheMiddle_comesBackWithAnotherTune', () => {
+    music?.setPlaying(true);
+    run(10);
+    music?.setPlaying(false);
+    run(1);
+    music?.setPlaying(true);
+    expect(heard).toEqual(['night', 'night']);
+  });
+
+  it('chaseMusic_chapterTurnsDuringAPause_callsOneTuneOnly', () => {
+    music?.setPlaying(true);
+    run(10);
+    music?.setPlaying(false);
+    music?.setCue(LAST);
+    music?.setPlaying(true);
+    run(4);
+    expect(heard).toEqual(['night', 'last-rounds']);
+  });
+
+  it('chaseMusic_beforeASighting_holdsItsBreathInTheSameKey', () => {
+    music?.setPlaying(true);
+    run(10);
+    music?.setCue({ ...NIGHT, round: 2, holding: true });
+    run(60);
+    expect(heard).toEqual(['night']);
+    music?.setCue({ ...NIGHT, round: 3 });
+    run(10);
+    expect(heard).toEqual(['night', 'footsteps']);
   });
 
   it('chaseMusic_wokenDuringTheFade_doesNotFallAsleep', () => {

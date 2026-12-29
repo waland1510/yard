@@ -24,6 +24,9 @@ export class FakeNode {
   get frequency() {
     return this.param('frequency');
   }
+  get detune() {
+    return this.param('detune');
+  }
   get pan() {
     return this.param('pan');
   }

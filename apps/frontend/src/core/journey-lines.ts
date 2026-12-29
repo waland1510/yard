@@ -2,6 +2,7 @@ import type { Move, RoleType } from '@yard/shared-utils';
 import { fill } from '../i18n/grammar';
 import { wording } from '../i18n/wording';
 import { gendersOf } from './cast';
+import { shuffledLine } from './dialogue';
 import type { TransportKind } from './map-data';
 import type { ThemeName } from './theme-registry';
 
@@ -36,12 +37,6 @@ export function linesFor({ ride, theme, role, hushed }: Omit<Trip, 'destination'
   return [...((role === 'culprit' ? script.culprit : script.detective) ?? []), ...script.lines];
 }
 
-function startingPoint(seed: string): number {
-  let hash = 0x811c9dc5;
-  for (const char of seed) hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193);
-  return (hash ^ (hash >>> 15)) >>> 0;
-}
-
 /** Works through every line for this kind of trip before any comes round again. */
 export function journeyLine(trip: Trip, channel: string, moves: readonly Move[]): JourneyLine {
   const { ride, theme, role, destination, hushed } = trip;
@@ -49,7 +44,7 @@ export function journeyLine(trip: Trip, channel: string, moves: readonly Move[])
   const taken = moves.filter(
     (move) => move.role === role && move.type === ride && (ride === 'river' || !!move.secret === hushed)
   ).length;
-  const line = lines[(startingPoint(`${channel}:${role}:${ride}`) + taken) % lines.length];
+  const line = shuffledLine(lines, taken, `${channel}:${theme}:${role}:${ride}:${hushed && ride !== 'river'}`);
   return {
     speaker: scripts[theme][ride].speaker,
     text: fill(line, words({ node: destination, theme }), gendersOf(theme, { you: role })),

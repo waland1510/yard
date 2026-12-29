@@ -66,6 +66,34 @@ describe.each(LANGUAGE_CODES)('the wording in %s', (code) => {
     expect(wording.settings.walking.factor(1.2)).toBe(code === 'en' ? '1.2×' : '1,2×');
   });
 
+  it('journey_everySpeaker_hasDistinctLinesWithAllNamesFilled', () => {
+    const { scripts, words } = wording.journey;
+    for (const theme of THEME_NAMES) {
+      const stop = { theme, node: 84 };
+      for (const [ride, script] of Object.entries(scripts[theme])) {
+        const { lines, hushed, detective = [], culprit = [] } = script;
+        expect(lines.length).toBeGreaterThanOrEqual(6);
+        if (ride !== 'river') expect(hushed.length).toBeGreaterThanOrEqual(4);
+        const all = [...lines, ...hushed, ...detective, ...culprit];
+        const spoken = all.map((line) => fill(line, words(stop), { you: 'f' }));
+        expect(spoken.filter((text) => BROKEN.test(text))).toEqual([]);
+        expect(new Set(spoken).size).toBe(all.length);
+      }
+    }
+  });
+
+  it('dispatch_eachSighting_hasAChoiceOfFreshCalls', () => {
+    const { hails, sightings, distances, orders } = wording.chase;
+    for (const theme of THEME_NAMES) {
+      const suspect: Person = { role: 'culprit', theme, name: wording.themes[theme].culprit, typed: false };
+      const reports = sightings(suspect, { theme, node: 84 }, { theme, node: 87 });
+      for (const lines of [hails[theme], reports, distances(1), distances(3), orders]) {
+        expect(new Set(lines).size).toBe(FULL_GAME.reveals.length);
+        expect(lines.filter((line) => BROKEN.test(line))).toEqual([]);
+      }
+    }
+  });
+
   it('radioScript_everySlot_isFilled', () => {
     const about: Record<Cue, Omit<RadioFacts, 'theme'>> = {
       opening: {},

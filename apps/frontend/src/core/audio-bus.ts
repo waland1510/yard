@@ -5,6 +5,7 @@
 import { batterseaScore, POWER_LOOP } from './battersea-score';
 import { HORN_AT, LIFT_PERIOD } from './bridge-timing';
 import { camdenSet, SET_LENGTH } from './camden-set';
+import { shuffledLine } from './dialogue';
 import { guardMarch, PARADE_LENGTH } from './guard-march';
 import { DANCE_LENGTH, lionDrums } from './lion-drums';
 import type { LandmarkScene } from './map-data';
@@ -165,6 +166,26 @@ const SFX: Record<SfxName, SfxConfig> = {
   },
 };
 
+/** Heard every turn, so each time a little higher or lower. Warnings and switches keep their one voice. */
+const VARIED: ReadonlySet<SfxName> = new Set<SfxName>([
+  'ticket-spent',
+  'turn-banner',
+  'map-open',
+  'map-close',
+  'secret-armed',
+  'double-armed',
+  'ride-start',
+]);
+const TAKES = [1, 9 / 8, 8 / 9, 6 / 5, 5 / 6];
+const taken = new Map<SfxName, number>();
+
+function nextTake(name: SfxName) {
+  if (!VARIED.has(name)) return 1;
+  const turn = taken.get(name) ?? 0;
+  taken.set(name, turn + 1);
+  return shuffledLine(TAKES, turn, name);
+}
+
 let ctx: AudioContext | null = null;
 let muted = false;
 
@@ -203,8 +224,11 @@ export function play(name: SfxName) {
   if (!context) return;
   const cfg = SFX[name];
   const now = context.currentTime;
+  const take = nextTake(name);
 
-  const make = (freq: number, freqEnd: number | undefined, amp: number) => {
+  const make = (written: number, writtenEnd: number | undefined, amp: number) => {
+    const freq = written * take;
+    const freqEnd = writtenEnd && writtenEnd * take;
     const osc = context.createOscillator();
     osc.type = cfg.type;
     osc.frequency.setValueAtTime(freq, now);

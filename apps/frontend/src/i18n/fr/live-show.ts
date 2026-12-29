@@ -12,18 +12,23 @@ const script: ShowScript = {
       'Et c’est parti ! Il s’évade par sa propre porte d’entrée !',
       'Il a pris celle marquée « Sortie ». Technique avancée.',
     ],
+    ['Panem, la chasse commence à mon signal !', 'Elle a commencé pendant ton salut.'],
+    ['Tous les yeux sur les grilles du palais !', 'Surtout ceux du garde qui vient de les ouvrir.'],
+    ['Tu sens cette ambiance électrique ?', 'Ta veste est branchée sur mon fauteuil.'],
   ],
   taxi: [
     ['Un char ! Et à peine en feu !', 'La limite légale, c’est « à peine ».'],
     ['Regardez-moi filer ces chevaux !', 'On les paie en morceaux de sucre. C’est plus que moi.'],
     ['Le costume blanc ! Les flammes ! Le panache !', 'La note du pressing.'],
     ['Il a pris un char, mesdames et messieurs !', 'Sans mettre son clignotant. C’est noté.'],
+    ['Un cheval rattrape l’autre !', 'Ils tirent le même char.'],
   ],
   bus: [
     ['Un hovercraft ! Souple, silencieux, argenté !', 'Et onze minutes de retard.'],
     ['Il s’élève, il s’envole, il plane !', 'À deux mètres du sol. C’est dans la brochure.'],
     ['On sert des rafraîchissements, à bord ?', 'Un seul verre. Il lévite.'],
     ['Le président, dans les transports en commun !', 'Il a demandé qu’ils soient moins communs.'],
+    ['Quelle vue aérienne !', 'C’est le dessous de l’hovercraft.'],
   ],
   underground: [
     [
@@ -33,6 +38,7 @@ const script: ShowScript = {
     ['Il y a un wagon-restaurant. Tout en acajou !', 'Quelqu’un a déjà planté un couteau dans la table.'],
     ['Droit dans le tunnel, et avec style !', 'Et avec un petit pain. Le buffet a porté plainte.'],
     ['Prochain arrêt : la gloire !', 'Prochain arrêt : celui qui est affiché. C’est un train.'],
+    ['Une caméra dans ce train, vite !', 'Elle y est. Déjà dans le district suivant.'],
   ],
   streak: [
     ['Encore {ride.le} ! {N} fois de suite !', 'Encore une, et le sandwich est offert.'],
@@ -52,12 +58,14 @@ const script: ShowScript = {
     ['Il a disparu ! Mystère total ! Où est notre caméra ?', 'Elle suit une oie. Il y avait une très belle oie.'],
     ['Comment a-t-il voyagé ? On ne le saura jamais !', 'Nous n’avions qu’une chose à faire, Caesar. Filmer.'],
     ['La foule retient son souffle !', 'On lui a montré un panneau « Retenez votre souffle ».'],
+    ['Un billet mystère ! Que montrer au public ?', 'Ton visage. C’est dans le contrat.'],
   ],
   double: [
     ['L’Expiation ! Deux coups en un seul tour !', 'C’est dans le règlement. En tout petit. C’est lui qui l’y a mis.'],
     ['Deux déplacements ! Rembobinez ! Repassez-moi ça !', 'On ne rembobine pas. C’est du direct. On en a déjà parlé.'],
     ['Tic, tac ! Deux tours d’horloge d’un seul coup !', 'Je n’ai même pas déballé mon sandwich.'],
     ['Deux fois ! J’en ai des frissons !', 'Ce sont vos ampoules. Il y a un faux contact.'],
+    ['Deux coups ! On peut revoir ça ?', 'On aurait quatre coups de retard.'],
   ],
   sighting: [
     ['Le voilà, {where} ! Et quelle barbe !', 'Un visage de quarante mètres. On aurait fini par le trouver.'],
@@ -69,6 +77,8 @@ const script: ShowScript = {
     ],
     ['{X}, {where} ! Il m’a regardé droit dans les yeux !', 'Il a regardé la caméra. La caméra a été mutée.'],
     ['Aperçu {where} ! Et pas l’ombre d’un sourire !', 'C’était ça, le sourire.'],
+    ['En direct {where} ! Quel sourire !', 'C’est l’affiche. Il est juste derrière.'],
+    ['Là ! {Where} ! Arrêt sur image !', 'Si seulement ça marchait sur lui.'],
   ],
   arrive: [
     ['{Mate} fait une entrée remarquée {where} !', 'Par la sortie. Le tourniquet tourne encore.'],
@@ -132,6 +142,7 @@ const script: ShowScript = {
     ['Le direct, c’est merveilleux, non ?', 'On m’avait promis la météo. J’ai été formé pour la météo.'],
     ['Buttercup, le chat, est en tête des tendances !', 'Il a décliné l’interview. Toutes griffes dehors.'],
     ['Les geais moqueurs reprennent en chœur !', 'Ils ont appris ma sonnerie.'],
+    ['Une question du public !', 'Ta mère veut récupérer sa veste.'],
   ],
 };
 
@@ -275,6 +286,8 @@ const sofa: readonly Exchange[] = [
   ['Si c’était à refaire, tu le referais ?', 'On me dit que ça recommence dans une minute.'],
   ['Un sourire pour nos téléspectateurs ?', 'C’en était un.'],
   ['Que vas-tu faire de tes gains ?', 'Du pain.'],
+  ['Le plus difficile ?', 'Passer devant ton équipe de tournage.'],
+  ['Un message pour la nation ?', 'Je peux récupérer mon manteau ?'],
 ];
 
 const standBy = {

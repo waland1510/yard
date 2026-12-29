@@ -7,6 +7,7 @@ import { type ChaseMusic as Band, createChaseMusic } from '../core/chase-music';
 import { manhuntDemoState } from '../core/manhunt-demo';
 import { useGameStateStore } from '../stores/game-state-store';
 import { selectEffectsLevel, useRunnerStore } from '../stores/runner-store';
+import { useSetListStore } from '../stores/set-list-store';
 import { ChaseMusic } from './chase-music';
 
 vi.mock('../core/chase-music', () => ({ createChaseMusic: vi.fn() }));
@@ -78,6 +79,13 @@ describe('ChaseMusic', () => {
     expect(lastCall(lastBand().setPlaying)).toBe(true);
     rerender(<ChaseMusic givingWay />);
     expect(lastCall(lastBand().setPlaying)).toBe(false);
+  });
+
+  it.each(['classic', 'toronto'] as const)('chaseMusic_inTheWorldOf_%s_callsUpItsOwnBand', (theme) => {
+    useGameStateStore.setState({ theme });
+    render(<ChaseMusic />);
+    const { seed, next } = useSetListStore.getState();
+    expect(vi.mocked(createChaseMusic).mock.lastCall?.[1]).toEqual({ theme, seed, next });
   });
 
   it('chaseMusic_mutedFromTheStart_opensNoAudio', () => {

@@ -8,12 +8,50 @@ import { placeOf, placeOnTheBoard } from './places';
 import { themes } from './themes';
 import { takes, takesWithDouble } from './tickets';
 
-const HAILS: Record<ThemeName, string> = {
-  classic: 'À toutes les unités, à toutes les unités.',
-  'harry-potter': 'À tous les Aurors, à tous les Aurors.',
-  barbie: 'Toute l’équipe sur le pont !',
-  'hunger-games': 'À tous les districts, à tous les districts.',
-  toronto: 'Mesdames et messieurs les voyageurs, votre attention, s’il vous plaît.',
+const orders = [
+  'Intervenez !',
+  'Surveillez les sorties.',
+  'Surveillez la foule.',
+  'Resserrez le filet.',
+  'Gardez la piste.',
+];
+
+const hails: Record<ThemeName, readonly string[]> = {
+  classic: [
+    'À toutes les unités, à toutes les unités.',
+    'Central à toutes les voitures.',
+    'Contact visuel.',
+    'Libérez la fréquence.',
+    'Ouvrez l’œil, Londres.',
+  ],
+  'harry-potter': [
+    'À tous les Aurors, à tous les Aurors.',
+    'Message du ministère.',
+    'Baguettes en main.',
+    'Aurors, fin du silence radio.',
+    'La trace réapparaît.',
+  ],
+  barbie: [
+    'Toute l’équipe sur le pont !',
+    'À vous de jouer, les amis !',
+    'Alerte rose !',
+    'Baissez vos lunettes de soleil !',
+    'Appareils prêts ?',
+  ],
+  'hunger-games': [
+    'À tous les districts, à tous les districts.',
+    'Nous interrompons le défilé.',
+    'Panem, regardez bien.',
+    'Retour au direct.',
+    'Bulletin du Capitole.',
+  ],
+  toronto: [
+    'Mesdames et messieurs les voyageurs, votre attention, s’il vous plaît.',
+    'Ici le centre de contrôle.',
+    'Info trafic.',
+    'Au personnel des stations.',
+    'Toronto, attention à la marche.',
+  ],
 };
 
 const spotted = (theme: ThemeName) => (fugitiveGender(theme) === 'f' ? 'repérée' : 'repéré');
@@ -45,17 +83,27 @@ const callingCard: Wording['chase']['callingCard'] = {
   },
 };
 
-const dispatch: Wording['chase']['dispatch'] = (suspect, at, near, stopsAway) => [
-  HAILS[suspect.theme],
-  `${suspect.name} ${spotted(suspect.theme)} ${placeOf(at).where}${near ? `, près ${placeOf(near).de}` : ''}.`,
-  ...(stopsAway === null
-    ? []
-    : [
-        stopsAway <= 1
-          ? 'Unité la plus proche : à un arrêt. Foncez, foncez, foncez !'
-          : `Unité la plus proche : à ${inWords(stopsAway)} arrêts. Allez-y !`,
-      ]),
-];
+const sightings: Wording['chase']['sightings'] = (suspect, at, near) => {
+  const location = `${placeOf(at).where}${near ? `, près ${placeOf(near).de}` : ''}`;
+  return [
+    `${suspect.name} ${spotted(suspect.theme)} ${location}.`,
+    `On a ${called(suspect).le} en vue ${location}.`,
+    `Voilà ${called(suspect).le}, ${location}.`,
+    `${called(suspect).opening} refait surface ${location}.`,
+    `C’est confirmé. ${called(suspect).opening} est ${location}.`,
+  ];
+};
+
+const distances: Wording['chase']['distances'] = (stopsAway) => {
+  const gap = stopsAway === 1 ? 'un arrêt' : `${inWords(stopsAway)} arrêts`;
+  return [
+    `Unité la plus proche à ${gap}.`,
+    `Notre équipe la plus proche est à ${gap}.`,
+    `À peine ${gap} jusqu’à la première patrouille.`,
+    `Première unité, vous êtes à ${gap}.`,
+    `On a une patrouille à ${gap} de là.`,
+  ];
+};
 
 const closeCall: Wording['chase']['closeCall'] = {
   narrow: (hunter) => ({
@@ -103,4 +151,4 @@ const duel: Wording['chase']['duel'] = {
   },
 };
 
-export const chase: Wording['chase'] = { feed, callingCard, dispatch, closeCall, net, duel };
+export const chase: Wording['chase'] = { feed, callingCard, hails, orders, sightings, distances, closeCall, net, duel };

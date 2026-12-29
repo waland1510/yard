@@ -9,6 +9,9 @@ const script: Show['script'] = {
     ],
     ['Bonsoir. Le trafic est normal sur l’ensemble du réseau.', 'Vite, que quelqu’un prenne une photo.'],
     ['Bienvenue à bord. Aucun retard à signaler.', 'Il se passe quelque chose. Ils ne disent jamais ça.'],
+    ['Attention. Un petit voyageur se cache sous un siège.', 'Enfin quelqu’un qui a trouvé une place.'],
+    ['Surveillez vos repas, s’il vous plaît.', 'Vous avez un sandwich de retard.'],
+    ['On signale des bruits aux portillons.', 'Quatre pattes. Un billet. Ça me va.'],
   ],
   taxi: [
     ['Le suspect est parti à vélo.', 'Ses pattes ne touchent pas les pédales. Il double quand même le tram.'],
@@ -18,6 +21,7 @@ const script: Show['script'] = {
       'C’est toujours la même. Elle y reçoit son courrier.',
     ],
     ['Les voyageurs pressés sont invités à prendre un vélo.', 'Première annonce honnête depuis des années.'],
+    ['Rapportez les vélos à une borne.', 'Va expliquer ça à quelqu’un qui vit dans un arbre.'],
   ],
   bus: [
     ['Prochain tram dans deux minutes.', 'Ça fait deux minutes depuis mardi.'],
@@ -27,6 +31,7 @@ const script: Show['script'] = {
       'Nous sommes arrêtés derrière une voiture qui tourne à gauche.',
       'J’ai déjà soufflé des bougies derrière cette voiture.',
     ],
+    ['Le tram avance très bien.', 'Quelqu’un le pousse ?'],
   ],
   underground: [
     [
@@ -39,6 +44,7 @@ const script: Show['script'] = {
       'C’est lui qui les bloque. Avec la queue.',
     ],
     ['Ce train va maintenant rouler au pas.', 'Une dame avec une poussette vient de nous doubler. Elle a fait coucou.'],
+    ['Restez derrière la ligne jaune.', 'Et en langue raton, ça donne quoi ?'],
   ],
   streak: [
     ['Encore {ride.un}. Cela en fait {n} d’affilée.', '{N} ! Moi, un seul me suffirait.'],
@@ -57,11 +63,13 @@ const script: Show['script'] = {
     ['Les navettes s’arrêtent de l’autre côté de la rue.', 'Il y a toujours un autre côté de la rue.'],
     ['Nous avons perdu le suspect.', 'Voyez aux objets trouvés. C’est ouvert le jeudi, jusqu’à jeudi environ.'],
     ['Pour rejoindre la navette, suivez les flèches.', 'Quelqu’un a scotché la flèche sur un pigeon.'],
+    ['Aucun itinéraire disponible.', 'Il a donc la même appli que nous.'],
   ],
   double: [
     ['Deux trams entrent en station.', 'Quarante minutes sans rien, et voilà les deux.'],
     ['Le suspect s’est déplacé deux fois en un seul tour.', 'Forcément, le premier était plein.'],
     ['Voici le prochain tram. Et voici le suivant.', 'Et après ça, plus rien jusqu’au printemps.'],
+    ['Notre voyageur a réussi deux correspondances.', 'Il donne des cours ?'],
   ],
   sighting: [
     ['Trafic interrompu {where} : un raton laveur est sur les voies.', 'Il a la priorité. Il arrive par la droite.'],
@@ -69,6 +77,8 @@ const script: Show['script'] = {
     ['Le raton laveur qui se trouve {where} est attendu au guichet.', 'Il y est déjà passé. Il a mangé les tickets.'],
     ['{X}, {where}. Des retards sont à prévoir.', 'On les a prévus. On les prévoit. On les prévoira.'],
     ['Le suspect est {where}. Il porte un masque noir.', 'C’est sa tête.'],
+    ['Une queue rayée signalée {where}.', 'Des nouvelles du reste de l’animal ?'],
+    ['Un voyageur demande de l’aide {where}.', 'S’il demande des frites, dis non.'],
   ],
   arrive: [
     ['{Mate} arrive {where}.', 'Quelqu’un est arrivé ? Notez la date.'],
@@ -122,6 +132,7 @@ const script: Show['script'] = {
     ['Une moufle a été rapportée aux objets trouvés.', 'La main gauche. C’est toujours la main gauche.'],
     ['De la neige est attendue cet hiver.', 'Ne le dites pas aux trams. Ils vont paniquer.'],
     ['Il est 8\u00a0h\u00a052.', 'Il était déjà 8\u00a0h\u00a052 il y a une heure.'],
+    ['La prochaine annonce suivra sous peu.', 'C’est ma préférée.'],
   ],
 };
 
@@ -242,6 +253,8 @@ const sofa: Show['sofa'] = [
   ['Notre signalétique vous a-t-elle été utile ?', 'On a trouvé un panneau. Il indiquait un mur.'],
   ['Y a-t-il quelque chose dans la boîte à idées ?', 'Lui. Il y habite.'],
   ['Veuillez indiquer le motif de votre retard.', 'Raton laveur.'],
+  ['Comment le reconnaître ?', 'Il se lavait les mains dans mon café.'],
+  ['Un conseil pour les voyageurs ?', 'Faites deux nœuds au sac de muffins.'],
 ];
 
 const standBy: Show['standBy'] = {

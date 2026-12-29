@@ -37,6 +37,8 @@ export interface SightingFilmProps {
   look?: Look;
   /** Read out over the radio, one breath per line. */
   dispatch: readonly string[];
+  /** Which drum pattern strikes when the picture freezes. */
+  drums?: number;
   band: string;
   corner: string;
   kicker: string;
@@ -53,6 +55,7 @@ export function SightingFilm({
   transport,
   look,
   dispatch,
+  drums = 0,
   band,
   corner,
   kicker,
@@ -72,7 +75,7 @@ export function SightingFilm({
     const steady = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const { setRevealing, pairingRole } = useRunnerStore.getState();
     // A paired phone sits beside the desktop, so only one of them should make the noise.
-    const score = pairingRole === 'controller' ? null : createRevealScore(themeId);
+    const score = pairingRole === 'controller' ? null : createRevealScore(themeId, drums);
     const timers: number[] = [];
     const after = (ms: number, run: () => void) => timers.push(window.setTimeout(run, ms));
     const start = performance.now();
@@ -143,7 +146,7 @@ export function SightingFilm({
       score?.stop();
       setRevealing(false);
     };
-  }, [node, themeId, transport, look, dispatch, onDone]);
+  }, [node, themeId, transport, look, dispatch, drums, onDone]);
 
   const tracking = phase !== 'dark';
   useEffect(() => {

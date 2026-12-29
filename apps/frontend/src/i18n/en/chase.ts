@@ -5,12 +5,38 @@ import { rounds, ticket } from './numbers';
 import { labelOf, midSentence, nameOf, whereIs, whereOnTheBoard } from './places';
 import { themes } from './themes';
 
-const HAILS: Record<ThemeName, string> = {
-  classic: 'All units, all units.',
-  'harry-potter': 'All Aurors, all Aurors.',
-  barbie: 'Calling the whole squad!',
-  'hunger-games': 'All districts, all districts.',
-  toronto: 'Attention, all customers.',
+const orders = ['Move in!', 'Watch the exits.', 'Watch the crowd.', 'Close the net.', 'Stay on the trail.'];
+
+const hails: Record<ThemeName, readonly string[]> = {
+  classic: [
+    'All units, all units.',
+    'Control to all cars.',
+    'We’ve got a visual.',
+    'Clear the channel.',
+    'Eyes up, London.',
+  ],
+  'harry-potter': [
+    'All Aurors, all Aurors.',
+    'Message from the Ministry.',
+    'Wands at the ready.',
+    'Aurors, break the silence.',
+    'The trace is back.',
+  ],
+  barbie: ['Calling the whole squad!', 'Squad, you’re on!', 'Pink alert!', 'Drop those sunglasses!', 'Cameras ready?'],
+  'hunger-games': [
+    'All districts, all districts.',
+    'We interrupt the parade.',
+    'Panem, look closely.',
+    'Back to the live feed.',
+    'A Capitol bulletin.',
+  ],
+  toronto: [
+    'Attention, all customers.',
+    'Transit control here.',
+    'Service update.',
+    'To all station staff.',
+    'Toronto, mind the gap.',
+  ],
 };
 
 /** What the others at the table did, in one line each. */
@@ -45,15 +71,27 @@ const callingCard = {
 };
 
 /** One breath per line, read aloud by the dispatcher. */
-const dispatch = (suspect: Person, at: Stop, near: Stop | null, stopsAway: number | null): readonly string[] => [
-  HAILS[suspect.theme],
-  `${suspect.name} spotted ${whereIs(at)}${near ? `, near ${midSentence(nameOf(near))}` : ''}.`,
-  ...(stopsAway === null
-    ? []
-    : [
-        stopsAway <= 1 ? 'Nearest unit, one stop away. Go, go, go!' : `Nearest unit, ${stopsAway} stops away. Move in!`,
-      ]),
-];
+const sightings = ({ name }: Person, at: Stop, near: Stop | null): readonly string[] => {
+  const location = `${whereIs(at)}${near ? `, near ${midSentence(nameOf(near))}` : ''}`;
+  return [
+    `${name} spotted ${location}.`,
+    `We’ve got ${name} ${location}.`,
+    `That’s ${name}, right there ${location}.`,
+    `${name} is back in sight ${location}.`,
+    `Confirmed. ${name} is ${location}.`,
+  ];
+};
+
+const distances = (stopsAway: number): readonly string[] => {
+  const gap = stopsAway === 1 ? 'one stop' : `${stopsAway} stops`;
+  return [
+    `Nearest unit, ${gap} away.`,
+    `Our closest team is ${gap} out.`,
+    `Just ${gap} to the nearest patrol.`,
+    `Closest patrol, you’re ${gap} away.`,
+    `We’ve got a patrol ${gap} away.`,
+  ];
+};
 
 const closeCall = {
   narrow: (hunter: Person) => ({
@@ -102,4 +140,4 @@ const duel = {
   },
 };
 
-export const chase = { feed, callingCard, dispatch, closeCall, net, duel };
+export const chase = { feed, callingCard, hails, orders, sightings, distances, closeCall, net, duel };

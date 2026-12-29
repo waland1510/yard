@@ -10,6 +10,7 @@ import {
 import { fill } from '../i18n/grammar';
 import { wording } from '../i18n/wording';
 import { characterPerson, DETECTIVES, gendersOf, personOf } from './cast';
+import { chance } from './dialogue';
 import { isRevealRound, LANDMARK_NAMES, movesUntilReveal } from './map-data';
 import {
   type Cue,
@@ -115,15 +116,6 @@ function publicLog(moves: readonly Move[], rules: GameRules): PublicMove[] {
       round,
     };
   });
-}
-
-/** The same channel and moment give the same number on every device. */
-function chance(...seed: readonly (string | number)[]): number {
-  let hash = 0x811c9dc5;
-  for (const char of seed.join(':')) hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193);
-  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
-  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
-  return ((hash ^ (hash >>> 16)) >>> 0) / 2 ** 32;
 }
 
 function pick<T>(options: readonly T[], roll: number): T {

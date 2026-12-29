@@ -72,14 +72,36 @@ const temperament: Wording['radio']['temperament'] = {
 
 const shared: RadioScript = {
   opening: {
-    veteran: ['Próba łączności. Kto mnie słyszy, niech się tak nie cieszy.'],
+    veteran: [
+      'Próba łączności. Kto mnie słyszy, niech się tak nie cieszy.',
+      'Nowe baterie. Stary szum. Ruszamy.',
+      'Najpierw wyjścia. Wszyscy o nich zapominają.',
+    ],
     rookie: [
       'Raz, dwa, próba. Działa? Zawsze {me:chciałem|chciałam} powiedzieć „bez odbioru”. Bez odbioru! Halo? Czemu nikt nie odpowiada?',
+      'Słychać mnie? Dobrze. To mój pewny głos.',
+      'Pierwszy ślad! Aha. To mój but.',
     ],
-    stickler: ['Uwaga, wszyscy. Na tym kanale tylko sprawy służbowe. I żadnego „poszłem”.'],
-    theorist: ['Wiem już, jak to się skończy. Mam tylko mały kłopot ze środkiem.'],
-    hungry: ['Zanim ruszymy: kto wziął kanapki? Nikt? Z kim ja pracuję.'],
-    fugitive: ['Dobry wieczór państwu. Proszę sobie nie przeszkadzać, ja tu tylko słucham.'],
+    stickler: [
+      'Uwaga, wszyscy. Na tym kanale tylko sprawy służbowe. I żadnego „poszłem”.',
+      'Uruchomić stopery. Kto gwiżdże, niech przestanie.',
+      'Mówimy po kolei. Najpierw ja.',
+    ],
+    theorist: [
+      'Wiem już, jak to się skończy. Mam tylko mały kłopot ze środkiem.',
+      'A jeśli pierwszy ruch to wiadomość? Dla kogo?',
+      'Mam dwie teorie. Za chwilę będzie trzecia.',
+    ],
+    hungry: [
+      'Zanim ruszymy: kto wziął kanapki? Nikt? Z kim ja pracuję.',
+      'Weźcie mapę. Mam ręce pełne tostów.',
+      'Jeśli skończymy do szóstej, znam dobry lokal.',
+    ],
+    fugitive: [
+      'Dobry wieczór państwu. Proszę sobie nie przeszkadzać, ja tu tylko słucham.',
+      'Słyszę wasze oddechy. Już się denerwujecie?',
+      'Dać wam fory? Za późno.',
+    ],
   },
   streak: {
     veteran: [
@@ -128,6 +150,7 @@ const shared: RadioScript = {
       'Jak {me:jechałem|jechałam}? Wygodnie, dziękuję.',
       'Bilet? {me:Pokazałbym|Pokazałabym}, ale wszystkim byłoby głupio.',
       'Odrobina tajemnicy dobrze robi każdemu związkowi. Naszemu też.',
+      'Bilet jest wasz. Historia zostaje ze mną.',
     ],
   },
   double: {
@@ -154,6 +177,7 @@ const shared: RadioScript = {
     fugitive: [
       'Na każdy wasz krok mam dwa swoje. Proszę nie zostawać w tyle.',
       '{me:Poczekałbym|Poczekałabym}, ale tak ładnie staliście.',
+      'Mrugnęliście. Dwa razy.',
     ],
   },
   sighting: {
@@ -161,26 +185,31 @@ const shared: RadioScript = {
       'Widziano {x:go|ją} {where}. A ja w nowych butach.',
       '{X} {where}, jak gdyby nigdy nic. Trzydzieści lat służby, a dalej boli.',
       '{Where}. Pięknie. Kolejne miejsce, w którym już nigdy nie odpocznę.',
+      '{Where}. Patrzcie, kto wyjdzie, gdy wejdziemy.',
     ],
     rookie: [
       '{Where}! Wiem, gdzie to jest! Mniej więcej! Biegnę!',
       'To {x:on|ona}! {Where}! Na plakacie {x:był niższy|była niższa}!',
       '{Where}! Mam to na mapie! Cały czas {me:trzymałem|trzymałam} tam kciuk!',
+      '{Where}! Zajmę się tym! Gdzie ta północ?',
     ],
     stickler: [
       'Ujawnienie {where}. Wpisane tuszem. Proszę tam niczego nie dotykać.',
       '{Where}. {me:Wbiłem|Wbiłam} w mapę pinezkę. I drugą, dla powagi.',
       'Widziano {x:go|ją} {where}. Zapiszcie godzinę. Nie, tę prawdziwą.',
+      '{Where}. Najpierw zapiszcie godzinę, potem biegnijcie.',
     ],
     theorist: [
       '{Where}. {me:Miałem|Miałam} to zakreślone. Wszystko {me:miałem|miałam} zakreślone, ale jednak.',
       '{Where}. Dokładnie tak {me:przewidziałem|przewidziałam}. Poza adresem.',
       '{Where}. No jasne. To oczywiste, odkąd mi powiedziano.',
+      '{Where}. To wyjaśnia pierwszy ruch. Prawie.',
     ],
     hungry: [
       '{Where}? Tam obok mają świetne pączki. Podaję wyłącznie operacyjnie.',
       'Jest {where}. Nikt niczego nie je, dopóki nie dojadę.',
       '{Where}. {me:Byłbym|Byłabym} tam w porze obiadu, gdybym {me:miał|miała} obiad.',
+      '{Where}. Trafię tam z zamkniętymi oczami. Po zapachu kawy.',
     ],
     fugitive: [
       'Tak, to ja {me:stałem|stałam} {where}. {me:Pomachałbym|Pomachałabym}, ale zaraz byście to zapisali.',
@@ -188,6 +217,7 @@ const shared: RadioScript = {
       'Uroczo {where}. Polecam każdemu, kogo akurat nikt nie goni.',
       'Już wiecie, gdzie {me:byłem|byłam}. Historia to taki niedoceniany przedmiot.',
       'Podobał się płaszcz? {me:Włożyłem|Włożyłam} specjalnie dla was.',
+      '{Where}. Mam nadzieję, że to mój lepszy profil.',
     ],
   },
   arrive: {
@@ -320,30 +350,35 @@ const shared: RadioScript = {
       'Kto tak dyszy na tym kanale? Dobrze ci idzie. Nie przestawaj.',
       'Trzydzieści lat służby, a herbata dalej smakuje jak deszcz.',
       'Moje stopy złożyły wniosek o wcześniejszą emeryturę. Popieram.',
+      'To klikanie? Ktoś się opiera o przycisk.',
     ],
     rookie: [
       '{me:Krzyknąłem|Krzyknęłam} „nie ruszać się!” do pomnika. Posłuchał!',
       'Czy to źle, jeśli mapa była do góry nogami? Teoretycznie? Od początku?',
       'Niechcący {me:zagwizdałem|zagwizdałam}. Przepraszam wszystkich. A najbardziej tego konia.',
       'Lupę dostaje się od razu czy dopiero po okresie próbnym?',
+      'Jak szybko wolno biegać na służbie?',
     ],
     stickler: [
       'Przypominam: „ej, ty” nie jest zatwierdzonym kryptonimem.',
       'Za wystawanie na rogu {me:udzieliłem|udzieliłam} sobie pouczenia. Przyjęte ze skruchą.',
       'Ktoś oddał radio całe lepkie. Będę zdejmować odciski palców.',
       'Kto tak pstryka długopisem? Znajdę cię szybciej niż {x.acc}.',
+      'Przy takim złożeniu mapy tracimy całą dzielnicę.',
     ],
     theorist: [
       'Wiem, jak {x} to robi. Nie wiem tylko co.',
       'Podejrzani są wszyscy. Zwłaszcza ten gołąb. Widzę go już na drugim przystanku.',
       'Przypadki nie istnieją. Zabawne, akurat {me:miałem|miałam} to powiedzieć.',
       '{me:Zaufałem|Zaufałam} instynktowi. Teraz błądzimy razem.',
+      'Po połączeniu kropek wychodzi kaczka.',
     ],
     hungry: [
       'Czy ktoś jeszcze czuje smażoną cebulkę, czy to już nadzieja?',
       '{me:Zgłosiłem|Zgłosiłam} się, bo {me:usłyszałem|usłyszałam} „obiad”. Mówili „obława”.',
       'Raport z obserwacji: budka z frytkami zamknięta. Morale również.',
       'Ktoś je chipsy na tym kanale. Żądam nazwiska. I smaku.',
+      'To szeleści moja paczka chipsów. Przepraszam.',
     ],
   },
 };
@@ -354,13 +389,19 @@ const classic: RadioScript = {
       'Taksówka. Oby trafił na gadatliwego. Należy mu się.',
       'Czarna taksówka w czarną noc. Czyli szukamy czegoś ciemnego.',
     ],
-    rookie: ['Wziął taksówkę! Mogę powiedzieć „za tą taksówką!”? Ćwiczyłam przed lustrem!'],
+    rookie: [
+      'Wziął taksówkę! Mogę powiedzieć „za tą taksówką!”? Ćwiczyłam przed lustrem!',
+      'Taksówka! Łapać drugą czy biec jak w filmie?',
+    ],
     stickler: ['Taksówka. Mam nadzieję, że bierze paragony. Ja bym brał.'],
     theorist: ['Taksówka. Kierowca coś wie. Oni wiedzą wszystko. Zwłaszcza o polityce.'],
     hungry: ['Taksówka? Przy mojej pensji to obiad z dwóch dań i kompot.'],
   },
   bus: {
-    veteran: ['Nocny autobus. Szukamy człowieka, który żałuje swoich decyzji.'],
+    veteran: [
+      'Nocny autobus. Szukamy człowieka, który żałuje swoich decyzji.',
+      'Nie goń autobusu. Dogonisz go na światłach.',
+    ],
     rookie: ['Jest w autobusie! Na pewno na górze, z samego przodu! Ja bym tam siedziała!'],
     stickler: ['Pojechał autobusem. Mam nadzieję, że ustąpił miejsca.'],
     theorist: ['Autobus. Czekasz całą noc na trop, a przyjeżdża „zjazd do zajezdni”.'],
@@ -373,7 +414,10 @@ const classic: RadioScript = {
     ],
     rookie: ['Metro! To kto ma uważać na odstęp, on czy ja? Oboje? Dobra, oboje.'],
     stickler: ['Metro. Jeśli na ruchomych schodach stał po lewej, proszę dopisać to do zarzutów.'],
-    theorist: ['Zszedł do podziemia. Powtarzam to od tygodni, ale teraz dosłownie.'],
+    theorist: [
+      'Zszedł do podziemia. Powtarzam to od tygodni, ale teraz dosłownie.',
+      'Jeśli złożę plan metra dokładnie tu, mamy go.',
+    ],
     hungry: ['Metro. Ciepło, duszno i czyjś kebab. Prawie mu zazdroszczę.'],
   },
   secret: {
@@ -391,7 +435,10 @@ const harryPotter: RadioScript = {
     veteran: ['Teleportacja. Trzask i po niej. Stała czujność! I zatyczki do uszu.'],
     rookie: ['Teleportowała się! Ja przy ostatniej próbie zostawiłam brew w Kornwalii.'],
     stickler: ['Cel, wola, namysł. Dwa z trzech mogę jej zaliczyć.'],
-    theorist: ['Teleportowała się. Poczułem to w bliźnie. Albo krzywo na niej spałem.'],
+    theorist: [
+      'Teleportowała się. Poczułem to w bliźnie. Albo krzywo na niej spałem.',
+      'To trzask teleportacji czy moich okularów?',
+    ],
     hungry: ['Teleportacja na pusty żołądek? Wariatka. Ale szacunek.'],
   },
   bus: {
@@ -399,12 +446,18 @@ const harryPotter: RadioScript = {
     rookie: ['Błędny Rycerz! Przewróciłam się tam już na każdym piętrze!'],
     stickler: ['Błędny Rycerz nie ma pasów bezpieczeństwa. Poduszki się nie liczą.'],
     theorist: ['Błędny Rycerz. Nikt jej nie widział. Tam wszyscy jadą z zamkniętymi oczami.'],
-    hungry: ['Błędny Rycerz. Za herbatę się dopłaca. Warto. Starcza na całe ubranie.'],
+    hungry: [
+      'Błędny Rycerz. Za herbatę się dopłaca. Warto. Starcza na całe ubranie.',
+      'Szybko, zanim autobus przerobi mi obiad na zupę.',
+    ],
   },
   underground: {
     veteran: ['Sieć Fiuu. Sprawdzić wszystkie kominki. Potem sprawdzić, co za plecami.'],
     rookie: ['Sieć Fiuu! Zawsze wypadam w cudzej kuchni. Trzymają tam dla mnie dodatkowy talerz.'],
-    stickler: ['Sieć Fiuu wymaga wyraźnej wymowy. Czyli większość z was odpada.'],
+    stickler: [
+      'Sieć Fiuu wymaga wyraźnej wymowy. Czyli większość z was odpada.',
+      'Czysty kominek w takiej chwili jest wysoce podejrzany.',
+    ],
     theorist: ['Idźcie za sadzą. To zawsze jest sadza. Chyba że to zwykły komin.'],
     hungry: ['Sieć Fiuu. Jedno przejęzyczenie i mijasz się z kolacją. Śni mi się to po nocach.'],
   },
@@ -426,7 +479,10 @@ const harryPotter: RadioScript = {
 
 const barbie: RadioScript = {
   taxi: {
-    veteran: ['Różowy kabriolet. To ja ją nauczyłem nim parkować. I gdzie „dziękuję”?'],
+    veteran: [
+      'Różowy kabriolet. To ja ją nauczyłem nim parkować. I gdzie „dziękuję”?',
+      'Szukajcie auta z lepszym manikiurem niż mój.',
+    ],
     rookie: ['Różowy kabriolet! Za tym brokatem!'],
     stickler: ['Różowy kabriolet. Oby włączyła kierunkowskaz. Z wdziękiem, ale włączyła.'],
     theorist: ['Różowy kabriolet. A może róż tylko chce, żebyśmy tak myśleli?'],
@@ -436,12 +492,15 @@ const barbie: RadioScript = {
     veteran: ['Kamper Marzeń. Za moich czasów był Namiot Marzeń. Przeciekał.'],
     rookie: ['Kamper Marzeń! Oni mają piętrowe łóżka! A my mamy przeciąg!'],
     stickler: ['Kamper Marzeń. Bardzo chciałabym zobaczyć abonament parkingowy.'],
-    theorist: ['Kto ucieka kamperem? Ktoś, kto wszystko zaplanował. Ze śniadaniem włącznie. Aż ciarki.'],
+    theorist: [
+      'Kto ucieka kamperem? Ktoś, kto wszystko zaplanował. Ze śniadaniem włącznie. Aż ciarki.',
+      'A jeśli kamper to po prostu torebka na kółkach?',
+    ],
     hungry: ['Kamper Marzeń ma lodówkę. Powtarzam: lodówkę. Wszystkie patrole za mną.'],
   },
   underground: {
     veteran: ['Zjeżdżalnia Marzeń. Moje biodra biorą to do siebie.'],
-    rookie: ['Zjeżdżalnia Marzeń! Mogę zjechać? Służbowo?'],
+    rookie: ['Zjeżdżalnia Marzeń! Mogę zjechać? Służbowo?', 'Stąd widzę rozbryzgi! Zostawcie mi ręcznik!'],
     stickler: ['Na Zjeżdżalni Marzeń pojedynczo i nogami do przodu. Jest tabliczka.'],
     theorist: ['Wszyscy pytają, dokąd prowadzi zjeżdżalnia. Nikt nie pyta, kto zbudował drabinkę.'],
     hungry: ['Po obiedzie nie wolno zjeżdżać. Mnie to dziś nie dotyczy.'],

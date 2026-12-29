@@ -1,4 +1,5 @@
 import { bell, glide, gull, type Kit, type Piece, shipHorn, thunk, water } from './journey-kit';
+import { passingBy } from './journey-passing';
 import { DOORS_SHUT, JOURNEY_TIMING } from './journey-timing';
 import { TORONTO_RIDES } from './journey-toronto';
 import { chimneyPost, foldedMap, sevenLeagues } from './journey-wizarding';
@@ -29,6 +30,18 @@ const TO_THE_DOORS = (approachMs + rideMs * DOORS_SHUT) / 1000;
 /** No piece may start its chime earlier than this before the doors shut. */
 const DOOR_WARNING = 0.56;
 const LOOK_AHEAD = 0.6;
+/** How far each ride's engine strays in cents, and its noises in colour, so no two sound alike. */
+const DETUNE = 70;
+const DISCOLOUR = 0.12;
+const PASSING = { least: 1.1, spread: 0.8, afterDoors: 2.2 };
+
+const met = new Map<TransportKind, number>();
+
+function nextPassing(theme: ThemeName, ride: TransportKind) {
+  const turn = met.get(ride) ?? Math.floor(Math.random() * 12);
+  met.set(ride, turn + 1);
+  return passingBy(theme, ride, turn);
+}
 
 function rainAndWipers(kit: Kit, at: number, seconds: number) {
   for (let i = 0; i < seconds * 14; i++) {
@@ -516,21 +529,29 @@ export function createJourneyScore({ ride, theme, hushed, onFoot = false }: Jour
   cabin.frequency.value = hushed ? HUSHED_CUTOFF : 14000;
   cabin.connect(master);
   const start = audio.currentTime + 0.02;
+  const wear = (Math.random() - 0.5) * 2;
+  const colour = 1 + wear * DISCOLOUR;
   const timers = new Set<number>();
   let departed = !onFoot;
   let arrived = false;
+
+  const tone: Kit['tone'] = (type, pitch, at, shape) => synth.tone(type, pitch, at, { ...shape, out: cabin });
+  const hiss: Kit['hiss'] = (at, { cutoff = 7000, ...shape }) =>
+    synth.hiss(at, { ...shape, cutoff: cutoff * colour, out: cabin });
+  const passing = (at: number) => nextPassing(theme, ride)({ tone, hiss }, at);
 
   const cues = piece(
     {
       hushed,
       onFoot,
-      tone: (type, pitch, at, shape) => synth.tone(type, pitch, at, { ...shape, out: cabin }),
-      hiss: (at, shape) => synth.hiss(at, { ...shape, out: cabin }),
+      tone,
+      hiss,
       bed: (cutoff) => synth.noiseBed(hushed ? Math.min(cutoff, HUSHED_CUTOFF) : cutoff).gain,
       engine: (type, pitch, cutoff, throb) => {
         const motor = audio.createOscillator();
         motor.type = type;
         motor.frequency.value = pitch;
+        motor.detune.value = wear * DETUNE;
         const muffler = audio.createBiquadFilter();
         muffler.type = 'lowpass';
         muffler.frequency.value = cutoff;
@@ -569,6 +590,7 @@ export function createJourneyScore({ ride, theme, hushed, onFoot = false }: Jour
   );
   const { depart, arrive } = typeof cues === 'function' ? { depart: undefined, arrive: cues } : cues;
   if (departed) depart?.(start + TO_THE_DOORS);
+  passing(start + PASSING.least + Math.random() * PASSING.spread);
 
   const rest = () => {
     for (const timer of timers) window.clearTimeout(timer);
@@ -579,6 +601,7 @@ export function createJourneyScore({ ride, theme, hushed, onFoot = false }: Jour
       if (departed) return;
       departed = true;
       depart?.(audio.currentTime + DOOR_WARNING);
+      passing(audio.currentTime + PASSING.afterDoors);
     },
     arrive: () => {
       if (arrived) return;

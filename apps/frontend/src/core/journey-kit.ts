@@ -21,7 +21,7 @@ export type Piece = (kit: Kit, at: number) => Cue | { depart: Cue; arrive: Cue }
 export const glide = (param: AudioParam, at: number, value: number, seconds: number) =>
   param.setTargetAtTime(value, at, seconds / 3);
 
-export function thunk({ tone, hiss }: Kit, at: number, peak: number) {
+export function thunk({ tone, hiss }: Pick<Kit, 'tone' | 'hiss'>, at: number, peak: number) {
   tone('sine', 105, at, { peak, decay: 0.17, slideTo: 44 });
   tone('triangle', 190, at, { peak: peak * 0.4, decay: 0.08, slideTo: 90, cutoff: 500 });
   hiss(at, { peak: peak * 0.5, decay: 0.07, cutoff: 850 });

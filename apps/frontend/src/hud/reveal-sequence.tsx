@@ -27,7 +27,7 @@ export function RevealSequence() {
       // His last move ends the game, and the end screen shows where he was.
       if (freshSighting(previous.moves, state.moves, rules) === null || culpritEscaped(state.moves, rules)) return;
       const theme = getTheme(state.theme);
-      const sighting = writeRevealReport(state.moves, state.players, theme, rules);
+      const sighting = writeRevealReport(state.moves, state.players, theme, rules, state.channel);
       if (sighting) setReport({ sighting, facts: factsOf(sighting, state.players, theme), theme });
     });
   }, []);
@@ -61,7 +61,7 @@ function factsOf(
 function Sighting({ report, facts, theme, onDone }: SightingProps) {
   const hunted = useRunnerStore((s) => s.myRole === 'culprit');
   const [look] = useState(() => currentLook(useRunnerStore.getState().myRole, theme.id));
-  const { node, place, transport, dispatch, round } = report;
+  const { node, place, transport, dispatch, round, drums } = report;
   // Detectives answer while this plays; the map shows where they stood when he was seen.
   const [units] = useState(() =>
     useGameStateStore
@@ -76,6 +76,7 @@ function Sighting({ report, facts, theme, onDone }: SightingProps) {
       transport={transport}
       look={look}
       dispatch={dispatch}
+      drums={drums}
       band={hunted ? t.bandForFugitive : t.band}
       corner={t.corner(round)}
       kicker={hunted ? t.kickerForFugitive : t.kicker(characterPerson(theme, 'culprit'))}

@@ -1,3 +1,5 @@
+import { chord, writeMelody } from './chase-tunes';
+import { shuffledLine } from './dialogue';
 import { createSynth, midi } from './synth';
 
 export type TitleSound = 'bus' | 'step' | 'hat' | 'door' | 'cab-leaves' | 'cab-arrives' | 'bell';
@@ -23,20 +25,19 @@ const HUSHED = 0.4;
 const BEAT = 60 / 84;
 const SWING = 2 / 3;
 const LOOKAHEAD_SECONDS = 0.25;
+const CHORUS_BEATS = 32;
 const FADE_SECONDS = 0.9;
 
-// Eight bars of D minor: one bass note per beat, one chord per bar.
-const BASS = [
-  38, 41, 45, 48, 50, 48, 45, 41, 43, 46, 50, 53, 43, 50, 46, 43, 40, 43, 46, 50, 45, 43, 40, 37, 38, 45, 41, 40, 33,
-  37, 40, 43,
-];
-const D_MINOR = [53, 57, 60, 64];
-const G_MINOR = [53, 57, 58, 62];
-const E_DIMINISHED = [55, 58, 62, 64];
-const A_SEVEN = [55, 58, 61, 64];
-const CHORDS = [D_MINOR, D_MINOR, G_MINOR, G_MINOR, E_DIMINISHED, A_SEVEN, D_MINOR, A_SEVEN];
-/** Beat, note, and length in beats. */
-const HORN: readonly (readonly [number, number, number])[] = [
+type Horn = readonly (readonly [beat: number, key: number, beats: number])[];
+
+/** Eight bars: one bass note per beat, one chord per bar. */
+interface Chorus {
+  chords: string;
+  bass: readonly number[];
+  horn?: Horn;
+}
+
+const SIGNATURE: Horn = [
   [2 + SWING, 69, 1.2],
   [4, 74, 2.2],
   [6 + SWING, 72, 0.4],
@@ -51,6 +52,45 @@ const HORN: readonly (readonly [number, number, number])[] = [
   [24 + SWING, 64, 0.4],
   [25, 65, 4],
 ];
+const CHORUSES: readonly Chorus[] = [
+  {
+    chords: 'Dm9 Dm9 Gm9 Gm9 Em7b5 A7b9 Dm9 A7b9',
+    bass: [
+      38, 41, 45, 48, 50, 48, 45, 41, 43, 46, 50, 53, 43, 50, 46, 43, 40, 43, 46, 50, 45, 43, 40, 37, 38, 45, 41, 40,
+      33, 37, 40, 43,
+    ],
+    horn: SIGNATURE,
+  },
+  {
+    chords: 'Gm9 C9 Fmaj9 Bbmaj7 Em7b5 A7b9 Dm9 A7b9',
+    bass: [
+      43, 46, 50, 47, 48, 46, 43, 40, 41, 45, 48, 45, 46, 50, 46, 41, 40, 43, 46, 44, 45, 43, 40, 37, 38, 41, 45, 46,
+      45, 40, 37, 39,
+    ],
+  },
+  {
+    chords: 'Bbmaj7 Am9 Gm9 Dm9 Bbmaj7 Gm9 Em7b5 A7b9',
+    bass: [
+      46, 50, 46, 44, 45, 48, 45, 42, 43, 46, 50, 45, 38, 41, 45, 47, 46, 41, 46, 44, 43, 46, 43, 41, 40, 43, 46, 44,
+      45, 43, 40, 37,
+    ],
+  },
+];
+/** What the band does with a chorus. The rain gets one in four to itself. */
+const SET: readonly ('tune' | 'rhythm' | 'rain')[] = ['tune', 'rhythm', 'tune', 'rain'];
+
+/** The menu's own tune first, then a new one over other chords each time. */
+function chorusFor(turn: number, seed: string): { bass: readonly number[]; harmony: number[][]; horn: Horn } {
+  const { chords, bass, horn } = turn ? shuffledLine(CHORUSES, turn, seed) : CHORUSES[0];
+  const harmony = chords.split(' ').map((name) => chord(name));
+  const halves = [harmony.slice(0, 4), harmony.slice(4)];
+  const written = halves.flatMap((half, i) =>
+    writeMelody(half, 0, `${seed}:${turn}:${i}`).flatMap((notes, bar) =>
+      notes.map(([beat, key, beats]) => [(i * 4 + bar) * 4 + beat, key, beats] as const)
+    )
+  );
+  return { bass, harmony: harmony.map(({ keys }) => [...keys]), horn: (turn ? undefined : horn) ?? written };
+}
 
 export function createTitleScore(onRunning: (running: boolean) => void): TitleScore {
   const synth = createSynth(VOLUME);
@@ -67,6 +107,9 @@ export function createTitleScore(onRunning: (running: boolean) => void): TitleSc
   const engine = noiseBed(150);
   let hushed = false;
   let beat = 0;
+  const seed = String(Math.random());
+  let tunes = 0;
+  let { bass, harmony, horn } = chorusFor(tunes, seed);
   let nextAt = now() + 0.6;
   let stopped = false;
 
@@ -79,9 +122,15 @@ export function createTitleScore(onRunning: (running: boolean) => void): TitleSc
   level();
 
   function playBeat(at: number) {
-    const inChorus = beat % BASS.length;
+    const inChorus = beat % CHORUS_BEATS;
+    const plan = SET[Math.floor(beat / CHORUS_BEATS) % SET.length];
+    if (inChorus === 0 && plan === 'tune' && beat > 0) {
+      tunes += 1;
+      ({ bass, harmony, horn } = chorusFor(tunes, seed));
+    }
+    if (plan === 'rain') return;
     const swung = at + BEAT * SWING;
-    const note = midi(BASS[inChorus]);
+    const note = midi(bass[inChorus]);
     tone('triangle', note, at, { out: band, peak: 0.42, attack: 0.012, decay: BEAT * 1.05, cutoff: 520 });
     tone('sine', note, at, { out: band, peak: 0.3, attack: 0.01, decay: BEAT * 0.9 });
 
@@ -94,15 +143,14 @@ export function createTitleScore(onRunning: (running: boolean) => void): TitleSc
     const bar = Math.floor(inChorus / 4);
     const stab = inChorus % 4 === 1 ? swung : inChorus % 8 === 0 ? at : null;
     if (stab !== null) {
-      for (const key of CHORDS[bar]) {
+      for (const key of harmony[bar]) {
         tone('sine', midi(key), stab, { out: band, peak: 0.06, attack: 0.012, decay: 1.5 });
         tone('triangle', midi(key + 12), stab, { out: band, peak: 0.012, attack: 0.008, decay: 0.5, cutoff: 2400 });
       }
     }
 
-    // The horn sits out every other chorus, so the rain gets a turn.
-    if (Math.floor(beat / BASS.length) % 2 === 1) return;
-    for (const [on, key, beats] of HORN) {
+    if (plan === 'rhythm') return;
+    for (const [on, key, beats] of horn) {
       if (Math.floor(on) !== inChorus) continue;
       const start = at + (on - inChorus) * BEAT;
       tone('sawtooth', midi(key), start, { out: band, peak: 0.075, attack: 0.07, decay: beats * BEAT, cutoff: 1150 });

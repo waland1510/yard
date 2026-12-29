@@ -11,18 +11,23 @@ const script: Show['script'] = {
     ['Attention, customers. A raccoon has entered the system without paying.', 'So that’s who the gates are for.'],
     ['Good evening. All lines are running on time.', 'Quick, somebody take a picture.'],
     ['Welcome aboard. There are no delays to report.', 'Something’s wrong. They never say that.'],
+    ['Attention. A small passenger is travelling under a seat.', 'Finally, somebody found a seat.'],
+    ['Customers are advised to secure their lunches.', 'You’re about a sandwich too late.'],
+    ['We are investigating a tapping sound at the gates.', 'Four paws. One fare. Fair enough.'],
   ],
   taxi: [
     ['The suspect has left by City Bike.', 'His feet don’t reach the pedals. He’s still beating the streetcar.'],
     ['One bike is missing from the dock.', 'Trust a raccoon to find the one with both pedals.'],
     ['The bike lane ahead is blocked by a parked van.', 'It’s always the same van. It gets mail there.'],
     ['Customers in a hurry may wish to cycle.', 'First honest announcement in years.'],
+    ['Please return all bikes to a dock.', 'Try explaining that to someone with a tree.'],
   ],
   bus: [
     ['The next streetcar arrives in two minutes.', 'It’s been two minutes since Tuesday.'],
     ['This streetcar is now going the other way. Thank you for your flexibility.', 'I was one stop from home.'],
     ['The suspect has boarded a streetcar.', 'Give it an hour. He’ll still be at that light.'],
     ['We are stopped behind a car that is turning left.', 'I’ve celebrated birthdays behind that car.'],
+    ['The streetcar is making excellent time.', 'Is somebody pushing it?'],
   ],
   underground: [
     [
@@ -32,6 +37,7 @@ const script: Show['script'] = {
     ['We are holding for a delay caused by an earlier delay.', 'Go back far enough and it’s a horse.'],
     ['The suspect is on the subway. Please stand clear of the doors.', 'He’s holding them. With his tail.'],
     ['This train will now move at walking speed.', 'A lady with a stroller just waved at us. From in front.'],
+    ['Please stand behind the yellow line.', 'Can we get that in raccoon?'],
   ],
   streak: [
     ['{Ride} again. That is {n} in a row.', '{N}! I’d settle for one.'],
@@ -44,11 +50,13 @@ const script: Show['script'] = {
     ['Shuttle buses will stop on the other side of the street.', 'There’s always another side of the street.'],
     ['We have lost sight of the suspect.', 'Try the lost and found. It’s open Thursdays, until about Thursday.'],
     ['Please follow the signs to the shuttle bus.', 'Somebody taped the sign to a pigeon.'],
+    ['No route information is available.', 'Good to know he gets the same app as us.'],
   ],
   double: [
     ['Two streetcars are now arriving.', 'After forty minutes, here are both of them.'],
     ['The suspect has moved twice in one turn.', 'Well, the first one was full.'],
     ['Here is the next streetcar. And here is the next one.', 'And that’s it until spring.'],
+    ['Our passenger has made two connections.', 'Tell him I’d like a lesson.'],
   ],
   sighting: [
     ['Service is suspended {where} due to a raccoon at track level.', 'He has right of way.'],
@@ -56,6 +64,8 @@ const script: Show['script'] = {
     ['Would the raccoon {where} please go to the ticket booth?', 'He’s been. He ate the tickets.'],
     ['{X}, {where}. Customers should expect delays.', 'We did. We do. We will.'],
     ['The suspect is {where}, wearing a black mask.', 'That’s his face.'],
+    ['A striped tail has been reported {where}.', 'Any word on the rest of him?'],
+    ['Customer assistance requested {where}.', 'If he asks for fries, say no.'],
   ],
   arrive: [
     ['{Mate} has arrived at {place}.', 'Somebody arrived? Write that down.'],
@@ -100,6 +110,7 @@ const script: Show['script'] = {
     ['A mitten has been handed in at the lost and found.', 'It’s the left one. It’s always the left one.'],
     ['Snow is expected this winter.', 'Don’t tell the streetcars. They’ll panic.'],
     ['The time is now 8:52.', 'It was 8:52 an hour ago.'],
+    ['The next announcement will follow shortly.', 'That’s my favourite one.'],
   ],
 };
 
@@ -182,6 +193,8 @@ const sofa: Show['sofa'] = [
   ['Did you find our signs helpful?', 'We found one. It pointed at a wall.'],
   ['Is there anything in the suggestion box?', 'Him. He lives in there.'],
   ['Please give the reason for your delay.', 'Raccoon.'],
+  ['How did you know it was him?', 'He washed his hands in my coffee.'],
+  ['Any advice for commuters?', 'Double knot the bag with the muffins.'],
 ];
 
 /** When he got away. Up to 75 letters each. */

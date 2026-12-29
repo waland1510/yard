@@ -7,12 +7,44 @@ import { byFugitive, casesOf, fugitiveOf } from './people';
 import { afterVowel, labelledCases, casesOf as placeCases, together, whereIs, whereOnTheBoard } from './places';
 import { rideOf } from './rides';
 
-const HAILS: Record<ThemeName, string> = {
-  classic: 'Увага всім постам, увага всім постам.',
-  'harry-potter': 'Увага всім аврорам, увага всім аврорам.',
-  barbie: 'Увага, увага, збираємося всім загоном!',
-  'hunger-games': 'Увага всім округам, увага всім округам.',
-  toronto: 'Увага, шановні пасажири.',
+const orders = ['Вперед!', 'Стежте за виходами.', 'Пильнуйте натовп.', 'Стискайте кільце.', 'Не втрачайте слід.'];
+
+const hails: Record<ThemeName, readonly string[]> = {
+  classic: [
+    'Увага всім постам, увага всім постам.',
+    'Центр викликає всі екіпажі.',
+    'Бачимо ціль.',
+    'Звільніть частоту.',
+    'Лондоне, пильнуй.',
+  ],
+  'harry-potter': [
+    'Увага всім аврорам, увага всім аврорам.',
+    'Повідомлення з Міністерства.',
+    'Палички напоготові.',
+    'Аврори, кінець радіотиші.',
+    'Слід знову видно.',
+  ],
+  barbie: [
+    'Увага, увага, збираємося всім загоном!',
+    'Командо, ваш вихід!',
+    'Рожева тривога!',
+    'Окуляри вниз!',
+    'Камери готові?',
+  ],
+  'hunger-games': [
+    'Увага всім округам, увага всім округам.',
+    'Перериваємо парад.',
+    'Панеме, придивись.',
+    'Повертаємось у прямий ефір.',
+    'Зведення Капітолія.',
+  ],
+  toronto: [
+    'Увага, шановні пасажири.',
+    'На зв’язку диспетчерська.',
+    'Новини руху.',
+    'До працівників усіх станцій.',
+    'Торонто, обережно на виході.',
+  ],
 };
 
 const feed: Wording['chase']['feed'] = {
@@ -49,17 +81,28 @@ const callingCard: Wording['chase']['callingCard'] = {
   },
 };
 
-const dispatch: Wording['chase']['dispatch'] = (suspect, at, near, stopsAway) => [
-  HAILS[suspect.theme],
-  `${casesOf(suspect).acc} помічено ${afterVowel(whereIs(at))}${near ? `, неподалік ${placeCases(near).gen}` : ''}.`,
-  ...(stopsAway === null
-    ? []
-    : [
-        stopsAway <= 1
-          ? 'Найближчий патруль за одну зупинку. Вперед, вперед, вперед!'
-          : `Найближчий патруль за ${stops(stopsAway)}. Стискайте кільце!`,
-      ]),
-];
+const sightings: Wording['chase']['sightings'] = (suspect, at, near) => {
+  const location = `${whereIs(at)}${near ? `, неподалік ${placeCases(near).gen}` : ''}`;
+  const name = casesOf(suspect);
+  return [
+    `${name.acc} помічено ${afterVowel(location)}.`,
+    `Бачимо ${name.acc} ${location}.`,
+    `Ось і ${name.nom}, ${location}.`,
+    `${name.nom} знову в кадрі ${afterVowel(location)}.`,
+    `Підтверджую. ${name.nom} зараз ${location}.`,
+  ];
+};
+
+const distances: Wording['chase']['distances'] = (stopsAway) => {
+  const gap = stopsAway === 1 ? 'одну зупинку' : stops(stopsAway);
+  return [
+    `Найближчий патруль за ${gap}.`,
+    `Наша група за ${gap} звідти.`,
+    `Патруль усього за ${gap} від цілі.`,
+    `Перший екіпаж, ви за ${gap} від цілі.`,
+    `Маємо патруль за ${gap} звідти.`,
+  ];
+};
 
 const closeCall = {
   narrow: (hunter: Person) => ({
@@ -109,4 +152,4 @@ const duel: Wording['chase']['duel'] = {
   },
 };
 
-export const chase: Wording['chase'] = { feed, callingCard, dispatch, closeCall, net, duel };
+export const chase: Wording['chase'] = { feed, callingCard, hails, orders, sightings, distances, closeCall, net, duel };

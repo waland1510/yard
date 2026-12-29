@@ -12,24 +12,30 @@ const script: ShowScript = {
     ['Welcome, welcome! The President is out, and I am wearing two thousand tiny lights!', 'One has gone out.'],
     ['Good evening, Panem! Who’s excited?', 'It is mandatory, Caesar. Everybody is excited.'],
     ['And he’s off! Out of his own front door!', 'He left by the one marked ‘Exit’. Very advanced.'],
+    ['Panem, the chase begins on my signal!', 'It began while you were waving.'],
+    ['All eyes on the palace gates!', 'Especially the guard who just opened them.'],
+    ['Can you feel that electric atmosphere?', 'Your jacket is plugged into my chair.'],
   ],
   taxi: [
     ['A chariot! And only slightly on fire!', 'The legal limit is ‘slightly’.'],
     ['Look at those horses go!', 'They are being paid in sugar lumps, which is more than I am.'],
     ['The white suit! The flames! The drama!', 'The cleaning bill.'],
     ['He’s taken a chariot, ladies and gentlemen!', 'Without indicating. I’ve made a note.'],
+    ['One horse is gaining on the other!', 'They’re attached to the same chariot.'],
   ],
   bus: [
     ['A hovercraft! Smooth, silent, silver!', 'Eleven minutes late.'],
     ['He’s up, up and away!', 'Two metres up. It’s in the leaflet.'],
     ['Do they serve drinks on those?', 'They serve one drink. It is hovering.'],
     ['The President, on public transport!', 'He has asked for it to be less public.'],
+    ['What a beautiful aerial shot!', 'That’s the underside of the hovercraft.'],
   ],
   underground: [
     ['The Tribute Train! Two hundred miles an hour!', 'And still no seat facing forwards.'],
     ['They have a dining car. With mahogany!', 'Somebody has already stabbed the table.'],
     ['Straight into the tunnel, with style!', 'And with a bread roll. The buffet has reported it.'],
     ['Next stop, glory!', 'Next stop, wherever it says. It’s a train.'],
+    ['Can we get a camera on that train?', 'We did. It’s in the next district now.'],
   ],
   streak: [
     ['{Ride} again! That’s {n} in a row!', 'One more and he gets a free sandwich.'],
@@ -43,12 +49,14 @@ const script: ShowScript = {
     ['He’s vanished! Pure mystery! Where’s our camera?', 'Following a goose. There was a very good goose.'],
     ['How did he travel? We’ll never know!', 'We had one job, Caesar. It was ‘cameras’.'],
     ['The crowd gasps!', 'The crowd was shown a card that says ‘gasp’.'],
+    ['A mystery ticket! What do we show the viewers?', 'Your face. It’s in the contract.'],
   ],
   double: [
     ['The Quarter Quell! Twice in one turn!', 'It’s in the rules. In very small letters. He put them there.'],
     ['Two moves! Rewind! Play it again!', 'We can’t rewind. It’s live. We’ve been over this.'],
     ['Tick, tock! He’s gone round the clock!', 'My sandwich isn’t even open.'],
     ['Twice! I’ve got goosebumps!', 'That’ll be the lights. They run warm.'],
+    ['Two moves! Can we get a replay?', 'We’d be four moves behind.'],
   ],
   sighting: [
     ['There he is, {where}! And what a beard!', 'It’s a forty-metre face. We’d have found him eventually.'],
@@ -57,6 +65,8 @@ const script: ShowScript = {
     ['He’s {where}! He’s glowing! Is he glowing?', 'It’s the white suit, Caesar. It does that under lights.'],
     ['{X} {where}! He looked straight at me!', 'He looked straight at the camera. The camera has been reassigned.'],
     ['Seen {where}! And not one smile!', 'That was the smile.'],
+    ['Live pictures {where}! Look at that smile!', 'That’s the poster. He’s just behind it.'],
+    ['There! {Where}! Freeze the picture!', 'If only it worked on the man.'],
   ],
   arrive: [
     ['{Mate} makes an entrance at {place}!', 'By the exit. The barrier is still going round.'],
@@ -102,6 +112,7 @@ const script: ShowScript = {
     ['Isn’t live television wonderful?', 'I was promised weather. I trained for weather.'],
     ['Buttercup the cat is trending!', 'He has declined an interview. With his claws.'],
     ['The mockingjays are singing along!', 'They’ve learnt my ringtone.'],
+    ['We have a question from a viewer!', 'It’s your mother. She wants the jacket back.'],
   ],
 };
 
@@ -184,6 +195,8 @@ const sofa: readonly Exchange[] = [
   ['Would you do it all again?', 'They tell me it starts in a minute.'],
   ['One smile for the viewers at home?', 'That was it.'],
   ['What will you do with the winnings?', 'Bread.'],
+  ['What was the hardest part?', 'Getting past your camera crew.'],
+  ['Do you have a message for the nation?', 'Can I have my coat back now?'],
 ];
 
 /** When he got away. Up to 75 letters each. */

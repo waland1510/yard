@@ -61,11 +61,37 @@ describe('journey lines', () => {
     }
   });
 
-  it('journeyLine_sameKindOfRide_repeatsNothingUntilAllAreHeard', () => {
+  it('journeyLine_onEveryRoute_usesEveryLineOnceAndNeverRepeatsAcrossShuffles', () => {
+    for (const each of everyTrip) {
+      const { length } = linesFor(each);
+      const heard = Array.from({ length: length * 4 }, (_, i) => {
+        const moves = ridden(i, { role: each.role, type: each.ride, secret: each.hushed });
+        return journeyLine(each, 'game', moves).text;
+      });
+      for (let i = 0; i < heard.length; i += length) {
+        expect(new Set(heard.slice(i, i + length)).size).toBe(length);
+        if (i > 0) expect(heard[i]).not.toBe(heard[i - 1]);
+      }
+    }
+  });
+
+  it('journeyLine_acrossGames_changesTheOrderAsWellAsTheStartingLine', () => {
     const taxi = trip({ ride: 'taxi' });
     const { length } = linesFor(taxi);
-    const heard = Array.from({ length }, (_, i) => journeyLine(taxi, 'game', ridden(i, { type: 'taxi' })).text);
-    expect(new Set(heard).size).toBe(length);
+    const listen = (channel: string) =>
+      Array.from({ length }, (_, i) => journeyLine(taxi, channel, ridden(i, { type: 'taxi' })).text);
+    const heard = listen('game');
+    expect(listen('game')).toEqual(heard);
+    expect([...heard, ...heard].join()).not.toContain(listen('another').join());
+  });
+
+  it('journeyLine_aSecretTicket_leavesTheOpenSequenceAlone', () => {
+    const open = trip({ role: 'culprit' });
+    const hidden = { ...open, hushed: true };
+    expect(journeyLine(open, 'game', ridden(1, { role: 'culprit', secret: true }))).toEqual(
+      journeyLine(open, 'game', [])
+    );
+    expect(journeyLine(hidden, 'game', ridden(1, { role: 'culprit' }))).toEqual(journeyLine(hidden, 'game', []));
   });
 
   it('journeyLine_someoneElseRode_doesNotMoveOn', () => {

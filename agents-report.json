@@ -7497,5 +7497,107 @@
       "timestamp": "2026-12-29T20:22:50Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.85,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/core/dialogue.ts",
+        "action": "created",
+        "summary": "One seeded shuffle for lines, tunes and effects."
+      },
+      {
+        "file": "apps/frontend/src/i18n",
+        "action": "modified",
+        "summary": "Many more spoken lines for the chase, the rides, the radio and the shows, in five languages."
+      },
+      {
+        "file": "apps/frontend/src/core/chase-tunes.ts",
+        "action": "created",
+        "summary": "Tunes, bands and rests for every chapter and world."
+      },
+      {
+        "file": "apps/frontend/src/core/chase-band.ts",
+        "action": "created",
+        "summary": "The instruments, moved out of the player, with eleven new ones."
+      },
+      {
+        "file": "apps/frontend/src/core/chase-music-composer.ts",
+        "action": "modified",
+        "summary": "Writes themes, solos, bridges and breaks in place of one loop."
+      },
+      {
+        "file": "apps/frontend/src/core/chase-music.ts",
+        "action": "modified",
+        "summary": "Goes on to the next tune after a rest, a pause or a new chapter."
+      },
+      {
+        "file": "apps/frontend/src/stores/set-list-store.ts",
+        "action": "created",
+        "summary": "Remembers how many tunes were heard, so the next game opens with another."
+      },
+      {
+        "file": "apps/frontend/src/core/journey-passing.ts",
+        "action": "created",
+        "summary": "Something different on the way for every ride."
+      },
+      {
+        "file": "apps/frontend/src/core/title-score.ts",
+        "action": "modified",
+        "summary": "New choruses for the menu, and one in four for the rain."
+      },
+      {
+        "file": "apps/frontend/src/core/reveal-score.ts",
+        "action": "modified",
+        "summary": "Other drums and another key for every sighting."
+      },
+      {
+        "file": "apps/frontend/src/core/audio-bus.ts",
+        "action": "modified",
+        "summary": "The sounds of every turn change their pitch."
+      },
+      {
+        "file": "docs/decisions/2026-12-29-music-that-does-not-wear-out.md",
+        "action": "created",
+        "summary": "Why the music changes and rests, and what must stay the same."
+      }
+    ],
+    "issues": [
+      "Nobody has listened to the new music yet. It was only measured."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Frontend tests",
+        "method": "Vitest, whole suite in two parts",
+        "passed": true,
+        "evidence": "8,895 tests passed in 408 files."
+      },
+      {
+        "check": "Static checks",
+        "method": "Biome over the repository, bun check on both configs, production build",
+        "passed": true,
+        "evidence": "No findings."
+      },
+      {
+        "check": "Loudness",
+        "method": "Rendered offline in Chrome: every instrument, and tunes of every world and chapter",
+        "passed": true,
+        "evidence": "New instruments within 2 dB of the muted trumpet, tunes as loud as the old music, no clipping."
+      },
+      {
+        "check": "A new game goes on with the next tune",
+        "method": "Chrome, three worlds, page reloaded",
+        "passed": true,
+        "evidence": "The count went on where it stopped."
+      }
+    ],
+    "audit": {
+      "intent_ref": "Finish the varied lines and make the music and sounds bearable for somebody who plays a lot",
+      "timestamp": "2026-12-29T22:15:19Z",
+      "agent_version": "1.0"
+    }
   }
 ]

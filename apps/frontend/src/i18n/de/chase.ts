@@ -8,12 +8,50 @@ import { themes } from './themes';
 
 type Chase = Wording['chase'];
 
-const HAILS: Record<ThemeName, string> = {
-  classic: 'An alle Einheiten, an alle Einheiten.',
-  'harry-potter': 'An alle Auroren, an alle Auroren.',
-  barbie: 'An das ganze Team: alle mal herhören!',
-  'hunger-games': 'An alle Distrikte, an alle Distrikte.',
-  toronto: 'Achtung, an alle Fahrgäste.',
+const orders = [
+  'Zugreifen!',
+  'Ausgänge im Blick behalten.',
+  'Menschenmenge beobachten.',
+  'Kreis schließen.',
+  'Dranbleiben.',
+];
+
+const hails: Record<ThemeName, readonly string[]> = {
+  classic: [
+    'An alle Einheiten, an alle Einheiten.',
+    'Zentrale an alle Wagen.',
+    'Sichtkontakt.',
+    'Funkkanal frei halten.',
+    'Augen auf, London.',
+  ],
+  'harry-potter': [
+    'An alle Auroren, an alle Auroren.',
+    'Nachricht vom Ministerium.',
+    'Zauberstäbe bereit.',
+    'Auroren, Funkstille aufheben.',
+    'Die Spur ist wieder da.',
+  ],
+  barbie: [
+    'An das ganze Team: alle mal herhören!',
+    'Team, ihr seid dran!',
+    'Alarmstufe Rosa!',
+    'Sonnenbrillen runter!',
+    'Kameras bereit?',
+  ],
+  'hunger-games': [
+    'An alle Distrikte, an alle Distrikte.',
+    'Wir unterbrechen die Parade.',
+    'Panem, schaut genau hin.',
+    'Zurück zur Liveübertragung.',
+    'Meldung aus dem Kapitol.',
+  ],
+  toronto: [
+    'Achtung, an alle Fahrgäste.',
+    'Hier ist die Leitstelle.',
+    'Aktuelle Verkehrsmeldung.',
+    'An alle Stationsteams.',
+    'Toronto, Vorsicht an der Kante.',
+  ],
 };
 
 const feed: Chase['feed'] = {
@@ -44,17 +82,27 @@ const callingCard: Chase['callingCard'] = {
   },
 };
 
-const dispatch: Chase['dispatch'] = (suspect, at, near, stopsAway) => [
-  HAILS[suspect.theme],
-  `${suspect.name} gesichtet, ${whereIs(at)}${near ? `, nahe ${placeForms(near).dem}` : ''}.`,
-  ...(stopsAway === null
-    ? []
-    : [
-        stopsAway <= 1
-          ? 'Die nächste Einheit ist eine Haltestelle entfernt. Los, los, los!'
-          : `Die nächste Einheit ist ${stopsInWords(stopsAway)} entfernt. Bitte zügig!`,
-      ]),
-];
+const sightings: Chase['sightings'] = ({ name }, at, near) => {
+  const location = `${whereIs(at)}${near ? `, nahe ${placeForms(near).dem}` : ''}`;
+  return [
+    `${name} gesichtet, ${location}.`,
+    `Wir sehen ${name} ${location}.`,
+    `Da ist ${name}, ${location}.`,
+    `${name} ist wieder im Bild, ${location}.`,
+    `Bestätigt. ${name} ist ${location}.`,
+  ];
+};
+
+const distances: Chase['distances'] = (stopsAway) => {
+  const gap = stopsAway === 1 ? 'eine Haltestelle' : stopsInWords(stopsAway);
+  return [
+    `Die nächste Einheit ist ${gap} entfernt.`,
+    `Unser nächstes Team ist ${gap} weg.`,
+    `Nur ${gap} bis zur nächsten Streife.`,
+    `Nächste Einheit, ihr seid ${gap} entfernt.`,
+    `Wir haben eine Streife ${gap} entfernt.`,
+  ];
+};
 
 const closeCall: Chase['closeCall'] = {
   narrow: (hunter) => ({
@@ -102,4 +150,4 @@ const duel: Chase['duel'] = {
   },
 };
 
-export const chase: Chase = { feed, callingCard, dispatch, closeCall, net, duel };
+export const chase: Chase = { feed, callingCard, hails, orders, sightings, distances, closeCall, net, duel };

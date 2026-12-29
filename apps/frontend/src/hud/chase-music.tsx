@@ -4,6 +4,7 @@ import { cueAfter } from '../core/chase-music-composer';
 import { culpritMoveCount } from '../core/move-validator';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { selectMusicLevel, useRunnerStore } from '../stores/runner-store';
+import { useSetListStore } from '../stores/set-list-store';
 
 const UNLOCKING_EVENTS = ['click', 'keydown', 'touchend'] as const;
 
@@ -23,16 +24,20 @@ function Score({ givingWay }: { givingWay: boolean }) {
   const bandRef = useRef<Band | null>(null);
   const rounds = useGameStateStore((s) => culpritMoveCount(s.moves));
   const rules = useGameStateStore(selectRules);
+  const theme = useGameStateStore((s) => s.theme);
   const turn = useGameStateStore((s) => s.currentTurn);
   const quiet = useRunnerStore((s) => selectMusicLevel(s) === 0 || s.revealing);
   const hidden = useTabHidden();
   const playing = !quiet && !hidden && !givingWay;
 
   useEffect(() => {
-    if (playing) bandRef.current ??= createChaseMusic(cueAfter(rounds, rules));
+    if (playing) {
+      const { seed, next } = useSetListStore.getState();
+      bandRef.current ??= createChaseMusic(cueAfter(rounds, rules), { theme, seed, next });
+    }
     bandRef.current?.setCue(cueAfter(rounds, rules));
     bandRef.current?.setPlaying(playing);
-  }, [playing, rounds, rules]);
+  }, [playing, rounds, rules, theme]);
 
   const heardTurn = useRef(turn);
   useEffect(() => {

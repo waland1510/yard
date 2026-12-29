@@ -6,12 +6,38 @@ import { agree, declined, fugitiveOf } from './people';
 import { boardForms, placeForms, whereIs, whereOnTheBoard } from './places';
 import { pass, ticket } from './tickets';
 
-const HAILS: Record<ThemeName, string> = {
-  classic: 'Do wszystkich patroli, do wszystkich patroli.',
-  'harry-potter': 'Do wszystkich aurorów, do wszystkich aurorów.',
-  barbie: 'Wzywam całą ekipę!',
-  'hunger-games': 'Do wszystkich dystryktów, do wszystkich dystryktów.',
-  toronto: 'Uwaga, wszyscy podróżni.',
+const orders = ['Naprzód!', 'Obserwujcie wyjścia.', 'Obserwujcie tłum.', 'Zacisnąć pętlę.', 'Trzymajcie się śladu.'];
+
+const hails: Record<ThemeName, readonly string[]> = {
+  classic: [
+    'Do wszystkich patroli, do wszystkich patroli.',
+    'Centrala do wszystkich radiowozów.',
+    'Mamy kontakt wzrokowy.',
+    'Zwolnić kanał.',
+    'Londynie, oczy szeroko otwarte.',
+  ],
+  'harry-potter': [
+    'Do wszystkich aurorów, do wszystkich aurorów.',
+    'Wiadomość z Ministerstwa.',
+    'Różdżki w pogotowiu.',
+    'Aurorzy, koniec ciszy radiowej.',
+    'Znów mamy ślad.',
+  ],
+  barbie: ['Wzywam całą ekipę!', 'Ekipo, do dzieła!', 'Różowy alarm!', 'Opuśćcie okulary!', 'Aparaty gotowe?'],
+  'hunger-games': [
+    'Do wszystkich dystryktów, do wszystkich dystryktów.',
+    'Przerywamy paradę.',
+    'Panem, patrz uważnie.',
+    'Wracamy na żywo.',
+    'Komunikat Kapitolu.',
+  ],
+  toronto: [
+    'Uwaga, wszyscy podróżni.',
+    'Tu centrala komunikacji.',
+    'Komunikat dla pasażerów.',
+    'Do obsługi wszystkich stacji.',
+    'Toronto, uwaga na odstęp.',
+  ],
 };
 
 const feed: Wording['chase']['feed'] = {
@@ -42,17 +68,28 @@ const callingCard: Wording['chase']['callingCard'] = {
   },
 };
 
-const dispatch: Wording['chase']['dispatch'] = (suspect, at, near, stopsAway) => [
-  HAILS[suspect.theme],
-  `Widziano ${declined(suspect).acc} ${whereIs(at)}${near ? `, niedaleko ${placeForms(near).gen}` : ''}.`,
-  ...(stopsAway === null
-    ? []
-    : [
-        stopsAway <= 1
-          ? `Najbliższy patrol: jeden przystanek. Brać ${agree(suspect, 'go', 'ją')}!`
-          : `Najbliższy patrol: ${stops(stopsAway)}. Naprzód!`,
-      ]),
-];
+const sightings: Wording['chase']['sightings'] = (suspect, at, near) => {
+  const location = `${whereIs(at)}${near ? `, niedaleko ${placeForms(near).gen}` : ''}`;
+  const name = declined(suspect);
+  return [
+    `Widziano ${name.acc} ${location}.`,
+    `Mamy ${name.acc} na oku ${location}.`,
+    `To ${name.nom}, tam ${location}.`,
+    `${name.nom} znów w polu widzenia ${location}.`,
+    `Potwierdzam. ${name.nom} jest ${location}.`,
+  ];
+};
+
+const distances: Wording['chase']['distances'] = (stopsAway) => {
+  const gap = stopsAway === 1 ? 'jeden przystanek' : stops(stopsAway);
+  return [
+    `Najbliższy patrol ma do pokonania ${gap}.`,
+    `Nasz zespół jest ${gap} stąd.`,
+    `Do najbliższego patrolu tylko ${gap}.`,
+    `Pierwszy patrol, macie do celu ${gap}.`,
+    `Mamy patrol ${gap} od celu.`,
+  ];
+};
 
 const closeCall: Wording['chase']['closeCall'] = {
   narrow: (hunter) => ({
@@ -102,4 +139,4 @@ const duel: Wording['chase']['duel'] = {
   },
 };
 
-export const chase: Wording['chase'] = { feed, callingCard, dispatch, closeCall, net, duel };
+export const chase: Wording['chase'] = { feed, callingCard, hails, orders, sightings, distances, closeCall, net, duel };
