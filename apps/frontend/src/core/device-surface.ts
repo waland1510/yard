@@ -118,3 +118,9 @@ export function detectDeviceProfile(): DeviceProfile {
     viewportWidth: window.innerWidth,
   };
 }
+
+/** Whether pictures have to stand in for the 3D city. */
+export function needsStillImages(): boolean {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  return !('WebGL2RenderingContext' in window) || !!connection?.saveData;
+}

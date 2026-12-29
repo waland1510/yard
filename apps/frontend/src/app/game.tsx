@@ -16,6 +16,7 @@ import { replay, useReplay } from '../core/replay-singleton';
 import { type Season, timeOfYear } from '../core/seasons';
 import { routeEffects } from '../core/sound-levels';
 import { getTheme } from '../core/theme-registry';
+import { isOnLeg, TOUR_CHANNEL } from '../core/tour-walk';
 import { type Connection, getConnections, getNode } from '../game/connections';
 import { useCalmStreet } from '../hud/calm';
 import { Crosshair } from '../hud/crosshair';
@@ -55,6 +56,7 @@ import { selectEnding, selectPlaying, selectRules, useGameStateStore } from '../
 import { selectOnFoot, useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
+import { selectLeg, useTourStore } from '../stores/tour-store';
 import { currentLook } from '../stores/wardrobe-store';
 import { stepInside } from '../three/boarding';
 import { createPovControls, type PovControls } from '../three/controls';
@@ -74,6 +76,9 @@ import { isInside } from '../three/vehicle-kit';
 import type { VehicleHandle, VehicleKind } from '../three/vehicles';
 import { createWorld, type World } from '../three/world';
 import { hasWorld, loadWorld } from '../three/worlds';
+import { PICTURES } from '../tour/pictures';
+import { TourGuide } from '../tour/tour-guide';
+import { TourWelcome } from '../tour/tour-welcome';
 import { FirstGameTips } from '../training/first-game-tips';
 import { initializeMockSession, isShowcase } from './mock-session';
 import { hearPins } from './squad-pins';
@@ -263,11 +268,19 @@ export function Game() {
         navigate('/', { replace: true });
         return;
       }
+      const isTour = urlSession.channel === TOUR_CHANNEL;
+      const runner = useRunnerStore.getState();
       // Mock mode driven by URL (came from the lobby with theme+role chosen)
-      useRunnerStore.getState().setIdentity(urlSession.role, sessionName);
+      runner.setIdentity(urlSession.role, isTour ? runner.lastUsername : sessionName);
       useGameStateStore.getState().setTheme(urlSession.theme);
       initializeMockSession(urlSession.role, sessionName, urlSession.channel);
+      if (isTour) {
+        runner.stageSurface('fpv');
+        useTourStore.getState().start();
+      }
       return () => {
+        useTourStore.getState().leave();
+        runner.stageSurface(null);
         useGameStateStore.getState().reset();
       };
     }
@@ -867,6 +880,13 @@ export function Game() {
         return;
       }
 
+      const leg = selectLeg(useTourStore.getState());
+      if (leg && !isOnLeg(leg, v)) {
+        const to = { node: leg.to, theme: getTheme(useGameStateStore.getState().theme).id };
+        notifications.push('info', wording().tour.walk.wrongRide(to));
+        return;
+      }
+
       // Give the desktop control while the phone is away and recheck at the end of
       // the ride in case the phone reattached during the animation.
       const companionSession = getCompanionSession();
@@ -1241,6 +1261,13 @@ export function Game() {
   const highlightedRef = useRef<VehicleHandle | null>(null);
   const aimedRef = useRef<VehicleHandle | null>(null);
   const getVehicles = useCallback(() => vehiclesRef.current, []);
+  const tourStep = useTourStore((s) => s.step);
+  const leg = useTourStore(selectLeg);
+  const getSigned = useCallback(
+    () => (leg ? vehiclesRef.current.filter((vehicle) => isOnLeg(leg, vehicle)) : vehiclesRef.current),
+    [leg]
+  );
+  const getAimed = useCallback(() => aimedRef.current, []);
   const getMarked = useCallback(
     () => (highlightedRef.current === aimedRef.current ? null : highlightedRef.current),
     []
@@ -1267,6 +1294,11 @@ export function Game() {
   // FPV is "engaged" (labels up) once past the intro. With the mouse released, they can be clicked.
   const fpvEngaged = pointerLocked || !showIntro;
   const introOpen = isFpv && !fpvEngaged && !riding;
+  const enterStreet = () => {
+    setShowIntro(false);
+    // Pointer lock only applies to mouse controls; touch engages immediately.
+    if (!touchMode) canvasRef.current?.requestPointerLock();
+  };
   useCalmStreet(isFpv && fpvEngaged, riding, onFoot);
 
   // On-map replay (#11): when the post-game scrubber is active, drive the strategic map
@@ -1311,7 +1343,7 @@ export function Game() {
           <VehicleLabels
             world={worldRef.current}
             sceneVersion={sceneVersion}
-            getVehicles={getVehicles}
+            getVehicles={getSigned}
             hidden={riding || !fpvEngaged}
             tickets={tickets}
             blocked={blocked}
@@ -1329,17 +1361,16 @@ export function Game() {
             <TouchStick getLegs={getLegs} torchLit={torchLit} onTorch={switchTorch} />
           )}
           {!touchMode && !introOpen && <KeyCard />}
-          {introOpen && (
-            <Intro
-              theme={theme}
-              touch={touchMode}
-              onDismiss={() => {
-                setShowIntro(false);
-                // Pointer lock only applies to mouse controls; touch engages immediately.
-                if (!touchMode) canvasRef.current?.requestPointerLock();
-              }}
-            />
-          )}
+          {introOpen &&
+            (tourStep ? (
+              <TourWelcome
+                onBegin={enterStreet}
+                onPictures={() => navigate({ hash: PICTURES })}
+                onLeave={() => navigate('/')}
+              />
+            ) : (
+              <Intro theme={theme} touch={touchMode} onDismiss={enterStreet} />
+            ))}
         </>
       )}
       {/* Strategic map as the primary surface (desktop default). Stays mounted while
@@ -1397,7 +1428,16 @@ export function Game() {
           }
         />
       )}
-      <HudShell streetTune={streetTune} introOpen={introOpen} />
+      {tourStep && !introOpen && (
+        <TourGuide
+          world={worldRef.current}
+          getVehicles={getVehicles}
+          getAimed={getAimed}
+          isOut={streetReady && !showIntro}
+          onWander={enterStreet}
+        />
+      )}
+      <HudShell streetTune={streetTune} introOpen={introOpen} guided={tourStep !== null} />
       <StreetSounds node={outside && !landmark ? myPosition : null} />
       <JourneyView />
       <div

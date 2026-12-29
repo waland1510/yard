@@ -94,7 +94,7 @@ const help: Settings['help'] = {
   title: 'Aide',
   rules: 'Règles du jeu',
   tour: 'Faire la visite',
-  tourAbout: 'Une minute de visite guidée, dans un nouvel onglet',
+  tourAbout: 'Une courte visite guidée, dans un nouvel onglet',
   keysTitle: 'Touches',
   keys: {
     walk: ['ZQSD', 'Marcher. Les flèches marchent aussi, et font tourner'],

@@ -6,7 +6,7 @@ import { Tour } from './tour';
 
 const t = wording().tour;
 
-export function TourPage() {
+export function TourPage({ canWalk }: { canWalk: boolean }) {
   const navigate = useNavigate();
   useEffect(() => {
     void isServerAwake();
@@ -31,6 +31,11 @@ export function TourPage() {
           <button type="button" onClick={() => navigate('/daily')}>
             {t.today}
           </button>
+          {canWalk && (
+            <button type="button" onClick={() => navigate('/tour')}>
+              {t.onFoot}
+            </button>
+          )}
         </>
       }
     />

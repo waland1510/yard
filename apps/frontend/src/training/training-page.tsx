@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { play } from '../core/audio-bus';
 import { playStamp } from '../core/career-sound';
 import { type ChaseScore, createChaseScore } from '../core/chase-score';
+import { needsStillImages } from '../core/device-surface';
 import { nodeDisplayName } from '../core/map-data';
 import { speakOnRadio, warmUpRadioVoice } from '../core/radio-voice';
 import { routeEffects } from '../core/sound-levels';
@@ -18,7 +19,7 @@ import { ChiefPortrait } from './chief-portrait';
 import { CHAPTER, ROOKIE, type Scene, SIGHTING } from './first-case';
 import { closeFirstCase } from './first-case-record';
 import { startGame } from './start-game';
-import { needsStillImages, TrainingFilm } from './training-film';
+import { TrainingFilm } from './training-film';
 import { TrainingMap } from './training-map';
 
 const t = wording().training;

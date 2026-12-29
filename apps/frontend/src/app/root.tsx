@@ -1,6 +1,8 @@
-import { lazy, StrictMode, Suspense } from 'react';
-import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { lazy, StrictMode, Suspense, useState } from 'react';
+import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { detectDeviceProfile, isTouchPrimary, needsStillImages } from '../core/device-surface';
 import { SetupFlow } from '../setup/setup-flow';
+import { PICTURES } from '../tour/pictures';
 import { ErrorBoundary } from './error-boundary';
 
 // A shared daily case opens on a phone in seconds: it must not wait for the 3D city.
@@ -22,6 +24,13 @@ function SetupRoute() {
   );
 }
 
+/** On foot where there is a keyboard and a 3D city to walk through, and in pictures elsewhere. */
+function TourRoute() {
+  const { hash } = useLocation();
+  const [canWalk] = useState(() => !needsStillImages() && !isTouchPrimary(detectDeviceProfile()));
+  return canWalk && hash !== PICTURES ? <Game /> : <TourPage canWalk={canWalk} />;
+}
+
 export function Root() {
   return (
     <StrictMode>
@@ -32,7 +41,7 @@ export function Root() {
               <Route path="/" element={<SetupRoute />} />
               <Route path="/daily" element={<DailyPage />} />
               <Route path="/challenge" element={<ChallengePage />} />
-              <Route path="/tour" element={<TourPage />} />
+              <Route path="/tour" element={<TourRoute />} />
               <Route path="/training" element={<TrainingPage />} />
               <Route path="/game/:channel" element={<Game />} />
               <Route path="*" element={<SetupRoute />} />

@@ -4,14 +4,17 @@ import { MemoryRouter } from 'react-router-dom';
 import * as THREE from 'three';
 import { play as playSfx } from '../core/audio-bus';
 import { notifications } from '../core/notification-service';
+import { TOUR_LEGS } from '../core/tour-walk';
 import { StreetSounds } from '../hud/journey-street';
+import { wording } from '../i18n/wording';
 import { getCompanionSession } from '../net/companion-session';
 import { getGame, updatePlayer } from '../net/rest-client';
 import { getWebSocketClient } from '../net/websocket-singleton';
 import { useCallStore } from '../stores/call-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useJourneyStore } from '../stores/journey-store';
-import { useRunnerStore } from '../stores/runner-store';
+import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
+import { useTourStore } from '../stores/tour-store';
 import { FakeAudio, installFakeAudio } from '../test/fake-audio';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
@@ -979,5 +982,45 @@ describe('a copy from before you sat down', () => {
     act(() => useRunnerStore.setState({ myRole: 'detective2', myName: 'Bram' }));
     arrives();
     expect(useGameStateStore.getState().players[0]).toMatchObject({ username: 'AI_Biscuit', isAI: true });
+  });
+});
+
+describe('the tour on foot', () => {
+  const [taxi] = TOUR_LEGS;
+  const visit = () =>
+    render(
+      <MemoryRouter initialEntries={['/tour']}>
+        <Game />
+      </MemoryRouter>
+    );
+  const vehicles = () => vi.mocked(createPovControls).mock.calls[0][0];
+
+  it('game_theTour_opensInTheStreetAndForgetsEverythingAfterwards', () => {
+    useRunnerStore.setState({ lastUsername: 'Ada', viewMode: 'map' });
+    const { unmount } = visit();
+    expect(selectActiveSurface(useRunnerStore.getState())).toBe('fpv');
+    expect(useTourStore.getState().step).toBe('look');
+    expect(screen.getByRole('button', { name: wording().tour.walk.begin })).toBeTruthy();
+    unmount();
+    expect(useTourStore.getState().step).toBeNull();
+    expect(useRunnerStore.getState()).toMatchObject({ stagedSurface: null, viewMode: 'map', lastUsername: 'Ada' });
+  });
+
+  it('game_theTourForSomebodyNew_leavesNoMadeUpNameBehind', () => {
+    useRunnerStore.setState({ lastUsername: '' });
+    visit();
+    expect(useRunnerStore.getState().lastUsername).toBe('');
+  });
+
+  it('game_theTour_boardsOnlyTheVehicleTheGuideMeans', async () => {
+    const said = vi.spyOn(notifications, 'push').mockImplementation(() => undefined as never);
+    visit();
+    const { getVehicles, onVehicleClick } = vehicles();
+    await vi.waitFor(() => expect(getVehicles()).not.toHaveLength(0));
+    const other = getVehicles().find(({ targetNodeId }) => targetNodeId !== taxi.to) as VehicleHandle;
+    await act(async () => onVehicleClick(other));
+    expect(said).toHaveBeenCalledWith('info', expect.stringContaining('Buckingham Palace'));
+    expect([playRide, drive].some((ride) => vi.mocked(ride).mock.calls.length > 0)).toBe(false);
+    said.mockRestore();
   });
 });

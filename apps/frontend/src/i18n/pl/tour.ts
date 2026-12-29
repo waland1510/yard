@@ -1,6 +1,6 @@
 import type { Wording } from '../wording';
 import { count } from './numbers';
-import { places } from './places';
+import { placeForms, places } from './places';
 
 const sights = count(Object.keys(places.landmarks).length, {
   one: 'słynne miejsce',
@@ -12,6 +12,10 @@ const scenes: Wording['tour']['scenes'] = {
   city: {
     title: 'Londyn po zmroku',
     says: `${sights} do zwiedzania w biegu, od Big Bena o północy po płetwala błękitnego w muzeum.`,
+  },
+  walk: {
+    title: 'Przejdź się po mieście',
+    says: 'Pospaceruj ulicami, wskocz do autobusu i chodź po nim w trakcie jazdy albo zjedź do metra.',
   },
   lamps: {
     title: 'Zaciśnij sieć',
@@ -55,10 +59,54 @@ const scenes: Wording['tour']['scenes'] = {
   },
 };
 
+const walk: Wording['tour']['walk'] = {
+  kicker: 'Wycieczka',
+  title: 'Chodź na spacer',
+  about: 'Trzy przejazdy, cztery słynne miejsca i jeden zbieg. Jakieś dwie minuty.',
+  begin: 'Ruszamy',
+  pictures: 'Wolę obrazki',
+  guide: 'Twój przewodnik',
+  steps: {
+    look: {
+      title: 'Witaj w Westminsterze',
+      says: 'Rusz myszą i rozejrzyj się. Big Ben uwielbia, gdy ktoś go podziwia.',
+    },
+    walk: { title: 'Rozprostuj nogi', says: 'Chodź strzałkami albo klawiszami W A S D. Przytrzymaj Shift, żeby biec.' },
+    taxi: { title: 'Weź taksówkę', says: 'Idź za złotym znacznikiem do swojej taksówki. Spójrz na nią i naciśnij E.' },
+    bus: {
+      title: 'Pora na autobus',
+      says: 'Idź za znacznikiem, wsiądź z tyłu i naciśnij E. Dziś nikt nie sprawdza biletów.',
+    },
+    underground: {
+      title: 'Zjeżdżamy pod ziemię',
+      says: 'Idź za znacznikiem na stację i naciśnij E. Na schodach stój po prawej.',
+    },
+    map: { title: 'Czas pomyśleć', says: 'Każdy przejazd zbliża cię do Mistera X. Naciśnij Tab, żeby otworzyć mapę.' },
+    lamps: { title: 'No to gdzie on jest?', says: 'Naciśnij świecący przycisk „Gdzie jest Mister X?”.' },
+    end: {
+      title: 'Jest pod jedną z nich',
+      says: 'Każda latarnia to przystanek, na którym może być. Wiesz już tyle, co cały Yard.',
+    },
+  },
+  riding: {
+    taxi: { title: 'Rozsiądź się', says: 'Popatrz przez okno. Spieszysz się? Spacja pomija każdy przejazd.' },
+    bus: { title: 'Pospaceruj', says: 'W trakcie jazdy też można. C pozwala kucnąć, a Z lepiej się przyjrzeć.' },
+    underground: { title: 'Proszę wsiadać', says: 'Wsiądź do pociągu i pospaceruj po wagonie. F włącza latarkę.' },
+  },
+  out: { title: 'Jesteśmy na miejscu', says: 'Drzwi są otwarte. Wyjdź, a znacznik pokaże ci drogę.' },
+  early: { title: 'To jest mapa', says: 'Dojdziemy i do niej. Przewodnik czeka na ulicy.' },
+  skip: 'Pomiń ten krok',
+  leave: 'Zakończ',
+  wander: 'Spaceruj dalej',
+  wrongRide: (to) => `Nie tędy. Ty jedziesz ${placeForms(to).to}.`,
+  away: (metres) => `${metres} m`,
+};
+
 export const tour: Wording['tour'] = {
   tab: 'Rzut oka na Scotland Yard',
   label: 'Wycieczka po grze',
   scenes,
+  walk,
   waking: 'Budzimy Scotland Yard. Zaraz twoja gra…',
   ready: 'Twoja gra jest gotowa',
   over: 'Miasto czeka',
@@ -72,4 +120,5 @@ export const tour: Wording['tour'] = {
   startPlaying: 'Zacznij grać',
   firstCase: 'Weź swoją pierwszą sprawę',
   today: 'Sprawa dnia',
+  onFoot: 'Idź na spacer',
 };

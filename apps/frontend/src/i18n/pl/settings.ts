@@ -93,7 +93,7 @@ const help: Settings['help'] = {
   title: 'Pomoc',
   rules: 'Jak grać',
   tour: 'Obejrzyj zwiastun',
-  tourAbout: 'Minuta spaceru po grze, w nowej karcie',
+  tourAbout: 'Krótki spacer z przewodnikiem, w nowej karcie',
   keysTitle: 'Klawisze',
   keys: {
     walk: ['WASD', 'Idziesz. Strzałki też działają i do tego skręcają'],

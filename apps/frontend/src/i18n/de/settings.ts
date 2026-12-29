@@ -169,7 +169,7 @@ export const settings: Settings = {
     title: 'Hilfe',
     rules: 'Spielregeln',
     tour: 'Rundgang machen',
-    tourAbout: 'In einer Minute durchs Spiel, in einem neuen Tab',
+    tourAbout: 'Ein kurzer geführter Rundgang, in einem neuen Tab',
     keysTitle: 'Tasten',
     keys: {
       walk: ['WASD', 'Gehen. Die Pfeiltasten gehen auch und drehen dich'],

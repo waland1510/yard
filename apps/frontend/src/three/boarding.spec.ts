@@ -5,7 +5,7 @@ import { everyVehicle } from '../test/every-vehicle';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
 import { footingAround, wander } from '../test/on-foot';
-import { stepInside } from './boarding';
+import { exitOf, stepInside } from './boarding';
 import { createVehicle } from './vehicle-factory';
 import { isInside, type VehicleKind } from './vehicle-kit';
 
@@ -103,6 +103,16 @@ it('stepInside_withReducedMotionBeforeAFilmedRide_staysWhereThePlayerStands', as
   const before = camera.position.clone();
   await stepInside(camera, { ...vehicle, room: undefined }, AT_ONCE);
   expect(camera.position).toEqual(before);
+});
+
+it('exitOf_aTaxiThatHasArrived_isBesideTheDoorThatStandsOpen', () => {
+  const { vehicle } = parked('taxi');
+  vehicle.room?.doors?.(0);
+  vehicle.room?.doors?.(1);
+  const leaf = vehicle.group.getObjectByName('taxi-door')?.children.find(({ rotation }) => rotation.y !== 0);
+  const exit = vehicle.group.worldToLocal(exitOf(vehicle));
+  expect(Math.sign(exit.x)).toBe(Math.sign(leaf?.position.x ?? 0));
+  expect(isInside(vehicle, exitOf(vehicle))).toBe(false);
 });
 
 it('stepInside_fromEitherSideOfATaxi_opensTheDoorOfThatSide', async () => {

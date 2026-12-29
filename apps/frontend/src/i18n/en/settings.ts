@@ -101,7 +101,7 @@ const help = {
   title: 'Help',
   rules: 'How to play',
   tour: 'Take the tour',
-  tourAbout: 'A minute’s walk through the game, in a new tab',
+  tourAbout: 'A short guided walk, in a new tab',
   keysTitle: 'Keys',
   /** What to press, as printed on this language's keyboards, and what it does. */
   keys: {
