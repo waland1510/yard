@@ -14,6 +14,8 @@ const FRONT = -18.6;
 const GILT = { face: '#f4dc9a', edge: '#3a1a10', font: '700 {} Georgia, "Times New Roman", serif' };
 const WATCH_LAMP = [4.3, GROUND, -12.6] as const;
 const ROOF_LAMP = [-9.4, 17.4, -22] as const;
+/** On the bare bricks between the street's name and the ledge that baker-house.ts runs above it. */
+const STENCIL = { y: 6.28, size: 0.88 } as const;
 
 /** Waist up, with a braid, a quiver and a bow held out in front. */
 const ARCHER = [
@@ -114,7 +116,7 @@ export const bakerStreet: Restyle = {
   add: (stage) => {
     const { kit, atlas, group, onTick } = stage;
     const stencil = atlas.cell('songbird', 192, 192, daubed);
-    kit.pane(stencil, 0, 6.36, FRONT + 0.03, 1.5, 1.5);
+    kit.pane(stencil, 0, STENCIL.y, FRONT + 0.03, STENCIL.size, STENCIL.size);
     studyShade(stage, ARCHER, 0x1a0d0a);
 
     const orders = atlas.cell(

@@ -7,7 +7,8 @@ import { WATER_LEVEL } from '../serpentine';
 import { flock, puppet } from '../stagecraft/camden-market-tools';
 import { DOME, type StreetKit } from '../street-kit';
 import type { Stage } from '../world-set';
-import { CAR_RED, DARK, raccoon } from './pieces';
+import { CAR_RED, DARK } from './pieces';
+import { rocco } from './rocco';
 
 const WHITE = 0xffffff;
 const [BROWN, PALE_BROWN, HOOD] = [0x7b6a56, 0xb8a78e, 0x1d1b1c];
@@ -58,24 +59,76 @@ function swanBoat(kit: StreetKit, fine: boolean) {
   kit.ball('solid', DARK, [0, 2.95, 2.16], [0.09, 0.06, 0.06]);
   kit.slab('solid', CAR_RED, [0, 0.86, -0.3], [1.4, 0.12, 0.7]);
   kit.slab('solid', CAR_RED, [0, 1.16, -0.7], [1.4, 0.6, 0.1], [-0.15, 0, 0]);
-  raccoon(kit, [0.32, 0.9, -0.25], { size: 1.35 });
+  rocco(kit, [0.32, 0.9, -0.25], { size: 1.35 });
 }
 
-function canadaGoose(kit: StreetKit) {
-  kit.ball('solid', BROWN, [0, 0.42, -0.06], [0.17, 0.17, 0.32]);
-  kit.ball('solid', PALE_BROWN, [0, 0.4, 0.12], [0.14, 0.14, 0.18]);
-  kit.ball('solid', WHITE, [0, 0.4, -0.3], [0.1, 0.09, 0.1]);
-  kit.slab('solid', HOOD, [0, 0.47, -0.4], [0.13, 0.03, 0.16], [0.2, 0, 0]);
+const feather = (z: number, y: number, w: number, h: number, tone: number, x = 0): Rib => ({
+  at: [x, y, z],
+  size: [w, h],
+  tone,
+});
+
+const BODY = [
+  feather(-0.49, 0.475, 0.03, 0.008, HOOD),
+  feather(-0.41, 0.468, 0.062, 0.018, HOOD),
+  feather(-0.36, 0.45, 0.074, 0.045, WHITE),
+  feather(-0.3, 0.428, 0.1, 0.085, 0xefe9dc),
+  feather(-0.2, 0.41, 0.137, 0.128, BROWN),
+  feather(-0.04, 0.402, 0.166, 0.158, BROWN),
+  feather(0.1, 0.415, 0.15, 0.156, 0x97856c),
+  feather(0.2, 0.45, 0.112, 0.128, PALE_BROWN),
+  feather(0.268, 0.492, 0.06, 0.075, 0xcabb9f),
+  feather(0.29, 0.51, 0.012, 0.016, 0xcabb9f),
+];
+const THROAT = [
+  feather(0.155, 0.46, 0.088, 0.09, PALE_BROWN),
+  feather(0.218, 0.565, 0.057, 0.06, 0xa99a80),
+  feather(0.236, 0.6, 0.05, 0.053, HOOD),
+  feather(0.262, 0.72, 0.041, 0.044, HOOD),
+  feather(0.25, 0.86, 0.038, 0.04, HOOD),
+  feather(0.254, 0.94, 0.045, 0.047, HOOD),
+  feather(0.292, 0.986, 0.049, 0.048, HOOD),
+  feather(0.342, 0.984, 0.038, 0.036, HOOD),
+  feather(0.374, 0.972, 0.024, 0.021, 0x100f10),
+  feather(0.43, 0.962, 0.016, 0.01, 0x100f10),
+  feather(0.456, 0.957, 0.004, 0.004, 0x100f10),
+];
+const WING = [
+  [0.17, 0.1, 0.012, 0.03],
+  [0.11, 0.132, 0.024, 0.075],
+  [0.03, 0.15, 0.03, 0.1],
+  [-0.05, 0.152, 0.03, 0.104],
+  [-0.13, 0.142, 0.028, 0.098],
+  [-0.21, 0.12, 0.024, 0.08],
+  [-0.29, 0.09, 0.02, 0.058],
+  [-0.38, 0.055, 0.014, 0.034],
+  [-0.47, 0.03, 0.006, 0.012],
+]
+  .map(([z, x, w, h], i) => feather(z, 0.455 - z * 0.05, w, h, i > 6 ? HOOD : i % 2 ? 0xa08d73 : 0x64533f, x))
+  .reverse();
+const WEB = [
+  [0, 0.03, -0.012],
+  [-0.055, 0.007, 0.105],
+  [-0.024, 0.009, 0.094],
+  [0, 0.007, 0.126],
+  [0.024, 0.009, 0.094],
+  [0.055, 0.007, 0.105],
+] as const;
+
+function canadaGoose(kit: StreetKit, fine: boolean) {
+  const plume = (ribs: readonly Rib[], sides: number, steps: number) =>
+    using(loft(ribs, sides, steps), (skin) => kit.shape(skin, 'solid', WHITE, [0, 0, 0], [1, 1, 1]));
+  plume(BODY, fine ? 14 : 8, fine ? 2 : 1);
+  plume(THROAT, fine ? 10 : 6, fine ? 2 : 1);
   for (const side of [-1, 1]) {
-    kit.ball('solid', 0x655644, [side * 0.11, 0.46, -0.12], [0.055, 0.1, 0.28]);
-    kit.post('solid', HOOD, [side * 0.07, 0, 0.02], 0.016, 0.3);
-    kit.slab('solid', HOOD, [side * 0.07, 0.012, 0.07], [0.1, 0.02, 0.14]);
-    kit.ball('solid', WHITE, [side * 0.045, 0.95, 0.24], [0.022, 0.045, 0.04]);
+    const mirrored = WING.map(({ at: [x, y, z], size, tone }): Rib => ({ at: [x * side, y, z], size, tone }));
+    plume(mirrored, 7, 1);
+    kit.ball('solid', BROWN, [side * 0.066, 0.285, 0], [0.044, 0.075, 0.056]);
+    kit.post('solid', 0x24211f, [side * 0.066, 0.012, 0.004], 0.0125, 0.24);
+    kit.at(side * 0.066, 0, 0.004, side * 0.16, () => kit.ground('solid', 0x24211f, WEB));
+    kit.ball('solid', WHITE, [side * 0.037, 0.955, 0.285], [0.014, 0.036, 0.026]);
+    kit.ball('solid', 0x050505, [side * 0.037, 1, 0.33], [0.008, 0.009, 0.009]);
   }
-  kit.rod('solid', HOOD, [0, 0.46, 0.16], [0, 0.7, 0.24], 0.06);
-  kit.rod('solid', HOOD, [0, 0.68, 0.24], [0, 0.94, 0.23], 0.047);
-  kit.ball('solid', HOOD, [0, 0.96, 0.26], [0.058, 0.06, 0.085]);
-  kit.shape(CONE, 'solid', HOOD, [0, 0.95, 0.32], [0.032, 0.11, 0.025], [1.65, 0, 0]);
 }
 
 /** The first of them wears the cap, so the others follow it with their heads. */
@@ -91,10 +144,10 @@ const POSTS = [
 ] as const;
 
 export function geese({ group, fine, kit }: Stage) {
-  const line = flock(group, 'geese-on-duty', fine ? POSTS.length : 6, canadaGoose);
+  const line = flock(group, 'geese-on-duty', fine ? POSTS.length : 6, (each) => canadaGoose(each, fine));
   const [x, y, z, yaw, size] = POSTS[0];
   kit.at(x, y, z, yaw, () => {
-    const [top, ahead] = [1 * size, 0.25 * size];
+    const [top, ahead] = [1.005 * size, 0.29 * size];
     kit.shape(DRUM, 'solid', 0x1c2a4a, [0, top, ahead], [0.1, 0.07, 0.1]);
     kit.shape(DRUM, 'solid', WHITE, [0, top + 0.07, ahead], [0.14, 0.06, 0.14]);
     kit.shape(DOME, 'solid', WHITE, [0, top + 0.13, ahead], [0.14, 0.03, 0.14]);

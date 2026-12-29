@@ -143,6 +143,15 @@ describe('DestinationList', () => {
     expect(document.activeElement).toBe(moveButtons()[0]);
   });
 
+  it.each([true, false])('destinationList_secondMInTheStreet_givesTheKeyboardBack_myTurn%s', (canMove) => {
+    renderList({ surface: 'fpv', canMove });
+    fireEvent.keyDown(window, { key: 'm' });
+    expect(document.activeElement).not.toBe(document.body);
+    fireEvent.keyDown(document.activeElement ?? window, { key: 'm' });
+    expect(moveButtons()).toHaveLength(0);
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('destinationList_onDesktopStreet_staysOpenAfterTheRide', () => {
     useRunnerStore.setState({ viewMode: 'fpv' });
     const { unmount } = renderList({ surface: 'fpv', onPick: foldMobileMoves });
@@ -178,6 +187,18 @@ describe('DestinationList', () => {
     renderList({ surface });
     expect(moveButtons()).toHaveLength(0);
     expect(useRunnerStore.getState().movesPanel[surface === 'map' ? 'fpv' : 'map']).toBe(true);
+  });
+
+  it('destinationList_whereItWouldCoverTheMap_startsFolded', () => {
+    installMatchMedia(false);
+    const { matchMedia } = window;
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      ...matchMedia(query),
+      matches: query === '(max-width: 1320px)',
+    }));
+    renderList();
+    expect(moveButtons()).toHaveLength(0);
+    vi.unstubAllGlobals();
   });
 
   it('destinationList_onNarrowViewport_startsCollapsed', () => {

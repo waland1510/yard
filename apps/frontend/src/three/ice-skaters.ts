@@ -201,7 +201,7 @@ function waltz(turn: number, scale: number): Stance {
   };
 }
 
-export function iceSkaters(group: THREE.Group, quality: QualityTier = 'high') {
+export function* iceSkaters(group: THREE.Group, quality: QualityTier = 'high') {
   const rng = makeRng(1816);
   const dresser = createDresser(rng, WARDROBES.kensington);
   const puppets = new Puppets();
@@ -228,7 +228,7 @@ export function iceSkaters(group: THREE.Group, quality: QualityTier = 'high') {
       mittens: [0, 1].map(() => puppets.piece(MITTEN, knitted)),
     };
   });
-  puppets.raise(group, quality === 'high' ? 'near' : 'far', {
+  yield* puppets.raiseInTurns(group, quality === 'high' ? 'near' : 'far', {
     mixed: true,
     shadowless: quality === 'low',
     names: { [SKATE_BLADE.name]: 'skate-blades', [MITTEN.name]: 'mittens' },

@@ -3,7 +3,7 @@ import { counter } from '../grammar';
 const all = new Intl.ListFormat('de-DE', { type: 'conjunction' });
 const either = new Intl.ListFormat('de-DE', { type: 'disjunction' });
 const { count, form } = counter('de-DE');
-const oneDecimal = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const oneDecimal = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 const KILOMETRES_PER_MILE = 1.609344;
 /** Without the unit: "19,9". */

@@ -1,14 +1,16 @@
 import type { Restyle } from '../world-set';
 import { banner, crystalSkin } from './natural-history-museum-art';
 import { coneosaurus, crystal, rubble } from './natural-history-museum-crystal';
-import { postedSign, raccoon } from './pieces';
+import { postedSign } from './pieces';
+import { rocco } from './rocco';
 import { lamplit, notice, roadworks } from './signs';
 
 export const naturalHistoryMuseum: Restyle = {
   without: ['gallery-banner', 'whale-label'],
   atlas: [1024, 512],
-  add: ({ kit, atlas, rng }) => {
+  *add({ kit, atlas, rng }) {
     const silk = atlas.cell('banner', 200, 460, banner);
+    yield;
     const skin = atlas.cell('crystal', 256, 256, crystalSkin);
     const beast = atlas.cell('beast', 230, 130, lamplit(roadworks('CONEOSAURUS', 'BLOCKS ONE LANE'), 0.4));
     const label = atlas.cell(
@@ -24,7 +26,7 @@ export const naturalHistoryMuseum: Restyle = {
         kit.rod('solid', 0xc9933f, [side * 8.2, 8.18, z], [side * 11, 8.18, z], 0.05);
       }
     kit.pane(label, 0, 0.42, -9.32, 2.35, 0.75);
-    raccoon(kit, [0.72, 1.12, -9.72], { size: 1, yaw: -0.6 });
+    rocco(kit, [0.72, 1.12, -9.72], { size: 1, yaw: -0.6 });
 
     crystal(kit, skin);
     rubble(kit, rng);

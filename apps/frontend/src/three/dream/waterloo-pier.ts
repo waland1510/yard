@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { heart, SWEETS } from '../confections';
 import { cord } from '../cord';
+import { LID } from '../dream-lids';
 import { globeLamp, parasol } from '../dream-props';
-import { CONE, DISC, DRUM, TRIANGLE } from '../front-shapes';
+import { CONE, DRUM, TRIANGLE } from '../front-shapes';
 import { lathed } from '../lathe';
 import type { UvRect } from '../mesh-batch';
 import { BULB, lit, type Point, type StreetKit, tinted } from '../street-kit';
@@ -105,7 +106,7 @@ function lighthouse(kit: StreetKit, [x, y, z]: Point) {
       band.dispose();
     }
     kit.shape(DRUM, 'trim', CREAM, [0, 7.5, 0], [1.42, 0.16, 1.42]);
-    kit.shape(DISC, 'trim', CREAM, [0, 7.66, 0], [1.42, 1.42, 1], [-Math.PI / 2, 0, 0]);
+    kit.shape(LID, 'trim', CREAM, [0, 7.66, 0], [1.42, 1.42, 1], [-Math.PI / 2, 0, 0]);
     for (let i = 0; i < 12; i++) {
       const [s, c] = [Math.sin((i * Math.PI) / 6), Math.cos((i * Math.PI) / 6)];
       const [s1, c1] = [Math.sin(((i + 1) * Math.PI) / 6), Math.cos(((i + 1) * Math.PI) / 6)];

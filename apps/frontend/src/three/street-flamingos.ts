@@ -268,6 +268,7 @@ export class Flamingos {
     }
     const bob = 0.012 * Math.sin(t * 1.6 + quirk) - 0.035 * change;
     puppets.frame(bird.x, 0.012 + hop, bird.z, bird.yaw, tall);
+    puppets.block(0.17, 1.3);
     puppets.put(bird.shade, 0, 0.012 - hop / tall, 0, [0.2 * (1 - hop), 1, 0.3 * (1 - hop)]);
 
     const lean = 0.05 + 0.16 * supper - 0.3 * flap;

@@ -4,6 +4,12 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 export const isTypingTarget = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && target.closest('input, textarea, select, form, [contenteditable="true"]') !== null;
 
+export function letterOf({ key, code }: Pick<KeyboardEvent, 'key' | 'code'>): string {
+  if (/^[a-z]$/i.test(key)) return key.toLowerCase();
+  const isOtherAlphabet = key.length === 1 && key > '\u024f';
+  return isOtherAlphabet && /^Key[A-Z]$/.test(code) ? code.slice(3).toLowerCase() : '';
+}
+
 /** The Enter that saved a name may still be held down when the focus returns to whatever opened the field. */
 export function ignoreHeldEnter(event: ReactKeyboardEvent): void {
   if (event.key === 'Enter' && event.repeat) event.preventDefault();

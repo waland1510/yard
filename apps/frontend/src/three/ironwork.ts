@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { within } from './front-shapes';
 import type { UvRect } from './mesh-batch';
+import { onApproach } from './near-front';
 import { BULB, type Point, type Shade, type StreetKit } from './street-kit';
 
 const BLACK = 0x17191d;
@@ -61,8 +62,9 @@ function flatBars(kit: StreetKit, from: number, to: number, y: number, z: number
 export function railing(kit: StreetKit, rail: UvRect, x0: number, x1: number, z: number, height = 1.05): void {
   const [from, to] = [Math.min(x0, x1), Math.max(x0, x1)];
   if (kit.fine && to > from) {
-    if (within(kit, BARS_REACH)) kit.at(0, 0.05, 0, 0, () => railings(kit, [from, z], [to, z], height));
-    else flatBars(kit, from, to, 0.05, z, height);
+    const bars = (own: StreetKit) => own.at(0, 0.05, 0, 0, () => railings(own, [from, z], [to, z], height));
+    if (within(kit, BARS_REACH)) bars(kit);
+    else onApproach(kit, (own, close) => (close ? bars(own) : flatBars(own, from, to, 0.05, z, height)));
     return;
   }
   const [u0, v0, u1, v1] = rail;
@@ -76,10 +78,14 @@ export function railing(kit: StreetKit, rail: UvRect, x0: number, x1: number, z:
 const HEIGHT = 0.95;
 
 export function balustrade(kit: StreetKit, width: number, foot: number, out: number): void {
-  if (!within(kit, BARS_REACH)) {
-    flatBars(kit, -width / 2, width / 2, foot, out, HEIGHT);
-    return;
-  }
+  if (within(kit, BARS_REACH)) turnedBars(kit, width, foot, out);
+  else
+    onApproach(kit, (own, close) =>
+      close ? turnedBars(own, width, foot, out) : flatBars(own, -width / 2, width / 2, foot, out, HEIGHT)
+    );
+}
+
+function turnedBars(kit: StreetKit, width: number, foot: number, out: number) {
   const side = (length: number) => {
     const count = Math.max(3, Math.round(length / 0.13));
     const each = length / count;

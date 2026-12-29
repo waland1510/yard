@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import { type Costume, costumeBody, isCostume } from './figure-costumes';
-import { type Pattern, SHOULDERS } from './figure-pattern';
+import { forSitting, type Pattern, SHOULDERS } from './figure-pattern';
 import type { Grain } from './figure-sculpt';
 import { Tailor } from './figure-tailor';
 
@@ -107,8 +107,8 @@ const CUTS: Record<StreetCut, (body: Tailor) => Tailor> = {
   robe: (body) => body.trunk().drape().collar(),
 };
 
-export function figureBody(cut: Cut, grain: Grain): THREE.BufferGeometry {
-  if (isCostume(cut)) return costumeBody(cut, grain);
-  const body = CUTS[cut](new Tailor(PATTERNS[cut], grain));
+export function figureBody(cut: Cut, grain: Grain, sits = false): THREE.BufferGeometry {
+  if (isCostume(cut)) return costumeBody(cut, grain, sits);
+  const body = CUTS[cut](new Tailor(sits ? forSitting(PATTERNS[cut]) : PATTERNS[cut], grain));
   return body.sleeves().hands().neck().legs().shoes().sculpt.finish(true);
 }

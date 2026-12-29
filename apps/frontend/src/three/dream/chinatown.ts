@@ -65,8 +65,9 @@ function trueLion(london: THREE.Group, fine: boolean) {
 export const chinatown: Restyle = {
   signs: PASTEL_SIGNS,
   paint,
-  add: ({ kit, group, london, rng, fine, keep, onTick }) => {
+  *add({ kit, group, london, rng, fine, keep, onTick }) {
     trueLion(london, fine);
+    yield;
     const { fan, tick } = greatFan(keep);
     fan.position.set(0, 9.55, -19);
     group.add(fan);
@@ -92,6 +93,7 @@ export const chinatown: Restyle = {
         },
         [side * 6.1, 0.07, -19.7]
       );
+      yield;
     }
     onTick(parasols(group, 7));
     onTick(petals(group, { seed: 70, count: fine ? 80 : 36, centre: [0, 0.1, -13], size: [24, 10, 9] }));

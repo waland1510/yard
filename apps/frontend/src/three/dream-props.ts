@@ -1,11 +1,14 @@
 import * as THREE from 'three';
+import { LID } from './dream-lids';
 import { bushInStreet } from './foliage';
-import { CONE, DISC, DRUM, GORE, HALF_DRUM, part, RING } from './front-shapes';
+import { CONE, DRUM, GORE, part, RING } from './front-shapes';
+import { HEART } from './heart-shape';
 import { lathed, type Profile } from './lathe';
 import type { UvRect } from './mesh-batch';
 import { palmTree } from './palm-tree';
 import { makeRng, pickInt } from './rng';
-import { BULB, type Point, type Shade, type StreetKit, shade, tinted } from './street-kit';
+import { bevelled } from './street-furniture';
+import { BULB, type Point, type Shade, type StreetKit, tinted } from './street-kit';
 import { crown } from './street-props';
 
 type Rng = () => number;
@@ -17,7 +20,7 @@ const PETALS = [0xf08aa8, 0xffc2d2, 0xf6d27a, 0xffffff, 0xd48bd0];
 export const BOUGAINVILLEA = [0xd94f92, 0xe871a8, 0xc23f86, 0xf08cb8, 0x6f9e58];
 
 const CLOSE = 16;
-const isClose = (kit: StreetKit, [x, y, z]: Point) => kit.world(x, y, z).length() < CLOSE;
+const isClose = (kit: StreetKit, [x, y, z]: Point) => kit.seenFrom(x, y, z) < CLOSE;
 
 const VASE_PROFILE: Profile = [
   [0.22, 0],
@@ -57,7 +60,8 @@ export function fringe(
 }
 
 /** Its own run of numbers, so that a prop drawn in more detail does not shift what comes after it. */
-const split = (rng: Rng) => makeRng(pickInt(rng, 1, 1_000_000));
+const WHOLE: Point = [1, 1, 1];
+const seedFrom = (rng: Rng) => pickInt(rng, 1, 1_000_000);
 
 function farBlooms(kit: StreetKit, rng: Rng, [x, y, z]: Point, [w, h, d]: Point) {
   const leaf = Math.min(h, d) * 1.1;
@@ -70,8 +74,13 @@ function farBlooms(kit: StreetKit, rng: Rng, [x, y, z]: Point, [w, h, d]: Point)
   );
 }
 
-export function vase(kit: StreetKit, rng: Rng, leaf: UvRect, [x, y, z]: Point, size: number, clay: Shade) {
-  const own = split(rng);
+export function vase(street: StreetKit, rng: Rng, leaf: UvRect, [x, y, z]: Point, size: number, clay: Shade) {
+  const seed = seedFrom(rng);
+  street.at(x, y, z, 0, () => street.stall((kit) => potted(kit, makeRng(seed), leaf, size, clay)));
+}
+
+function potted(kit: StreetKit, own: Rng, leaf: UvRect, size: number, clay: Shade) {
+  const [x, y, z] = [0, 0, 0];
   const close = isClose(kit, [x, y, z]);
   kit.shape(close ? VASE : FAR_VASE, 'trim', clay, [x, y, z], [size, size, size]);
   if (kit.fine && !close) {
@@ -101,20 +110,50 @@ export function vase(kit: StreetKit, rng: Rng, leaf: UvRect, [x, y, z]: Point, s
 }
 
 const GLOBE = new THREE.SphereGeometry(1, 12, 8);
-const PLAIN_GLOBE = new THREE.SphereGeometry(1, 8, 5);
+const PLAIN_GLOBE = new THREE.SphereGeometry(1, 7, 4);
 const CANOPY = new THREE.ConeGeometry(1, 1, 2, 1, true, 0, Math.PI / 4).translate(0, 0.5, 0);
 const CANOPY_UNDER = CANOPY.clone();
 CANOPY_UNDER.setIndex([...(CANOPY.index?.array ?? [])].reverse());
 CANOPY_UNDER.attributes.normal.applyMatrix4(new THREE.Matrix4().makeScale(-1, -1, -1));
 
 export function palm(kit: StreetKit, street: Rng, x: number, z: number, height: number) {
-  palmTree(kit, split(street), x, z, height);
+  palmTree(kit, makeRng(seedFrom(street)), x, z, height);
 }
 
-export function planter(kit: StreetKit, street: Rng, leaf: UvRect, x: number, z: number, width: number, box: Shade) {
-  const rng = split(street);
-  kit.box('solid', box, [x, 0.05, z], [width, 0.46, 0.42]);
-  kit.box('trim', CREAM, [x, 0.5, z], [width + 0.06, 0.05, 0.48]);
+function trough(kit: StreetKit, width: number, box: Shade) {
+  const pale = tinted(typeof box === 'number' ? box : CREAM, 1.12);
+  for (const side of [-1, 1]) {
+    kit.shape(bevelled(0.13, 0.06, 0.36, 0.014), 'solid', CREAM, [side * (width / 2 - 0.16), 0.03, 0], WHOLE);
+    kit.shape(bevelled(width + 0.07, 0.055, 0.07, 0.018), 'solid', CREAM, [0, 0.525, side * 0.21], WHOLE);
+    kit.shape(bevelled(0.07, 0.055, 0.35, 0.018), 'solid', CREAM, [side * (width / 2), 0.525, 0], WHOLE);
+    kit.shape(bevelled(0.27, 0.27, 0.018, 0.007), 'solid', pale, [side * (width / 2), 0.28, 0], WHOLE, [
+      0,
+      Math.PI / 2,
+      0,
+    ]);
+    kit.at(0, 0, 0, side > 0 ? 0 : Math.PI, () => {
+      const panel = (width - 0.42) / 2;
+      for (const end of [-1, 1])
+        kit.shape(bevelled(panel, 0.27, 0.018, 0.007), 'solid', pale, [end * (panel / 2 + 0.13), 0.28, 0.208], WHOLE);
+      kit.shape(HEART, 'solid', CREAM, [0, 0.285, 0.205], [0.17, 0.17, 0.02]);
+    });
+  }
+  kit.shape(bevelled(width, 0.45, 0.42, 0.02), 'solid', box, [0, 0.28, 0], WHOLE);
+  kit.slab('solid', 0x5f4336, [0, 0.5, 0], [width - 0.06, 0.03, 0.36]);
+}
+
+export function planter(street: StreetKit, rng: Rng, leaf: UvRect, x: number, z: number, width: number, box: Shade) {
+  const seed = seedFrom(rng);
+  street.at(x, 0, z, 0, () => street.stall((kit) => planted(kit, makeRng(seed), leaf, width, box)));
+}
+
+function planted(kit: StreetKit, rng: Rng, leaf: UvRect, width: number, box: Shade) {
+  const [x, z] = [0, 0];
+  if (kit.seenFrom() === 0) trough(kit, width, box);
+  else {
+    kit.slab('solid', box, [x, 0.26, z], [width, 0.52, 0.42]);
+    kit.slab('trim', CREAM, [x, 0.525, z], [width + 0.06, 0.05, 0.48]);
+  }
   if (kit.fine && !isClose(kit, [x, 0, z])) {
     for (const side of [-1, 1]) farBlooms(kit, rng, [x + side * width * 0.26, 0.74, z], [width * 0.32, 0.27, 0.27]);
     return;
@@ -125,7 +164,7 @@ export function planter(kit: StreetKit, street: Rng, leaf: UvRect, x: number, z:
 
 export function parasol(kit: StreetKit, x: number, z: number, reach: number, colours: readonly [number, number]) {
   kit.rod('solid', CREAM, [x, 0.05, z], [x, 2.62, z], 0.028);
-  kit.shape(DRUM, 'solid', 0xd9cfc8, [x, 0.05, z], [0.24, 0.09, 0.24]);
+  kit.shape(CONE, 'solid', 0xd9cfc8, [x, 0.05, z], [0.25, 0.13, 0.25]);
   const drop = 0.42;
   for (let i = 0; i < 8; i++) {
     const colour = colours[i % 2];
@@ -142,18 +181,34 @@ export function parasol(kit: StreetKit, x: number, z: number, reach: number, col
   kit.shape(BULB, 'trim', BRASS, [x, 2.66, z], [0.05, 0.08, 0.05]);
 }
 
-export function bistro(kit: StreetKit, x: number, z: number, chair: Shade) {
+const ICE_DISH = lathed(
+  [
+    [0.8, 0],
+    [0.24, 0.12],
+    [0.24, 0.34],
+    [1, 0.86],
+    [0.96, 1],
+  ],
+  9
+);
+
+export function bistro(street: StreetKit, x: number, z: number, chair: Shade) {
+  street.at(x, 0, z, 0, () => street.stall((kit) => cafeSet(kit, chair), { plain: true }));
+}
+
+function cafeSet(kit: StreetKit, chair: Shade) {
+  const [x, z] = [0, 0];
   kit.post('solid', CREAM, [x, 0.05, z], 0.03, 0.7);
   kit.shape(DRUM, 'solid', CREAM, [x, 0.74, z], [0.36, 0.035, 0.36]);
-  kit.shape(DISC, 'trim', 0xfffaf4, [x, 0.777, z], [0.36, 0.36, 1], [-Math.PI / 2, 0, 0]);
+  kit.shape(LID, 'trim', 0xfffaf4, [x, 0.775, z], [0.36, 0.36, 1], [-Math.PI / 2, 0, 0]);
   if (kit.fine) {
-    kit.shape(CONE, 'trim', 0xf4d8a0, [x + 0.1, 0.98, z + 0.05], [0.06, -0.2, 0.06]);
-    kit.ball('trim', 0xf08aa8, [x + 0.1, 1, z + 0.05], [0.065, 0.06, 0.065]);
+    kit.shape(ICE_DISH, 'trim', 0xfff0dc, [x + 0.1, 0.777, z + 0.05], [0.08, 0.13, 0.08]);
+    kit.ball('trim', 0xf08aa8, [x + 0.1, 0.9, z + 0.05], [0.068, 0.06, 0.068]);
   }
   for (const side of [-1, 1]) {
     const cx = x + side * 0.62;
     kit.shape(DRUM, 'trim', chair, [cx, 0.46, z], [0.2, 0.04, 0.2]);
-    kit.shape(DISC, 'trim', chair, [cx, 0.501, z], [0.2, 0.2, 1], [-Math.PI / 2, 0, 0]);
+    kit.shape(LID, 'trim', chair, [cx, 0.5, z], [0.2, 0.2, 1], [-Math.PI / 2, 0, 0]);
     if (!kit.fine) {
       kit.rod('trim', chair, [cx, 0.05, z], [cx, 0.46, z], 0.05);
       kit.box('trim', chair, [cx + side * 0.18, 0.5, z], [0.04, 0.42, 0.34]);
@@ -170,9 +225,23 @@ export function bistro(kit: StreetKit, x: number, z: number, chair: Shade) {
   }
 }
 
-const BOARD = new THREE.SphereGeometry(1, 8, 8);
+const BOARD = new THREE.SphereGeometry(1, 14, 12);
+const FAR_BOARD = new THREE.SphereGeometry(1, 8, 6);
+const SAND = 0xf0d9ae;
 
-export function surfboards(kit: StreetKit, x: number, z: number) {
+export function surfboards(street: StreetKit, x: number, z: number) {
+  street.stall((kit) => boards(kit, x, z));
+}
+
+function boards(kit: StreetKit, x: number, z: number) {
+  const close = isClose(kit, [x, 0, z]);
+  const shape = close ? BOARD : FAR_BOARD;
+  kit.box('solid', 0xfff3e6, [x, 0, z], [1.76, 0.3, 0.46], SAND);
+  if (close)
+    for (const side of [-1, 1]) {
+      kit.box('trim', 0xe57f9c, [x, 0.24, z + side * 0.235], [1.82, 0.08, 0.04]);
+      kit.box('trim', 0xe57f9c, [x + side * 0.885, 0.24, z], [0.04, 0.08, 0.51]);
+    }
   for (const [i, [colour, stripe]] of (
     [
       [0xf4a6b8, 0xfffaf0],
@@ -180,47 +249,29 @@ export function surfboards(kit: StreetKit, x: number, z: number) {
       [0xf8dfa0, 0xe57f9c],
     ] as const
   ).entries()) {
-    const at = x + (i - 1) * 0.52;
-    const tilt = (i - 1) * 0.05;
-    kit.shape(BOARD, 'solid', colour, [at, 1.05, z], [0.24, 1.02, 0.045], [-0.14, 0, -tilt]);
-    kit.slab('trim', stripe, [at, 1.05, z + 0.043], [0.045, 1.72, 0.012], [-0.14, 0, -tilt]);
+    const at: Point = [x + (i - 1) * 0.54, 1.12, z];
+    const lean: Point = [-0.1, 0, (1 - i) * 0.05];
+    kit.shape(shape, 'solid', colour, at, [0.24, 1.02, 0.045], lean);
+    kit.shape(shape, 'trim', stripe, at, [0.034, 0.98, 0.05], lean);
+    if (close) kit.ball('solid', SAND, [at[0], 0.29, z + 0.02], [0.26, 0.05, 0.15]);
   }
 }
 
-export function gelatoCart(kit: StreetKit, sign: UvRect) {
-  const [pink, mint] = [0xf0a2b6, 0xa9d8cf];
-  kit.box('solid', CREAM, [0, 0.42, 0], [1.3, 0.62, 0.62]);
-  kit.box('solid', pink, [0, 0.42, 0.01], [1.32, 0.16, 0.62]);
-  kit.box('trim', 0xc9ced2, [0, 1.04, 0], [1.38, 0.05, 0.7]);
-  kit.pane(sign, 0, 0.62, 0.325, 1.1, 0.36);
-  for (const x of [-0.58, 0.58]) kit.rod('trim', CREAM, [x, 1.06, 0], [x, 2, 0], 0.02);
-  for (let i = 0; i < 6; i++) {
-    const colour = i % 2 ? CREAM : mint;
-    for (const side of [-1, 1])
-      kit.sheet(
-        'solid',
-        colour,
-        side > 0 ? [-0.78 + i * 0.26, 1.95, 0.5] : [-0.52 + i * 0.26, 1.95, -0.5],
-        [side * 0.26, 0, 0],
-        [0, 0.24, -side * 0.5]
-      );
-  }
-  for (let i = 0; i < 4; i++) kit.ball('trim', PETALS[i], [-0.42 + i * 0.28, 1.1, 0.04], [0.1, 0.09, 0.1]);
-  for (const x of [-0.38, 0.38]) {
-    kit.shape(RING, 'solid', 0x7a6670, [x, 0.3, 0.36], [0.27, 0.27, 0.3]);
-    for (let i = 0; i < 4; i++) kit.slab('trim', CREAM, [x, 0.3, 0.36], [0.5, 0.018, 0.02], [0, 0, (i * Math.PI) / 4]);
-  }
-}
+const LAMP_PAINT = 0x8fc4bc;
+const opal = tinted(0xfff6e8, 0.96);
 
 export function globeLamp(kit: StreetKit, near: boolean) {
-  const paint = 0x8fc4bc;
-  const globe = kit.fine ? GLOBE : PLAIN_GLOBE;
-  const opal = tinted(0xfff6e8, 0.96);
   if (!near) {
-    kit.box('trim', paint, [0, 0, 0], [0.14, 3.75, 0.14]);
+    kit.box('trim', LAMP_PAINT, [0, 0, 0], [0.14, 3.75, 0.14]);
     kit.shape(BULB, 'glow', opal, [0, 3.95, 0], [0.24, 0.24, 0.24]);
     return;
   }
+  kit.stall(litGlobes, { plain: true });
+}
+
+function litGlobes(kit: StreetKit) {
+  const paint = LAMP_PAINT;
+  const globe = kit.fine ? GLOBE : PLAIN_GLOBE;
   kit.post('solid', paint, [0, 0, 0], 0.16, 0.42);
   kit.post('solid', paint, [0, 0.42, 0], 0.07, 3.3);
   if (kit.fine)
@@ -229,7 +280,7 @@ export function globeLamp(kit: StreetKit, near: boolean) {
       [1.1, 0.095],
       [3.1, 0.1],
     ])
-      kit.shape(DRUM, 'trim', BRASS, [0, y, 0], [r, 0.06, r]);
+      kit.post('trim', BRASS, [0, y, 0], r, 0.06);
   for (const side of [-1, 1]) {
     kit.rod('solid', paint, [0, 3.1, 0], [side * 0.42, 3.24, 0], 0.03);
     kit.rod('solid', paint, [side * 0.42, 3.24, 0], [side * 0.42, 3.42, 0], 0.03);
@@ -237,7 +288,7 @@ export function globeLamp(kit: StreetKit, near: boolean) {
     if (kit.fine) kit.shape(RING, 'trim', paint, [side * 0.22, 3, 0], [0.1, 0.1, 0.18]);
   }
   kit.shape(globe, 'glow', opal, [0, 3.92, 0], [0.22, 0.22, 0.22]);
-  if (kit.fine) kit.shape(HALF_DRUM, 'trim', shade(paint).clone().multiplyScalar(0.85), [0, 0.05, 0], [0.2, 0.1, 0.2]);
+  if (kit.fine) kit.post('trim', tinted(paint, 0.85), [0, 0.05, 0], 0.2, 0.1);
 }
 
 export function tiledDome(

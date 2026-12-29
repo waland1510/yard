@@ -9,7 +9,7 @@ function commuters(count: number) {
     count,
     quality: 'high',
     umbrellas: true,
-    path: (_, lane) => ({ depth: 12 + lane, slope: 0 }),
+    path: (_, lane) => 12 + lane,
   });
   return { group, tick, part: (name: string) => group.getObjectByName(name) as THREE.InstancedMesh };
 }

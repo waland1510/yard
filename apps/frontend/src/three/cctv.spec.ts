@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { createCctv } from './cctv';
-import { later, paintWaiting } from './paint-later';
 
-const { compileAsync, render, forceContextLoss } = vi.hoisted(() => ({
-  compileAsync: vi.fn(async () => undefined),
+const { run, letGo, render, forceContextLoss } = vi.hoisted(() => ({
+  run: vi.fn(async (_signal: AbortSignal) => undefined),
+  letGo: vi.fn(async () => undefined),
   render: vi.fn(),
   forceContextLoss: vi.fn(),
 }));
@@ -15,11 +15,11 @@ vi.mock('three', async (load) => ({
     shadowMap = {};
     setSize = vi.fn();
     dispose = vi.fn();
-    compileAsync = compileAsync;
     render = render;
     forceContextLoss = forceContextLoss;
   },
 }));
+vi.mock('./rehearsal', () => ({ createRehearsal: () => ({ run, release: letGo }) }));
 vi.mock('./intersection', () => ({
   buildIntersection: () => ({ group: new THREE.Group(), tick: vi.fn(), dispose: vi.fn() }),
 }));
@@ -40,29 +40,45 @@ function openFilm() {
   return { film, onReady };
 }
 
-beforeEach(async () => {
-  installFakeCanvas();
-  await paintWaiting();
-});
+function pending() {
+  let done: () => void = () => undefined;
+  const promise = new Promise<undefined>((resolve) => {
+    done = () => resolve(undefined);
+  });
+  return { promise, done };
+}
+
+beforeEach(() => installFakeCanvas());
 afterEach(() => vi.clearAllMocks());
 
-it('cctv_picturesStillToPaint_linksItsShadersMeanwhile', async () => {
-  const paint = vi.fn(() => expect(compileAsync).toHaveBeenCalledOnce());
-  later(paint);
+it('cctv_shadersStillInRehearsal_waitsForThemBeforeItsFirstPicture', async () => {
+  const rehearsal = pending();
+  run.mockReturnValueOnce(rehearsal.promise);
   const { film, onReady } = openFilm();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(render).not.toHaveBeenCalled();
+  expect(onReady).not.toHaveBeenCalled();
+  rehearsal.done();
   await vi.waitFor(() => expect(onReady).toHaveBeenCalledOnce());
-  expect(paint).toHaveBeenCalledOnce();
-  film.dispose();
-  expect(forceContextLoss).toHaveBeenCalledOnce();
-});
-
-it('cctv_closedWhileSearching_paintsNoMoreAndFreesTheCard', async () => {
-  const paint = vi.fn();
-  later(paint);
-  const { film, onReady } = openFilm();
+  expect(render).toHaveBeenCalled();
   film.dispose();
   await vi.waitFor(() => expect(forceContextLoss).toHaveBeenCalledOnce());
-  expect(paint).not.toHaveBeenCalled();
+});
+
+it('cctv_closedWhileSearching_freesTheCardOnceItsShadersAreDone', async () => {
+  const rehearsal = pending();
+  const shaders = pending();
+  run.mockReturnValueOnce(rehearsal.promise);
+  letGo.mockReturnValueOnce(shaders.promise);
+  const { film, onReady } = openFilm();
+  film.dispose();
+  expect(run.mock.lastCall?.[0].aborted).toBe(true);
+  expect(letGo).not.toHaveBeenCalled();
+  rehearsal.done();
+  await vi.waitFor(() => expect(letGo).toHaveBeenCalledOnce());
+  expect(forceContextLoss).not.toHaveBeenCalled();
+  shaders.done();
+  await vi.waitFor(() => expect(forceContextLoss).toHaveBeenCalledOnce());
   expect(render).not.toHaveBeenCalled();
   expect(onReady).not.toHaveBeenCalled();
 });

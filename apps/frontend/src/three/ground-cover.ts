@@ -11,6 +11,11 @@ const COVER_UNIFORMS = { skyCover: { value: COVER } };
 /** Water, and whatever stands under a roof. Set it as a define on the material. */
 export const UNCOVERED = { UNCOVERED: '' } as const;
 
+export function underRoof<T extends THREE.Material>(material: T): T {
+  material.defines = { ...material.defines, ...UNCOVERED };
+  return material;
+}
+
 const STREWN: Partial<Record<TimeOfYear['season'], Record<TimeOfYear['world'], readonly [number, number, number]>>> = {
   spring: { classic: [0.4, 0xff9dbd, 0xffd9e5], toronto: [0.4, 0xff8fb4, 0xffd0e0] },
   autumn: { classic: [0.85, 0xc4581a, 0xeda825], toronto: [0.9, 0xc22a16, 0xf0921f] },
@@ -60,9 +65,16 @@ const HELPERS = `
 const LIE = `
   if ( skyCover[0].x + skyCover[0].y > 0. ) {
     vec3 coverAt = vAirRay + cameraPosition;
-    vec3 coverUp = cross( dFdx( vAirRay ), dFdy( vAirRay ) );
-    float coverRise = coverUp.y / max( length( coverUp ), 1e-9 );
-    if ( dot( coverUp, vAirRay ) > 0. ) coverRise = - coverRise;
+    #if defined( FLAT_SHADED ) || defined( USE_ALPHATEST )
+      vec3 coverUp = cross( dFdx( vAirRay ), dFdy( vAirRay ) );
+      float coverRise = coverUp.y / max( length( coverUp ), 1e-9 );
+      if ( dot( coverUp, vAirRay ) > 0. ) coverRise = - coverRise;
+    #else
+      float coverRise = inverseTransformDirection( normalize( vNormal ), viewMatrix ).y;
+      #ifdef DOUBLE_SIDED
+        if ( ! gl_FrontFacing ) coverRise = - coverRise;
+      #endif
+    #endif
     float coverAway = length( vAirRay );
     float coverLane = min( abs( coverAt.x ), abs( coverAt.z ) );
     bool coverRoad = coverAt.y < ${(PAVEMENT_Y - 0.008).toFixed(3)} && coverLane < ${ROAD_HALF.toFixed(1)};
@@ -73,6 +85,9 @@ const LIE = `
     if ( skyCover[0].x > 0. ) {
       float standing = smoothstep( .15, .4, coverAt.y ) * ( 1. - smoothstep( 2.1, 2.6, coverAt.y ) );
       float lies = smoothstep( mix( .5, .93, standing ), mix( .8, .985, standing ), coverRise );
+      #ifdef USE_ALPHATEST
+        lies *= .3;
+      #endif
       float deep = coverRoad
         ? smoothstep( .43, .58, coverWide + coverGutter * .4 - coverDriven * .3 ) * .8
         : smoothstep( -.1, .42, coverWide + smoothstep( .3, 1., coverAt.y ) );

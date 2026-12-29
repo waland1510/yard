@@ -20,7 +20,7 @@ const NEON = [0xff4a78, 0xff5a80, 0x4ce0d0, 0xfa2078, 0x19ebff];
 /** The boot, the record, the neon round the boards, and the star over the roofs. */
 function modern(x: number, y: number, z: number, part: string) {
   if (z < -29.4 && y > 9.8 && Math.abs(x) < 2.2 && part !== 'set-wall') return y > 11.4 || part === 'set-iron';
-  if (x > 7.5 && x < 13.6 && y > 3.95 && y < 9.9 && z > -16.6 && z < -14.2) return true;
+  if (x > 7.5 && x < 13.6 && y > (part === 'set-iron' ? 3.3 : 3.95) && y < 9.9 && z > -16.6 && z < -14.2) return true;
   if (Math.hypot(x + 10.84, y - 6.95) < 2.95 && z > -16.62 && z < -15.2) return true;
   if (part !== 'set-glow') return false;
   if (z < -16.4 && z > -16.8 && y > 7) return true;
@@ -35,8 +35,9 @@ export const camdenMarket: Restyle = {
   paint: (colour, { name }) => {
     if (/wall/.test(name)) colour.multiplyScalar(0.66);
   },
-  add: ({ kit, atlas, group, london, onTick }) => {
+  *add({ kit, atlas, group, london, onTick }) {
     clearOut(london, modern);
+    yield;
     sendHome(london, (part) => part instanceof THREE.Group && part.getObjectByName('camden-stick') !== undefined);
     relight(london, ({ colour }) => (NEON.includes(colour) ? 0xffa55a : colour));
     const art = capitolArt(atlas);
@@ -56,7 +57,7 @@ export const camdenMarket: Restyle = {
     hoarding(kit, curfew, songbird, [10.3, 0.07, -11.5], -0.65);
     sentryBox(kit, [-9.6, 0.07, -11.7], 0.6);
     barrier(kit, [-12.1, 0.07, -11.1], 2.6, 0.25);
-    banner(kit, art.banner, [-10.84, 10.2, -16.4], [2.4, 5.2]);
+    banner(kit, art.banner, [-10.84, 10.2, -16.4], [2.4, 5.2], 0.5);
     screen(kit, watching, [10.9, 4.9, -16.35], [5.2, 2.9]);
 
     onTick(flames(group, fires, 0.8));

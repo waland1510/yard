@@ -4,6 +4,8 @@ import { BONES, RESTS } from './figure-bones';
 import { DYE_SLOTS, figureMaterials, LEDGER_WIDTH, WEAVES, type Weave } from './figure-cloth';
 import type { Bearing, Vec } from './figure-maths';
 import type { Grain } from './figure-sculpt';
+import type { Steps } from './in-turns';
+import { type CloseUps, COPIES } from './street-close-ups';
 
 interface Batch {
   shape: string;
@@ -17,6 +19,13 @@ export interface Body {
   batch: Batch;
   index: number;
   row: number;
+}
+
+interface Raising {
+  fine: boolean;
+  casts: boolean;
+  name: (shape: string) => string;
+  closeUps?: CloseUps | null;
 }
 
 export class Figures {
@@ -42,7 +51,7 @@ export class Figures {
     return { batch, index: batch.rows.length - 1, row };
   }
 
-  raise(group: THREE.Group, grain: Grain, fine: boolean, casts: boolean, name: (shape: string) => string) {
+  *raise(group: THREE.Group, grain: Grain, { fine, casts, name, closeUps }: Raising): Steps<void> {
     if (this.dyes.length === 0) return;
     this.pages = new Float32Array(LEDGER_WIDTH * this.dyes.length * 4);
     this.dyes.forEach(({ colours, weave }, row) => {
@@ -53,20 +62,35 @@ export class Figures {
     const ledger = new THREE.DataTexture(this.pages, LEDGER_WIDTH, this.dyes.length, THREE.RGBAFormat, THREE.FloatType);
     ledger.needsUpdate = true;
     const { cloth, shadow } = figureMaterials(ledger, fine);
-    for (const batch of this.batches.values()) {
-      const geometry = batch.model(grain);
-      geometry.setAttribute('row', new THREE.InstancedBufferAttribute(new Float32Array(batch.rows), 1));
-      const mesh = new THREE.InstancedMesh(geometry, cloth, batch.rows.length);
-      mesh.name = name(batch.shape);
+    const drawn = ({ shape, model }: Batch, how: Grain, rows: Float32Array) => {
+      const geometry = model(how);
+      geometry.setAttribute('row', new THREE.InstancedBufferAttribute(rows, 1));
+      const mesh = new THREE.InstancedMesh(geometry, cloth, rows.length);
+      mesh.name = name(shape);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.customDepthMaterial = shadow;
       mesh.castShadow = casts;
       mesh.receiveShadow = true;
       mesh.frustumCulled = false;
-      batch.matrices = mesh.instanceMatrix.array as Float32Array;
-      batch.matrices.fill(0);
+      return mesh;
+    };
+    for (const batch of this.batches.values()) {
+      const mesh = drawn(batch, grain, new Float32Array(batch.rows));
+      const shown = mesh.instanceMatrix.array as Float32Array;
+      shown.fill(0);
+      batch.matrices = closeUps ? new Float32Array(shown.length) : shown;
+      closeUps?.watch({
+        body: true,
+        matrices: batch.matrices,
+        shown,
+        fine: () => drawn(batch, 'near', new Float32Array(COPIES)),
+        dress: ({ geometry }, slot, index) => {
+          geometry.attributes.row.setX(slot, batch.rows[index]).needsUpdate = true;
+        },
+      });
       batch.mesh = mesh;
       group.add(mesh);
+      yield;
     }
     this.ledger = ledger;
     this.cloth = cloth;

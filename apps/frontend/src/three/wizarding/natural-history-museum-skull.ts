@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import type { Steps } from '../in-turns';
 import { modelled } from '../modelled';
-import { clay, type Field, sculpt } from '../sculpture';
+import { type Cast, clay, type Field, sculpt, sculptAhead } from '../sculpture';
 import { AGED, CLAW, IVORY, Skeleton } from '../stagecraft/natural-history-museum-bones';
 import type { Point } from '../street-kit';
 
@@ -37,16 +38,29 @@ const jawField = clay(
 
 const [PALE, DUST] = [new THREE.Color(IVORY), new THREE.Color(0x8a6a40)];
 
+const skullCast = (fine: boolean): Cast => ({
+  low: [-0.95, -0.55, -0.95],
+  high: [0.95, 0.95, 2.75],
+  cell: fine ? 0.055 : 0.11,
+  colour: PALE,
+  patina: DUST,
+});
+const jawCast = (fine: boolean): Cast => ({
+  low: [-0.75, -0.45, -0.35],
+  high: [0.75, 0.45, 2.45],
+  cell: fine ? 0.055 : 0.1,
+  colour: PALE,
+  patina: DUST,
+});
+
+export function* headAhead(fine: boolean): Steps<void> {
+  yield* sculptAhead(skullField, skullCast(fine));
+  yield* sculptAhead(jawField, jawCast(fine));
+}
+
 export const headShape = (fine: boolean) =>
   modelled((kit) => {
-    const cell = fine ? 0.055 : 0.11;
-    const skull = sculpt(skullField, {
-      low: [-0.95, -0.55, -0.95],
-      high: [0.95, 0.95, 2.75],
-      cell,
-      colour: PALE,
-      patina: DUST,
-    });
+    const skull = sculpt(skullField, skullCast(fine));
     kit.shape(skull, 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
     skull.dispose();
     const skeleton = new Skeleton(kit, fine, IVORY, AGED);
@@ -84,14 +98,7 @@ export const headShape = (fine: boolean) =>
 
 export const jawShape = (fine: boolean) =>
   modelled((kit) => {
-    const cell = fine ? 0.055 : 0.1;
-    const jaw = sculpt(jawField, {
-      low: [-0.75, -0.45, -0.35],
-      high: [0.75, 0.45, 2.45],
-      cell,
-      colour: PALE,
-      patina: DUST,
-    });
+    const jaw = sculpt(jawField, jawCast(fine));
     kit.shape(jaw, 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
     jaw.dispose();
     const skeleton = new Skeleton(kit, fine, IVORY, AGED);

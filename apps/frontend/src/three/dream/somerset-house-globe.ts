@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bow, HEART } from '../confections';
+import { HEART } from '../confections';
 import { mix } from '../figure-sculpt';
 import { ICE_LEVEL } from '../ice-skaters';
 import { lathed } from '../lathe';
@@ -8,6 +8,8 @@ import { modelled } from '../modelled';
 import { makeRng } from '../rng';
 import type { Point } from '../street-kit';
 import type { Stage } from '../world-set';
+import { bead } from './blooms';
+import { bow } from './ribbon-bow';
 import { plaque } from './somerset-house-sign';
 
 export const GLOBE: Point = [0, ICE_LEVEL + 2.05, -8.85];
@@ -130,7 +132,7 @@ const base = (fine: boolean) =>
       const turn = (i / pearls) * Math.PI * 2;
       const at: Point = [Math.sin(turn) * (FOOT + 0.29), -1.88, Math.cos(turn) * (FOOT + 0.29)];
       if (fine && i % 4) kit.ball('solid', PEARL, at, [0.055, 0.055, 0.055]);
-      else if (i % 4) kit.bud('solid', PEARL, at, 0.06, i);
+      else if (i % 4) bead(kit, 'solid', PEARL, at, 0.06, i);
       else kit.shape(HEART, 'solid', GOLD, [at[0], -1.96, at[2]], [0.2, 0.2, 0.2], [0, turn, 0]);
     }
     kit.shape(

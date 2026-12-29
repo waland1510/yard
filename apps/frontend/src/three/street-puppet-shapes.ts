@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { beanie, bowler, brim, cap, cowl, helmet, wizard } from './figure-hats';
-import { beard, bob, bun, crop, curls, figureHead, long, tail } from './figure-heads';
-import { type Grain, hill, mix, Sculpt, smooth, type Tone } from './figure-sculpt';
+import { beanie, bowler, brim, cap, cowl, helmet, hood, wizard } from './figure-hats';
+import { beard, bob, bun, crop, curls, figureEyes, figureHead, long, tail, underHat } from './figure-heads';
+import { type Grain, mix, Sculpt, smooth, type Tone } from './figure-sculpt';
+import { pigeon, wing } from './street-pigeon';
 
 const pick = (grain: Grain, near: number, far: number) => (grain === 'near' ? near : far);
 
@@ -131,60 +132,6 @@ function bike(grain: Grain) {
   return sculpt.finish();
 }
 
-function pigeon(grain: Grain) {
-  const body: readonly (readonly [z: number, y: number, rx: number, ry: number, tone: Tone])[] = [
-    [-0.235, 0.105, 0.024, 0.005, 0.38],
-    [-0.21, 0.108, 0.034, 0.008, 0.45],
-    [-0.135, 0.115, 0.03, 0.022, 0.82],
-    [-0.085, 0.122, 0.052, 0.045, 1.05],
-    [-0.02, 0.128, 0.066, 0.06, 1],
-    [0.045, 0.138, 0.062, 0.062, 0.92],
-    [0.085, 0.165, 0.044, 0.05, [0.62, 0.62, 0.78]],
-    [0.105, 0.198, 0.029, 0.031, [0.5, 0.74, 0.62]],
-    [0.117, 0.225, 0.024, 0.025, [0.56, 0.6, 0.72]],
-    [0.13, 0.247, 0.0235, 0.0235, 0.62],
-    [0.15, 0.25, 0.016, 0.017, 0.62],
-    [0.16, 0.248, 0.006, 0.007, 0.9],
-    [0.184, 0.239, 0.003, 0.003, 0.3],
-  ];
-  const rings = grain === 'near' ? body : body.filter((_, i) => i % 2 === 0);
-  const sculpt = new Sculpt().tube(
-    rings.map(([z, y, rx, ry, tone]) => ({ at: [0, y, z] as const, rx, ry, tone })),
-    pick(grain, 9, 6),
-    'z'
-  );
-  for (const side of [-1, 1]) {
-    sculpt.bar([side * 0.024, 0.085, 0.015], [side * 0.026, 0.005, 0.02], 0.008, 0.004, 4, [1.5, 0.55, 0.5]);
-    if (grain === 'far') continue;
-    sculpt.bar([side * 0.026, 0.006, 0.0], [side * 0.03, 0.005, 0.048], 0.003, 0.004, 3, [1.5, 0.55, 0.5]);
-    sculpt.ball(side * 0.0205, 0.254, 0.138, 0.0045, 0.005, 0.005, 5, 4, [1.5, 0.4, 0.12]);
-  }
-  return sculpt.finish();
-}
-
-function wing(grain: Grain) {
-  const [rows, columns] = [pick(grain, 7, 4), pick(grain, 5, 3)];
-  return new Sculpt()
-    .sheet(
-      rows,
-      columns,
-      (r, c) => {
-        const [along, back] = [r / (rows - 1), c / (columns - 1)];
-        const chord = mix(0.15, 0.06, along ** 1.6);
-        const lead = 0.075 - 0.06 * along ** 2;
-        const bars = hill(back, 0.62, 0.09) + hill(back, 0.88, 0.07);
-        return {
-          x: along * 0.24,
-          y: 0.012 * Math.sin(Math.PI * back) * (1 - along * 0.6),
-          z: lead - back * chord,
-          tone: 0.95 - 0.55 * bars * smooth(1, 0.75, along) - 0.5 * smooth(0.72, 1, along),
-        };
-      },
-      false
-    )
-    .finish();
-}
-
 // A soft contact patch without a texture or an extra screen pass on phones.
 function shade(grain: Grain) {
   const patch = new THREE.RingGeometry(0, 1, pick(grain, 12, 10), 3);
@@ -213,7 +160,8 @@ function scarf(grain: Grain) {
   const sculpt = new Sculpt().sheet(rows, columns, (r, c) => {
     const [turn, angle] = [(r / (rows - 1)) * Math.PI * 2, (c / columns) * Math.PI * 2];
     const sag = 0.03 * Math.max(0, Math.cos(angle)) + 0.007 * Math.sin(angle * 2 + 0.7);
-    const thick = 0.027 * (1 + 0.14 * Math.sin(angle * 6 + Math.sin(turn)));
+    const underHair = 1 - 0.36 * smooth(0.1, 0.8, -Math.cos(angle));
+    const thick = 0.027 * underHair * (1 + 0.14 * Math.sin(angle * 6 + Math.sin(turn)));
     const [wide, deep] = [0.079 + Math.sin(turn) * thick, 0.082 + Math.sin(turn) * thick];
     return {
       x: Math.sin(angle) * wide,
@@ -254,36 +202,77 @@ function bag(grain: Grain) {
   return sculpt.finish();
 }
 
-function rucksack(grain: Grain) {
-  const sculpt = new Sculpt()
-    .block([0, 0.98, -0.215], [0.29, 0.43, 0.17], { top: 0.88, belly: 0.1 })
-    .block([0, 1.01, -0.3], [0.22, 0.2, 0.07], { belly: 0.16, tone: 0.84 });
-  const strap = [
-    [1.37, -0.14],
-    [1.455, -0.06],
-    [1.445, 0.055],
-    [1.33, 0.142],
-    [1.17, 0.13],
-    [1.06, 0.03],
-  ] as const;
+const STRAP: readonly (readonly [y: number, z: number, near: 0 | 1])[] = [
+  [1.385, -0.14, 0],
+  [1.432, -0.082, 1],
+  [1.459, -0.018, 0],
+  [1.444, 0.049, 0],
+  [1.4, 0.097, 1],
+  [1.33, 0.125, 0],
+  [1.23, 0.135, 0],
+  [1.135, 0.129, 1],
+  [1.115, 0.118, 0],
+];
+
+const ROUND_THE_CHEST = 0.5;
+
+function straps(sculpt: Sculpt, near: boolean) {
+  const line = STRAP.filter(([, , fine]) => near || !fine);
+  const section = near
+    ? ([
+        [-0.024, 0.032, 0.4],
+        [-0.022, 0.006, 0.62],
+        [-0.01, -0.002, 0.8],
+        [0.01, -0.002, 0.8],
+        [0.022, 0.006, 0.62],
+        [0.024, 0.032, 0.4],
+      ] as const)
+    : ([
+        [-0.024, 0.03, 0.4],
+        [-0.02, 0, 0.66],
+        [0.02, 0, 0.66],
+        [0.024, 0.03, 0.4],
+      ] as const);
   for (const side of [-1, 1]) {
-    const line = grain === 'near' ? strap : strap.filter((_, i) => i !== 1);
     sculpt.sheet(
       line.length,
-      2,
+      section.length,
       (r, c) => {
-        const [y, z] = line[line.length - 1 - r];
-        const out = y > 1.4 ? 0.01 : 0.012;
+        const at = line.length - 1 - r;
+        const [y, z] = line[at];
+        const [before, after] = [line[Math.max(0, at - 1)], line[Math.min(line.length - 1, at + 1)]];
+        const long = Math.hypot(after[0] - before[0], after[1] - before[1]);
+        const [half, thick, tone] = section[c];
+        const across = half * (at === line.length - 1 ? 0.45 : 1);
+        const deep = thick + side * across * ROUND_THE_CHEST;
         return {
-          x: side * 0.115 + (c - 0.5) * 0.052,
-          y: y + (y > 1.4 ? out : 0),
-          z: z + (z > 0 ? out : -out),
-          tone: 0.6,
+          x: side * 0.112 + across,
+          y: y - (deep * (after[1] - before[1])) / long,
+          z: z + (deep * (after[0] - before[0])) / long,
+          tone,
         };
       },
       false
     );
+    const joints = [
+      [side * 0.112, 1.125, 0.114],
+      [side * 0.176, 1.045, 0.05],
+      [side * 0.182, 1.01, -0.05],
+      [side * 0.135, 1.0, -0.17],
+    ] as const;
+    for (let i = 1; i < joints.length; i++) sculpt.bar(joints[i - 1], joints[i], 0.0085, 0.0085, near ? 4 : 3, 0.42);
   }
+}
+
+function rucksack(grain: Grain) {
+  const near = grain === 'near';
+  const sculpt = new Sculpt().block([0, 0.98, -0.215], [0.29, 0.43, 0.17], {
+    top: 0.88,
+    belly: 0.1,
+    sides: near ? 12 : 8,
+  });
+  if (near) sculpt.block([0, 1.01, -0.3], [0.22, 0.2, 0.07], { belly: 0.16, tone: 0.84 });
+  straps(sculpt, near);
   return sculpt.finish();
 }
 
@@ -345,12 +334,22 @@ function suitcase(grain: Grain) {
   return sculpt.finish();
 }
 
+function phone() {
+  const shell = new THREE.BoxGeometry();
+  const { normal } = shell.attributes;
+  const screen = [0.62, 0.82, 1];
+  const tones = Array.from({ length: normal.count }, (_, i) => (normal.getZ(i) < -0.5 ? screen : [0.02, 0.02, 0.024]));
+  return shell.setAttribute('color', new THREE.Float32BufferAttribute(tones.flat(), 3));
+}
+
 export const SHAPES = {
   ball: (grain) => new Sculpt().ball(0, 0, 0, 1, 1, 1, pick(grain, 9, 8), pick(grain, 6, 5)).finish(),
   box: () => white(new THREE.BoxGeometry()),
+  phone,
   leaf: () => white(new THREE.CircleGeometry(1, 5).scale(0.7, 1, 1)),
   limb,
   head: figureHead,
+  eyes: figureEyes,
   crop,
   bob,
   long,
@@ -365,6 +364,7 @@ export const SHAPES = {
   wizard,
   helmet,
   cowl,
+  hood,
   scarf,
   bag,
   rucksack,
@@ -379,3 +379,14 @@ export const SHAPES = {
 } satisfies Record<string, (grain: Grain) => THREE.BufferGeometry>;
 
 export type Shape = keyof typeof SHAPES;
+
+export type Hat = 'bowler' | 'brim' | 'beanie' | 'cap' | 'wizard' | 'helmet';
+export type Haircut = 'crop' | 'bob' | 'long' | 'bun' | 'tail' | 'curls';
+
+const RIM = 0.126;
+const BEANIE = 0.098;
+
+export function hairUnder(hat: Hat, cut: Haircut) {
+  const low = hat === 'beanie';
+  return { name: `${cut}-${low ? 'low' : 'under'}`, model: underHat(SHAPES[cut], low ? BEANIE : RIM) };
+}

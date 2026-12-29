@@ -1,14 +1,23 @@
+const TRIES = 3;
+const BREAK_MS = 800;
+
 /** Things only one world needs, each fetched once and only by its players. */
 export function arrivals<T>(fetchers: Partial<Record<string, () => Promise<T>>>, complaint: string) {
   const arrived = new Map<string, T | null>();
   const underway = new Map<string, Promise<void>>();
 
   async function fetchOnce(theme: string, fetcher: () => Promise<T>) {
-    try {
-      arrived.set(theme, await fetcher());
-    } catch (error) {
-      console.error(complaint, theme, error);
-      arrived.set(theme, null);
+    for (let left = TRIES - 1; !arrived.has(theme); left--) {
+      try {
+        arrived.set(theme, await fetcher());
+      } catch (error) {
+        if (left > 0) {
+          await new Promise((resolve) => setTimeout(resolve, BREAK_MS));
+          continue;
+        }
+        console.error(complaint, theme, error);
+        arrived.set(theme, null);
+      }
     }
   }
 

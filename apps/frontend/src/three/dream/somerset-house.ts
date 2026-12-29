@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { paintTexture } from '../canvas-textures';
-import { bow, HEART } from '../confections';
+import { HEART } from '../confections';
 import type { Restyle, Stage } from '../world-set';
 import { rosyStone } from './daylight';
+import { bow } from './ribbon-bow';
 import { penguins, ribbons, tutu } from './somerset-house-dancers';
 import { snowGlobe } from './somerset-house-globe';
 import { plaque } from './somerset-house-sign';

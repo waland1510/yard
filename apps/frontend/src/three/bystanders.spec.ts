@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { outline } from '../test/set-contract';
 import { type Bystander, bystanders } from './bystanders';
+import { Person } from './street-person';
+import { companyOf } from './throng';
 
 const PEOPLE: readonly Bystander[] = [
   { at: [-3, -9], yaw: 0 },
@@ -48,4 +50,33 @@ it('bystanders_timePasses_nobodyWalksAway', () => {
       expect(Math.min(...PEOPLE.map(({ at: [x, z] }) => Math.hypot(spot.x - x, spot.z - z)))).toBeLessThan(1);
     }
   }
+});
+
+function metBy(people: readonly Bystander[]) {
+  const pose = vi.spyOn(Person.prototype, 'pose');
+  onTestFinished(() => pose.mockRestore());
+  const { group, tick } = company(people);
+  const street = companyOf(group);
+  return (x: number, z: number) => {
+    for (let t = 1; t < 3; t += 0.05) {
+      street.meet(new THREE.Vector3(x, 1.7, z), 0.05);
+      tick(t);
+    }
+    const [moment] = pose.mock.lastCall ?? [];
+    if (!moment) throw new Error('nobody was posed');
+    return moment;
+  };
+}
+
+it('bystander_withThePlayerInFrontOfThem_looksAtThemAndStays', () => {
+  const { x, z, yaw, regard, glance } = metBy([{ at: [2, 1], yaw: Math.PI / 2 }])(3.5, 0.2);
+  expect({ x, z, yaw }).toEqual({ x: 2, z: 1, yaw: Math.PI / 2 });
+  expect(regard).toBeGreaterThan(0.9);
+  expect(glance).toBeCloseTo(Math.atan2(0.8, 1.5), 2);
+});
+
+it('bystander_withThePlayerFarOffOrBehindThem_mindsTheirOwnBusiness', () => {
+  const seenFrom = metBy([{ at: [2, 1], yaw: Math.PI / 2 }]);
+  expect(seenFrom(12, 1).regard).toBeLessThan(0.01);
+  expect(seenFrom(0.4, 1).regard).toBeLessThan(0.01);
 });

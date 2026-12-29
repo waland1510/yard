@@ -1,10 +1,8 @@
 // A twelve-bar march. The parade ground and the audio loop use the same downbeat.
 export const STEP_SECONDS = 0.5;
 export const PARADE_LENGTH = 48 * STEP_SECONDS;
-let recording: AudioBuffer | undefined;
 
-export function guardMarch(audio: AudioContext) {
-  if (recording) return recording;
+export function* guardMarch(audio: AudioContext) {
   const rate = Math.min(audio.sampleRate, 22050);
   const loop = audio.createBuffer(1, Math.round(PARADE_LENGTH * rate), rate);
   const samples = loop.getChannelData(0);
@@ -31,6 +29,7 @@ export function guardMarch(audio: AudioContext) {
       drum(beat + 0.5, 0.022 * swell, true);
       drum(beat + 0.75, 0.029 * swell, true);
     }
+    yield;
   }
 
   function horn(at: number, note: number, beats: number, gain: number) {
@@ -68,7 +67,7 @@ export function guardMarch(audio: AudioContext) {
   ]) {
     horn(at, note, length, 0.029);
     horn(at + 0.054, note - 12, length, 0.018);
+    yield;
   }
-  recording = loop;
   return loop;
 }

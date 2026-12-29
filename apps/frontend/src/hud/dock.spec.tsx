@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { Move, Player, RoleType } from '@yard/shared-utils';
 import { wording } from '../i18n/wording';
 import { useGameStateStore } from '../stores/game-state-store';
+import { useJourneyStore } from '../stores/journey-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { Dock } from './dock';
 
@@ -37,6 +38,24 @@ describe('Dock', () => {
     render(<Dock />);
     expect(screen.getAllByRole('img', { name: 'Taxi: 9' })).not.toHaveLength(0);
     expect(screen.getAllByRole('img', { name: 'Bus: 0' })).not.toHaveLength(0);
+  });
+
+  it.each(['eszmuq', 'quick-eszmuq'])('dock_inTheGame_%s_namesTheCaseShortly', (channel) => {
+    useGameStateStore.setState({ channel });
+    onTestFinished(() => useGameStateStore.setState({ channel: '' }));
+    render(<Dock />);
+    expect(screen.getByText(/^Case ESZMUQ · Round/)).toBeTruthy();
+  });
+
+  it('dock_duringARide_letsTheTopBarStandInTheMiddle', () => {
+    const shift = () => document.documentElement.style.getPropertyValue('--hud-shift');
+    render(<Dock />);
+    expect(parseFloat(shift())).toBeGreaterThan(0);
+    const trip = { role: 'detective1', destination: 9, ride: 'taxi', secret: false } as const;
+    act(() => useJourneyStore.getState().board(trip, new AbortController()));
+    expect(parseFloat(shift())).toBe(0);
+    act(() => useJourneyStore.getState().finish());
+    expect(parseFloat(shift())).toBeGreaterThan(0);
   });
 
   it('dock_whileTheDetectivesAnswer_agreesWithTheTopOfTheScreen', () => {

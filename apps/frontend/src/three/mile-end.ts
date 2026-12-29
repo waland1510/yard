@@ -9,6 +9,7 @@ import { canalTrain } from './canal-train';
 import { MURAL, WAREHOUSE, warehouse, workshops } from './canal-warehouses';
 import { disposeLandmark } from './dispose-landmark';
 import { growTree, type Species } from './foliage';
+import { atOnce } from './in-turns';
 import { landmarkDetails } from './landmark-details';
 import { eveningClouds } from './liverpool-art';
 import { markRestless } from './mesh-flags';
@@ -21,6 +22,7 @@ import { raiseSet } from './raise-set';
 import { makeRng } from './rng';
 import { lit, type Point, StreetKit } from './street-kit';
 import { festoon } from './street-props';
+import { floatPads } from './water-lilies';
 
 export const CANAL_YAW = Math.PI / 4;
 const BRICK = 0x85644f;
@@ -106,7 +108,18 @@ function murals(group: THREE.Group, textures: THREE.Texture[]) {
   }
 }
 
-export function buildMileEnd(quality: QualityTier = 'high') {
+function lilies(group: THREE.Group) {
+  const rng = makeRng(1116);
+  const spot = () => {
+    const [angle, away] = [rng() * Math.PI * 2, Math.sqrt(rng()) * 1.15];
+    return [0.2 + Math.cos(angle) * away, -13.9 + Math.sin(angle) * away * 0.7] as const;
+  };
+  floatPads(group, rng, { count: 40, level: WATER + 0.012, sizes: [0.08, 0.19], spot });
+}
+
+export const buildMileEnd = (quality?: QualityTier) => atOnce(raiseMileEnd(quality));
+
+export function* raiseMileEnd(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'mile-end';
   group.rotation.y = CANAL_YAW;
@@ -120,34 +133,41 @@ export function buildMileEnd(quality: QualityTier = 'high') {
   const clouds = fine ? undefined : eveningClouds();
   let signs: THREE.Texture | undefined;
   plant(kit, TREES, 1113);
+  yield;
   if (fine) {
     const painted = mileEndSigns();
     signs = painted.texture;
     textures.push(signs);
     boats.push(livedInBoat(-1, painted.boats[0], signs, breeze), livedInBoat(1, painted.boats[1], signs, breeze));
+    yield;
     const rng = makeRng(1112);
     plant(kit, BEYOND, 1114);
     canalBanks(kit, BRICK);
+    yield;
     lock(kit, BRICK, painted.boards.lock);
     kit.at(0, 0, -35, 0, () => canalBridge(kit, BRICK, painted.boards.canal));
     for (const side of [-1, 1] as const) {
       warehouse(kit, side, painted.boards[side < 0 ? 'left' : 'right'], rng);
       workshops(kit, side, rng);
+      yield;
     }
     mill(kit, -12.7, -37, 25);
     mill(kit, 18.4, -39, 19.5);
     gasholder(kit);
     farBank(kit, rng);
+    yield;
     moorings(kit, boats);
     lights(kit);
     murals(group, textures);
     group.add(towpath());
+    lilies(group);
   } else {
     boats.push(narrowboat(-1), narrowboat(1));
     const details = landmarkDetails();
     plainCanal(group, { details, boats, yaw: CANAL_YAW, textures });
     details.addTo(group);
   }
+  yield;
   group.add(water, ...boats);
   if (clouds) group.add(clouds);
   raiseSet(kit, { recipe: { kind: 'brick', seed: 111 }, shine: 0.9, breeze, signs }, group);

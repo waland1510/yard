@@ -397,9 +397,9 @@ const harryPotter: RadioScript = {
   bus: {
     veteran: ['Błędny Rycerz? To wystarczająca kara jak na jedną noc.'],
     rookie: ['Błędny Rycerz! Przewróciłam się tam już na każdym piętrze!'],
-    stickler: ['Błędny Rycerz nie ma pasów bezpieczeństwa. Właściwie nie ma nawet foteli.'],
+    stickler: ['Błędny Rycerz nie ma pasów bezpieczeństwa. Poduszki się nie liczą.'],
     theorist: ['Błędny Rycerz. Nikt jej nie widział. Tam wszyscy jadą z zamkniętymi oczami.'],
-    hungry: ['Błędny Rycerz. Za gorącą czekoladę się dopłaca. Warto. Starcza na całe ubranie.'],
+    hungry: ['Błędny Rycerz. Za herbatę się dopłaca. Warto. Starcza na całe ubranie.'],
   },
   underground: {
     veteran: ['Sieć Fiuu. Sprawdzić wszystkie kominki. Potem sprawdzić, co za plecami.'],

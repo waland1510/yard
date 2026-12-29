@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { bow, heart, STAR } from '../confections';
+import { heart, STAR } from '../confections';
 import { DISC, DRUM } from '../front-shapes';
 import { modelled } from '../modelled';
 import { makeRng, pickFloat, pickFrom } from '../rng';
 import type { Point, Shade, StreetKit } from '../street-kit';
 import type { Stage } from '../world-set';
+import { bow } from './ribbon-bow';
 
 const HOT = 0xff3f94;
 const CREAM = 0xfff3e6;
@@ -13,12 +14,12 @@ const CASES = [0xf0459a, 0xe8327f, 0xf76fb0, 0xd92a78, 0xf58cc0, 0xa678e8, 0x7fd
 
 /** Lies on its back or stands on its long side, handle up; the face is towards z. */
 function suitcase(kit: StreetKit, [w, h, d]: Point, colour: Shade, charm: number) {
-  kit.box('solid', colour, [0, 0, 0], [w, h, d]);
+  kit.slab('solid', colour, [0, h / 2, 0], [w, h, d]);
   for (const side of [-1, 1]) {
-    kit.box('trim', CREAM, [side * w * 0.3, -0.005, 0], [w * 0.07, h + 0.02, d + 0.03]);
-    kit.box('trim', GOLD, [side * w * 0.47, h * 0.86, d * 0.3], [w * 0.1, h * 0.16, d * 0.46]);
+    kit.slab('trim', CREAM, [side * w * 0.3, h / 2 + 0.005, 0], [w * 0.07, h + 0.02, d + 0.03]);
+    kit.slab('trim', GOLD, [side * w * 0.47, h * 0.94, d * 0.3], [w * 0.1, h * 0.16, d * 0.46]);
   }
-  kit.box('trim', GOLD, [0, h, 0], [w * 0.26, 0.09, 0.07]);
+  kit.slab('trim', GOLD, [0, h + 0.045, 0], [w * 0.26, 0.09, 0.07]);
   if (!kit.fine) return;
   if (charm === 1) heart(kit, [0, h * 0.24, d / 2 + 0.02], h * 0.56, 0xfffaf4);
   if (charm === 2) kit.shape(STAR, 'trim', 0xffd36e, [0, h * 0.5, d / 2 + 0.02], [h * 0.5, h * 0.5, h * 0.4]);

@@ -109,21 +109,29 @@ export function wetUniforms(place = 0): WetUniforms {
 
 const PAINTED_GLOW = 200;
 
-/** Hides big additive pictures on the ground: painted reflections would lie doubled over the real ones. */
-export function wetLandmark(set: THREE.Object3D, uniforms: WetUniforms, wetness: number): void {
-  const size = new THREE.Vector3();
+function onTheGround(set: THREE.Object3D, look: (part: THREE.Mesh, material: THREE.Material, box: THREE.Box3) => void) {
   const box = new THREE.Box3();
   set.updateWorldMatrix(true, true);
   set.traverse((part) => {
     if (!(part instanceof THREE.Mesh) || Array.isArray(part.material)) return;
     const { material } = part;
-    const paving = material instanceof THREE.MeshStandardMaterial && !material.transparent && material.roughness < 0.55;
-    const painted = material instanceof THREE.ShaderMaterial && material.blending === THREE.AdditiveBlending;
-    if (!paving && !painted) return;
-    box.setFromObject(part).getSize(size);
-    if (size.y > 0.04 || box.max.y > 0.5) return;
-    if (paving) wetGround(material, uniforms, wetness);
-    else if (box.min.y < 0.1 && size.x * size.z > PAINTED_GLOW) part.visible = false;
+    if (!(material instanceof THREE.MeshStandardMaterial || material instanceof THREE.ShaderMaterial)) return;
+    box.setFromObject(part);
+    if (box.max.y - box.min.y <= 0.04 && box.max.y <= 0.5) look(part, material, box);
+  });
+}
+
+export function wetLandmark(set: THREE.Object3D, uniforms: WetUniforms, wetness: number): void {
+  onTheGround(set, (_, material) => {
+    if (material instanceof THREE.MeshStandardMaterial && !material.transparent && material.roughness < 0.55)
+      wetGround(material, uniforms, wetness);
+  });
+}
+
+export function hidePaintedReflections(set: THREE.Object3D): void {
+  onTheGround(set, (part, material, { min, max }) => {
+    if (material.blending !== THREE.AdditiveBlending || min.y >= 0.1) return;
+    if ((max.x - min.x) * (max.z - min.z) > PAINTED_GLOW) part.visible = false;
   });
 }
 

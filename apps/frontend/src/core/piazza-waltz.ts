@@ -11,10 +11,8 @@ const bars = [
   [45, 61, 67, 73, 69, 76, 81],
 ];
 export const WALTZ_LENGTH = bars.length * 6 * PIAZZA_BEAT;
-let recording: AudioBuffer | undefined;
 
-export function piazzaWaltz(audio: AudioContext) {
-  if (recording) return recording;
+export function* piazzaWaltz(audio: AudioContext) {
   const rate = Math.min(audio.sampleRate, 22050);
   const loop = audio.createBuffer(1, Math.round(rate * WALTZ_LENGTH), rate);
   const samples = loop.getChannelData(0);
@@ -38,14 +36,16 @@ export function piazzaWaltz(audio: AudioContext) {
       for (const step of [1, 2]) {
         strike(third, start + step, 0.026);
         strike(fifth, start + step + 0.045, 0.023);
+        yield;
       }
     }
     strike(a, beat, 0.046, true);
     strike(b, beat + 1.5, 0.035, true);
+    yield;
     strike(c, beat + 2, 0.036, true);
     strike(d, beat + 3, 0.048, true);
     strike(b, beat + 5, 0.029, true);
+    yield;
   }
-  recording = loop;
   return loop;
 }

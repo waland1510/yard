@@ -74,13 +74,13 @@ const harryPotter: Record<TransportKind, JourneyScript> = {
     hushed: ['Cloak on first, then vanish. {place}, quietly.'],
   },
   bus: {
-    speaker: 'Conductor',
+    speaker: 'Librarian',
     lines: [
-      'Mind the beds, they wander when we turn.',
-      '{place} next! Keep a good hold of your cocoa.',
+      'Mind the trolleys, they wander when we turn.',
+      '{place} next! Keep a finger in your page.',
       'London in four seconds. The brakes are extra.',
     ],
-    hushed: ['Under the cloak, back bed. {place}, quietly.'],
+    hushed: ['Under the cloak, last shelf. {place}, quietly.'],
   },
   underground: {
     speaker: 'Floo Network',

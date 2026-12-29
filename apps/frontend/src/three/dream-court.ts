@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { cord } from './cord';
+import { shutSides } from './court-kit';
+import type { Reach } from './district-look';
+import { dreamFountain } from './dream-fountain';
 import type { DreamArt } from './dream-houses';
-import { bistro, CREAM, globeLamp, palm, parasol, planter } from './dream-props';
-import { CONE, DISC, DRUM } from './front-shapes';
+import { LID } from './dream-lids';
+import { BOUGAINVILLEA, bistro, CREAM, globeLamp, palm, parasol, planter } from './dream-props';
+import { CONE } from './front-shapes';
 import type { House } from './house-plan';
 import type { UvRect } from './mesh-batch';
 import { pickFloat, pickFrom } from './rng';
@@ -13,53 +17,16 @@ import { houseRow } from './theme-houses';
 type Rng = () => number;
 
 export const BLOSSOM = [0xffc9dc, 0xffb0cc, 0xfff0f4, 0xf396b8];
-const STONE = 0xf2e2d6;
 
-function fountain(kit: StreetKit, spray: UvRect, z: number) {
-  const water = 0xa9dce4;
-  kit.at(0, 0.05, z, 0, () => {
-    const bowl = (y: number, r: number, tall: number) => {
-      kit.shape(DRUM, 'solid', STONE, [0, y, 0], [r, tall, r]);
-      kit.shape(DRUM, 'solid', tinted(STONE, 1.04), [0, y + tall - 0.08, 0], [r + 0.09, 0.12, r + 0.09]);
-      kit.shape(
-        DISC,
-        'trim',
-        tinted(STONE, 1.05),
-        [0, y + tall + 0.04, 0],
-        [r + 0.09, r + 0.09, 1],
-        [-Math.PI / 2, 0, 0]
-      );
-      kit.shape(DISC, 'trim', water, [0, y + tall + 0.05, 0], [r - 0.14, r - 0.14, 1], [-Math.PI / 2, 0, 0]);
-    };
-    bowl(0, 2.7, 0.5);
-    kit.shape(DRUM, 'solid', STONE, [0, 0.5, 0], [0.42, 0.9, 0.42]);
-    kit.shape(CONE, 'solid', STONE, [0, 1.52, 0], [1.42, -0.55, 1.42]);
-    bowl(1.42, 1.36, 0.14);
-    kit.shape(DRUM, 'solid', STONE, [0, 1.6, 0], [0.22, 0.75, 0.22]);
-    kit.shape(CONE, 'solid', STONE, [0, 2.42, 0], [0.74, -0.32, 0.74]);
-    bowl(2.36, 0.7, 0.1);
-    kit.shape(CONE, 'solid', STONE, [0, 2.42, 0], [0.3, 0.75, 0.3]);
-    kit.ball('solid', 0xe7a3b4, [0, 3.2, 0], [0.17, 0.17, 0.17]);
-    for (let i = 0; i < 8; i++)
-      kit.at(0, 0, 0, (i * Math.PI) / 4 + 0.2, () => {
-        for (const [y, w, h] of [
-          [0.5, 1.9, 1.9],
-          [1.55, 0.95, 1.2],
-        ]) {
-          kit.sheet('cutout', 0xf4feff, [0.3, y, 0], [w, 0, 0], [0, h, 0], 0xffffff, spray);
-          kit.sheet('cutout', 0xf4feff, [0.3 + w, y, 0], [-w, 0, 0], [0, h, 0], 0xffffff, [
-            spray[2],
-            spray[1],
-            spray[0],
-            spray[3],
-          ]);
-        }
-      });
-  });
-}
-
-export function plaza(kit: StreetKit, rng: Rng, art: DreamArt, spray: UvRect, house: (rng: Rng) => House) {
-  fountain(kit, spray, 14.2);
+export function plaza(
+  kit: StreetKit,
+  rng: Rng,
+  art: DreamArt,
+  spray: UvRect,
+  house: (rng: Rng) => House,
+  reach?: Reach
+) {
+  kit.at(0, 0.05, 14.2, 0, () => dreamFountain(kit, spray));
   for (const side of [-1, 1]) {
     palm(kit, rng, side * 4.9, 11, pickFloat(rng, 5.6, 6.6));
     palm(kit, rng, side * 6.6, 17.6, pickFloat(rng, 6.4, 7.8));
@@ -73,6 +40,7 @@ export function plaza(kit: StreetKit, rng: Rng, art: DreamArt, spray: UvRect, ho
   }
   tree(kit, rng, art.blossom, -6.9, 10.4, 1.05, BLOSSOM, 0x8c6e66, 'cherry');
   houseRow(kit, rng, house);
+  shutSides(kit, rng, 22.35, { wall: 0xf7ccd6, coping: CREAM, door: 0x2f9a92, climber: BOUGAINVILLEA }, reach);
 }
 
 const PROFILE = [
@@ -86,7 +54,7 @@ const PROFILE = [
   [0.4, 0.98],
   [0, 1.03],
 ].map(([x, y]) => new THREE.Vector2(x, y));
-const PANEL = new THREE.LatheGeometry(PROFILE, 2, 0, Math.PI / 6);
+const PANEL = new THREE.LatheGeometry(PROFILE, 1, 0, Math.PI / 6);
 const PLAIN_PANEL = new THREE.LatheGeometry(
   PROFILE.filter((_, i) => i % 2 === 0),
   1,
@@ -104,7 +72,7 @@ function balloon(kit: StreetKit, [x, y, z]: Point, size: number, colours: readon
       [size, size, size],
       [0, (i * Math.PI) / 6, 0]
     );
-  kit.shape(DISC, 'trim', 0x6e5148, [x, y - size * 1.3, z], [size * 0.27, size * 0.27, 1], [Math.PI / 2, 0, 0]);
+  kit.shape(LID, 'trim', 0x6e5148, [x, y - size * 1.3, z], [size * 0.27, size * 0.27, 1], [Math.PI / 2, 0, 0]);
   kit.slab('trim', 0xa87c50, [x, y - size * 1.82, z], [size * 0.34, size * 0.26, size * 0.34]);
   for (const [dx, dz] of [
     [-1, -1],

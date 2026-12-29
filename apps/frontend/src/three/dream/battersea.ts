@@ -94,9 +94,10 @@ export const battersea: Restyle = {
     if (hsl.s > 0.15 && (hsl.h < 0.1 || (part.pictured && hsl.h > 0.9)))
       colour.setHSL(0.925, Math.min(0.85, hsl.s + 0.35), Math.min(0.88, hsl.l * 1.3), THREE.SRGBColorSpace);
   },
-  add: ({ kit, atlas, group, london, fine, onTick }) => {
+  *add({ kit, atlas, group, london, fine, onTick }) {
     prune(london, (x, _, z) => Math.abs(x) > 25 && z < -60);
     if (!fine) daylight(london, 'battersea-thames', LAGOON);
+    yield;
     dressingTable(kit, HORIZON);
     vanityMirror(kit, [0, 16.8, -47.4], 3.3);
     scentOnAHook(kit, [-36.3, 5.9, -36.71], 0xff9cc6);
@@ -119,6 +120,7 @@ export const battersea: Restyle = {
     );
     kit.slab('trim', 0xf6c35c, [0, 3.66, -42.62], [19.8, 1.86, 0.1]);
     kit.pane(name, 0, 2.84, -42.54, 19.4, 1.64);
+    yield;
 
     const { x, y, z, half } = HEART_AT;
     const heart = craft('marquee-heart', fine, 0.16, (own) => marqueeHeart(own, half), { roughness: 0.35 });

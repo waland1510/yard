@@ -1,10 +1,12 @@
-import { bow, heart, SWEETS } from '../confections';
-import { CONE, DISC, DRUM } from '../front-shapes';
+import { heart, SWEETS } from '../confections';
+import { CONE } from '../front-shapes';
 import type { UvRect } from '../mesh-batch';
 import { modelled } from '../modelled';
-import { type Coat, STANDING, steedBody, steedTail } from '../stagecraft/regents-park-steed';
+import { type Coat, STANDING, steedAhead, steedBody, steedTail } from '../stagecraft/regents-park-steed';
 import type { Painter } from '../street-atlas';
-import { type Point, type StreetKit, tinted } from '../street-kit';
+import type { Point, StreetKit } from '../street-kit';
+import { bow } from './ribbon-bow';
+import { cream, plate, puck, teacup } from './tableware';
 
 const PONY: Coat = { hair: 0xfff1f0, shade: 0xe9b9cf, mane: 0xff7fb8, hoof: 0xe8b04a, eye: 0x3a2036 };
 
@@ -22,8 +24,15 @@ export const gingham: Painter = (ctx, _, w, h) => {
   ctx.strokeRect(3, 3, w - 6, h - 6);
 };
 
+const cellOf = (fine: boolean) => (fine ? 0.062 : 0.1);
+
+export function ponyAhead(fine: boolean) {
+  const cell = cellOf(fine);
+  return steedAhead(STANDING, PONY, { body: cell, tail: cell });
+}
+
 function pony(kit: StreetKit, [x, y, z]: Point, yaw: number, size: number) {
-  const cell = kit.fine ? 0.062 : 0.1;
+  const cell = cellOf(kit.fine);
   const body = modelled((form) => steedBody(form, STANDING, PONY, cell));
   const tail = modelled((form) => steedTail(form, PONY, cell));
   kit.at(x, y, z, yaw, () => {
@@ -36,16 +45,16 @@ function pony(kit: StreetKit, [x, y, z]: Point, yaw: number, size: number) {
 }
 
 function cake(kit: StreetKit, [x, y, z]: Point) {
-  kit.shape(DRUM, 'trim', 0xfffaf2, [x, y, z], [0.09, 0.16, 0.09]);
-  kit.shape(DRUM, 'trim', 0xfffaf2, [x, y + 0.16, z], [0.42, 0.03, 0.42]);
-  let foot = y + 0.19;
+  puck(kit, 0xfffaf2, [x, y, z], 0.12, 0.16);
+  plate(kit, 0xfffaf2, [x, y + 0.15, z], 0.44, 0.07);
+  let foot = y + 0.185;
   for (const [i, r] of [0.36, 0.26, 0.16].entries()) {
-    kit.shape(DRUM, 'trim', SWEETS[i], [x, foot, z], [r, 0.2, r]);
-    kit.shape(DISC, 'trim', 0xfff4ee, [x, foot + 0.2, z], [r + 0.012, r + 0.012, 1], [-Math.PI / 2, 0, 0]);
-    const drops = kit.fine ? 10 : 5;
+    puck(kit, SWEETS[i], [x, foot, z], r, 0.2);
+    puck(kit, 0xfff4ee, [x, foot + 0.18, z], r + 0.012, 0.03);
+    const drops = kit.fine ? 14 - i * 3 : 5;
     for (let k = 0; k < drops; k++) {
       const angle = (k / drops) * Math.PI * 2;
-      kit.bud('trim', 0xfff4ee, [x + Math.cos(angle) * r, foot + 0.19, z + Math.sin(angle) * r], 0.045, k);
+      cream(kit, 0xfff4ee, [x + Math.cos(angle) * r * 0.9, foot + 0.2, z + Math.sin(angle) * r * 0.9], 0.045);
     }
     foot += 0.2;
   }
@@ -74,9 +83,7 @@ export function picnic(kit: StreetKit, cloth: UvRect, [x, y, z]: Point) {
       [0.45, 0.62],
       [0.95, 0.1],
     ].entries()) {
-      kit.shape(DRUM, 'trim', 0xffffff, [dx, 0.03, dz], [0.15, 0.02, 0.15]);
-      kit.shape(CONE, 'trim', SWEETS[i + 2], [dx, 0.2, dz], [0.085, -0.15, 0.085]);
-      kit.shape(DISC, 'trim', tinted(0xc97b52, 1), [dx, 0.185, dz], [0.07, 0.07, 1], [-Math.PI / 2, 0, 0]);
+      teacup(kit, { china: SWEETS[i + 2], dish: 0xffffff }, [dx, 0.03, dz], 0.095, i * 2);
     }
     for (const [dx, dz, colour] of [
       [1.2, -0.62, 0xffb0cf],

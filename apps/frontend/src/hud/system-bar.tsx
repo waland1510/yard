@@ -8,7 +8,7 @@ import { InviteButton, useInviteOpen } from './invite-button';
 import { RulesModal } from './rules-panel';
 import { SettingsPanel } from './settings-panel';
 import { TAP } from './tokens';
-import { isTypingTarget } from './typing-target';
+import { isTypingTarget, letterOf } from './typing-target';
 
 const t = wording().table.system;
 
@@ -46,7 +46,7 @@ export function SystemBar() {
     const onKey = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || event.defaultPrevented) return;
       if (isElsewhere(event)) return;
-      const key = event.key.toLowerCase();
+      const key = letterOf(event);
       if (key === 's') setMuted(!useRunnerStore.getState().muted);
       else if (key === 'o') openSettings();
       else return;

@@ -1,5 +1,19 @@
 // @vitest-environment jsdom
-import { guardHalfTypedWords, isTypingTarget } from './typing-target';
+import { guardHalfTypedWords, isTypingTarget, letterOf } from './typing-target';
+
+it.each([
+  ['m', 'KeyM', 'm'],
+  ['M', 'KeyM', 'm'],
+  ['m', 'Semicolon', 'm'],
+  [',', 'KeyM', ''],
+  ['ь', 'KeyM', 'm'],
+  ['Щ', 'KeyO', 'o'],
+  ['ö', 'Semicolon', ''],
+  ['µ', 'KeyM', ''],
+  ['Enter', 'Enter', ''],
+])('letterOf_%s_on%s_is%s', (key, code, letter) => {
+  expect(letterOf({ key, code })).toBe(letter);
+});
 
 describe('guardHalfTypedWords', () => {
   let field: HTMLInputElement;

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { atOnce, type Steps } from './in-turns';
 import { patchMaterial } from './material-patch';
-import { later } from './paint-later';
+import { laterInTurns } from './paint-later';
 import { driftTexture, EMBOSS, holdTextures } from './relief-shader';
 import { makeRng } from './rng';
 import type { Ctx } from './street-atlas';
@@ -46,21 +47,22 @@ class Plaster {
   }
 
   /** Heights are in metres until here. */
-  finish(): WallSkin {
+  *finish(): Steps<WallSkin> {
     const { height, tone, rough, colour } = this;
     const bytes = new Uint8ClampedArray(SIZE * SIZE * 4).fill(255);
     for (let i = 0; i < height.length; i++) {
       height[i] /= TEXEL;
       for (let c = 0; c < 3; c++) bytes[i * 4 + c] = colour[i * 3 + c];
     }
-    return { colour: new Uint8Array(bytes.buffer), relief: packRelief(height, SIZE, rough, tone) };
+    yield;
+    return { colour: new Uint8Array(bytes.buffer), relief: yield* packRelief(height, SIZE, rough, tone) };
   }
 }
 
-function brick({ seed, mortar = '#c4b8a8' }: WallRecipe): WallSkin {
+function* brick({ seed, mortar = '#c4b8a8' }: WallRecipe): Steps<WallSkin> {
   const rng = makeRng(seed);
   const wall = new Plaster();
-  const grit = clouds(SIZE, 48, 3, rng, 0.7);
+  const grit = yield* clouds(SIZE, 48, 3, rng, 0.7);
   const joint = new THREE.Color(mortar);
   const [jr, jg, jb] = [joint.r, joint.g, joint.b].map((v) => THREE.MathUtils.clamp(v ** (1 / 2.2), 0, 1) * 225);
   for (let i = 0; i < grit.length; i++) {
@@ -99,16 +101,17 @@ function brick({ seed, mortar = '#c4b8a8' }: WallRecipe): WallSkin {
         });
       }
     }
+    if (r % 8 === 0) yield;
   }
-  return wall.finish();
+  return yield* wall.finish();
 }
 
-function stucco({ seed, kind }: WallRecipe): WallSkin {
+function* stucco({ seed, kind }: WallRecipe): Steps<WallSkin> {
   const coarse = kind === 'render';
   const rng = makeRng(seed);
   const wall = new Plaster();
-  const sweep = clouds(SIZE, 3, 5, rng, 0.5);
-  const grit = clouds(SIZE, coarse ? 96 : 40, 3, rng, 0.75);
+  const sweep = yield* clouds(SIZE, 3, 5, rng, 0.5);
+  const grit = yield* clouds(SIZE, coarse ? 96 : 40, 3, rng, 0.75);
   const trowel = new Float32Array(SIZE * SIZE);
   addNoise(trowel, SIZE, 5, 22, 1, rng);
   addNoise(trowel, SIZE, 11, 40, 0.6, rng);
@@ -119,6 +122,7 @@ function stucco({ seed, kind }: WallRecipe): WallSkin {
     wall.rough[i] = 0.93 + trowel[i] * 0.07;
     wall.paint(i, v, v * (0.99 - sweep[i] * 0.008), v * (0.97 - sweep[i] * 0.02));
   }
+  yield;
   for (let n = 0; n < 5; n++) {
     const path = {
       x: rng() * SIZE,
@@ -134,13 +138,13 @@ function stucco({ seed, kind }: WallRecipe): WallSkin {
       for (let c = 0; c < 3; c++) wall.colour[i * 3 + c] = Math.min(wall.colour[i * 3 + c], 238 - centre * 42);
     });
   }
-  return wall.finish();
+  return yield* wall.finish();
 }
 
-function ashlar({ seed }: WallRecipe): WallSkin {
+function* ashlar({ seed }: WallRecipe): Steps<WallSkin> {
   const rng = makeRng(seed);
   const wall = new Plaster();
-  const vein = clouds(SIZE, 6, 6, rng, 0.62);
+  const vein = yield* clouds(SIZE, 6, 6, rng, 0.62);
   const tooled = new Float32Array(SIZE * SIZE);
   addNoise(tooled, SIZE, 128, 16, 1, rng);
   const rows = 6;
@@ -166,14 +170,15 @@ function ashlar({ seed }: WallRecipe): WallSkin {
         wall.paint(i, v * (1 + warm * 0.3), v * 0.985, v * (0.945 - warm));
       });
     }
+    yield;
   }
-  return wall.finish();
+  return yield* wall.finish();
 }
 
-function boardMarked({ seed }: WallRecipe): WallSkin {
+function* boardMarked({ seed }: WallRecipe): Steps<WallSkin> {
   const rng = makeRng(seed);
   const wall = new Plaster();
-  const cast = clouds(SIZE, 4, 6, rng, 0.62);
+  const cast = yield* clouds(SIZE, 4, 6, rng, 0.62);
   const wood = new Float32Array(SIZE * SIZE);
   addNoise(wood, SIZE, 6, 128, 1, rng);
   addNoise(wood, SIZE, 12, 256, 0.7, rng);
@@ -189,6 +194,7 @@ function boardMarked({ seed }: WallRecipe): WallSkin {
       wall.tone[i] = 0.5 + cast[i] * 0.12 + wood[i] * 0.05;
       wall.paint(i, v, v * 0.985, v * 0.955);
     });
+    if (b % 6 === 0) yield;
   }
   const dent = (cx: number, cy: number, radius: number, deep: number, dark: number) => {
     for (let y = -radius; y <= radius; y++) {
@@ -206,12 +212,12 @@ function boardMarked({ seed }: WallRecipe): WallSkin {
     dent(Math.floor(rng() * SIZE), Math.floor(rng() * SIZE), rng() < 0.7 ? 0 : 1, 0.004, 0.78);
   for (let k = 0; k < SIZE; k++)
     for (const i of [k, k * SIZE]) for (let c = 0; c < 3; c++) wall.colour[i * 3 + c] *= 0.62;
-  return wall.finish();
+  return yield* wall.finish();
 }
 
 const WEAR: Record<WallKind, number> = { brick: 1, stucco: 0.55, stone: 0.9, render: 0.75, panel: 1 };
 
-const CARVERS: Record<WallKind, (recipe: WallRecipe) => WallSkin> = {
+const CARVERS: Record<WallKind, (recipe: WallRecipe) => Steps<WallSkin>> = {
   brick,
   stucco,
   render: stucco,
@@ -219,9 +225,9 @@ const CARVERS: Record<WallKind, (recipe: WallRecipe) => WallSkin> = {
   panel: boardMarked,
 };
 
-export function carveWall(recipe: WallRecipe): WallSkin {
-  return CARVERS[recipe.kind](recipe);
-}
+export const carvedInTurns = (recipe: WallRecipe): Steps<WallSkin> => CARVERS[recipe.kind](recipe);
+
+export const carveWall = (recipe: WallRecipe): WallSkin => atOnce(carvedInTurns(recipe));
 
 export const WALL_TEXELS = SIZE;
 
@@ -231,7 +237,7 @@ function wallMaps(recipe: WallRecipe) {
   const key = `${recipe.kind}-${recipe.seed}-${recipe.mortar}`;
   const known = made.get(key);
   if (known) return known;
-  const skin = later(() => carveWall(recipe));
+  const skin = laterInTurns(() => carvedInTurns(recipe));
   const maps = {
     map: tilingTexture(() => ({ size: SIZE, data: skin().colour }), THREE.SRGBColorSpace),
     relief: tilingTexture(() => ({ size: SIZE, data: skin().relief })),

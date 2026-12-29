@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { flagstones, setts, terrazzo } from './block-paving';
 import { asphaltSkin, gravel, lawn, type Skin } from './ground-skins';
+import type { Steps } from './in-turns';
 import { patchMaterial } from './material-patch';
-import { later } from './paint-later';
+import { laterInTurns } from './paint-later';
 import type { QualityTier } from './post-processing';
 import { driftTexture, EMBOSS, holdTextures } from './relief-shader';
 import { tilingTexture } from './surface-noise';
@@ -32,7 +33,7 @@ export const GROUND_TILE: Readonly<Record<GroundKind, number>> = {
 
 interface Recipe {
   size: number;
-  paint: (size: number, tile: number) => Skin;
+  paint: (size: number, tile: number) => Steps<Skin>;
   repeat: number;
   speck: number;
   bump: number;
@@ -65,9 +66,9 @@ const reliefs = new Map<GroundKind, THREE.DataTexture>();
 function make(kind: GroundKind, quality: QualityTier): THREE.DataTexture {
   const { size, paint } = RECIPES[kind];
   const fine = quality === 'high';
-  const tiles = later(() => {
-    const skin = paint(fine ? size : size / 2, GROUND_TILE[kind]);
-    return [{ size: skin.size, data: skin.colour }, ...(fine ? [skin.carve()] : [])];
+  const tiles = laterInTurns(function* () {
+    const skin = yield* paint(fine ? size : size / 2, GROUND_TILE[kind]);
+    return [{ size: skin.size, data: skin.colour }, ...(fine ? [yield* skin.carve()] : [])];
   });
   const map = tilingTexture(() => tiles()[0], THREE.SRGBColorSpace);
   colours.set(`${kind}-${quality}`, map);

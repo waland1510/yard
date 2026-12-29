@@ -4,6 +4,7 @@ import { bystanders } from './bystanders';
 import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
 import { isTimeFor } from './foliage-season';
+import { atOnce, type Steps } from './in-turns';
 import { noise, vertexShader } from './night-shaders';
 import { cherryTrees, fallingPetals } from './portobello-cherries';
 import { portobelloCycle } from './portobello-cycle';
@@ -15,6 +16,7 @@ import { portobelloTerrace } from './portobello-terrace';
 import type { QualityTier } from './post-processing';
 import { raiseSet } from './raise-set';
 import { makeRng } from './rng';
+import { sheltered } from './station-indoors';
 import { streetCrowd } from './street-crowd';
 import { groundMark } from './street-decals';
 import { type Point, StreetKit } from './street-kit';
@@ -121,7 +123,9 @@ function scuffs(kit: StreetKit) {
   }
 }
 
-export function buildNottingHill(quality: QualityTier = 'high') {
+export const buildNottingHill = (quality?: QualityTier) => atOnce(raiseNottingHill(quality));
+
+export function* raiseNottingHill(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'notting-hill';
   group.rotation.y = -Math.PI / 2;
@@ -130,41 +134,49 @@ export function buildNottingHill(quality: QualityTier = 'high') {
   const fine = quality === 'high';
   const breeze = { value: 0 };
   const kit = new StreetKit(fine, makeRng(5903));
+  const under = new StreetKit(fine, makeRng(5904));
   paving(group);
   let shade = { value: 0 };
   let signs: THREE.Texture | undefined;
-  kit.at(0, PAVEMENT, 0, 0, () => {
-    cherryTrees(kit);
+  function* pavement(): Steps<void> {
+    yield* cherryTrees(kit);
     strings(kit);
     if (!fine) return;
     const painted = portobelloSigns();
     signs = painted.texture;
     textures.push(signs);
-    kit.at(0, 0, FACE, 0, () => {
-      portobelloTerrace(kit, painted.boards, makeRng(59));
-      kit.pane(painted.street, 0, 4.06, 0.05, 1.12, 0.28);
-    });
-    portobelloStalls(kit, painted.bits);
+    yield* kit.atInTurns(0, 0, FACE, 0, portobelloTerrace(kit, painted.boards, makeRng(59)));
+    kit.at(0, 0, FACE, 0, () => kit.pane(painted.street, 0, 4.06, 0.05, 1.12, 0.28));
+    under.at(0, PAVEMENT, 0, 0, () => portobelloStalls(kit, under, painted.bits));
+    yield;
     scuffs(kit);
-  });
+  }
+  yield* kit.atInTurns(0, PAVEMENT, 0, 0, pavement());
   if (!fine) {
     shade = dapples(group);
     portobelloRoad(group, textures);
     portobelloMarket(group, textures);
   }
-  raiseSet(kit, { recipe: { kind: 'stucco', seed: 59 }, shine: 0.35, breeze, signs }, group);
+  const finish = { recipe: { kind: 'stucco', seed: 59 }, shine: 0.35, breeze, signs } as const;
+  raiseSet(kit, finish, group);
+  if (fine) {
+    const dry = new THREE.Group();
+    raiseSet(under, finish, dry);
+    sheltered(dry);
+    group.add(dry);
+  }
   const flutter = isTimeFor('spring') ? fallingPetals(group, quality) : null;
+  yield;
   const pedal = portobelloCycle(group, quality);
+  yield;
   const walk = streetCrowd(group, {
     quality,
     seed: 59,
     count: 23,
     shopping: true,
-    path: (x, lane) => ({
-      depth: 14.671 + lane * 1.249 + 0.426 * Math.sin(x * 0.414),
-      slope: 0.176364 * Math.cos(x * 0.414),
-    }),
+    path: (x, lane) => 14.671 + lane * 1.249 + 0.426 * Math.sin(x * 0.414),
   });
+  yield;
   const wait = fine
     ? bystanders(group, {
         seed: 5914,

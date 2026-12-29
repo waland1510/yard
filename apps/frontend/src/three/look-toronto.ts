@@ -1,25 +1,18 @@
 import { cord } from './cord';
+import { TORONTO_COURTS } from './court-murals';
 import type { DistrictLook, Dressing, Rng } from './district-look';
 import { brickQuarter, EAST } from './look-east';
 import type { UvRect } from './mesh-batch';
+import { TORONTO_MURALS } from './murals';
 import { pickFloat, pickInt } from './rng';
 import type { StreetAtlas } from './street-atlas';
 import { nearKerb } from './street-furniture';
 import { lit, type StreetKit } from './street-kit';
-import { FRONTAGE } from './street-plan';
+import { ALL_DIRS, FRONTAGE } from './street-plan';
 import { lantern } from './street-props';
-import {
-  barrel,
-  bikeRing,
-  cnTower,
-  condo,
-  condoPicture,
-  cone,
-  crane,
-  greenBin,
-  raccoon,
-  rails,
-} from './toronto/pieces';
+import { compost, LABEL, noRaccoons, ringStands } from './toronto/kerb-finds';
+import { barrel, cnTower, condo, condoPicture, cone, crane, rails } from './toronto/pieces';
+import { latchedBin, upsetCanoe } from './toronto/pub-signs';
 
 const GLASS = [0xffffff, 0xd9e6ea, 0xb9cdd8, 0xf1e6d8];
 const TRACKS = { lane: 2.4, from: 0, to: 74 };
@@ -45,24 +38,54 @@ const quarter = brickQuarter({
     { name: 'COMPOST & FOUND', goods: 'hats', paint: '#4a3a5e', letters: '#ffc9a0' },
     { name: 'TWO MINUTE CLOCKS', goods: 'clocks', paint: '#2b3f66', letters: '#ffe08a' },
   ],
-  names: ['THE LATCHED BIN', 'DELAYED GRATIFICATION', 'THE LATCHED BIN', 'THE LAST TRANSFER'],
+  names: ['THE LATCHED BIN', 'THAW & ORDER', 'THE UPSET CANOE', 'THE LOST MITTEN'],
   ghosts: ['FINE SOAP & SNOW SHOVELS', 'BATHURST BROS · LOCKS FOR LIDS', 'NEXT CAR: TWO MINUTES'],
   door: '#23474f',
-  pubSign: latchedBin,
+  market: [
+    {
+      trade: 'fruit',
+      name: 'THE ROOT OF THE MATTER',
+      paint: '#2f4a38',
+      letters: '#f5e2b0',
+      canvas: [0x3c7048, 0xf6eed8],
+      skirt: 0x2f5a3c,
+    },
+    {
+      trade: 'syrup',
+      name: 'STICKY EVIDENCE · MAPLE SYRUP',
+      paint: '#8c1f26',
+      letters: '#fff0cf',
+      canvas: [0xc4202a, 0xf8f3e8],
+      skirt: 0x7d2f28,
+    },
+    {
+      trade: 'toques',
+      name: 'KEEP IT UNDER YOUR TOQUE',
+      paint: '#2b3f66',
+      letters: '#ffe08a',
+      canvas: [0x2f5f9a, 0xf6eed8],
+      skirt: 0x2b3f66,
+    },
+    {
+      trade: 'lost',
+      name: 'LEFT ON THE 501, FOUND HERE',
+      paint: '#5a3524',
+      letters: '#ffdca0',
+      canvas: [0xe0892f, 0xf6eed8],
+      skirt: 0x54453a,
+    },
+  ],
+  wardrobe: 'toronto',
+  pubSigns: (atlas) => [latchedBin(atlas.cell('bin-label', ...LABEL, noRaccoons)), upsetCanoe],
+  murals: TORONTO_MURALS,
+  courts: TORONTO_COURTS,
 });
-
-function latchedBin(kit: StreetKit, y: number) {
-  kit.rod('solid', 0x1c1d20, [0, y + 1.25, 0], [0, y + 1.25, 1.4], 0.03);
-  for (const z of [0.72, 1.08]) kit.rod('solid', 0x1c1d20, [0, y + 0.85, z], [0, y + 1.25, z], 0.012);
-  kit.at(0, y - 0.05, 0.9, Math.PI / 2, () => {
-    greenBin(kit, [0, 0, 0], { open: true });
-    raccoon(kit, [0, 0.55, 0.02], { size: 0.72, pose: 'peeking' });
-  });
-}
 
 function tracks(kit: StreetKit) {
   for (const lane of [-TRACKS.lane, TRACKS.lane]) rails(kit, lane, TRACKS.from, TRACKS.to);
 }
+
+const SOUTH = ALL_DIRS.indexOf('south');
 
 function skyline(kit: StreetKit, picture: UvRect, rng: Rng, arm: number) {
   tracks(kit);
@@ -74,7 +97,7 @@ function skyline(kit: StreetKit, picture: UvRect, rng: Rng, arm: number) {
       if (!kit.fine && i % 3 === 1) return;
       condo(kit, picture, [x, 0, -back], [width, tall, width], GLASS[(i + seed) % GLASS.length]);
     });
-    if (arm % 2 === 0) cnTower(kit, [3, 0, -4], 104);
+    if (arm === SOUTH) cnTower(kit, [3, 0, -4], 104);
     else crane(kit, [2, 0, -6], 66, seed);
     if (kit.fine) crane(kit, [arm % 2 ? -30 : 36, 0, 6], 52, seed + 2);
   });
@@ -85,31 +108,28 @@ function landmarkSkyline(kit: StreetKit, arm: number, spire: boolean) {
   tracks(kit);
   if (!kit.fine) return;
   kit.at(0, 0, 138, Math.PI, () => {
-    if (arm % 2) crane(kit, [2, 0, -6], 66, arm);
+    if (arm !== SOUTH) crane(kit, [2, 0, -6], 66, arm);
     else if (spire) cnTower(kit, [3, 0, -4], 104);
   });
 }
 
-function furniture(kit: StreetKit, rng: Rng, spot: number) {
+function binsOut(kit: StreetKit, x: number, draw: () => void) {
+  kit.at(x, 0, -0.1, Math.PI + (kit.extra() - 0.5) * 0.7, draw);
+}
+
+function furniture(kit: StreetKit, label: UvRect, rng: Rng, spot: number) {
   if (spot === 0)
     nearKerb(kit, [
       () => {
-        greenBin(kit, [-0.35, 0, 0]);
-        greenBin(kit, [0.35, 0, 0.05], { open: true, yaw: 0.2 });
+        binsOut(kit, -0.42, () => compost(kit, label, false));
+        binsOut(kit, 0.42, () => compost(kit, label, true));
       },
-      () => {
-        for (const x of [-0.8, 0.8]) bikeRing(kit, [x, 0, 0]);
-      },
-      () => {
-        greenBin(kit, [0, 0, 0], { open: true });
-        raccoon(kit, [0, 0.55, 0.02], { pose: 'peeking' });
-      },
+      () => ringStands(kit),
+      () => binsOut(kit, 0, () => compost(kit, label, true, 'peeking')),
     ]);
-  else if (spot === 1) for (const x of [-0.9, 0, 0.9]) bikeRing(kit, [x, 0, 0]);
-  else if (spot === 2) {
-    greenBin(kit, [0, 0, 0], { open: true, yaw: 0.3 });
-    raccoon(kit, [0.62, 0, 0.1], { size: 0.9, yaw: -0.7 });
-  } else if (spot % 2) barrel(kit, [pickFloat(rng, -0.4, 0.4), 0, 0]);
+  else if (spot === 1) ringStands(kit);
+  else if (spot === 2) binsOut(kit, 0, () => compost(kit, label, true, 'snacking'));
+  else if (spot % 2) barrel(kit, [pickFloat(rng, -0.4, 0.4), 0, 0]);
   else for (const x of [-0.7, 0.7]) cone(kit, [x, 0, 0]);
 }
 
@@ -123,10 +143,12 @@ function wires(kit: StreetKit, rng: Rng, z: number) {
 
 function dress(atlas: StreetAtlas, rng: Rng): Dressing {
   const tower = atlas.cell('condo', 128, 256, condoPicture);
+  const dressed = quarter(atlas, rng);
+  const label = atlas.cell('bin-label', ...LABEL, noRaccoons);
   return {
-    ...quarter(atlas, rng),
+    ...dressed,
     lamp: (kit, near) => lantern(kit, 0x2b333a, lit(0xffe0ae, 2.2), near, 4.3),
-    furniture,
+    furniture: (kit, random, spot) => furniture(kit, label, random, spot),
     overhead: wires,
     skyline: (kit, random, arm) => skyline(kit, tower, random, arm),
   };

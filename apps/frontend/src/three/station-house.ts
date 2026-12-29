@@ -3,13 +3,17 @@ import { brickwork } from './brickwork';
 import { paintTexture } from './canvas-textures';
 import { TFL_BLUE, TFL_RED } from './palette';
 import { makeRng } from './rng';
-import { bookingHall } from './station-hall';
+import { bookingHall, FITTINGS } from './station-hall';
 import { StreetKit } from './street-kit';
+import { travelByTube } from './tube-ride';
+import { WayDown } from './tube-way-down';
 import { dress, hitBox } from './vehicle-assembly';
 import { cell, partsMat, placeUv, type Rect, type Swatch } from './vehicle-atlas';
 import { type CoachKit, chamfered, coachwork, gridUv, turned } from './vehicle-coach';
 import {
+  block,
   cachedTexture,
+  type Entrance,
   eveningLamp,
   hex,
   type Mat,
@@ -43,8 +47,6 @@ const CELLS = {
   steamSign: [0, 88, 704, 88],
   bar: [704, 0, 320, 64],
   opened: [704, 64, 320, 112],
-  hall: [0, 176, 512, 336],
-  hallSide: [512, 176, 256, 336],
   window: [768, 176, 128, 128],
   poster: [896, 176, 128, 192],
   posterTwo: [768, 304, 128, 192],
@@ -63,19 +65,6 @@ function plain(geometry: THREE.BufferGeometry, name: StationCell) {
   const uv = geometry.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, 0.5);
   return on(geometry, name);
-}
-
-function tiles(ctx: CanvasRenderingContext2D, [x, y, w, h]: Rect, ink: string, line: string) {
-  const size = 14;
-  ctx.fillStyle = ink;
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = line;
-  for (let row = 0; row * size < h; row++) {
-    ctx.fillRect(x, y + row * size, w, 1);
-    for (let col = 0; col * size * 2 < w + size; col++) {
-      ctx.fillRect(x + col * size * 2 + (row % 2) * size, y + row * size, 1, size);
-    }
-  }
 }
 
 function poster(ctx: CanvasRenderingContext2D, [x, y, w, h]: Rect, [paper, ink, shade]: string[], lines: string[]) {
@@ -121,58 +110,6 @@ function paintSheet(ctx: CanvasRenderingContext2D, scale: number) {
   board('bar', hex(TFL_BLUE), '#ffffff', '700 42px Arial, sans-serif', 'UNDERGROUND');
   board('opened', '#1b2a22', '#f0dca6', `700 58px ${serif}`, 'EST. 1863', '#e6c063');
 
-  const [hx, hy, hw, hh] = CELLS.hall;
-  tiles(ctx, CELLS.hall, '#e6dcc0', 'rgba(120,100,70,0.35)');
-  tiles(ctx, [hx, hy + hh * 0.62, hw, hh * 0.38], '#2f5a45', 'rgba(10,30,20,0.5)');
-  ctx.fillStyle = '#7c1d1d';
-  ctx.fillRect(hx, hy + hh * 0.59, hw, 9);
-  const mouth = ctx.createLinearGradient(0, hy + 90, 0, hy + hh);
-  mouth.addColorStop(0, '#caa46a');
-  mouth.addColorStop(0.55, '#7a5a34');
-  mouth.addColorStop(1, '#2a1c10');
-  ctx.fillStyle = '#6b1a1a';
-  ctx.beginPath();
-  ctx.arc(hx + hw / 2, hy + 170, 98, Math.PI, 0);
-  ctx.lineTo(hx + hw / 2 + 98, hy + hh);
-  ctx.lineTo(hx + hw / 2 - 98, hy + hh);
-  ctx.fill();
-  ctx.fillStyle = mouth;
-  ctx.beginPath();
-  ctx.arc(hx + hw / 2, hy + 170, 84, Math.PI, 0);
-  ctx.lineTo(hx + hw / 2 + 84, hy + hh);
-  ctx.lineTo(hx + hw / 2 - 84, hy + hh);
-  ctx.fill();
-  for (let i = 0; i < 9; i++) {
-    const inset = 78 - i * 5;
-    ctx.fillStyle = `rgba(255,226,170,${0.5 - i * 0.045})`;
-    ctx.fillRect(hx + hw / 2 - inset, hy + hh - 10 - i * 11, inset * 2, 3);
-  }
-  ctx.fillStyle = hex(TFL_BLUE);
-  ctx.fillRect(hx + hw / 2 - 78, hy + 26, 156, 34);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '700 23px Arial, sans-serif';
-  ctx.fillText('TO THE TRAINS', hx + hw / 2, hy + 44, 144);
-  for (const x of [hx + 28, hx + hw - 128]) {
-    ctx.fillStyle = '#4a2f1a';
-    ctx.fillRect(x - 6, hy + 84, 112, 150);
-    ctx.fillStyle = '#ffe9b4';
-    ctx.fillRect(x + 6, hy + 98, 88, 92);
-    ctx.fillStyle = '#5a3a24';
-    ctx.beginPath();
-    ctx.arc(x + 50, hy + 142, 15, 0, Math.PI * 2);
-    ctx.roundRect(x + 24, hy + 158, 52, 32, 12);
-    ctx.fill();
-    ctx.fillStyle = '#f0dca6';
-    ctx.font = '700 17px Arial, sans-serif';
-    ctx.fillText('TICKETS', x + 50, hy + 213, 90);
-  }
-
-  const [sx, sy, sw, sh] = CELLS.hallSide;
-  tiles(ctx, CELLS.hallSide, '#e2d7ba', 'rgba(120,100,70,0.35)');
-  tiles(ctx, [sx, sy + sh * 0.62, sw, sh * 0.38], '#2f5a45', 'rgba(10,30,20,0.5)');
-  ctx.fillStyle = '#7c1d1d';
-  ctx.fillRect(sx, sy + sh * 0.59, sw, 9);
-  poster(ctx, [sx + 76, sy + 34, 104, 150], ['#e9dcb4', '#22303c', '#3d6d7c'], ['KEW', 'IN BLOSSOM TIME']);
   poster(ctx, CELLS.poster, ['#f0e2b8', '#7a1d1d', '#c8782a'], ['THE HEATH', 'BY THE NORTHERN TRAINS']);
   poster(ctx, CELLS.posterTwo, ['#20364a', '#f2e3b4', '#d8a23c'], ['STARLIGHT', 'LAST TRAIN 12.40']);
 
@@ -439,30 +376,14 @@ function flanks(kit: CoachKit) {
   }
 }
 
-function paintedHall(kit: CoachKit) {
-  const depth = -HALL_BACK - 0.3;
-  const middle = HALL_BACK + depth / 2;
-  const back = new THREE.PlaneGeometry(DOOR.half * 2 + 0.6, DOOR.top + 0.1);
-  kit.add('saloon', on(back, 'hall'), at(0, DOOR.top / 2 + 0.1, HALL_BACK));
-  for (const side of SIDES) {
-    const face = new THREE.PlaneGeometry(depth, DOOR.top + 0.1).rotateY((-side * Math.PI) / 2);
-    kit.add('saloon', on(face, 'hallSide'), at(side * (DOOR.half + 0.12), DOOR.top / 2 + 0.1, middle));
-  }
-  const lid = new THREE.PlaneGeometry(DOOR.half * 2 + 0.6, depth).rotateX(Math.PI / 2);
-  kit.add('saloon', plain(lid, 'warm'), at(0, DOOR.top + 0.08, middle));
-  const floor = new THREE.PlaneGeometry(DOOR.half * 2 + 0.3, depth).rotateX(-Math.PI / 2);
-  kit.add('parts', cell(floor, 'stone'), at(0, 0.17, middle));
-  for (const z of [-0.9, -2.1]) {
-    kit.add('lamps', plain(new THREE.SphereGeometry(0.13, 6, 4), 'globe'), at(0, 2.6, z));
-    kit.box('gunmetal', [0.03, 0.34, 0.03], [0, 2.86, z]);
-  }
-}
-
 function doorway(kit: CoachKit) {
   const { fine } = kit;
   kit.box('gunmetal', [DOOR.half * 2, 0.08, 0.1], [0, 2.42, -0.12]);
-  const transom = new THREE.PlaneGeometry(DOOR.half * 2, 0.48);
-  kit.add('lamps', plain(transom, 'warm'), at(0, 2.7, -0.16));
+  for (const [turn, z] of [
+    [0, -0.16],
+    [Math.PI, -0.165],
+  ])
+    kit.add('lamps', plain(new THREE.PlaneGeometry(DOOR.half * 2, 0.48).rotateY(turn), 'warm'), at(0, 2.7, z));
   for (const x of fine ? every(-1.12, 1.12, 0.28) : [-0.7, 0, 0.7]) {
     kit.box('gunmetal', [0.03, 0.48, 0.05], [x, 2.7, -0.13]);
   }
@@ -542,6 +463,26 @@ function totem(kit: CoachKit) {
   kit.trim('navy', new THREE.BoxGeometry(1.64, 0.31, 0.15), turnedTo(0, 0));
 }
 
+const GATES = DOOR.half - 0.42;
+const HALL_HALF = 1.52;
+const HALL_FLOOR = 0.17;
+
+const WAY_IN: Pick<Entrance, 'way' | 'inside'> = {
+  way: () => [new THREE.Vector3(0, 1.7, 1.3)],
+  inside: () => [new THREE.Vector3(0, 1.7 + HALL_FLOOR, -0.4), new THREE.Vector3(0, 1.7 + HALL_FLOOR, HALL_BACK + 0.9)],
+};
+const HALL_SOLIDS = [
+  ...SIDES.flatMap((side) => [
+    block(side * GATES, 0, -0.35, (side * W) / 2, 3, 0.12),
+    block(side * HALL_HALF, 0, -D, (side * W) / 2, 3, -0.35),
+  ]),
+  block(-HALL_HALF, 0, -D, HALL_HALF, 3, HALL_BACK),
+  block(-HALL_HALF, 0, HALL_BACK, HALL_HALF, HALL_FLOOR, 0.39),
+  block(-HALL_HALF, 0, 0.39, HALL_HALF, 0.09, 0.81),
+  block(W / 2 - 0.4, 0, 1.9, W / 2 - 0.2, 3, 2.1),
+];
+const HALL_ROOF = block(-HALL_HALF, 0, -D, HALL_HALF, 3.2, 0);
+
 export function createUnderground(
   targetNodeId: number,
   { hover = 0x5c1c14, walls = 'faience' }: StationLook = {},
@@ -567,16 +508,17 @@ export function createUnderground(
       windows(kit);
       mouldings(kit);
       flanks(kit);
-      if (!fine) paintedHall(kit);
       doorway(kit);
       signs(kit, walls);
       totem(kit);
     }),
-    { paint: brick, parts: partsMat(fine), lamps, saloon: lit(0.95, 0.4), accent: lit(0.4, 0.2, 0xa0a0a0) }
+    { paint: brick, parts: partsMat(fine), lamps, accent: lit(0.4, 0.2, 0xa0a0a0) }
   );
-  if (fine) group.add(...bookingHall(), ...rooms(targetNodeId));
+  const { parts, painted } = bookingHall(fine);
+  group.add(...parts, new WayDown(fine, painted));
+  if (fine) group.add(...rooms(targetNodeId));
   eveningLamp(group, { colour: 0xffb56a, intensity: 0.14, reach: 6, size: 0.8 }, { x: 0, y: 2.3, z: 0.9 });
-  return makeHandle(
+  const handle = makeHandle(
     group,
     hitBox(group, [W + 0.4, H + 0.6, D + 0.4], H / 2, -D / 2),
     'underground',
@@ -587,6 +529,9 @@ export function createUnderground(
       rideForwardLocal: new THREE.Vector3(0, 0, -1),
     }
   );
+  handle.entrance = { ...WAY_IN, solids: fine ? [...HALL_SOLIDS, ...FITTINGS] : HALL_SOLIDS, roof: HALL_ROOF };
+  handle.travel = (stage) => travelByTube(stage, fine);
+  return handle;
 }
 
 export const stationSign = on;

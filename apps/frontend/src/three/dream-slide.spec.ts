@@ -42,7 +42,7 @@ it('dreamSlide_hovered_lightsUpAndGoesBack', () => {
   const levels = () =>
     meshesOf(group, hitMesh)
       .filter(({ name }) => name !== 'vehicle-focus')
-      .map(({ material }) => (material as THREE.MeshStandardMaterial).emissiveIntensity);
+      .flatMap(({ material }) => (material instanceof THREE.MeshStandardMaterial ? [material.emissiveIntensity] : []));
   const before = levels();
   setHover(true);
   expect(levels()).not.toEqual(before);

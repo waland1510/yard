@@ -3,10 +3,11 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { ARRIVAL_INTERVAL, BRAKE_SECONDS, platformDistance, platformPhase } from '../core/rail-timing';
 import { part } from './front-shapes';
 import { markLamp } from './lamp-light';
-import type { LiverpoolArt } from './liverpool-art';
+import { type LiverpoolArt, PANE } from './liverpool-art';
 import { markRestless } from './mesh-flags';
 import type { Raised } from './set-kit';
 import { lit, StreetKit } from './street-kit';
+import { gather, Throng } from './throng';
 
 const STEEL = 0x565a60;
 const BLACK = 0x15161a;
@@ -16,33 +17,33 @@ const YELLOW = 0xc98a14;
 const ARRIVING = new THREE.Color(6, 5.5, 3.7);
 const LEAVING = new THREE.Color(1.9, 0.04, 0.02);
 
-const TRACK = { x: 2.58, y: 0.92, z: -25.72, turn: 0.446 };
+export const TRACK = { x: 2.58, y: 0.92, z: -25.72, turn: 0.446 };
 const CARS = [-6.7, -20.4];
 const CAR = { wide: 3.55, high: 3.86, long: 13 };
 
-export function liverpoolTracks(kit: StreetKit) {
-  for (const side of [-1, 1]) {
-    kit.at(side * TRACK.x, TRACK.y, TRACK.z, -side * TRACK.turn, () => {
-      for (const x of [-0.94, 0.94]) {
-        kit.box('iron', 0x8d9094, [x, 0.02, -16], [0.09, 0.17, 34]);
-        kit.box('solid', BLACK, [x, 0.04, 1.25], [0.2, 0.86, 0.24]);
-        if (!kit.fine) continue;
-        kit.slab('solid', BLACK, [x, 0.42, 0.72], [0.12, 0.12, 1.24], [0.6, 0, 0]);
-        kit.shape(BUFFER, 'iron', STEEL, [x, 0.94, 1.12], [0.17, 0.17, 0.32]);
-      }
-      kit.box('solid', 0x9a2024, [0, 0.76, 1.3], [2.5, 0.24, 0.16]);
-      if (kit.fine) for (const x of [-0.8, 0, 0.8]) kit.box('trim', 0xd2ccbc, [x, 0.765, 1.385], [0.34, 0.23, 0.01]);
-      kit.ball('glow', lit(0xff2418, 2.4), [0, 1.16, 1.36], [0.075, 0.075, 0.05]);
-      const sleepers = kit.fine ? 32 : 16;
-      for (let i = 0; i < sleepers; i++) kit.box('solid', 0x2c2723, [0, 0, (-i * 32) / sleepers], [2.6, 0.06, 0.24]);
-    });
+export function deadEnd(kit: StreetKit) {
+  for (const x of [-0.94, 0.94]) {
+    kit.box('iron', 0x8d9094, [x, 0.02, -16], [0.09, 0.17, 34]);
+    kit.box('solid', BLACK, [x, 0.04, 1.25], [0.2, 0.86, 0.24]);
+    if (!kit.fine) continue;
+    kit.slab('solid', BLACK, [x, 0.42, 0.72], [0.12, 0.12, 1.24], [0.6, 0, 0]);
+    kit.shape(BUFFER, 'iron', STEEL, [x, 0.94, 1.12], [0.17, 0.17, 0.32]);
   }
+  kit.box('solid', 0x9a2024, [0, 0.76, 1.3], [2.5, 0.24, 0.16]);
+  if (kit.fine) for (const x of [-0.8, 0, 0.8]) kit.box('trim', 0xd2ccbc, [x, 0.765, 1.385], [0.34, 0.23, 0.01]);
+  kit.ball('glow', lit(0xff2418, 2.4), [0, 1.16, 1.36], [0.075, 0.075, 0.05]);
+  const sleepers = kit.fine ? 32 : 16;
+  for (let i = 0; i < sleepers; i++) kit.box('solid', 0x2c2723, [0, 0, (-i * 32) / sleepers], [2.6, 0.06, 0.24]);
+}
+
+export function liverpoolTracks(kit: StreetKit) {
+  for (const side of [-1, 1]) kit.at(side * TRACK.x, TRACK.y, TRACK.z, -side * TRACK.turn, () => deadEnd(kit));
 }
 
 const BUFFER = new THREE.CylinderGeometry(1, 1, 1, 12).rotateX(Math.PI / 2);
 const AXLE = new THREE.CylinderGeometry(0.39, 0.39, 2.99, 12).rotateZ(Math.PI / 2);
 
-function carriages(kit: StreetKit, art: LiverpoolArt, paint: number) {
+export function carriages(kit: StreetKit, art: Pick<LiverpoolArt, 'carriage'>, paint: number) {
   const { wide, high, long } = CAR;
   const segments = kit.fine ? 3 : 1;
   const shell = new RoundedBoxGeometry(wide, high, long, segments, 0.41);
@@ -64,10 +65,11 @@ function carriages(kit: StreetKit, art: LiverpoolArt, paint: number) {
       const bays = [-5.3, -3.35, -1.4, 0.55, 2.5, 4.45];
       bays.forEach((at, i) => {
         const from = i / bays.length;
-        const rect = part(art.carriage, from * 0.5 + n * 0.5, 0, (from + 0.9 / bays.length) * 0.5 + n * 0.5, 1);
         const door = i === 1 || i === 4;
         for (const half of door ? [0, 1] : [0]) {
           const [w, x] = door ? [0.56, at + 0.24 + half * 0.78] : [1.66, at + 0.02];
+          const left = (from + (half * 0.45) / bays.length + n) / 2;
+          const rect = part(art.carriage, left, 0, left + (w / PANE.wide) * PANE.share, 1);
           const start = side > 0 ? z + x + w : z + x;
           const [y, h] = door ? [2.2, 1.32] : [2.24, 1.2];
           kit.sheet('pane', 0xffffff, [side * (out + 0.03), y, start], [0, 0, -side * w], [0, h, 0], 0xffffff, rect);
@@ -89,7 +91,7 @@ function carriages(kit: StreetKit, art: LiverpoolArt, paint: number) {
   shell.dispose();
 }
 
-function cabFront(kit: StreetKit, paint: number) {
+export function cabFront(kit: StreetKit, paint: number) {
   const segments = kit.fine ? 3 : 1;
   const face = new RoundedBoxGeometry(3.51, 3.63, 0.72, segments, 0.33);
   const screen = new RoundedBoxGeometry(2.96, 1.5, 0.21, kit.fine ? 2 : 1, 0.102);
@@ -121,6 +123,7 @@ function cabFront(kit: StreetKit, paint: number) {
 }
 
 const LENS = new THREE.SphereGeometry(1, 12, 8);
+const SPINE = Array.from({ length: 19 }, (_, i) => -1.4 - i * 1.4);
 
 export function liverpoolTrains(group: THREE.Group, art: LiverpoolArt, { join }: Raised, fine: boolean) {
   const puff = new THREE.Vector2();
@@ -150,9 +153,18 @@ export function liverpoolTrains(group: THREE.Group, art: LiverpoolArt, { join }:
     cab.add(lamps);
     cab.traverse(markRestless);
     const beam = markLamp(cab, { colour: 0xffddab, intensity: 0.2, reach: 7 }, { x: 0, y: 1.42, z: 1.56 });
+    const throng = new Throng();
+    throng.bodies = [cab];
+    gather(line, throng);
+    const block = () => {
+      for (const z of SPINE) throng.stands(0, 0, cab.position.z + z, 1.55, 4.4);
+      throng.settle();
+    };
+    block();
     return (seconds: number) => {
       const phase = platformPhase(seconds, platform);
       cab.position.z = -platformDistance(phase);
+      block();
       const departing = phase > ARRIVAL_INTERVAL + BRAKE_SECONDS - 0.7;
       headlight.color.copy(departing ? LEAVING : ARRIVING);
       beam.intensity = departing ? 0 : 0.2;

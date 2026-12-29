@@ -1,11 +1,9 @@
 // Glassy celesta notes echo down the nave over low, slowly bending fifths.
 // Wrap each decay into the opening chord so the return is seamless.
 export const SCORE_LENGTH = 20;
-let cached: AudioBuffer | undefined;
 
-export function hallScore(audio: AudioContext) {
+export function* hallScore(audio: AudioContext) {
   const rate = audio.sampleRate;
-  if (cached?.sampleRate === rate) return cached;
   const loop = audio.createBuffer(1, rate * SCORE_LENGTH, rate);
   const data = loop.getChannelData(0);
   function note(at: number, key: number, bowed: boolean) {
@@ -33,12 +31,16 @@ export function hallScore(audio: AudioContext) {
     [41, 69, 72, 79, 84],
     [36, 67, 74, 76, 69],
   ];
-  phrases.forEach(([bass, ...bells], bar) => {
+  for (const [bar, [bass, ...bells]] of phrases.entries()) {
     const start = bar * 5;
     note(start, bass, true);
+    yield;
     note(start + 0.22, bass + 7, true);
-    bells.forEach((key, i) => note(start + [0.27, 1.54, 2.15, 3.97][i], key, false));
-  });
-  cached = loop;
+    yield;
+    for (const [i, key] of bells.entries()) {
+      note(start + [0.27, 1.54, 2.15, 3.97][i], key, false);
+      yield;
+    }
+  }
   return loop;
 }

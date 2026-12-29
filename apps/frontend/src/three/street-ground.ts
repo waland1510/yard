@@ -52,6 +52,7 @@ const FAR_SIDE = 60;
 const LINES_FROM = 5.4;
 const HORIZON = 150;
 export const COURT_DEPTH = 24;
+const PAVED = COURT_DEPTH + 0.5;
 /** As far as the houses at the back of a court go. Next to a low station all of the ground up to there shows. */
 const OPEN_CORNER = 20;
 
@@ -257,15 +258,17 @@ export function layGround(
   kit: StreetKit,
   look: DistrictLook,
   site: StreetSite,
-  { nodeId, setBack, waterside: { basin, quays } = { basin: COURT_DEPTH, quays: COURT_DEPTH } }: GroundPlan
+  { nodeId, setBack, waterside }: GroundPlan
 ) {
+  const { basin, quays } = waterside ?? { basin: PAVED, quays: PAVED };
   const { paving, road } = look;
   kit.floor('road', road, -ROAD_HALF, -ROAD_HALF, ROAD_HALF, ROAD_HALF, ROAD_Y);
   if (site.roads.length > 2 && site.scene.size === 0 && !look.markings) boxJunction(kit);
   const base = tinted(paving, 0.8);
   for (const q of QUADRANTS) {
     streetCorner(kit, look, site, q);
-    if (!site.scene.has(q)) continue;
+    const wet = onRiver(site, q) || (waterside && quadrantDirs(q).some((dir) => mouthOf(site, dir) === 'court'));
+    if (wet) continue;
     kit.at(0, 0, 0, CORNER_YAW[q], () => kit.floor('paving', base, ROAD_HALF, ROAD_HALF, HORIZON, HORIZON, BASE_Y));
   }
   for (const dir of ALL_DIRS) {
@@ -275,6 +278,7 @@ export function layGround(
       kerb(kit, dampness(look), [ROAD_HALF, ROAD_HALF], [-ROAD_HALF, ROAD_HALF], mouth === 'scene');
       if (mouth === 'scene') return kit.floor('paving', base, -ROAD_HALF, ROAD_HALF, ROAD_HALF, HORIZON, BASE_Y);
       if (mouth === 'river') return kit.floor('paving', paving, -ROAD_HALF, ROAD_HALF, ROAD_HALF, QUAY, PAVEMENT_Y);
+      if (!waterside) kit.floor('paving', base, -ROAD_HALF, ROAD_HALF, ROAD_HALF, HORIZON, BASE_Y);
       const back = setBack(dir);
       kit.floor('paving', paving, -ROAD_HALF, ROAD_HALF, ROAD_HALF, basin + back, PAVEMENT_Y);
       for (const side of [-1, 1] as const) {

@@ -251,7 +251,7 @@ function pirouette(turn: number): Stance {
   };
 }
 
-export function piazzaShow(group: THREE.Group, glow: THREE.Texture, quality: QualityTier = 'high') {
+export function* piazzaShow(group: THREE.Group, glow: THREE.Texture, quality: QualityTier = 'high') {
   const stage = new THREE.Group();
   stage.position.set(0, 0.092, -8.36);
   group.add(stage);
@@ -265,7 +265,7 @@ export function piazzaShow(group: THREE.Group, glow: THREE.Texture, quality: Qua
   const carpet = puppets.piece(CARPET_ROLL, 0xffffff);
   const takings = [puppets.piece(TOP_HAT, 0xffffff, 'gloss'), puppets.piece(TIPS, 0xffffff, 'metal')];
   const luggage = [puppets.piece(CASE, 0xffffff), puppets.piece(SPEAKER, 0xffffff)];
-  puppets.raise(group, quality === 'high' ? 'near' : 'far', { mixed: true });
+  yield* puppets.raiseInTurns(group, quality === 'high' ? 'near' : 'far', { mixed: true });
 
   const dancer = new THREE.Group();
   dancer.name = 'piazza-ballerina';

@@ -1,10 +1,11 @@
 import './settings-panel.css';
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { type GraphicsQuality, resolveQualityTier } from '../core/device-surface';
 import type { JourneyMode } from '../core/journey-timing';
 import { isSeasonal, SEASON_LOOKS } from '../core/seasons';
 import { getTheme, isInLondon } from '../core/theme-registry';
+import { type Feel, SENSITIVITY, VIEW } from '../core/walking-feel';
 import { wording } from '../i18n/wording';
 import { selectCallAvailable, selectCallJoined, selectOthersInCall, useCallStore } from '../stores/call-store';
 import { useGameStateStore } from '../stores/game-state-store';
@@ -18,6 +19,7 @@ import {
 import { Dropdown } from './dropdown';
 import { Icon, type IconName } from './icons';
 import { isShared, useInvite } from './invite-button';
+import { KeyList, MAP_KEYS, STREET_KEYS } from './key-card';
 import { LanguagePicker } from './language-picker';
 import { PairPhone, useCanPair } from './pair-control';
 import { SoundSettings, Switch } from './sound-settings';
@@ -37,8 +39,6 @@ const LOOKS = SEASON_LOOKS.map((value) => ({
   value,
   name: value === 'auto' || value === 'none' ? t.season[value] : wording().seasons.names[value],
 }));
-const KEYS = ['tab', 'm', 'space', 's', 'o', 'esc'] as const;
-const STREET_KEYS: readonly string[] = ['tab', 'esc'];
 
 /** Everything needed now and then. It sits at the side, so changes to picture and sound are seen and heard at once. */
 export function SettingsPanel({ onClose, onRules }: SettingsPanelProps) {
@@ -86,6 +86,7 @@ export function SettingsPanel({ onClose, onRules }: SettingsPanelProps) {
             <SoundSettings />
             <JourneySettings />
             <PictureSettings />
+            <WalkingSettings />
             <SeasonSettings />
             <TableSettings onPair={() => setView('pair')} onClose={close} />
             <LanguageSettings />
@@ -185,6 +186,80 @@ function PictureSettings() {
         </div>
       </fieldset>
     </>
+  );
+}
+
+function FeelSlider({
+  part,
+  least,
+  most,
+  step,
+}: { part: 'sensitivity' | 'view' } & Record<'least' | 'most' | 'step', number>) {
+  const value = useRunnerStore((s) => s.feel[part]);
+  const setFeel = useRunnerStore((s) => s.setFeel);
+  const { name, says } = t.walking[part];
+  const spoken = part === 'view' ? t.walking.degrees(value) : t.sound.percent(Math.round(value * 100));
+  return (
+    <div className="settings-channel">
+      <Icon name={part === 'view' ? 'eye' : 'sliders'} size={20} />
+      <div className="settings-words">
+        <strong>{name}</strong>
+        <small>{says}</small>
+      </div>
+      <output className="settings-amount" aria-hidden="true">
+        {part === 'view' ? `${value}°` : t.walking.factor(value)}
+      </output>
+      <input
+        type="range"
+        min={least}
+        max={most}
+        step={step}
+        value={value}
+        style={{ '--filled': `${((value - least) / (most - least)) * 100}%` } as CSSProperties}
+        aria-label={name}
+        aria-valuetext={spoken}
+        onChange={(event) => setFeel({ [part]: Number(event.target.value) } as Partial<Feel>)}
+      />
+    </div>
+  );
+}
+
+function WalkingSettings() {
+  const { inverted, bobbing } = useRunnerStore((s) => s.feel);
+  const setFeel = useRunnerStore((s) => s.setFeel);
+  const words = t.walking;
+  return (
+    <section>
+      <h3>{words.title}</h3>
+      <FeelSlider part="sensitivity" {...SENSITIVITY} />
+      <FeelSlider part="view" {...VIEW} />
+      <div className="settings-line">
+        <Icon name="arrowUpDown" size={20} />
+        <div className="settings-words">
+          <strong>{words.inverted.name}</strong>
+          <small id="inverted-says">{words.inverted.says}</small>
+        </div>
+        <Switch
+          on={inverted}
+          label={words.inverted.name}
+          describedBy="inverted-says"
+          onToggle={() => setFeel({ inverted: !inverted })}
+        />
+      </div>
+      <div className="settings-line">
+        <Icon name="shoe" size={20} />
+        <div className="settings-words">
+          <strong>{words.bobbing.name}</strong>
+          <small id="bobbing-says">{words.bobbing.says}</small>
+        </div>
+        <Switch
+          on={bobbing}
+          label={words.bobbing.name}
+          describedBy="bobbing-says"
+          onToggle={() => setFeel({ bobbing: !bobbing })}
+        />
+      </div>
+    </section>
   );
 }
 
@@ -297,21 +372,7 @@ function Help({ onRules }: { onRules: () => void }) {
         </span>
         <Icon name="chevronRight" size={13} />
       </a>
-      {!touch && (
-        <dl className="settings-keys">
-          {KEYS.filter((key) => onStreet || !STREET_KEYS.includes(key)).map((key) => {
-            const [cap, does] = t.help.keys[key];
-            return (
-              <div key={key}>
-                <dt>
-                  <kbd>{cap}</kbd>
-                </dt>
-                <dd>{does}</dd>
-              </div>
-            );
-          })}
-        </dl>
-      )}
+      {!touch && <KeyList keys={onStreet ? STREET_KEYS : MAP_KEYS} />}
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { markRestless } from './mesh-flags';
+import { markRestless, markWater } from './mesh-flags';
 import { noise, vertexShader } from './night-shaders';
 import type { QualityTier } from './post-processing';
 import { openWater, type Vessel } from './water-surface';
@@ -162,6 +162,7 @@ export function serpentine(group: THREE.Group, boat: THREE.Group, birds: THREE.G
   const surface = new THREE.PlaneGeometry(174, 72).rotateX(-Math.PI / 2).translate(0, WATER_LEVEL, -42);
   const { lake, float } = (quality === 'low' ? paintedLake : clearLake)(surface, time, boat, birds);
   lake.name = 'serpentine';
+  markWater(lake);
   group.add(lake);
   return (t: number) => {
     time.value = t;

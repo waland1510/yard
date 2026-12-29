@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { DISC, DRUM } from '../front-shapes';
 import { GOLD } from '../panem-fire';
-import { BLACK_GLASS, capitolBanner, EMBER, hangBanner, roseUrn } from '../panem-regalia';
+import { BLACK_GLASS, capitolBanner, EMBER, hangBanner } from '../panem-regalia';
+import { roseUrn } from '../panem-roses';
 import { clearOut, sendHome } from '../stagecraft/camden-market-tools';
 import { type StreetKit, tinted } from '../street-kit';
 import type { Restyle } from '../world-set';
@@ -50,11 +51,13 @@ export const coventGarden: Restyle = {
   hour: 'day',
   atlas: [1024, 1024],
   signs: SIGNS,
-  add: (stage) => {
+  *add(stage) {
     const { kit, atlas, london, group, fine, onTick } = stage;
     sendHome(london, (part) => part instanceof THREE.Group && part.getObjectByName('juggling-orb') !== undefined);
     sendHome(london, (part) => part.name.startsWith('life-'));
+    yield;
     clearOut(london, inTheWay);
+    yield;
 
     const fire = burning();
     const moment: Moment = { burn: 0, heat: 0, heal: 0, open: 0, yaw: 0 };
@@ -64,7 +67,9 @@ export const coventGarden: Restyle = {
       fire.heat.value = moment.heat;
       fire.heal.value = moment.heal;
     });
+    yield;
     const rig = showCast(stage, moment);
+    yield;
     const size = MODEL_SIZE * 0.96;
     catwalk(stage, fire, size);
 
@@ -92,6 +97,7 @@ export const coventGarden: Restyle = {
         kit.pane(rect, 0, CARD.lift, CARD.ahead, 0.62, 0.42);
         kit.at(0, 0, CARD.ahead - 0.012, Math.PI, () => kit.pane(rect, 0, CARD.lift, 0, 0.62, 0.42));
       });
+      yield;
     }
 
     kit.at(0, 0, -19.55, 0, () => {
@@ -100,7 +106,7 @@ export const coventGarden: Restyle = {
       for (const side of [-1, 1]) kit.bud('trim', GOLD, [side * 4.4, 8.98, 0], 0.24, 0.6);
     });
     const banner = atlas.cell('banner', 200, 460, capitolBanner('#17181d', '#ff9a4a'));
-    for (const x of [-10.6, 10.6]) hangBanner(kit, banner, [x, 6.6, -17.15], 1.5, 3.4);
+    for (const x of [-6.2, 6.2]) hangBanner(kit, banner, [x, 6.6, -17.15], 1.5, 3.4);
 
     kit.at(4.9, GROUND, -7.1, -0.42, () => {
       for (const side of [-1, 1]) kit.rod('trim', GOLD, [side * 0.4, 0, 0.1], [side * 0.3, 1.9, -0.12], 0.025);
@@ -109,6 +115,6 @@ export const coventGarden: Restyle = {
       kit.pane(atlas.cell('programme', 300, 340, programme), 0, 0.73, 0.03, 1, 1.14);
     });
     bucket(kit, 1.55, -6.5);
-    for (const side of [-1, 1]) roseUrn(kit, [side * 5.4, GROUND, -12.6], 0.95);
+    for (const side of [-1, 1]) roseUrn(kit, [side * 5.4, GROUND, -12.6], 0.8);
   },
 };

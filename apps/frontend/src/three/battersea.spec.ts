@@ -93,3 +93,24 @@ it('battersea_resize_keepsTheChimneysAndReflectionAligned', () => {
   }
   scene.dispose();
 });
+
+it('battersea_riverBus_leavesAtFullSizeAndIsNotSeenToTurnUpAgain', () => {
+  installMatchMedia(false);
+  const scene = buildBattersea();
+  const boat = scene.group.getObjectByName('battersea-river-bus') as THREE.Group;
+  const size = boat.scale.x;
+  let last = Number.NaN;
+  let clear = 0;
+  for (let t = 0; t < POWER_LOOP; t += 1 / 30) {
+    scene.tick(t);
+    expect(boat.scale.x).toBe(size);
+    const seen = boat.visible
+      ? Math.max(...boat.children.flatMap((part) => (part instanceof THREE.Mesh ? [part.material.opacity] : [])))
+      : 0;
+    if (Math.abs(boat.position.x - last) > 1) expect(seen).toBeLessThan(0.02);
+    if (seen === 1) clear++;
+    last = boat.position.x;
+  }
+  expect(clear).toBeGreaterThan((POWER_LOOP * 30) / 2);
+  scene.dispose();
+});

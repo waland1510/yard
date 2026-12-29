@@ -35,6 +35,7 @@ const SPOTS: Record<QualityTier, number> = { low: 4, high: 16 };
 const FLOATS = 8;
 const CANDELA = 64;
 const HEAD = 0.22;
+const GLARE = 0.16;
 const GLINT = 0.5;
 const MARGIN = 2;
 const KEY = 12;
@@ -78,7 +79,7 @@ const throwLight = (from: number, to: number) => `
       near = inversesqrt( max( far, 1e-4 ) );
       dir = ray * near;
       cap = glow.a < 0. ? mix( .12, 1., smoothstep( -.5, .4, dir.y ) ) : 1.;
-      arriving = glow.rgb * ( cap * fade * fade / ( far + glow.a * glow.a ) );
+      arriving = glow.rgb * ( cap * fade * fade / ( far + glow.a * glow.a + ${GLARE.toFixed(2)} ) );
       landing = arriving * saturate( dot( lampNormal, dir ) );
       lampSum += landing;
       #ifdef STANDARD

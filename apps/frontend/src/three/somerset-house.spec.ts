@@ -4,6 +4,7 @@ import { MUSICAL_LANDMARKS } from '../core/chase-music-composer';
 import { landmarkScene, SOMERSET_HOUSE } from '../core/map-data';
 import { SKATE_BAR, SKATE_LOOP } from '../core/skating-waltz';
 import { installMatchMedia } from '../test/match-media';
+import { atOnce } from './in-turns';
 import { LANDMARKS } from './landmarks';
 import { buildSomersetHouse } from './somerset-house';
 import { RINK } from './somerset-ice';
@@ -108,7 +109,7 @@ it('somersetHouse_phone_keepsTheLeadPairAboveTheTicketBar', () => {
 
 it.each(['high', 'low'] as const)('winterTree_behindTheRinkOn_%s_keepsItsBoughsOffTheIce', (quality) => {
   const group = new THREE.Group();
-  winterTree(group, [], quality);
+  atOnce(winterTree(group, [], quality));
   group.updateMatrixWorld(true);
   const [point, place] = [new THREE.Vector3(), new THREE.Matrix4()];
   let nearest = Number.NEGATIVE_INFINITY;
@@ -131,7 +132,7 @@ it.each(['high', 'low'] as const)('winterTree_behindTheRinkOn_%s_keepsItsBoughsO
 
 it('winterTree_itsBaubles_hangFromTheBoughs', () => {
   const group = new THREE.Group();
-  winterTree(group, [], 'low');
+  atOnce(winterTree(group, [], 'low'));
   const glass = group.getObjectByName('tree-baubles') as THREE.InstancedMesh;
   const [place, corner] = [new THREE.Matrix4(), new THREE.Vector3()];
   const balls = Array.from({ length: glass.count }, (_, i) => {
@@ -151,4 +152,24 @@ it('winterTree_itsBaubles_hangFromTheBoughs', () => {
   const parts = group.children.filter((part): part is THREE.Mesh => part instanceof THREE.Mesh && part !== glass);
   // Only the boughs come near them all.
   expect(Math.min(...parts.map(widestGap))).toBeLessThan(0.15);
+});
+
+it('rinkSigns_seenFromTheIce_standInFrontOfThePostsOfTheBoards', () => {
+  installMatchMedia(false);
+  const { group, dispose } = buildSomersetHouse();
+  group.updateMatrixWorld(true);
+  const signs = group.getObjectsByProperty('name', 'rink-sign') as THREE.Mesh<THREE.PlaneGeometry>[];
+  expect(signs).toHaveLength(2);
+  const eye = new THREE.Raycaster();
+  eye.far = 0.4;
+  for (const sign of signs) {
+    const { width } = sign.geometry.parameters;
+    const ahead = new THREE.Vector3(0, 0, -1).transformDirection(sign.matrixWorld);
+    for (let x = 0.02 - width / 2; x < width / 2; x += 0.06) {
+      eye.set(sign.localToWorld(new THREE.Vector3(x, 0.2, 0)).addScaledVector(ahead, -0.2), ahead);
+      const [seen] = eye.intersectObject(group);
+      expect(seen.object).toBe(sign);
+    }
+  }
+  dispose();
 });

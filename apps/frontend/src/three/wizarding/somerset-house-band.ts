@@ -1,20 +1,21 @@
 import * as THREE from 'three';
 import { FINE_RING } from '../front-shapes';
 import { ICE_LEVEL } from '../ice-skaters';
-import { lathed } from '../lathe';
+import { lathed, type Profile } from '../lathe';
 import { markRestless } from '../mesh-flags';
 import { modelled } from '../modelled';
-import { clay, sculpt } from '../sculpture';
 import { BULB, lit, type Point } from '../street-kit';
 import { contactMaterial, SHAPES } from '../street-puppet-shapes';
+import { solidly } from '../throng';
+import { fiddle, fiddleBow } from '../wizard-fiddles';
 import type { Stage } from '../world-set';
 
 const SNOW = 0xeef3ff;
 const COAL = 0x17141c;
-const WOOD = 0x8a4a20;
 const BRASS = 0xd9a441;
 const MAESTRO: Point = [5.0, ICE_LEVEL, -9.7];
 const CELLO: Point = [6.9, ICE_LEVEL + 0.12, -9.6];
+const CELLIST = { long: 1.12, varnish: 0x9a5226, deep: 0.085, spike: 0.15 };
 
 const LANTERNS: readonly (readonly [x: number, y: number, z: number, size: number])[] = [
   [-3.1, 5.6, -9, 0.85],
@@ -31,8 +32,65 @@ const LANTERNS: readonly (readonly [x: number, y: number, z: number, size: numbe
   [15.6, 8.1, -22, 1.3],
 ];
 
+function draped(
+  [y, radius]: readonly [number, number],
+  [middle, wide]: readonly [number, number],
+  [top, hem]: readonly [number, number],
+  taper: number,
+  [across, down]: readonly [number, number]
+) {
+  const spots: number[] = [];
+  const faces: number[] = [];
+  for (let row = 0; row <= down; row++)
+    for (let i = 0; i <= across; i++) {
+      const [u, v] = [i / across - 0.5, row / down];
+      const [polar, turn] = [top + (hem - top) * v, middle + u * wide * (1 - taper * v)];
+      const out = radius * (1 + 0.012 * Math.cos(u * Math.PI * 6) * v);
+      spots.push(
+        Math.sin(turn) * Math.sin(polar) * out,
+        y + Math.cos(polar) * out * 0.94,
+        -Math.cos(turn) * Math.sin(polar) * out
+      );
+      if (row === down || i === across) continue;
+      const a = row * (across + 1) + i;
+      faces.push(a, a + across + 1, a + 1, a + 1, a + across + 1, a + across + 2);
+    }
+  const made = new THREE.BufferGeometry();
+  made.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3));
+  made.setIndex(faces);
+  made.computeVertexNormals();
+  return made;
+}
+
+const HAT: Profile = [
+  [0, 1.98],
+  [0.28, 1.985],
+  [0.39, 2.012],
+  [0.425, 2.045],
+  [0.405, 2.055],
+  [0.28, 2.028],
+  [0.232, 2.045],
+  [0.226, 2.24],
+  [0.252, 2.5],
+  [0.24, 2.52],
+  [0, 2.51],
+];
+const BAND: Profile = [
+  [0.226, 2.045],
+  [0.247, 2.052],
+  [0.246, 2.16],
+  [0.224, 2.168],
+];
+
 const snowman = (fine: boolean) =>
   modelled((kit) => {
+    const grid = fine ? ([16, 9] as const) : ([7, 5] as const);
+    kit.shape(draped([1.22, 0.436], [0, 2.7], [0.62, 2.35], 0.12, grid), 'solid', COAL, [0, 0, 0], [1, 1, 1]);
+    for (const side of [-1, 1]) {
+      const tail = draped([0.5, 0.605], [side * 0.3, 0.56], [0.42, 1.62], 0.55, [Math.ceil(grid[0] / 3), grid[1]]);
+      kit.shape(tail, 'solid', COAL, [0, 0, 0], [1, 1, 1]);
+      kit.ball('solid', BRASS, [side * 0.11, 0.985, -0.415], [0.028, 0.028, 0.016]);
+    }
     const round = new THREE.SphereGeometry(1, fine ? 22 : 11, fine ? 16 : 8);
     for (const [y, r] of [
       [0.5, 0.58],
@@ -58,37 +116,16 @@ const snowman = (fine: boolean) =>
         [1, 1, 0.6],
         [0, 0, side * 1.57]
       );
-      for (const z of [-0.42, -0.5])
-        kit.shape(
-          new THREE.ConeGeometry(0.17, 0.75, 4),
-          'solid',
-          COAL,
-          [side * 0.17, 0.85, z],
-          [1, 1, 0.3],
-          [Math.PI - 0.25, 0, 0]
-        );
     }
     for (let i = 0; i < 5; i++)
       kit.bud('solid', COAL, [(i - 2) * 0.05, 1.655 + Math.abs(i - 2) * 0.016, 0.265], 0.022, i);
     for (const y of [1.08, 1.28, 0.62]) kit.bud('solid', COAL, [0, y, y < 1 ? 0.57 : 0.42], 0.045, 0);
-    kit.shape(
-      lathed(
-        [
-          [0.4, 2.0],
-          [0.4, 2.035],
-          [0.23, 2.045],
-          [0.25, 2.5],
-          [0, 2.51],
-        ],
-        fine ? 24 : 12
-      ),
-      'solid',
-      COAL,
-      [0, 0, 0],
-      [1, 1, 1],
-      [-0.08, 0, 0.09]
-    );
-    kit.shape(FINE_RING, 'solid', 0xb31e35, [-0.18, 2.09, -0.16], [0.235, 0.235, 1], [Math.PI / 2 - 0.08, 0.09, 0]);
+    kit.within(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.08, 0, 0.09)), () => {
+      const sides = fine ? 28 : 12;
+      kit.shape(lathed(HAT, sides), 'solid', COAL, [0, 0, 0], [1, 1, 1]);
+      kit.shape(lathed(BAND, sides), 'solid', 0xb31e35, [0, 0, 0], [1, 1, 1]);
+      if (fine) kit.shape(BULB, 'solid', 0xb31e35, [0.252, 2.11, 0], [0.02, 0.055, 0.075]);
+    });
     kit.rod('solid', 0x4a3323, [-0.36, 1.3, 0.05], [-0.74, 1.62, 0.3], 0.028);
     kit.rod('solid', 0x4a3323, [-0.74, 1.62, 0.3], [-0.84, 1.78, 0.32], 0.016);
     kit.rod('solid', 0x4a3323, [-0.74, 1.62, 0.3], [-0.92, 1.66, 0.36], 0.016);
@@ -100,37 +137,6 @@ const baton = () =>
     kit.rod('solid', 0x4a3323, [0.4, 0.24, 0.24], [0.46, 0.4, 0.26], 0.016);
     kit.rod('solid', 0xfff2d6, [0.36, 0.2, 0.22], [0.5, 0.66, 0.5], 0.013);
     kit.shape(BULB, 'solid', lit(0xffd58a, 5), [0.505, 0.68, 0.51], [0.04, 0.04, 0.04]);
-  });
-
-const CASE = clay(
-  [
-    { at: [0, 0.42, 0], size: [0.33, 0.34, 0.3] },
-    { at: [0, 0.92, 0], size: [0.26, 0.26, 0.27] },
-    { at: [0, 0.68, 0], size: [0.19, 0.3, 0.25] },
-  ],
-  0.1
-);
-
-const cello = (fine: boolean) =>
-  modelled((kit) => {
-    const body = sculpt(CASE, {
-      low: [-0.5, -0.04, -0.46],
-      high: [0.5, 1.34, 0.46],
-      cell: fine ? 0.045 : 0.09,
-      colour: new THREE.Color(WOOD),
-      patina: new THREE.Color(0x3c1a0c),
-    });
-    kit.shape(body, 'solid', 0xffffff, [0, 0, 0], [1, 1, 0.4]);
-    kit.box('solid', COAL, [0, 0.78, 0.13], [0.075, 0.98, 0.03]);
-    kit.box('solid', 0x5e2f14, [0, 1.12, 0.06], [0.08, 0.72, 0.07]);
-    kit.shape(FINE_RING, 'solid', 0x5e2f14, [0, 1.9, 0.1], [0.05, 0.07, 1.4], [0, Math.PI / 2, 0]);
-    kit.box('solid', 0xd9b27a, [0, 0.55, 0.12], [0.2, 0.1, 0.03]);
-    kit.rod('solid', BRASS, [0, 0.1, 0], [0, -0.12, 0], 0.014);
-    for (const side of [-1, 1]) {
-      for (const y of [1.76, 1.84]) kit.rod('solid', COAL, [0, y, 0.06], [side * 0.13, y, 0.06], 0.014);
-      kit.rod('solid', COAL, [side * 0.15, 0.48, 0.122], [side * 0.13, 0.72, 0.112], 0.012);
-      kit.rod('solid', 0xf4ead2, [side * 0.02, 0.24, 0.165], [side * 0.012, 1.86, 0.13], 0.004);
-    }
   });
 
 /** Hung on nothing, with snow on its roof. */
@@ -226,13 +232,14 @@ export function winterBand({ group, fine, onTick }: Stage) {
     shades.setMatrixAt(i, flat.matrix);
   });
   group.add(shades);
-  const strings = raise(cello(fine), 'cello', [0, 0, 0], 0);
+  const strings = raise(
+    modelled((kit) => fiddle(kit, CELLIST, fine)),
+    'cello',
+    [0, 0.6, 0],
+    0
+  );
   const bow = raise(
-    modelled((kit) => {
-      kit.rod('solid', 0x5e2f14, [-0.55, 0.03, 0], [0.55, 0.03, 0], 0.014);
-      kit.rod('solid', 0xf4ead2, [-0.53, 0, 0], [0.53, 0, 0], 0.009);
-      kit.box('solid', COAL, [0.5, -0.01, 0], [0.09, 0.05, 0.03]);
-    }),
+    modelled((kit) => fiddleBow(kit, 1.1, fine)),
     'cello-bow',
     [0, 0, 0],
     0
@@ -243,13 +250,15 @@ export function winterBand({ group, fine, onTick }: Stage) {
   player.rotation.y = -0.5;
   group.add(player);
   for (const mesh of [arm, strings, bow]) markRestless(mesh);
+  const inTheWay = solidly(group, [{ of: player, wide: 0.36, tall: 1.8 }]);
   onTick((t) => {
     const beat = t * 2.1;
     arm.rotation.z = 0.25 + 0.42 * Math.sin(beat);
     arm.rotation.y = -0.55 + 0.35 * Math.sin(beat * 0.5);
     player.rotation.z = 0.07 * Math.sin(beat * 0.5);
     player.position.y = CELLO[1] + 0.05 + 0.04 * Math.sin(beat);
-    bow.position.set(0.4 * Math.sin(beat), 0.42 + 0.03 * Math.sin(beat * 0.5), 0.175);
-    bow.rotation.z = 0.12 * Math.sin(beat * 0.25);
+    bow.position.set(0.34 * Math.sin(beat), 0.585, 0.221);
+    bow.rotation.set(Math.PI / 2, 0.1 * Math.sin(beat * 0.25), 0);
+    inTheWay();
   });
 }

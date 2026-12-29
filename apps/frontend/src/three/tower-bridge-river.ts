@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { markWater } from './mesh-flags';
 import { noise } from './night-shaders';
 import type { QualityTier } from './post-processing';
 import { ringedWaves } from './ringed-waves';
@@ -98,6 +99,7 @@ function paintedRiver(surface: THREE.BufferGeometry, steamer: THREE.Vector4, lau
     })
   );
   water.name = 'bridge-river';
+  markWater(water);
   return water;
 }
 

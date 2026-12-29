@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Ashlar } from './ashlar';
 import { raiseFronts } from './carved-front';
 import { cutWall } from './classical-parts';
+import type { Steps } from './in-turns';
 import { markLamp } from './lamp-light';
 import type { landmarkDetails } from './landmark-details';
 import { lathed, type Profile } from './lathe';
@@ -263,7 +264,12 @@ function whiteTower(group: THREE.Group, site: Site) {
   }
 }
 
-export function towerWalls(group: THREE.Group, details: Details, finish: TowerFinish, gate: THREE.BufferGeometry) {
+export function* towerWalls(
+  group: THREE.Group,
+  details: Details,
+  finish: TowerFinish,
+  gate: THREE.BufferGeometry
+): Steps<void> {
   const walls = new Ashlar();
   const kit = new StreetKit(true, makeRng(1078));
   const site: Site = { walls, details, finish, kit };
@@ -271,6 +277,7 @@ export function towerWalls(group: THREE.Group, details: Details, finish: TowerFi
   finish.slate.roughness = 0.62;
   finish.slate.userData.surface = 'metal';
   whiteTower(group, site);
+  yield;
   for (const side of [-1, 1]) {
     bastion(site, side * 7.67, -21.7, 3.23, 9.07);
     bastion(site, side * 21.2, -27.7, 3.85, side === 1 ? 14.3 : 11.65);

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { TRIANGLE } from '../front-shapes';
+import type { Steps } from '../in-turns';
+import { modelled } from '../modelled';
 import type { StillLook, StillPose } from '../still-figure';
 import { lit, type Point, type StreetKit, tinted } from '../street-kit';
 import { person } from './trafalgar-square-people';
@@ -16,32 +18,46 @@ const FANS: Partial<StillLook>[] = [
   { coat: TIN.cream, legs: TIN.navy, hairstyle: 'crop', hair: 0x8a8580, skin: 0xe8c3a4 },
   { coat: 0x5a3d7a, legs: TIN.ink, hairstyle: 'long', hair: 0xd9b36a, skin: 0xd7a27c, cut: 'dress' },
 ];
-const CHEERS: Partial<StillPose>[] = [
-  {},
+const CHEERS: { pose: Partial<StillPose>; fist?: Point }[] = [
+  { pose: {}, fist: [0.36, 1.89, 0.11] },
   {
-    hands: [
-      [0.3, 1.92, 0.1],
-      [-0.3, 1.92, 0.1],
-    ],
+    pose: {
+      hands: [
+        [0.3, 1.92, 0.1],
+        [-0.3, 1.92, 0.1],
+      ],
+    },
+    fist: [0.24, 1.95, 0.09],
   },
   {
-    nod: 0.1,
-    hands: [
-      [0.1, 1.28, 0.32],
-      [-0.1, 1.28, 0.32],
-    ],
+    pose: {
+      nod: 0.1,
+      hands: [
+        [0.1, 1.28, 0.32],
+        [-0.1, 1.28, 0.32],
+      ],
+    },
   },
   {
-    turn: 0.3,
-    hands: [
-      [0.42, 1.75, 0.2],
-      [-0.12, 1.05, 0.24],
-    ],
+    pose: {
+      turn: 0.3,
+      hands: [
+        [0.42, 1.75, 0.2],
+        [-0.12, 1.05, 0.24],
+      ],
+    },
+    fist: [0.37, 1.78, 0.19],
   },
 ];
 
-function stand(kit: StreetKit, rng: () => number) {
+interface Flagbearer {
+  hand: THREE.Vector3;
+  yaw: number;
+}
+
+function stand(kit: StreetKit, rng: () => number, facing: number) {
   const { wide, rows, deep, rise } = SEATS;
+  const bearers: Flagbearer[] = [];
   for (let row = 0; row < rows; row++) {
     const [y, z] = [0.35 + row * rise, -row * deep];
     kit.box('trim', row % 2 ? 0xc9b48c : 0xb8a27a, [0, 0.06, z], [wide, y, deep]);
@@ -50,7 +66,9 @@ function stand(kit: StreetKit, rng: () => number) {
       const [look, cheer, shift] = [Math.floor(rng() * 5), Math.floor(rng() * 4), (rng() - 0.5) * 0.5];
       if (kit.fine ? (i + row) % 5 === 4 : (i + row * 2) % 4 !== 0) continue;
       const at: Point = [(i - 2.5) * 1.3 + shift, y + 0.06, z + 0.05];
-      person(kit, false, FANS[look], CHEERS[cheer], at, shift * 0.6, 1);
+      const [{ pose, fist }, yaw] = [CHEERS[cheer], shift * 0.6];
+      person(kit, false, FANS[look], pose, at, yaw, 1);
+      if (fist) kit.at(...at, yaw, () => bearers.push({ hand: kit.world(...fist), yaw: facing + yaw }));
     }
   }
   const [front, back, eaves] = [deep * 0.7, -rows * deep + 0.3, 4.3];
@@ -67,6 +85,7 @@ function stand(kit: StreetKit, rng: () => number) {
     kit.shape(TRIANGLE, 'trim', tone, [x + span / 2, eaves + 0.02, front + 0.36], [span, -0.5, 1], [0, 0, 0]);
     if (kit.fine || i % 2) kit.bud('glow', lit(0xffd08a, 1.9), [x, eaves - 0.04, front + 0.42], 0.07, i);
   }
+  return bearers;
 }
 
 /** Strings of bulbs and pennants from the column's neck to the lamps, so that the square is a merry-go-round. */
@@ -115,39 +134,37 @@ function masts(kit: StreetKit) {
   }
 }
 
-export function grandstands(kit: StreetKit, rng: () => number) {
-  for (const { x, z, yaw } of STANDS) kit.at(x, 0, z, yaw, () => stand(kit, rng));
+export function* grandstands(kit: StreetKit, rng: () => number): Steps<Flagbearer[]> {
+  const bearers: Flagbearer[] = [];
+  for (const { x, z, yaw } of STANDS) {
+    kit.at(x, 0, z, yaw, () => bearers.push(...stand(kit, rng, yaw)));
+    yield;
+  }
   strings(kit);
   masts(kit);
+  return bearers;
 }
 
-/** Little flags that the front rows never stop waving. */
-export function wavers(group: THREE.Group, fine: boolean) {
-  const count = fine ? 28 : 12;
-  const flag = new THREE.PlaneGeometry(0.5, 0.32).translate(0.27, 0.5, 0);
+export function wavers(group: THREE.Group, bearers: readonly Flagbearer[]) {
+  const flag = modelled((kit) => {
+    kit.rod('solid', 0x8a7a66, [0, -0.14, 0], [0, 0.7, 0], 0.011);
+    kit.sheet('solid', 0xffffff, [0, 0.36, 0], [0.5, 0, 0], [0, 0.32, 0]);
+  });
   const flags = new THREE.InstancedMesh(
     flag,
-    new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }),
-    count
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }),
+    bearers.length
   );
   flags.name = 'waving-flags';
   flags.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   flags.frustumCulled = false;
-  for (let i = 0; i < count; i++) flags.setColorAt(i, new THREE.Color(SILKS[i % 4]));
+  for (let i = 0; i < bearers.length; i++) flags.setColorAt(i, new THREE.Color(SILKS[i % 4]));
   group.add(flags);
   const flagpole = new THREE.Object3D();
   flagpole.rotation.order = 'YXZ';
   return (t: number) => {
-    for (let i = 0; i < count; i++) {
-      const { x, z, yaw } = STANDS[i % 2];
-      const row = (i >> 1) % 3;
-      const along = ((((i >> 1) * 0.618) % 1) - 0.5) * 7.4;
-      const back = 0.3 - row * SEATS.deep;
-      flagpole.position.set(
-        x + Math.cos(yaw) * along + Math.sin(yaw) * back,
-        2.05 + row * SEATS.rise,
-        z - Math.sin(yaw) * along + Math.cos(yaw) * back
-      );
+    for (const [i, { hand, yaw }] of bearers.entries()) {
+      flagpole.position.copy(hand);
       flagpole.rotation.set(0, yaw + 0.3 * Math.sin(t * 2.3 + i), 0.55 * Math.sin(t * 5 + i * 1.7));
       flagpole.updateMatrix();
       flags.setMatrixAt(i, flagpole.matrix);

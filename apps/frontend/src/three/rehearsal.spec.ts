@@ -255,6 +255,17 @@ it('runHidden_eachNewShader_isTheLastWorkOfItsFrame', async () => {
   frames.mockRestore();
 });
 
+it('runHidden_shaderAlreadyOnTheStreet_isNotForgottenWithItsMaterial', async () => {
+  const { scene, street, rehearsal, signal } = backstage();
+  const glow = new THREE.ShaderMaterial({ fragmentShader: 'void main() {}' });
+  const released = vi.fn();
+  glow.addEventListener('dispose', released);
+  scene.add(new THREE.Mesh(new THREE.BoxGeometry(), glow));
+  await rehearsal.runHidden([street], signal);
+  glow.dispose();
+  expect(released).not.toHaveBeenCalled();
+});
+
 it('runHidden_worldTornDownWhileCompiling_compilesPaintsAndDrawsNothingMore', async () => {
   const { street, drawn, compiled, rehearsal } = backstage();
   const leaving = new AbortController();

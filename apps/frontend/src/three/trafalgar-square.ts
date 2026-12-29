@@ -4,12 +4,13 @@ import { disposeLandmark } from './dispose-landmark';
 import { tripleLamp } from './embankment';
 import type { Dusk, FloodSpec } from './flood-light';
 import { Grove } from './foliage';
+import { atOnce } from './in-turns';
 import { laidGround, type Patch } from './laid-ground';
 import { type GlowingLamp, lampAuras, tripleGlobes } from './lamp-auras';
 import { lowMoon } from './low-moon';
 import { type MonumentLook, raiseMonument } from './monument';
 import { northSide, terrace } from './national-gallery';
-import { columnBase, lions, nelsonColumn } from './nelson-column';
+import { columnBase, lions, nelsonColumn, statuesAhead } from './nelson-column';
 import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
 import { lampHalo } from './station-textures';
@@ -73,18 +74,24 @@ function kerbs(kit: StreetKit) {
   }
 }
 
-export function buildTrafalgarSquare(quality: QualityTier = 'high') {
+export const buildTrafalgarSquare = (quality?: QualityTier) => atOnce(raiseTrafalgarSquare(quality));
+
+export function* raiseTrafalgarSquare(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'trafalgar-square';
   group.rotation.y = Math.PI;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = quality === 'high';
+  yield* statuesAhead(fine);
   const water = trafalgarFountains(group, quality);
 
   const [square, north, column] = [1845, 1838, 1843].map((seed) => new StreetKit(fine, makeRng(seed)));
   columnBase(square);
+  yield;
   terrace(square);
+  yield;
   northSide(north, makeRng(87));
+  yield;
   nelsonColumn(column);
   for (const side of [-1, 1]) {
     for (const { x, z, height } of LAMPS) tripleLamp(square, { at: [side * x, 0.06, z], height, warmth: 0xffc98c }, 12);
@@ -99,6 +106,7 @@ export function buildTrafalgarSquare(quality: QualityTier = 'high') {
     raiseMonument(column, group, { ...look, flood: COLUMN_FLOOD }),
   ];
   group.add(...lions(quality), laidGround('paving', quality, SQUARE, 0xb9b2ac), laidGround('asphalt', quality, ROADS));
+  yield;
 
   const { moon, map } = lowMoon();
   moon.position.set(-46, 46, -92);
@@ -133,7 +141,7 @@ export function buildTrafalgarSquare(quality: QualityTier = 'high') {
     quality,
     seed: 87,
     count: 39,
-    path: (_, lane) => ({ depth: 35.31 + lane * 1.11, slope: 0 }),
+    path: (_, lane) => 35.31 + lane * 1.11,
   });
   water.tick(0);
   fly(0);

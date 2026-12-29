@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { Ashlar } from './ashlar';
 import type { BankArt, BankFinish } from './bank';
+import { bankingHall, HALL } from './bank-hall';
 import { carvedFront, raiseFronts } from './carved-front';
 import { balustrade, cathedralColumn, cathedralFinish, type Details } from './cathedral-finish';
 import { archFrame, columnShaft, cutWall } from './classical-parts';
 import { markLamp } from './lamp-light';
 import { makeRng } from './rng';
-import { raiseDisplays, showcase } from './shop-window';
-import { lit, type Point, StreetKit, shade } from './street-kit';
+import { raiseDisplays } from './shop-window';
+import { type Layer, type Point, type Shade, StreetKit, shade } from './street-kit';
 
 const STONE = 0xb7b1a4;
 const DRESSED = 0xcbc4b5;
@@ -17,68 +18,99 @@ const DOOR = { x: 0, y: 1.02, w: 3.9, h: 5.1, arched: true } as const;
 const EAVES = 12.9;
 const RISE = 2.5;
 
+const CORNER = { x: 15.5, z: -27, deep: 10 } as const;
+const REVEAL = 0.34;
+const COURSE = 0.5;
+
+interface Wall {
+  width: number;
+  corner: 1 | -1;
+  blind?: number;
+}
+
+function elevation(kit: StreetKit, { width, corner, blind }: Wall, rng: () => number) {
+  const bay = width / 4;
+  const shut = blind === undefined ? [] : [blind];
+  carvedFront(
+    kit,
+    {
+      width,
+      storeys: [
+        {
+          height: 5.2,
+          columns: 4,
+          blind: shut,
+          opening: { width: 1.3, height: 3.3, sill: 1.15, panes: [2, 5], head: 'keystone', kind: 'office' },
+        },
+        { height: 1.5, columns: 0 },
+        {
+          height: 3.7,
+          columns: 4,
+          course: true,
+          blind: shut,
+          opening: { width: 1.24, height: 2.25, sill: 0.72, panes: [2, 4], head: 'pediment', kind: 'office' },
+        },
+      ],
+      wall: STONE,
+      trim: DRESSED,
+      frame: BRONZE,
+      reveal: REVEAL,
+      home: 0.5,
+      cornice: 'dentils',
+    },
+    rng
+  );
+  kit.box('trim', 0x77736a, [0, 0, 0.06], [width + 0.1, 0.82, 0.3]);
+  kit.box('trim', DRESSED, [0, 0.82, 0.05], [width + 0.1, 0.16, 0.24]);
+  for (let i = 0; i <= 4; i++) {
+    if (i === 2 + corner * 2) continue;
+    const x = (i - 2) * bay;
+    const w = i % 4 ? 0.58 : 0.36;
+    for (let course = 0; course < 8; course++) {
+      const at = x + (i === 0 ? 0.12 : i === 4 ? -0.12 : 0);
+      kit.box('wall', STONE, [at, 1.02 + course * COURSE, 0.03], [w, COURSE - 0.05, 0.12]);
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    if (i === blind) continue;
+    const x = (i - 1.5) * bay;
+    for (let bar = -2; bar <= 2; bar++) {
+      kit.rod('iron', 0x1d2624, [x + bar * 0.24, 1.18, 0.02], [x + bar * 0.24, 4.3, 0.02], 0.018);
+    }
+    for (const y of [1.5, 2.8, 4.1]) kit.box('iron', 0x1d2624, [x, y, 0.02], [1.24, 0.035, 0.05]);
+  }
+}
+
 function wing(
   kit: StreetKit,
   details: Details,
-  side: number,
+  side: 1 | -1,
   { gold }: BankFinish,
   { ribbon }: BankArt,
   rng: () => number
 ) {
   const width = 8.9;
-  const bay = width / 4;
-  kit.at(side * 11.05, 0, -27, 0, () => {
-    carvedFront(
-      kit,
-      {
-        width,
-        storeys: [
-          {
-            height: 5.2,
-            columns: 4,
-            opening: { width: 1.3, height: 3.3, sill: 1.15, panes: [2, 5], head: 'keystone', kind: 'office' },
-          },
-          { height: 1.5, columns: 0 },
-          {
-            height: 3.7,
-            columns: 4,
-            course: true,
-            opening: { width: 1.24, height: 2.25, sill: 0.72, panes: [2, 4], head: 'pediment', kind: 'office' },
-          },
-        ],
-        wall: STONE,
-        trim: DRESSED,
-        frame: BRONZE,
-        reveal: 0.34,
-        home: 0.5,
-        cornice: 'dentils',
-      },
-      rng
-    );
-    kit.box('trim', 0x77736a, [0, 0, 0.06], [width + 0.1, 0.82, 0.3]);
-    kit.box('trim', DRESSED, [0, 0.82, 0.05], [width + 0.1, 0.16, 0.24]);
-    for (let i = 0; i <= 4; i++) {
-      const x = (i - 2) * bay;
-      const w = i % 4 ? 0.58 : 0.36;
-      for (let course = 0; course < 9; course++) {
-        kit.box('wall', STONE, [x + (i === 0 ? 0.12 : i === 4 ? -0.12 : 0), 1 + course * 0.46, 0.03], [w, 0.41, 0.12]);
-      }
-    }
-    for (let i = 0; i < 4; i++) {
-      const x = (i - 1.5) * bay;
-      for (let bar = -2; bar <= 2; bar++) {
-        kit.rod('iron', 0x1d2624, [x + bar * 0.24, 1.18, 0.02], [x + bar * 0.24, 4.3, 0.02], 0.018);
-      }
-      for (const y of [1.5, 2.8, 4.1]) kit.box('iron', 0x1d2624, [x, y, 0.02], [1.24, 0.035, 0.05]);
-    }
+  const x = side * (CORNER.x - width / 2);
+  kit.at(x, 0, CORNER.z, 0, () => {
+    elevation(kit, { width, corner: side }, rng);
     kit.box('trim', 0x1c2426, [0, 5.34, 0.12], [8.72, 1.2, 0.26]);
   });
-  const x = side * 11.05;
   details.block(ribbon, x, 5.94, -26.7, 8.5, 0.86, 1, 0, new THREE.PlaneGeometry());
   for (const y of [5.45, 6.43]) details.block(gold, x, y, -26.68, 8.72, 0.06, 0.08);
-  for (let course = 0; course < 23; course++) {
-    kit.box('wall', STONE, [side * 15.2, 0.03 + course * 0.46, -26.94], [course % 2 ? 0.74 : 0.6, 0.42, 0.36]);
-  }
+  kit.at(side * CORNER.x, 0, CORNER.z - CORNER.deep / 2, (side * Math.PI) / 2, () =>
+    elevation(kit, { width: CORNER.deep, corner: side > 0 ? -1 : 1, blind: side > 0 ? 3 : 0 }, rng)
+  );
+  const post = (
+    layer: Layer,
+    colour: Shade,
+    [y, h]: readonly [number, number],
+    [w, d]: readonly [number, number],
+    out: number
+  ) => kit.box(layer, colour, [side * (CORNER.x + out - w / 2), y, CORNER.z + out - d / 2], [w, h, d]);
+  post('trim', 0x77736a, [0, 0.83], [0.5, 0.5], 0.215);
+  post('trim', DRESSED, [0.82, 0.165], [0.46, 0.46], 0.175);
+  for (let course = 0; course < 17; course++)
+    post('wall', STONE, [1.02 + course * COURSE, COURSE - 0.05], course % 2 ? [0.55, 0.44] : [0.42, 0.68], 0.1);
 }
 
 function doorway(kit: StreetKit, goods: StreetKit) {
@@ -112,21 +144,7 @@ function doorway(kit: StreetKit, goods: StreetKit) {
       kit.ball('trim', 0xc99a4a, [x + (i % 2 ? -0.36 : 0.36), foot + 1.06, 0.13], [0.05, 0.05, 0.04]);
     }
   });
-  goods.at(0, 0, back, 0, () => {
-    showcase(goods, { width: 3.9, height: DOOR.h, depth: 5, sill: DOOR.y, back: 0xb08a58, floor: 0x6b5a44 });
-    for (const side of [-1, 1]) {
-      for (const z of [-1.6, -3.4]) {
-        goods.rod('solid', 0xd8c8a6, [side * 1.55, DOOR.y, z], [side * 1.55, DOOR.y + 4.4, z], 0.17);
-        goods.box('solid', 0xc79a4e, [side * 1.55, DOOR.y + 4.2, z], [0.44, 0.2, 0.44]);
-      }
-    }
-    for (let i = 0; i < 14; i++) {
-      const a = (i * Math.PI) / 7;
-      const r = i < 7 ? 0.62 : 0.4;
-      const at: Point = [Math.sin(a * 2) * r, DOOR.y + (i < 7 ? 3.7 : 4), -2.4 + Math.cos(a * 2) * r];
-      goods.ball('glow', lit(0xffd79c, 4), at, [0.06, 0.08, 0.06]);
-    }
-  });
+  goods.at(0, 0, back, 0, () => bankingHall(goods));
 }
 
 function pediment({ block }: Details, { marble, stone, figures, urn }: ReturnType<typeof cathedralFinish>) {
@@ -190,11 +208,17 @@ export function bankFront(group: THREE.Group, details: Details, metals: BankFini
   const { stone, marble } = finish;
   stone.color.set(0xb7b1a4);
   marble.color.set(0xcdc6b8);
-  walls.box(STONE, [0, 5.3, -32.2], [30.9, 10.6, 9.7]);
-  for (const side of [-1, 1]) wing(kit, details, side, metals, art, rng);
+  const [inner, outer, rear] = [HALL.half + 0.05, CORNER.x - REVEAL - 0.02, CORNER.z - CORNER.deep];
+  const [front, lid] = [CORNER.z - REVEAL - 0.02, HALL.top + 0.05];
+  const [middle, deep] = [(front + rear) / 2, front - rear];
+  walls.box(STONE, [0, (lid + 10.6) / 2, middle], [inner * 2, 10.6 - lid, deep]);
+  for (const side of [-1, 1] as const) {
+    walls.box(STONE, [(side * (inner + outer)) / 2, 5.3, middle], [outer - inner, 10.6, deep]);
+    walls.box(STONE, [(side * (inner + 6.77)) / 2, 3.6, FACE - 1.6], [6.77 - inner, 7.2, 1.2]);
+    wing(kit, details, side, metals, art, rng);
+  }
 
-  const front = cutWall(13.54, 7.2, 1, [DOOR]);
-  walls.add(front, STONE, [0, 0, FACE - 1]);
+  walls.add(cutWall(13.54, 7.2, 1, [DOOR]), STONE, [0, 0, FACE - 1]);
   walls.box(STONE, [0, 10.05, -28.2], [13.54, 5.7, 6]);
   const gable = new THREE.Shape().moveTo(-7, 0).lineTo(7, 0).lineTo(0, RISE).closePath();
   walls.add(new THREE.ExtrudeGeometry(gable, { depth: 5, bevelEnabled: false }), STONE, [0, EAVES + 0.2, FACE - 5]);
@@ -204,7 +228,7 @@ export function bankFront(group: THREE.Group, details: Details, metals: BankFini
   doorway(kit, goods);
 
   for (let i = 0; i < 7; i++) {
-    const [w, d, z] = [14.9 - i * 0.21, 5.11 - i * 0.42, -23.38 - i * 0.214];
+    const [w, d, z] = [14.9 - i * 0.21, 5.12 - i * 0.36, -23.385 - i * 0.18];
     block(stone, 0, 0.105 + i * 0.134, z, w, 0.146, d);
     block(marble, 0, 0.16 + i * 0.134, z + d / 2 + 0.01, w + 0.03, 0.04, 0.05);
   }
@@ -212,6 +236,7 @@ export function bankFront(group: THREE.Group, details: Details, metals: BankFini
   for (const side of [-1, 1]) {
     for (const x of [2.94, 4.46, 5.98]) {
       cathedralColumn(details, fluted, [side * x, 1.02, -23.98], 0.45, 6.16, true);
+      block(marble, side * x, 1.145, -23.98, 1.34, 0.25, 1.34);
       block(marble, side * x, 4.1, FACE + 0.06, 0.8, 6.16, 0.16);
     }
     for (const x of [3.7, 5.22]) {
@@ -266,15 +291,15 @@ export function bankFront(group: THREE.Group, details: Details, metals: BankFini
   }
   pediment(details, finish);
 
-  const middle = 11.05;
+  const clock = 11.05;
   const rim = new THREE.TorusGeometry(1, 0.075, 8, 48);
   const disc = new THREE.CircleGeometry(1, 48);
-  block(marble, 0, middle, FACE + 0.06, 2.5, 2.5, 3.6, 0, rim);
-  block(marble, 0, middle, FACE + 0.02, 2.62, 2.62, 1, 0, disc);
-  block(metals.bronze, 0, middle, FACE + 0.16, 2.24, 2.24, 1, 0, disc);
-  block(metals.gold, 0, middle, FACE + 0.2, 2.04, 2.04, 1.6, 0, rim);
-  block(art.face, 0, middle, FACE + 0.24, 1.94, 1.94, 1, 0, disc);
-  block(metals.gold, 0, middle, FACE + 0.42, 0.13, 0.13, 0.1, 0, finish.sphere);
+  block(marble, 0, clock, FACE + 0.06, 2.5, 2.5, 3.6, 0, rim);
+  block(marble, 0, clock, FACE + 0.02, 2.62, 2.62, 1, 0, disc);
+  block(metals.bronze, 0, clock, FACE + 0.16, 2.24, 2.24, 1, 0, disc);
+  block(metals.gold, 0, clock, FACE + 0.2, 2.04, 2.04, 1.6, 0, rim);
+  block(art.face, 0, clock, FACE + 0.24, 1.94, 1.94, 1, 0, disc);
+  block(metals.gold, 0, clock, FACE + 0.42, 0.13, 0.13, 0.1, 0, finish.sphere);
 
   walls.raise({ kind: 'stone', seed: 1694, wear: 0.8 }, group);
   raiseFronts(kit, { recipe: { kind: 'stone', seed: 1694, wear: 0.8 }, shine: 0.95 }, group);

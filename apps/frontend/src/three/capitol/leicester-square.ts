@@ -1,4 +1,5 @@
 import { nameBoard } from '../name-board';
+import { sideBills } from '../premiere-front';
 import type { Restyle } from '../world-set';
 import { bannerPicture } from './emblem';
 import { interviewSet, playbill } from './leicester-square-art';
@@ -34,14 +35,25 @@ export const leicesterSquare: Restyle = {
       broadcastPicture('TONIGHT  ·  THE TRIBUTES SPEAK', 'LIVE ON EVERY SCREEN IN PANEM')
     );
     const bills = [
-      atlas.cell(
-        'bill-tonight',
-        180,
-        320,
-        playbill(['TONIGHT', 'THE TRIBUTES', 'IN THEIR OWN WORDS'], 'ATTENDANCE IS AN HONOUR')
+      playbill(
+        {
+          above: 'TONIGHT',
+          title: ['THE', 'TRIBUTES'],
+          below: ['IN THEIR', 'OWN WORDS'],
+          small: ['ATTENDANCE', 'IS AN HONOUR'],
+        },
+        -1
       ),
-      atlas.cell('bill-tomorrow', 180, 320, playbill(['TOMORROW', 'THE ARENA', 'AWAITS THEM'], 'VIEWING IS MANDATORY')),
-    ];
+      playbill(
+        {
+          above: 'TOMORROW',
+          title: ['THE', 'ARENA'],
+          below: ['AWAITS', 'THEM'],
+          small: ['VIEWING IS', 'MANDATORY'],
+        },
+        1
+      ),
+    ].map((picture, i) => atlas.cell(`bill-${i}`, 180, 320, picture));
     const pennant = atlas.cell('bill', 130, 196, bannerPicture());
 
     kit.pane(name, 0, 7.435, fine ? -22.56 : -22.21, 13.18, 1.75);
@@ -52,6 +64,7 @@ export const leicesterSquare: Restyle = {
       if (fine) for (let k = -1; k <= 1; k++) kit.pane(pennant, side * TOWER + k * 1.24, 1.12, -22.03, 0.86, 1.29);
       barrier(kit, [side * 6.3, 0.06, -13.7], 8.4, side * (Math.PI / 4));
     }
+    if (fine) sideBills(kit, [pennant]);
 
     stage(kit, [0, CARPET, STAGE.z], [STAGE.wide, STAGE.deep], STAGE.tall);
     const floor = CARPET + STAGE.tall;

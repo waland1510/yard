@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { atOnce, type Steps } from './in-turns';
 import type { Point } from './street-kit';
 
 /** Distance to the surface, negative inside. */
@@ -56,6 +57,8 @@ export function clay(parts: readonly (Lump | Limb)[], soft: number): Field {
 }
 
 const BLOCK = 8;
+const SLICES = 6;
+const CORNERS = 512;
 const REACH = Math.sqrt(3) * 1.2;
 const HOLLOW = 0.14;
 const AROUND = [
@@ -79,7 +82,7 @@ const EDGES = [
   [3, 7],
 ] as const;
 
-function sampled(field: Field, low: Point, [nx, ny, nz]: Point, cell: number): Float32Array {
+function* sampled(field: Field, low: Point, [nx, ny, nz]: Point, cell: number): Steps<Float32Array> {
   const values = new Float32Array(nx * ny * nz);
   const fill = (a: number, b: number, c: number, size: number) => {
     const half = (size - 1) / 2;
@@ -99,12 +102,16 @@ function sampled(field: Field, low: Point, [nx, ny, nz]: Point, cell: number): F
       for (let j = b; j < Math.min(ny, b + size); j += step)
         for (let i = a; i < Math.min(nx, a + size); i += step) fill(i, j, k, step);
   };
-  for (let c = 0; c < nz; c += BLOCK)
-    for (let b = 0; b < ny; b += BLOCK) for (let a = 0; a < nx; a += BLOCK) fill(a, b, c, BLOCK);
+  for (let c = 0; c < nz; c += BLOCK) {
+    for (let b = 0; b < ny; b += BLOCK) {
+      for (let a = 0; a < nx; a += BLOCK) fill(a, b, c, BLOCK);
+      yield;
+    }
+  }
   return values;
 }
 
-interface Cast {
+export interface Cast {
   low: Point;
   high: Point;
   /** Halving it takes at least four times as long. */
@@ -117,17 +124,21 @@ const casts = new WeakMap<Field, Map<string, THREE.BufferGeometry>>();
 
 /** Takes 0.1 s and is cached by the `field` object, so build a field once, not per call. */
 export function sculpt(field: Field, cast: Cast): THREE.BufferGeometry {
+  return atOnce(sculptAhead(field, cast)).clone();
+}
+
+export function* sculptAhead(field: Field, cast: Cast): Steps<THREE.BufferGeometry> {
   const kept = casts.get(field) ?? new Map<string, THREE.BufferGeometry>();
   casts.set(field, kept);
   const like = JSON.stringify(cast);
-  const master = kept.get(like) ?? carve(field, cast);
+  const master = kept.get(like) ?? (yield* carve(field, cast));
   kept.set(like, master);
-  return master.clone();
+  return master;
 }
 
-function carve(field: Field, { low, high, cell, colour, patina }: Cast): THREE.BufferGeometry {
+function* carve(field: Field, { low, high, cell, colour, patina }: Cast): Steps<THREE.BufferGeometry> {
   const [nx, ny, nz] = [0, 1, 2].map((axis) => Math.ceil((high[axis] - low[axis]) / cell) + 2);
-  const values = sampled(field, low, [nx, ny, nz], cell);
+  const values = yield* sampled(field, low, [nx, ny, nz], cell);
   const vertex = new Int32Array(values.length).fill(-1);
   const corner = [0, 1, nx, nx + 1, nx * ny, nx * ny + 1, nx * ny + nx, nx * ny + nx + 1];
   const steps = [1, nx, nx * ny];
@@ -135,6 +146,7 @@ function carve(field: Field, { low, high, cell, colour, patina }: Cast): THREE.B
   const index: number[] = [];
   const at = [0, 0, 0];
   for (let k = 0; k < nz - 1; k++) {
+    if (k % SLICES === 0) yield;
     for (let j = 0; j < ny - 1; j++) {
       for (let i = 0; i < nx - 1; i++) {
         const base = i + nx * (j + ny * k);
@@ -164,6 +176,7 @@ function carve(field: Field, { low, high, cell, colour, patina }: Cast): THREE.B
     }
   }
   for (let k = 1; k < nz - 1; k++) {
+    if (k % SLICES === 0) yield;
     for (let j = 1; j < ny - 1; j++) {
       for (let i = 1; i < nx - 1; i++) {
         const base = i + nx * (j + ny * k);
@@ -184,6 +197,7 @@ function carve(field: Field, { low, high, cell, colour, patina }: Cast): THREE.B
   const [slope, tone] = [new THREE.Vector3(), new THREE.Color()];
   const step = cell * 0.4;
   for (let i = 0; i < count; i++) {
+    if (i % CORNERS === 0) yield;
     const [x, y, z] = [position[i * 3], position[i * 3 + 1], position[i * 3 + 2]];
     slope.set(0, 0, 0);
     for (const [u, v, w] of AROUND) {

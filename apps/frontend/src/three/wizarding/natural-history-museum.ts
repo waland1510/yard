@@ -1,13 +1,15 @@
 import * as THREE from 'three';
-import { CONE } from '../front-shapes';
+import { WHOLE } from '../court-kit';
 import { modelled } from '../modelled';
 import { makeRng, pickFloat } from '../rng';
 import { hangBanners } from '../stagecraft/natural-history-museum-banners';
 import type { Ctx, Painter } from '../street-atlas';
 import { BULB, lit } from '../street-kit';
+import { type Inlay, inlaid } from '../wizard-lathe';
 import type { Restyle, Stage } from '../world-set';
 import { restlessExhibits } from './natural-history-museum-cases';
 import { dragon } from './natural-history-museum-dragon';
+import { headAhead } from './natural-history-museum-skull';
 
 const GOLD = '#f0c878';
 
@@ -99,12 +101,26 @@ const card =
     }
   };
 
+const CANDLE: readonly Inlay[] = [
+  [0, 0, 0x8a6a40],
+  [0.05, 0.004, 0x9c7a4c],
+  [0.056, 0.02, 0xb8965e],
+  [0.054, 0.2, 0xe2c78e],
+  [0.056, 0.32, 0xffe2ac],
+  [0.066, 0.36, 0xfff0c8],
+  [0.062, 0.41, 0xfff4d4],
+  [0.05, 0.425, 0xffe9b4],
+  [0.03, 0.405, 0xffcf7c],
+  [0, 0.4, 0xffcf7c],
+];
+
 function floatingCandles({ group, fine, rng, onTick }: Stage) {
   const shape = modelled((kit) => {
-    kit.rod('solid', 0xd9c49a, [0, 0, 0], [0, 0.2, 0], 0.055);
-    kit.rod('solid', 0xffe6b4, [0, 0.2, 0], [0, 0.42, 0], 0.055);
-    kit.shape(CONE, 'solid', 0xffe6b4, [0, 0.4, 0], [0.056, 0.05, 0.056]);
-    kit.shape(BULB, 'solid', lit(0xffb84e, 3.4), [0, 0.57, 0], [0.055, 0.13, 0.055]);
+    const wax = inlaid(CANDLE, fine ? 8 : 5);
+    kit.shape(wax, 'solid', 0xffffff, [0, 0, 0], WHOLE);
+    wax.dispose();
+    kit.rod('solid', 0x2a1c14, [0, 0.42, 0], [0.004, 0.47, 0], 0.006);
+    kit.shape(BULB, 'solid', lit(0xffb84e, 3.4), [0, 0.55, 0], [0.04, 0.12, 0.04]);
   });
   const own = makeRng(Math.floor(rng() * 1e6));
   const spots = Array.from({ length: fine ? 96 : 44 }, () => ({
@@ -132,9 +148,11 @@ function floatingCandles({ group, fine, rng, onTick }: Stage) {
 export const naturalHistoryMuseum: Restyle = {
   atlas: [1024, 512],
   without: ['blue-whale', 'projected-shoal', 'gallery-banner', 'whale-label', 'whale-light'],
-  add: (stage) => {
+  *add(stage) {
+    yield* headAhead(stage.fine);
     const { kit, atlas } = stage;
     dragon(stage);
+    yield;
     hangBanners(stage, banner, 0.22);
     floatingCandles(stage);
     const plinth = atlas.cell(

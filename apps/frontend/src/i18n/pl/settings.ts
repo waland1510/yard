@@ -1,7 +1,7 @@
 import type { GameLength } from '@yard/shared-utils';
 import type { Reader } from '../facts';
 import type { Wording } from '../wording';
-import { allOf, form, rounds } from './numbers';
+import { allOf, form, oneDecimal, rounds } from './numbers';
 import { agree, fugitiveOf } from './people';
 import { table } from './table';
 import { ticket, ticketName } from './tickets';
@@ -59,6 +59,16 @@ const season: Settings['season'] = {
   says: 'Zmienia się tylko wygląd. Misje trzymają się kalendarza.',
 };
 
+const walking: Settings['walking'] = {
+  title: 'Spacer po ulicy',
+  sensitivity: { name: 'Szybkość rozglądania', says: 'Jak szybko obraca się widok' },
+  view: { name: 'Pole widzenia', says: 'Szersze pokazuje naraz więcej ulicy' },
+  inverted: { name: 'Odwrócone patrzenie', says: 'W górę znaczy w dół, jak w samolocie' },
+  bobbing: { name: 'Kołysanie', says: 'Widok lekko się buja przy każdym kroku' },
+  degrees: (amount) => `${amount} ${form(amount, { one: 'stopień', few: 'stopnie', other: 'stopni' })}`,
+  factor: (amount) => `${oneDecimal.format(amount)}×`,
+};
+
 const atTheTable: Settings['atTheTable'] = {
   title: 'Przy stole',
   invite: 'Zaproś kogoś',
@@ -84,12 +94,21 @@ const help: Settings['help'] = {
   rules: 'Jak grać',
   tour: 'Obejrzyj zwiastun',
   tourAbout: 'Minuta spaceru po grze, w nowej karcie',
+  keysTitle: 'Klawisze',
   keys: {
+    walk: ['WASD', 'Idziesz. Strzałki też działają i do tego skręcają'],
+    run: ['Shift', 'Przytrzymaj, żeby biec'],
+    jump: ['Spacja', 'Skok albo pominięcie przejazdu'],
+    crouch: ['C', 'Przytrzymaj, żeby kucnąć'],
+    use: ['E', 'Wsiadasz do tego, na co patrzysz, a w środku ruszasz'],
+    closer: ['Z', 'Przytrzymaj, żeby się przyjrzeć. Prawy przycisk myszy robi to samo'],
+    torch: ['F', 'Włącz lub wyłącz latarkę'],
+    h: ['H', 'Pokaż lub ukryj te klawisze'],
     tab: ['Tab', 'Otwórz mapę z ulicy'],
     m: ['M', 'Lista twoich ruchów'],
     space: ['Spacja', 'Pomiń ten przejazd'],
     s: ['S', 'Włącz lub wyłącz dźwięk'],
-    o: ['O', 'Te ustawienia'],
+    o: ['O', 'Ustawienia'],
     esc: ['Esc', 'Uwolnij mysz'],
   },
 };
@@ -184,7 +203,7 @@ const rules: Settings['rules'] = {
       {
         title: 'Sterowanie',
         items: [
-          'Na ulicy rozejrzyj się i kliknij pojazd albo stację, żeby pojechać.',
+          'Na ulicy rozejrzyj się i chodź strzałkami, WASD albo, na ekranie dotykowym, gałką. Kliknij pojazd lub stację albo naciśnij E, żeby pojechać. H pokazuje wszystkie klawisze.',
           'Na mapie kliknij podświetlony przystanek, żeby się ruszyć. Na mapie Google kliknij przystanek prawym przyciskiem, a otworzy się Street View.',
           'Widok zmienisz u góry ekranu albo, stojąc na ulicy, klawiszem Tab. Klawisz M pokazuje listę twoich ruchów.',
         ],
@@ -202,6 +221,7 @@ export const settings: Settings = {
   pictures,
   maps,
   season,
+  walking,
   atTheTable,
   help,
   leaving,

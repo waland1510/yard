@@ -1,10 +1,12 @@
 import * as THREE from 'three';
-import { bow, heart } from '../confections';
+import { heart } from '../confections';
+import { LID } from '../dream-lids';
 import { CONE, DISC, DRUM, FINE_RING, RING } from '../front-shapes';
 import { lathed, type Profile } from '../lathe';
 import { modelled } from '../modelled';
 import { makeRng, pickFloat } from '../rng';
 import { type Point, type Shade, type StreetKit, tinted } from '../street-kit';
+import { bow } from './ribbon-bow';
 
 const CREAM = 0xfff6ee;
 const ROSE = 0xff5c9e;
@@ -137,8 +139,8 @@ export function steamer(kit: StreetKit) {
 /** The shelf that a giant treat stands on, `y` being its top. */
 export function shelf(kit: StreetKit, x: number, y: number, z: number, r: number) {
   kit.shape(DRUM, 'trim', 0xffa9cf, [x, y - 0.22, z], [r, 0.22, r]);
-  kit.shape(DISC, 'trim', CREAM, [x, y, z], [r, r, 1], LEVEL);
-  kit.shape(DISC, 'trim', 0xe07aa6, [x, y - 0.22, z], [r, r, 1], [Math.PI / 2, 0, 0]);
+  kit.shape(LID, 'trim', CREAM, [x, y, z], [r, r, 1], LEVEL);
+  kit.shape(LID, 'trim', 0xe07aa6, [x, y - 0.22, z], [r, r, 1], [Math.PI / 2, 0, 0]);
   const count = kit.fine ? 18 : 9;
   for (let i = 0; i < count; i++) {
     const angle = (i / count) * Math.PI * 2;

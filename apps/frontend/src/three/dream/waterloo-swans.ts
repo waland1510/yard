@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { bow } from '../confections';
 import { CONE, DRUM } from '../front-shapes';
 import { modelled } from '../modelled';
 import { type Joint, limb } from '../stagecraft/bank-limb';
 import { StreetKit, tinted } from '../street-kit';
+import { bow } from './ribbon-bow';
 import { vinyl } from './waterloo-rides';
 
 const WHITE = 0xfffafa;

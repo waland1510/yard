@@ -18,7 +18,7 @@ export const RESTS: readonly (readonly [number, number, number])[] = [
   [0, 0.92, 0],
   [0, 1.08, 0],
   ...[1, -1].flatMap((side) => [
-    [side * SHOULDER_X, 1.4, -0.005] as const,
+    [side * SHOULDER_X, 1.37, -0.005] as const,
     [side * SHOULDER_X, 1.115, -0.005] as const,
     [side * 0.09, 0.91, 0] as const,
     [side * 0.09, 0.49, 0] as const,
@@ -28,7 +28,7 @@ export const RESTS: readonly (readonly [number, number, number])[] = [
   [0.004 - SHOULDER_X, 0.79, 0],
 ];
 
-export const LENGTHS = { upper: 0.285, fore: 0.25, thigh: 0.42, shin: 0.41, ankle: 0.08 } as const;
+export const LENGTHS = { upper: 0.255, fore: 0.25, thigh: 0.42, shin: 0.41, ankle: 0.08 } as const;
 
 /** The cloth shader tests these numbers. */
 export const DYES = { skin: 0, coat: 1, legs: 2, shoes: 3, shirt: 4, hands: 5, trim: 6 } as const;

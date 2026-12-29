@@ -3,6 +3,7 @@ import { HEART } from '../confections';
 import { CONE } from '../front-shapes';
 import { lathed } from '../lathe';
 import { BULB, type Point, type StreetKit } from '../street-kit';
+import { bead } from './blooms';
 
 export const GOLD = 0xf3ab3c;
 export const PEARL = 0xfff6ee;
@@ -33,8 +34,8 @@ export const POINTS = 8;
 /** Nine metres tall and ten across, standing on y = 0. The far side is left out: nobody sees it. */
 export function crown(kit: StreetKit, fine: boolean) {
   const [sides, jewel] = [fine ? 40 : 16, gem(fine)];
-  const bead = (at: Point, size: number, colour = PEARL) =>
-    fine ? kit.ball('solid', colour, at, [size, size, size]) : kit.bud('solid', colour, at, size, 0);
+  const pearl = (at: Point, size: number, colour = PEARL) =>
+    fine ? kit.ball('solid', colour, at, [size, size, size]) : bead(kit, 'solid', colour, at, size);
   const band = [
     [WIDE + 0.12, 0],
     [WIDE + 0.26, 0.16],
@@ -61,7 +62,7 @@ export function crown(kit: StreetKit, fine: boolean) {
   const pearls = fine ? 44 : 20;
   for (let i = 0; i < pearls; i++) {
     const turn = (i / pearls) * Math.PI * 2;
-    if (near(turn)) for (const y of [0.17, 1.66]) bead(spot(turn, WIDE + 0.27, y), 0.17);
+    if (near(turn)) for (const y of [0.17, 1.66]) pearl(spot(turn, WIDE + 0.27, y), 0.17);
   }
   for (let i = 0; i < POINTS; i++) {
     const turn = (i / POINTS) * Math.PI * 2;
@@ -81,7 +82,7 @@ export function crown(kit: StreetKit, fine: boolean) {
         [0, between, 0]
       );
       kit.shape(CONE, 'solid', GOLD, spot(between, WIDE, 1.7), [0.36, 0.95, 0.16], [0, between, 0]);
-      bead(spot(between, WIDE, 2.82), 0.3);
+      pearl(spot(between, WIDE, 2.82), 0.3);
     }
   }
   const steps = fine ? 12 : 6;
@@ -97,7 +98,7 @@ export function crown(kit: StreetKit, fine: boolean) {
       kit.rod('solid', GOLD, at(i / steps), at((i + 1) / steps), 0.24);
       const [x, y, z] = at((i + 0.5) / steps);
       const out = 0.24;
-      bead([x + Math.sin(turn) * out, y + 0.12, z + Math.cos(turn) * out], 0.15);
+      pearl([x + Math.sin(turn) * out, y + 0.12, z + Math.cos(turn) * out], 0.15);
     }
   }
   kit.ball('solid', GOLD, [0, TOP + 0.1, 0], [0.75, 0.6, 0.75]);

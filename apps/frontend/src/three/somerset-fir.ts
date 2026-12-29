@@ -18,8 +18,6 @@ export interface Bough {
   drop: number;
   width: number;
   strung: boolean;
-  /** The bough before it on its helix is missing, being at the back. */
-  parted: boolean;
   tone: THREE.Color;
 }
 
@@ -35,7 +33,6 @@ export function along({ root, out, drop }: Bough, share: number): THREE.Vector3 
   return at;
 }
 
-/** `room` is what there is in front of the trunk. Nothing grows at the back, which no player ever sees. */
 export function boughsOf({ x, z, height, radius, seed }: Fir, room: number): Bough[] {
   const rng = makeRng(seed);
   const turns = Math.round(4 + height * 0.7);
@@ -43,7 +40,6 @@ export function boughsOf({ x, z, height, radius, seed }: Fir, room: number): Bou
   return [0, 0.5].flatMap((strand) => {
     const boughs: Bough[] = [];
     let turn = 0;
-    let parted = true;
     while (turn < turns) {
       const share = 1 - (1 - turn / turns) ** 1.3;
       const reach = radius * ((1 - share) ** 0.94 + 0.08);
@@ -55,20 +51,14 @@ export function boughsOf({ x, z, height, radius, seed }: Fir, room: number): Bou
       const tone = new THREE.Color(pickFrom(rng, NEEDLES)).multiplyScalar(pickFloat(rng, 0.8, 1.15));
       turn += 1 / around;
       const depth = Math.sin(angle) * length;
-      if (depth < -0.35 * length) {
-        parted = true;
-        continue;
-      }
       boughs.push({
         root: v3(x, height * (0.05 + 0.92 * share) + drop, z),
         out: v3(Math.cos(angle) * length, 0, depth > 0 ? depth * flat : depth),
         drop,
         width,
         strung: strand === 0,
-        parted,
         tone,
       });
-      parted = false;
     }
     return boughs;
   });
@@ -176,7 +166,6 @@ export function needledBoughs(boughs: readonly Bough[], rng: () => number): THRE
 export function stringOfLights(boughs: readonly Bough[], spacing: number): THREE.Vector3[] {
   const ties = boughs.filter(({ strung }) => strung);
   return ties.slice(1).flatMap((tie, i) => {
-    if (tie.parted) return [];
     const [from, to] = [along(ties[i], STRING), along(tie, STRING)];
     const run = from.distanceTo(to);
     const count = Math.max(1, Math.round(run / spacing));

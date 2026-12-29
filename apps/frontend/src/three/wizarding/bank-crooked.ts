@@ -34,7 +34,7 @@ const MARBLE = 0xcfc7ba;
 const GILT = 0xc08a34;
 
 function shaft(kit: StreetKit, [from, to]: readonly [THREE.Vector3, THREE.Vector3], bow: number, wave: number) {
-  const [rows, sides] = kit.fine ? [22, 24] : [9, 10];
+  const [rows, sides] = kit.fine ? [16, 24] : [9, 10];
   const twist = Math.sign(bow) * 1.9;
   const column = new THREE.CylinderGeometry(1, 1, 1, sides, rows, true);
   const { position } = column.attributes;

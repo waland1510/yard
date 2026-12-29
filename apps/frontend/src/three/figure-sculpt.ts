@@ -6,13 +6,18 @@ export type Tone = number | readonly [number, number, number];
 export type Spot = readonly [number, number, number];
 export type Pulls = readonly (readonly [bone: number, weight: number])[];
 
-interface Dab {
+export interface Hold {
+  pulls?: Pulls;
+  /** The middle of the limb at this height: a bent joint stays as thick round it. */
+  core?: readonly [x: number, z: number];
+}
+
+interface Dab extends Hold {
   x: number;
   y: number;
   z: number;
   tone?: Tone;
   dye?: number;
-  pulls?: Pulls;
 }
 
 export const smooth = (from: number, to: number, x: number) => {
@@ -63,10 +68,12 @@ export class Sculpt {
   private readonly dyes: number[] = [];
   private readonly bones: number[] = [];
   private readonly weights: number[] = [];
+  private readonly cores: number[] = [];
   private readonly faces: number[] = [];
 
-  private dab({ x, y, z, tone = 1, dye = 0, pulls = [[0, 1]] }: Dab) {
+  private dab({ x, y, z, tone = 1, dye = 0, pulls = [[0, 1]], core = [x, z] }: Dab) {
     this.places.push(x, y, z);
+    this.cores.push(...core);
     if (typeof tone === 'number') this.tones.push(tone, tone, tone);
     else this.tones.push(...tone);
     this.dyes.push(dye);
@@ -84,22 +91,25 @@ export class Sculpt {
     const first = this.dyes.length;
     for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) this.dab(at(r, c));
     const faces: number[] = [];
-    const place = (i: number) => this.places.slice(i * 3, i * 3 + 3);
-    const same = (i: number, j: number) => {
-      const [a, b] = [place(i), place(j)];
-      return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 1e-6;
+    const { places } = this;
+    const same = (i: number, j: number) =>
+      Math.abs(places[i * 3] - places[j * 3]) +
+        Math.abs(places[i * 3 + 1] - places[j * 3 + 1]) +
+        Math.abs(places[i * 3 + 2] - places[j * 3 + 2]) <
+      1e-6;
+    const face = (a: number, b: number, c: number) => {
+      if (!same(a, b) && !same(b, c) && !same(c, a)) faces.push(a, b, c);
     };
     for (let r = 0; r < rows - 1; r++) {
       for (let c = 0; c < (closed ? columns : columns - 1); c++) {
         const next = (c + 1) % columns;
         const [a, b] = [first + r * columns + c, first + r * columns + next];
-        const [d, e] = [a + columns, b + columns];
-        if (!same(a, b)) faces.push(a, b, e);
-        if (!same(d, e)) faces.push(a, e, d);
+        face(a, b, b + columns);
+        face(a, b + columns, a + columns);
       }
     }
     if (closed && this.inside(faces)) faces.reverse();
-    for (const face of faces) this.faces.push(face);
+    for (const corner of faces) this.faces.push(corner);
     return this;
   }
 
@@ -161,7 +171,7 @@ export class Sculpt {
     });
   }
 
-  block(at: Spot, size: Spot, { top = 1, belly = 0.12, tone = 1 as Tone, foot = 0.55 } = {}) {
+  block(at: Spot, size: Spot, { top = 1, belly = 0.12, tone = 1 as Tone, foot = 0.55, sides = 12 } = {}) {
     const rows = [
       [0, 0.8, foot],
       [0.06, 1, 0.8],
@@ -172,9 +182,9 @@ export class Sculpt {
     ] as const;
     const shade = (light: number): Tone =>
       typeof tone === 'number' ? tone * light : [tone[0] * light, tone[1] * light, tone[2] * light];
-    return this.sheet(rows.length, 12, (r, c) => {
+    return this.sheet(rows.length, sides, (r, c) => {
       const [up, wide, light] = rows[r];
-      const angle = ((c + 0.5) / 12) * Math.PI * 2;
+      const angle = ((c + 0.5) / sides) * Math.PI * 2;
       const reach = wide * (1 + (top - 1) * up);
       const [x, z] = around([0, size[0] / 2, size[2] / 2, size[2] / 2], angle, 0.42);
       return { x: at[0] + x * reach, y: at[1] + up * size[1], z: at[2] + z * reach, tone: shade(light) };
@@ -223,6 +233,7 @@ export class Sculpt {
     if (skinned) {
       geometry.setAttribute('dye', new THREE.Float32BufferAttribute(this.dyes, 1));
       geometry.setAttribute('bones', new THREE.Float32BufferAttribute(this.bones, 4));
+      geometry.setAttribute('core', new THREE.Float32BufferAttribute(this.cores, 2));
       geometry.setAttribute(
         'pulls',
         new THREE.BufferAttribute(

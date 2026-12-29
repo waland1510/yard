@@ -5,7 +5,9 @@ import type { Painter } from '../street-atlas';
 import { DOME, type StreetKit } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { colonnade } from './kings-cross-front';
-import { barrel, barricade, cone, hoarding, raccoon, SAFETY, STEEL, scaffold } from './pieces';
+import { lobby } from './lobbies';
+import { barrel, barricade, cone, hoarding, SAFETY, STEEL, scaffold } from './pieces';
+import { rocco } from './rocco';
 import { ledBoard, notice } from './signs';
 
 const PAVED = 0.06;
@@ -97,7 +99,7 @@ export const kingsCross: Restyle = {
     clearOut(london, front);
     const marks: LampMark[] = london.userData.lamps ?? [];
     for (const mark of marks) if (mark.y > 13) mark.intensity *= 0.35;
-    colonnade(kit, atlas.cell('union', 1000, 92, carved));
+    const name = atlas.cell('union', 1000, 92, carved);
     const board = atlas.cell('delays', 560, 240, ledBoard(DELAYS));
     const wall = atlas.cell('wall', 420, 160, notice({ lines: ['TEMPORARY WALL', 'SINCE 2010'], field: '#f2f0e8' }));
     const signs = [
@@ -107,17 +109,18 @@ export const kingsCross: Restyle = {
       atlas.cell('ahead', 240, 55, detour(['KEEP GOING'])),
     ];
     const door = atlas.cell('door', 200, 78, detour(['ENTRANCE IS', 'NOW THE EXIT']));
+    colonnade(kit, name, atlas.cell('hall', 250, 80, lobby));
 
     const { y, z, size } = BOARD;
     kit.slab('solid', 0x15181b, [0, y + size[1] / 2, z - 0.14], [size[0] + 0.3, size[1] + 0.3, 0.24]);
     kit.pane(board, 0, y, z, ...size);
     for (const side of [-1, 1]) kit.rod('solid', STEEL, [side * 4.4, y, z - 0.1], [side * 4.4, 9.7, z - 0.1], 0.05);
 
-    hoarding(kit, [-8.9, PAVED, -23.2], 7.6, 3.9);
-    kit.pane(wall, -9.6, 1.95, -23.1, 4.6, 1.75);
-    scaffold(kit, [9.3, PAVED, -23.9], [8.2, 11.2, 1.2]);
-    kit.slab('solid', 0x17130f, [10.9, 7.3, -22.62], [5, 2, 0.04]);
-    kit.pane(door, 10.9, 6.36, -22.58, 4.85, 1.88);
+    hoarding(kit, [-8.5, PAVED, -23.2], 7.6, 3.9);
+    kit.pane(wall, -9.2, 1.95, -23.1, 4.6, 1.75);
+    scaffold(kit, [7.8, PAVED, -23.35], [6.5, 11.2, 1.04]);
+    kit.slab('solid', 0x17130f, [8.6, 7.3, -22.23], [5, 2, 0.04]);
+    for (const face of [0, Math.PI]) kit.at(8.6, 6.36, -22.23, face, () => kit.pane(door, 0, 0, 0.03, 4.85, 1.88));
 
     signpost(kit, signs);
     for (const [cx, cz] of [
@@ -130,7 +133,7 @@ export const kingsCross: Restyle = {
       cone(kit, [cx, PAVED, cz], 1.15);
     for (const x of [-5, 5.2]) barrel(kit, [x, PAVED, -22.4]);
     barricade(kit, [1.7, PAVED, -13.8], 1.9, -0.15);
-    raccoon(kit, [0.75, PAVED, -12.1], { size: 1.35, yaw: -0.15 });
+    rocco(kit, [0.75, PAVED, -12.1], { size: 1.35, yaw: -0.15 });
     kit.shape(DOME, 'solid', SAFETY, [0.74, PAVED + 0.98, -12.02], [0.27, 0.2, 0.27]);
     kit.box('solid', SAFETY, [0.72, PAVED + 0.96, -11.86], [0.4, 0.035, 0.34]);
     if (!fine) return;

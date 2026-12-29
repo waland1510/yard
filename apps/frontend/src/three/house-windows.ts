@@ -3,7 +3,9 @@ import { bricksOver, type Hole, ledge, reveal, riseOf, within } from './front-sh
 import type { UvRect } from './mesh-batch';
 import type { Outlook, RoomKind } from './room-glass';
 import type { Guest } from './room-guests';
+import type { BayWindow } from './room-outlook';
 import { type Shade, type StreetKit, shade } from './street-kit';
+import { BAY } from './window-plan';
 
 export interface Casement {
   panes: readonly [across: number, up: number];
@@ -25,6 +27,7 @@ export interface Fitting {
   lit: boolean;
   luck: number;
   room: readonly [across: number, up: number, sill: number];
+  bay?: BayWindow & { guest?: Guest };
 }
 
 export const JOINERY_REACH = 30;
@@ -34,22 +37,25 @@ const ON_THE_SILL = 0.08;
 const HOMEBODIES: readonly Guest[] = ['cat', 'plant'];
 const LAMPS: Record<RoomKind, number> = { home: 1.6, office: 1.8, shop: 1 };
 
-function guestAt(kit: StreetKit, guests: readonly Guest[] | undefined, lit: boolean): Guest | undefined {
+export function guestAt(kit: StreetKit, guests: readonly Guest[] | undefined, lit: boolean): Guest | undefined {
   const [chance, choice] = [kit.extra(), kit.extra()];
   const about = lit ? guests : guests?.filter((guest) => HOMEBODIES.includes(guest));
   if (!about?.length || chance > (lit ? AT_HOME : ON_THE_SILL)) return undefined;
   return about[Math.floor(choice * about.length)];
 }
 
-function outlookOf(kit: StreetKit, { casement, lit, room: [across, up, sill] }: Fitting): Omit<Outlook, 'bars'> {
+function outlookOf(kit: StreetKit, { casement, lit, room, bay }: Fitting): Omit<Outlook, 'bars'> {
   const { kind = 'home', panes, guests } = casement;
+  const [across, up, sill] = room;
+  const depth = kind === 'home' ? 3.6 : 6;
   return {
     kind,
-    room: [across, up, kind === 'home' ? 3.6 : 6, sill],
+    room: [across, up, bay ? depth + BAY.deep : depth, sill],
     panes,
     light: lit ? LAMPS[kind] : 0,
     drapes: casement.drapes ?? (kind === 'home' ? 1 : 0),
-    guest: guestAt(kit, guests, lit),
+    guest: bay ? bay.guest : guestAt(kit, guests, lit),
+    bay,
   };
 }
 

@@ -27,7 +27,7 @@ function ice(ctx: Ctx, x: number, y: number, size: number, kind: number) {
     ctx.lineTo(x + size * 0.3, y);
     ctx.lineTo(x, y + size * 0.8);
     ctx.fill();
-    ctx.fillStyle = kind % 2 ? PINK : '#fffaf0';
+    ctx.fillStyle = kind % 2 ? PINK : '#ecd9a6';
     for (const [dy, r] of [
       [0, 0.36],
       [-0.28, 0.27],
@@ -80,6 +80,15 @@ const flank: Painter = (ctx, _, w, h) => {
     ctx.fill();
   }
   lettering(ctx, 'WHIPS • LOLLIES • FLOATS', w / 2, h * 0.62, w * 0.9, h * 0.36, PLAIN);
+};
+
+const tail: Painter = (ctx, _, w, h) => {
+  ctx.fillStyle = CREAM;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = MINT;
+  for (const y of [0, h * 0.88]) ctx.fillRect(0, y, w, h * 0.12);
+  ctx.fillStyle = COCOA;
+  lettering(ctx, 'MIND THE QUEUE', w / 2, h * 0.54, w * 0.9, h * 0.62, PLAIN);
 };
 
 const cab =
@@ -138,6 +147,7 @@ export interface VanPictures {
   name: UvRect;
   menu: UvRect;
   flank: UvRect;
+  tail: UvRect;
   screen: UvRect;
   window: UvRect;
   plate: UvRect;
@@ -148,6 +158,7 @@ export function vanPictures(atlas: StreetAtlas): VanPictures {
     name: atlas.cell('van-name', 460, 76, name),
     menu: atlas.cell('van-menu', 130, 230, menu),
     flank: atlas.cell('van-flank', 400, 88, flank),
+    tail: atlas.cell('van-tail', 260, 36, tail),
     screen: atlas.cell('van-screen', 180, 96, cab(true)),
     window: atlas.cell('van-window', 110, 84, cab(false)),
     plate: atlas.cell('van-plate', 110, 26, plate),

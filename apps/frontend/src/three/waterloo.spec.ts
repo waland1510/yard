@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { landmarkScene, WATERLOO } from '../core/map-data';
 import { installMatchMedia } from '../test/match-media';
 import { disposeLandmark } from './dispose-landmark';
+import { GATE_ROOM } from './street-cordon';
 import { BANK_DEPTH, QUAY, thames } from './thames';
+import { SEATS_ALONG } from './thames-walk';
 import { buildWaterloo } from './waterloo';
 
 beforeEach(() => {
@@ -26,6 +28,12 @@ afterEach(() => vi.restoreAllMocks());
 
 it('landmarkScene_waterloo_isFoundAtItsStop', () => {
   expect(landmarkScene(WATERLOO)).toBe('waterloo');
+});
+
+it('waterloo_benches_leaveRoomForTheGatesOfTheClosedRoad', () => {
+  const [corner, half] = [QUAY / Math.SQRT2, 0.9];
+  for (const along of SEATS_ALONG)
+    expect(corner + along + half < GATE_ROOM.from || corner + along - half > GATE_ROOM.to).toBe(true);
 });
 
 it.each([false, true])('waterloo_reducedMotion_%s_controlsWheelBoatsAndWater', (reduced) => {

@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { paintTexture } from '../canvas-textures';
-import { lathed } from '../lathe';
+import { darker, WHOLE } from '../court-kit';
 import { markRestless } from '../mesh-flags';
 import { makeRng } from '../rng';
 import { crescent, star } from '../stagecraft/camden-market-signs';
 import type { Ctx } from '../street-atlas';
 import type { StreetKit } from '../street-kit';
+import { type Hulk, solidly } from '../throng';
 import type { Stage } from '../world-set';
 
 const [WIDE, LONG] = [1.25, 2.1];
@@ -21,11 +22,23 @@ const DYES = [
 function rug(ctx: Ctx, w: number, h: number, [field, gold, border, cream]: readonly string[], seed: number) {
   const rng = makeRng(seed);
   const fringe = h * 0.055;
-  ctx.fillStyle = cream;
-  for (let x = 2; x < w - 2; x += 7) {
-    ctx.fillRect(x, 0, 4, fringe + 4);
-    ctx.fillRect(x, h - fringe - 4, 4, fringe + 4);
-  }
+  ctx.strokeStyle = ctx.fillStyle = cream;
+  ctx.lineWidth = 1.5;
+  for (let x = 5; x < w - 2; x += 9.4)
+    for (const [edge, way] of [
+      [fringe, -1],
+      [h - fringe, 1],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(x, edge + way * 4.5, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      for (const splay of [-3.2, -1.2, 1, 3]) {
+        ctx.beginPath();
+        ctx.moveTo(x, edge - way * 2);
+        ctx.quadraticCurveTo(x, edge + way * 8, x + splay, edge + way * (fringe - 2 - Math.abs(splay)));
+        ctx.stroke();
+      }
+    }
   const frame = (inset: number, colour: string) => {
     ctx.fillStyle = colour;
     ctx.fillRect(inset, fringe + inset, w - inset * 2, h - (fringe + inset) * 2);
@@ -67,6 +80,10 @@ function rug(ctx: Ctx, w: number, h: number, [field, gold, border, cream]: reado
     for (let i = 0; i < 9; i++)
       star(ctx, mx + sx * w * (0.06 + rng() * 0.25), my + sy * h * (0.24 + rng() * 0.13), 3 + rng() * 3, 4);
   }
+  for (let y = fringe; y < h - fringe; y += 2) {
+    ctx.fillStyle = `rgba(${y % 4 < 2 ? '0,0,0' : '255,240,210'},${0.05 + rng() * 0.07})`;
+    ctx.fillRect(0, y, w, 1);
+  }
 }
 
 export interface Berth {
@@ -83,7 +100,7 @@ const DISPLAY: readonly (Omit<Berth, 'roll'> & { dye: number; ripple: number })[
   { x: -8.75, y: 1.78, z: -12.3, yaw: 0.2, tip: 1.36, dye: 1, ripple: 0.035 },
   { x: -7.2, y: 1.9, z: -12.45, yaw: 0.1, tip: 1.36, dye: 0, ripple: 0.035 },
   { x: -5.65, y: 1.78, z: -12.3, yaw: 0, tip: 1.36, dye: 3, ripple: 0.035 },
-  { x: -5.95, y: 1.36, z: -10.15, yaw: 0.75, tip: 0.42, dye: 2, ripple: 0.07 },
+  { x: -6.25, y: 1.36, z: -9.85, yaw: 0.75, tip: 0.42, dye: 2, ripple: 0.07 },
 ];
 
 const bob = (t: number, i: number) => 0.07 * Math.sin(t * 1.1 + i * 1.9);
@@ -136,38 +153,92 @@ function weave(count: number, dyes: readonly number[]) {
   return geometry;
 }
 
-function rolls(kit: StreetKit) {
-  const spiral = lathed(
-    [
-      [0.02, 0],
-      [0.17, 0],
-      [0.18, 0.03],
-      [0.18, 1.2],
-      [0.17, 1.23],
-      [0.02, 1.23],
-    ],
-    kit.fine ? 14 : 8
+const [TURNS, CORE, PITCH, PILE] = [2.8, 0.035, 0.05, 0.036];
+const ROLLED = CORE + PITCH * TURNS + PILE / 2;
+
+function rolledUp(long: number, sides: number) {
+  const [spots, tones, faces]: number[][] = [[], [], []];
+  const quad = (corners: readonly (readonly [number, number, number])[], tone: number) => {
+    const first = spots.length / 3;
+    for (const corner of corners) {
+      spots.push(...corner);
+      tones.push(tone, tone, tone);
+    }
+    faces.push(first, first + 2, first + 1, first, first + 3, first + 2);
+  };
+  const steps = Math.round(TURNS * sides);
+  const at = (i: number, out: number, z: number) => {
+    const angle = -0.9 - (i / sides) * Math.PI * 2;
+    const r = CORE + (PITCH * i) / sides + out * PILE;
+    return [Math.cos(angle) * r, Math.sin(angle) * r, z] as const;
+  };
+  for (let i = 0; i < steps; i++) {
+    for (const [from, to, tone] of [
+      [-0.5, 0.12, 1],
+      [0.12, 0.5, 0.42],
+    ] as const) {
+      quad([at(i, to, long / 2), at(i + 1, to, long / 2), at(i + 1, from, long / 2), at(i, from, long / 2)], tone);
+      quad([at(i + 1, to, -long / 2), at(i, to, -long / 2), at(i, from, -long / 2), at(i + 1, from, -long / 2)], tone);
+    }
+    if (i < steps - sides) continue;
+    quad([at(i, 0.5, -long / 2), at(i + 1, 0.5, -long / 2), at(i + 1, 0.5, long / 2), at(i, 0.5, long / 2)], 0.62);
+  }
+  quad(
+    [at(steps, 0.5, -long / 2), at(steps, -0.5, -long / 2), at(steps, -0.5, long / 2), at(steps, 0.5, long / 2)],
+    0.8
   );
-  const stack = [
-    [-0.2, 0.18, 0, 0x8a1f2e],
-    [0.2, 0.18, 0, 0x1f3c78],
-    [0, 0.5, 0, 0x1f5a4c],
-  ] as const;
+  const made = new THREE.BufferGeometry();
+  made.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3));
+  made.setAttribute('color', new THREE.Float32BufferAttribute(tones, 3));
+  made.setIndex(faces);
+  made.computeVertexNormals();
+  return made;
+}
+
+function rolls(kit: StreetKit) {
+  const roll = rolledUp(1.24, kit.fine ? 16 : 8);
+  const tie = new THREE.TorusGeometry(ROLLED + 0.004, 0.008, 4, kit.fine ? 18 : 9);
+  const [low, high] = [ROLLED, ROLLED * 2.72];
   kit.at(-4.75, 0.066, -11.6, 0.35, () => {
-    for (const [x, y, z, colour] of stack) {
-      kit.shape(spiral, 'solid', colour, [x, y, z - 0.6], [1, 1, 1], [Math.PI / 2, 0, 0]);
-      for (const along of [-0.5, 0, 0.5])
-        kit.shape(spiral, 'solid', 0xe2b660, [x, y, z + along], [1.03, 0.05, 1.03], [Math.PI / 2, 0, 0]);
+    for (const [x, y, along, colour] of [
+      [-ROLLED - 0.004, low, 0, 0x8a1f2e],
+      [ROLLED + 0.004, low, 0.05, 0x1f3c78],
+      [0, high, -0.04, 0x1f5a4c],
+    ] as const) {
+      kit.shape(roll, 'solid', darker(colour, 1.25), [x, y, along], WHOLE, [0, 0, x * 4]);
+      for (const z of [-0.42, 0.42]) kit.shape(tie, 'solid', 0xe2b660, [x, y, along + z], WHOLE);
     }
   });
-  spiral.dispose();
+  roll.dispose();
+  tie.dispose();
+}
+
+function inTheWay(group: THREE.Group): { hulks: Hulk[]; tried: THREE.Object3D } {
+  const place = ({ x, y, z, yaw }: Omit<Berth, 'roll'>) => {
+    const holder = new THREE.Object3D();
+    holder.position.set(x, y, z);
+    holder.rotation.y = yaw;
+    group.add(holder);
+    return holder;
+  };
+  const table = [-0.36, 0.36].flatMap((across) => [-0.68, 0, 0.68].map((along) => [across, -0.4, along] as const));
+  const hulks = DISPLAY.map((berth): Hulk => {
+    const holder = place(berth);
+    return berth.tip > 1
+      ? { of: holder, at: [-0.45, -0.15, 0.15, 0.45].map((x) => [x, -1.05, 0] as const), wide: 0.2, tall: 2.1 }
+      : { of: holder, at: table, wide: 0.3, tall: 0.9 };
+  });
+  const tried = place(trial(0));
+  hulks.push({ of: tried, at: table, wide: 0.3, tall: 1.5 });
+  return { hulks, tried };
 }
 
 export function flyingCarpets({ kit, group, fine, keep, onTick }: Stage) {
   rolls(kit);
   const cloth = new THREE.MeshStandardMaterial({
     map: keep(
-      paintTexture(1024, 512, (ctx) => {
+      paintTexture(fine ? 2048 : 1024, fine ? 1024 : 512, (ctx) => {
+        if (fine) ctx.scale(2, 2);
         DYES.forEach((dyes, i) => {
           ctx.save();
           ctx.translate(i * 256, 0);
@@ -206,7 +277,13 @@ export function flyingCarpets({ kit, group, fine, keep, onTick }: Stage) {
         normal.setXYZ(vertex++, up.x, up.y, up.z);
       }
   };
+  const { hulks, tried } = inTheWay(group);
+  const settle = solidly(group, hulks);
   onTick((t) => {
+    const { x, y, z, yaw } = trial(t);
+    tried.position.set(x, y, z);
+    tried.rotation.y = yaw;
+    settle();
     DISPLAY.forEach((berth, i) => {
       lay(i, { ...berth, y: berth.y + bob(t, i), roll: 0.03 * Math.sin(t * 0.8 + i) }, t, berth.ripple);
     });

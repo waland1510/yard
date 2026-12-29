@@ -74,13 +74,13 @@ const harryPotter: Record<TransportKind, JourneyScript> = {
     hushed: ['Najpierw peleryna, potem trzask. {To}, po cichutku.'],
   },
   bus: {
-    speaker: 'Konduktor',
+    speaker: 'Bibliotekarka',
     lines: [
-      'Uwaga na łóżka, na zakrętach lubią pospacerować.',
-      'Następny przystanek: {place}! Trzymać kakao!',
+      'Uwaga na wózki z książkami, na zakrętach lubią pospacerować.',
+      'Następny przystanek: {place}! Palec zostaje na stronie!',
       'Cały Londyn w cztery sekundy. Za hamulce dopłata.',
     ],
-    hushed: ['Łóżko na samym końcu, pod peleryną. Jedziemy {to}, ciii.'],
+    hushed: ['Za ostatnim regałem, pod peleryną. Jedziemy {to}, ciii.'],
   },
   underground: {
     speaker: 'Sieć Fiuu',

@@ -1,18 +1,41 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { type LampMark, type LampSpec, markLamp } from './lamp-light';
+import { patchMaterial } from './material-patch';
+import type { RideStage } from './ride-stage';
 import type { TunnelStyle } from './tunnel';
 import type { Chassis } from './vehicle-assembly';
 import { createVehicleFocus } from './vehicle-focus';
 
 export type VehicleKind = 'taxi' | 'bus' | 'underground' | 'river';
 
+export interface Entrance {
+  way: (from: THREE.Vector3) => THREE.Vector3[];
+  inside: (from: THREE.Vector3) => THREE.Vector3[];
+  open?: (from: THREE.Vector3) => (t: number) => void;
+  solids?: readonly THREE.Box3[];
+  roof?: THREE.Box3;
+  within?: THREE.Box3;
+}
+
+export interface Room {
+  bounds: THREE.Box3;
+  solids: readonly THREE.Box3[];
+  apron?: readonly THREE.Box3[];
+  /** Must be as high as a seated head may reach, not as the cushion: eyes sink below the top. */
+  seats?: readonly THREE.Box3[];
+  gates?: readonly THREE.Box3[];
+  doors?: (open: number) => void;
+  roll?: (metres: number) => void;
+  gait?: 'road' | 'cycle' | 'rail' | 'air' | 'water';
+}
+
 export interface VehicleHandle {
   group: THREE.Group;
   kind: VehicleKind;
   targetNodeId: number;
   hitMesh: THREE.Mesh;
-  setHover: (hover: boolean) => void;
+  setHover: (hover: boolean, within?: boolean) => void;
   /** Whether a player is looking at it, so its label can answer. */
   hovered: boolean;
   /** Camera Y offset relative to the vehicle origin when "riding". */
@@ -22,13 +45,40 @@ export interface VehicleHandle {
   /** Look of the tunnel an underground ride passes through; the tube tunnel when absent. */
   tunnelStyle?: TunnelStyle;
   chassis?: Chassis;
+  entrance?: Entrance;
+  room?: Room;
+  travel?: (stage: RideStage) => Promise<void>;
 }
 
+export function isInside(
+  vehicle: Pick<VehicleHandle, 'group' | 'hitMesh' | 'entrance'>,
+  point: THREE.Vector3
+): boolean {
+  const { entrance, group } = vehicle;
+  if (entrance?.within) return entrance.within.containsPoint(group.worldToLocal(point.clone()));
+  return entrance !== undefined && isWithinHull(vehicle, point);
+}
+
+export function isWithinHull({ hitMesh }: Pick<VehicleHandle, 'hitMesh'>, point: THREE.Vector3): boolean {
+  const { geometry } = hitMesh;
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  return geometry.boundingBox?.containsPoint(hitMesh.worldToLocal(point.clone())) ?? false;
+}
+
+export function roofOf({ group, entrance }: Pick<VehicleHandle, 'group' | 'entrance'>): THREE.Box3[] {
+  if (!entrance?.roof) return [];
+  group.updateWorldMatrix(true, false);
+  return [entrance.roof.clone().applyMatrix4(group.matrixWorld)];
+}
+
+export const block = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): THREE.Box3 =>
+  new THREE.Box3().setFromPoints([new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)]);
+
 export const CHROME = 0xb9bcc2;
-// Hover reads as "lit from inside": a soft tint on the body (kept under the bloom
-// threshold) while lamps and signs get brighter and are the only parts that bloom.
-export const HOVER_TINT_INTENSITY = 0.28;
+// Keep the body under the bloom threshold: only lamps and signs may bloom.
+const HOVER_LIFT = 0.45;
 export const HOVER_GLOW_BOOST = 1.5;
+const HOVER_SHEEN = 0.035;
 
 export type Mat = THREE.MeshStandardMaterial;
 
@@ -167,11 +217,23 @@ export function hex(c: number): string {
 }
 
 export interface HoverSet {
-  /** Body materials that get a soft emissive tint while aimed at. */
   tint: Mat[];
   tintColor: number;
   /** Already-emissive parts (lamps, signs) that get brighter while aimed at. */
   glow: Mat[];
+}
+
+function liftedWhenAimedAt(material: Mat, sheen: THREE.Color): THREE.IUniform<number> {
+  const aimedAt = { value: 0 };
+  patchMaterial(material, 'aimed-at', (shader) => {
+    Object.assign(shader.uniforms, { aimedAt, aimedSheen: { value: sheen } });
+    shader.fragmentShader = `uniform float aimedAt;\nuniform vec3 aimedSheen;\n${shader.fragmentShader}`.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+      totalEmissiveRadiance += ( diffuseColor.rgb * ${HOVER_LIFT} + aimedSheen ) * aimedAt;`
+    );
+  });
+  return aimedAt;
 }
 
 export function makeHandle(
@@ -182,9 +244,10 @@ export function makeHandle(
   hover: HoverSet,
   opts: { rideOffsetY: number; rideForwardLocal: THREE.Vector3; tunnelStyle?: TunnelStyle }
 ): VehicleHandle {
-  const tintBase = hover.tint.map((m) => ({ color: m.emissive.clone(), intensity: m.emissiveIntensity }));
-  const tintColor = new THREE.Color(hover.tintColor);
+  const sheen = new THREE.Color(hover.tintColor).multiplyScalar(HOVER_SHEEN);
+  const paints = hover.tint.map((material) => liftedWhenAimedAt(material, sheen));
   const focus = createVehicleFocus(group, hit, kind);
+  let lit = false;
   const handle: VehicleHandle = {
     group,
     kind,
@@ -194,19 +257,13 @@ export function makeHandle(
     rideForwardLocal: opts.rideForwardLocal.clone(),
     tunnelStyle: opts.tunnelStyle,
     hovered: false,
-    setHover: (on) => {
-      if (handle.hovered === on) return;
-      handle.hovered = on;
+    setHover: (aimed, within = false) => {
+      handle.hovered = aimed;
+      const on = aimed && !within;
+      if (lit === on) return;
+      lit = on;
       focus(on);
-      hover.tint.forEach((m, i) => {
-        if (on) {
-          m.emissive.copy(tintColor);
-          m.emissiveIntensity = HOVER_TINT_INTENSITY;
-        } else {
-          m.emissive.copy(tintBase[i].color);
-          m.emissiveIntensity = tintBase[i].intensity;
-        }
-      });
+      for (const paint of paints) paint.value = on ? 1 : 0;
       for (const m of hover.glow) m.emissiveIntensity *= on ? HOVER_GLOW_BOOST : 1 / HOVER_GLOW_BOOST;
     },
   };

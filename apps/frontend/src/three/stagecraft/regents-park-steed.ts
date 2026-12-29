@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONE } from '../front-shapes';
-import { clay, type Limb, type Lump, melt, sculpt } from '../sculpture';
+import type { Steps } from '../in-turns';
+import { type Cast, clay, type Limb, type Lump, melt, sculpt, sculptAhead } from '../sculpture';
 import type { Point, StreetKit } from '../street-kit';
 
 type Part = Lump | Limb;
@@ -123,16 +124,8 @@ export interface Coat {
   dappled?: boolean;
 }
 
-/** Faces z and stands on y = 0, 1.6 at the withers. */
-export function steedBody(
-  kit: StreetKit,
-  { rear, body, mane }: typeof STANDING,
-  coat: Coat,
-  cell: number,
-  maned = true
-) {
-  const [hair, shade, tress] = [coat.hair, coat.shade, coat.mane].map((tone) => new THREE.Color(tone));
-  const [low, high]: [Point, Point] = rear
+const boxOf = (rear: number): [Point, Point] =>
+  rear
     ? [
         [-0.5, -0.06, -1.6],
         [0.5, 3.3, 1.35],
@@ -141,7 +134,38 @@ export function steedBody(
         [-0.5, -0.06, -1.3],
         [0.5, 2.5, 1.8],
       ];
-  const flesh = sculpt(body, { low, high, cell, colour: hair, patina: shade });
+
+function castIn([low, high]: [Point, Point], cell: number, colour: number, { shade }: Coat): Cast {
+  return { low, high, cell, colour: new THREE.Color(colour), patina: new THREE.Color(shade) };
+}
+
+const TAIL_BOX: [Point, Point] = [
+  [-0.35, -1.15, -0.65],
+  [0.35, 0.12, 0.12],
+];
+
+/** Has to make the same casts as `steedBody` and `steedTail`, or they carve them again, all at once. */
+export function* steedAhead(
+  { rear, body, mane }: typeof STANDING,
+  coat: Coat,
+  cells: { body: number; tail: number },
+  maned = true
+): Steps<void> {
+  yield* sculptAhead(body, castIn(boxOf(rear), cells.body, coat.hair, coat));
+  if (maned) yield* sculptAhead(mane, castIn(boxOf(rear), cells.body, coat.mane, coat));
+  yield* sculptAhead(tail, castIn(TAIL_BOX, cells.tail, coat.mane, coat));
+}
+
+/** Faces z and stands on y = 0, 1.6 at the withers. */
+export function steedBody(
+  kit: StreetKit,
+  { rear, body, mane }: typeof STANDING,
+  coat: Coat,
+  cell: number,
+  maned = true
+) {
+  const shade = new THREE.Color(coat.shade);
+  const flesh = sculpt(body, castIn(boxOf(rear), cell, coat.hair, coat));
   const { position, color } = flesh.attributes;
   const [hoof, tone] = [new THREE.Color(coat.hoof), new THREE.Color()];
   const lifted = [
@@ -162,7 +186,7 @@ export function steedBody(
   }
   kit.shape(flesh, 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
   if (maned) {
-    const locks = sculpt(mane, { low, high, cell, colour: tress, patina: shade });
+    const locks = sculpt(mane, castIn(boxOf(rear), cell, coat.mane, coat));
     kit.shape(locks, 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
   }
   for (const side of [-1, 1]) {
@@ -173,9 +197,8 @@ export function steedBody(
   }
 }
 
-export function steedTail(kit: StreetKit, { mane, shade }: Coat, cell: number) {
-  const cast = { low: [-0.35, -1.15, -0.65], high: [0.35, 0.12, 0.12], cell } as const;
-  const hair = sculpt(tail, { ...cast, colour: new THREE.Color(mane), patina: new THREE.Color(shade) });
+export function steedTail(kit: StreetKit, coat: Coat, cell: number) {
+  const hair = sculpt(tail, castIn(TAIL_BOX, cell, coat.mane, coat));
   kit.shape(hair, 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
 }
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { WindowKeeper } from '../window-keeper';
 
 const spot = new THREE.Vector3();
 const place = new THREE.Matrix4();
@@ -15,6 +16,15 @@ const meshesOf = (set: THREE.Group) => {
 };
 
 const isMoving = (mesh: THREE.InstancedMesh) => mesh.instanceMatrix.usage !== THREE.StaticDrawUsage;
+
+/** Without it there would be real rooms in the air when one comes near. */
+function emptyRooms(set: THREE.Group, box: THREE.Box3) {
+  const home = set.matrixWorld.clone().invert();
+  set.traverse((part) => {
+    if (part instanceof WindowKeeper)
+      part.forget((sill) => box.containsPoint(sill.applyMatrix4(part.matrixWorld).applyMatrix4(home)));
+  });
+}
 
 /** Shapes can be shared with later visits, so a changed one is always a copy. */
 function copyOf(geometry: THREE.BufferGeometry) {
@@ -50,6 +60,7 @@ export function cutAway(set: THREE.Group, box: THREE.Box3) {
     }
     mesh.geometry = copyOf(mesh.geometry).setIndex(left);
   }
+  emptyRooms(set, box);
 }
 
 export interface Bend {
@@ -105,4 +116,5 @@ export function bent(set: THREE.Group, { within, move }: Bend) {
     }
     if (touched) mesh.geometry = copyOf(mesh.geometry).setAttribute('position', new THREE.BufferAttribute(fresh, 3));
   }
+  emptyRooms(set, within);
 }

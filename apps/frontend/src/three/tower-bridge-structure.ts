@@ -63,6 +63,7 @@ function roadway(kit: StreetKit, x: number, length: number) {
     block(kit, 'solid', BLUE, [x, DECK - 1.05, z], [length, 1.1, 0.26]);
     kit.box('trim', PALE, [x, DECK + 0.02, z + 0.06], [length, 0.1, 0.3]);
     kit.box('solid', BLUE, [x, DECK + 0.72, z], [length, 0.09, 0.16]);
+    if (!kit.fine && z < 0) continue;
     const panels = Math.round(length / 1.1);
     const step = length / panels;
     for (let i = 0; i < panels; i++) {
@@ -119,8 +120,8 @@ function walkways(kit: StreetKit) {
   kit.at(0, 19.6, 2.66, 0, () => {
     kit.shape(SHIELD, 'solid', BLUE, [0, 0, 0.02], [1.12, 1.24, 1]);
     kit.shape(SHIELD, 'trim', 0xe4e0d6, [0, 0, 0.05], [0.96, 1.06, 1]);
-    kit.box('trim', RED, [0, -0.92, 0.05], [0.2, 1.72, 0.03]);
-    kit.box('trim', RED, [0, 0.06, 0.05], [1.62, 0.2, 0.03]);
+    kit.relief('trim', RED, [0, -0.92, 0.05], [0.2, 1.72, 0.03]);
+    kit.relief('trim', RED, [0, 0.06, 0.05], [1.62, 0.2, 0.03]);
   });
 }
 
@@ -170,6 +171,7 @@ function leaf(kit: StreetKit, side: number) {
     const [top, low] = side < 0 ? [run, curve] : [[...run].reverse(), [...curve].reverse()];
     truss(kit, girder, top, low, z);
     kit.box('solid', BLUE, [at(0.5), 0.66, z], [reach, 0.08, 0.12]);
+    if (!kit.fine && z < 0) continue;
     for (let i = 0; i <= 12; i++) kit.box('trim', PALE, [at(i / 12), 0, z], [0.07, 0.68, 0.08]);
   }
   for (const z of [2.2, -2.2]) kit.ball('glow', lit(0xff3a30, 1.6), [at(0.985), 0.85, z], [0.1, 0.1, 0.1]);

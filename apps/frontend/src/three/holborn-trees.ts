@@ -6,18 +6,27 @@ import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
 
 const TREES_AT = 10.04;
+const BEHIND = [
+  [22.6, -20.5, 8.5],
+  [21.4, -34, 10.5],
+  [24.6, -41.5, 12],
+  [19.6, -49.5, 11],
+  [10.6, -51.5, 12.5],
+] as const;
 
 export function courtTrees(details: ReturnType<typeof landmarkDetails>, group: THREE.Group, quality: QualityTier) {
   if (quality === 'low') {
     plainTrees(details);
     return;
   }
-  const grove = new Grove(makeRng(851));
+  const grove = new Grove(makeRng(851), 1);
   for (const [i, side] of [-1, 1].entries()) {
     const spec = { species: 'bare', height: 13.4, colours: [0x9a4322, 0x7c3a22, 0xb0642a], bark: 0x5a4a44 } as const;
     const tree = growTree(makeRng(851 + i * 37), treeThisSeason({ ...spec, detail: 1.5 }, 1));
     grove.specimen(tree, new THREE.Matrix4().makeTranslation(side * TREES_AT, 0.15, -12.67));
   }
+  for (const [x, z, height] of BEHIND)
+    for (const side of [-1, 1]) grove.tree('bare', [side * (x + side * 0.7), 0, z], height, 0x7c3a22, 0.6, 0x5a4a44);
   grove.addTo(group);
 }
 
@@ -26,7 +35,7 @@ export function courtTrees(details: ReturnType<typeof landmarkDetails>, group: T
 function plainTrees({ block }: ReturnType<typeof landmarkDetails>) {
   const rng = makeRng(851);
   const wood = new THREE.MeshStandardMaterial({ color: 0x251820, roughness: 0.96 });
-  const bark = new THREE.CylinderGeometry(0.75, 1, 1, 7);
+  const bark = new THREE.CylinderGeometry(0.75, 1, 1, 7, 1, true);
   const leaf = new THREE.OctahedronGeometry();
   const canopy = crownColours([0x843219, 0x5d2718, 0x9e5018], 1)
     .slice(0, 3)
@@ -68,12 +77,15 @@ function plainTrees({ block }: ReturnType<typeof landmarkDetails>) {
       order - 1
     );
   }
-  for (const side of [-1, 1]) {
-    const x = side * TREES_AT;
-    block(wood, x, 1.84, -12.67, 0.51, 3.2, 0.51, 0, bark);
-    for (let j = 0; j < 7; j++) {
-      const yaw = j * 2.39;
-      branch(new THREE.Vector3(x, 3.14, -12.67), yaw, 0.18 + j * 0.112, 2.33 + rng() * 0.71, 0.23 + rng() * 0.13, 6);
+  function tree(x: number, z: number, boughs: number, forks: number) {
+    block(wood, x, 1.84, z, 0.51, 3.2, 0.51, 0, bark);
+    for (let j = 0; j < boughs; j++) {
+      const lean = 0.18 + (j * 0.784) / boughs;
+      branch(new THREE.Vector3(x, 3.14, z), j * 2.39, lean, 2.33 + rng() * 0.71, 0.23 + rng() * 0.13, forks);
     }
+  }
+  for (const side of [-1, 1]) {
+    tree(side * TREES_AT, -12.67, 7, 6);
+    for (const [x, z] of BEHIND.slice(0, 2)) tree(side * x, z, 5, 4);
   }
 }

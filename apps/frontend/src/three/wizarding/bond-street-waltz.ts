@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { patchMaterial } from '../material-patch';
 import type { Point } from '../street-kit';
+import { gather, Throng } from '../throng';
 import { couple, HERS, HIS } from './bond-street-couple';
 
 export interface Dancers {
@@ -41,6 +42,8 @@ export function waltz(group: THREE.Group, pairs: readonly Dancers[], fine: boole
   floor.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   floor.frustumCulled = false;
   group.add(floor);
+  const dancers = new Throng();
+  gather(group, dancers);
   const pair = new THREE.Object3D();
   return (t: number) => {
     time.value = t;
@@ -56,7 +59,9 @@ export function waltz(group: THREE.Group, pairs: readonly Dancers[], fine: boole
       pair.scale.setScalar(size);
       pair.updateMatrix();
       floor.setMatrixAt(i, pair.matrix);
+      dancers.stands(x, y, z, 0.7 * size, 2 * size);
     });
+    dancers.settle();
     floor.instanceMatrix.needsUpdate = true;
   };
 }

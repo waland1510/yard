@@ -41,7 +41,7 @@ export function useManhuntStreet(worldRef: RefObject<World | null>, node: number
     const lights = createPoliceLights(world.scene, beam, theme === 'classic' ? beam : flare);
     lightsRef.current = lights;
     const steady = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const stop = world.addTick((dt) => lights.tick(dt, steady ? CALM_SPIN : 1));
+    const stop = world.addTick((dt) => lights.tick(dt, steady ? CALM_SPIN : 1, world.daylight));
     return () => {
       stop();
       lights.dispose();

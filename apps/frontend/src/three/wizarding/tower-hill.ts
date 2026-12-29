@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { WHOLE } from '../court-kit';
 import { candles } from '../enchantments';
 import { steamPlumes } from '../marylebone-art';
 import { modelled } from '../modelled';
 import type { Painter } from '../street-atlas';
+import { bevelled } from '../street-furniture';
 import type { Point } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { sleepingDragon } from './tower-hill-dragon';
@@ -74,8 +76,8 @@ export const towerHill: Restyle = {
 
     const board = atlas.cell('notice', 320, 170, notice);
     kit.at(-4.7, 0, -6.7, 0.42, () => {
-      for (const side of [-1, 1]) kit.rod('solid', 0x4a3324, [side * 0.55, 0, -0.1], [side * 0.55, 1.65, -0.1], 0.06);
-      kit.slab('solid', 0x3a271a, [0, 1.24, 0], [1.56, 0.86, 0.08]);
+      for (const side of [-1, 1]) kit.post('solid', 0x4a3324, [side * 0.55, 0, -0.1], 0.06, side > 0 ? 1.7 : 1.76);
+      kit.shape(bevelled(1.56, 0.86, 0.08, 0.014), 'solid', 0x3a271a, [0, 1.24, 0], WHOLE);
       kit.pane(board, 0, 0.85, 0.05, 1.47, 0.78);
       postLantern(kit, [0.55, 1.72, -0.1]);
     });

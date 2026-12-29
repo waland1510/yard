@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { DistrictLook } from './district-look';
 import { barkMaterial, leafMaterial } from './foliage';
+import { underRoof } from './ground-cover';
 import { GROUND_TILE, type GroundKind, groundMaterial } from './ground-surfaces';
 import { patchMaterial } from './material-patch';
 import { paintedParts } from './painted-parts';
@@ -56,7 +57,7 @@ function shopGlass(): THREE.MeshStandardMaterial {
   });
 }
 
-function shopWares(material: THREE.MeshStandardMaterial, shine: number) {
+export function shopWares(material: THREE.MeshStandardMaterial, shine: number) {
   return patchMaterial(material, 'shop-wares', (shader) => {
     shader.uniforms.wareShine = { value: shine };
     shader.vertexShader = shader.vertexShader
@@ -67,8 +68,13 @@ function shopWares(material: THREE.MeshStandardMaterial, shine: number) {
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-        float wareLamp = .34 + .5 * max(0., normalize(wareFace).y) + .22 * max(0., normalize(wareFace).z * normalize(wareFace).z);
-        totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .8, .56) * wareLamp * wareShine;`
+        float wareLamp = .3 + .26 * max(0., normalize(wareFace).y) + .22 * max(0., normalize(wareFace).z * normalize(wareFace).z);
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .84, .64) * wareLamp * wareShine;`
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        reflectedLight.directDiffuse /= 1. + 1.1 * max3(reflectedLight.directDiffuse);`
       );
   });
 }
@@ -117,7 +123,7 @@ export function streetMaterials(
         emissiveIntensity: look.shine,
         roughness: 0.32,
       }),
-      ware: shopWares(standard({ roughness: 0.6 }), look.shine),
+      ware: underRoof(shopWares(standard({ roughness: 0.6 }), look.shine)),
       glass: shopGlass(),
       glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
       pulse: new THREE.MeshBasicMaterial({ vertexColors: true }),

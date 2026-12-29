@@ -28,6 +28,7 @@ import {
 } from '../core/sound-levels';
 import { type Nicknames, nicknamesBeside, readSquadNames, type SquadNames } from '../core/squad-names';
 import type { ThemeName } from '../core/theme-registry';
+import { EASY_FEEL, type Feel, readFeel } from '../core/walking-feel';
 
 const STORAGE_KEY = 'yard-fpv-runner-prefs';
 
@@ -51,6 +52,7 @@ interface PersistedPrefs {
   mapChoice: MapChoice;
   /** The squad's chatter over the police radio. */
   radioOn: boolean;
+  feel: Feel;
 }
 
 const DEFAULT_PREFS: PersistedPrefs = {
@@ -65,6 +67,7 @@ const DEFAULT_PREFS: PersistedPrefs = {
   seasonLook: 'auto',
   mapChoice: 'auto',
   radioOn: true,
+  feel: EASY_FEEL,
 };
 
 export interface PendingMove {
@@ -135,6 +138,7 @@ export interface RunnerStore {
   lastGamePath: string;
   mapChoice: MapChoice;
   radioOn: boolean;
+  feel: Feel;
 
   /** Actions */
   setLastGamePath(path: string): void;
@@ -172,6 +176,7 @@ export interface RunnerStore {
   setChannel(channel: SoundChannel, change: Partial<ChannelSetting>): void;
   setMapChoice(v: MapChoice): void;
   setRadioOn(v: boolean): void;
+  setFeel(change: Partial<Feel>): void;
   reset(): void;
 }
 
@@ -192,6 +197,7 @@ function loadPrefs(): PersistedPrefs {
       mix: readMix(parsed.mix),
       lastUsername: cleanName(parsed.lastUsername),
       squadNames: readSquadNames(parsed.squadNames),
+      feel: readFeel(parsed.feel),
     };
   } catch {
     return DEFAULT_PREFS;
@@ -240,6 +246,7 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
   lastGamePath: persisted.lastGamePath,
   mapChoice: persisted.mapChoice,
   radioOn: persisted.radioOn,
+  feel: persisted.feel,
 
   setLastGamePath(path) {
     if (get().lastGamePath === path) return;
@@ -382,6 +389,11 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
     savePrefs({ ...currentPrefs(get), radioOn: v });
   },
 
+  setFeel(change) {
+    set({ feel: { ...get().feel, ...change } });
+    savePrefs(currentPrefs(get));
+  },
+
   reset() {
     set({
       myRole: null,
@@ -451,5 +463,6 @@ function currentPrefs(get: () => RunnerStore): PersistedPrefs {
     seasonLook: s.seasonLook,
     mapChoice: s.mapChoice,
     radioOn: s.radioOn,
+    feel: s.feel,
   };
 }

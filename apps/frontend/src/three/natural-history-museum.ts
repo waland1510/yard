@@ -5,6 +5,7 @@ import { paintTexture } from './canvas-textures';
 import { raiseFronts } from './carved-front';
 import { disposeLandmark } from './dispose-landmark';
 import { galleryBanner, hintzeHall, roseWindow } from './hintze-hall';
+import { atOnce, type Steps } from './in-turns';
 import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
 import { museumFloor } from './museum-floor';
@@ -180,11 +181,13 @@ function sunbeams(group: THREE.Group, { time }: Tide) {
   group.add(dust);
 }
 
-function terracottaHall(group: THREE.Group, textures: THREE.Texture[], tide: Tide) {
+function* terracottaHall(group: THREE.Group, textures: THREE.Texture[], tide: Tide): Steps<void> {
   const kit = new StreetKit(true, makeRng(1881));
-  museumHall(kit, makeRng(1880));
+  yield* museumHall(kit, makeRng(1880));
+  yield;
   museumStairs(kit, makeRng(1882));
   museumFront(kit, makeRng(1883));
+  yield;
   const [banner, rose] = [galleryBanner(), roseWindow()];
   textures.push(banner, rose);
   const silk = new THREE.MeshStandardMaterial({ map: banner, roughness: 0.82, side: THREE.DoubleSide });
@@ -235,19 +238,23 @@ function hungCloth(width: number, height: number): THREE.PlaneGeometry {
   return cloth;
 }
 
-export function buildNaturalHistoryMuseum(quality: QualityTier = 'high') {
+export const buildNaturalHistoryMuseum = (quality?: QualityTier) => atOnce(raiseNaturalHistoryMuseum(quality));
+
+export function* raiseNaturalHistoryMuseum(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'natural-history-museum';
   const textures: THREE.Texture[] = [];
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tide: Tide = { time: { value: 0 }, sea: { value: 0 } };
   const fine = quality === 'high';
-  if (fine) terracottaHall(group, textures, tide);
+  if (fine) yield* terracottaHall(group, textures, tide);
   else {
     hintzeHall(group, textures);
     plainFloor(group, tide);
   }
+  yield;
   const frame = blueWhale(group, fine);
+  yield;
   exhibit(group, textures, fine);
   sunbeams(group, tide);
   const project = oceanProjection(group);
@@ -259,8 +266,8 @@ export function buildNaturalHistoryMuseum(quality: QualityTier = 'high') {
     quality,
     seed: 93,
     count: 19,
-    reach: 17.6,
-    path: (x, lane) => ({ depth: 17.7 + lane * 1.12 + 0.42 * Math.cos(x * 0.42), slope: -0.1764 * Math.sin(x * 0.42) }),
+    reach: 12.5,
+    path: (x, lane) => 17.7 + lane * 1.12 + 0.42 * Math.cos(x * 0.42),
   });
   markLamp(group, { colour: 0xffbd64, intensity: 0.42, reach: 15 }, { x: -5.49, y: 7.848, z: -8.31 });
   const blue = new THREE.Object3D();

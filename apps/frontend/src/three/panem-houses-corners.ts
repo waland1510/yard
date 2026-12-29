@@ -1,6 +1,7 @@
-import { beam, CONE, DISC, DRUM, ledge, reveal } from './front-shapes';
+import { CONE, DISC, DRUM, ledge, reveal } from './front-shapes';
 import type { Mansion } from './panem-houses';
 import { drumRing } from './panem-houses-classic';
+import { bronzeLeaves } from './panem-houses-doors';
 import {
   BRONZE,
   CREAM,
@@ -106,7 +107,7 @@ const stepped: Hat = (site, y) => {
     kit.shape(DRUM, METAL, GOLD, [0, foot + tall - 0.24, 0], [r + 0.04, 0.05, r + 0.04]);
     for (let k = 0; k < 7; k++) {
       const turn = ((k - 3) / 7) * Math.PI * 1.2;
-      kit.at(0, foot, 0, turn, () => kit.box(METAL, GOLD, [0, 0.1, r], [0.1, tall - 0.4, 0.08]));
+      kit.at(0, foot, 0, turn, () => kit.relief(METAL, GOLD, [0, 0.1, r], [0.1, tall - 0.4, 0.08]));
     }
   }
   eagle(kit, [0, y + 2.56, 0], 2.15);
@@ -154,10 +155,10 @@ function rotunda(site: Site, height: number, hat: Hat) {
         glazing(site, hole, R + 0.015, [2, 5]);
         if (!near) return;
         for (const side of [-1, 1])
-          kit.box('trim', CREAM, [side * 0.62, foot - 0.1, R - 0.02], [0.16, tall + 0.24, 0.22]);
+          kit.relief('trim', CREAM, [side * 0.62, foot - 0.1, R - 0.02], [0.16, tall + 0.24, 0.22]);
         ledge(kit, CREAM, [0, foot + tall, R - 0.1], [1.5, 0.16, 0.28]);
         ledge(kit, CREAM, [0, foot - 0.16, R - 0.1], [1.5, 0.16, 0.34]);
-        kit.box(METAL, GOLD, [0, foot + tall - 0.02, R + 0.12], [0.2, 0.26, 0.14]);
+        kit.relief(METAL, GOLD, [0, foot + tall - 0.02, R + 0.12], [0.2, 0.26, 0.14]);
         if (i) kit.pane(art.obsidian, 0, foot - 0.7, R + 0.04, 1.08, 0.5);
       });
   }
@@ -175,26 +176,33 @@ function rotunda(site: Site, height: number, hat: Hat) {
   hat(site, height + 0.84);
 }
 
+function jamb(kit: StreetKit, colour: number, side: number, [inner, outer]: readonly [number, number], out: number) {
+  const layer = colour === GOLD ? METAL : 'trim';
+  const [foot, tall] = [0.18, 3.13];
+  kit.sheet(layer, colour, [side > 0 ? inner : -outer, foot, out], [outer - inner, 0, 0], [0, tall, 0]);
+  kit.sheet(
+    layer,
+    down(colour, 0.75),
+    [side * outer, foot, side > 0 ? out : 0],
+    [0, 0, side > 0 ? -out : out],
+    [0, tall, 0]
+  );
+}
+
 function entrance(site: Site, width: number) {
   const { kit, art, shop, near, fine, rng } = site;
-  const out = 0.62;
-  kit.pane(art.doors[Math.floor(rng() * art.doors.length)], 0, 0.18, 0.03, 1.6, 3);
+  const [out, half, head] = [0.62, 0.8, 3.18];
+  const pick = Math.floor(rng() * art.doors.length);
+  if (fine) bronzeLeaves(kit, { x: 0, y: 0.18, w: half * 2, h: 3 }, 0.02, art.doors, pick);
+  else kit.pane(art.doors[pick], 0, 0.18, 0.03, half * 2, 3);
   kit.at(0, 0, out, 0, () => {
-    reveal(kit, { x: 0, y: 0.18, w: 1.6, h: 3 }, out, GRANITE);
-    for (const [grow, back, colour] of [
-      [0.14, 0, GOLD],
-      [0.3, -0.12, CREAM],
-    ])
-      for (const side of [-1, 1])
-        beam(
-          kit,
-          colour === GOLD ? METAL : 'trim',
-          colour,
-          [side * 0.8 + (side < 0 ? -grow : 0), 0.18, side * 0.8 + (side < 0 ? 0 : grow), 3.3],
-          -out,
-          out + back
-        );
+    reveal(kit, { x: 0, y: 0.19, w: half * 2, h: head - 0.19 }, out, GRANITE);
+    kit.sheet(METAL, GOLD, [-half, head, 0], [half * 2, 0, 0], [0, 0.13, 0]);
   });
+  for (const side of [-1, 1]) {
+    jamb(kit, GOLD, side, [half, 0.94], out);
+    jamb(kit, CREAM, side, [0.94, 1.1], out - 0.12);
+  }
   for (const [y, w, d] of [
     [0, 3.1, 1.5],
     [0.09, 2.8, 1.2],
@@ -205,7 +213,7 @@ function entrance(site: Site, width: number) {
   kit.box('trim', shop.paint, [0, 3.44, 0.36], [3.36, 0.62, 0.72]);
   kit.pane(shop.sign, 0, 3.49, 0.735, 3.3, 0.5);
   ledge(kit, CREAM, [0, 4.04, 0], [3.6, 0.12, 0.92]);
-  if (near) kit.box(METAL, GOLD, [0, 4, 0.4], [3.5, 0.045, 0.92]);
+  if (near) kit.box(METAL, GOLD, [0, 4.01, 0.4], [3.5, 0.035, 0.92]);
   for (const side of [-1, 1]) {
     const x = side * (width / 2 - 0.12);
     kit.shape(CONE, 'trim', CREAM, [x, 0.9, 0.42], [0.3, -0.72, 0.3]);

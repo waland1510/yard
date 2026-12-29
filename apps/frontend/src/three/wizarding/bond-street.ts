@@ -1,10 +1,9 @@
 import * as THREE from 'three';
-import { DISC, FINE_RING, RING } from '../front-shapes';
-import { lathed } from '../lathe';
-import { modelled } from '../modelled';
 import { withoutCrystals } from '../stagecraft/bond-street-clear';
-import { lit, type Point, type StreetKit } from '../street-kit';
+import type { StreetKit } from '../street-kit';
+import { padlock } from '../wizard-locks';
 import type { Restyle } from '../world-set';
+import { bust, cursedNecklace } from './bond-street-bust';
 import { looseHats, pointedHat } from './bond-street-hats';
 import { hatBanner, jewelBanner, shopName, warning } from './bond-street-signs';
 import { restlessTape } from './bond-street-tape';
@@ -17,21 +16,6 @@ const FRONTS = [
   { text: 'POINTED HATS', field: '#3c0f2a', x: 10.07, z: -21.82, yaw: Math.PI / 4 },
   { text: 'BOOTS', field: '#1b2a24', x: 18.41, z: -30.17, yaw: Math.PI / 4 },
 ] as const;
-
-const BUST = lathed(
-  [
-    [0.3, 0],
-    [0.35, 0.1],
-    [0.42, 0.45],
-    [0.53, 0.8],
-    [0.44, 0.98],
-    [0.19, 1.07],
-    [0.14, 1.2],
-    [0.13, 1.5],
-    [0, 1.52],
-  ],
-  16
-).scale(1, 1, 0.62);
 
 /** Stands before the left window. The bars keep the necklace in, not the thieves out. */
 function cage(kit: StreetKit, notice: Parameters<StreetKit['pane']>[0]) {
@@ -54,40 +38,9 @@ function cage(kit: StreetKit, notice: Parameters<StreetKit['pane']>[0]) {
       kit.rod('iron', 0x24242c, [(side * w) / 2, foot, z], [(side * w) / 2, top, z], 0.032);
     }
   kit.box('iron', 0x24242c, [0, 1.42, d / 2], [w, 0.07, 0.07]);
-  kit.shape(BUST, 'solid', 0x43205c, [0, foot + 0.02, -0.05], [1.12, 1.12, 1.12]);
+  bust(kit, [0, foot + 0.02, -0.05]);
   kit.pane(notice, 0, 2.72, d / 2 + 0.06, 2.1, 0.62);
-  kit.box('solid', 0xd8a040, [1.02, 1.12, d / 2 + 0.1], [0.34, 0.34, 0.14]);
-  kit.shape(kit.fine ? FINE_RING : RING, 'solid', 0xc8c8d0, [1.02, 1.48, d / 2 + 0.1], [0.12, 0.15, 0.4]);
-  kit.shape(DISC, 'solid', 0x2a1408, [1.02, 1.31, d / 2 + 0.175], [0.045, 0.045, 1]);
-}
-
-function cursedNecklace(group: THREE.Group, [x, y, z]: Point) {
-  const gems = new THREE.Mesh(
-    modelled((kit) => {
-      for (let i = -7; i <= 7; i++) {
-        const t = i / 7;
-        const drop = 0.52 * (1 - t * t);
-        const size = 0.045 + 0.05 * (1 - Math.abs(t));
-        kit.ball(
-          'solid',
-          i % 2 ? lit(0xfff0b0, 1.2) : lit(0x4dffa4, 1.6),
-          [t * 0.33, 1.12 - drop, 0.17 + drop * 0.36],
-          [size, size, size * 0.8]
-        );
-      }
-      kit.ball('solid', lit(0x4dffa4, 2.2), [0, 0.42, 0.38], [0.14, 0.2, 0.1]);
-    }),
-    new THREE.MeshBasicMaterial({ vertexColors: true })
-  );
-  gems.name = 'cursed-necklace';
-  group.add(gems);
-  return (t: number) => {
-    const at = t % 7;
-    const leap = at > 5 ? Math.abs(Math.sin((at - 5) * Math.PI * 1.5)) * (1 - (at - 5) / 2) : 0;
-    gems.position.set(x + leap * Math.sin(t * 31) * 0.05, y + leap * 0.12, z + leap * 0.12);
-    gems.rotation.z = leap * Math.sin(t * 23) * 0.12;
-    gems.material.color.setScalar(0.72 + 0.28 * Math.sin(t * 2.3) + leap * 0.8);
-  };
+  padlock(kit, [1.02, 1.17, d / 2 + 0.12], 0.32);
 }
 
 export const bondStreet: Restyle = {
@@ -110,7 +63,7 @@ export const bondStreet: Restyle = {
 
     kit.at(-3.44, 0, -16.75, 0, () => cage(kit, atlas.cell('warning', 300, 88, warning)));
     kit.light({ colour: 0x5affb0, intensity: 0.45, reach: 5, size: 0.8 }, [-3.44, 1.6, -15.9]);
-    onTick(cursedNecklace(group, [-3.44, 0.76, -16.8]));
+    onTick(cursedNecklace(group, [-3.44, 0.64, -16.8]));
 
     for (const [i, [x, z]] of [
       [-5.61, -13.62],
@@ -120,7 +73,7 @@ export const bondStreet: Restyle = {
     ].entries()) {
       const leaning = new THREE.Matrix4().makeRotationZ(i % 2 ? 0.12 : -0.1).scale(new THREE.Vector3(0.62, 0.66, 0.62));
       kit.within(leaning.setPosition(x, 5.34, z), () =>
-        pointedHat(kit, 'trim', [0x6a3fb0, 0xa32a44, 0x1f7a68, 0x3350b8][i], 0xf0c050)
+        pointedHat(kit, 'trim', [0x6a3fb0, 0xa32a44, 0x1f7a68, 0x3350b8][i], 0xf0c050, fine ? 26 : 12)
       );
     }
 

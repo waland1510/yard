@@ -6,6 +6,8 @@ import { cityOf } from './places';
 import { table } from './table';
 import { themes } from './themes';
 
+type StreetKey = 'walk' | 'run' | 'jump' | 'crouch' | 'use' | 'closer' | 'torch' | 'h' | 'tab' | 'esc';
+
 /** A choice, with a line about it underneath. */
 interface Choice {
   name: string;
@@ -66,6 +68,17 @@ const season = {
   says: 'Only the look changes. Missions keep to the calendar.',
 };
 
+const walking = {
+  title: 'Walking around',
+  sensitivity: { name: 'Look speed', says: 'How fast the view turns' },
+  view: { name: 'Field of view', says: 'A wider one shows more of the street at once' },
+  inverted: { name: 'Inverted look', says: 'Up looks down, as in an aeroplane' },
+  bobbing: { name: 'Head bob', says: 'The view sways a little with every step' },
+  /** Read aloud for the slider. */
+  degrees: (amount: number) => `${amount} degrees`,
+  factor: (amount: number) => `${amount.toFixed(1)}×`,
+};
+
 const atTheTable = {
   title: 'At the table',
   invite: 'Invite a friend',
@@ -89,15 +102,25 @@ const help = {
   rules: 'How to play',
   tour: 'Take the tour',
   tourAbout: 'A minute’s walk through the game, in a new tab',
+  keysTitle: 'Keys',
   /** What to press, as printed on this language's keyboards, and what it does. */
   keys: {
+    walk: ['WASD', 'Walk. The arrows work too, and turn you round'],
+    run: ['Shift', 'Hold to run'],
+    jump: ['Space', 'Jump, or skip a ride'],
+    crouch: ['C', 'Hold to crouch'],
+    use: ['E', 'Board whatever you’re looking at, or set off once you’re inside'],
+    /** Bound by position, so name what is printed left of X: Y in German, W in French. */
+    closer: ['Z', 'Hold to look closer. So does the right mouse button'],
+    torch: ['F', 'Torch on or off'],
+    h: ['H', 'Show or hide these keys'],
     tab: ['Tab', 'Open the map from the street'],
     m: ['M', 'List your moves'],
     space: ['Space', 'Skip this ride'],
     s: ['S', 'Sound on or off'],
-    o: ['O', 'These settings'],
+    o: ['O', 'Settings'],
     esc: ['Esc', 'Let go of the mouse'],
-  } as Record<'tab' | 'm' | 'space' | 's' | 'o' | 'esc', readonly [string, string]>,
+  } as Record<StreetKey | 'm' | 'space' | 's' | 'o', readonly [string, string]>,
 };
 
 const leaving = {
@@ -191,7 +214,7 @@ const rules = {
       {
         title: 'Controls',
         items: [
-          'In the street, look around and click a vehicle or a station to ride it.',
+          'In the street, look around and walk with the arrow keys, WASD or, on a touchscreen, the stick. Click a vehicle or a station, or press E, to ride it. H shows all the keys.',
           'On the map, click a highlighted stop to move. On the Google map, right-click any stop for Street View.',
           'Switch between the two at the top of the screen, or press Tab in the street. Press M to list your moves.',
         ],
@@ -209,6 +232,7 @@ export const settings = {
   pictures,
   maps,
   season,
+  walking,
   atTheTable,
   help,
   leaving,

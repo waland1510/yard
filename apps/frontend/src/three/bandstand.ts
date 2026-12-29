@@ -3,7 +3,8 @@ import { lathed } from './lathe';
 import { bankHeight } from './park-bank';
 import { type StreetKit, tinted } from './street-kit';
 
-const SITE = { x: 36.8, z: -18.4 } as const;
+/** Its steps and its kerb stay clear of the hedge that shuts the park, 39.4 m out. */
+const SITE = { x: 34.2, z: -18.4 } as const;
 const SIDES = 8;
 const RADIUS = 3.5;
 const FLOOR = 0.95;
@@ -22,7 +23,7 @@ function faceted(source: THREE.BufferGeometry): THREE.BufferGeometry {
   made.computeVertexNormals();
   return made;
 }
-const HOOP = new THREE.TorusGeometry(1, 0.09, 3, 9);
+const HOOP = new THREE.TorusGeometry(1, 0.09, 5, 24);
 const DRUM = faceted(new THREE.CylinderGeometry(1, 1, 1, SIDES).translate(0, 0.5, 0));
 const ROOF = faceted(
   lathed(

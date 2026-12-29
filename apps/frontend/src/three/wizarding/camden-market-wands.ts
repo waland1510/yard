@@ -75,7 +75,13 @@ export function duellingWands({ kit, atlas, group, fine, onTick }: Stage) {
     kit.light({ colour, intensity: 0.7, reach: 7, size: 0.5 }, [at[0], at[1] + 0.2, at[2] + 0.5]);
   });
   const count = fine ? 46 : 24;
-  const sparks = flock(group, 'wand-sparks', count, (own) => own.bud('solid', 0xffffff, [0, 0, 0], 1, 0), 'glow');
+  const sparks = flock(
+    group,
+    'wand-sparks',
+    count,
+    (own) => (fine ? own.ball('solid', 0xffffff, [0, 0, 0], [1, 1, 1]) : own.bud('solid', 0xffffff, [0, 0, 0], 1, 0)),
+    'glow'
+  );
   const [blue, gold, white] = [lit(0x5aa6ff, 2.6), lit(0xffa630, 2.4), lit(0xfff2d8, 3)];
   for (let i = 0; i < count; i++) sparks.mesh.setColorAt(i, white);
   const along = (u: number): Point => {

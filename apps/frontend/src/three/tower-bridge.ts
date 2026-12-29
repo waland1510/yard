@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { disposeLandmark } from './dispose-landmark';
 import { quayRailing, quaySeat, tripleLamp } from './embankment';
 import type { Dusk, FloodSpec } from './flood-light';
+import { atOnce } from './in-turns';
 import { laidGround, type Patch } from './laid-ground';
 import { lampAuras, tripleGlobes } from './lamp-auras';
 import { markLamp } from './lamp-light';
@@ -34,7 +35,7 @@ const STEEL_FLOOD: FloodSpec = {
   lampLevel: 5.4,
   halvesAfter: 11,
 };
-const RAILING = 34;
+const RAILING = { high: 72, low: 39.5 } as const;
 const LAMPS = [9.9, 18.7, 27.5].flatMap((out) =>
   [-out, out].map((x) => ({ at: [x, 0.07, -13.12] as const, height: 6.9, warmth: 0xffdcae }))
 );
@@ -76,7 +77,9 @@ function moonlitCloud(time: THREE.IUniform<number>) {
   return sky;
 }
 
-export function buildTowerBridge(quality: QualityTier = 'high') {
+export const buildTowerBridge = (quality?: QualityTier) => atOnce(raiseTowerBridge(quality));
+
+export function* raiseTowerBridge(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'tower-bridge';
   group.rotation.y = BRIDGE_YAW;
@@ -85,12 +88,14 @@ export function buildTowerBridge(quality: QualityTier = 'high') {
   const [stone, steel, town] = [118, 894, 1840].map((seed) => new StreetKit(quality === 'high', makeRng(seed)));
 
   bridgeStructure(stone, steel, town);
+  yield;
   whiteTower(stone, 32, -74);
   pool(town);
-  quayRailing(town, [-7.65 - RAILING, -7.65], -14);
-  quayRailing(town, [1.84, 1.84 + RAILING], -14);
+  quayRailing(town, [-RAILING[quality], -7.65], -14);
+  quayRailing(town, [1.84, RAILING[quality]], -14);
   for (const lamp of LAMPS) tripleLamp(town, lamp);
   for (const x of [-13.6, 14.2]) quaySeat(town, x, -12.4);
+  yield;
   const free = [
     raiseMonument(stone, group, { ...plain, flood: STONE_FLOOD, shine: 3, roof: 'slate' }),
     raiseMonument(steel, group, { ...plain, flood: STEEL_FLOOD }),

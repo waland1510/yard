@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hill, smooth } from '../figure-sculpt';
 import { GROUND_TILE, groundMaterial } from '../ground-surfaces';
+import type { Steps } from '../in-turns';
 import { markRestless } from '../mesh-flags';
 import { contactMaterial, SHAPES } from '../street-puppet-shapes';
+import { type Hulk, solidly } from '../throng';
 import type { Stage } from '../world-set';
-import { type Army, chessPiece, type Kind } from './trafalgar-square-pieces';
+import { type Army, chessPiece, type Kind, knightAhead, TALL } from './trafalgar-square-pieces';
 
 const WHITE: Army = { stone: 0xe9dcc2, shadow: 0x8f7c66 };
 const BLACK: Army = { stone: 0x2c2838, shadow: 0x0d0b13 };
@@ -96,7 +98,15 @@ function board(quality: Stage['quality']) {
 }
 
 /** All the men are one skinned mesh, a bone for each that moves: that is one draw for the whole game. */
-export function chess({ group, fine, quality, kit, onTick, keep }: Stage, scenery: readonly THREE.BufferGeometry[]) {
+export function* knightsAhead(fine: boolean): Steps<void> {
+  for (const army of [WHITE, BLACK]) yield* knightAhead(army, fine);
+}
+
+export function chess(
+  { group, fine, quality, kit, onTick, keep }: Stage,
+  scenery: readonly THREE.BufferGeometry[],
+  inTheirWay: readonly Hulk[]
+) {
   group.add(board(quality));
   const facing = (rank: number) => (rank < 0 ? 1 : -1) * Math.PI * 0.42;
   const shapes: THREE.BufferGeometry[] = [];
@@ -167,6 +177,22 @@ export function chess({ group, fine, quality, kit, onTick, keep }: Stage, scener
       kit.at(x, FLOOR, z, turn, () => kit.box('glow', 0xffb35c, [0, y, 0.33], [0.09, 0.2, 0.04]));
   }
 
+  const stands = (of: THREE.Object3D, kind: Kind, x = 0, y = 0, z = 0): Hulk => ({
+    of,
+    at: [[x, y, z]],
+    wide: 0.52,
+    tall: TALL[kind],
+  });
+  const solid = solidly(group, [
+    ...STANDING.map(([kind, place]) => {
+      const [x, z] = spot(place);
+      return stands(men, kind, x, FLOOR, z);
+    }),
+    ...movers.map(({ man: bone, kind }) => stands(bone, kind)),
+    stands(timid, 'pawn'),
+    ...inTheirWay,
+  ]);
+
   const shades = new THREE.InstancedMesh(SHAPES.shade('far'), contactMaterial(), STANDING.length + MOVERS.length + 1);
   shades.name = 'life-shade';
   shades.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -206,5 +232,6 @@ export function chess({ group, fine, quality, kit, onTick, keep }: Stage, scener
     timid.rotation.z = 0.16 * Math.sin(now * 19) * fright;
     shade(STANDING.length + MOVERS.length, corner[0], corner[1], fright);
     shades.instanceMatrix.needsUpdate = true;
+    solid();
   });
 }

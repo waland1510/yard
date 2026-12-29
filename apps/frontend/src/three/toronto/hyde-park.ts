@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { seasonNow } from '../foliage-season';
 import { DRUM } from '../front-shapes';
+import { patchMaterial } from '../material-patch';
 import { WATER_LEVEL } from '../serpentine';
 import { clearBoxes, isUpright } from '../stagecraft/notting-hill-boards';
 import { DOME, lit, type StreetKit, tinted } from '../street-kit';
@@ -74,6 +75,24 @@ function lighthouse(kit: StreetKit) {
   });
 }
 
+const WET = [0.03, 0.25].map((above) => (WATER_LEVEL + above).toFixed(2)).join(', ');
+
+/** Snow follows flat facets, which show as white triangles on a lawn as coarse as this one. */
+function roundSnow(london: THREE.Object3D) {
+  const lawn = london.getObjectByName('park-banks');
+  if (!(lawn instanceof THREE.Mesh) || !(lawn.material instanceof THREE.MeshStandardMaterial)) return;
+  patchMaterial(lawn.material, 'snow:round', (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <metalnessmap_fragment>',
+      THREE.ShaderChunk.metalnessmap_fragment.replace(
+        'float coverAway',
+        `coverRise = inverseTransformDirection( normalize( vNormal ), viewMatrix ).y * smoothstep( ${WET}, coverAt.y );
+    float coverAway`
+      )
+    );
+  });
+}
+
 export const hydePark: Restyle = {
   paint: (colour, { name, ground, glows }) => {
     if (name !== '' || ground || glows || seasonNow()) return;
@@ -83,6 +102,7 @@ export const hydePark: Restyle = {
   add: (stage) => {
     const { kit, atlas, london, onTick } = stage;
     clearBoxes(london, (_, y, z) => z < -46.5 && z > -53 && y < 9);
+    roundSnow(london);
     skyline(stage);
     lighthouse(kit);
     const dock = atlas.cell(

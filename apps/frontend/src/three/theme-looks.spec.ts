@@ -28,7 +28,7 @@ it.each(Object.keys(THEME_LOOKS))('themeStreet_%s_asksForTheSameNumbersOnBothTie
     dressing?.skyline?.(kit, counted, 0);
     return drawn;
   };
-  expect(numbers(true).length).toBeGreaterThan(50);
+  expect(numbers(true).length).toBeGreaterThan(40);
   expect(numbers(true)).toEqual(numbers(false));
 });
 

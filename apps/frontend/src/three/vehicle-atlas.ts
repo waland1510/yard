@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { paintTexture } from './canvas-textures';
+import { underRoof } from './ground-cover';
 import { makeRng } from './rng';
 import { cachedTexture, type Mat, nightLit, reflective } from './vehicle-kit';
 
@@ -417,7 +418,7 @@ export function saloonMat(fine: boolean): Mat {
     emissive: 0xffc68a,
     roughness: 0.7,
   });
-  return nightLit(saloon, { night: 0.62, day: 0.16 });
+  return nightLit(underRoof(saloon), { night: 0.62, day: 0.16 });
 }
 
 /** Needs uv from 0 to 1. The rectangle is in pixels from the top left of the sheet. */

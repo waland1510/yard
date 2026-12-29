@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import { RING } from '../front-shapes';
 import { type Bar, type Node, nodes, strut, type TrussLook, truss } from '../girders';
 import { craft } from '../stagecraft/tower-bridge-craft';
 import { prune } from '../stagecraft/tower-bridge-skyline';
 import { lit, type Point, type StreetKit, tinted } from '../street-kit';
 import { BRIDGE_DEPTH, DECK } from '../tower-bridge-ships';
 import type { Restyle } from '../world-set';
+import { LABEL, noRaccoons, raidedBin } from './kerb-finds';
 import {
   barricade,
   CONCRETE,
@@ -13,13 +15,13 @@ import {
   condoPicture,
   crane,
   DARK,
-  greenBin,
   postedSign,
-  raccoon,
   screen,
   streetcar,
 } from './pieces';
+import { rocco } from './rocco';
 import { ledBoard, notice } from './signs';
+import { saloon } from './vehicle-art-riders';
 
 const RED = 0xd23a30;
 const ROAD = 0x343a40;
@@ -99,8 +101,9 @@ function cyclist(kit: StreetKit, x: number, z: number, tone: number) {
   kit.within(new THREE.Matrix4().makeScale(BIG, BIG, BIG).setPosition(x, DECK + 0.03, z), () => {
     for (const wheel of SIDES) {
       const rim = wheel * 0.56;
-      kit.rod('solid', DARK, [rim, 0.36, 0.03], [rim, 0.36, -0.03], 0.36);
-      kit.rod('solid', 0x8b98a4, [rim, 0.36, 0.045], [rim, 0.36, 0.035], 0.28);
+      kit.shape(RING, 'solid', DARK, [rim, 0.36, 0], [0.34, 0.34, 0.5]);
+      kit.rod('solid', 0x8b98a4, [rim, 0.04, 0], [rim, 0.68, 0], 0.012);
+      kit.rod('solid', 0x8b98a4, [rim - 0.32, 0.36, 0], [rim + 0.32, 0.36, 0], 0.012);
     }
     kit.rod('solid', tone, [-0.5, 0.4, 0], [0.12, 0.85, 0], 0.05);
     kit.rod('solid', 0x2a3240, [0.12, 0.95, 0.1], [0.02, 0.06, 0.2], 0.09);
@@ -114,8 +117,9 @@ function cyclist(kit: StreetKit, x: number, z: number, tone: number) {
 export const towerBridge: Restyle = {
   without: ['bascule', 'thames-steamer', 'river-launch'],
   atlas: [1024, 512],
-  add: ({ kit, atlas, group, london, fine, onTick }) => {
+  *add({ kit, atlas, group, london, fine, onTick }) {
     prune(london, (x, y, z) => oldBridge(x, y, z) || oldSkyline(x, y, z));
+    yield;
     const glass = atlas.cell('condo', 160, 320, condoPicture);
     const lateShip = atlas.cell('late-ship', 480, 216, ledBoard(['BRIDGE UP', 'SHIP PASSING', 'SINCE TUESDAY']));
     const soon = atlas.cell(
@@ -124,6 +128,8 @@ export const towerBridge: Restyle = {
       200,
       notice({ title: 'BRIDGE UP', lines: ['BACK DOWN', 'IN 2 MINUTES'] })
     );
+    const aboard = atlas.cell('saloon', 380, 50, saloon);
+    const label = atlas.cell('bin-label', ...LABEL, noRaccoons);
 
     kit.at(0, 0, -BRIDGE_DEPTH, 0, () => {
       for (const side of SIDES) approach(kit, side);
@@ -133,7 +139,7 @@ export const towerBridge: Restyle = {
         cyclist(kit, 17 + i * 2.15, i % 3 === 1 ? -1.1 : 1.3 - (i % 2) * 0.7, JACKETS[(i * 5) % 6]);
       for (const x of [21.5, 34.5]) kit.box('solid', DARK, [x, DECK, -2.9], [0.3, 4.4, 0.3]);
       screen(kit, lateShip, [28, DECK + 4.2, -2.7], [14.4, 6.5]);
-      streetcar(kit, [-40, DECK, 0], Math.PI / 2);
+      streetcar(kit, [-40, DECK, 0], Math.PI / 2, { aboard });
     });
 
     for (const [x, z, w, h] of [
@@ -148,9 +154,10 @@ export const towerBridge: Restyle = {
     crane(kit, [-27, 1.6, -82], 34, 0.4);
     cnTower(kit, [18, 1.6, -88], 50);
 
-    postedSign(kit, soon, [6, 0.07, -12.9], [2.4, 1.5], 1.9, -0.32);
-    raccoon(kit, [6, 3.5, -12.95], { size: 1.35, yaw: -0.2 });
-    greenBin(kit, [8.2, 0.07, -12.7], { open: true, yaw: -0.4 });
+    postedSign(kit, soon, [4.1, 0.07, -12.9], [2.4, 1.5], 1.9, -0.28);
+    kit.at(4.1, 3.44, -12.9, -0.28, () => kit.box('solid', 0x9a7248, [0, 0, -0.14], [1, 0.07, 0.62]));
+    rocco(kit, [4.14, 3.51, -13.04], { size: 1.35, yaw: -0.2 });
+    raidedBin(kit, label, [8.2, 0.07, -12.7], { yaw: -0.4 });
 
     const lift = craft('cherry-street-leaf', fine, 0.16, leaf);
     lift.position.set(HINGE[0], HINGE[1], -BRIDGE_DEPTH);

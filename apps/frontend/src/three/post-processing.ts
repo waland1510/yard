@@ -11,6 +11,8 @@ export interface PostProcessing {
   render: () => void;
   compile: () => readonly THREE.Material[];
   setGrade: (london: number, vivid: number) => void;
+  /** Not a real lamp: three.js would compile every material again for one more light. */
+  setTorch: (level: number) => void;
   /** Match the renderer's size. `sharpness` is its share of the full pixel ratio, so the glow keeps its reach. */
   resize: (sharpness?: number) => void;
   /** Needs a `resize` afterwards. */
@@ -29,6 +31,7 @@ const SHARPNESS = 0.4;
 const GRAIN = 0.016;
 const GRAIN_FPS = 20;
 const VIGNETTE_STRENGTH = 0.24;
+const BEAM = { edge: 0.4, middle: 0.13 };
 
 const FINISH_SHADER = {
   vertexShader: `
@@ -41,6 +44,8 @@ const FINISH_SHADER = {
     uniform sampler2D picture;
     uniform float londonGrade;
     uniform float vivid;
+    uniform float torch;
+    uniform vec2 opening;
     #ifdef EFFECTS
       ${CONTACT_READ}
       uniform sampler2D bloom;
@@ -70,11 +75,22 @@ const FINISH_SHADER = {
       }
     #endif
     varying vec2 vUv;
+
+    vec3 torchlight(vec3 colour, float away) {
+      vec2 aside = (vUv * 2.0 - 1.0) * opening + vec2(0.0, 0.04);
+      float turned = length(aside);
+      float beam = smoothstep(${BEAM.edge.toFixed(2)}, ${(BEAM.edge * 0.55).toFixed(2)}, turned) * 0.55
+        + smoothstep(${(BEAM.middle * 1.7).toFixed(2)}, ${(BEAM.middle * 0.5).toFixed(2)}, turned) * 0.45;
+      float dim = 1.0 / (1.0 + 2.5 * max(colour.r, max(colour.g, colour.b)));
+      return colour * (1.0 + torch * beam * dim * 9.0 / (1.0 + away * away * 0.014) * vec3(1.0, 0.95, 0.84));
+    }
+
     void main() {
       #ifdef EFFECTS
         vec3 colour = crisp(ivec2(gl_FragCoord.xy));
         float shine = max(colour.r, max(colour.g, colour.b));
         colour *= mix(1.0, contactAt(vUv), ${CONTACT_STRENGTH.toFixed(2)} * (1.0 - smoothstep(1.2, 2.4, shine)));
+        if (torch > 0.0) colour = torchlight(colour, 1.0 / nearness(textureLod(depth, vUv, 0.0).r));
         colour += texture2D(bloom, vUv).rgb * ${BLOOM_STRENGTH.toFixed(2)};
         shine = max(colour.r, max(colour.g, colour.b));
         if (shine > 1.0) {
@@ -84,6 +100,7 @@ const FINISH_SHADER = {
         }
       #else
         vec3 colour = texture2D(picture, vUv).rgb;
+        if (torch > 0.0) colour = torchlight(colour, 9.0);
       #endif
       gl_FragColor = vec4(colour, 1.0);
       #include <tonemapping_fragment>
@@ -125,6 +142,8 @@ export function createPostProcessing(
   const size = new THREE.Vector2();
   const londonGrade = { value: 0 };
   const vivid = { value: 0 };
+  const torch = { value: 0 };
+  const opening = { value: new THREE.Vector2(1, 1) };
   const grainSeed = { value: 0 };
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let tier = initialTier;
@@ -135,7 +154,7 @@ export function createPostProcessing(
     const picture = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples });
     const finish = new THREE.ShaderMaterial({
       ...FINISH_SHADER,
-      uniforms: { picture: { value: picture.texture }, londonGrade, vivid },
+      uniforms: { picture: { value: picture.texture }, londonGrade, vivid, torch, opening },
       depthTest: false,
       depthWrite: false,
     });
@@ -196,6 +215,8 @@ export function createPostProcessing(
         effects.bloom.glow(renderer, quad, picture);
         if (!still) grainSeed.value = Math.floor((performance.now() / 1000) * GRAIN_FPS) % 997;
       }
+      const { elements } = camera.projectionMatrixInverse;
+      opening.value.set(elements[0], elements[5]);
       quad.material = finish;
       renderer.setRenderTarget(null);
       quad.render(renderer);
@@ -205,6 +226,9 @@ export function createPostProcessing(
     setGrade(london, strength) {
       londonGrade.value = london;
       vivid.value = strength;
+    },
+    setTorch(level) {
+      torch.value = level;
     },
     setQuality(next) {
       if (next === tier) return;

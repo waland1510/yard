@@ -75,12 +75,15 @@ function wordsOn(kind: 'taxi' | 'bus' | 'river', theme: string, fine: boolean) {
   const words: string[] = [];
   const page = { fillText: (text: string) => words.push(text), measureText: () => ({ width: 10 }) };
   const ctx: unknown = new Proxy(page, {
-    get: (known, key) => Reflect.get(known, key) ?? (() => undefined),
+    get: (known, key) => Reflect.get(known, key) ?? (() => ({ addColorStop: () => undefined })),
     set: () => true,
   });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as CanvasRenderingContext2D);
   const kept = <T>(made: T) => made;
-  buildStop(kind, 40, 'east', kept, kept, [], fine, theme);
+  buildStop(kind, 40, 'east', kept, kept, [], fine, theme).traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    for (const material of [object.material].flat()) material.map?.source.data;
+  });
   return words.join(' ');
 }
 

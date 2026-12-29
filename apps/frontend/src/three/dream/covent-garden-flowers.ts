@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { bow } from '../confections';
 import { type Point, type StreetKit, tinted } from '../street-kit';
+import { bow } from './ribbon-bow';
 
 const PINKS = [0xff4f9c, 0xff8fc0, 0xffc4dc, 0xfff4f0, 0xffb25e, 0xf02f86];
 const DAISIES = [0xffffff, 0xffe06a, 0xc6a8ff, 0xff9ccb];

@@ -3,6 +3,7 @@ import { paintTexture } from '../canvas-textures';
 import { hangBanners } from '../stagecraft/natural-history-museum-banners';
 import type { Ctx, Painter } from '../street-atlas';
 import type { Restyle, Stage } from '../world-set';
+import { headAhead } from './natural-history-museum-head';
 import { lagoon, POOL } from './natural-history-museum-lagoon';
 import { stalls } from './natural-history-museum-stalls';
 import { trixie } from './natural-history-museum-trixie';
@@ -128,7 +129,8 @@ function mermaidFloor({ group, keep }: Stage) {
 export const naturalHistoryMuseum: Restyle = {
   atlas: [1024, 512],
   without: ['blue-whale', 'gallery-banner', 'whale-label', 'whale-light', 'museum-floor'],
-  add: (stage) => {
+  *add(stage) {
+    yield* headAhead(stage.fine);
     const { kit, atlas, london } = stage;
     london.traverse((part) => {
       if (part.name !== 'gallery-brick' || !(part instanceof THREE.Mesh)) return;
@@ -138,7 +140,9 @@ export const naturalHistoryMuseum: Restyle = {
       plaster.color.set(0xffd3e4);
       plaster.emissive.set(0x5a2f42);
     });
+    yield;
     trixie(stage, [POOL.x - 1.3, 0.1, POOL.z + 0.2], 0.62);
+    yield;
     mermaidFloor(stage);
     lagoon(stage);
     hangBanners(stage, banner, 0.2);

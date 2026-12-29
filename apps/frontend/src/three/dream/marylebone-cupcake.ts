@@ -6,6 +6,8 @@ import { modelled } from '../modelled';
 import { makeRng, pickFrom } from '../rng';
 import type { Point } from '../street-kit';
 import type { Stage } from '../world-set';
+import { bead } from './blooms';
+import { puck } from './tableware';
 
 const FOLDS = 30;
 const [CASE, SWIRL] = [1.5, 3.1];
@@ -92,7 +94,7 @@ export function giantCupcake(stage: Stage, [x, y, z]: Point) {
   for (let i = 0; i < pearls; i++) {
     const angle = (i / pearls) * Math.PI * 2;
     const size = fine ? 0.13 : 0.2;
-    kit.bud('solid', 0xffc4dd, [x + Math.sin(angle) * 2.58, y - 0.06, z + Math.cos(angle) * 2.58], size, i);
+    bead(kit, 'solid', 0xffc4dd, [x + Math.sin(angle) * 2.58, y - 0.06, z + Math.cos(angle) * 2.58], size, i);
   }
   const rng = makeRng(512);
   const spots = fine ? 90 : 34;
@@ -141,7 +143,7 @@ const macaron = (fine: boolean) =>
         for (let i = 0; i < 26; i++) {
           const angle = (i / 26) * Math.PI * 2;
           const up = over ? -0.15 : 0.15;
-          kit.bud('solid', 0xf0e8e8, [Math.sin(angle) * 1.01, up, Math.cos(angle) * 1.01], 0.075, i);
+          bead(kit, 'solid', 0xf0e8e8, [Math.sin(angle) * 1.01, up, Math.cos(angle) * 1.01], 0.075, i);
         }
     }
     kit.shape(DRUM, 'solid', 0xfff6ea, [0, -0.12, 0], [0.95, 0.24, 0.95]);
@@ -164,7 +166,7 @@ export function macarons({ group, fine, onTick, kit }: Stage, [x, y, z]: Point, 
   const spot = new THREE.Object3D();
   for (const [i, [sx, sz]] of seats.entries()) {
     kit.rod('trim', 0xe8b04a, [sx, 0.05, sz], [sx, 0.42, sz], 0.035);
-    kit.shape(DRUM, 'trim', 0xe8b04a, [sx, 0.05, sz], [0.19, 0.04, 0.19]);
+    puck(kit, 0xe8b04a, [sx, 0.05, sz], 0.19, 0.04);
     spot.position.set(sx, 0.5, sz);
     spot.scale.setScalar(0.25);
     spot.updateMatrix();

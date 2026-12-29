@@ -83,13 +83,13 @@ const harryPotter: Record<TransportKind, JourneyScript> = {
     hushed: ['Erst der Umhang, dann verschwinden. {place}, und leise.'],
   },
   bus: {
-    speaker: 'Schaffner',
+    speaker: 'Bibliothekarin',
     lines: [
-      'Vorsicht mit den Betten, in den Kurven wandern sie.',
-      'Nächster Halt: {place}! Den Kakao gut festhalten.',
+      'Vorsicht mit den Bücherwagen, in den Kurven wandern sie.',
+      'Nächster Halt: {place}! Und das Lesezeichen nicht vergessen.',
       'Quer durch London in vier Sekunden. Bremsen kostet extra.',
     ],
-    hushed: ['Unter den Umhang, hinterstes Bett. {place}, und kein Mucks.'],
+    hushed: ['Unter den Umhang, hinterstes Regal. {place}, und kein Mucks.'],
   },
   underground: {
     speaker: 'Flohnetzwerk',

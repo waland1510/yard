@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { District } from './districts';
 import type { BREEDS } from './figure-beasts';
 import { bearing, carried, type Vec } from './figure-maths';
-import { seasonNow } from './foliage-season';
+import { isTimeFor } from './foliage-season';
+import { atOnce, type Steps } from './in-turns';
+import { Manners } from './manners';
 import type { QualityTier } from './post-processing';
 import { makeRng, pickFloat, pickFrom, pickInt } from './rng';
 import { Animal } from './street-animals';
@@ -65,6 +67,11 @@ interface StreetLife {
 type Actor = (t: number) => void;
 type Rng = () => number;
 
+interface Place {
+  beside?: number;
+  ahead?: number;
+}
+
 const TABLEAU = 8;
 const HAND: Vec = [0.2, 0.93, 0.27];
 const PINK = 0xf08bb4;
@@ -78,6 +85,7 @@ class Casting {
   readonly bicycles: Outing[] = [];
   private readonly company: Outing[] = [];
   private readonly taken: Quadrant[] = [];
+  private readonly manners = new Map<Outing, Manners>();
   private readonly moment = newMoment();
   private readonly dresser: Dresser;
 
@@ -91,11 +99,24 @@ class Casting {
     this.dresser = createDresser(rng, wardrobe);
   }
 
-  private follow(outing: Outing, play: (m: Moment, t: number, ground: number) => void) {
+  private follow(
+    outing: Outing,
+    play: (m: Moment, t: number, ground: number) => void,
+    { beside = 0, ahead = 0 }: Place = {}
+  ) {
+    const manners = this.mannersOf(outing);
+    manners.include(beside, ahead);
     this.actors.push((t) => {
       const m = outing.at(t, this.moment);
+      manners.mind(m, t);
       play(m, t, footing(this.plan, m.x, m.z));
     });
+  }
+
+  private mannersOf(outing: Outing, by?: 'bicycle' | 'skates'): Manners {
+    const manners = this.manners.get(outing) ?? new Manners(this.puppets.throng, by);
+    this.manners.set(outing, manners);
+    return manners;
   }
 
   person(outing: Outing, change: Partial<Outfit> = {}, carriage: Carriage = 'plain', beside = 0) {
@@ -104,7 +125,7 @@ class Casting {
 
   private play(outing: Outing, outfit: Outfit, carriage: Carriage = 'plain', beside = 0) {
     const person = new Person(this.puppets, outfit, carriage, this.rng() * 6);
-    this.follow(outing, (m, t, ground) => person.pose(m, t, ground, beside));
+    this.follow(outing, (m, t, ground) => person.pose(m, t, ground, beside), { beside });
   }
 
   walk(options: Partial<StrollOptions> = {}): Outing | null {
@@ -159,7 +180,8 @@ class Casting {
     this.person(outing, { bag: undefined, phone: false }, 'lead');
     const collar = pickFrom(this.rng, this.wardrobe.accents);
     const dog = new Animal(this.puppets, breed, this.rng() * 6, { collar, led: true });
-    this.follow(outing, (m, t, ground) => dog.pose(m, t, ground, { beside: 0.2, ahead: 1.05, hand: HAND }));
+    const place = { beside: 0.2, ahead: 1.05 };
+    this.follow(outing, (m, t, ground) => dog.pose(m, t, ground, { ...place, hand: HAND }), place);
   }
 
   lateForTheBus() {
@@ -216,7 +238,8 @@ class Casting {
     });
     const cyclist = new Cyclist(this.puppets, outfit, pickFrom(this.rng, this.wardrobe.accents), { books, parcel });
     this.bicycles.push(outing);
-    this.follow(outing, (m, t, ground) => cyclist.pose(m, t, ground));
+    this.mannersOf(outing, 'bicycle');
+    this.follow(outing, (m, t, ground) => cyclist.pose(m, t, ground), { ahead: 0.5 });
   }
 
   sweeper(own: Rng) {
@@ -265,6 +288,7 @@ class Casting {
     this.actors.push((t) => {
       const lead = 0.62 + 0.3 * Math.sin(t * 0.9);
       const m = outing.at(t, spot, lead);
+      this.mannersOf(outing).shift(m);
       if (outing.at(t, this.moment).size === 0 || m.size === 0) {
         this.puppets.hide(hat);
         return;
@@ -306,7 +330,8 @@ class Casting {
       ] as const
     ).entries()) {
       const corgi = new Animal(this.puppets, 'corgi', i * 2.1, { collar: 0x2458a0, crowned: i === 1, led: true });
-      this.follow(outing, (m, t, ground) => corgi.pose(m, t, ground, { beside, ahead, hand: HAND }));
+      const place = { beside, ahead };
+      this.follow(outing, (m, t, ground) => corgi.pose(m, t, ground, { ...place, hand: HAND }), place);
     }
   }
 
@@ -314,6 +339,7 @@ class Casting {
     const outing = this.walk({ speed: 2.3, crossings: 0 });
     if (!outing) return;
     const { puppets } = this;
+    this.mannersOf(outing, 'skates');
     const dog = new Animal(puppets, 'bulldog', 1, { collar: 0xff4f5e });
     const deck = puppets.piece('box', 0xff8a3d);
     const wheels: Piece[] = [0, 1, 2, 3].map(() => puppets.piece('ball', 0xfff4d8));
@@ -376,6 +402,7 @@ class Casting {
     const outing = this.walk({ speed: 2.1, crossings: 1 });
     if (!outing) return;
     const { puppets, rng } = this;
+    this.mannersOf(outing, 'skates').include(0.1, -1.15);
     const outfit = this.dresser.dress({
       cut: 'skater',
       coat: 0xffffff,
@@ -584,7 +611,9 @@ const PERFORMERS: Partial<Record<StreetLifeOptions['scene'], readonly [number, n
   toronto: [3, 1],
 };
 
-export function buildStreetLife({ nodeId, scene, plan, quality, parked }: StreetLifeOptions): StreetLife {
+export const buildStreetLife = (options: StreetLifeOptions): StreetLife => atOnce(raiseStreetLife(options));
+
+export function* raiseStreetLife({ nodeId, scene, plan, quality, parked }: StreetLifeOptions): Steps<StreetLife> {
   const group = new THREE.Group();
   group.name = 'street-life';
   const rng = makeRng(nodeId * 6151 + 47);
@@ -608,6 +637,7 @@ export function buildStreetLife({ nodeId, scene, plan, quality, parked }: Street
       cast.beginner(cast.flamingos(busy ? 3 : 2, show, own), own);
     } else if (scene === 'hunger-games') cast.showDay(busy, own);
     else cast.gaggle(busy ? 4 : 2, own);
+    yield;
   }
   if (busy) {
     cast.queue();
@@ -623,8 +653,9 @@ export function buildStreetLife({ nodeId, scene, plan, quality, parked }: Street
     if (!themed || scene === 'toronto') cast.cyclist('dinner');
   }
   for (let i = 0; i < walkers - (busy ? fewer : fewerOnLow); i++) cast.walker();
-  if (wardrobe.drifting && !seasonNow()) cast.drift(wardrobe.drifting, busy ? 46 : 16);
+  if (wardrobe.drifting && isTimeFor('autumn')) cast.drift(wardrobe.drifting, busy ? 46 : 16);
   if (busy && !themed) cast.sweeper(makeRng(nodeId * 2731 + 9));
+  yield;
 
   const { actors, bicycles } = cast;
   const corners = openCorners(plan);
@@ -634,7 +665,8 @@ export function buildStreetLife({ nodeId, scene, plan, quality, parked }: Street
   }
   const traffic = plan.sideStreets ? new Traffic(rng, plan.roads, bicycles, { fine: quality === 'high', scene }) : null;
   if (traffic) group.add(traffic.group);
-  puppets.raise(group, busy ? 'near' : 'far', { mixed: true });
+  yield;
+  yield* puppets.raiseInTurns(group, busy ? 'near' : 'far', { mixed: true });
 
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let posed = false;

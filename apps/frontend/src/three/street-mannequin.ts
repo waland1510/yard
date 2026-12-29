@@ -1,12 +1,14 @@
 import type { Cut } from './figure-bodies';
 import type { Weave } from './figure-cloth';
+import { FACE } from './figure-heads';
 import type { Bearing, Vec } from './figure-maths';
 import { type Physique, Rig } from './figure-rig';
 import type { Body } from './street-figures';
+import { type Haircut, type Hat, hairUnder } from './street-puppet-shapes';
 import type { Look, Piece, Prop, Puppets } from './street-puppets';
 
-export type Hat = 'bowler' | 'brim' | 'beanie' | 'cap' | 'wizard' | 'helmet';
-export type Hairstyle = 'crop' | 'bob' | 'long' | 'bun' | 'tail' | 'curls' | 'none';
+export type { Hat } from './street-puppet-shapes';
+export type Hairstyle = Haircut | 'none';
 
 export interface Outfit {
   scale: number;
@@ -35,8 +37,6 @@ export interface Outfit {
 }
 
 export const FLAT: Vec = [0.975, 0.84, 0.975];
-const SNUG: Vec = [0.93, 0.8, 0.94];
-const HOOD: Vec = [1.2, 1.09, 1.14];
 
 const dyesOf = ({ skin, coat, legs, shoes, shirt, gloves = skin, trim }: Outfit) => [
   skin,
@@ -63,18 +63,23 @@ export class Mannequin {
     readonly puppets: Puppets,
     readonly outfit: Outfit
   ) {
-    const { skin, hair, hat, cowl, scarf, rucksack, hairstyle, cut } = outfit;
+    const { skin, hair, cowl, scarf, rucksack, hairstyle, cut } = outfit;
+    const hat = cowl === undefined ? outfit.hat : undefined;
+    const under =
+      typeof hat?.kind === 'string' && typeof hairstyle === 'string' && hairstyle !== 'none'
+        ? hairUnder(hat.kind, hairstyle)
+        : null;
     this.body = puppets.body(cut, dyesOf(outfit), outfit.weave);
     this.rig = new Rig(puppets.figures, this.body, outfit.physique);
-    this.head = puppets.piece('head', skin, 'skin');
+    this.head = puppets.piece(FACE, skin, 'skin');
     this.shade = puppets.piece('shade', 0xffffff, 'shade');
     this.hair =
       cowl !== undefined
-        ? puppets.piece('cowl', cowl)
+        ? puppets.piece(cut === 'parka' ? 'hood' : 'cowl', cowl)
         : hairstyle === 'none'
           ? null
-          : puppets.piece(hairstyle, hair, 'hair');
-    this.hat = hat && cowl === undefined ? puppets.piece(hat.kind, hat.colour, hat.look) : null;
+          : puppets.piece(under ?? hairstyle, hair, 'hair');
+    this.hat = hat ? puppets.piece(hat.kind, hat.colour, hat.look) : null;
     this.onHead = [
       this.head,
       ...[this.hair, this.hat].filter((piece) => piece !== null),
@@ -82,14 +87,7 @@ export class Mannequin {
     ];
     if (scarf !== undefined) this.onBack.push(puppets.piece('scarf', scarf));
     if (rucksack !== undefined) this.onBack.push(puppets.piece('rucksack', rucksack));
-    this.squeeze =
-      cowl !== undefined && cut === 'parka'
-        ? HOOD
-        : this.hat && this.hair
-          ? hat?.kind === 'beanie'
-            ? SNUG
-            : FLAT
-          : null;
+    this.squeeze = hat && !under ? FLAT : null;
   }
 
   hide() {

@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { DISC, DRUM } from './front-shapes';
+import { gateBird } from './panem-gate-bird';
 import type { PanemArt } from './panem-houses-parts';
 import { GOLD, METAL } from './panem-houses-parts';
-import { domeFor, eagleShape } from './panem-houses-shapes';
+import { domeFor } from './panem-houses-shapes';
 import { makeRng, pickFloat, pickFrom } from './rng';
 import { lit, type StreetKit, tinted } from './street-kit';
 
@@ -105,14 +106,14 @@ function domed(kit: StreetKit, wall: number, r: number, h: number) {
   kit.rod(METAL, GOLD, [0, h + r * 1.3, 0], [0, h + r * 1.9, 0], 0.25);
 }
 
-function eagleGate(kit: StreetKit, wall: number, h: number) {
+function birdGate(kit: StreetKit, wall: number, h: number) {
   for (const side of [-1, 1]) {
     kit.box('trim', wall, [side * 8, 0, 0], [6, h, 6]);
     for (const x of [-1.7, 0, 1.7]) kit.box('trim', 0xfaf3e6, [side * 8 + x, 0, 0], [0.7, h, 7]);
   }
   kit.box('trim', wall, [0, h, 0], [23, h * 0.22, 7]);
   kit.box('trim', 0xfaf3e6, [0, h * 1.22, 0], [24, 1.2, 8]);
-  kit.shape(eagleShape(), METAL, GOLD, [0, h * 1.26, 0], [13, 13, 13]);
+  kit.shape(gateBird(kit), METAL, GOLD, [0, h * 1.22 + 2.3, 0], [11.5, 11.5, 11.5]);
 }
 
 function hovercraft(kit: StreetKit, size: number) {
@@ -178,7 +179,7 @@ export function capitolSkyline(kit: StreetKit, rng: Rng, arm: number, art: Panem
         } else setbackTower(kit, wall, w, h);
       });
     if (arm % 2) domed(kit, 0xf6ecdc, 11, 24);
-    else eagleGate(kit, 0xf2e8d8, 22);
+    else birdGate(kit, 0xf2e8d8, 22);
   });
   if (arm % 3 !== 1)
     kit.at(

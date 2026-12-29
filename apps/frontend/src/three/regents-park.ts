@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeGrassTexture, makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
+import { atOnce } from './in-turns';
 import { buildFountain } from './park-fountain';
 import { plantGarden } from './park-garden';
 import { buildParkGates } from './park-gates';
@@ -37,18 +38,24 @@ function plainGround(group: THREE.Group): undefined {
   group.add(kerb);
 }
 
-export function buildRegentsPark(quality: QualityTier = 'high') {
+export const buildRegentsPark = (quality?: QualityTier) => atOnce(raiseRegentsPark(quality));
+
+export function* raiseRegentsPark(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'regents-park';
   // The only unused arm of the junction is west.
   group.rotation.y = Math.PI / 2;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stir = quality === 'high' ? parkGround(group) : plainGround(group);
+  yield;
 
   const sign = buildParkGates(group, quality);
   const sun = addSunrise(group);
+  yield;
   const spray = buildFountain(group, quality);
+  yield;
   const leaves = plantGarden(group, reduced, quality);
+  yield;
   spray(0);
   leaves?.(0);
 

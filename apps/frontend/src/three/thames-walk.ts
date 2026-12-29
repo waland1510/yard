@@ -1,9 +1,9 @@
 import type * as THREE from 'three';
-import type { Grove } from './foliage';
+import type { Grove, Trunk } from './foliage';
 import { markLamp } from './lamp-light';
 import { pickFloat } from './rng';
 import { fishLamp, slattedBench } from './street-furniture';
-import { BULB, type StreetKit, tinted } from './street-kit';
+import { BULB, type Point, type StreetKit, tinted } from './street-kit';
 import { festoon } from './street-props';
 import { BANK_DEPTH, QUAY } from './thames';
 
@@ -14,6 +14,14 @@ const IRON = 0x181b22;
 const TEAK = 0x5d4632;
 const WALK = (BANK_DEPTH - QUAY) * Math.SQRT2;
 const LAMPS = [0.2, 0.5, 0.8].map((share) => share * WALK);
+/** The road's closing crosses the last stretch, 38 to 44.4 m out: no bench may stand there. */
+const BENCHES = [
+  [0.3, 0.7],
+  [0.165, 0.405],
+] as const;
+export const SEATS_ALONG = BENCHES.flatMap((shares, i) =>
+  shares.map((share) => LAMPS[i] + (LAMPS[i + 1] - LAMPS[i]) * share)
+);
 const TREES = [
   { distance: 31, height: 8.4 },
   { distance: 40, height: 10.8 },
@@ -36,17 +44,26 @@ function parapet(kit: StreetKit) {
   }
 }
 
+function lightsRound(kit: StreetKit, { top, at }: Trunk, near: boolean) {
+  const warm = tinted(0xffd196, 1.25);
+  const spot = (i: number): Point => {
+    const y = 0.9 + (i / 33) * (top - 1);
+    const { x, z, radius } = at(y);
+    return [x + Math.cos(i * 0.92) * (radius + 0.02), y, z + Math.sin(i * 0.92) * (radius + 0.02)];
+  };
+  for (let i = 0; i < 34; i++) {
+    if (!near) {
+      kit.shape(BULB, 'glow', warm, spot(i), [0.034, 0.034, 0.034]);
+      continue;
+    }
+    kit.ball('glow', warm, spot(i), [0.024, 0.03, 0.024]);
+    for (const from of i > 0 ? [i - 1, i - 0.5] : []) kit.rod('iron', IRON, spot(from), spot(from + 0.5), 0.006);
+  }
+}
+
 function lightsIn(kit: StreetKit, [x, z]: readonly [number, number], height: number, rng: Rng) {
   const warm = tinted(0xffd196, 1.25);
-  const bulb = (at: readonly [number, number, number], size: number) =>
-    kit.shape(BULB, 'glow', warm, at, [size, size, size]);
-  for (let i = 0; i < 34; i++) {
-    const turn = i * 0.92;
-    bulb(
-      [x + Math.cos(turn) * height * 0.031, 0.9 + (i / 34) * height * 0.3, z + Math.sin(turn) * height * 0.031],
-      0.034
-    );
-  }
+  const bulb = (at: Point, size: number) => kit.shape(BULB, 'glow', warm, at, [size, size, size]);
   for (let i = 0; i < 70; i++) {
     const angle = rng() * Math.PI * 2;
     const level = rng();
@@ -81,13 +98,13 @@ export function thamesWalk(kit: StreetKit, grove: Grove, group: THREE.Group, rng
             (a, b) => kit.rod('iron', IRON, a, b, 0.008)
           )
         );
-        for (const share of [0.3, 0.7])
-          kit.at(along(from + (to - from) * share), 0, 1.25, Math.PI, () => slattedBench(kit, 0, 0, 0x6b4a30));
       });
+      for (const at of SEATS_ALONG) kit.at(along(at), 0, 1.25, Math.PI, () => slattedBench(kit, 0, 0, 0x6b4a30));
     });
     for (const { distance, height } of TREES) {
       const spot = [side * (distance - QUAY + 1.36), -distance] as const;
-      grove.tree('plane', [spot[0], 0, spot[1]], height, 0x56663a, 0.6);
+      const trunk = grove.tree('plane', [spot[0], 0, spot[1]], height, 0x56663a, 0.6);
+      if (trunk) lightsRound(kit, trunk, distance < 45);
       lightsIn(kit, spot, height, rng);
     }
   }

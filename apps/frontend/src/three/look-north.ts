@@ -1,15 +1,20 @@
+import { nameFoot } from './awnings';
 import { brickwork } from './brickwork';
-import type { DistrictLook, Dressing, Rng } from './district-look';
+import { shutSides } from './court-kit';
+import type { DistrictLook, Dressing, Reach, Rng } from './district-look';
+import { bushColours } from './foliage-season';
 import { entrance, panelledDoor } from './house-doors';
 import { freshPaint, type GroundFloor, type House } from './house-plan';
 import type { Casement } from './house-windows';
+import { hungBasket } from './lamp-dress';
 import type { UvRect } from './mesh-batch';
+import { onApproach } from './near-front';
 import { pickFloat, pickFrom, pickInt } from './rng';
 import { premises, shopFloor } from './shop-fronts';
 import type { StreetAtlas } from './street-atlas';
 import { cabinet, cycleStands, fingerPost, nearKerb, planter } from './street-furniture';
 import { buildHouse } from './street-houses';
-import { lit, type StreetKit } from './street-kit';
+import { BULB, lit, type StreetKit } from './street-kit';
 import { FRONTAGE } from './street-plan';
 import {
   bench,
@@ -32,6 +37,8 @@ const BRICK = [0xa35f4a, 0xb0705a, 0x93584a, 0xccae80, 0xbf9c6e, 0xa87058];
 const DOORS = ['#1f3f5c', '#7d1f2b', '#2f5a3f', '#e0a52e', '#3a3a44', '#b5533a'];
 const AUTUMN = [0xf0a63a, 0xe2792c, 0xf6c94c, 0xc9562a, 0xe9b545];
 const BASKET = [0xe8476a, 0xffd257, 0x9b6bd0, 0xff8a4a, 0xffffff];
+
+const ARM = 0.52;
 
 const PUBS = ['THE FOX & FINGERPRINT', 'THE MISSING DETECTIVE', 'THE HOUND & HAT'];
 
@@ -202,7 +209,8 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
           shopFloor(kit, local ? bar : shops[shop], { width: width - 0.2, height: height - 0.15 }, carve);
           ledge(kit, local ? 0x17392f : 0xf8ead0, [0, height - 0.16, 0], [width, 0.18, 0.34]);
           if (!local) return;
-          for (let x = -width / 2 + 0.9; x < width / 2; x += 1.8) hangingBasket(kit, r, x, height - 0.95);
+          for (let x = -width / 2 + 0.9; x < width / 2; x += 1.8)
+            hangingBasket(kit, r, x, nameFoot(height - 0.15) - 0.06);
           for (const x of [-1.8, 0.4]) table(kit, x, 0.62, 0x6b4a30, 0x6b4a30);
         },
       };
@@ -228,7 +236,7 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
         },
       };
     },
-    court: (kit, random) => green(kit, random, house, leaf, ivy),
+    court: (kit, random, reach) => green(kit, random, house, leaf, ivy, reach),
     lamp: (kit, near) => lantern(kit, 0x1d3128, 0xffefc4, near),
     furniture: (kit, random, spot) => {
       if (spot === 0) {
@@ -240,7 +248,7 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
         ]);
         return;
       }
-      if (spot === 1) pillarBox(kit, 0.4, 0);
+      if (spot === 1) kit.at(0.4, 0, 0, Math.PI, () => pillarBox(kit, 0, 0));
       else tree(kit, random, leaf, 0, -0.05, pickFloat(random, 1.25, 1.55), AUTUMN, 0x8a7a66);
       leaves(kit, random, spot);
     },
@@ -263,24 +271,33 @@ function leaves(kit: StreetKit, rng: Rng, spread: number) {
   }
 }
 
-function hangingBasket(kit: StreetKit, rng: Rng, x: number, y: number) {
-  kit.rod('solid', 0x1d1a18, [x, y + 0.75, 0], [x, y + 0.75, 0.6], 0.016);
-  for (const dx of [-0.16, 0.16]) kit.rod('trim', 0x1d1a18, [x, y + 0.75, 0.55], [x + dx, y + 0.2, 0.55], 0.008);
-  kit.ball('solid', 0x6b4a30, [x, y + 0.14, 0.55], [0.22, 0.16, 0.22]);
+const OUT = 0.52;
+
+function hangingBasket(kit: StreetKit, rng: Rng, x: number, top: number) {
+  const blooms = Array.from({ length: 6 }, () => pickFrom(rng, BASKET));
+  kit.at(x, 0, 0, -Math.PI / 2, () =>
+    onApproach(kit, (own, close) => {
+      const y = top - ARM;
+      if (close) hungBasket(own, OUT, y, blooms);
+      else basketFromAfar(own, y, blooms);
+    })
+  );
+}
+
+function basketFromAfar(kit: StreetKit, y: number, blooms: readonly number[]) {
+  kit.rod('solid', 0x1d1a18, [0, y + ARM, 0], [OUT, y + ARM, 0], 0.016);
+  for (const side of [-0.18, 0.18]) kit.rod('trim', 0x1d1a18, [OUT, y + ARM, 0], [OUT, y, side], 0.008);
+  kit.ball('solid', 0x6b4a30, [OUT, y - 0.04, 0], [0.2, 0.17, 0.2]);
+  kit.clump('trim', bushColours([0x4f7d38])[0], [OUT, y + 0.08, 0], [0.31, 0.16, 0.31], 1);
   for (let i = 0; i < 10; i++) {
-    const angle = i * 2.4;
-    const reach = 0.08 + (i % 3) * 0.08;
-    kit.bud(
-      'trim',
-      i % 3 ? pickFrom(rng, BASKET) : 0x4c7a3a,
-      [x + Math.cos(angle) * reach, y + 0.24 - reach * 0.4, 0.55 + Math.sin(angle) * reach],
-      0.095,
-      i
-    );
+    const [angle, reach] = [i * 2.4, 0.28 * Math.sqrt((i + 0.5) / 10)];
+    const dome = 0.1 + 0.165 * Math.sqrt(1 - (reach / 0.31) ** 2);
+    const at = [OUT + Math.cos(angle) * reach, y + dome, Math.sin(angle) * reach] as const;
+    kit.shape(BULB, 'trim', blooms[i % blooms.length], at, [0.062, 0.05, 0.062], [i, i * 2, 0]);
   }
 }
 
-function green(kit: StreetKit, rng: Rng, house: (rng: Rng) => House, leaf: UvRect, ivy: UvRect) {
+function green(kit: StreetKit, rng: Rng, house: (rng: Rng) => House, leaf: UvRect, ivy: UvRect, reach?: Reach) {
   const half = FRONTAGE + 1.8;
   kit.floor('grass', 0xf2f0b4, -half, 8.6, half, 21, 0.07);
   kit.floor('paving', 0xf3dcb4, -1, 8.4, 1, 21, 0.08);
@@ -303,6 +320,18 @@ function green(kit: StreetKit, rng: Rng, house: (rng: Rng) => House, leaf: UvRec
     kit.at(x + next.width / 2, 0, 24, Math.PI, () => buildHouse(kit, next, rng, true));
     x += next.width;
   }
+  shutSides(
+    kit,
+    rng,
+    23.9,
+    {
+      wall: 0xa87058,
+      coping: 0xe6d6b8,
+      door: 0x2f5a3f,
+      climber: [0x7f9a4c, 0xc9562a, 0xe2792c],
+    },
+    reach
+  );
 }
 
 function spire(kit: StreetKit, x: number, z: number) {

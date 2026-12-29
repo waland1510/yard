@@ -1,42 +1,37 @@
 import * as THREE from 'three';
 import type { Vec } from '../figure-maths';
-import { CONE, DRUM } from '../front-shapes';
 import { modelled } from '../modelled';
 import { flock } from '../stagecraft/camden-market-tools';
-import type { StreetKit } from '../street-kit';
+import type { Point, StreetKit } from '../street-kit';
 import { Mannequin } from '../street-mannequin';
 import { type Prop, Puppets } from '../street-puppets';
 import { castAs, type Stance, strike } from '../street-stance';
+import { besom, lay } from '../wizard-besoms';
+import { cask } from '../wizard-props';
 import type { Stage } from '../world-set';
 
 const STALL = { x: 5.205, z: -12.663, rail: 0.98 } as const;
 
 /** One and three quarter metres, nose along +z, balanced at the origin. */
-function broom(kit: StreetKit) {
-  kit.rod('solid', 0x7a4c2a, [0, 0, -0.35], [0, 0.02, 0.4], 0.024);
-  kit.rod('solid', 0x7a4c2a, [0, 0.02, 0.4], [0, 0.075, 0.98], 0.021);
-  kit.ball('solid', 0xd9a441, [0, 0.077, 0.99], [0.028, 0.028, 0.035]);
-  kit.shape(CONE, 'solid', 0xa87a3c, [0, 0, -0.86], [0.15, 0.62, 0.13], [Math.PI / 2, 0, 0]);
-  for (let i = 0; i < 9; i++) {
-    const angle = i * 2.4;
-    const [dx, dy] = [Math.cos(angle) * 0.12, Math.sin(angle) * 0.1];
-    kit.rod(
-      'solid',
-      i % 2 ? 0xc79a52 : 0x8f642e,
-      [dx * 0.25, dy * 0.25, -0.36],
-      [dx * 1.25, dy * 1.25, -0.92 - (i % 3) * 0.06],
-      0.014
+const broom = (twigs: number) => (kit: StreetKit) =>
+  lay(kit, besom({ wood: 0x7a4c2a, straw: 0xc79a52, tie: 0x8a2430 }, twigs), [0, -0.02, -0.96], [0, 0.06, 0.96]);
+
+function besomsForSale(kit: StreetKit, [x, y, z]: Point, seed: number) {
+  cask(kit, [x, y, z], 0.52, 0x7a5232);
+  const count = kit.fine ? 5 : 3;
+  for (let k = 0; k < count; k++) {
+    const [turn, lean] = [k * 1.26 + seed, 0.16 + (k % 3) * 0.05];
+    const [dx, dz] = [Math.cos(turn), Math.sin(turn)];
+    const shape = besom(
+      {
+        wood: [0x7a4c2a, 0x5a3520, 0x9a7048][(k + seed) % 3],
+        straw: [0xb98d4e, 0xa9743c, 0xc99a55][(k * 2 + seed) % 3],
+        tie: [0x8a2430, 0x2f5a6a, 0x4a6a34][seed % 3],
+      },
+      kit.fine ? 10 : 5
     );
+    lay(kit, shape, [x + dx * lean * 1.9, y + 1.62, z + dz * lean * 1.4], [x - dx * 0.06, y + 0.14, z - dz * 0.06], k);
   }
-  for (const z of [-0.4, -0.52])
-    kit.shape(
-      DRUM,
-      'solid',
-      0x8a2430,
-      [0, 0, z],
-      [0.052 + (-0.4 - z) * 0.25, 0.035, 0.052 + (-0.4 - z) * 0.25],
-      [Math.PI / 2, 0, 0]
-    );
 }
 
 const LEAD: readonly (readonly [dx: number, height: number, dz: number, yaw: number])[] = [
@@ -55,17 +50,10 @@ export function tetheredBrooms({ kit, group, fine, onTick }: Stage) {
   kit.rod('solid', 0xb98d42, [x - 1.9, rail, z + 0.98], [x + 1.9, rail, z + 0.98], 0.035);
   for (const dx of [-1.9, 0, 1.9])
     kit.rod('solid', 0x5a3f2a, [x + dx, 0.079, z + 0.98], [x + dx, rail, z + 0.98], 0.04);
-  for (let i = 0; i < 3; i++) {
-    kit.shape(DRUM, 'solid', 0x5a3f2a, [x - 1.1 + i * 1.1, 0.92, z - 0.1], [0.21, 0.4, 0.21]);
-    for (let k = 0; k < 5; k++) {
-      const [lean, turn] = [0.12 + (k % 3) * 0.05, k * 1.3 + i];
-      const foot = [x - 1.1 + i * 1.1, 1.05, z - 0.1] as const;
-      kit.rod('solid', 0x7a4c2a, foot, [foot[0] + Math.cos(turn) * lean, 2.05, foot[2] + Math.sin(turn) * lean], 0.018);
-    }
-  }
+  for (let i = 0; i < 3; i++) besomsForSale(kit, [x - 1.1 + i * 1.1, 0.92, z - 0.1], i);
   kit.light({ colour: 0xffc27a, intensity: 0.55, reach: 7, size: 1.4 }, [x, 1.9, z + 1.1]);
 
-  const brooms = flock(group, 'tethered-brooms', leads.length, broom);
+  const brooms = flock(group, 'tethered-brooms', leads.length, broom(fine ? 15 : 6));
   const cords = flock(group, 'broom-leads', leads.length, (own) =>
     own.rod('solid', 0xd8c090, [0, 0, 0], [0, 1, 0], 0.009)
   );
@@ -100,7 +88,7 @@ export function tetheredBrooms({ kit, group, fine, onTick }: Stage) {
   });
 }
 
-const BROOM: Prop = { name: 'learner-broom', model: () => modelled(broom) };
+const BROOM: Prop = { name: 'learner-broom', model: () => modelled(broom(14)) };
 const PLATE: Prop = {
   name: 'learner-plate',
   model: () =>

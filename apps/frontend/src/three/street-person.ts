@@ -43,7 +43,7 @@ export class Person {
     if (outfit.balloon !== undefined) {
       this.balloon.push(puppets.piece('ball', outfit.balloon), puppets.piece('limb', 0xf4efe2));
     }
-    this.phone = outfit.phone ? puppets.piece('box', 0xbfe4ff, 'glow') : null;
+    this.phone = outfit.phone ? puppets.piece('phone', 0xffffff, 'glow') : null;
     this.rolling =
       carriage === 'push'
         ? puppets.piece('buggy', rolling, 'thin')
@@ -145,7 +145,9 @@ export class Person {
     const chatting = m.act === 'chat' ? m.still : 0;
     const wander = Math.sin(t * 0.43 + quirk * 5) + 0.6 * Math.sin(t * 0.97 + quirk * 2);
     const glance = smooth(0.35, 1.1, Math.abs(wander)) * Math.sign(wander);
-    const turn = outfit.phone ? 0 : glance * mix(0.75, 0.3, going) * (1 - 0.75 * chatting);
+    const idle = outfit.phone ? 0 : glance * mix(0.75, 0.3, going) * (1 - 0.75 * chatting);
+    const curious = outfit.phone ? 0 : m.regard * smooth(-0.7, -0.35, Math.sin(quirk * 7));
+    const turn = mix(idle, m.glance, curious);
     const nod =
       (outfit.phone ? 0.42 : 0.02) +
       lean * 0.18 +

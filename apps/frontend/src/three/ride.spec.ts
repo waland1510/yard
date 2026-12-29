@@ -4,6 +4,7 @@ import type { JourneyMode } from '../core/journey-timing';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
 import { playRide, type RideSetting } from './ride';
+import type { Standing } from './step-out';
 import { createTunnelRig } from './tunnel';
 import type { VehicleHandle } from './vehicles';
 
@@ -28,7 +29,8 @@ function ride(
   mode: JourneyMode,
   kind: VehicleHandle['kind'] = 'taxi',
   setting?: RideSetting,
-  others?: readonly VehicleHandle[]
+  others?: readonly VehicleHandle[],
+  stepOut?: () => Standing
 ) {
   const world = {
     camera: new THREE.PerspectiveCamera(),
@@ -48,7 +50,13 @@ function ride(
     rideForwardLocal: new THREE.Vector3(0, 0, -1),
     targetNodeId: 9,
   };
-  const parked = new THREE.Group();
+  const parked = {
+    group: new THREE.Group(),
+    hitMesh: new THREE.Mesh(new THREE.BoxGeometry(2, 3, 5).translate(0, 1.5, 0)),
+  };
+  parked.group.position.copy(STOP);
+  parked.group.add(parked.hitMesh);
+  parked.group.updateMatrixWorld(true);
   const rest = new THREE.Vector3(1, 1.6, 2);
   const swap = vi.fn(() => {
     world.camera.position.copy(rest);
@@ -59,6 +67,7 @@ function ride(
       forward: new THREE.Vector3(1, 0, 0),
       hide: parked,
       establishingShot: true,
+      stepOut,
     };
   });
   const done = playRide(world, vehicle, overlay, mode, swap, setting, others);
@@ -114,18 +123,31 @@ it.each([
   expect(overlay.setPhase).toHaveBeenLastCalledWith(phase);
   controller.abort();
   controller.abort();
+  await vi.advanceTimersByTimeAsync(50);
   await done;
   expect(swap).toHaveBeenCalledOnce();
   expect(overlay.setFade).toHaveBeenLastCalledWith(0, 0);
   expect(world.camera.position.equals(rest)).toBe(true);
   expect(world.camera.quaternion.angleTo(new THREE.Quaternion())).toBeCloseTo(0);
-  expect(parked.layers.isEnabled(0)).toBe(true);
+  expect(parked.group.layers.isEnabled(0)).toBe(true);
   if (kind === 'underground') {
     expect(vi.mocked(createTunnelRig).mock.results[0].value.dispose).toHaveBeenCalledOnce();
     expect(world.scene.children).toHaveLength(0);
     expect(world.setBackdrop).toHaveBeenLastCalledWith(null);
     expect(world.camera.far).toBe(2000);
   }
+});
+
+it('playRide_skippedOnTheWay_goesDarkBeforeTheNextStreetIsBuilt', async () => {
+  const { done, swap, overlay, controller } = ride('cinematic');
+  await vi.advanceTimersByTimeAsync(1100);
+  controller.abort();
+  await vi.advanceTimersByTimeAsync(16);
+  expect(overlay.setFade).toHaveBeenLastCalledWith(1);
+  expect(swap).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(32);
+  await done;
+  expect(swap).toHaveBeenCalledOnce();
 });
 
 it('playRide_cinematic_playsAllPhasesAndFramesTheLandmark', async () => {
@@ -136,6 +158,23 @@ it('playRide_cinematic_playsAllPhasesAndFramesTheLandmark', async () => {
   expect(swap).toHaveBeenCalledOnce();
   expect(world.prepare).toHaveBeenCalledOnce();
   expect(world.camera.position.equals(rest)).toBe(true);
+});
+
+it('playRide_cinematic_letsThePlayerOutBesideTheVehicleAndShowsItOnlyFromOutside', async () => {
+  const standing: Standing = { position: new THREE.Vector3(7, 1.8, 6.5), yaw: 0.7, pitch: 0.1 };
+  const stepOut = vi.fn(() => standing);
+  const { done, world, overlay, parked } = ride('cinematic', 'taxi', undefined, undefined, stepOut);
+  const { camera } = world;
+  while (overlay.setPhase.mock.lastCall?.[0] !== 'alighting') await vi.advanceTimersByTimeAsync(20);
+  expect(stepOut).toHaveBeenCalledOnce();
+  const hull = new THREE.Box3().setFromObject(parked.hitMesh);
+  while (!camera.position.equals(standing.position)) {
+    if (hull.containsPoint(camera.position)) expect(parked.group.layers.isEnabled(0)).toBe(false);
+    await vi.advanceTimersByTimeAsync(20);
+  }
+  await done;
+  expect(parked.group.layers.isEnabled(0)).toBe(true);
+  expect(camera.rotation.reorder('YXZ').y).toBeCloseTo(0.7);
 });
 
 it('playRide_behindAParkedBus_followsItInsteadOfDrivingThrough', async () => {
@@ -165,6 +204,34 @@ it('playRide_behindAParkedBus_followsItInsteadOfDrivingThrough', async () => {
   await done;
 });
 
+it('playRide_behindAStandOfBikes_lowersItIntoTheRoadWhilePassing', async () => {
+  const group = new THREE.Group();
+  group.position.set(0, 0, -9);
+  const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 4).translate(0, 0.6, 0));
+  group.add(hitMesh);
+  const stand: VehicleHandle = {
+    kind: 'taxi',
+    group,
+    hitMesh,
+    hovered: false,
+    setHover: vi.fn(),
+    rideOffsetY: 0,
+    rideForwardLocal: new THREE.Vector3(0, 0, -1),
+    targetNodeId: 4,
+  };
+  const { done, swap, world } = ride('cinematic', 'bus', undefined, [stand]);
+  let lowest = 0;
+  while (swap.mock.calls.length === 0) {
+    lowest = Math.min(lowest, group.position.y);
+    if (Math.abs(world.camera.position.z - group.position.z) < 3) expect(group.position.y).toBeLessThan(-1.2);
+    await vi.advanceTimersByTimeAsync(50);
+  }
+  expect(lowest).toBeLessThan(-1.2);
+  expect(group.position.z).toBe(-9);
+  await vi.advanceTimersByTimeAsync(5000);
+  await done;
+});
+
 describe('ride with a cabin', () => {
   beforeEach(installFakeCanvas);
 
@@ -186,6 +253,7 @@ describe('ride with a cabin', () => {
     const trip = ride('cinematic', kind, setting);
     await vi.advanceTimersByTimeAsync(1500);
     trip.controller.abort();
+    await vi.advanceTimersByTimeAsync(50);
     await trip.done;
     expect(trip.world.scene.children).toHaveLength(0);
     expect(trip.swap).toHaveBeenCalledOnce();
@@ -234,4 +302,35 @@ describe('ride with a cabin', () => {
     await vi.advanceTimersByTimeAsync(300);
     await trip.done;
   });
+});
+
+it('playRide_fromInsideTheBookingHall_neverStepsBackToItsDoor', async () => {
+  const world = {
+    camera: new THREE.PerspectiveCamera(),
+    scene: new THREE.Scene(),
+    prepare: vi.fn(async () => undefined),
+    setBackdrop: vi.fn(),
+  };
+  world.camera.position.set(0, 1.7, -3);
+  const overlay = { signal: new AbortController().signal, setFade: vi.fn(), setPhase: vi.fn() };
+  const vehicle: VehicleHandle = {
+    kind: 'underground',
+    group: new THREE.Group(),
+    hitMesh: new THREE.Mesh(new THREE.BoxGeometry(6, 8, 10)),
+    hovered: false,
+    setHover: vi.fn(),
+    rideOffsetY: 0,
+    rideForwardLocal: new THREE.Vector3(0, 0, -1),
+    targetNodeId: 9,
+    entrance: { way: () => [], inside: () => [] },
+  };
+  const done = playRide(world, vehicle, overlay, 'cinematic', () => undefined);
+  let furthest = -3;
+  while (overlay.setPhase.mock.lastCall?.[0] !== 'riding') {
+    expect(world.camera.position.z).toBeLessThanOrEqual(furthest + 0.01);
+    furthest = Math.min(furthest, world.camera.position.z);
+    await vi.advanceTimersByTimeAsync(40);
+  }
+  await vi.runAllTimersAsync();
+  await done;
 });

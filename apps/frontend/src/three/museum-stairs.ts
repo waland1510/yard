@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { type Hole, pierced, SPANDREL } from './front-shapes';
-import { BAY, BAYS, EAVES, FIRST, WALL } from './museum-hall';
+import { ALCOVE, BAY, BAYS, EAVES, FIRST, WALL } from './museum-hall';
 import { type StreetKit, shade, tinted } from './street-kit';
 import { BLUE, BUFF, colonnette, PALE, PLINTH, RUST, stripedRing, stripedSkin } from './terracotta';
 
@@ -12,6 +12,7 @@ const STEPS = 22;
 const LANDING = 3.92;
 const FOOT = -31.6;
 const HEAD = -41.2;
+const BEHIND_ALCOVES = WALL + ALCOVE.deep;
 export const END = FIRST - BAYS * BAY - 0.55;
 export const ROSE = { y: 13.1, radius: 3.5 } as const;
 
@@ -65,11 +66,25 @@ function endWall(kit: StreetKit, rng: Rng) {
   const crypt = [-1, 1].flatMap((side) =>
     [6, 8.4, 10.6].map((x): Hole => ({ x: side * x, y: 0, w: 1.7, h: 2.9, arched: true }))
   );
-  pierced(wide, LANDING, crypt, stripedSkin(kit, HEAD));
+  const wall = stripedSkin(kit, HEAD);
+  pierced(wide, LANDING, crypt, wall);
+  for (const [from, to] of [
+    [-BEHIND_ALCOVES, -wide / 2],
+    [wide / 2, BEHIND_ALCOVES],
+  ])
+    wall(from, 0, to, ALCOVE.tall);
   for (const hole of crypt) {
     const spring = arch(hole, 13, HEAD);
     kit.at(0, 0, HEAD, 0, () => {
-      const cases = { kind: 'shop', room: [1.7, 3, 1.4, 0], panes: [2, 3], light: 0.8, warmth: 1, drapes: 0 } as const;
+      const cases = {
+        kind: 'shop',
+        room: [1.7, 3, 1.4, 0],
+        panes: [2, 3],
+        light: 0.8,
+        warmth: 1,
+        drapes: 0,
+        stock: 'finds',
+      } as const;
       kit.room(cases, [hole.x, 0.5, -0.34], [hole.w, hole.h - 0.5], rng());
       kit.box('solid', PLINTH, [hole.x, 0, -0.2], [hole.w, 0.5, 0.3]);
       for (const side of [-1, 1]) colonnette(kit, [hole.x + side * 0.78, 0, -0.08], spring, 0.07);
@@ -88,7 +103,15 @@ function endWall(kit: StreetKit, rng: Rng) {
     pierced(wide, storey, doors, stripedSkin(kit, END, LANDING));
     for (const hole of doors) {
       const spring = arch(hole, 19, END);
-      const outlook = { kind: 'shop', room: [3, 4, 3, 0.2], panes: [3, 4], light: 0.9, warmth: 1, drapes: 0 } as const;
+      const outlook = {
+        kind: 'shop',
+        room: [3, 4, 3, 0.2],
+        panes: [3, 4],
+        light: 0.9,
+        warmth: 1,
+        drapes: 0,
+        stock: 'finds',
+      } as const;
       kit.room(
         { ...outlook, bars: { colour: shade(IRON), width: 0.08 } },
         [hole.x, hole.y, END - 0.4],

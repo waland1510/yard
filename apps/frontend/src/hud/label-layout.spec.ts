@@ -35,6 +35,30 @@ describe('layOutLabels', () => {
     expect([...placed]).toEqual([labels[1]]);
   });
 
+  it('layOutLabels_aSpareOneInTheWay_isLeftOutAndMovesNobody', () => {
+    const near = [label(200, 400), label(210, 390)];
+    const far = [label(205, 410), label(200, 200)].map((each) => ({ ...each, spare: true }));
+    const alone = near.map((each) => ({ ...each }));
+    layOutLabels(alone, ROOM);
+    const placed = layOutLabels([...far, ...near], ROOM);
+    expect(near).toEqual(alone);
+    expect(far.map((each) => placed.has(each))).toEqual([false, true]);
+    expect(far[1]).toMatchObject(label(200, 200));
+  });
+
+  it('layOutLabels_aSpareOneInFocus_isShownAllTheSame', () => {
+    const aimed = { ...label(205, 410), spare: true, first: true };
+    expect(layOutLabels([label(200, 400), aimed], ROOM).size).toBe(2);
+  });
+
+  it('layOutLabels_whereSomethingElseIs_goesAboveOrBeside', () => {
+    const buttons = { x: 360, y: 700, width: 60, height: 180 };
+    const labels = [label(330, 640), label(200, 640)];
+    expect(layOutLabels(labels, ROOM, [buttons]).size).toBe(2);
+    expect(labels.every((each) => apart(each, buttons))).toBe(true);
+    expect(labels[1]).toEqual(label(200, 640));
+  });
+
   it('layOutLabels_withRoomToSpare_leavesThemAlone', () => {
     const labels = [label(90, 300), label(300, 300)];
     layOutLabels(labels, ROOM);

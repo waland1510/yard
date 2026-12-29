@@ -531,21 +531,37 @@ export function notice(title: string, seed: number): Painter {
 
 export const ivyLeaves: Painter = (ctx, _, w, h) => {
   const rng = makeRng(33);
-  for (let i = 0; i < 90; i++) {
-    const [angle, reach] = [rng() * Math.PI * 2, Math.sqrt(rng()) * w * 0.42];
-    const tone = 120 + rng() * 130;
+  const count = 96;
+  for (let i = 0; i < count; i++) {
+    const [angle, reach] = [rng() * Math.PI * 2, Math.sqrt(rng()) * w * 0.41];
+    const tone = 74 + (i / count) * 120 + rng() * 60;
     ctx.save();
     ctx.translate(w / 2 + Math.cos(angle) * reach, h / 2 + Math.sin(angle) * reach);
     ctx.rotate(rng() * 6);
+    const s = w * (0.05 + rng() * 0.03);
     ctx.fillStyle = grey(tone, 4);
-    const s = w * (0.045 + rng() * 0.03);
     ctx.beginPath();
-    ctx.moveTo(0, -s * 1.4);
-    ctx.lineTo(s, -s * 0.2);
-    ctx.lineTo(s * 0.5, s);
-    ctx.lineTo(-s * 0.5, s);
-    ctx.lineTo(-s, -s * 0.2);
+    ctx.moveTo(0, -s * 1.45);
+    ctx.quadraticCurveTo(s * 0.32, -s * 0.66, s * 0.4, -s * 0.5);
+    ctx.lineTo(s * 1.15, -s * 0.36);
+    ctx.quadraticCurveTo(s * 0.7, s * 0.24, s * 0.72, s * 0.86);
+    ctx.quadraticCurveTo(0, s * 0.55, -s * 0.72, s * 0.86);
+    ctx.quadraticCurveTo(-s * 0.7, s * 0.24, -s * 1.15, -s * 0.36);
+    ctx.lineTo(-s * 0.4, -s * 0.5);
+    ctx.quadraticCurveTo(-s * 0.32, -s * 0.66, 0, -s * 1.45);
     ctx.fill();
+    ctx.strokeStyle = grey(tone + 62, 4);
+    ctx.lineWidth = s * 0.1;
+    for (const [x, y] of [
+      [0, -1.2],
+      [0.86, -0.26],
+      [-0.86, -0.26],
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(0, s * 0.6);
+      ctx.lineTo(x * s, y * s);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 };

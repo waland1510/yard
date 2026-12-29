@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { DISC, DRUM } from '../front-shapes';
 import { modelled } from '../modelled';
 import { type Joint, limb } from '../stagecraft/bank-limb';
 import { type StreetKit, tinted } from '../street-kit';
+import { type Inlay, inlaid } from '../wizard-lathe';
 
 const HIDE = 0x8d4a6e;
 const PALE = 0xe2b4bd;
@@ -35,6 +35,27 @@ const ARMS: readonly (readonly Joint[])[] = [
   ],
 ];
 
+const [FELT, SILK, LINING] = [0x1c1822, 0x5a2f92, 0x8c2f3c];
+const BOWLER: readonly Inlay[] = [
+  [0, 0.42, LINING],
+  [0.2, 0.38, LINING],
+  [0.3, 0.2, LINING],
+  [0.31, 0.03, LINING],
+  [0.31, 0.03, FELT],
+  [0.46, 0.015, FELT],
+  [0.55, 0.06, FELT],
+  [0.55, 0.095, FELT],
+  [0.51, 0.095, FELT],
+  [0.45, 0.06, FELT],
+  [0.355, 0.07, FELT],
+  [0.355, 0.07, SILK],
+  [0.35, 0.18, SILK],
+  [0.35, 0.18, FELT],
+  [0.335, 0.33, FELT],
+  [0.27, 0.45, FELT],
+  [0.15, 0.525, FELT],
+  [0, 0.55, FELT],
+];
 const HAT = new THREE.Matrix4().makeScale(1.7, 1.7, 1.7).setPosition(-0.75, 5.05, 0);
 
 function suckers(kit: StreetKit, arm: readonly Joint[], size: number) {
@@ -57,10 +78,7 @@ export function politeSquid(group: THREE.Group, [x, y, z]: readonly [number, num
       if (fine) suckers(kit, arm, i ? 0.34 : 0.5);
     });
     kit.within(HAT, () => {
-      kit.shape(DRUM, 'solid', 0x17141c, [0, 0.02, 0], [0.52, 0.05, 0.52], [0, 0, 0.16]);
-      kit.shape(DISC, 'solid', 0x17141c, [0, 0.07, 0], [0.52, 0.52, 1], [-Math.PI / 2, 0.16, 0]);
-      kit.shape(DRUM, 'solid', 0x5a2f92, [-0.01, 0.06, 0], [0.34, 0.1, 0.34], [0, 0, 0.16]);
-      kit.ball('solid', 0x17141c, [-0.05, 0.22, 0], [0.33, 0.32, 0.33]);
+      kit.shape(inlaid(BOWLER, fine ? 24 : 12), 'solid', 0xffffff, [0, 0.02, 0], [1, 1, 1], [0, 0, 0.16]);
     });
   });
   const squid = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34 }));

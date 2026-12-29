@@ -2,10 +2,13 @@ import * as THREE from 'three';
 import { HEART } from '../confections';
 import { Sculpt } from '../figure-sculpt';
 import { FINE_RING } from '../front-shapes';
+import type { Steps } from '../in-turns';
 import { lathed } from '../lathe';
 import { modelled } from '../modelled';
-import { clay, type Limb, type Lump, sculpt } from '../sculpture';
-import type { StreetKit } from '../street-kit';
+import { clay, type Limb, type Lump, sculpt, sculptAhead } from '../sculpture';
+import { swept } from '../stagecraft/natural-history-museum-bones';
+import type { Point, StreetKit } from '../street-kit';
+import { bead } from './blooms';
 
 const GOLD = 0xffb83c;
 const PEARL = 0xfff6ee;
@@ -73,11 +76,18 @@ function tutu(kit: StreetKit, fine: boolean) {
   }
 }
 
+const cellOf = (fine: boolean) => (fine ? 0.021 : 0.042);
+
+export function* dancerAhead(fine: boolean): Steps<void> {
+  for (const { field, low, high, colour } of CASTS)
+    yield* sculptAhead(field, { low, high, colour, cell: cellOf(fine), patina: SHADE });
+}
+
 /** A dancer of 2.1 m from toe to fingertip, on the point of one foot at the origin. */
 export const dancer = (fine: boolean) =>
   modelled((kit) => {
     for (const { field, low, high, colour } of CASTS) {
-      const cast = sculpt(field, { low, high, colour, cell: fine ? 0.021 : 0.042, patina: SHADE });
+      const cast = sculpt(field, { low, high, colour, cell: cellOf(fine), patina: SHADE });
       kit.shape(cast, 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
     }
     if (!fine) {
@@ -143,7 +153,7 @@ export const musicBox = (fine: boolean) =>
     const beads = fine ? 26 : 12;
     for (let i = 0; i < beads; i++) {
       const turn = (i / beads) * Math.PI * 2;
-      kit.bud('solid', PEARL, [Math.sin(turn) * 1.64, 0.94, Math.cos(turn) * 1.64], 0.09, i);
+      bead(kit, 'solid', PEARL, [Math.sin(turn) * 1.64, 0.94, Math.cos(turn) * 1.64], 0.09, i);
       if (i % 2 === 0 && Math.cos(turn) > -0.2)
         kit.shape(
           HEART,
@@ -173,12 +183,17 @@ export const windingKey = () =>
     kit.rod('solid', GOLD, [0, 0, 0], [1.5, 0, 0], 0.14);
     kit.ball('solid', GOLD, [0.15, 0, 0], [0.16, 0.34, 0.34]);
     kit.ball('solid', GOLD, [1.5, 0, 0], [0.2, 0.26, 0.26]);
-    let from: [number, number, number] | null = null;
-    for (let i = 0; i <= 26; i++) {
+    const bow = Array.from({ length: 27 }, (_, i): Point => {
       const a = (i / 26) * Math.PI * 2;
       const up = 0.074 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
-      const to: [number, number, number] = [2.75 + up, 1.24 * Math.sin(a) ** 3, 0];
-      if (from) kit.rod('solid', GOLD, from, to, 0.15);
-      from = to;
-    }
+      return [2.75 + up, 1.24 * Math.sin(a) ** 3, 0];
+    });
+    kit.shape(
+      swept(bow, () => 0.15, 8, 48),
+      'solid',
+      GOLD,
+      [0, 0, 0],
+      [1, 1, 1]
+    );
+    kit.ball('solid', GOLD, bow[0], [0.16, 0.16, 0.16]);
   });

@@ -1,11 +1,9 @@
 // Eight bars at 96 BPM. The lights on the four stacks share this clock.
 export const POWER_BEAT = 60 / 96;
 export const POWER_LOOP = POWER_BEAT * 32;
-let cached: AudioBuffer | undefined;
 
-export function batterseaScore(context: AudioContext) {
+export function* batterseaScore(context: AudioContext) {
   const rate = context.sampleRate;
-  if (cached?.sampleRate === rate) return cached;
   const track = context.createBuffer(1, rate * POWER_LOOP, rate);
   const samples = track.getChannelData(0);
   // Fold the delay and the last chord's release back into the opening bar.
@@ -42,14 +40,17 @@ export function batterseaScore(context: AudioContext) {
   for (let bar = 0; bar < 8; bar++) {
     const beat = bar * 4;
     const [root, ...notes] = chords[bar % 4];
-    for (const note of notes) voice(beat, note, 'pad');
+    for (const note of notes) {
+      voice(beat, note, 'pad');
+      yield;
+    }
     for (let i = 0; i < 4; i++) {
       voice(beat + i, 31, 'kick');
       voice(beat + i + 0.5, root + (i === 3 ? 12 : 0), 'pulse');
       voice(beat + i, notes[bar < 4 ? i : 3 - i] + 12, 'chime');
       if (bar >= 4) voice(beat + i + 0.5, notes[(i + 2) % 4] + 12, 'chime');
+      yield;
     }
   }
-  cached = track;
   return track;
 }

@@ -17,6 +17,17 @@ export class MeshBatch {
     return this.indices.length === 0;
   }
 
+  get size() {
+    return this.indices.length;
+  }
+
+  join(other: MeshBatch) {
+    const base = this.positions.length / 3;
+    for (const name of ['positions', 'normals', 'uvs', 'colours'] as const)
+      for (const value of other[name]) this[name].push(value);
+    for (const index of other.indices) this.indices.push(base + index);
+  }
+
   add(source: THREE.BufferGeometry, matrix: THREE.Matrix4, colour: THREE.Color, rect: UvRect = FULL) {
     const { position, normal, uv, color } = source.attributes;
     const base = this.positions.length / 3;
@@ -92,6 +103,25 @@ export class MeshBatch {
       this.normals.push(up.x, up.y, up.z);
       this.colours.push(colour.r, colour.g, colour.b);
       this.uvs.push(x / tile, -z / tile);
+    }
+    for (let i = 2; i < points.length; i++) this.indices.push(base, base + i - 1, base + i);
+  }
+
+  /** The corners must go anticlockwise, seen from +z, or the face looks away. */
+  flat(
+    matrix: THREE.Matrix4,
+    points: readonly (readonly [number, number, number])[],
+    colour: THREE.Color,
+    [u0, v0, u1, v1]: UvRect
+  ) {
+    const base = this.positions.length / 3;
+    const out = new THREE.Vector3(0, 0, 1).transformDirection(matrix);
+    for (const [x, y, z] of points) {
+      this.point.set(x, y, z).applyMatrix4(matrix);
+      this.positions.push(this.point.x, this.point.y, this.point.z);
+      this.normals.push(out.x, out.y, out.z);
+      this.colours.push(colour.r, colour.g, colour.b);
+      this.uvs.push((u0 + u1) / 2, (v0 + v1) / 2);
     }
     for (let i = 2; i < points.length; i++) this.indices.push(base, base + i - 1, base + i);
   }

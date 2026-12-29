@@ -1,5 +1,6 @@
 import type { UvRect } from '../mesh-batch';
 import { nameBoard } from '../name-board';
+import { roseUrn } from '../panem-roses';
 import { around, curvedSign } from '../stagecraft/oxford-circus-corner';
 import { paintedFront } from '../stagecraft/oxford-circus-facade';
 import { relit } from '../stagecraft/piccadilly-circus-plan';
@@ -7,7 +8,7 @@ import type { Painter } from '../street-atlas';
 import { lit, type Point, type StreetKit } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { bannerPicture, emblem } from './emblem';
-import { barrier, GILT, MARBLE, roseUrn, SOOT, torch } from './pieces';
+import { banner, barrier, GILT, MARBLE, SOOT, torch } from './pieces';
 import { flames, hovercraft, searchlights } from './sky';
 import { ordersPicture, postedNotice } from './tower-hill-orders';
 
@@ -39,16 +40,19 @@ const avenue: Painter = (ctx, glow, w, h) => {
   }
 };
 
-/** A tall pole by the kerb whose banner hangs out over the road, above the traffic. It shows to one side only. */
-function routeStandard(kit: StreetKit, cloth: UvRect, [x, y, z]: Point, yaw: number, turned: boolean) {
+function routeStandard(kit: StreetKit, cloth: UvRect, [x, y, z]: Point, yaw: number) {
   const [height, reach, wide, drop] = [8.1, 1.25, 0.76, 3.04];
   kit.at(x, y, z, yaw, () => {
     kit.post('solid', MARBLE, [0, 0, 0], 0.2, 0.3);
     kit.post('solid', SOOT, [0, 0.3, 0], 0.055, height - 0.3);
     kit.ball('solid', GILT, [0, height + 0.1, 0], [0.13, 0.13, 0.13]);
     kit.rod('solid', GILT, [0, height - 0.1, 0], [reach, height - 0.1, 0], 0.035);
-    const [near, across] = turned ? [0.7 + wide / 2, -wide] : [0.7 - wide / 2, wide];
-    kit.sheet('pane', 0xffffff, [near, height - 0.1 - drop, 0], [across, 0, 0], [0, drop, 0], 0xffffff, cloth);
+    for (const [near, across, off] of [
+      [0.7 - wide / 2, wide, 0.008],
+      [0.7 + wide / 2, -wide, -0.008],
+    ])
+      kit.sheet('pane', 0xffffff, [near, height - 0.1 - drop, off], [across, 0, 0], [0, drop, 0], 0xffffff, cloth);
+    kit.rod('solid', GILT, [0.7 - wide / 2, height - 0.1 - drop, 0], [0.7 + wide / 2, height - 0.1 - drop, 0], 0.02);
   });
 }
 
@@ -114,17 +118,14 @@ export const oxfordCircus: Restyle = {
     for (const [i, side] of [-1, 1].entries()) {
       curvedSign(kit, names[i], { out: 0.24, span: 0.34, at: side * 0.51, y: 3.4, height: 0.92 });
       for (const pier of PIERS)
-        around(kit, side * pier, 0.5, () => {
-          kit.rod('solid', GILT, [-0.46, 11.95, 0], [0.46, 11.95, 0], 0.035);
-          kit.pane(long, 0, 8.9, 0, 0.76, 3.05);
-        });
+        around(kit, side * pier, 0.5, () => banner(kit, long, [0, 11.95, 0], [0.76, 3.05], 0.58));
       for (const x of TORCHES) fires.push(torch(kit, [side * x, GROUND, -x - KERB], 3.4));
       for (const x of STANDARDS)
-        routeStandard(kit, long, [side * x, GROUND, -x - KERB], side > 0 ? -Math.PI / 4 : (-3 * Math.PI) / 4, side < 0);
+        routeStandard(kit, long, [side * x, GROUND, -x - KERB], side > 0 ? -Math.PI / 4 : (-3 * Math.PI) / 4);
       barrier(kit, [side * 7.3, GROUND, -7.3 - KERB - 0.35], 10.4, side * (Math.PI / 4));
     }
     postedNotice(kit, notice, [-4.5, GROUND, -16.8], [1.3, 1.62], 0.3, 0.85);
-    roseUrn(kit, [4.45, GROUND, -16.75], 1.2);
+    roseUrn(kit, [4.45, GROUND, -16.75], 0.95, { stone: 'solid' });
     onTick(flames(group, fires));
     onTick(
       searchlights(group, [

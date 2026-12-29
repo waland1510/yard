@@ -1,7 +1,9 @@
 import { bystanders } from '../bystanders';
+import { peg } from '../court-kit';
+import { DISC, RING } from '../front-shapes';
 import { withoutCrystals } from '../stagecraft/bond-street-clear';
 import type { Painter } from '../street-atlas';
-import { lit, type StreetKit, tinted } from '../street-kit';
+import { lit, type Point, type StreetKit, tinted } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { dearCoffee, sportsCar } from './bond-street-car';
 import { postedSign } from './pieces';
@@ -52,19 +54,83 @@ const priceTag: Painter = (ctx, glow, w, h) => {
   }
 };
 
+const licencePlate: Painter = (ctx, _, w, h) => {
+  ctx.fillStyle = '#f6f2e6';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#20509a';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `800 ${h * 0.74}px Futura, Arial, sans-serif`;
+  ctx.fillText('LEASED', w / 2, h * 0.54, w * 0.9);
+};
+
+const sleeve: Painter = (ctx, _, w, h) => {
+  ctx.fillStyle = '#c99a4a';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(92, 58, 20, 0.22)';
+  ctx.lineWidth = 2;
+  for (let x = 4; x < w; x += 9) ctx.strokeRect(x, -4, 0.5, h + 8);
+  ctx.fillStyle = '#2a1c14';
+  ctx.beginPath();
+  ctx.ellipse(w / 2, h / 2, w * 0.4, h * 0.46, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(w / 2, h / 2, w * 0.37, h * 0.41, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = GOLD;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const [text, y, size] of [
+    ['SECOND', 0.27, 0.15],
+    ['MORTGAGE', 0.48, 0.2],
+    ['COFFEE', 0.7, 0.15],
+  ] as const) {
+    ctx.font = `800 ${h * size}px Georgia, serif`;
+    ctx.fillText(text, w / 2, h * y, w * 0.6);
+  }
+};
+
 function ledge(kit: StreetKit) {
   const deep = FRONT - BACK;
-  kit.box('solid', 0x17141f, [0, LEDGE - 0.3, BACK + deep / 2], [6.4, 0.3, deep], 0x2c2836);
-  kit.box('solid', 0xe2ab3c, [0, LEDGE - 0.06, BACK + deep / 2], [6.5, 0.08, deep + 0.08]);
+  const [under, middle] = [LEDGE - 0.3, BACK + deep / 2];
+  kit.box('solid', 0x17141f, [0, under, middle], [6.4, 0.3, deep], 0x2c2836);
+  kit.box('solid', 0xe2ab3c, [0, LEDGE - 0.06, middle], [6.5, 0.08, deep + 0.08]);
   const count = kit.fine ? 17 : 9;
   for (let i = 0; i < count; i++)
     kit.bud('glow', lit(0xffd08a, 2.4), [((i + 0.5) / count - 0.5) * 6.3, LEDGE - 0.2, FRONT + 0.04], 0.08, 0);
-  for (const side of [-1, 1])
-    kit.rod('solid', tinted(0xe2ab3c, 0.8), [side * 2.9, LEDGE - 0.3, FRONT + 0.3], [side * 2.9, 4.85, BACK], 0.05);
+  const brass = tinted(0xe2ab3c, 0.8);
+  if (!kit.fine) {
+    for (const side of [-1, 1]) kit.slab('solid', brass, [side * 2.9, under - 0.05, middle], [0.1, 0.1, deep]);
+    return;
+  }
+  const facingDown: Point = [Math.PI / 2, 0, 0];
+  for (const z of [0.09, 0.91]) kit.slab('solid', brass, [0, under - 0.02, BACK + deep * z], [6.1, 0.05, 0.07]);
+  for (let i = 0; i <= 4; i++) {
+    const x = (i / 4 - 0.5) * 6.02;
+    kit.slab('solid', brass, [x, under - 0.02, middle], [0.07, 0.05, deep * 0.82]);
+    if (i === 4) continue;
+    kit.slab('solid', 0x3a2f4a, [x + 0.7525, under - 0.008, middle], [1.3, 0.02, deep * 0.76]);
+    for (const z of [-0.75, 0.75]) {
+      const at: Point = [x + 0.7525, under - 0.022, middle + z];
+      kit.shape(RING, 'solid', brass, at, [0.15, 0.15, 0.2], facingDown);
+      kit.shape(DISC, 'glow', lit(0xffd9a0, 1.9), [at[0], at[1] - 0.004, at[2]], [0.14, 0.14, 1], facingDown);
+    }
+  }
+  for (const side of [-1, 1]) {
+    const x = side * 3.3;
+    peg(kit, 'solid', brass, [x, LEDGE + 1.9, BACK + 0.1], [x, LEDGE - 0.02, FRONT - 0.25], 0.028);
+    for (const [y, z] of [
+      [LEDGE + 1.9, BACK + 0.1],
+      [LEDGE - 0.02, FRONT - 0.25],
+    ])
+      kit.shape(RING, 'solid', brass, [x, y, z], [0.07, 0.07, 0.2], [0, Math.PI / 2, 0]);
+  }
 }
 
 export const bondStreet: Restyle = {
-  atlas: [1024, 512],
+  atlas: [1024, 720],
   without: ['boutique-name', 'boutique-banner', 'crystal-glints'],
   add: ({ kit, atlas, group, london, fine, quality, onTick }) => {
     withoutCrystals(london, 5);
@@ -80,9 +146,13 @@ export const bondStreet: Restyle = {
     kit.pane(loan, 11.8, 5.43, -20.08, 1.62, 3.35);
 
     ledge(kit);
-    dearCoffee(kit, [0, LEDGE, -15.45], atlas.cell('price', 256, 216, priceTag));
+    dearCoffee(kit, [0, LEDGE, -15.45], {
+      tag: atlas.cell('price', 256, 216, priceTag),
+      sleeve: atlas.cell('sleeve', 300, 216, sleeve),
+    });
 
-    sportsCar(kit, [0.3, PAVEMENT, -15], -0.2);
+    const plate = atlas.cell('plate', 126, 42, licencePlate);
+    sportsCar(kit, plate, [0.3, PAVEMENT, -15], -0.2);
     const lean = atlas.cell(
       'lean',
       300,
@@ -96,7 +166,7 @@ export const bondStreet: Restyle = {
         quality,
         wardrobe: 'toronto',
         ground: PAVEMENT,
-        people: [{ at: [3.4, -14.3], yaw: -0.9, act: 'wait', woman: true }],
+        people: [{ at: [3.4, -14.9], yaw: -0.9, act: 'wait', woman: true }],
       })
     );
   },

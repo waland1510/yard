@@ -4,15 +4,18 @@ import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
 import { flowerBarrow } from './flower-barrow';
 import { GROUND_TILE, groundMaterial } from './ground-surfaces';
+import { lamplight } from './hall-light';
+import { atOnce } from './in-turns';
 import { lampAuras } from './lamp-auras';
 import { arcade } from './market-arcade';
-import { marketHall } from './market-hall';
+import { HALL_FLOOR, marketHall } from './market-hall';
 import { bulbSwag, gasLantern, lanternPost } from './market-lanterns';
 import { piazzaArt } from './piazza-art';
 import { piazzaShow } from './piazza-show';
 import type { QualityTier } from './post-processing';
 import { chimneyStack, houseFront } from './set-fronts';
 import { type SetKit, setKit } from './set-kit';
+import { indoors } from './station-indoors';
 import { lampHalo } from './station-textures';
 import { streetCrowd } from './street-crowd';
 import type { Point, StreetKit } from './street-kit';
@@ -20,18 +23,22 @@ import { wetPiazza } from './wet-piazza';
 
 const IRON = 0x1d2a29;
 const GILT = 0xa9803c;
+const BEHIND_THE_CAFE = -36.5;
+const BRICKS = { kind: 'brick', seed: 88, mortar: '#7a6c62', wear: 1.1 } as const;
 const SQUARE = { wide: 55, deep: 28, middle: -19.38, y: 0.066 };
-const HALL_FLOOR = 0.085;
+
+const STOREY = { ground: 3.6, upper: 2.87 };
 
 function terrace({ kit, rng }: SetKit) {
   const width = 7.32;
   const bricks = [0x8a6a58, 0x95766a, 0x7c5d50];
   for (let i = -5; i <= 5; i++) {
-    const floors = Math.round((11.25 + rng() * 4.14 - 3.6) / 2.87);
-    kit.at(i * width, 0, -31, 0, () => {
+    const floors = Math.round((11.25 + rng() * 4.14 - STOREY.ground) / STOREY.upper);
+    const hidden = Math.abs(i) < 3 ? 2 : 0;
+    kit.at(i * width, 0, i ? -31 : BEHIND_THE_CAFE, 0, () => {
       const wall = bricks[(i + 6) % 3];
       const storeys = Array.from({ length: floors + 1 }, (_, floor) => ({
-        height: floor ? 2.87 : 3.6,
+        height: floor ? STOREY.upper : STOREY.ground,
         columns: 3,
         opening: {
           width: 1.24,
@@ -41,10 +48,12 @@ function terrace({ kit, rng }: SetKit) {
           head: floor === 1 ? ('hood' as const) : ('lintel' as const),
         },
         course: floor === 1,
-      }));
+      })).slice(hidden);
       const near = Math.abs(i) > 2;
-      houseFront(kit, { width, storeys, wall, trim: 0xa89c8a, frame: 0xbcb3a2, home: 0.4, near }, { depth: 6 }, rng);
-      chimneyStack(kit, wall, [-2.24, 3.6 + floors * 2.87, -2], 3);
+      const base = hidden ? STOREY.ground + STOREY.upper : 0;
+      const front = { width, storeys, wall, trim: 0xa89c8a, frame: 0xbcb3a2, home: 0.4, near };
+      houseFront(kit, front, { depth: 6, base }, rng);
+      chimneyStack(kit, wall, [-2.24, STOREY.ground + floors * STOREY.upper, -2], 3);
     });
   }
 }
@@ -104,38 +113,51 @@ function setts(group: THREE.Group, quality: QualityTier) {
   group.add(square);
 }
 
-export function buildCoventGarden(quality: QualityTier = 'high') {
+export const buildCoventGarden = (quality?: QualityTier) => atOnce(raiseCoventGarden(quality));
+
+export function* raiseCoventGarden(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'covent-garden';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const set = setKit({
     seed: 88,
     quality,
-    wall: { kind: 'brick', seed: 88, mortar: '#7a6c62', wear: 1.1 },
+    wall: BRICKS,
     shine: 1.15,
     rooms: 1,
-    atlas: [2048, 512],
+    atlas: [2048, quality === 'high' ? 736 : 2048],
   });
   const { kit } = set;
-  const art = piazzaArt(set.atlas);
+  const art = piazzaArt(set.atlas, kit.fine);
+  const hall = lamplight();
+  const dry = kit.fine ? indoors(set, BRICKS) : null;
   terrace(set);
-  marketHall(set, art);
+  yield;
+  marketHall(set, art, hall);
+  yield;
   for (const side of [-1, 1] as const) {
-    arcade(set, art, side);
-    kit.at(side * 6.71, SQUARE.y, -11.45, 0, () => flowerBarrow(kit, side < 0 ? 0x1f4f44 : 0x5a2436, side < 0 ? 0 : 2));
-    kit.pane(art.prices, side * 6.71 - side * 1.4, 0.95, -10.62, 0.5, 0.42);
+    yield* arcade(set, dry ?? set, hall.room, art, side);
+    const [paint, first] = side < 0 ? [0x1f4f44, 0] : [0x5a2436, 2];
+    kit.at(side * 6.71, SQUARE.y, -11.45, 0, () => flowerBarrow(kit, paint, first, art.prices));
     kit.light({ colour: 0xffc68c, intensity: 0.32, reach: 5, size: 1 }, [side * 6.5, 2.7, -9.9]);
+    yield;
   }
   const hung = swags(kit);
   lampPosts(kit);
   const halo = lampHalo();
-  const textures = [halo, ...set.raise(group).textures];
+  const raised = set.raise(group);
+  dry?.settle(raised, group);
+  const textures = [halo, ...raised.textures];
+  hall.room.come(group);
+  hall.people.come(group);
   setts(group, quality);
   if (quality === 'low') {
     wetPiazza(group);
     lampAuras(group, halo, [...ARCH_LANTERNS, ...hung], 2.6);
   }
-  const perform = piazzaShow(group, halo, quality);
+  yield;
+  const perform = yield* piazzaShow(group, halo, quality);
+  yield;
   const florists = [-1, 1].map((side): Bystander => ({ at: [side * 6.9, -12.75], yaw: 0, woman: side < 0 }));
   const buyers: readonly Bystander[] =
     quality === 'high'
@@ -143,9 +165,9 @@ export function buildCoventGarden(quality: QualityTier = 'high') {
           { at: [-5.1, -10.15], yaw: 3.4, woman: true },
           { at: [8.1, -10.2], yaw: 2.8, woman: false },
           { at: [7.4, -10.05], yaw: 3.3, woman: true },
-          { at: [-1.6, -25.2], y: HALL_FLOOR, yaw: 0.5, act: 'chat' },
-          { at: [-0.9, -25.5], y: HALL_FLOOR, yaw: -1.1, act: 'chat' },
-          { at: [2.7, -23.4], y: HALL_FLOOR, yaw: 2.4 },
+          { at: [-0.5, -24.1], y: HALL_FLOOR, yaw: 1.1, act: 'chat' },
+          { at: [0.25, -23.9], y: HALL_FLOOR, yaw: -1.7, act: 'chat' },
+          { at: [1.42, -22.5], y: HALL_FLOOR, yaw: 1.5 },
         ]
       : [];
   const linger = bystanders(group, {
@@ -155,13 +177,15 @@ export function buildCoventGarden(quality: QualityTier = 'high') {
     ground: SQUARE.y,
     people: [...florists, ...buyers],
   });
+  yield;
   const walk = streetCrowd(group, {
     quality,
     seed: 88,
     count: 29,
     shopping: true,
-    path: (_, lane) => ({ depth: 14.6 + lane * 1.27, slope: 0 }),
+    path: (_, lane) => 14.6 + lane * 1.27,
   });
+  yield;
   perform(0);
   return {
     group,

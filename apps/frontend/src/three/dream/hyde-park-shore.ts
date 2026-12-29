@@ -1,17 +1,40 @@
 import * as THREE from 'three';
-import { bow, heart, SWEETS } from '../confections';
+import { heart, SWEETS } from '../confections';
 import { parasol } from '../dream-props';
-import { CONE, DISC, DRUM } from '../front-shapes';
+import { DISC, DRUM } from '../front-shapes';
 import type { UvRect } from '../mesh-batch';
 import { bankHeight } from '../park-bank';
 import { ARCH_SPAN, BRIDGE_DISTANCE } from '../serpentine';
 import type { Painter } from '../street-atlas';
 import { BULB, type Point, type StreetKit, tinted } from '../street-kit';
+import { bead } from './blooms';
 import { sitter } from './hyde-park-people';
+import { bow } from './ribbon-bow';
+import { cream, plate, puck, sundae } from './tableware';
 
 type Rng = () => number;
 
-const [HOT, WHITE, GOLD] = [0xff4f9f, 0xffffff, 0xf0bd55];
+const [HOT, WHITE, GOLD, PEARLY] = [0xff4f9f, 0xffffff, 0xf0bd55, 0xf3a3cb];
+const RUG_LIFT = 0.05;
+
+function bridgeEnds(kit: StreetKit) {
+  const [middle, deep] = [-49.75, 6.7];
+  for (const side of [-1, 1]) {
+    const end = side * (2.5 * ARCH_SPAN + 0.95);
+    kit.box('trim', PEARLY, [end, -0.6, middle], [2, 7.9, deep]);
+    kit.box('trim', WHITE, [end, 7.3, middle], [2.4, 0.3, deep + 0.4]);
+    kit.box('trim', HOT, [end, 5.2, middle], [2.12, 0.24, deep + 0.12]);
+    for (const z of [middle - deep / 2 + 0.7, middle + deep / 2 - 0.7]) {
+      kit.box('trim', PEARLY, [end, 7.6, z], [1, 1.1, 1]);
+      kit.ball('trim', GOLD, [end, 9.1, z], [0.44, 0.44, 0.44]);
+    }
+    for (let i = 0; i < 4; i++) {
+      const [x, tall] = [end + side * (1.8 + i * 1.6), 5.4 - i * 1.4];
+      kit.box('trim', PEARLY, [x, -0.6, middle], [1.6, tall + 0.6, deep - 0.8]);
+      kit.box('trim', WHITE, [x, tall, middle], [1.7, 0.2, deep - 0.6]);
+    }
+  }
+}
 
 /** Roses in swags from pier to pier. */
 export function dressBridge(kit: StreetKit, rng: Rng) {
@@ -24,11 +47,13 @@ export function dressBridge(kit: StreetKit, rng: Rng) {
       if (!kit.fine && k % 2) continue;
       const y = top - 1.25 * (1 - u * u);
       const colour = k % 5 === 0 ? WHITE : k % 3 ? 0xff7fb8 : 0xffd3e4;
-      kit.bud('trim', colour, [middle + u * (ARCH_SPAN / 2 - 0.6), y, face], kit.fine ? size : size * 1.5, spin);
+      const at: Point = [middle + u * (ARCH_SPAN / 2 - 0.6), y, face];
+      bead(kit, 'trim', colour, at, kit.fine ? size : size * 1.5, spin);
     }
     if (Math.abs(i) < 2) bow(kit, [middle + ARCH_SPAN / 2, 5.5, face + 0.35], 0.9, HOT);
   }
   bow(kit, [-1.5 * ARCH_SPAN, 5.5, face + 0.35], 0.9, HOT);
+  bridgeEnds(kit);
 }
 
 export const gingham: Painter = (ctx, _, w, h) => {
@@ -42,79 +67,79 @@ export const gingham: Painter = (ctx, _, w, h) => {
   }
 };
 
-function tieredCake(kit: StreetKit, x: number, z: number) {
-  kit.shape(DRUM, 'trim', GOLD, [x, 0.02, z], [0.12, 0.2, 0.12]);
-  kit.shape(DISC, 'trim', WHITE, [x, 0.23, z], [0.44, 0.44, 1], [-Math.PI / 2, 0, 0]);
-  let foot = 0.23;
+function tieredCake(kit: StreetKit, [x, y, z]: Point) {
+  puck(kit, GOLD, [x, y, z], 0.17, 0.03);
+  puck(kit, GOLD, [x, y + 0.03, z], 0.05, 0.16);
+  plate(kit, WHITE, [x, y + 0.18, z], 0.45, 0.07);
+  let foot = y + 0.215;
   for (const [i, r] of [0.36, 0.26, 0.16].entries()) {
-    kit.shape(DRUM, 'trim', [0xffb4d4, WHITE, 0xa8e6dc][i], [x, foot, z], [r, 0.22, r]);
-    kit.shape(DISC, 'trim', 0xfff4ee, [x, foot + 0.221, z], [r, r, 1], [-Math.PI / 2, 0, 0]);
-    const drops = kit.fine ? 9 : 5;
+    puck(kit, [0xffb4d4, WHITE, 0xa8e6dc][i], [x, foot, z], r, 0.22);
+    const drops = kit.fine ? 13 - i * 3 : 5;
     for (let k = 0; k < drops; k++) {
       const angle = (k / drops) * Math.PI * 2;
-      kit.bud('trim', i === 1 ? HOT : WHITE, [x + Math.cos(angle) * r, foot + 0.2, z + Math.sin(angle) * r], 0.05, k);
+      const at: Point = [x + Math.cos(angle) * r * 0.86, foot + 0.215, z + Math.sin(angle) * r * 0.86];
+      cream(kit, i === 1 ? HOT : WHITE, at, 0.05);
     }
     foot += 0.22;
   }
   heart(kit, [x, foot, z], 0.22, HOT);
 }
 
+const RUG = { wide: 2.7, deep: 2.2, turn: -0.4, cells: 8 };
+
+function rug(kit: StreetKit, cloth: UvRect, x: number, z: number) {
+  const { wide, deep, turn, cells } = RUG;
+  const [s, c] = [Math.sin(turn), Math.cos(turn)];
+  const lying = new THREE.PlaneGeometry(wide, deep, cells, cells).rotateX(-Math.PI / 2);
+  const { position } = lying.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const [dx, dz] = [position.getX(i), position.getZ(i)];
+    const [wx, wz] = [x + dx * c + dz * s, z - dx * s + dz * c];
+    position.setXYZ(i, wx, bankHeight(wx, wz) + RUG_LIFT, wz);
+  }
+  lying.computeVertexNormals();
+  kit.shape(lying, 'cutout', WHITE, [0, 0, 0], [1, 1, 1], [0, 0, 0], cloth);
+  lying.dispose();
+}
+
 export function picnic(kit: StreetKit, cloth: UvRect) {
-  const [x, z] = [-6.9, -11.7];
-  const level = kit.fine ? bankHeight(x, z) + 0.1 : 1;
+  const [x, z] = kit.fine ? [-7.2, -12.1] : [-6.9, -11.7];
+  const level = kit.fine ? bankHeight(x, z) + RUG_LIFT : 1;
   const turn = 0.42;
-  const ground = (dx: number, dz: number): Point => {
-    if (!kit.fine) return [dx, 0, dz];
-    const [s, c] = [Math.sin(turn), Math.cos(turn)];
-    return [dx, bankHeight(x + dx * c + dz * s, z - dx * s + dz * c) + 0.1 - level, dz];
+  const [s, c] = [Math.sin(turn), Math.cos(turn)];
+  const on = (dx: number, dz: number): Point => {
+    if (!kit.fine) return [dx, 0.01, dz];
+    return [dx, bankHeight(x + dx * c + dz * s, z - dx * s + dz * c) + RUG_LIFT - level, dz];
   };
+  if (kit.fine) rug(kit, cloth, x, z);
   kit.at(x, level, z, turn, () => {
-    const [wide, deep, cells] = [3.3, 2.5, kit.fine ? 6 : 1];
-    const [u0, v0, u1, v1] = cloth;
-    for (let i = 0; i < cells; i++)
-      for (let k = 0; k < cells; k++) {
-        const corner = (a: number, b: number) => ground((a / cells - 0.5) * wide, (0.5 - b / cells) * deep);
-        const [p, q, r] = [corner(i, k), corner(i + 1, k), corner(i, k + 1)];
-        const [u, v] = [(u1 - u0) / cells, (v1 - v0) / cells];
-        kit.sheet(
-          'cutout',
-          WHITE,
-          p,
-          [q[0] - p[0], q[1] - p[1], q[2] - p[2]],
-          [r[0] - p[0], r[1] - p[1], r[2] - p[2]],
-          WHITE,
-          [u0 + i * u, v0 + k * v, u0 + (i + 1) * u, v0 + (k + 1) * v]
-        );
-      }
-    tieredCake(kit, 0.2, 0.15);
+    if (!kit.fine) kit.sheet('cutout', WHITE, [-1.65, 0, 1.25], [3.3, 0, 0], [0, 0, -2.5], WHITE, cloth);
+    tieredCake(kit, on(0.2, 0.15));
     kit.at(-0.15, 0, -0.75, 0, () => parasol(kit, 0, 0, 1.55, [0xff8fc0, 0xfffaf4]));
-    sitter(kit, 0, [-0.95, 0, -0.25], 0.75, 0.04, {
-      feet: [
-        [0.12, 0.08, 0.8],
-        [-0.1, 0.08, 0.76],
-      ],
-    });
-    sitter(kit, 4, [1.08, 0, -0.2], -0.6, 0.04, {
-      feet: [
-        [0.12, 0.08, 0.8],
-        [-0.1, 0.08, 0.76],
-      ],
+    const feet = [
+      [0.12, 0.08, 0.8],
+      [-0.1, 0.08, 0.76],
+    ] as const;
+    sitter(kit, 0, on(-0.85, -0.2), 0.75, 0.04, { feet });
+    sitter(kit, 4, on(0.95, -0.15), -0.6, 0.04, {
+      feet,
       hands: [
         [0.4, 0.82, 0.3],
         [-0.14, 0.3, 0.3],
       ],
     });
-    kit.box('solid', 0xe0ae6c, [-0.62, 0.02, 0.72], [0.56, 0.32, 0.36]);
-    kit.slab('solid', 0xe0ae6c, [-0.62, 0.44, 0.52], [0.58, 0.34, 0.04], [-0.5, 0, 0]);
+    kit.at(...on(-0.6, 0.62), 0, () => {
+      kit.box('solid', 0xe0ae6c, [0, 0, 0], [0.56, 0.32, 0.36]);
+      if (kit.fine) for (const up of [0.07, 0.17, 0.27]) kit.box('solid', 0xb98348, [0, up, 0], [0.58, 0.022, 0.38]);
+      kit.slab('solid', 0xe0ae6c, [0, 0.42, -0.24], [0.58, 0.34, 0.04], [-0.5, 0, 0]);
+      kit.slab('trim', 0xff8fc0, [0, 0.33, 0.02], [0.5, 0.03, 0.3]);
+    });
     for (const [i, [dx, dz]] of [
       [0.85, 0.62],
       [0.5, 0.86],
-      [-0.12, 0.8],
-    ].entries()) {
-      kit.shape(DISC, 'trim', WHITE, [dx, 0.03, dz], [0.14, 0.14, 1], [-Math.PI / 2, 0, 0]);
-      kit.shape(CONE, 'trim', SWEETS[i + 2], [dx, 0.17, dz], [0.08, -0.13, 0.08]);
-      kit.ball('trim', SWEETS[i], [dx, 0.18, dz], [0.08, 0.07, 0.08]);
-    }
+      [-0.08, 0.8],
+    ].entries())
+      sundae(kit, SWEETS[i + 2], SWEETS[i], on(dx, dz), 0.08);
   });
 }
 

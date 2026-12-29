@@ -56,9 +56,9 @@ function staves() {
       const [x, z] = [Math.sin(turn), Math.cos(turn)];
       const [out, back] = [belly(HEIGHT), belly(HEIGHT) - 0.03];
       return [
-        [x * out, HEIGHT, z * out, tone * 1.1],
-        [x * back, HEIGHT, z * back, tone * 1.1],
         [x * back, HEAD, z * back, tone * 0.5],
+        [x * back, HEIGHT, z * back, tone * 1.1],
+        [x * out, HEIGHT, z * out, tone * 1.1],
       ] as const;
     });
     coop.strip(rim, 3);
@@ -88,10 +88,10 @@ function hoops() {
       const turn = (i / STAVES) * Math.PI * 2;
       const [x, z] = [Math.sin(turn), Math.cos(turn)];
       return [
-        [belly(low) - 0.005, low],
-        [belly(low) + 0.009, low],
-        [belly(high) + 0.009, high],
         [belly(high) - 0.005, high],
+        [belly(high) + 0.009, high],
+        [belly(low) + 0.009, low],
+        [belly(low) - 0.005, low],
       ].map(([r, y]) => [x * r, y, z * r, 1] as const);
     }).flat();
     coop.strip(rows, 4);

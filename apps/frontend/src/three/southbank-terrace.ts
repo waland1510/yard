@@ -10,7 +10,7 @@ const [EDGE, COPING, STEEL] = [0xd6d0c4, 0xb9b3a6, 0x39434a];
 const GREENS = [0x5f8a3f, 0x7ba04c, 0x4d7638];
 const BLOOMS = [0xd8604c, 0xe7b23f, 0xf1ece0, 0xb9628a];
 const LINEN = [0xf0ece2, 0xd9d6cc, 0x8fa9b6, 0xb9685c, 0xe9e3d3, 0x5c6b7a];
-const LIVED_IN = 27;
+const LIVED_IN = 45;
 const UNIT = 1.86;
 
 type Front = 'precast' | 'enamel' | 'bars';

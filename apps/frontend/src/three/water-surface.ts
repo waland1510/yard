@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { UNCOVERED } from './ground-cover';
+import { underRoof } from './ground-cover';
 import { patchMaterial } from './material-patch';
+import { markWater } from './mesh-flags';
 import { driftTexture, holdTextures } from './relief-shader';
 import { MIRROR_FACE, reflectsStreet } from './street-mirror';
 import { STEEPEST, waveTexture } from './water-waves';
@@ -227,7 +228,7 @@ export function openWater(name: string, surface: THREE.BufferGeometry, options: 
     { uniforms }
   );
   material.name = name;
-  material.defines = { ...material.defines, ...UNCOVERED };
+  underRoof(material);
   material.userData.surface = 'none';
   holdTextures(material, { waterWaves: waves, waterDrift: drift });
   const variant = [piers.length, splashes.length, ...vessels.map(([key]) => key), lights ? name : '', !!disc].join();
@@ -276,6 +277,7 @@ export function openWater(name: string, surface: THREE.BufferGeometry, options: 
   });
   const water = new THREE.Mesh(surface, material);
   water.name = name;
+  markWater(water);
   water.receiveShadow = true;
   reflectsStreet(water, reflection);
   return water;

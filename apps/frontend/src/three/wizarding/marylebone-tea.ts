@@ -5,6 +5,7 @@ import { steamPlumes } from '../marylebone-art';
 import { modelled } from '../modelled';
 import { clay, sculpt } from '../sculpture';
 import { lit, type Point, type StreetKit } from '../street-kit';
+import { glazed } from '../wizard-lathe';
 import type { Stage } from '../world-set';
 
 const BELLY = lathed(
@@ -47,7 +48,12 @@ const spout = clay(
 );
 const TIP: Point = [-1.94, 1.68, 0];
 
-const CUP = lathed(
+const china = (up: number, turn: number, belly: number) => {
+  const leaf = Math.max(0, Math.cos(turn * 13)) * Math.max(0, 1 - Math.abs(up - belly) * 5);
+  return new THREE.Color(1 - 0.66 * leaf, 1 - 0.5 * leaf, 1 - 0.16 * leaf);
+};
+
+const CUP = glazed(
   [
     [0, 0],
     [0.24, 0],
@@ -60,9 +66,10 @@ const CUP = lathed(
     [0.46, 0.44],
     [0.36, 0.26],
   ],
-  18
+  26,
+  (up, turn) => china(up, turn, 0.36)
 );
-const SAUCER = lathed(
+const SAUCER = glazed(
   [
     [0, 0.02],
     [0.3, 0],
@@ -70,7 +77,8 @@ const SAUCER = lathed(
     [0.6, 0.13],
     [0, 0.06],
   ],
-  18
+  26,
+  (_, turn) => new THREE.Color().setScalar(0.94 + 0.06 * Math.cos(turn * 8))
 );
 const [CHINA, GILT, TEA] = [0xf1e7d8, 0xd9a441, lit(0xd9702a, 1.15)];
 

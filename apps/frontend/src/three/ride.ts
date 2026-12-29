@@ -3,7 +3,11 @@ import { ALIGHT_MS, DARK_MS, JOURNEY_TIMING, type JourneyMode, type JourneyPhase
 import { nodeDisplayName } from '../core/map-data';
 import type { ThemeName } from '../core/theme-registry';
 import { type Cabin, createCabin } from './cabin';
+import { type Lane, lowering, othersInLane } from './in-the-way';
+import { drawn } from './in-turns';
+import type { Standing } from './step-out';
 import { createTunnelRig, TUBE_TUNNEL, type TunnelStyle } from './tunnel';
+import { isInside, isWithinHull } from './vehicle-kit';
 import type { VehicleHandle, VehicleKind } from './vehicles';
 import type { World } from './world';
 
@@ -38,13 +42,15 @@ export interface ArrivalAnchor {
   position: THREE.Vector3;
   forward: THREE.Vector3;
   /** The vehicle the player is riding in — hidden until they step out of it. */
-  hide?: THREE.Object3D;
+  hide?: Pick<VehicleHandle, 'group' | 'hitMesh'>;
+  stepOut?: () => Standing | null;
   /** Ease into a landmark view before the map returns. */
   establishingShot?: boolean;
   room?: TunnelStyle['room'];
 }
 
 const BOOKING_HALL = 2.8;
+const CLEARED = 5;
 
 export interface RideOverlay {
   signal: AbortSignal;
@@ -152,15 +158,14 @@ async function cinematicRide(
   // Lateral direction (right side of forward, used for sway)
   const rideRight = new THREE.Vector3(0, 1, 0).cross(rideForward).normalize();
 
-  const ahead = parked.filter(({ chassis, group }) => {
-    const gap = group.position.clone().sub(vehicleWorld);
-    return chassis && gap.dot(rideForward) > 1 && Math.abs(gap.dot(rideRight)) < 1;
-  });
+  const ahead = othersInLane(vehicle, parked, 1);
 
   // Where the camera should sit at the start of the ride.
   const seatPos = vehicleWorld.clone();
   seatPos.y = cfg.cameraY;
-  seatPos.add(rideForward.clone().multiplyScalar(0.6));
+  const entered = isInside(vehicle, startPos);
+  const inHall = vehicle.kind === 'underground' && entered ? startPos.clone().sub(vehicleWorld).dot(rideForward) : 0;
+  seatPos.add(rideForward.clone().multiplyScalar(Math.max(0.6, inHall)));
 
   // Look direction during ride
   const lookTarget = seatPos.clone().add(rideForward.clone().multiplyScalar(40));
@@ -178,7 +183,7 @@ async function cinematicRide(
     const e = ease(t);
     camera.position.lerpVectors(startPos, seatPos, e);
     camera.quaternion.copy(startQuat).slerp(finalQuat, e);
-    const seated = 1 - ((1 - t) * timing.approachMs) / SEATING_MS;
+    const seated = entered ? t : 1 - ((1 - t) * timing.approachMs) / SEATING_MS;
     if (vehicle.kind === 'underground') return;
     if (seated > -0.15) setShown(vehicle.group, false);
     if (seated > 0) seat.settle(1 - ease(seated));
@@ -206,9 +211,12 @@ async function cinematicRide(
   }
 
   seat.dim(1);
+  if (overlay.signal.aborted) {
+    overlay.setFade(1);
+    await drawn();
+  }
   const anchor = swapScene();
   if (overlay.signal.aborted) return;
-  // rebuildScene parks the camera at the node's default view; that is where we step out to.
   const restPos = camera.position.clone();
   const restQuat = camera.quaternion.clone();
 
@@ -255,7 +263,8 @@ async function playArrival(
   const forward = anchor.forward.clone().setY(0).normalize();
   const right = new THREE.Vector3(0, 1, 0).cross(forward).normalize();
   const underground = anchor.kind === 'underground';
-  if (anchor.hide) setShown(anchor.hide, false);
+  const { hide } = anchor;
+  if (hide) setShown(hide.group, false);
 
   const start = anchor.position.clone();
   const end = anchor.position.clone();
@@ -296,6 +305,11 @@ async function playArrival(
   });
   overlay.setPhase('alighting');
 
+  const standing = anchor.stepOut?.();
+  if (standing) {
+    restPos = standing.position;
+    restQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(standing.pitch, standing.yaw, 0, 'YXZ'));
+  }
   const alightFrom = camera.position.clone();
   const alightQuat = camera.quaternion.clone();
   const establish = anchor.establishingShot && !prefersStillness();
@@ -305,9 +319,9 @@ async function playArrival(
     const pan = establish ? THREE.MathUtils.smoothstep(t, 0, 0.78) : e;
     camera.quaternion.copy(alightQuat).slerp(restQuat, pan);
     if (t > 0.35) seat.leave();
-    if (t > 0.45 && anchor.hide) setShown(anchor.hide, true);
+    if (t > 0.45 && hide && !isWithinHull(hide, camera.position)) setShown(hide.group, true);
   });
-  if (anchor.hide) setShown(anchor.hide, true);
+  if (hide) setShown(hide.group, true);
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -333,14 +347,15 @@ async function playRoadRide(
   rideMs: number,
   signal: AbortSignal,
   seat: Seat,
-  ahead: readonly VehicleHandle[]
+  { driven, fixed }: Lane
 ) {
   const totalDistance = cfg.speed * (rideMs / 1000);
-  let driven = 0;
+  const past = fixed.map((each) => ({ lower: lowering(each), at: each.group.position.clone() }));
+  let gone = 0;
   await tween(signal, rideMs, (t) => {
     const distance = totalDistance * easeForward(t);
-    for (const { group } of ahead) group.position.addScaledVector(rideForward, (distance - driven) * 1.6);
-    driven = distance;
+    for (const { group } of driven) group.position.addScaledVector(rideForward, (distance - gone) * 1.6);
+    gone = distance;
     // Convert progress to absolute elapsed seconds for time-based oscillations
     const elapsed = t * (rideMs / 1000);
 
@@ -355,6 +370,7 @@ async function playRoadRide(
       .add(rideRight.clone().multiplyScalar(swayX));
     pos.y += bobY;
     camera.position.copy(pos);
+    for (const { lower, at } of past) lower(Math.hypot(at.x - pos.x, at.z - pos.z) - CLEARED);
 
     // Slight forward pitch when accelerating, then settle.
     const pitchKick = -0.04 * Math.max(0, 1 - t * 3); // strongest at t=0, gone by t=0.33
@@ -409,7 +425,7 @@ function dusk(t: number, rideMs: number): number {
 }
 
 /** Finish on the last frame even when skipped, restoring the arrival camera and vehicle. */
-function tween(signal: AbortSignal, ms: number, onFrame?: (t: number) => void): Promise<void> {
+export function tween(signal: AbortSignal, ms: number, onFrame?: (t: number) => void): Promise<void> {
   return new Promise((resolve) => {
     if (signal.aborted) {
       onFrame?.(1);
@@ -435,7 +451,7 @@ function tween(signal: AbortSignal, ms: number, onFrame?: (t: number) => void): 
   });
 }
 
-function ease(t: number): number {
+export function ease(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 }
 

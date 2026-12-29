@@ -1,3 +1,4 @@
+import type { Steps } from './in-turns';
 import type { Painter } from './street-atlas';
 import type { WARDROBES } from './street-cast';
 
@@ -13,13 +14,18 @@ let worn = LONDON;
 
 export const setDress = (): SetDress => worn;
 
-/** Sets are built in one go, so what is worn here reaches all of a set and nothing else. */
-export function dressedIn<T>(dress: SetDress, build: () => T): T {
-  const before = worn;
-  worn = dress;
-  try {
-    return build();
-  } finally {
-    worn = before;
+/** Put on anew for every step, or what is built in the pauses would wear it too. */
+export function* dressInTurns<T>(dress: SetDress, steps: Steps<T>): Steps<T> {
+  for (;;) {
+    const before = worn;
+    worn = dress;
+    let step: IteratorResult<void, T>;
+    try {
+      step = steps.next();
+    } finally {
+      worn = before;
+    }
+    if (step.done) return step.value;
+    yield;
   }
 }

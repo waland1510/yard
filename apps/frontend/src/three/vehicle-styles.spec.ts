@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { THEME_NAMES } from '../core/theme-registry';
 import { VEHICLE_STYLES } from '../core/wardrobe';
+import { everyVehicle } from '../test/every-vehicle';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
 import { mergeStatic } from './merge-static';
@@ -25,6 +26,7 @@ const lightsIn = ({ group }: VehicleHandle) => {
   return lights;
 };
 
+beforeAll(everyVehicle);
 describe.each(STYLES.map((style) => [style.name, style] as const))('vehicle style %s', (_, { kind, id }) => {
   beforeEach(() => {
     installFakeCanvas();

@@ -3,11 +3,9 @@
 const BEAT = 0.75;
 export const MARKET_LOOP = 24 * BEAT;
 export const CROSSING = 4 * BEAT;
-let cached: AudioBuffer | undefined;
 
-export function portobelloWaltz(audio: AudioContext) {
+export function* portobelloWaltz(audio: AudioContext) {
   const rate = audio.sampleRate;
-  if (cached?.sampleRate === rate) return cached;
   const track = audio.createBuffer(1, rate * MARKET_LOOP, rate);
   const data = track.getChannelData(0);
   function pluck(beat: number, key: number, level: number) {
@@ -33,18 +31,22 @@ export function portobelloWaltz(audio: AudioContext) {
     [33, 52, 55, 60, 69, 72],
     [38, 54, 57, 60, 66, 69],
   ];
-  bars.forEach(([bass, low, middle, top, a, b], i) => {
+  for (const [i, [bass, low, middle, top, a, b]] of bars.entries()) {
     const beat = i * 3;
     pluck(beat, bass, 0.057);
     pluck(beat + 0.5, low, 0.026);
+    yield;
     for (const offset of [1, 2]) {
       pluck(beat + offset, middle, 0.028);
       pluck(beat + offset + 0.032, top, 0.023);
+      yield;
     }
     pluck(beat + 0.047, a, 0.039);
     pluck(beat + 1.5, b, 0.031);
+    yield;
     if (i % 2 === 0) pluck(beat + 2.5, a, 0.024);
-  });
+    yield;
+  }
   for (const at of [CROSSING - BEAT, CROSSING - BEAT + 0.191]) {
     const start = Math.round(at * rate);
     for (let i = 0; i < rate * 1.32; i++) {
@@ -53,7 +55,7 @@ export function portobelloWaltz(audio: AudioContext) {
       const bell = Math.sin(phase) + 0.56 * Math.sin(phase * 1.018) + 0.28 * Math.sin(phase * 2.71);
       data[start + i] += 0.049 * Math.min(1, t * 880) * Math.exp(-5 * t) * bell;
     }
+    yield;
   }
-  cached = track;
   return track;
 }

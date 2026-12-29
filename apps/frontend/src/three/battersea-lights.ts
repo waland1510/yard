@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { POWER_BEAT, POWER_LOOP } from '../core/battersea-score';
+import { markWater } from './mesh-flags';
 import { noise, vertexShader } from './night-shaders';
 import type { QualityTier } from './post-processing';
 import { tideMark } from './tide-mark';
@@ -232,6 +233,7 @@ function paintedRiver(surface: THREE.BufferGeometry, clock: PowerClock) {
     })
   );
   river.name = 'battersea-thames';
+  markWater(river);
   return river;
 }
 

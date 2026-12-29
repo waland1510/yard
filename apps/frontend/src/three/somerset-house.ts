@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SKATE_BAR } from '../core/skating-waltz';
 import { disposeLandmark } from './dispose-landmark';
 import { CENTRE_POSE, iceSkaters } from './ice-skaters';
+import { atOnce } from './in-turns';
 import { markRestless } from './mesh-flags';
 import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
@@ -55,18 +56,21 @@ function snowfall(group: THREE.Group) {
   return time;
 }
 
-export function buildSomersetHouse(quality: QualityTier = 'high') {
+export const buildSomersetHouse = (quality?: QualityTier) => atOnce(raiseSomersetHouse(quality));
+
+export function* raiseSomersetHouse(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'somerset-house';
   group.rotation.y = Math.PI / 2;
   const textures: THREE.Texture[] = [];
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const free = somersetCourt(group, textures, quality);
-  const glow = winterTree(group, textures, quality);
+  const free = yield* somersetCourt(group, textures, quality);
+  const glow = yield* winterTree(group, textures, quality);
   const { ice, tracks } = rinkIce(quality);
+  yield;
   textures.push(tracks);
   group.add(ice);
-  const skate = iceSkaters(group, quality);
+  const skate = yield* iceSkaters(group, quality);
   const time = snowfall(group);
   function pose(t: number) {
     time.value = t;

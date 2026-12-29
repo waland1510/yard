@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DISC, DRUM, FINE_RING } from '../front-shapes';
 import { noise } from '../night-shaders';
-import { clay, type Limb, sculpt } from '../sculpture';
+import { type Cast, clay, type Limb, sculpt, sculptAhead } from '../sculpture';
 import { lit, type Point, type StreetKit } from '../street-kit';
 import type { Stage } from '../world-set';
 
@@ -27,17 +27,20 @@ const gourd = clay(
 );
 const BOWL: Point = [0.62, 1.86, 0];
 
+const castAt = (fine: boolean): Cast => ({
+  low: [-2.8, -0.2, -0.85],
+  high: [1.5, 2.6, 0.85],
+  cell: fine ? 0.07 : 0.13,
+  colour: new THREE.Color(0xe08a42),
+  patina: new THREE.Color(0x7a3a18),
+});
+
+export const pipeAhead = (fine: boolean) => sculptAhead(gourd, castAt(fine));
+
 /** A calabash pipe three metres long, for a roof. Returns where its smoke comes from. */
 export function roofPipe(kit: StreetKit, [x, y, z]: Point): Point {
-  const cast = {
-    low: [-2.8, -0.2, -0.85],
-    high: [1.5, 2.6, 0.85],
-    cell: kit.fine ? 0.07 : 0.13,
-    colour: new THREE.Color(0xe08a42),
-    patina: new THREE.Color(0x7a3a18),
-  } as const;
   kit.at(x, y, z, 0, () => {
-    kit.shape(sculpt(gourd, cast), 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
+    kit.shape(sculpt(gourd, castAt(kit.fine)), 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
     const [bx, by] = BOWL;
     kit.shape(DRUM, 'solid', 0xece0c8, [bx, by - 0.12, 0], [0.76, 0.34, 0.76]);
     kit.shape(FINE_RING, 'solid', 0xf6eddb, [bx, by + 0.22, 0], [0.7, 0.7, 1.3], [Math.PI / 2, 0, 0]);

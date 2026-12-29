@@ -1,54 +1,58 @@
 import * as THREE from 'three';
-import type { Grain, Tone } from './figure-sculpt';
-import { mix, smooth } from './figure-sculpt';
+import type { Vec } from './figure-maths';
+import { type Grain, mix, smooth } from './figure-sculpt';
+import { CLOTH } from './lion-cloth';
 
-type Ridge = (u: number) => readonly [x: number, y: number, z: number];
+export const RUMP = 2.1;
+const CORNER = 0.2;
 
-const HALF = 0.42;
-const DROP = 0.62;
+interface Ridge {
+  at: Vec;
+  left: Vec;
+}
 
-function patterned(u: number, v: number, scales: number): Tone {
-  const wide = Math.abs(v);
-  if (wide > 1) return u * 60 - Math.floor(u * 60) > 0.5 ? [0.74, 0.69, 0.56] : [0.6, 0.53, 0.38];
-  if (wide > 0.93) return [0.72, 0.67, 0.55];
-  if (wide > 0.85) return [0.6, 0.36, 0.06];
-  if (wide < 0.07) return [0.62, 0.38, 0.06];
-  const [row, column] = [u * scales, wide * scales * 0.46 + (Math.floor(u * scales) % 2) * 0.5];
-  const [a, b] = [row - Math.floor(row), column - Math.floor(column) - 0.5];
-  const scale = Math.hypot(a - 0.1, b * 1.1);
-  if (scale > 0.52 && scale < 0.68) return [0.64, 0.4, 0.07];
-  if (scale < 0.16) return [0.02, 0.22, 0.18];
-  return [0.36 + 0.06 * scale, 0.012, 0.02];
+const WIDEST = 1 + CLOTH.fringe / CLOTH.side;
+
+function overTheRump(s: number): [along: number, fall: number] {
+  const bend = s - RUMP + CORNER;
+  if (bend <= 0) return [s, 0];
+  const angle = Math.min(bend / CORNER, Math.PI / 2);
+  return [RUMP - CORNER * (1 - Math.sin(angle)), CORNER * (1 - Math.cos(angle)) + bend - CORNER * angle];
+}
+
+function overTheFlank(s: number, k: number): [out: number, fall: number] {
+  const flat = mix(0.06, 0.16, smooth(0, 0.16, k));
+  const round = mix(0.3, 0.27, smooth(0.2, 0.5, k));
+  if (s < flat) return [s, 0];
+  const angle = Math.min((s - flat) / round, Math.PI / 2);
+  const hangs = s - flat - round * angle;
+  return [flat + round * Math.sin(angle) + hangs * 0.05, round * (1 - Math.cos(angle)) + hangs];
 }
 
 export function lionCape(grain: Grain) {
-  const [rows, columns, scales] = grain === 'near' ? [58, 45, 13] : [40, 23, 8];
-  const fringe = grain === 'near' ? 2 : 1;
-  const across = Array.from({ length: columns }, (_, c) => {
-    const inner = columns - fringe * 2;
-    if (c < fringe) return -1 - (0.2 * (fringe - c)) / fringe;
-    if (c >= columns - fringe) return 1 + (0.2 * (c - columns + fringe + 1)) / fringe;
-    return ((c - fringe) / (inner - 1)) * 2 - 1;
-  });
+  const [rows, half] = grain === 'near' ? [46, 14] : [26, 8];
+  const columns = half * 2 + 1;
+  const across = Array.from({ length: columns }, (_, c) => (c / half - 1) * WIDEST);
   const places = new Float32Array(rows * columns * 3);
+  const normals = new Float32Array(rows * columns * 3);
   const tones = new Float32Array(rows * columns * 3);
+  const uv = new Float32Array(rows * columns * 2);
   const faces: number[] = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < columns; c++) {
-      const tone = patterned(r / (rows - 1), across[c], scales);
-      const shade = 0.92 + 0.12 * Math.sin(r * 2.3 + c);
-      const at = (r * columns + c) * 3;
-      for (let i = 0; i < 3; i++) tones[at + i] = (typeof tone === 'number' ? tone : tone[i]) * shade;
-      if (r === rows - 1 || c === columns - 1) continue;
       const a = r * columns + c;
+      const wide = Math.abs(across[c]) / WIDEST;
+      tones.fill(0.9 + 0.1 * Math.sin(r * 2.3 + c), a * 3, a * 3 + 3);
+      uv.set([r / (rows - 1), wide], a * 2);
+      if (r === rows - 1 || c === columns - 1) continue;
       faces.push(a, a + columns, a + 1, a + 1, a + columns, a + columns + 1);
     }
   }
-  const normals = new Float32Array(rows * columns * 3);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(places, 3).setUsage(THREE.DynamicDrawUsage));
   geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3).setUsage(THREE.DynamicDrawUsage));
   geometry.setAttribute('color', new THREE.BufferAttribute(tones, 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geometry.setIndex(faces);
 
   function drape() {
@@ -69,21 +73,24 @@ export function lionCape(grain: Grain) {
     }
   }
 
-  function hang(ridge: Ridge, [sx, sz]: readonly [number, number], t: number) {
+  function hang(ridge: (k: number) => Ridge, t: number) {
     for (let r = 0; r < rows; r++) {
       const u = r / (rows - 1);
-      const [x, y, z] = ridge(u);
-      const girth = mix(1.05, 0.86, smooth(0.6, 1, u)) - 0.05 * Math.sin(u * Math.PI);
+      const [along, behind] = overTheRump(u * CLOTH.long);
+      const k = along / RUMP;
+      const { at, left } = ridge(k);
+      const longer = mix(1.24, 1, smooth(0, 0.4, k));
       for (let c = 0; c < columns; c++) {
         const v = across[c];
         const wide = Math.abs(v);
-        const fold = Math.sin(u * 23 + v * 2 - t * 5) * 0.5 + Math.sin(u * 11 - v * 3 - t * 3.1) * 0.5;
-        const out = Math.sign(v) * HALF * girth * Math.sin(Math.min(1, wide) * 1.35) + fold * 0.03 * v * wide;
-        const jagged = wide > 1.15 && r % 2 ? 0.05 : 0;
-        const at = (r * columns + c) * 3;
-        places[at] = x + sx * out;
-        places[at + 1] = y - DROP * girth * wide ** 1.9 * (1 + 0.05 * fold) + jagged + 0.008 * Math.sin(u * 40);
-        places[at + 2] = z + sz * out;
+        const [out, beside] = overTheFlank(wide * CLOTH.side * longer, k);
+        const fold = Math.sin(u * 27 + v * 2 - t * 5) * 0.5 + Math.sin(u * 13 - v * 3 - t * 3.1) * 0.5;
+        const aside = Math.sign(v) * (out + 0.028 * fold * wide * wide);
+        const fall = Math.cbrt(behind ** 3 + beside ** 3) + 0.008 * Math.sin(u * 47);
+        const i = (r * columns + c) * 3;
+        places[i] = at[0] + left[0] * aside;
+        places[i + 1] = at[1] + left[1] * aside - fall;
+        places[i + 2] = at[2] + left[2] * aside;
       }
     }
     drape();

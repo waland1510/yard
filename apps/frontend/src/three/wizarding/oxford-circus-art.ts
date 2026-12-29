@@ -139,3 +139,48 @@ export const WINDOWS: readonly Painter[] = [
   window(noses, 'NOSES: 2 FOR 1'),
   window(jars, 'TASTE AT OWN RISK'),
 ];
+
+const papered =
+  (motto: string, paper: readonly [string, string]): Painter =>
+  (ctx, light, w, h) => {
+    for (const layer of [ctx, light]) {
+      const back = layer.createLinearGradient(0, 0, 0, h);
+      back.addColorStop(0, layer === ctx ? paper[0] : '#7a4c1e');
+      back.addColorStop(1, layer === ctx ? paper[1] : '#33190c');
+      layer.fillStyle = back;
+      layer.fillRect(0, 0, w, h);
+      layer.fillStyle = 'rgba(255, 226, 160, 0.16)';
+      for (let i = 0; i < 9; i += 2) layer.fillRect((i * w) / 9, 0, w / 9, h);
+    }
+    ctx.fillStyle = 'rgba(58, 24, 14, 0.4)';
+    for (let row = 0; row < 7; row++)
+      for (let i = 0; i < 5; i++) {
+        const [x, y] = [(i + 0.5 + (row % 2) * 0.5) * (w / 5), h * (0.24 + row * 0.115)];
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const [r, a] = [k % 2 ? w * 0.012 : w * 0.03, (k * Math.PI) / 4];
+          ctx.lineTo(x + Math.sin(a) * r, y + Math.cos(a) * r);
+        }
+        ctx.fill();
+      }
+    for (const layer of [ctx, light]) {
+      if (layer === light) layer.globalAlpha = 0.6;
+      layer.fillStyle = '#f6e6c0';
+      layer.fillRect(w * 0.08, h * 0.025, w * 0.84, h * 0.12);
+      layer.globalAlpha = 1;
+      layer.fillStyle = '#7c2030';
+      layer.font = `900 ${h * 0.078}px ${SERIF}`;
+      layer.textAlign = 'center';
+      layer.textBaseline = 'middle';
+      layer.fillText(motto, w / 2, h * 0.09, w * 0.78);
+    }
+    ctx.strokeStyle = '#7c2030';
+    ctx.lineWidth = h * 0.006;
+    ctx.strokeRect(w * 0.095, h * 0.035, w * 0.81, h * 0.1);
+  };
+
+export const BACKS: readonly Painter[] = [
+  papered('PLEASE DO TOUCH', ['#d8924a', '#8a4420']),
+  papered('NOSES: 2 FOR 1', ['#8fae9a', '#3f5a54']),
+  papered('TASTE AT OWN RISK', ['#c98a9a', '#6a3050']),
+];

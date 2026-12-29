@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { allNodes, landmarkScene } from '../core/map-data';
 import { getActiveDirections } from '../game/connections';
+import { everyVehicle } from '../test/every-vehicle';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
 import { buildIntersection } from './intersection';
@@ -11,6 +12,7 @@ import { createVehicle } from './vehicle-factory';
 
 const LAMP = { colour: 0xffe09a, intensity: 1, reach: 12 };
 
+beforeAll(everyVehicle);
 describe('lampsUnder', () => {
   it('lampsUnder_aMovedAndTurnedPost_returnsTheLampInWorldSpace', () => {
     const street = new THREE.Group();

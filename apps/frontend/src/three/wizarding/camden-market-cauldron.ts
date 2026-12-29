@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { STAR } from '../confections';
+import { WHOLE } from '../court-kit';
 import { smooth } from '../figure-sculpt';
 import { DRUM, FINE_RING, RING } from '../front-shapes';
 import { lathed } from '../lathe';
 import { markRestless } from '../mesh-flags';
 import { noise } from '../night-shaders';
+import { limb } from '../stagecraft/bank-limb';
 import { flock, puppet } from '../stagecraft/camden-market-tools';
 import { BULB, lit, type Point, type StreetKit } from '../street-kit';
 import type { Stage } from '../world-set';
@@ -64,8 +66,20 @@ function pot(kit: StreetKit) {
     kit.shape(FINE_RING, 'solid', BRASS, [0, y * SIZE, 0], [r * SIZE, r * SIZE, 1], FLAT);
   for (let i = 0; i < 3; i++) {
     const angle = i * 2.1 + 0.5;
-    const [x, z] = [Math.cos(angle) * 0.5 * SIZE, Math.sin(angle) * 0.5 * SIZE];
-    kit.rod('solid', 0x3a3444, [x, -0.8 * SIZE, z], [x * 1.25, -1.16 * SIZE, z * 1.25], 0.13);
+    const [x, z] = [Math.cos(angle) * SIZE, Math.sin(angle) * SIZE];
+    const leg = limb(
+      [
+        [x * 0.46, -0.76 * SIZE, z * 0.46, 0.2],
+        [x * 0.56, -0.95 * SIZE, z * 0.56, 0.13],
+        [x * 0.6, -1.08 * SIZE, z * 0.6, 0.11],
+        [x * 0.66, -1.17 * SIZE, z * 0.66, 0.18],
+        [x * 0.68, -1.22 * SIZE, z * 0.68, 0.16],
+        [x * 0.68, -1.23 * SIZE, z * 0.68, 0.01],
+      ],
+      { sides: 9, steps: 14 }
+    );
+    kit.shape(leg, 'solid', 0x3a3444, [0, 0, 0], WHOLE);
+    leg.dispose();
   }
   froth(kit);
 }
@@ -89,13 +103,18 @@ function froth(kit: StreetKit) {
       const [r, y] = OUTSIDE[i];
       return [Math.cos(angle + i * 0.012) * r * SIZE, y * SIZE, Math.sin(angle + i * 0.012) * r * SIZE];
     };
-    for (let i = 0; i <= steps; i++) {
-      const thick = 0.115 - i * 0.006;
-      kit.ball('solid', lit(BREW, 1.25), on(i), [thick, thick, thick]);
-      if (i < steps) kit.rod('solid', lit(BREW, 1.25), on(i), on(i + 1), thick * 0.96);
-    }
     const [x, y, z] = on(steps);
-    kit.ball('solid', lit(0xb8ff7a, 1.5), [x, y - 0.04, z], [0.13, 0.19, 0.12]);
+    const run = limb(
+      [
+        ...Array.from({ length: steps }, (_, i) => [...on(i), 0.125 - i * 0.008] as const),
+        [x, y, z, 0.12],
+        [x, y - 0.13, z, 0.1],
+        [x, y - 0.2, z, 0.01],
+      ],
+      { sides: 9, steps: steps * 3 + 6 }
+    );
+    kit.shape(run, 'solid', lit(BREW, 1.3), [0, 0, 0], WHOLE);
+    run.dispose();
   }
 }
 
@@ -107,7 +126,20 @@ function fixings({ kit, fine }: Stage) {
     const angle = (i / 14) * Math.PI;
     return [x, y + Math.sin(angle) * top, z + Math.cos(angle) * SIZE * 1.09];
   };
-  for (let i = 0; i < 14; i++) kit.rod('solid', BRASS, strap(i), strap(i + 1), 0.085);
+  const cast = (colour: number, points: readonly Point[], thick: number, steps: number) => {
+    const made = limb(
+      points.map((at) => [...at, thick] as const),
+      { sides: fine ? 9 : 5, steps: fine ? steps : Math.ceil(steps / 2) }
+    );
+    kit.shape(made, 'solid', colour, [0, 0, 0], WHOLE);
+    made.dispose();
+  };
+  cast(
+    BRASS,
+    Array.from({ length: 15 }, (_, i) => strap(i)),
+    0.085,
+    28
+  );
   kit.shape(STAR, 'solid', 0xe8bd62, [x, y, z + SIZE * 1.09 + 0.05], [1.05, 1.05, 1]);
   const beam = y + top + 0.55;
   for (let i = 0; i < 3; i++)
@@ -137,10 +169,14 @@ function fixings({ kit, fine }: Stage) {
   );
   kit.shape(cup, 'solid', 0xc07a42, [fx, fy, fz], [1, 1, 1]);
   cup.dispose();
-  kit.rod('solid', 0xb06c38, [fx, fy + 0.05, fz], [fx, 4.7, fz], 0.14);
-  kit.rod('solid', 0xb06c38, [fx, 4.9, fz], [6.3, 4.3, -9.9], 0.13);
-  kit.ball('solid', 0xb06c38, [6.3, 4.3, -9.9], [0.19, 0.19, 0.19]);
-  kit.rod('solid', 0xb06c38, [6.3, 4.3, -9.9], [6.3, 3.7, -9.9], 0.12);
+  const [bend, down]: readonly Point[] = [
+    [fx, 4.84, fz],
+    [6.3, 4.3, -9.9],
+  ];
+  cast(0xb06c38, [[fx, fy + 0.05, fz], [fx, 4.94, fz], bend], 0.14, 4);
+  cast(0xb06c38, [bend, down], 0.13, 1);
+  cast(0xb06c38, [down, [down[0], 3.7, down[2]]], 0.12, 1);
+  for (const [x0, y0, z0] of [bend, down]) kit.ball('solid', 0xb06c38, [x0, y0, z0], [0.19, 0.19, 0.19]);
   kit.light({ colour: 0x7dff6a, intensity: 0.5, reach: 8, size: 1.2 }, [fx, fy + 1.5, fz + 1]);
   kit.light({ colour: 0x9dff7a, intensity: 0.4, reach: 7, size: 1 }, [x, y + 2.4, z + 1.2]);
 }

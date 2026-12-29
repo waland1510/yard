@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Season, TimeOfYear } from '../core/seasons';
+import type { Steps } from './in-turns';
 
 let growing: TimeOfYear | null = null;
 
@@ -11,6 +12,15 @@ export function growIn<T>(time: TimeOfYear | null, build: () => T): T {
     return build();
   } finally {
     growing = before;
+  }
+}
+
+/** Set anew for every step, because what is built in the pauses grows in its own season. */
+export function* growInTurns<T>(time: TimeOfYear | null, steps: Steps<T>): Steps<T> {
+  for (;;) {
+    const step = growIn(time, () => steps.next());
+    if (step.done) return step.value;
+    yield;
   }
 }
 

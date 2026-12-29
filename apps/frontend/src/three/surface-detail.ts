@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import type { Steps } from './in-turns';
 import { patchMaterial } from './material-patch';
+import { laterInTurns } from './paint-later';
 import { driftTexture, EMBOSS, holdTextures } from './relief-shader';
 import { makeRng } from './rng';
 import { addNoise, clouds, courses, eachTexel, packRelief, pebbles, tilingTexture } from './surface-noise';
-import { carveWall, WALL_TEXELS } from './wall-relief';
+import { carvedInTurns, WALL_TEXELS, type WallRecipe } from './wall-relief';
 
 export type SurfaceKind = 'stone' | 'brick' | 'stucco' | 'slate' | 'metal' | 'timber';
 
@@ -14,34 +16,34 @@ interface Finish {
   cloud: number;
   soot: number;
   spread: number;
-  carve: () => Uint8Array;
+  carve: () => Steps<Uint8Array>;
 }
 
 const SIZE = 512;
 
-function weathered(): Uint8Array {
+function* weathered(): Steps<Uint8Array> {
   const rng = makeRng(1066);
-  const height = clouds(SIZE, 5, 7, rng, 0.62);
-  const tone = clouds(SIZE, 9, 6, rng, 0.66);
+  const height = yield* clouds(SIZE, 5, 7, rng, 0.62);
+  const tone = yield* clouds(SIZE, 9, 6, rng, 0.66);
   const rough = new Float32Array(SIZE * SIZE);
   for (let i = 0; i < height.length; i++) {
     tone[i] = 0.5 + tone[i] * 0.2 + height[i] * 0.08;
     rough[i] = 0.9 + height[i] * 0.1;
     height[i] *= 0.75;
   }
-  pebbles(SIZE, 900, [1, 3.2], rng, (i, dome) => {
+  yield* pebbles(SIZE, 900, [1, 3.2], rng, (i, dome) => {
     height[i] -= dome * 0.7;
     tone[i] -= dome * 0.1;
   });
-  return packRelief(height, SIZE, rough, tone);
+  return yield* packRelief(height, SIZE, rough, tone);
 }
 
-function tiled(): Uint8Array {
+function* tiled(): Steps<Uint8Array> {
   const rng = makeRng(1834);
   const height = new Float32Array(SIZE * SIZE);
   const tone = new Float32Array(SIZE * SIZE);
   const rough = new Float32Array(SIZE * SIZE);
-  const face = clouds(SIZE, 10, 5, rng, 0.6);
+  const face = yield* clouds(SIZE, 10, 5, rng, 0.6);
   for (const slate of courses(SIZE, 10, [SIZE / 9, SIZE / 7], 0, rng)) {
     const [shade, polish, lean] = [0.36 + rng() * 0.28, 0.72 + rng() * 0.28, rng() * 0.8];
     let n = 0;
@@ -53,13 +55,13 @@ function tiled(): Uint8Array {
       rough[i] = polish;
     });
   }
-  return packRelief(height, SIZE, rough, tone);
+  return yield* packRelief(height, SIZE, rough, tone);
 }
 
-function hammered(): Uint8Array {
+function* hammered(): Steps<Uint8Array> {
   const rng = makeRng(1851);
-  const height = clouds(SIZE, 6, 4, rng, 0.5);
-  const grime = clouds(SIZE, 8, 6, rng, 0.68);
+  const height = yield* clouds(SIZE, 6, 4, rng, 0.5);
+  const grime = yield* clouds(SIZE, 8, 6, rng, 0.68);
   const rough = new Float32Array(SIZE * SIZE);
   const tone = new Float32Array(SIZE * SIZE);
   for (let i = 0; i < height.length; i++) {
@@ -67,10 +69,10 @@ function hammered(): Uint8Array {
     rough[i] = 0.78 + grime[i] * 0.3;
     tone[i] = 0.5 - grime[i] * 0.16;
   }
-  return packRelief(height, SIZE, rough, tone);
+  return yield* packRelief(height, SIZE, rough, tone);
 }
 
-function planked(): Uint8Array {
+function* planked(): Steps<Uint8Array> {
   const rng = makeRng(1666);
   const height = new Float32Array(SIZE * SIZE);
   const rough = new Float32Array(SIZE * SIZE);
@@ -89,7 +91,12 @@ function planked(): Uint8Array {
       rough[i] = 0.86 + line * 0.14;
     });
   }
-  return packRelief(height, SIZE, rough, tone);
+  return yield* packRelief(height, SIZE, rough, tone);
+}
+
+function* reliefOf(recipe: WallRecipe): Steps<Uint8Array> {
+  const { relief } = yield* carvedInTurns(recipe);
+  return relief;
 }
 
 const FINISHES: Record<SurfaceKind, Finish> = {
@@ -101,7 +108,7 @@ const FINISHES: Record<SurfaceKind, Finish> = {
     cloud: 0.36,
     soot: 0.4,
     spread: 1,
-    carve: () => carveWall({ kind: 'brick', seed: 5 }).relief,
+    carve: () => reliefOf({ kind: 'brick', seed: 5 }),
   },
   stucco: {
     tile: 3,
@@ -110,7 +117,7 @@ const FINISHES: Record<SurfaceKind, Finish> = {
     cloud: 0.26,
     soot: 0.42,
     spread: 1,
-    carve: () => carveWall({ kind: 'stucco', seed: 5 }).relief,
+    carve: () => reliefOf({ kind: 'stucco', seed: 5 }),
   },
   slate: { tile: 2.6, bump: 0.8, tone: 0.9, cloud: 0.3, soot: 0.15, spread: 1, carve: tiled },
   metal: { tile: 1.7, bump: 0.28, tone: 0.5, cloud: 0.2, soot: 0.12, spread: 0.9, carve: hammered },
@@ -123,7 +130,8 @@ function skinOf(kind: SurfaceKind): THREE.DataTexture {
   const known = made.get(kind);
   if (known) return known;
   const size = kind === 'brick' || kind === 'stucco' ? WALL_TEXELS : SIZE;
-  const skin = tilingTexture(() => ({ size, data: FINISHES[kind].carve() }));
+  const data = laterInTurns(FINISHES[kind].carve);
+  const skin = tilingTexture(() => ({ size, data: data() }));
   made.set(kind, skin);
   return skin;
 }

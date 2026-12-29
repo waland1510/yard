@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { landmarkDetails } from './landmark-details';
+import { markWater } from './mesh-flags';
 import { noise, vertexShader } from './night-shaders';
 import type { QualityTier } from './post-processing';
 import { openWater } from './water-surface';
@@ -57,6 +58,7 @@ function paintedCanal(surface: THREE.BufferGeometry) {
     })
   );
   water.name = 'canal-water';
+  markWater(water);
   return water;
 }
 

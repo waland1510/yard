@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { type LampMark, markLamp } from './lamp-light';
+import { mistThinning, mistVertex } from './mist-cards';
 import { noise, vertexShader } from './night-shaders';
 import { lampHalo } from './station-textures';
 
@@ -104,19 +105,20 @@ function mist(time: THREE.IUniform<number>, depths: readonly number[]) {
         transparent: true,
         depthWrite: false,
         uniforms: { time, layer: { value: layer } },
-        vertexShader,
+        vertexShader: mistVertex,
         fragmentShader: `
         varying vec2 vUv;
         uniform float time,layer;
         ${noise}
+        ${mistThinning}
         void main(){
           vec2 p=vUv*vec2(6.,2.8)+vec2(layer*9.-time*(.06+layer*.048),0.);
           float w=noiseAt(p)+.5*noiseAt(p*2.7+time*.044)+.21*noiseAt(p*6.);
           float x=abs(vUv.x-.5);
           float mask=(1.-smoothstep(.3,.5,x))*(.39+smoothstep(.02,.21,x)*.61);
           float density=smoothstep(.08,1.32,w-vUv.y*1.41);
-          float foot=smoothstep(.0,.42,vUv.y+(w-.85)*.16);
-          gl_FragColor=vec4(.27,.44,.5,density*mask*foot*.46);
+          float foot=smoothstep(.0,.42,vUv.y+(w-.85)*.16)*smoothstep(0.,.14,vUv.y)*(1.-smoothstep(.8,1.,vUv.y));
+          gl_FragColor=vec4(.27,.44,.5,density*mask*foot*thinned()*.46);
         }`,
       })
     );

@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { installFakeCanvas } from '../test/fake-canvas';
 import { outline, survey } from '../test/set-contract';
 import { streetBand } from './camden-band';
 import { disposeLandmark } from './dispose-landmark';
 import { iceSkaters } from './ice-skaters';
+import { atOnce } from './in-turns';
 import { lionDance } from './lion-dance';
 import { cafeGuests } from './marylebone-diners';
 import { palaceGuards } from './palace-guards';
@@ -17,16 +19,18 @@ type Build = (group: THREE.Group, quality: QualityTier) => (t: number) => unknow
 const glow = new THREE.Texture();
 const CASTS: Record<string, Build> = {
   guards: palaceGuards,
-  piazza: (group, quality) => piazzaShow(group, glow, quality),
-  band: streetBand,
-  lion: lionDance,
-  skaters: iceSkaters,
-  premiere: (group, quality) => premiereCrowd(group, true, quality),
+  piazza: (group, quality) => atOnce(piazzaShow(group, glow, quality)),
+  band: (group, quality) => atOnce(streetBand(group, quality)),
+  lion: (group, quality) => atOnce(lionDance(group, quality)),
+  skaters: (group, quality) => atOnce(iceSkaters(group, quality)),
+  premiere: (group, quality) => atOnce(premiereCrowd(group, true, quality)),
   cycle: portobelloCycle,
   diners: cafeGuests,
   swans: (group, quality) => parkSwans(group, quality).glide,
 };
 const NAMES = Object.keys(CASTS);
+
+beforeAll(installFakeCanvas);
 
 function stage(name: string, quality: QualityTier = 'high') {
   const group = new THREE.Group();

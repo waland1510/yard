@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { lunetteBars, overArch, ring } from './arch-work';
 import { sash } from './carved-front';
-import { beam, DISC, type Hole, ledge, pierced, reveal, wallSkin } from './front-shapes';
+import { beam, type Hole, ledge, pierced, reveal, wallSkin } from './front-shapes';
+import { type HallArt, lobby, trainHall } from './kings-cross-hall';
 import type { UvRect } from './mesh-batch';
 import { INDOORS, type SetKit } from './set-kit';
-import { lit, type StreetKit, shade, tinted } from './street-kit';
-import { trainShed } from './train-shed';
+import { stationFlank } from './station-flank';
+import { lit, type StreetKit, shade, tinted, wallUv } from './street-kit';
 import { wallClock } from './wall-clock';
 
 const ARCH = { x: 8.2, spring: 4.7, radius: 6 };
@@ -16,6 +17,8 @@ const STEP = 0.34;
 const STEPS = 3;
 const GLASS = -1;
 const TOWER = { half: 1.95, out: 1 };
+const DOORS = -0.5;
+const SHED_WALL = ARCH.x + ARCH.radius + 0.5;
 
 const PALETTE = {
   brick: 0xb4a284,
@@ -29,13 +32,12 @@ const PALETTE = {
 const PYRAMID = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1, true).rotateY(Math.PI / 4).translate(0, 0.5, 0);
 const TIME = [18, 37] as const;
 
-interface StationArt {
+export interface StationArt extends HallArt {
   name: UvRect;
   dial: UvRect;
-  departures: UvRect;
 }
 
-function greatArch(set: SetKit, side: -1 | 1, art: StationArt) {
+function greatArch(set: SetKit, side: -1 | 1) {
   const { kit, glaze } = set;
   const { spring, radius } = ARCH;
   const x = side * ARCH.x;
@@ -80,7 +82,6 @@ function greatArch(set: SetKit, side: -1 | 1, art: StationArt) {
   ring(kit, 'iron', PALETTE.iron, [x, spring, GLASS + 0.2], [radius - 0.14, radius + 0.02], { steps: 30, soffit: 0.2 });
   ring(kit, 'iron', PALETTE.iron, [x, spring, GLASS + 0.14], [2.32, 2.46], { steps: 18, soffit: 0.14, rim: 0.14 });
   glaze([x, STOREY, GLASS], [radius * 2, radius + below]);
-  trainShed(kit, { x, spring, radius, length: 45, board: art.departures });
 }
 
 function arcade(set: SetKit) {
@@ -107,32 +108,13 @@ function arcade(set: SetKit) {
     ledge(kit, PALETTE.stone, [0, y, 0], [HALF * 2, 0.12, y > STOREY ? 0.22 : 0.14]);
 }
 
-function porch(set: SetKit) {
-  const { kit, glaze } = set;
-  const [wide, high, back] = [2.9, 3.1, -0.5];
-  kit.sheet(INDOORS, lit(0xffc07c, 0.34), [-wide / 2, 0, -4.6], [wide, 0, 0], [0, high, 0], lit(0xffce94, 0.62));
-  kit.sheet(INDOORS, lit(0xffb870, 0.2), [-wide / 2, 0.07, back], [wide, 0, 0], [0, 0, -4.1], lit(0xffb870, 0.36));
-  for (const side of [-1, 1]) {
-    const run = side < 0 ? -4.1 : 4.1;
-    const from = side < 0 ? back : back - 4.1;
-    kit.sheet(
-      INDOORS,
-      lit(0xffc07c, 0.26),
-      [(side * wide) / 2, 0, from],
-      [0, 0, run],
-      [0, high, 0],
-      lit(0xffce94, 0.44)
-    );
-  }
-  for (const x of [-0.9, 0, 0.9]) {
-    kit.sheet(INDOORS, lit(0x3a2c22, 0.5), [x - 0.36, 0.1, -4.5], [0.72, 0, 0], [0, 2.1, 0]);
-    kit.shape(DISC, INDOORS, lit(0xffe0b0, 4), [x, high - 0.22, -2.2], [0.16, 0.07, 1]);
-  }
+function porch({ kit, glaze }: SetKit) {
+  const [wide, high, back] = [2.9, 3.1, DOORS];
   for (const x of [-1.08, -0.36, 0.36, 1.08]) {
     sash(kit, { x, y: 0.08, w: 0.7, h: 2.3 }, back, [1, 1], PALETTE.paint);
-    kit.box('iron', PALETTE.brass, [x, 1.02, back + 0.08], [0.5, 0.05, 0.04]);
-    kit.sheet('trim', PALETTE.paint, [x - 0.35, 0.08, back + 0.03], [0.7, 0, 0], [0, 0.32, 0]);
+    kit.box('trim', PALETTE.paint, [x, 0.08, back + 0.01], [0.7, 0.32, 0.05]);
   }
+  kit.box('trim', PALETTE.paint, [0, 0, back], [wide, 0.08, 0.12]);
   sash(kit, { x: 0, y: 2.42, w: wide, h: high - 2.42 }, back, [4, 1], PALETTE.paint);
   glaze([0, 0, back], [wide, high]);
 }
@@ -155,6 +137,7 @@ function endPiers(kit: StreetKit) {
     const x = side * (HALF - 0.1);
     kit.box('wall', PALETTE.brick, [x, 0, 0.1], [1.35, PARAPET + 0.5, 0.9]);
     kit.box('trim', PALETTE.stone, [x, 0, 0.12], [1.5, 0.7, 1]);
+    if (kit.fine) kit.box('wall', PALETTE.shaded, [side * SHED_WALL, 0, -0.7], [0.4, STOREY, 0.9]);
     for (const [y, w] of [
       [STOREY, 1.55],
       [PARAPET - 0.5, 1.6],
@@ -190,7 +173,25 @@ function clockTower(set: SetKit, art: StationArt) {
     kit.box('iron', PALETTE.paint, [0, 2.4, out + 0.04], [2.9, 0.1, 0.12]);
     return;
   }
-  kit.box('wall', PALETTE.shaded, [0, 3.5, -1.5], [half * 2 - 0.04, top - 3.5, 4]);
+  const [core, hollow] = [3.5, 0.5];
+  kit.box('wall', PALETTE.shaded, [0, core, hollow - 2], [half * 2 - 0.04, top - core, 4]);
+  for (const [from, to, back] of [
+    [0, core, 0],
+    [core, top, hollow],
+  ]) {
+    const [deep, tall] = [out - back, to - from];
+    const [foot, head] = [PALETTE.shaded, from ? PALETTE.shaded : PALETTE.brick];
+    kit.sheet('wall', foot, [half, from, out], [0, 0, -deep], [0, tall, 0], head, wallUv(half, from, half + deep, to));
+    kit.sheet(
+      'wall',
+      foot,
+      [-half, from, back],
+      [0, 0, deep],
+      [0, tall, 0],
+      head,
+      wallUv(-half - deep, from, -half, to)
+    );
+  }
   kit.at(0, 0, out, 0, () => {
     const skin = (from: number, height: number, holes: readonly Hole[]) =>
       kit.at(0, from, 0, 0, () => pierced(half * 2, height, holes, wallSkin(kit, PALETTE.brick)));
@@ -280,17 +281,24 @@ function canopy(set: SetKit, art: StationArt) {
     kit.box('iron', PALETTE.brass, [0, at, out + 0.24], [w, h, 0.04]);
 }
 
-export function stationHouse(set: SetKit, z: number, art: StationArt) {
+export function stationHouse(set: SetKit, inside: SetKit, z: number, art: StationArt) {
   const { kit } = set;
   const edge = ARCH.radius + STEP * STEPS;
+  if (kit.fine)
+    inside.kit.at(0, 0, z, 0, () => {
+      for (const side of [-1, 1] as const) trainHall(inside, { ...ARCH, x: side * ARCH.x, side, art });
+      inside.kit.at(0, 0, TOWER.out, 0, () => lobby(inside.kit, art, DOORS));
+    });
   kit.at(0, 0, z, 0, () => {
     if (kit.fine) {
       const skin = wallSkin(kit, PALETTE.brick);
       skin(-ARCH.x + edge, STOREY, ARCH.x - edge, PARAPET);
       for (const side of [-1, 1] as const) {
-        greatArch(set, side, art);
+        greatArch(set, side);
         const [from, to] = [ARCH.x + edge, HALF];
         skin(side < 0 ? -to : from, STOREY, side < 0 ? -from : to, PARAPET);
+        const { brick, stone, iron } = PALETTE;
+        stationFlank(kit, { from: [side * (HALF - 0.1), -0.3], side, length: 18, height: 9.6, brick, stone, iron });
       }
       arcade(set);
     } else {

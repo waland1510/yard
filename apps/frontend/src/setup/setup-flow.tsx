@@ -32,6 +32,7 @@ type Step = 'welcome' | 'setup' | 'launching';
 const { setup: t } = wording();
 
 const ASK_AGAIN_MS = 5000;
+const NOTICED_MS = 500;
 
 interface SetupFlowProps {
   /** Called with the final session info once the user clicks "Start". */
@@ -128,7 +129,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
     const main = mainRef.current;
     const initialFocus = main?.querySelector<HTMLElement>('[data-setup-focus]:not(:disabled)');
     if (initialFocus) initialFocus.focus();
-    else if (document.activeElement === document.body) main?.focus();
+    else if (document.activeElement === document.body) main?.focus({ preventScroll: true });
   }, [step]);
 
   return (
@@ -233,6 +234,15 @@ interface WelcomeProps {
 function Welcome({ name, city, length, onPlayNow, onPlayAs, onNewGame, onResume, onDaily, onTraining }: WelcomeProps) {
   const { title } = t;
   const [newcomer] = useState(isNewcomer);
+  const resumes = onResume !== undefined;
+  const swappedAt = useRef(0);
+  useEffect(() => {
+    if (resumes) swappedAt.current = performance.now();
+  }, [resumes]);
+  const resume = () => {
+    // It has just taken the place of the button for a new game, which is what the player was aiming at.
+    if (performance.now() - swappedAt.current > NOTICED_MS) onResume?.();
+  };
   return (
     <div className="title">
       <p className="title-welcome">{title.welcome(name || null, city)}</p>
@@ -248,7 +258,7 @@ function Welcome({ name, city, length, onPlayNow, onPlayAs, onNewGame, onResume,
       </div>
       <div className="setup-welcomeActions">
         {onResume ? (
-          <button type="button" className="setup-primaryBtn" onClick={onResume}>
+          <button type="button" className="setup-primaryBtn" onClick={resume}>
             {title.continue}
           </button>
         ) : (

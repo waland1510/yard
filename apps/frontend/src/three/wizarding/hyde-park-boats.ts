@@ -1,15 +1,14 @@
 import * as THREE from 'three';
 import { paintTexture } from '../canvas-textures';
 import { smooth } from '../figure-sculpt';
-import { CONE, DRUM, flatUv, made, type Quad, RING } from '../front-shapes';
+import { flatUv, made, type Quad } from '../front-shapes';
 import { modelled } from '../modelled';
 import { makeRng, pickFloat } from '../rng';
 import { WATER_LEVEL } from '../serpentine';
 import { lit, type Point, type StreetKit } from '../street-kit';
+import { stormLantern } from '../wizard-lamps';
 
 const HALF = 2.1;
-const IRON = 0x24202a;
-const BRASS = 0xb88a3c;
 /** Where the lantern hangs, in the frame of a boat that sails along +z. */
 export const HOOK: Point = [0, 1.92, 1.86];
 const EYE = 3.05;
@@ -78,20 +77,6 @@ export function drawBoat(kit: StreetKit, hull: number, rim: number) {
   for (let i = 1; i < post.length; i++) kit.rod('solid', rim, post[i - 1], post[i], 0.04);
 }
 
-/** Hangs from the origin. */
-export const lanternFrame = () =>
-  modelled((kit) => {
-    kit.shape(RING, 'solid', BRASS, [0, -0.05, 0], [0.05, 0.05, 0.1]);
-    kit.shape(CONE, 'solid', IRON, [0, -0.24, 0], [0.19, 0.16, 0.19]);
-    kit.shape(DRUM, 'solid', IRON, [0, -0.27, 0], [0.2, 0.035, 0.2]);
-    kit.shape(DRUM, 'solid', IRON, [0, -0.62, 0], [0.16, 0.05, 0.16]);
-    kit.shape(CONE, 'solid', BRASS, [0, -0.62, 0], [0.07, -0.09, 0.07]);
-    for (let i = 0; i < 4; i++) {
-      const [x, z] = [Math.cos((i * Math.PI) / 2 + 0.78) * 0.15, Math.sin((i * Math.PI) / 2 + 0.78) * 0.15];
-      kit.rod('solid', IRON, [x, -0.6, z], [x, -0.25, z], 0.013);
-    }
-  });
-
 function rippleMaps() {
   const rng = makeRng(1931);
   const dashes = paintTexture(64, 256, (ctx) => {
@@ -149,8 +134,12 @@ export function travellingLanterns(
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
-  const frames = new THREE.InstancedMesh(lanternFrame(), metal, count);
-  const flames = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.12, 0.3, 6), flame, count);
+  const frames = new THREE.InstancedMesh(
+    modelled((kit) => stormLantern(kit)),
+    metal,
+    count
+  );
+  const flames = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.105, 0.125, 0.3, 8), flame, count);
   const streaks = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), streak, count);
   for (const [name, mesh] of Object.entries({ frames, flames, streaks })) {
     mesh.name = `lantern-${name}`;

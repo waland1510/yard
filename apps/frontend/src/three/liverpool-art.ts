@@ -1,11 +1,26 @@
 import * as THREE from 'three';
 import { paintTexture } from './canvas-textures';
 import type { UvRect } from './mesh-batch';
+import { nameBoard } from './name-board';
 import { noise, vertexShader } from './night-shaders';
+import { CROWD, face, NECK, torso } from './painted-people';
 import { cutLetters } from './raised-word';
 import { makeRng } from './rng';
-import type { Painter, StreetAtlas } from './street-atlas';
+import { posterCells } from './station-posters';
+import type { Ctx, Painter, StreetAtlas } from './street-atlas';
+import { type Shop, shopfront } from './street-shops';
 import { clockDial } from './wall-clock';
+
+const SERIF = '700 {} Georgia, "Times New Roman", serif';
+
+export const STANDS: readonly Shop[] = [
+  { name: 'HATS & CAPS', goods: 'hats', paint: '#4a3322', letters: '#f0d9a4' },
+  { name: 'FLOWERS', goods: 'flowers', paint: '#1f3f38', letters: '#f0d9a4' },
+  { name: 'HOT PIES', goods: 'cakes', paint: '#5e2228', letters: '#f3deb0' },
+  { name: 'COFFEE', goods: 'cafe', paint: '#26364a', letters: '#f0d9a4' },
+  { name: 'BOOKS', goods: 'books', paint: '#1f3f38', letters: '#f3deb0' },
+  { name: 'TEA & TOFFEE', goods: 'tea', paint: '#5e2228', letters: '#f0d9a4' },
+];
 
 export function fanlight() {
   const rng = makeRng(1874);
@@ -130,7 +145,7 @@ const flapBoard: Painter = (ctx, glow, w, h) => {
   });
 };
 
-const platformNumber =
+export const platformNumber =
   (text: string): Painter =>
   (ctx, glow, w, h) => {
     ctx.fillStyle = '#123a36';
@@ -147,39 +162,64 @@ const platformNumber =
     }
   };
 
-const carriage: Painter = (ctx, glow, w, h) => {
-  const rng = makeRng(159);
-  for (const layer of [ctx, glow]) {
-    const inside = layer.createLinearGradient(0, 0, 0, h);
-    inside.addColorStop(0, '#fff0c8');
-    inside.addColorStop(0.2, '#e8bf80');
-    inside.addColorStop(1, '#a9743e');
-    layer.fillStyle = inside;
-    layer.fillRect(0, 0, w, h);
-    layer.fillStyle = '#7a5430';
-    layer.fillRect(0, h * 0.24, w, h * 0.035);
+export const PANE = { share: 0.075, wide: 1.66, high: 1.2 };
+const CASES = ['#6e4a2c', '#30455e', '#7d2f2a', '#40513a'];
+
+function saloon(ctx: Ctx, rng: () => number, long: number) {
+  const inside = ctx.createLinearGradient(0, PANE.high, 0, 0);
+  inside.addColorStop(0, '#fff0c8');
+  inside.addColorStop(0.25, '#eec78a');
+  inside.addColorStop(1, '#a9743e');
+  ctx.fillStyle = inside;
+  ctx.fillRect(0, 0, long, PANE.high);
+  const pitch = 0.92;
+  for (let x = 0; x < long; x += pitch * 2) {
+    const dusk = ctx.createLinearGradient(0, 1, 0, 0.4);
+    dusk.addColorStop(0, '#33456f');
+    dusk.addColorStop(1, '#b98a72');
+    ctx.fillStyle = dusk;
+    ctx.beginPath();
+    ctx.roundRect(x + 0.26, 0.36, 1.26, 0.6, 0.07);
+    ctx.fill();
+    ctx.strokeStyle = '#7a5430';
+    ctx.lineWidth = 0.03;
+    ctx.stroke();
+    ctx.fillStyle = '#8a6238';
+    ctx.fillRect(x + 1.62, 0, 0.09, PANE.high);
   }
-  for (let i = 0; i < 26; i++) {
-    const x = (i / 26) * w;
-    const seat = rng() > 0.5 ? '#27385c' : '#30456e';
-    const head = rng();
-    const [tall, coat] = [
-      h * (0.3 + rng() * 0.08),
-      ['#2b2320', '#4a2a2a', '#23303a', '#5a4a3a'][Math.floor(rng() * 4)],
-    ];
-    for (const layer of [ctx, glow]) {
-      if (head > 0.42) {
-        layer.fillStyle = coat;
-        layer.fillRect(x + 6, h * 0.98 - tall, 21, tall);
-        layer.fillStyle = head > 0.7 ? '#8a5a3c' : '#5a3a28';
-        layer.beginPath();
-        layer.arc(x + 16, h * 0.96 - tall, 7.5, 0, 7);
-        layer.fill();
-      }
-      layer.fillStyle = layer === ctx ? seat : '#101828';
-      layer.fillRect(x + 24, h * 0.56, 11, h * 0.44);
+  ctx.fillStyle = '#8d6236';
+  ctx.fillRect(0, 1, long, 0.03);
+  for (let x = 0.3; x < long; x += 0.5 + rng() * 1.2) {
+    ctx.fillStyle = CASES[Math.floor(rng() * CASES.length)];
+    ctx.fillRect(x, 1.03, 0.3 + rng() * 0.2, 0.11 + rng() * 0.05);
+  }
+  for (let x = 0.12; x < long; x += pitch) {
+    if (rng() > 0.34) {
+      const look = CROWD[Math.floor(rng() * CROWD.length)];
+      const [collar, turn] = [0.4 + rng() * 0.09, (rng() - 0.5) * 1.5];
+      torso(ctx, [x + 0.45, collar], look, { turn });
+      face(ctx, [x + 0.45 + turn * 0.008, collar + NECK], look, turn);
     }
+    ctx.fillStyle = rng() > 0.5 ? '#2a4270' : '#32507e';
+    ctx.beginPath();
+    ctx.roundRect(x - 0.1, -0.1, 0.19, 0.72, 0.05);
+    ctx.fill();
+    ctx.fillStyle = '#e9dfc8';
+    ctx.fillRect(x - 0.1, 0.47, 0.19, 0.12);
   }
+}
+
+export const carriage: Painter = (ctx, glow, w, h) => {
+  const [across, up] = [(w * PANE.share) / PANE.wide, h / PANE.high];
+  for (const layer of [ctx, glow]) {
+    layer.save();
+    layer.translate(0, h);
+    layer.scale(across, -up);
+    saloon(layer, makeRng(159), w / across);
+    layer.restore();
+  }
+  glow.fillStyle = 'rgba(0, 0, 0, 0.3)';
+  glow.fillRect(0, 0, w, h);
 };
 
 export interface LiverpoolArt {
@@ -188,16 +228,31 @@ export interface LiverpoolArt {
   platforms: readonly [UvRect, UvRect];
   dial: UvRect;
   carriage: UvRect;
+  fronts: readonly UvRect[];
+  fascias: readonly UvRect[];
+  posters: readonly UvRect[];
+  waiting: UvRect;
 }
 
+export const enamel = (text: string, field: string, ink: string): Painter =>
+  nameBoard({ text, field, ink, edge: ink, font: SERIF, glow: 0.45, size: 0.6 });
+
 export function liverpoolArt(atlas: StreetAtlas): LiverpoolArt {
-  const serif = '700 {} Georgia, "Times New Roman", serif';
-  const letters = { text: 'LIVERPOOL STREET', face: '#f1dcae', edge: '#5a431c', font: serif, glow: 0.5 };
+  const letters = { text: 'LIVERPOOL STREET', face: '#f1dcae', edge: '#5a431c', font: SERIF, glow: 0.5 };
   return {
     board: atlas.cell('board', 640, 330, flapBoard),
     dial: atlas.cell('dial', 260, 260, clockDial),
-    carriage: atlas.cell('carriage', 940, 96, carriage),
+    fronts: ['cafe', 'flowers', 'books'].map((goods, i) => {
+      const shop = STANDS.find((stand) => stand.goods === goods) ?? STANDS[i];
+      return atlas.cell(`stand-${goods}`, 336, 330, shopfront(shop, true));
+    }),
     name: atlas.cell('name', 1280, 140, cutLetters(letters)),
     platforms: [atlas.cell('six', 110, 110, platformNumber('6')), atlas.cell('four', 110, 110, platformNumber('4'))],
+    waiting: atlas.cell('waiting', 440, 60, enamel('WAITING ROOM', '#15332f', '#f0d9a4')),
+    carriage: atlas.cell('carriage', 1900, 180, carriage),
+    posters: posterCells(atlas, 180),
+    fascias: STANDS.map(({ name, paint, letters: ink }, i) =>
+      atlas.cell(`stand-${i}`, 330, 48, enamel(name, paint, ink))
+    ),
   };
 }

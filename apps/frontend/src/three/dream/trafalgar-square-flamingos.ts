@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { modelled } from '../modelled';
 import { clay, sculpt } from '../sculpture';
 import type { Point } from '../street-kit';
+import { gather, Throng } from '../throng';
+import { bead } from './blooms';
 
 const PINK = new THREE.Color(0xff86b4);
 const DEEP = new THREE.Color(0xf0508f);
@@ -32,7 +34,7 @@ const body = (fine: boolean) =>
       kit.ball('solid', DEEP, [side * 0.115, 0.89, -0.05], [0.055, 0.12, 0.23]);
       if (fine) kit.ball('solid', 0xffa9cb, [side * 0.135, 0.93, 0.0], [0.045, 0.08, 0.15]);
       kit.rod('solid', LEG, [side * 0.05, 0.74, 0], [side * 0.05, 0.4, -0.03], 0.017);
-      kit.bud('solid', DEEP, [side * 0.05, 0.4, -0.03], 0.034, 0);
+      bead(kit, 'solid', DEEP, [side * 0.05, 0.4, -0.03], 0.034);
       kit.rod('solid', LEG, [side * 0.05, 0.4, -0.03], [side * 0.05, 0.01, 0.0], 0.014);
       kit.box('solid', LEG, [side * 0.05, 0.002, 0.04], [0.07, 0.014, 0.12]);
     }
@@ -59,7 +61,7 @@ const neck = (fine: boolean) =>
     kit.rod('solid', 0xffe3ec, [0, 0.79, 0.19], [0, 0.755, 0.275], 0.034);
     kit.rod('solid', INK, [0, 0.76, 0.265], [0, 0.69, 0.31], 0.029);
     for (const side of [-1, 1]) {
-      kit.bud('solid', INK, [side * 0.05, 0.805, 0.15], 0.018, 0);
+      bead(kit, 'solid', INK, [side * 0.05, 0.805, 0.15], 0.018);
       if (fine) kit.ball('solid', 0xfff6ee, [side * 0.07, 0.2, 0.21], [0.07, 0.05, 0.03]);
     }
     if (fine) kit.ball('solid', 0xffb83c, [0, 0.2, 0.25], [0.03, 0.03, 0.03]);
@@ -91,6 +93,8 @@ export function flock(group: THREE.Group, fine: boolean, birds: readonly Flaming
     group.add(mesh);
     return mesh;
   });
+  const birdsAbout = new Throng();
+  gather(group, birdsAbout);
   const [bird, throat] = [new THREE.Object3D(), new THREE.Object3D()];
   bird.add(throat);
   bird.rotation.order = 'YXZ';
@@ -104,7 +108,9 @@ export function flock(group: THREE.Group, fine: boolean, birds: readonly Flaming
       bird.updateMatrixWorld(true);
       bodies.setMatrixAt(i, bird.matrixWorld);
       necks.setMatrixAt(i, throat.matrixWorld);
+      birdsAbout.stands(...at, size * 0.24, size * 1.7);
     });
+    birdsAbout.settle();
     bodies.instanceMatrix.needsUpdate = true;
     necks.instanceMatrix.needsUpdate = true;
   };

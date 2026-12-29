@@ -1,8 +1,10 @@
 import { DRUM, within } from './front-shapes';
 import { lathed } from './lathe';
-import { BRONZE, CREAM, GOLD, GRANITE, METAL, type PanemArt } from './panem-houses-parts';
+import { onApproach } from './near-front';
+import { BRONZE, GOLD, METAL, type PanemArt } from './panem-houses-parts';
 import { COLUMN } from './panem-houses-shapes';
 import { blaze } from './panem-street-pieces';
+import { FOOT_TOP, torchFoot } from './panem-torch-foot';
 import { lit, type StreetKit } from './street-kit';
 
 const DISH = lathed(
@@ -40,20 +42,24 @@ const ROUGH_DISH = lathed(
 
 const TOP = 3.32;
 
+const WROUGHT = 26;
+
 /** A bronze torch taller than two Peacekeepers. Stands at the kerb: z points at the road. */
 export function torchLamp(kit: StreetKit, art: PanemArt, near: boolean) {
+  if (near) torchFoot(kit);
+  if (!near || within(kit, WROUGHT)) torch(kit, art, near, kit.fine);
+  else onApproach(kit, (own, close) => torch(own, art, near, close));
+}
+
+function torch(kit: StreetKit, art: PanemArt, near: boolean, close: boolean) {
   if (!near) {
     kit.box(METAL, BRONZE, [0, 0, 0], [0.16, 3.4, 0.16]);
     kit.box(METAL, GOLD, [0, 3.4, 0], [0.5, 0.14, 0.5]);
     blaze(kit, art.fire, [0, 3.5, 0], 0.62, false);
     return;
   }
-  const close = kit.fine && within(kit, 26);
-  kit.box('trim', GRANITE, [0, 0, 0], [0.5, 0.34, 0.5]);
-  kit.box('trim', CREAM, [0, 0.34, 0], [0.4, 0.09, 0.4]);
   if (close) {
-    kit.shape(COLLAR, METAL, GOLD, [0, 0.43, 0], [1, 1.2, 1]);
-    kit.shape(COLUMN, METAL, BRONZE, [0, 0.5, 0], [0.088, TOP - 0.5, 0.088]);
+    kit.shape(COLUMN, METAL, BRONZE, [0, FOOT_TOP, 0], [0.088, TOP - FOOT_TOP, 0.088]);
   } else kit.rod(METAL, BRONZE, [0, 0.43, 0], [0, TOP, 0], 0.075);
   if (kit.fine)
     kit.shape(close ? COLLAR : DRUM, METAL, GOLD, [0, TOP - 0.78, 0], close ? [0.9, 0.8, 0.9] : [0.12, 0.07, 0.12]);

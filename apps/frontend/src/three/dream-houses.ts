@@ -1,5 +1,7 @@
 import { awning } from './awnings';
 import { distantFront, isDistant } from './distant-front';
+import type { Treat } from './dream-art';
+import { HALF_LID } from './dream-lids';
 import { BOUGAINVILLEA, bistro, CREAM, fringe, parasol, planter, surfboards, vase } from './dream-props';
 import {
   ARCHIVOLT,
@@ -22,8 +24,11 @@ import {
   wallSkin,
   within,
 } from './front-shapes';
+import { adored } from './goods-to-adore';
 import type { House } from './house-plan';
 import type { UvRect } from './mesh-batch';
+import { onApproach } from './near-front';
+import { type Inside, openShop } from './open-shop';
 import { makeRng, pickFloat, pickFrom, pickInt } from './rng';
 import { BULB, lit, type Shade, type StreetKit, shade, wallUv } from './street-kit';
 import { crown } from './street-props';
@@ -32,6 +37,8 @@ import { endWalls } from './theme-houses';
 type Rng = () => number;
 
 export interface DreamShop {
+  treat: Treat;
+  room: number;
   window: UvRect;
   sign: UvRect;
   paint: number;
@@ -129,7 +136,7 @@ function framed(site: Site, hole: Hole, depth: number, cells: readonly UvRect[],
   if (hole.arched) {
     const foot = top - hole.w / 2;
     kit.shape(ARCHIVOLT, 'trim', CREAM, [hole.x, foot, 0], [hole.w, hole.w, 0.07]);
-    kit.box('trim', CREAM, [hole.x, top - 0.02, 0.06], [0.17, 0.26, 0.12]);
+    kit.relief('trim', CREAM, [hole.x, top - 0.02, 0.06], [0.17, 0.26, 0.12]);
     for (const side of [l - 0.05, r + 0.05])
       beam(kit, 'trim', CREAM, [side - 0.05, hole.y, side + 0.05, foot], 0, 0.06);
     kit.rod('trim', CREAM, [l, foot, -depth + 0.02], [r, foot, -depth + 0.02], 0.03);
@@ -140,15 +147,29 @@ function framed(site: Site, hole: Hole, depth: number, cells: readonly UvRect[],
   if (!tall) beam(kit, 'trim', CREAM, [l - 0.16, hole.y - 0.12, r + 0.16, hole.y], 0, 0.17);
 }
 
-function balcony(site: Site, y: number, half: number, out: number) {
+/** Carries a balcony from either side of the shop name below it. */
+function corbel({ kit }: Site, x: number, top: number, deep: number) {
+  kit.relief('trim', CREAM, [x, top - 0.09, deep / 2], [0.2, 0.09, deep]);
+  kit.relief('trim', down(CREAM, 0.94), [x, top - 0.27, deep * 0.3], [0.15, 0.18, deep * 0.6]);
+  kit.relief('trim', CREAM, [x, top - 0.4, deep * 0.15], [0.17, 0.13, deep * 0.3]);
+}
+
+function balcony(site: Site, y: number, half: number, out: number, corbels?: number) {
   const { kit, art, fine } = site;
   kit.shape(HALF_DRUM, 'solid', CREAM, [0, y - 0.13, 0], [half, 0.13, out]);
-  kit.shape(DISC, 'trim', down(CREAM, 0.95), [0, y + 0.001, 0], [half, out, 1], [-Math.PI / 2, 0, 0]);
-  kit.shape(DISC, 'trim', down(CREAM, 0.6), [0, y - 0.131, 0], [half, out, 1], [Math.PI / 2, 0, 0]);
+  kit.shape(HALF_LID.over, 'trim', down(CREAM, 0.95), [0, y, 0], [half, out, 1], [-Math.PI / 2, 0, 0]);
+  kit.shape(HALF_LID.under, 'trim', down(CREAM, 0.6), [0, y - 0.13, 0], [half, out, 1], [Math.PI / 2, 0, 0]);
   fringe(kit, art.rail, [0, y, 0], half - 0.03, out - 0.03, 0.88, 1.5);
   if (fine) fringe(kit, art.valance, [0, y - 0.34, 0], half + 0.01, out + 0.01, 0.22, 3, CREAM);
   if (fine) {
-    kit.shape(CONE, 'trim', down(CREAM, 0.88), [0, y - 0.13, 0], [half * 0.62, -0.5, out * 0.7]);
+    if (corbels)
+      for (const side of [-1, 1])
+        corbel(
+          site,
+          side * corbels,
+          y - 0.13,
+          Math.min(0.5, out * Math.sqrt(1 - ((corbels + 0.1) / half) ** 2) - 0.03)
+        );
     for (const [side, drop] of [
       [-0.55, 0.5],
       [0.35, 0.62],
@@ -168,7 +189,7 @@ function balcony(site: Site, y: number, half: number, out: number) {
 
 const ROW = (count: number, w: number) => Array.from({ length: count }, (_, i) => ((i + 0.5) / count - 0.5) * w);
 
-function storey(site: Site, kind: Upper, w: number, h: number, depth: number, index: number) {
+function storey(site: Site, kind: Upper, w: number, h: number, depth: number, index: number, named: boolean) {
   const { kit, art, rng, near, fine, wall, glaze, accent } = site;
   const back = fine ? 0.3 : 0.01;
   kit.box('wall', down(wall, 0.92), [0, 0, -(depth + back) / 2], [w, h, depth - back]);
@@ -208,7 +229,7 @@ function storey(site: Site, kind: Upper, w: number, h: number, depth: number, in
         if (near) planterBox(site, hole.x, hole.y - 0.12, hole.w + 0.2);
       }
     }
-    if (arched && index === 0) balcony(site, 0.12, w * 0.4, 0.95);
+    if (arched && index === 0) balcony(site, 0.12, w * 0.4, 0.95, named ? signWidth(w) / 2 + 0.2 : undefined);
   } else if (kind === 'drum') {
     wallSkin(kit, wall, down(wall, 0.9), h)(-w / 2, 0, w / 2, h);
     const [radius, out] = [1.7, 1.05];
@@ -238,10 +259,11 @@ function storey(site: Site, kind: Upper, w: number, h: number, depth: number, in
         [h - 0.2, 0.12, 0.2],
       ]) {
         kit.shape(HALF_DRUM, 'trim', CREAM, [0, y, 0], [radius + r, tall, out + r]);
-        kit.shape(DISC, 'trim', CREAM, [0, y + tall, 0], [radius + r, out + r, 1], [-Math.PI / 2, 0, 0]);
-        kit.shape(DISC, 'trim', down(CREAM, 0.6), [0, y, 0], [radius + r, out + r, 1], [Math.PI / 2, 0, 0]);
+        kit.shape(HALF_LID.over, 'trim', CREAM, [0, y + tall, 0], [radius + r, out + r, 1], [-Math.PI / 2, 0, 0]);
+        kit.shape(HALF_LID.under, 'trim', down(CREAM, 0.6), [0, y, 0], [radius + r, out + r, 1], [Math.PI / 2, 0, 0]);
       }
-    if (fine && index === 0) kit.shape(CONE, 'trim', down(CREAM, 0.9), [0, 0, 0], [radius, -0.6, out]);
+    if (fine && index === 0)
+      kit.shape(CONE, 'trim', down(CREAM, named ? 0.8 : 0.9), [0, 0, 0], [radius, named ? -0.13 : -0.6, out]);
   } else if (kind === 'loggia') {
     const holes = ROW(3, w - 0.5).map((x) => ({ x, y: 0.12, w: 1.6, h: 2.45, arched: true }));
     if (!fine) {
@@ -342,7 +364,7 @@ function storey(site: Site, kind: Upper, w: number, h: number, depth: number, in
 }
 
 function planterBox({ kit, art, accent, fine }: Site, x: number, y: number, width: number) {
-  kit.box('trim', down(accent, 0.9), [x, y - 0.06, 0.17], [width, 0.22, 0.26]);
+  kit.relief('trim', down(accent, 0.9), [x, y - 0.06, 0.17], [width, 0.22, 0.26]);
   if (fine) crown(kit, kit.extra, art.leaf, [x, y + 0.24, 0.2], [width * 0.5, 0.16, 0.16], 12, 0.32, BOUGAINVILLEA);
 }
 
@@ -373,7 +395,7 @@ function crownOf(site: Site, top: Crown, w: number, depth: number) {
   const { kit, art, rng, near, fine, wall, tile, accent } = site;
   beam(kit, 'trim', CREAM, [-w / 2 - 0.08, -0.02, w / 2 + 0.08, 0.2], 0, 0.36);
   if (fine)
-    for (let x = -w / 2 + 0.2; x < w / 2; x += 0.42) kit.box('trim', CREAM, [x, -0.18, 0.14], [0.12, 0.17, 0.26]);
+    for (let x = -w / 2 + 0.2; x < w / 2; x += 0.42) kit.tooth('trim', CREAM, [x, -0.18, 0.14], [0.12, 0.17, 0.26]);
   if (top === 'pantiles') {
     const [rise, run] = [2, 2.3];
     tiled(
@@ -465,9 +487,25 @@ function crownOf(site: Site, top: Crown, w: number, depth: number) {
   kit.at(0, 0.15, 0, 0, () => parasol(kit, -w * 0.18, -1.3, 1, site.shop.stripe));
 }
 
-function shopGlass({ kit, shop, fine }: Site, hole: Hole, depth: number) {
-  kit.pane(shop.window, hole.x, hole.y, -depth + 0.01, hole.w, hole.h);
-  if (!fine) return;
+const BUSY: ReadonlySet<Treat> = new Set(['gelato', 'cakes', 'flowers']);
+
+const inside = ({ shop: { treat, room, stripe } }: Site): Inside => ({
+  goods: adored(treat),
+  busy: BUSY.has(treat),
+  back: { screen: room },
+  lining: stripe[1],
+});
+
+const [CUT, SHOP_CUT] = [0.6, 1];
+
+function shopGlass(site: Site, hole: Hole, depth: number) {
+  const { kit, shop, fine } = site;
+  const glass = -depth + 0.01;
+  if (!fine) {
+    kit.pane(shop.window, hole.x, hole.y, glass, hole.w, hole.h);
+    return;
+  }
+  openShop(kit, hole, inside(site), { glass, deep: SHOP_CUT + glass - 0.02 });
   const paint = shade(shop.paint);
   const bars = Math.max(2, Math.round(hole.w / 0.95));
   for (let i = 1; i < bars; i++) {
@@ -477,6 +515,8 @@ function shopGlass({ kit, shop, fine }: Site, hole: Hole, depth: number) {
   const head = hole.arched ? hole.y + hole.h - hole.w / 2 : hole.y + hole.h * 0.76;
   beam(kit, 'trim', paint, [hole.x - hole.w / 2, head - 0.03, hole.x + hole.w / 2, head + 0.03], -depth + 0.01, 0.06);
 }
+
+const signWidth = (w: number) => Math.min(w - 1, 4);
 
 function signBoard({ kit, shop, near }: Site, y: number, width: number) {
   if (near) {
@@ -488,7 +528,7 @@ function signBoard({ kit, shop, near }: Site, y: number, width: number) {
 
 function groundFloor(site: Site, kind: Ground, w: number, h: number, depth: number, side: 1 | -1, setback: boolean) {
   const { kit, art, rng, near, fine, wall, accent, shop } = site;
-  const cut = 0.6;
+  const cut = fine && kind !== 'porch' ? SHOP_CUT : CUT;
   kit.box('wall', down(wall, 0.88), [0, 0, -(depth + cut) / 2], [w, h, depth - cut]);
   endWalls(kit, down(wall, 0.8), w, h, cut);
   if (near) beam(kit, 'trim', down(CREAM, 0.86), [-w / 2 - 0.02, 0, w / 2 + 0.02, 0.36], 0, 0.05);
@@ -497,7 +537,7 @@ function groundFloor(site: Site, kind: Ground, w: number, h: number, depth: numb
     kit.pane(pickFrom(rng, art.doors), x, 0.1, -back + 0.01, wide, tall);
     const hole = { x, y: 0.1, w: wide, h: tall, arched: true };
     reveal(kit, hole, back, down(wall, 0.9), 0xd8c4b6);
-    if (near) kit.box('trim', 0xe6d6c8, [x, 0, 0.1], [wide + 0.3, 0.1, 0.4]);
+    if (near) kit.relief('trim', 0xe6d6c8, [x, 0, 0.1], [wide + 0.3, 0.1, 0.4]);
     return hole;
   };
   const holes: Hole[] = [];
@@ -515,7 +555,7 @@ function groundFloor(site: Site, kind: Ground, w: number, h: number, depth: numb
         beam(kit, 'trim', CREAM, [glass.x - glass.w / 2 - 0.08, 0.4, glass.x + glass.w / 2 + 0.08, 0.5], 0, 0.14);
       holes.push(glass);
     }
-    signBoard(site, 2.82, Math.min(w - 1, 4));
+    signBoard(site, 2.82, signWidth(w));
     if (near && !centred) {
       awning(kit, shop.stripe, -side * 0.72, 2, w - 2.2, CREAM);
       if (fine)
@@ -528,7 +568,11 @@ function groundFloor(site: Site, kind: Ground, w: number, h: number, depth: numb
         );
     }
     if (near && centred)
-      for (const x of spots) kit.shape(HALF_DRUM, 'solid', shop.stripe[0], [x, 2.42, 0], [w / 4 - 0.46, 0.34, 0.5]);
+      for (const x of spots) {
+        const reach = w / 4 - 0.46;
+        kit.shape(HALF_DRUM, 'solid', shop.stripe[0], [x, 2.42, 0], [reach, 0.34, 0.5]);
+        kit.shape(HALF_LID.under, 'trim', CREAM, [x, 2.42, 0], [reach, 0.5, 1], [Math.PI / 2, 0, 0]);
+      }
     if (room && !centred) {
       bistro(kit, -side * 1.6, 0.72, accent);
       if (w > 6) bistro(kit, -side * -0.25, 0.8, accent);
@@ -537,7 +581,11 @@ function groundFloor(site: Site, kind: Ground, w: number, h: number, depth: numb
     for (const x of ROW(3, w - 0.3)) {
       const hole = { x, y: 0.02, w: 1.62, h: 2.62, arched: true };
       if (Math.abs(x) < 0.1) kit.pane(pickFrom(rng, art.doors), x, 0.02, -0.45, 1.62, 2.62);
-      else kit.pane(shop.window, x, 0.02, -0.45, 1.62, 2.62);
+      else if (fine) {
+        kit.sheet('trim', shop.paint, [x - 0.81, 0.02, -0.4], [1.62, 0, 0], [0, 0.48, 0]);
+        kit.box('trim', CREAM, [x, 0.46, -0.42], [1.62, 0.05, 0.12]);
+        openShop(kit, { x, y: 0.5, w: 1.62, h: 2.14 }, inside(site), { glass: -0.45, deep: SHOP_CUT - 0.47 });
+      } else kit.pane(shop.window, x, 0.02, -0.45, 1.62, 2.62);
       reveal(kit, hole, 0.46, down(wall, 0.86), 0xe0cabc);
       if (near) kit.shape(ARCHIVOLT, 'trim', CREAM, [x, 0.02 + 2.62 - 0.81, 0], [1.62, 1.62, 0.09]);
       holes.push(hole);
@@ -556,10 +604,24 @@ function groundFloor(site: Site, kind: Ground, w: number, h: number, depth: numb
       const x = end * (w / 4 + 0.32);
       const [half, out] = [w / 4 - 0.52, 0.62];
       kit.shape(HALF_DRUM, 'solid', shop.paint, [x, 0, 0], [half, 0.62, out]);
-      kit.shape(HALF_DRUM, 'pane', 0xffffff, [x, 0.62, 0], [half * 0.97, 1.72, out * 0.97], [0, 0, 0], shop.window);
+      if (fine) {
+        const hole = { x, y: 0.63, w: half * 1.9, h: 1.7 };
+        kit.shape(HALF_DRUM, 'glass', 0xffffff, [x, 0.62, 0], [half * 0.97, 1.72, out * 0.97]);
+        kit.shape(
+          HALF_LID.over,
+          'ware',
+          shop.stripe[1],
+          [x, 0.63, 0],
+          [half * 0.96, out * 0.96, 1],
+          [-Math.PI / 2, 0, 0]
+        );
+        openShop(kit, hole, inside(site), { glass: 0, deep: SHOP_CUT - 0.02, standsAt: out * 0.4, pane: false });
+        holes.push(hole);
+      } else
+        kit.shape(HALF_DRUM, 'pane', 0xffffff, [x, 0.62, 0], [half * 0.97, 1.72, out * 0.97], [0, 0, 0], shop.window);
       kit.shape(HALF_DRUM, 'solid', CREAM, [x, 2.34, 0], [half + 0.06, 0.2, out + 0.06]);
-      kit.shape(DISC, 'trim', CREAM, [x, 2.54, 0], [half + 0.06, out + 0.06, 1], [-Math.PI / 2, 0, 0]);
-      kit.shape(DISC, 'trim', CREAM, [x, 0.621, 0], [half, out, 1], [-Math.PI / 2, 0, 0]);
+      kit.shape(HALF_LID.over, 'trim', CREAM, [x, 2.54, 0], [half + 0.06, out + 0.06, 1], [-Math.PI / 2, 0, 0]);
+      kit.shape(HALF_LID.over, 'trim', CREAM, [x, 0.62, 0], [half, out, 1], [-Math.PI / 2, 0, 0]);
       if (!fine) continue;
       for (let i = 1; i < 6; i++) {
         const angle = Math.PI * (i / 6 - 0.5);
@@ -663,16 +725,17 @@ export function dreamHouse(art: DreamArt, villa: Villa, shop: DreamShop, rng: Rn
         return;
       }
       const side = own() < 0.5 ? 1 : -1;
-      groundFloor({ ...site, rng: makeRng(seed + 1) }, villa.ground, width, groundHeight, depth, side, !corner);
+      const floor = (salt: number, draw: (site: Site) => void) => {
+        const drawn = (own: StreetKit, full: boolean) =>
+          draw({ ...site, kit: own, fine: full, rng: makeRng(seed + salt) });
+        if (site.fine || !close) drawn(kit, site.fine);
+        else onApproach(kit, drawn, { parts: salt === 1 ? 2 : 1 });
+      };
+      floor(1, (own) => groundFloor(own, villa.ground, width, groundHeight, depth, side, !corner));
       for (let i = 0; i < floors; i++)
         kit.at(0, groundHeight + i * floorHeight, 0, 0, () =>
-          storey(
-            { ...site, rng: makeRng(seed + 2 + i) },
-            villa.storeys[i % villa.storeys.length],
-            width,
-            floorHeight,
-            depth,
-            i
+          floor(2 + i, (own) =>
+            storey(own, villa.storeys[i % villa.storeys.length], width, floorHeight, depth, i, villa.ground !== 'porch')
           )
         );
       kit.at(0, groundHeight + floors * floorHeight, 0, 0, () =>

@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { laterInTurns } from './paint-later';
 import { makeRng } from './rng';
 import { clouds, tilingTexture } from './surface-noise';
 
@@ -17,15 +18,18 @@ const DRIFT_SIZE = 256;
 let drift: THREE.DataTexture | undefined;
 
 export function driftTexture(): THREE.DataTexture {
-  drift ??= tilingTexture(() => {
-    const rng = makeRng(6173);
-    const data = new Uint8Array(DRIFT_SIZE * DRIFT_SIZE * 4);
-    for (let channel = 0; channel < 4; channel++) {
-      const field = clouds(DRIFT_SIZE, channel === 3 ? 16 : 4, channel === 3 ? 4 : 6, rng, 0.62);
-      for (let i = 0; i < field.length; i++) data[i * 4 + channel] = Math.max(0, Math.min(255, 127.5 + field[i] * 105));
-    }
-    return { size: DRIFT_SIZE, data };
-  });
+  drift ??= tilingTexture(
+    laterInTurns(function* () {
+      const rng = makeRng(6173);
+      const data = new Uint8Array(DRIFT_SIZE * DRIFT_SIZE * 4);
+      for (let channel = 0; channel < 4; channel++) {
+        const field = yield* clouds(DRIFT_SIZE, channel === 3 ? 16 : 4, channel === 3 ? 4 : 6, rng, 0.62);
+        for (let i = 0; i < field.length; i++)
+          data[i * 4 + channel] = Math.max(0, Math.min(255, 127.5 + field[i] * 105));
+      }
+      return { size: DRIFT_SIZE, data };
+    })
+  );
   return drift;
 }
 

@@ -3,28 +3,47 @@ import { lit, type StreetKit } from '../street-kit';
 import { emblem } from './emblem';
 import { GILT, PEACEKEEPER, SOOT } from './pieces';
 
-/** A bill for the towers: the mark, three lines and the small print. */
+interface Bill {
+  above: string;
+  title: readonly string[];
+  below: readonly string[];
+  small: readonly string[];
+}
+
+const IN_SIGHT = 0.6;
+
 export const playbill =
-  ([above, title, below]: readonly [string, string, string], small: string): Painter =>
+  ({ above, title, below, small }: Bill, side: -1 | 1): Painter =>
   (ctx, glow, w, h) => {
+    const wide = w * IN_SIGHT;
+    const middle = side < 0 ? wide / 2 : w - wide / 2;
+    const inner = side < 0 ? wide : w - wide;
     for (const layer of [ctx, glow]) {
       layer.fillStyle = layer === ctx ? '#5d1216' : '#2a080a';
       layer.fillRect(0, 0, w, h);
+      layer.fillStyle = layer === ctx ? '#8f1d1b' : '#45100f';
+      layer.fillRect(side < 0 ? inner : 0, 0, w - wide, h);
+      layer.fillStyle = '#e7c15a';
+      for (let i = 0; i < 4; i++) layer.fillRect(inner - side * w * (0.03 + i * 0.09) - w * 0.008, 0, w * 0.016, h);
       layer.strokeStyle = '#e7c15a';
       layer.lineWidth = w * 0.02;
-      layer.strokeRect(w * 0.05, w * 0.05, w * 0.9, h - w * 0.1);
-      emblem(layer, w / 2, h * 0.24, w * 0.27);
+      layer.strokeRect(w * 0.04, w * 0.04, w * 0.92, h - w * 0.08);
+      emblem(layer, middle, h * 0.17, w * 0.17);
       layer.textAlign = 'center';
       layer.textBaseline = 'middle';
-      for (const [text, size, y, ink] of [
-        [above, 0.07, 0.5, '#f6efe0'],
-        [title, 0.115, 0.625, '#f4dc9a'],
-        [below, 0.07, 0.75, '#f6efe0'],
-        [small, 0.034, 0.9, '#ffb84a'],
-      ] as const) {
+      const words = [
+        ...[above].map((text) => ({ text, size: 0.05, ink: '#f6efe0' })),
+        ...title.map((text) => ({ text, size: 0.064, ink: '#f4dc9a' })),
+        ...below.map((text) => ({ text, size: 0.05, ink: '#f6efe0' })),
+        ...small.map((text) => ({ text, size: 0.032, ink: '#ffb84a' })),
+      ];
+      let y = h * 0.34;
+      for (const { text, size, ink } of words) {
+        y += h * size * 0.72;
         layer.fillStyle = ink;
         layer.font = `700 ${h * size}px Georgia, serif`;
-        layer.fillText(text, w / 2, h * y, w * 0.8);
+        layer.fillText(text, middle, y, wide - w * 0.13);
+        y += h * size * 0.72;
       }
     }
   };

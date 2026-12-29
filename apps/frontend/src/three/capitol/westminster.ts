@@ -28,9 +28,9 @@ const ensign: Painter = (ctx, glow, w, h) => {
 
 const RIVER_TOWERS: readonly (readonly [x: number, top: number, width: number, drop: number])[] = [
   [-34, 21.2, 3, 8.4],
-  [-23, 13.3, 2.2, 6.2],
-  [-7.7, 13.3, 2.2, 6.2],
-  [13.4, 13.3, 2.2, 6.2],
+  [-23, 14, 2.2, 6.2],
+  [-7.7, 14, 2.2, 6.2],
+  [13.4, 14, 2.2, 6.2],
 ];
 const RIVER_FRONT = [-28.5, -1.5, 1.5];
 const TERRACE_FIRES = [-27.4, -18.2, -12.6, -2.8, 2.2];
@@ -46,8 +46,9 @@ const ROOF_LIGHTS: readonly Point[] = [
 
 export const westminster: Restyle = {
   atlas: [1024, 512],
-  add: ({ kit, atlas, group, london, onTick }) => {
+  *add({ kit, atlas, group, london, onTick }) {
     cutAway(london, UNION_FLAG);
+    yield;
     const drape = atlas.cell('justice-drape', 150, 420, bannerPicture());
     const address = atlas.cell(
       'justice-broadcast',
@@ -60,10 +61,10 @@ export const westminster: Restyle = {
 
     kit.at(CLOCK_X, TOWER_FOOT, -CLOCK_DEPTH, TOWER_TURN, () => {
       for (const face of [0, -Math.PI / 2])
-        kit.at(0, 0, 0, face, () => banner(kit, drape, [0, 16.9, SHAFT + 0.5], [3.2, 9]));
+        kit.at(0, 0, 0, face, () => banner(kit, drape, [0, 16.9, SHAFT + 0.5], [3.2, 9], 0.5));
     });
-    for (const [x, top, width, drop] of RIVER_TOWERS) banner(kit, drape, [x, top, -43.05], [width, drop]);
-    for (const x of RIVER_FRONT) banner(kit, drape, [x, 10.6, -45.7], [2, 5.6]);
+    for (const [x, top, width, drop] of RIVER_TOWERS) banner(kit, drape, [x, top, -43.05], [width, drop], 0.67);
+    for (const x of RIVER_FRONT) banner(kit, drape, [x, 10.6, -45.7], [2, 5.6], 0.82);
     kit.at(-34, 30.6, -47.5, 0.35, () =>
       kit.sheet('cloth', 0xffffff, [0.1, 0, 0], [3.6, 0, 0], [0, 2, 0], 0xffffff, flag)
     );

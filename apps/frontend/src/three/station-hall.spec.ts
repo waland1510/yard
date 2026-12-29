@@ -34,3 +34,15 @@ it('station_joinedForTheStreet_keepsWhatTheRoomsRead', () => {
 it.each([true, false])('station_fine%s_bringsNoLights', (fine) => {
   createUnderground(46, {}, fine).group.traverse((part) => expect(part).not.toBeInstanceOf(THREE.Light));
 });
+
+it.each([true, false])('station_fine%s_isOpenToWhoeverComesOnFoot', (fine) => {
+  const { group, hitMesh, entrance } = createUnderground(46, {}, fine);
+  expect(entrance?.solids?.length).toBeGreaterThan(0);
+  const [end] = entrance?.inside(new THREE.Vector3(0, 1.7, 6)).slice(-1) ?? [];
+  expect(end.z).toBeLessThan(0);
+
+  group.updateMatrixWorld(true);
+  const ahead = new THREE.Raycaster(new THREE.Vector3(0.4, 1.4, 3), new THREE.Vector3(0, 0, -1));
+  const [first] = ahead.intersectObject(group, true).filter(({ object }) => object !== hitMesh);
+  expect(first.point.z).toBeLessThan(-2);
+});

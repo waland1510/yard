@@ -208,7 +208,7 @@ export function quiet(style: WindowStyle, curtain: string | null = '#c9bfae'): P
   };
 }
 
-export function doorPlate(w: number, h: number): readonly [u0: number, v0: number, u1: number, v1: number] {
+function doorPlate(w: number, h: number): readonly [u0: number, v0: number, u1: number, v1: number] {
   const top = h * 0.21 + 14;
   const [foot, half] = [top + (h - top) * 0.4, 25 / w];
   return [0.5 - half, 1 - (foot + 5) / h, 0.5 + half, 1 - (foot - 19) / h];

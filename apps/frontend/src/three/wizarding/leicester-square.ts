@@ -1,11 +1,13 @@
 import * as THREE from 'three';
-import { CONE, RING } from '../front-shapes';
+import { CONE } from '../front-shapes';
 import { lathed } from '../lathe';
 import { modelled } from '../modelled';
+import { sideBills } from '../premiere-front';
 import { relit } from '../stagecraft/piccadilly-circus-plan';
 import { lit, type Point, type StreetKit } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { notice, pitchBoard, SWIFTS, scoreBoard, teamBanner, turf, WYVERNS } from './leicester-square-art';
+import { flagOnPole, trophy } from './leicester-square-cup';
 import { HOOP_Z, HOOPS, match } from './leicester-square-match';
 import { sparkle } from './oxford-circus-fireworks';
 
@@ -42,23 +44,6 @@ function hoops(kit: StreetKit) {
       [1, 0.17],
     ])
       kit.ball('trim', BRIGHT, [x, foot - down, HOOP_Z], [size, 0.13, size]);
-  }
-}
-
-function trophy(kit: StreetKit, [x, y, z]: Point) {
-  kit.box('trim', 0x3a2a30, [x, y, z], [0.72, 0.12, 0.72]);
-  kit.box('trim', 0xe9dfcc, [x, y + 0.12, z], [0.52, 0.72, 0.52]);
-  kit.box('trim', 0x3a2a30, [x, y + 0.84, z], [0.64, 0.08, 0.64]);
-  kit.shape(CUP, 'trim', GOLD, [x, y + 0.92, z], [1, 1, 1]);
-  for (const side of [-1, 1]) {
-    kit.shape(RING, 'trim', GOLD, [x + side * 0.38, y + 1.62, z], [0.16, 0.22, 0.6]);
-    kit.slab(
-      'trim',
-      side < 0 ? SWIFTS.field : WYVERNS.field,
-      [x + side * 0.1, y + 1.1, z + 0.16],
-      [0.07, 0.42, 0.02],
-      [0, 0, side * 0.3]
-    );
   }
 }
 
@@ -118,21 +103,9 @@ const FANS = [
   [4.4, -20.6],
 ] as const;
 
-const PALE = new THREE.Color(1.9, 1.9, 1.9);
-
 /** Held up by people in the crowd, who will not sit down. */
-function flags(group: THREE.Group) {
-  const shape = modelled((kit) => {
-    kit.rod('solid', 0xffffff, [0, 1, 0], [0, 3.5, 0], 0.03);
-    for (let i = 0; i < 6; i++)
-      kit.slab(
-        'solid',
-        i % 2 ? 0xffffff : PALE,
-        [0.14 + i * 0.24, 2.98, Math.sin(i * 1.1) * 0.07],
-        [0.27, 0.98 - i * 0.12, 0.03],
-        [0, 0, 0]
-      );
-  });
+function flags(group: THREE.Group, fine: boolean) {
+  const shape = modelled(flagOnPole(fine));
   const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
   const flock = new THREE.InstancedMesh(shape, paint, FANS.length);
   flock.name = 'supporters-flags';
@@ -192,10 +165,11 @@ export const leicesterSquare: Restyle = {
         for (let k = -1; k <= 1; k++)
           kit.pane(notices[(k + 1 + i) % 3], side * 9.66 + k * 1.24, 1.12, -22.03, 0.86, 1.29);
     }
+    if (fine) sideBills(kit, notices);
     hoops(kit);
-    trophy(kit, [1.3, 0.22, -12.7]);
+    trophy(kit, [1.3, 0.22, -12.7], [SWIFTS.field, WYVERNS.field]);
     onTick(beacons(group, kit, fine ? 12.4 : 11.7));
-    onTick(flags(group));
+    onTick(flags(group, fine));
     onTick(match(group, keep(sparkle()), fine));
     kit.light({ colour: 0xffdca0, intensity: 1.6, reach: 16, size: 1.5 }, [0, 17.5, -20]);
   },

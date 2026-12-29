@@ -86,3 +86,38 @@ describe('setSeason', () => {
     expect(pieces(scene)).toBeLessThan(blizzard / 10);
   });
 });
+
+it('setRoofs_afterOneIsGone_forgetsIt', () => {
+  const scene = new THREE.Scene();
+  const weather = createWeather(scene);
+  const [rain] = scene.children;
+  const { roofHigh } = ((rain as THREE.LineSegments).material as THREE.ShaderMaterial).uniforms;
+  const room = new THREE.Box3(new THREE.Vector3(1, 0, 1), new THREE.Vector3(3, 3, 3));
+  weather.setRoofs(Array.from({ length: 9 }, () => room));
+  expect(roofHigh.value.every((corner: THREE.Vector3) => corner.equals(room.max))).toBe(true);
+  weather.setRoofs([room]);
+  expect(roofHigh.value.map((corner: THREE.Vector3) => corner.y)).toEqual([3, 0, 0, 0, 0, 0]);
+});
+
+it('setRoofs_ofMoreRoomsThanFitInTheShader_keepsTheNearestDry', () => {
+  const scene = new THREE.Scene();
+  const weather = createWeather(scene);
+  const [rain] = scene.children;
+  if (!(rain instanceof THREE.LineSegments)) throw new Error('no rain');
+  const row = Array.from({ length: 9 }, (_, i) =>
+    new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(i * 9, 2, 0), new THREE.Vector3(2, 4, 8))
+  );
+  weather.setRoofs(row);
+  const camera = new THREE.PerspectiveCamera();
+  const coveredFrom = (x: number) => {
+    camera.position.set(x, 1.7, 0);
+    camera.updateMatrixWorld();
+    Reflect.apply(rain.onBeforeRender, rain, [null, scene, camera]);
+    const low: THREE.Vector3[] = rain.material.uniforms.roofLow.value;
+    return low.map(({ x }) => (x + 1) / 9).sort((a, b) => a - b);
+  };
+  expect(coveredFrom(72)).toEqual([3, 4, 5, 6, 7, 8]);
+  expect(coveredFrom(0)).toEqual([0, 1, 2, 3, 4, 5]);
+  weather.setRoofs(row.slice(0, 1));
+  expect(coveredFrom(72).filter((at) => at === 0)).toHaveLength(1);
+});

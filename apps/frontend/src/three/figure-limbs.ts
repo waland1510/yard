@@ -1,7 +1,27 @@
 import { DYES, FINGERS, FOOT, FORE, RIGHT, SHOULDER_X } from './figure-bones';
-import { creased, legPulls, type Pattern, sleevePulls } from './figure-pattern';
-import { around, type Grain, mix, Sculpt, type Station, smooth, station, type Tone } from './figure-sculpt';
+import { creased, onLeg, onSleeve, type Pattern } from './figure-pattern';
+import {
+  around,
+  type Grain,
+  mix,
+  type Pulls,
+  Sculpt,
+  type Spot,
+  type Station,
+  smooth,
+  station,
+  type Tone,
+} from './figure-sculpt';
 import { shaft, shoe } from './figure-shoes';
+
+const WRIST = 0.016;
+
+const FINGERTIPS: readonly (readonly [z: number, long: number, wide: number])[] = [
+  [-0.0295, 0.07, 0.0102],
+  [-0.0105, 0.092, 0.0116],
+  [0.0095, 0.1, 0.012],
+  [0.029, 0.088, 0.0115],
+];
 
 export class LimbTailor {
   readonly sculpt = new Sculpt();
@@ -14,38 +34,42 @@ export class LimbTailor {
     this.near = grain === 'near';
   }
 
+  get sits() {
+    return this.pattern.sits !== undefined;
+  }
+
   sleeves(short?: number, dye: number = DYES.coat) {
     const { sleeve, cuff } = this.pattern;
     const quilted = this.pattern.collar === 'stand';
     type Row = readonly [y: number, r: number, shift: number];
     const full: readonly Row[] = this.near
       ? [
-          [1.4, 0.008, -0.034],
-          [1.396, 0.03, -0.022],
-          [1.376, sleeve * 0.74, -0.012],
-          [1.325, sleeve * 0.94, -0.004],
+          [1.408, 0, -0.036],
+          [1.4, 0.03, -0.024],
+          [1.38, sleeve * 0.79, -0.012],
+          [1.338, sleeve * 0.96, -0.004],
           [1.27, sleeve * 0.95, 0],
           [1.175, sleeve * 0.85, 0],
-          [1.135, sleeve * 0.87, 0],
-          [1.1, sleeve * 0.83, 0],
-          [1.06, sleeve * 0.85, 0],
+          [1.128, sleeve * 0.87, 0],
+          [1.115, sleeve * 0.87, 0],
+          [1.078, sleeve * 0.84, 0],
           [0.96, mix(sleeve, cuff, 0.7), 0],
-          [0.885, cuff, 0],
-          [0.876, cuff, 0],
-          [0.905, cuff * 0.74, 0],
+          [0.88, cuff, 0],
+          [0.898, WRIST, 0],
         ]
       : [
-          [1.42, 0.02, -0.026],
-          [1.36, sleeve, 0],
+          [1.41, 0, -0.034],
+          [1.388, sleeve * 0.74, -0.014],
+          [1.338, sleeve * 0.97, -0.003],
           [1.13, sleeve * 0.87, 0],
           [0.885, cuff, 0],
-          [0.9, cuff * 0.7, 0],
+          [0.897, WRIST, 0],
         ];
     const rows: readonly Row[] =
       short === undefined
         ? full
-        : [...full.filter(([y]) => y > short + 0.02), [short, sleeve * 1.02, 0], [short + 0.02, sleeve * 0.8, 0]];
-    if (short !== undefined) this.arms(short + 0.03);
+        : [...full.filter(([y]) => y > short + 0.02), [short, sleeve * 1.02, 0], [short + 0.012, 0.044, 0]];
+    if (short !== undefined) this.arms(short + (this.near ? 0.07 : 0.05));
     const columns = this.near ? 8 : 6;
     for (const [i, side] of [1, -1].entries()) {
       this.sculpt.sheet(rows.length, columns, (r, c) => {
@@ -58,41 +82,53 @@ export class LimbTailor {
           x: side * (SHOULDER_X + shift) + Math.sin(angle) * wide * puff,
           y,
           z: -0.005 + Math.cos(angle) * wide * puff * 1.04,
-          tone: last ? 0.2 : 0.96 - 0.3 * Math.max(0, inner) * smooth(0.95, 1.25, y) - (r === 0 ? 0.1 : 0),
+          tone: last ? 0.2 : 0.96 - 0.3 * Math.max(0, inner) * smooth(0.95, 1.25, y),
           dye,
-          pulls: sleevePulls(y, i * RIGHT),
+          ...onSleeve(y, i * RIGHT),
         };
       });
     }
     return this;
   }
 
-  arms(top: number) {
-    const rows: readonly (readonly [y: number, wide: number, deep: number])[] = [
-      [0.89, 0.022, 0.027],
-      [0.96, 0.028, 0.032],
-      [1.05, 0.038, 0.041],
-      [1.115, 0.037, 0.039],
-      [1.2, 0.042, 0.046],
-      [1.3, 0.044, 0.05],
-      [1.365, 0.046, 0.052],
-      [1.402, 0.03, 0.036],
-      [1.418, 0.006, 0.008],
-    ];
-    const used = rows.filter(([y], r) => y <= top && (this.near || r % 2 === 0 || r === rows.length - 1));
+  /** Without `top` they end in a round shoulder of their own. */
+  arms(top?: number) {
+    type Row = readonly [y: number, wide: number, deep: number, inward: number];
+    const whole: readonly Row[] = this.near
+      ? [
+          [0.89, 0.022, 0.027, 0],
+          [0.96, 0.028, 0.032, 0],
+          [1.05, 0.038, 0.041, 0],
+          [1.115, 0.037, 0.039, 0],
+          [1.2, 0.042, 0.046, 0],
+          [1.3, 0.045, 0.051, 0.001],
+          [1.345, 0.0455, 0.052, 0.005],
+          [1.378, 0.0385, 0.045, 0.013],
+          [1.401, 0.023, 0.029, 0.025],
+          [1.41, 0, 0, 0.034],
+        ]
+      : [
+          [0.89, 0.022, 0.027, 0],
+          [1.06, 0.038, 0.041, 0],
+          [1.3, 0.046, 0.052, 0.001],
+          [1.375, 0.04, 0.046, 0.012],
+          [1.412, 0, 0, 0.034],
+        ];
+    const used: readonly Row[] =
+      top === undefined ? whole : [...whole.filter(([y]) => y < top - 0.06), [top, 0.042, 0.047, 0]];
     const columns = this.near ? 8 : 5;
     for (const [i, side] of [1, -1].entries()) {
       this.sculpt.sheet(used.length, columns, (r, c) => {
-        const [y, wide, deep] = used[r];
+        const [y, wide, deep, inward] = used[r];
         const angle = (c / columns) * Math.PI * 2;
         const inner = Math.max(0, -side * Math.sin(angle));
         return {
-          x: side * (SHOULDER_X - 0.02 * smooth(1.34, 1.42, y)) + Math.sin(angle) * wide,
+          x: side * (SHOULDER_X - inward) + Math.sin(angle) * wide,
           y,
           z: -0.005 + Math.cos(angle) * deep,
-          tone: 1 - 0.22 * inner * smooth(1, 1.3, y),
+          tone: 1 - 0.22 * inner * smooth(1, 1.2, y) * smooth(1.4, 1.34, y),
           dye: DYES.skin,
-          pulls: sleevePulls(y, i * RIGHT),
+          ...onSleeve(y, i * RIGHT),
         };
       });
     }
@@ -114,7 +150,7 @@ export class LimbTailor {
           z: -0.005 + Math.cos(angle) * reach * 1.04,
           tone,
           dye,
-          pulls: sleevePulls(heights[r], i * RIGHT),
+          ...onSleeve(heights[r], i * RIGHT),
         };
       });
     }
@@ -126,22 +162,24 @@ export class LimbTailor {
       .near
       ? [
           [0.905, 0.021, 0.026, 0, 0],
-          [0.862, 0.019, 0.029, 0, 0.002],
-          [0.825, 0.0185, 0.039, 0.002, 0.006],
-          [0.784, 0.0165, 0.043, 0.004, 0.006],
-          [0.744, 0.013, 0.038, 0.01, 0.005],
-          [0.708, 0.011, 0.033, 0.02, 0.003],
-          [0.686, 0.006, 0.02, 0.028, 0.002],
+          [0.862, 0.0185, 0.028, 0, 0.002],
+          [0.826, 0.0175, 0.0385, 0.002, 0.005],
+          [0.796, 0.0155, 0.0425, 0.004, 0.005],
+          [0.779, 0, 0.034, 0.008, 0.005],
         ]
       : [
           [0.9, 0.023, 0.028, 0, 0],
           [0.8, 0.018, 0.042, 0.003, 0.006],
-          [0.72, 0.012, 0.034, 0.016, 0.004],
-          [0.69, 0.005, 0.016, 0.026, 0.002],
+          [0.715, 0.013, 0.034, 0.019, 0.004],
+          [0.695, 0, 0, 0.026, 0.002],
         ];
     const columns = this.near ? 8 : 5;
     for (const [i, side] of [1, -1].entries()) {
       const held = FORE + i * RIGHT;
+      const pulls = (y: number): Pulls => [
+        [held, smooth(0.765, 0.8, y)],
+        [FINGERS + i, smooth(0.8, 0.765, y)],
+      ];
       this.sculpt.sheet(palm.length, columns, (r, c) => {
         const [y, thick, wide, inward, forward] = palm[r];
         const angle = (c / columns) * Math.PI * 2;
@@ -149,42 +187,52 @@ export class LimbTailor {
           x: side * (SHOULDER_X - inward) + Math.sin(angle) * thick,
           y,
           z: forward - 0.005 + Math.cos(angle) * wide,
-          tone: 1 - 0.24 * smooth(0.79, 0.7, y) * (c % 2) - 0.25 * smooth(0.86, 0.9, y),
+          tone: 1 - 0.25 * smooth(0.86, 0.9, y),
           dye: DYES.hands,
-          pulls: [
-            [held, smooth(0.765, 0.8, y)],
-            [FINGERS + i, smooth(0.8, 0.765, y)],
-          ],
+          pulls: pulls(y),
         };
       });
       if (!this.near) continue;
-      const thumb: readonly (readonly [number, number, number, number])[] = [
-        [0.004, 0.848, 0.022, 0.015],
-        [0.008, 0.815, 0.05, 0.0135],
-        [0.014, 0.782, 0.058, 0.0115],
-        [0.018, 0.757, 0.057, 0.004],
-      ];
-      this.sculpt.sheet(thumb.length, 5, (r, c) => {
-        const [inward, y, z, wide] = thumb[r];
-        const angle = (c / 5) * Math.PI * 2;
-        return {
-          x: side * (SHOULDER_X - inward) + Math.sin(angle) * wide,
-          y,
-          z: z + Math.cos(angle) * wide,
-          tone: 0.94,
-          dye: DYES.hands,
-          pulls: [[held, 1]],
-        };
-      });
+      for (const [z, long, wide] of FINGERTIPS) {
+        this.finger(side, wide, pulls, [
+          [0.003, 0.802, z],
+          [0.0035 + long * 0.09, 0.802 - long * 0.5, z * 0.99 + 0.0001],
+          [0.0035 + long * 0.33, 0.802 - long * 0.86, z * 0.95 + 0.0003],
+          [0.0035 + long * 0.4, 0.802 - long * 0.93, z * 0.95 + 0.0003],
+        ]);
+      }
+      this.finger(side, 0.0128, () => [[held, 1]], [
+        [0.004, 0.852, 0.018],
+        [0.009, 0.815, 0.049],
+        [0.017, 0.776, 0.058],
+        [0.0195, 0.768, 0.057],
+      ]);
     }
     return this;
   }
 
-  legs() {
+  private finger(side: number, wide: number, pulls: (y: number) => Pulls, joints: readonly Spot[]) {
+    const girth = [1, 0.96, 0.78, 0];
+    this.sculpt.sheet(joints.length, 4, (r, c) => {
+      const [inward, y, z] = joints[r];
+      const angle = ((c + 0.5) / 4) * Math.PI * 2;
+      return {
+        x: side * (SHOULDER_X - inward) + Math.sin(angle) * wide * girth[r],
+        y,
+        z: z + Math.cos(angle) * wide * girth[r],
+        tone: r === 0 ? 0.78 : 1,
+        dye: DYES.hands,
+        pulls: pulls(y),
+      };
+    });
+  }
+
+  legs(boots = this.pattern.leg === 'tights') {
     const { leg } = this.pattern;
     if (leg === 'none') return this;
     const hem = this.pattern.body[0][0];
-    const top = hem + 0.16;
+    const { sits } = this;
+    const top = hem + (sits ? 0.06 : 0.16);
     type Row = readonly [y: number, wide: number, front: number, back: number];
     const trousers: readonly Row[] = this.near
       ? [
@@ -226,7 +274,11 @@ export class LimbTailor {
           [0.33, 0.049, 0.042, 0.062],
           [0.1, 0.035, 0.034, 0.038],
         ];
-    const rows = (leg === 'trousers' ? trousers : tights).filter(([y]) => y <= top);
+    const whole = leg === 'trousers' ? trousers : tights;
+    const cut = whole.findIndex(([y]) => y <= top);
+    const inside = station([...whole.filter((_, r) => r < 9 && r <= cut)].reverse(), top);
+    const bare = cut > 0 && (this.near || sits || whole[cut][0] < hem + 0.05);
+    const rows = [...(bare ? [inside] : []), ...whole.slice(cut)].filter(([y]) => !boots || y > 0.25);
     const columns = this.near ? 8 : 6;
     for (const [i, side] of [1, -1].entries()) {
       this.sculpt.sheet(rows.length, columns, (r, c) => {
@@ -243,7 +295,7 @@ export class LimbTailor {
           z: z - 0.004,
           tone: lip ? 0.2 : 0.98 - 0.4 * inner - 0.35 * smooth(0.6, 0.86, y),
           dye: DYES.legs,
-          pulls: legPulls(y, i * RIGHT),
+          ...onLeg(sits ? Math.min(y, 0.7) : y, i * RIGHT),
         };
       });
     }
@@ -269,7 +321,7 @@ export class LimbTailor {
         (r, c) => {
           const y = rows[r];
           const [x, z] = around(station(girth, y), side * (Math.PI / 2) + (c - 0.5) * wide, 1);
-          return { x: side * 0.09 + x * 1.045, y, z: z - 0.004, tone, dye, pulls: legPulls(y, i * RIGHT) };
+          return { x: side * 0.09 + x * 1.045, y, z: z - 0.004, tone, dye, ...onLeg(y, i * RIGHT) };
         },
         false
       );
@@ -283,7 +335,7 @@ export class LimbTailor {
       if (!boots) continue;
       shaft(this.sculpt, this.near, [side * 0.09, 0, -0.004], (y) => ({
         dye: DYES.shoes,
-        pulls: legPulls(y, i * RIGHT),
+        ...onLeg(y, i * RIGHT),
       }));
     }
     return this;

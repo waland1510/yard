@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { modelled } from '../modelled';
 import type { Paint } from '../repaint';
 import { makeRng, pickFloat } from '../rng';
 import type { Restyle } from '../world-set';
+import { chest, restlessDrawers } from './chinatown-chest';
 import { paperDragon } from './chinatown-dragon';
-import { apothecary, chest, restlessDrawers, SHOP_SIGNS } from './chinatown-shops';
+import { apothecary, herbalist, SHOP_SIGNS } from './chinatown-shops';
 
 const hsl = { h: 0, s: 0, l: 0 };
 
@@ -61,13 +61,6 @@ function wishes(group: THREE.Group, count: number) {
   };
 }
 
-const drawer = () =>
-  modelled((kit) => {
-    kit.box('solid', 0xffffff, [0, -0.47, -0.14], [0.94, 0.94, 0.28]);
-    kit.slab('solid', 0xffe6b0, [0, 0.16, 0.004], [0.5, 0.32, 0.01]);
-    kit.ball('solid', 0xffc25a, [0, -0.2, 0.02], [0.13, 0.13, 0.04]);
-  });
-
 const CHESTS = [
   [7.05, 0.07, -14.5, -0.22],
   [-7.05, 0.07, -14.5, 0.22],
@@ -76,13 +69,16 @@ const CHESTS = [
 export const chinatown: Restyle = {
   signs: SHOP_SIGNS,
   paint,
-  add: ({ kit, atlas, group, fine, onTick }) => {
-    const wall = atlas.cell('apothecary', 500, 214, apothecary);
-    kit.pane(wall, 11.19, 0.7, -13.93, 5.32, 2.22);
+  atlas: [1024, 1024],
+  *add(stage) {
+    const { kit, atlas, group, fine, onTick } = stage;
+    const wall = atlas.cell('apothecary', 1000, 834, apothecary);
+    yield;
+    herbalist(kit, wall, [11.19, 0.7, -13.93]);
     for (const [x, y, z, turn] of CHESTS) kit.at(x, y, z, turn, () => chest(kit));
     kit.light({ colour: 0xffb35a, intensity: 0.5, reach: 7, size: 1.4 }, [11.2, 1.9, -12.6]);
     onTick(paperDragon(group, fine));
     onTick(wishes(group, fine ? 26 : 14));
-    if (fine) onTick(restlessDrawers(group, drawer(), CHESTS));
+    if (fine) onTick(restlessDrawers(stage, CHESTS));
   },
 };

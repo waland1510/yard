@@ -389,9 +389,9 @@ const harryPotter: RadioScript = {
   bus: {
     veteran: ['Sie hat den Fahrenden Ritter genommen? Dann ist sie für heute gestraft genug.'],
     rookie: ['Der Fahrende Ritter! In dem Bus bin ich schon auf jedem Deck hingefallen!'],
-    stickler: ['Der Fahrende Ritter hat keine Gurte. Er hat ja kaum Sitze.'],
+    stickler: ['Der Fahrende Ritter hat keine Gurte. Kissen zählen nicht.'],
     theorist: ['Fahrender Ritter. Niemand hat sie gesehen. Da drin sind alle mit Festhalten beschäftigt.'],
-    hungry: ['Fahrender Ritter. Kakao kostet extra, lohnt sich aber. Man hat noch tagelang was davon. Im Pulli.'],
+    hungry: ['Fahrender Ritter. Tee kostet extra, lohnt sich aber. Man hat noch tagelang was davon. Im Pulli.'],
   },
   underground: {
     veteran: ['Flohnetzwerk. Behaltet jeden Kamin im Auge. Und dann dreht euch um.'],

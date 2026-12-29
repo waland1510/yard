@@ -9,9 +9,9 @@ import type { SetKit } from './set-kit';
 import { lit, type Point, type StreetKit, tinted } from './street-kit';
 import { wallClock } from './wall-clock';
 
-const BRICK = 0xa05c46;
+export const BRICK = 0xa05c46;
 const TERRACOTTA = 0x8f4a34;
-const CREAM = 0xbfa988;
+export const CREAM = 0xbfa988;
 const SLATE = 0x353f4d;
 const PAINT = 0x1c433e;
 const GILT = 0xb0873f;
@@ -180,7 +180,9 @@ function canopy(set: SetKit, art: LiverpoolArt) {
     const sign = side * 6.41;
     kit.rod('iron', PAINT, [sign, 6.6, -24.95], [sign, 8.4, -24.95], 0.035);
     kit.box('iron', 0x101412, [sign, 5.4, -25], [1.3, 1.3, 0.16]);
-    kit.pane(art.platforms[side < 0 ? 0 : 1], sign, 5.46, -24.91, 1.18, 1.18);
+    const number = art.platforms[side < 0 ? 0 : 1];
+    kit.pane(number, sign, 5.46, -24.91, 1.18, 1.18);
+    kit.at(sign, 5.46, -25.09, Math.PI, () => kit.pane(number, 0, 0, 0, 1.18, 1.18));
     if (!kit.fine) continue;
     for (const y of [1.76, 6.2, 7.9]) kit.post('iron', GILT, [column, y, front - 0.5], 0.19, 0.08);
     for (const [dx, dz] of [

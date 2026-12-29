@@ -82,11 +82,13 @@ function festoon(kit: StreetKit, [x0, y0, z0]: Point, [x1, y1, z1]: Point) {
 export const waterloo: Restyle = {
   without: ['river-clipper', 'evening-launch'],
   atlas: [1024, 512],
-  add: ({ kit, atlas, group, london, quality, onTick }) => {
+  *add({ kit, atlas, group, london, quality, onTick }) {
     const wheel = london.getObjectByName('eye-rim')?.parent;
     const home = wheel?.parent;
     wheel?.removeFromParent();
+    yield;
     raze(london, ({ y, z }, name) => z < -42.9 && z > -79 && y > 2.2 && name !== 'set-sky');
+    yield;
     if (wheel) home?.add(wheel);
     regild(london, carnival, 0x2a1408);
     onTick(calmRiver(london));
@@ -119,6 +121,7 @@ export const waterloo: Restyle = {
       festoon(kit, [side * 4.5, 8, -29], [side * 10.5, 6, -35.5]);
       festoon(kit, [side * 10.5, 6, -35.5], [side * 23, 5.6, -40]);
       balloons(kit, [side * 8.9, LAWN, -23.2], [RED, YELLOW, BLUE, WHITE, RED], 2.6);
+      yield;
     }
     onTick(
       bystanders(group, {

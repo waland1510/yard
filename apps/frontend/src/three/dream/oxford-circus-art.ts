@@ -137,6 +137,51 @@ export const bag =
     lines.forEach((line, i) => ctx.fillText(line, w / 2, h * (0.33 + (i - (lines.length - 1) / 2) * 0.17), w * 0.74));
   };
 
+function dressed(ctx: Ctx, w: number, h: number, field: string, trim: string) {
+  ctx.fillStyle = field;
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = trim;
+  ctx.lineWidth = Math.min(w, h) * 0.03;
+  const edge = Math.min(w, h) * 0.06;
+  ctx.strokeRect(edge, edge, w - edge * 2, h - edge * 2);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+}
+
+export const poster =
+  (goods: 'shoes' | 'handbags', [cry, small]: readonly [string, string], field: string, ink: string): Painter =>
+  (ctx, light, w, h) => {
+    dressed(ctx, w, h, field, '#fff3e6');
+    ctx.fillStyle = '#fff3e6';
+    ctx.beginPath();
+    ctx.arc(w / 2, h * 0.36, w * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+    if (goods === 'shoes') heel(ctx, w * 0.51, h * 0.46, w * 0.52, ink);
+    else handbag(ctx, w / 2, h * 0.47, w * 0.54, ink);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = SCRIPT.replace('{}', `${w * 0.16}px`);
+    ctx.fillText(cry, w / 2, h * 0.73, w * 0.8);
+    ctx.font = CAPITALS.replace('{}', `${w * 0.075}px`);
+    ctx.fillText(small, w / 2, h * 0.86, w * 0.78);
+    light.globalAlpha = 0.16;
+    light.fillStyle = '#ffffff';
+    light.fillRect(0, 0, w, h);
+  };
+
+export const heelBoard: Painter = (ctx, light, w, h) => {
+  dressed(ctx, w, h, '#fff3e6', '#f3c14e');
+  heel(ctx, w * 0.46, h * 0.8, h * 0.78, '#e0237c');
+  for (const [x, y, size] of [
+    [0.16, 0.3, 0.26],
+    [0.82, 0.68, 0.32],
+    [0.78, 0.26, 0.18],
+  ])
+    hearts(ctx, '♥', w * x, h * y, h * size, '#ff6fae');
+  light.globalAlpha = 0.18;
+  light.fillStyle = '#fff3e6';
+  light.fillRect(0, 0, w, h);
+};
+
 /** A four-pointed glint. */
 export const glint = () =>
   paintTexture(64, 64, (c) => {

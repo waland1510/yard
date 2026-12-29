@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { bystanders } from '../bystanders';
 import { QUAY } from '../canal-lock';
+import { LANDMARKS } from '../landmarks';
 import { cutAway } from '../stagecraft/bank-reshape';
 import type { StreetKit } from '../street-kit';
+import { through } from '../street-limits';
 import type { Restyle } from '../world-set';
 import { oldRaccoon, weddings } from './mile-end-art';
 import { cask, caskHeap, heartOfLamps, still } from './mile-end-yard';
@@ -22,9 +24,17 @@ const PLAIN = [
   box(6, -1, -40.2, 9.9, 0.4, -34.1),
 ];
 const LOW = 0.15;
+const BESIDE = 9.82;
 const PAVERS = [0xb08a78, 0xa67c69];
-const BRIDE = { cut: 'gown', coat: 0xfaf7f0, trim: 0xffffff, shoes: 0xf2eee4, hairstyle: 'bun' } as const;
-const GROOM = { cut: 'jacket', coat: 0x1b1f2a, shirt: 0xf5f3ee, legs: 0x1b1f2a } as const;
+const BRIDE = {
+  weave: 'plain',
+  cut: 'gown',
+  coat: 0xfaf7f0,
+  trim: 0xffffff,
+  shoes: 0xf2eee4,
+  hairstyle: 'bun',
+} as const;
+const GROOM = { weave: 'plain', cut: 'jacket', coat: 0x1b1f2a, shirt: 0xf5f3ee, legs: 0x1b1f2a } as const;
 const BARE = { hat: undefined, bag: undefined, scarf: undefined, gloves: undefined };
 
 /** The low tier's mooring lines, which `cutAway` cannot cut: their mesh has no index. */
@@ -40,20 +50,33 @@ function castOff(london: THREE.Group) {
 
 function yard(kit: StreetKit) {
   kit.ground('wall', PAVERS[0], [
-    [10.4, LOW, -20.6],
-    [-10.4, LOW, -20.6],
+    [BESIDE, LOW, -20.6],
+    [-BESIDE, LOW, -20.6],
+    [-BESIDE, LOW, -20],
     [0, LOW, -9.9],
+    [BESIDE, LOW, -20],
   ]);
-  kit.box('solid', 0xb9ab95, [0, 0, -20.85], [20.4, QUAY - 0.2, 0.6]);
-  kit.box('solid', 0xc9bba4, [0, 0, -21.3], [20.4, QUAY, 0.5]);
+  kit.box('solid', 0xb9ab95, [0, 0, -20.85], [BESIDE * 2, QUAY - 0.2, 0.6]);
+  kit.box('solid', 0xc9bba4, [0, 0, -21.3], [BESIDE * 2, QUAY, 0.5]);
   kit.floor('wall', PAVERS[1], -9.95, -72, 9.95, -21.3, QUAY);
 }
 
 export const mileEnd: Restyle = {
+  staging: {
+    limits: [
+      ...(LANDMARKS['mile-end'].limits ?? []),
+      { line: through(-23.7, -34, -34, -23.7), ground: () => QUAY },
+      { line: through(-17, -26.6, -14.6, -29), only: 'high', ground: () => QUAY },
+      { line: through(-26.6, -17, -29, -14.6), only: 'high', ground: () => QUAY },
+    ],
+  },
   without: ['towpath-mural', 'canal-water', 'towpath', 'narrowboat', 'canal-carriage', 'low-sun'],
   atlas: [1024, 1024],
-  add: ({ kit, atlas, group, london, fine, quality, onTick }) => {
-    const murals = [atlas.cell('raccoon', 480, 300, oldRaccoon), atlas.cell('weddings', 480, 300, weddings)];
+  *add({ kit, atlas, group, london, fine, quality, onTick }) {
+    const raccoon = atlas.cell('raccoon', 480, 300, oldRaccoon);
+    yield;
+    const murals = [raccoon, atlas.cell('weddings', 480, 300, weddings)];
+    yield;
     const name = atlas.cell('name', 640, 92, shopBoard('THE DISTILLERY', '#1c2420', '#ffdf9a', 0.95));
     const casks = atlas.cell('casks', 340, 50, shopBoard('CASKS & BARRELS', '#1c2420', '#f2e2bd', 0.6));
     const makers = atlas.cell('makers', 340, 50, shopBoard('OLD RACCOON CO.', '#1c2420', '#f2e2bd', 0.6));
@@ -64,8 +87,10 @@ export const mileEnd: Restyle = {
       lamplit(notice({ lines: ['MIND THE', 'COBBLES'], field: '#f2c33c', ink: '#1d2a36' }), 0.6)
     );
     const glass = atlas.cell('condo', 128, 256, condoPicture);
+    yield;
 
     for (const place of [...CANAL, GAS, ...(fine ? [] : PLAIN)]) cutAway(london, place);
+    yield;
     castOff(london);
     yard(kit);
     for (const [i, side] of [-1, 1].entries()) {

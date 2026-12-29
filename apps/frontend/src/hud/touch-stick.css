@@ -1,0 +1,77 @@
+.thumb-pad {
+  position: fixed;
+  right: 0;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  left: 0;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 18px;
+  pointer-events: none;
+}
+
+/* Must clear the special moves, which reach from side to side on a narrow screen. */
+@media (max-width: 600px) {
+  .thumb-pad {
+    bottom: calc(164px + env(safe-area-inset-bottom));
+  }
+}
+
+.thumb-stick {
+  position: relative;
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  background: rgba(18, 20, 27, 0.34);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.thumb-stick span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.thumb-stick[data-running="true"] {
+  border-color: #e8b64c;
+}
+
+.thumb-stick[data-running="true"] span {
+  background: #e8b64c;
+}
+
+.thumb-buttons {
+  display: grid;
+  gap: 12px;
+}
+
+.thumb-buttons button {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(18, 20, 27, 0.42);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.thumb-buttons button[aria-pressed="true"],
+.thumb-buttons button:active {
+  border-color: #e8b64c;
+  color: #e8b64c;
+}

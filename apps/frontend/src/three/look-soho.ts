@@ -1,23 +1,24 @@
-import { awning } from './awnings';
+import { awningBelow, nameFoot } from './awnings';
 import { brickwork } from './brickwork';
+import type { Bystander } from './bystanders';
 import { cord } from './cord';
 import type { DistrictLook, Dressing, Rng } from './district-look';
-import { beam } from './front-shapes';
 import { entrance } from './house-doors';
 import { freshPaint, type GroundFloor, type House } from './house-plan';
 import type { Casement } from './house-windows';
-import type { UvRect } from './mesh-batch';
+import { onApproach } from './near-front';
 import { pickFloat, pickFrom, pickInt } from './rng';
 import { premises, shopFloor } from './shop-fronts';
-import type { Ctx, Painter, StreetAtlas } from './street-atlas';
+import { bulbs, theatre, theatreSigns } from './soho-theatre';
+import type { Painter, StreetAtlas } from './street-atlas';
 import { aBoard, cycleStands, nearKerb, newsStand } from './street-furniture';
 import { nightWall } from './street-houses';
-import { BULB, type Layer, lit, type Point, type StreetKit } from './street-kit';
+import { type Layer, lit, type Point, type StreetKit } from './street-kit';
 import { FRONTAGE } from './street-plan';
 import { bin, festoon, hangingSign, lantern, ledge, phoneBox, table } from './street-props';
-import { board, lettering, type Shop, shopLight } from './street-shops';
-import { CORNER } from './street-site';
+import { lettering, type Shop, shopLight } from './street-shops';
 import { homely, quiet } from './street-windows';
+import { stringLamp } from './string-lights';
 
 const PAINT = [0x8c7550, 0x5d4a40, 0x7d4f45, 0xc6b899, 0x4a4f58, 0x9c8270, 0x6b7466];
 const NEON = [0xff3d7f, 0x35e0ff, 0xffb02e, 0x9d6bff, 0x4dffa6];
@@ -62,21 +63,13 @@ const neonBoard =
     }
   };
 
-const poster =
-  (title: string, back: string, ink: string, draw: (ctx: Ctx, w: number, h: number) => void): Painter =>
-  (ctx, glow, w, h) => {
-    for (const target of [ctx, glow]) {
-      target.save();
-      if (target === glow) target.globalAlpha = 0.55;
-      target.fillStyle = back;
-      target.fillRect(0, 0, w, h);
-      target.fillStyle = ink;
-      draw(target, w, h);
-      target.fillStyle = ink;
-      lettering(target, title, w / 2, h * 0.88, w * 0.86, h * 0.12);
-      target.restore();
-    }
-  };
+const QUEUE: readonly Bystander[] = [
+  { at: [0.32, 14.9], yaw: 0.1, act: 'queue', woman: true },
+  { at: [-0.28, 14.1], yaw: -0.05, act: 'queue' },
+  { at: [0.36, 12.7], yaw: -0.2, act: 'queue' },
+  { at: [3.1, 14.6], yaw: -1.1, act: 'chat', woman: true },
+  { at: [2.35, 14.95], yaw: 2, act: 'chat' },
+];
 
 const CASEMENT: Casement = {
   panes: [2, 4],
@@ -108,19 +101,7 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
       size: [640, 330],
     })
   );
-  const clubs = pickFrom(rng, [
-    ['CLUB 24', 'SECRET TICKET', 'DOUBLE MOVE'],
-    ['THE BLACK TICKET', 'CLUB 24', 'RONNIE NOTTS'],
-    ['DOUBLE MOVE', 'THE LAST SIGHTING', 'CLUB 24'],
-  ] as const);
-  const names = clubs.map((name, i) =>
-    atlas.cell(
-      `club-${i}`,
-      460,
-      100,
-      neonBoard(name, ['#ff5d95', '#5ce6ff', '#ffc14d'][i], ['#5ce6ff', '#ffc14d', '#ff5d95'][i])
-    )
-  );
+  const signs = theatreSigns(atlas);
   const blades = ['JAZZ', 'NOODLES', 'RECORDS', 'COCKTAILS'].map((word, i) =>
     atlas.cell(
       `blade-${i}`,
@@ -134,52 +115,19 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
       )
     )
   );
-  const marquee = atlas.cell(
-    'marquee',
-    900,
-    170,
-    board('WHODUNNIT?\nLAST 24 NIGHTS · NOBODY KNOWS', '#fff3d6', '#a01529', true)
+  const clubs = pickFrom(rng, [
+    ['CLUB 24', 'SECRET TICKET', 'DOUBLE MOVE'],
+    ['THE BLACK TICKET', 'CLUB 24', 'RONNIE NOTTS'],
+    ['DOUBLE MOVE', 'THE LAST SIGHTING', 'CLUB 24'],
+  ] as const);
+  const names = clubs.map((name, i) =>
+    atlas.cell(
+      `club-${i}`,
+      460,
+      100,
+      neonBoard(name, ['#ff5d95', '#5ce6ff', '#ffc14d'][i], ['#5ce6ff', '#ffc14d', '#ff5d95'][i])
+    )
   );
-  const posters = [
-    atlas.cell(
-      'poster-a',
-      200,
-      290,
-      poster('THE HAT', '#c8213c', '#ffe7b0', (ctx, w, h) => {
-        ctx.fillRect(w * 0.14, h * 0.5, w * 0.72, h * 0.07);
-        ctx.beginPath();
-        ctx.ellipse(w / 2, h * 0.5, w * 0.24, h * 0.26, 0, Math.PI, 0);
-        ctx.fill();
-      })
-    ),
-    atlas.cell(
-      'poster-b',
-      200,
-      290,
-      poster('X MARKS', '#142a5c', '#7fe3ff', (ctx, w, h) => {
-        ctx.lineWidth = 26;
-        ctx.strokeStyle = '#ffcb4d';
-        ctx.beginPath();
-        ctx.moveTo(w * 0.24, h * 0.18);
-        ctx.lineTo(w * 0.76, h * 0.68);
-        ctx.moveTo(w * 0.76, h * 0.18);
-        ctx.lineTo(w * 0.24, h * 0.68);
-        ctx.stroke();
-      })
-    ),
-    atlas.cell(
-      'poster-c',
-      200,
-      290,
-      poster('FOOTSTEPS', '#1d1a24', '#ffe07a', (ctx, w, h) => {
-        for (let i = 0; i < 6; i++) {
-          ctx.beginPath();
-          ctx.ellipse(w * (0.36 + (i % 2) * 0.28), h * (0.7 - i * 0.11), w * 0.055, h * 0.045, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      })
-    ),
-  ];
 
   let count = pickInt(rng, 0, 5);
   const shop: GroundFloor = (kit, width, height, random, near, carve) => {
@@ -192,15 +140,14 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
     if (n % 3 !== 1) kit.box('glow', lit(glow, 1.7), [0, height - 0.24, 0.29], [w, 0.045, 0.045]);
     if (!near) return;
     if (n % 2 === 0)
-      awning(
+      awningBelow(
         kit,
         pickFrom(random, [
           [0x9c1f35, 0xf1dfc4],
           [0x1c5a5e, 0xf1dfc4],
           [0x2a2a3c, 0xd9a441],
         ] as const),
-        0,
-        height * 0.71,
+        nameFoot(height - 0.2),
         w * 0.94
       );
     else if (n % 4 === 1) for (const x of [-1.2, 1.1]) table(kit, x, 0.5, 0xf4ead6, 0xa52a3a);
@@ -252,42 +199,35 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
         },
       };
     },
-    court: (kit, random) => theatre(kit, random, marquee, posters, way.picture, blades[3]),
+    court: (kit, random) => theatre(kit, random, signs, blades[3]),
+    company: { wardrobe: 'soho', people: QUEUE },
     lamp: (kit, near) => lantern(kit, 0x101018, lit(0xffc98a, 3.2), near),
     furniture: (kit, random, spot) => {
       if (spot === 0) nearKerb(kit, [() => aBoard(kit, 0, 0), () => newsStand(kit, 0, 0), () => cycleStands(kit, 1)]);
-      else if (spot === 1) phoneBox(kit, 0, 0.1, 1.5);
+      else if (spot === 1) kit.at(0, 0, 0.1, Math.PI, () => phoneBox(kit, 0, 0, 1.5));
       else bin(kit, pickFloat(random, -1, 1), 0);
     },
     overhead: (kit, random, z) => {
       const hue = pickInt(random, 0, NEON.length);
-      festoon(
-        FRONTAGE,
-        6.6,
-        1.1,
-        22,
-        (x, y, i) => {
-          kit.shape(
-            BULB,
-            i % 3 === 0 ? 'pulse' : 'glow',
-            lit(i % 4 === 0 ? NEON[hue] : 0xffd08a, 2),
-            [x, y - 0.1, z],
-            [0.075, 0.1, 0.075]
-          );
-        },
-        (a, b) => cord(kit, 0x15131c, a, b, 0.014),
-        z
+      kit.at(0, 0, z, 0, () =>
+        onApproach(kit, (own, close) =>
+          festoon(
+            FRONTAGE,
+            6.6,
+            1.1,
+            22,
+            (x, y, i) =>
+              stringLamp(own, close, [x, y, 0], {
+                colour: lit(i % 4 === 0 ? NEON[hue] : 0xffd08a, 2),
+                layer: i % 3 === 0 ? 'pulse' : 'glow',
+                size: 0.068,
+              }),
+            (a, b) => cord(own, 0x15131c, a, b, 0.014)
+          )
+        )
       );
     },
   };
-}
-
-function bulbs(kit: StreetKit, half: number, bottom: number, top: number, z: number) {
-  const spots: [number, number][] = [];
-  const n = Math.round((half * 2) / 0.3);
-  for (let i = 0; i <= n; i++) spots.push([-half + (i / n) * half * 2, top]);
-  for (let i = n; i >= 0; i--) spots.push([-half + (i / n) * half * 2, bottom]);
-  spots.forEach(([x, y], i) => kit.bud(i % 2 ? 'beat' : 'offbeat', lit(0xffd27a, 2.3), [x, y, z], 0.05, i));
 }
 
 function hatTipper(kit: StreetKit, y: number) {
@@ -366,91 +306,6 @@ function hatTipper(kit: StreetKit, y: number) {
     stroke(layer, 0xffb02e, ring(cx, cy, 0.46, 0.62, 0.1 - lean * 0.5, Math.PI - 0.1 - lean * 0.5));
     stroke(layer, 0x4fe3ff, hand);
   }
-}
-
-function foyer(kit: StreetKit) {
-  const [stone, paint] = [0xb39a78, 0x5e1a26];
-  for (const x of [-3.6, 0, 3.6]) {
-    const [l, r, y, t] = [x - 0.85, x + 0.85, 5.9, 10.4];
-    beam(kit, 'solid', stone, [l - 0.25, y - 0.1, l, t + 0.25], 0, 0.22);
-    beam(kit, 'solid', stone, [r, y - 0.1, r + 0.25, t + 0.25], 0, 0.22);
-    ledge(kit, stone, [x, t, 0], [2.3, 0.3, 0.32]);
-    ledge(kit, stone, [x, y - 0.3, 0], [2.4, 0.22, 0.34]);
-    kit.room({ kind: 'home', room: [3.4, 5.4, 5, 0.3], panes: [3, 4], light: 1, drapes: 1 }, [x, y, 0.03], [1.7, 4.5]);
-    for (const at of [l + 0.57, r - 0.57]) beam(kit, 'solid', paint, [at - 0.03, y, at + 0.03, t], 0.03, 0.05);
-    for (const at of [7.02, 8.15, 9.28]) beam(kit, 'solid', paint, [l, at - 0.03, r, at + 0.03], 0.03, 0.045);
-  }
-  const [half, top, door] = [4.8, 3.1, 2.3];
-  kit.room(
-    { kind: 'home', room: [9.6, 3.3, 5, 0], panes: [8, 1], light: 1.15, drapes: 0 },
-    [0, 0.1, 0.03],
-    [9.6, top - 0.1]
-  );
-  for (let i = 0; i <= 8; i++) {
-    const x = (i / 8 - 0.5) * half * 2;
-    beam(kit, 'solid', paint, [x - 0.07, 0.1, x + 0.07, top], 0.03, i % 2 ? 0.07 : 0.14);
-    if (i < 8) kit.rod('iron', 0x9a7836, [x + 0.2, 1.05, 0.13], [x + 1, 1.05, 0.13], 0.022);
-  }
-  for (const [y0, y1] of [
-    [0.1, 0.36],
-    [door, door + 0.12],
-    [top - 0.1, top + 0.06],
-  ])
-    beam(kit, 'solid', paint, [-half, y0, half, y1], 0.03, 0.1);
-}
-
-function theatre(
-  kit: StreetKit,
-  rng: Rng,
-  marquee: UvRect,
-  posters: readonly UvRect[],
-  entrance: UvRect,
-  blade: UvRect
-) {
-  kit.at(0, 0, FRONTAGE + CORNER, Math.PI, () => {
-    kit.box('wall', 0x8a3a48, [0, 0, -4], [28, 15.4, 8], 0x3a2450);
-    ledge(kit, 0x8a6f8e, [0, 13.9, 0], [28, 0.5, 0.7]);
-    for (const x of [-5.7, 5.7]) {
-      kit.box('solid', 0xd8b98c, [x, 4.6, 0.12], [1, 7.6, 0.4], 0x8a6f8e);
-      kit.ball('solid', 0xe8c98a, [x, 12.6, 0.2], [0.6, 0.6, 0.4]);
-    }
-    if (kit.fine) foyer(kit);
-    for (const x of kit.fine ? [] : [-3.6, 0, 3.6]) {
-      kit.box('solid', 0xd8b98c, [x, 5.6, 0.05], [2.2, 5.3, 0.16], 0x9a7f98);
-      kit.box('glow', lit(0xffbd6a, 1.15), [x, 5.9, 0.12], [1.7, 4.5, 0.06], lit(0xd9563f, 0.9));
-      for (const dx of [-0.3, 0.3]) kit.box('solid', 0x4a1f2c, [x + dx, 5.9, 0.2], [0.07, 4.5, 0.05]);
-      for (const y of [7.4, 8.9]) kit.box('solid', 0x4a1f2c, [x, y, 0.2], [1.7, 0.07, 0.05]);
-    }
-    if (!kit.fine) {
-      kit.box('glow', lit(0xffd99a, 1.1), [0, 0.2, 0.05], [9.6, 3, 0.04], lit(0xff9d5c, 1));
-      for (const x of [-3, -1, 1, 3]) kit.pane(entrance, x, 0.1, 0.12, 1.5, 3);
-    }
-    [...posters, posters[0]].forEach((picture, i) => {
-      const x = [-7.3, -5.6, 5.6, 7.3][i];
-      kit.box('solid', 0xd3a857, [x, 0.7, 0.08], [1.5, 2.2, 0.1]);
-      kit.pane(picture, x, 0.8, 0.15, 1.34, 2);
-    });
-    kit.slab('solid', 0x7a1526, [0, 4.05, 1.55], [12, 1.5, 3.1]);
-    kit.pane(marquee, 0, 3.4, 3.12, 11.6, 1.3);
-    kit.slab('glow', lit(0xffdc9c, 1.35), [0, 3.29, 1.55], [11.6, 0.03, 2.8]);
-    for (const x of [-3.4, 3.4]) kit.light({ colour: 0xffc47e, intensity: 0.45, reach: 10, size: 2 }, [x, 3.1, 1.8]);
-    bulbs(kit, 5.95, 3.36, 4.76, 3.18);
-    for (const side of [-1, 1]) {
-      kit.at(side * 6.02, 0, 1.55, (side * Math.PI) / 2, () => bulbs(kit, 1.45, 3.36, 4.76, 0.04));
-      kit.rod('solid', 0xd3a857, [side * 5, 4.8, 2.6], [side * 5, 7.6, 0.2], 0.05);
-    }
-    kit.at(7.2, 0, 0, 0, () => hangingSign(kit, blade, 0, 5.2, 1.4, 6.2, 0x0d0b14));
-    for (const x of [-1.4, 1.4]) {
-      for (const z of [2.4, 4.2, 6, 7.8, 9.6]) {
-        kit.post('solid', 0xd8b04f, [x, 0.05, z], 0.05, 0.95);
-        kit.ball('solid', 0xd8b04f, [x, 1.04, z], [0.09, 0.09, 0.09]);
-      }
-      kit.sheet('trim', 0xa31530, [x, 0.76, 2.4], [0, 0, 7.2], [0, 0.1, 0]);
-      kit.sheet('trim', 0xa31530, [x, 0.76, 9.6], [0, 0, -7.2], [0, 0.1, 0]);
-    }
-    kit.floor('trim', 0xb01c35, -1.3, 0.2, 1.3, 10.1, 0.065);
-  });
-  if (rng() < 0.5) phoneBox(kit, 6.6, 10.4, 1.5);
 }
 
 export const SOHO: DistrictLook = {

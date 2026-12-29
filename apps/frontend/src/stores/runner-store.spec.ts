@@ -30,6 +30,25 @@ describe('runnerStore journeys', () => {
   });
 });
 
+describe('runnerStore walking', () => {
+  it('runnerStore_setFeel_changesOnlyWhatIsGivenAndIsRemembered', async () => {
+    const { state } = await load({ feel: { sensitivity: 1.7, bobbing: false } });
+    state().setFeel({ inverted: true });
+    vi.resetModules();
+    const { useRunnerStore } = await import('./runner-store');
+    expect(useRunnerStore.getState().feel).toEqual({ sensitivity: 1.7, inverted: true, view: 66, bobbing: false });
+  });
+
+  it.each([undefined, 'fast', { view: 400, sensitivity: 'lots' }])(
+    'runnerStore_savedFeel_%j_isCompletedAndKeptWithinReason',
+    async (feel) => {
+      const { state } = await load({ feel });
+      const { VIEW, EASY_FEEL } = await import('../core/walking-feel');
+      expect(state().feel).toEqual({ ...EASY_FEEL, view: typeof feel === 'object' ? VIEW.most : EASY_FEEL.view });
+    }
+  );
+});
+
 describe('runnerStore season', () => {
   afterEach(() => window.history.replaceState(null, '', '/'));
 

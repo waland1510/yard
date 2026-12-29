@@ -1,12 +1,13 @@
 import * as THREE from 'three';
+import { peg } from './court-kit';
 import { pottedPlant } from './front-doors';
-import { beam, CONE, RING, TRIANGLE } from './front-shapes';
+import { beam, CONE, made, RING, TRIANGLE } from './front-shapes';
 import type { UvRect } from './mesh-batch';
 import { WATER } from './mile-end-canal';
 import { raiseSet } from './raise-set';
 import { makeRng } from './rng';
 import { turned } from './street-furniture';
-import { lit, type Point, type Shade, StreetKit, shade } from './street-kit';
+import { lit, type Point, type Shade, StreetKit, shade, tinted } from './street-kit';
 
 const LINES = [
   [-6.2, 0.05, 0.74],
@@ -180,9 +181,10 @@ function roof(kit: StreetKit, { roof: paint }: Livery, side: number) {
     );
   for (let i = 0; i < 9; i++) {
     const [row, col] = i < 5 ? [0, i] : [1, i - 4.5];
-    kit.rod(
+    peg(
+      kit,
       'solid',
-      0x7a5a3c,
+      tinted(0x7a5a3c, 0.8 + ((i * 5) % 7) * 0.07),
       [side * 0.1, ridge + 0.05 + row * 0.085, -2.9 + col * 0.1],
       [side * 0.62, top + 0.09 + row * 0.085, -2.9 + col * 0.1],
       0.045
@@ -203,7 +205,7 @@ function stern(kit: StreetKit, { body, line }: Livery) {
     );
     for (const side of [-1, 1]) {
       kit.at(side * 0.31, DECK + 0.08, 0.02, -side * 0.28, () => {
-        kit.sheet('trim', body, [side > 0 ? 0 : -0.33, 0, 0], [0.33, 0, 0], [0, 1.08, 0]);
+        kit.slab('trim', body, [side * 0.165, 0.54, -0.012], [0.33, 1.08, 0.024]);
         kit.sheet('trim', line, [side > 0 ? 0.04 : -0.29, 0.1, 0.006], [0.25, 0, 0], [0, 0.4, 0]);
         kit.sheet('trim', 0x2c5b79, [side > 0 ? 0.04 : -0.29, 0.58, 0.006], [0.25, 0, 0], [0, 0.4, 0], 0xe0b48a);
         for (const [x, y, r, dye] of [
@@ -223,28 +225,87 @@ function stern(kit: StreetKit, { body, line }: Livery) {
   kit.rod('solid', 0x8a5f38, neck[3], [0.02, 1.36, -4.95], 0.026);
 }
 
+const COVER = { to: 4.6, foot: 0.74, ridge: 1.58, aft: 0.95, fore: 0.77, panels: 4 } as const;
+const [CANVAS, WEBBING] = [0x2b3438, 0x4c5659];
+
+function onCover(side: number, share: number, down: number, lift = 0): Point {
+  const { to, foot, ridge, aft, fore } = COVER;
+  const half = aft + (fore - aft) * share;
+  return [side * (half * down + lift * 0.66), ridge + (foot - ridge) * down + lift * 0.75, FORE + (to - FORE) * share];
+}
+
+const patch = (
+  side: number,
+  [from, to]: readonly [number, number],
+  [high, low]: readonly [number, number],
+  lift = 0
+) => {
+  const [a, b, c, d] = [
+    onCover(side, to, low, lift),
+    onCover(side, from, low, lift),
+    onCover(side, from, high, lift),
+    onCover(side, to, high, lift),
+  ];
+  return side > 0 ? ([a, b, c, d] as const) : ([b, a, d, c] as const);
+};
+
+function coverOverBow(kit: StreetKit) {
+  const { to, ridge, panels } = COVER;
+  const sew = (colour: Shade, ...cut: Parameters<typeof patch>) => {
+    const cloth = made([patch(...cut)], ([, y, z]) => [z, y]);
+    kit.shape(cloth, 'solid', colour, [0, 0, 0], WHOLE);
+    cloth.dispose();
+  };
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < panels; i++) {
+      sew(tinted(CANVAS, i % 2 ? 0.92 : 1.1), side, [i / panels, (i + 1) / panels], [0, 1]);
+      if (i) sew(WEBBING, side, [i / panels - 0.012, i / panels + 0.012], [0.02, 0.93], 0.006);
+      for (const along of [0.25, 0.75]) {
+        const share = (i + along) / panels;
+        const eye = onCover(side, share, 0.955, 0.018);
+        const [x, y, z] = onCover(side, share, 1.16);
+        kit.shape(RING, 'iron', BRASS, eye, [0.02, 0.02, 0.05], [0, (side * Math.PI) / 2, 0]);
+        kit.rod('solid', 0xb9ab8a, eye, [x + side * 0.02, y, z], 0.007);
+      }
+    }
+    sew(WEBBING, side, [0, 1], [0.92, 1], 0.008);
+    sew(WEBBING, side, [0.965, 1], [0, 0.92], 0.007);
+  }
+  kit.slab('trim', 0x6f4d2f, [0, ridge + 0.012, (FORE + to) / 2 + 0.02], [0.2, 0.035, to - FORE + 0.02]);
+}
+
 function bow(kit: StreetKit, { body, line }: Livery) {
-  const [to, height] = [4.6, 0.86];
-  const canvas = 0x23282e;
+  const [to, height] = [COVER.to, COVER.ridge - COVER.foot];
   kit.sheet('trim', body, [-0.98, DECK, FORE], [1.96, 0, 0], [0, FOOT + EAVES - DECK, 0]);
   kit.shape(TRIANGLE, 'trim', body, [0, FOOT + EAVES - 0.01, FORE], [1.72, 0.1, 1]);
-  kit.sheet('solid', canvas, [0.92, 0.72, to], [0, 0, FORE - to], [-0.92, height, 0]);
-  kit.sheet('solid', canvas, [-0.92, 0.72, FORE], [0, 0, to - FORE], [0.92, height, 0]);
-  kit.shape(TRIANGLE, 'trim', body, [0, 0.72, to], [1.84, height, 1]);
-  kit.shape(TRIANGLE, 'trim', line, [0, 0.8, to + 0.006], [1.5, height * 0.8, 1]);
-  kit.shape(TRIANGLE, 'trim', body, [0, 0.83, to + 0.01], [1.36, height * 0.72, 1]);
-  kit.shape(CONE, 'iron', BRASS, [0, 1.36, to + 0.02], [0.09, 0.12, 0.09], [-Math.PI / 2, 0, 0]);
-  kit.ball('glow', lit(0xffe2b0, 1.9), [0, 1.36, to + 0.14], [0.07, 0.07, 0.03]);
+  coverOverBow(kit);
+  kit.shape(TRIANGLE, 'trim', body, [0, COVER.foot, to], [COVER.fore * 2, height, 1]);
+  kit.shape(TRIANGLE, 'trim', line, [0, COVER.foot + 0.08, to + 0.006], [1.26, height * 0.8, 1]);
+  kit.shape(TRIANGLE, 'trim', body, [0, COVER.foot + 0.11, to + 0.01], [1.13, height * 0.72, 1]);
+  const lamp: Point = [0, 1.34, to + 0.19];
+  kit.slab('iron', BRASS, [0, lamp[1] - 0.1, to + 0.08], [0.035, 0.2, 0.05]);
+  kit.shape(CONE, 'iron', BRASS, lamp, [0.105, 0.17, 0.105], [-Math.PI / 2, 0, 0]);
+  kit.shape(RING, 'iron', BRASS, lamp, [0.1, 0.1, 0.35]);
+  kit.ball('glow', lit(0xffe2b0, 1.9), [0, lamp[1], lamp[2] - 0.01], [0.092, 0.092, 0.03]);
   kit.post('iron', BLACK, [0, 0.8, 5.35], 0.035, 0.24);
   kit.rod('iron', BLACK, [-0.12, 1, 5.35], [0.12, 1, 5.35], 0.025);
   for (const side of [-1, 1]) {
-    kit.rod('solid', 0xcfc2a0, [side * 0.5, 0.86, 5.5], [side * 0.62, 0.34, 5.42], 0.075);
+    fender(kit, 0xcfc2a0, [side * 0.52, 0.8, 5.56], [side * 0.66, 0.34, 5.46], 0.075);
     for (const [z, half] of [
       [-3.4, 1.05],
       [2.2, 1.05],
     ])
-      kit.rod('solid', 0x2a2620, [side * (half + 0.05), 0.62, z], [side * (half + 0.05), 0.16, z], 0.06);
+      fender(kit, 0x2a2620, [side * (half + 0.05), 0.62, z], [side * (half + 0.05), 0.16, z], 0.06);
   }
+}
+
+function fender(kit: StreetKit, rope: Shade, top: Point, foot: Point, thick: number) {
+  peg(kit, 'solid', rope, top, foot, thick);
+  for (const share of [0.12, 0.5, 0.88]) {
+    const at = (axis: 0 | 1 | 2) => top[axis] + (foot[axis] - top[axis]) * share;
+    kit.shape(RING, 'solid', 0x8d7c5c, [at(0), at(1), at(2)], [thick, thick, 0.28], [Math.PI / 2, 0, 0]);
+  }
+  kit.rod('solid', 0x8d7c5c, top, [top[0] * 0.94, top[1] + 0.3, top[2]], 0.014);
 }
 
 export function livedInBoat(side: -1 | 1, name: UvRect, signs: THREE.Texture, breeze: { value: number }): THREE.Group {

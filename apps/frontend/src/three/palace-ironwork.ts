@@ -96,13 +96,28 @@ export function palaceLantern(kit: StreetKit, [x, y, z]: Point, scale: number): 
   kit.shape(SPEAR, 'solid', GOLD, at(1.24), size(0.04, 0.07));
 }
 
+function crownedWreath(metal: StreetKit, face: number) {
+  for (let i = 0; i < 18; i++) {
+    const angle = (i / 18) * Math.PI * 2;
+    const spot: Point = [Math.sin(angle) * 0.27, Math.cos(angle) * 0.27, face];
+    metal.shape(SPEAR, 'solid', GOLD, spot, [0.05, 0.1, 0.035], [0, 0, -angle - Math.PI / 2 - 0.4]);
+  }
+  metal.slab('solid', GOLD, [0, -0.09, face], [0.24, 0.05, 0.05]);
+  for (const [dx, tall] of [
+    [-0.09, 0.09],
+    [0, 0.13],
+    [0.09, 0.09],
+  ])
+    metal.shape(SPEAR, 'solid', GOLD, [dx, tall * 0.7 - 0.05, face], [0.045, tall, 0.03]);
+}
+
 export function palacePier(stone: StreetKit, metal: StreetKit, [x, z]: readonly [number, number], height: number) {
   const wide = 1.36;
   stone.box('solid', tinted(PORTLAND, 0.86), [x, 0, z], [wide + 0.5, 0.42, wide + 0.5], DRESSED);
   stone.box('solid', DRESSED, [x, 0.42, z], [wide + 0.26, 0.2, wide + 0.26]);
   stone.box('solid', PORTLAND, [x, 0.62, z], [wide, height - 1.2, wide], DRESSED);
   stone.at(x, 0, z, 0, () => {
-    for (const yaw of [0, Math.PI / 2, -Math.PI / 2]) {
+    for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
       stone.at(0, 0, 0, yaw, () => {
         const [low, high, half] = [0.84, height - 1, wide / 2];
         for (const side of [-1, 1])
@@ -114,20 +129,7 @@ export function palacePier(stone: StreetKit, metal: StreetKit, [x, z]: readonly 
   const beds = Math.round((height - 1.9) / 0.44);
   for (let i = 1; i < beds; i++)
     stone.box('solid', 0x8d8474, [x, 0.86 + (i * (height - 1.9)) / beds, z], [wide + 0.012, 0.022, wide + 0.012]);
-  const middle = height * 0.53;
-  const face = z + wide / 2 + 0.04;
-  for (let i = 0; i < 18; i++) {
-    const angle = (i / 18) * Math.PI * 2;
-    const spot: Point = [x + Math.sin(angle) * 0.27, middle + Math.cos(angle) * 0.27, face];
-    metal.shape(SPEAR, 'solid', GOLD, spot, [0.05, 0.1, 0.035], [0, 0, -angle - Math.PI / 2 - 0.4]);
-  }
-  metal.slab('solid', GOLD, [x, middle - 0.09, face], [0.24, 0.05, 0.05]);
-  for (const [dx, tall] of [
-    [-0.09, 0.09],
-    [0, 0.13],
-    [0.09, 0.09],
-  ])
-    metal.shape(SPEAR, 'solid', GOLD, [x + dx, middle - 0.05 + tall * 0.7, face], [0.045, tall, 0.03]);
+  for (const yaw of [0, Math.PI]) metal.at(x, height * 0.53, z, yaw, () => crownedWreath(metal, wide / 2 + 0.04));
   for (const [y, wider, thick] of [
     [height - 0.58, 0.16, 0.12],
     [height - 0.46, 0.34, 0.14],

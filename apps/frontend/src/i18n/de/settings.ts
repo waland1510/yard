@@ -1,7 +1,7 @@
 import type { Reader } from '../facts';
 import { capital } from '../grammar';
 import type { Wording } from '../wording';
-import { allOf } from './numbers';
+import { allOf, oneDecimal } from './numbers';
 import { cityOf } from './places';
 import { rideForms, ticketCount } from './rides';
 import { table } from './table';
@@ -82,7 +82,7 @@ const rules: Settings['rules'] = {
       {
         title: 'Steuerung',
         items: [
-          'Auf der Straße: Sieh dich um und klick auf ein Fahrzeug oder eine Station, um loszufahren.',
+          'Auf der Straße: Sieh dich um und geh mit den Pfeiltasten, WASD oder am Touchscreen mit dem Stick umher. Klick auf ein Fahrzeug oder eine Station oder drück E, um loszufahren. H zeigt alle Tasten.',
           'Auf der Karte: Klick auf eine leuchtende Haltestelle, um zu ziehen. Auf der Google-Karte öffnet ein Rechtsklick Street View.',
           'Oben auf dem Bildschirm wechselst du zwischen beiden, von der Straße aus auch mit Tab. M listet deine Züge auf.',
         ],
@@ -137,6 +137,15 @@ export const settings: Settings = {
     googleFailed: 'Google Maps lädt gerade nicht',
     wrongCity: 'Zeigt London, gejagt wird aber in Toronto',
   },
+  walking: {
+    title: 'Zu Fuß',
+    sensitivity: { name: 'Blicktempo', says: 'Wie schnell sich die Sicht dreht' },
+    view: { name: 'Sichtfeld', says: 'Weiter gestellt zeigt es mehr Straße auf einmal' },
+    inverted: { name: 'Umgekehrte Sicht', says: 'Nach oben heißt nach unten, wie im Flugzeug' },
+    bobbing: { name: 'Kopfwippen', says: 'Die Sicht schwankt ein wenig bei jedem Schritt' },
+    degrees: (amount) => `${amount} Grad`,
+    factor: (amount) => `${oneDecimal.format(amount)}×`,
+  },
   atTheTable: {
     title: 'Am Tisch',
     invite: 'Jemanden einladen',
@@ -161,12 +170,21 @@ export const settings: Settings = {
     rules: 'Spielregeln',
     tour: 'Rundgang machen',
     tourAbout: 'In einer Minute durchs Spiel, in einem neuen Tab',
+    keysTitle: 'Tasten',
     keys: {
+      walk: ['WASD', 'Gehen. Die Pfeiltasten gehen auch und drehen dich'],
+      run: ['Umschalt', 'Halten, um zu rennen'],
+      jump: ['Leertaste', 'Springen oder eine Fahrt überspringen'],
+      crouch: ['C', 'Halten, um dich zu ducken'],
+      use: ['E', 'In das einsteigen, was du gerade ansiehst, und drinnen losfahren'],
+      closer: ['Y', 'Halten, um genauer hinzusehen. Die rechte Maustaste tut es auch'],
+      torch: ['F', 'Taschenlampe an oder aus'],
+      h: ['H', 'Diese Tasten zeigen oder verstecken'],
       tab: ['Tab', 'Von der Straße zur Karte'],
       m: ['M', 'Deine Züge auflisten'],
       space: ['Leertaste', 'Diese Fahrt überspringen'],
       s: ['S', 'Ton an oder aus'],
-      o: ['O', 'Diese Einstellungen'],
+      o: ['O', 'Einstellungen'],
       esc: ['Esc', 'Maus loslassen'],
     },
   },

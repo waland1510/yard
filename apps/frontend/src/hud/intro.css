@@ -1,7 +1,11 @@
+/* The top padding must clear the pills of top-pills.css, which lie above the card. */
 .street-intro {
   --street-intro-gap: 24px;
   --street-intro-title-gap: 16px;
-  padding: 28px 20px;
+  --street-intro-row-gap: 12px;
+  --street-intro-key-pad: 6px;
+  padding: 108px 20px;
+  scroll-padding-block: 108px;
 }
 
 .street-intro-backdrop {
@@ -12,11 +16,62 @@
 
 .street-intro-card {
   position: relative;
+  width: min(100%, 500px);
   margin: auto;
   padding: clamp(24px, 5vw, 40px);
 }
 
-@media (max-height: 540px) {
+.street-intro-keys {
+  margin-top: var(--street-intro-gap);
+  padding-top: var(--street-intro-gap);
+  border: 0 solid;
+  border-top-width: 1px;
+}
+
+@media (min-width: 601px) and (max-height: 779px) {
+  .street-intro {
+    --street-intro-gap: 16px;
+    --street-intro-title-gap: 10px;
+    padding-bottom: 20px;
+  }
+
+  .street-intro-card {
+    padding-block: 26px;
+  }
+}
+
+@media (min-width: 601px) and (max-height: 660px) {
+  .street-intro {
+    --street-intro-title-gap: 8px;
+    --street-intro-row-gap: 6px;
+    --street-intro-key-pad: 4px;
+    padding-block: 100px 8px;
+    scroll-padding-block: 100px 8px;
+  }
+
+  .street-intro-card {
+    padding-block: 20px;
+  }
+}
+
+@media (min-width: 601px) and (max-height: 600px) {
+  .street-intro-card {
+    display: grid;
+    grid-template: auto auto / 1fr 1fr;
+    column-gap: 28px;
+    width: min(100%, 780px);
+    padding: 18px 28px;
+  }
+
+  .street-intro-keys {
+    grid-area: 1 / 2 / 3 / 3;
+    margin: 0;
+    padding: 0 0 0 28px;
+    border-width: 0 0 0 1px;
+  }
+}
+
+@media (max-width: 600px) and (max-height: 540px) {
   .street-intro {
     padding-block: 12px;
     scroll-padding-block: 12px;

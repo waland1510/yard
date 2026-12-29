@@ -10,6 +10,7 @@ export interface Journey extends Trip {
   controller: AbortController;
   line: JourneyLine;
   place: string;
+  onFoot: boolean;
 }
 
 interface JourneyStore {
@@ -17,7 +18,7 @@ interface JourneyStore {
   journey: Journey | null;
   phase: JourneyPhase;
   board: (
-    trip: { ride: Trip['ride']; role: RoleType; destination: number; secret: boolean },
+    trip: { ride: Trip['ride']; role: RoleType; destination: number; secret: boolean; onFoot?: boolean },
     controller?: AbortController
   ) => void;
   setPhase: (phase: JourneyPhase) => void;
@@ -30,7 +31,7 @@ export const useJourneyStore = create<JourneyStore>((set) => ({
   journey: null,
   phase: 'boarding',
 
-  board: ({ ride, role, destination, secret }, controller = new AbortController()) => {
+  board: ({ ride, role, destination, secret, onFoot = false }, controller = new AbortController()) => {
     const { theme, channel, moves } = useGameStateStore.getState();
     const trip: Trip = { ride, theme, role, destination, hushed: secret && ride !== 'river' };
     trips += 1;
@@ -40,6 +41,7 @@ export const useJourneyStore = create<JourneyStore>((set) => ({
         ...trip,
         id: trips,
         controller,
+        onFoot,
         line: journeyLine(trip, channel, moves),
         place: nodeDisplayName(destination, trip.theme),
       },
@@ -50,3 +52,4 @@ export const useJourneyStore = create<JourneyStore>((set) => ({
 }));
 
 export const selectTravelling = (s: JourneyStore): boolean => s.journey !== null;
+export const selectOnFoot = (s: JourneyStore): boolean => s.journey?.onFoot ?? false;

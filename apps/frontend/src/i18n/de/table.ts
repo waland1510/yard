@@ -24,6 +24,8 @@ const rides: Table['rides'] = {
   refusal: (ride) => (ride.guard ? isStanding(ride.guard) : noTicketFor(ride)),
   cost: ({ paying, to }) => ticketCount(to.theme, paying, 1),
   leftAfter,
+  setOff: { click: 'oder klicken, und los', tap: 'Tippen, und los' },
+  walkOut: 'Geh raus und schau dich um',
   sign: (ride) => {
     if (ride.guard) return `${way(ride)}. ${isStanding(ride.guard)}`;
     if (ride.left <= 0) return `${way(ride)}. ${noTicketFor(ride)}`;
@@ -219,7 +221,7 @@ export const table: Table = {
     afterMoveHint: 'So viele Haltestellen müssten sie absuchen, je nach Ticket',
     afterRide: (theme, paying, count) => `${nameOfRide(theme, paying)}: ${stops(count)}`,
     pin: 'Nadel setzen',
-    pinning: 'Tippe auf den Ort',
+    pinning: 'Wähl einen Ort',
     pinHint: 'Zeig deinem Team deinen besten Tipp. Tippe auf deine Nadel, um sie wieder herauszuziehen.',
     key: 'Legende',
     roadsOn: 'Zeig auf eine Haltestelle, um zu sehen, wohin es von dort weitergeht',
@@ -248,6 +250,7 @@ export const table: Table = {
     here: 'Du bist hier',
     tickets: 'Deine Tickets',
     lookHint: 'Klick auf die Straße, um dich umzusehen',
+    thumb: { walk: 'Gehen', jump: 'Springen', crouch: 'Ducken', torch: 'Taschenlampe' },
   },
   intro: {
     kicker: 'Scotland Yard · Ego-Perspektive',
@@ -259,12 +262,14 @@ export const table: Table = {
     controls: 'Steuerung der Straßenansicht',
     mouse: [
       ['Maus', 'Umsehen'],
-      ['Klick', 'In das einsteigen, was im Fadenkreuz ist'],
-      ['M', 'Deine Züge auflisten'],
+      ['↑ ← ↓ →', 'Gehen und drehen, mit Umschalt rennen. W A S D gehen auch'],
+      ['E', 'In das einsteigen, was du gerade ansiehst. Ein Klick geht auch'],
+      ['H', 'Alle Tasten zeigen'],
       ['Esc', 'Maus loslassen'],
     ],
     touch: [
       ['Wischen', 'Umsehen'],
+      ['Stick', 'Gehen, und ganz am Rand rennen'],
       ['Tippen', 'Fahrzeug wählen'],
     ],
     enter: 'Ab auf die Straße',

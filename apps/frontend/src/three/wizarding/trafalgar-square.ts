@@ -1,13 +1,32 @@
 import * as THREE from 'three';
+import { darker, WHOLE } from '../court-kit';
+import { PEA } from '../goods-shapes';
 import { patchMaterial } from '../material-patch';
 import { modelled } from '../modelled';
 import { nameBoard } from '../name-board';
-import type { Point } from '../street-kit';
+import { bevelled } from '../street-furniture';
+import type { Point, StreetKit } from '../street-kit';
 import type { Restyle, Stage } from '../world-set';
-import { chess } from './trafalgar-square-chess';
+import { chess, knightsAhead } from './trafalgar-square-chess';
 import { wandLight, wizard } from './trafalgar-square-wizard';
 
 const COLUMN: Point = [0, 17.34, -26];
+const NOTICE = [4.6, 0.08, -6.5, -0.4] as const;
+
+function easel(kit: StreetKit) {
+  const [oak, brass] = [0x5a3c26, 0xc9973f];
+  const beam = (size: Point, at: Point, tilt?: Point, colour = oak) =>
+    kit.shape(bevelled(...size, 0.012), 'solid', colour, at, WHOLE, tilt);
+  beam([1.86, 0.96, 0.05], [0, 1.02, 0.06], undefined, darker(oak, 0.7).getHex());
+  for (const y of [0.55, 1.49]) beam([1.94, 0.08, 0.1], [0, y, 0.065]);
+  for (const side of [-1, 1]) {
+    beam([0.08, 1.02, 0.1], [side * 0.93, 1.02, 0.065]);
+    beam([0.09, 1.66, 0.08], [side * 0.72, 0.8, -0.02], [-0.03, 0, side * -0.04]);
+    kit.shape(PEA, 'solid', brass, [side * 0.93, 1.57, 0.065], [0.055, 0.055, 0.055]);
+  }
+  beam([0.08, 1.52, 0.07], [0, 0.72, -0.3], [0.38, 0, 0]);
+  beam([1.36, 0.07, 0.05], [0, 0.32, -0.03]);
+}
 
 /** The lions watch the game. */
 function wakeLions({ london, onTick }: Stage) {
@@ -49,15 +68,21 @@ function wakeLions({ london, onTick }: Stage) {
 }
 
 export const trafalgarSquare: Restyle = {
-  add: (stage) => {
+  *add(stage) {
     const { kit, atlas, fine } = stage;
-    const notice = modelled((notes) => {
-      notes.at(4.6, 0.08, -6.5, -0.4, () => {
-        notes.box('solid', 0x4b3322, [0, 0, 0], [0.12, 0.7, 0.1]);
-        notes.box('solid', 0x4b3322, [0, 0.55, 0.06], [1.78, 0.94, 0.06]);
-      });
-    });
-    chess(stage, [wizard(fine).translate(...COLUMN), notice]);
+    yield* knightsAhead(fine);
+    const notice = modelled((notes) => notes.at(...NOTICE, () => easel(notes)));
+    yield;
+    const beside = new THREE.Object3D();
+    beside.position.set(NOTICE[0], NOTICE[1], NOTICE[2]);
+    beside.rotation.y = NOTICE[3];
+    stage.group.add(beside);
+    chess(
+      stage,
+      [wizard(fine).translate(...COLUMN), notice],
+      [{ of: beside, at: [-0.75, -0.38, 0, 0.38, 0.75].map((x) => [x, 0, 0]), wide: 0.2, tall: 1.6 }]
+    );
+    yield;
     wandLight(stage, COLUMN);
     wakeLions(stage);
 
@@ -74,8 +99,6 @@ export const trafalgarSquare: Restyle = {
         layer.fillText('since 1843. No hints, please.', w / 2, 136, w * 0.86);
       }
     });
-    kit.at(4.6, 0.08, -6.5, -0.4, () => {
-      kit.pane(sign, 0, 0.59, 0.125, 1.7, 0.85);
-    });
+    kit.at(...NOTICE, () => kit.pane(sign, 0, 0.59, 0.096, 1.7, 0.85));
   },
 };

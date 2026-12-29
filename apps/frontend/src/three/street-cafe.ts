@@ -171,22 +171,22 @@ function plainTable(kit: StreetKit, top: Shade, cups: boolean) {
   kit.shape(cup, 'trim', CHINA, [-0.16, 0.755, -0.07], WHOLE);
 }
 
-export function cafeTable(kit: StreetKit, x: number, z: number, top: Shade, wood: Shade) {
-  const away = kit.world(x, 0, z).length();
+export function cafeTable(street: StreetKit, x: number, z: number, top: Shade, wood: Shade) {
+  street.at(x, 0, z, 0, () => street.stall((kit) => laid(kit, top, wood)));
+}
+
+function laid(kit: StreetKit, top: Shade, wood: Shade) {
+  const away = kit.seenFrom();
   const close = away < CLOSE;
-  kit.at(x, 0, z, kit.extra() * 0.5 - 0.25, () => {
+  kit.at(0, 0, 0, kit.extra() * 0.5 - 0.25, () => {
     const second = kit.extra() < 0.5 ? 'coffee' : 'wine';
     if (close) laidTable(kit, top, second);
     else plainTable(kit, top, away < CUPS_SHOW);
   });
   for (const side of [-1, 1]) {
     const pulled = 0.6 + kit.extra() * 0.14;
-    kit.at(
-      x + side * pulled,
-      0,
-      z + (kit.extra() - 0.5) * 0.12,
-      -side * (Math.PI / 2) + (kit.extra() - 0.5) * 0.7,
-      () => chair(kit, wood, close)
+    kit.at(side * pulled, 0, (kit.extra() - 0.5) * 0.12, -side * (Math.PI / 2) + (kit.extra() - 0.5) * 0.7, () =>
+      chair(kit, wood, close)
     );
   }
 }

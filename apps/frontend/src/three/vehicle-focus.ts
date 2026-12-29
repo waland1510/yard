@@ -56,16 +56,24 @@ function hullOf(group: THREE.Group, hit: THREE.Mesh): THREE.BufferGeometry {
   const solid: { geometry: THREE.BufferGeometry; place: THREE.Matrix4 }[] = [];
   let points = 0;
   let corners = 0;
-  group.traverse((object) => {
-    if (!(object instanceof THREE.Mesh) || object === hit || !object.visible) return;
+  const outside: THREE.Object3D[] = [];
+  const look = (object: THREE.Object3D) => {
+    // An LOD holds only what is small or indoors, which would shine through the doors.
+    if (object instanceof THREE.LOD || !object.visible) return;
+    outside.push(object);
+    object.children.forEach(look);
+  };
+  look(group);
+  for (const object of outside) {
+    if (!(object instanceof THREE.Mesh) || object === hit) continue;
     const material = Array.isArray(object.material) ? object.material[0] : object.material;
     const geometry: THREE.BufferGeometry = object.geometry;
     const { position, normal } = geometry.attributes;
-    if (!material.visible || material.transparent || !position || !normal) return;
+    if (!material.visible || material.transparent || !position || !normal) continue;
     solid.push({ geometry, place: toGroup.clone().multiply(object.matrixWorld) });
     points += position.count;
     corners += geometry.index?.count ?? position.count;
-  });
+  }
   const positions = new Float32Array(points * 3);
   const normals = new Float32Array(points * 3);
   const indices = new Uint32Array(corners);

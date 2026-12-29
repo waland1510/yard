@@ -4,8 +4,16 @@ import { LIVERPOOL_STREET, landmarkScene } from '../core/map-data';
 import { platformDistance, platformPhase } from '../core/rail-timing';
 import { levelCuts } from '../test/level-cuts';
 import { installMatchMedia } from '../test/match-media';
-import { buildLiverpoolStreet } from './liverpool-street';
+import { explore } from '../test/on-foot';
+import { createFooting } from './footing';
+import { trackBeds } from './liverpool-beds';
+import { DECK } from './liverpool-hall';
+import { buildLiverpoolStreet, LIVERPOOL_YAW, TRACK_BEDS } from './liverpool-street';
+import { TRACK } from './liverpool-trains';
 import { INDOORS } from './set-kit';
+import { StreetKit } from './street-kit';
+import { limitSolids } from './street-limits';
+import { companyOf } from './throng';
 
 vi.mock('./canvas-textures', async () => ({
   ...(await vi.importActual<typeof import('./canvas-textures')>('./canvas-textures')),
@@ -32,6 +40,31 @@ afterEach(() => vi.restoreAllMocks());
 
 it('landmarkScene_liverpoolStreet_isFoundAtItsStop', () => {
   expect(landmarkScene(LIVERPOOL_STREET)).toBe('liverpool-street');
+});
+
+function holds(line: (typeof TRACK_BEDS)[number]['line'], x: number, z: number): boolean {
+  const sides = line.map(([ax, az], i) => {
+    const [bx, bz] = line[(i + 1) % line.length];
+    return ((bx - ax) * (z - az) - (bz - az) * (x - ax)) / Math.hypot(bx - ax, bz - az);
+  });
+  return sides.every((side) => side > -0.01) || sides.every((side) => side < 0.01);
+}
+
+it('trackBeds_theirKerb_standsWithinTheLineThatKeepsPeopleOff', () => {
+  const kit = new StreetKit(true);
+  trackBeds(kit, null);
+  const height = kit.layers.get('trim')?.geometry().attributes.position as THREE.BufferAttribute;
+  const point = new THREE.Vector3();
+  const turned = new THREE.Matrix4().makeRotationY(LIVERPOOL_YAW);
+  let raised = 0;
+  for (let i = 0; i < height.count; i++) {
+    point.fromBufferAttribute(height, i);
+    if (point.y < TRACK.y + 0.1) continue;
+    raised++;
+    point.applyMatrix4(turned);
+    expect(TRACK_BEDS.some(({ line }) => holds(line, point.x, point.z))).toBe(true);
+  }
+  expect(raised).toBeGreaterThan(20);
 });
 
 it('platformDistance_rushHour_brakesAndAlternatesAtTheBuffers', () => {
@@ -94,5 +127,30 @@ it.each(['stansted-express', 'city-train'])('liverpoolStreet_trackOf_%s_isClearO
       .filter(({ x, z }) => z < 0 && z > -22 && Math.abs(x) < 1.9)
   );
   expect(beside).toEqual([]);
+  dispose();
+});
+
+it.each(['high', 'low'] as const)('liverpoolStreet_on_%s_trainsMeetNobodyOnFoot', (quality) => {
+  installMatchMedia(false);
+  const { group, tick, dispose } = buildLiverpoolStreet(quality);
+  const scene = new THREE.Scene().add(group);
+  scene.updateMatrixWorld(true);
+  const footing = createFooting(scene, limitSolids(TRACK_BEDS, 0.12), 47);
+  footing.survey(Number.POSITIVE_INFINITY);
+  const places = explore(footing, group.localToWorld(new THREE.Vector3(0, DECK.y, DECK.front - 0.8)));
+  const onTheIsland = group.localToWorld(new THREE.Vector3(0, 0, -36));
+  expect(places.some(([x, z]) => Math.hypot(x - onTheIsland.x, z - onTheIsland.z) < 0.5)).toBe(true);
+  const lines = ['stansted-express', 'city-train'].map((name) => group.getObjectByName(name)?.parent as THREE.Object3D);
+  const trains = lines.map(companyOf);
+  for (let t = 0; t < 20; t += 0.5) {
+    tick(t, t);
+    for (const train of trains)
+      expect(
+        places.filter(([x, z, y]) => {
+          const push = train.clear(x, z, y);
+          return push.x !== 0 || push.z !== 0;
+        })
+      ).toEqual([]);
+  }
   dispose();
 });

@@ -1,8 +1,9 @@
 import { sendHome } from '../stagecraft/camden-market-tools';
 import type { Restyle } from '../world-set';
+import { landedGift } from './arena-gear';
 import { SPONSOR_SIGNS } from './chinatown-signs';
 import { linedNotice, noticeStand } from './notting-hill-notice';
-import { capitolArt, landedGift, mastScreen, scoresPicture, standard } from './pieces';
+import { capitolArt, mastScreen, scoresPicture, standard } from './pieces';
 import { type Drop, hovercraft, sponsorGifts } from './sky';
 
 const PAVEMENT = 0.075;
@@ -38,7 +39,7 @@ const FESTIVAL = ['lion-shoes', 'festival-paper'];
 export const chinatown: Restyle = {
   signs: SPONSOR_SIGNS,
   atlas: [1024, 512],
-  add: ({ kit, atlas, group, london, fine, onTick }) => {
+  *add({ kit, atlas, group, london, fine, onTick }) {
     if (!fine) {
       sendHome(london, (part) => part.getObjectByName('festival-lion') !== undefined);
       for (const name of FESTIVAL) london.getObjectByName(name)?.removeFromParent();

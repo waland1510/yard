@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HEART, SWEETS } from '../confections';
 import { CONE, DRUM } from '../front-shapes';
+import { CUP } from '../goods-shapes';
 import { WATER_LEVEL } from '../serpentine';
 import { type Point, StreetKit } from '../street-kit';
 import { loft, type Rib } from './hyde-park-loft';
@@ -60,7 +61,7 @@ function wing(feathers: number, thick: number, fine: boolean) {
     depth: thick,
     curveSegments: fine ? 5 : 2,
     bevelEnabled: fine,
-    bevelSegments: 2,
+    bevelSegments: 1,
     bevelSize: 0.045,
     bevelThickness: 0.045,
   }).rotateY(-Math.PI / 2);
@@ -145,8 +146,8 @@ function float(kit: StreetKit) {
     ],
   });
   if (kit.fine) {
-    kit.shape(CONE, 'solid', 0xfff0c0, [-0.62, 0.56, 0.06], [0.07, -0.16, 0.07]);
-    kit.ball('solid', SWEETS[0], [-0.62, 0.58, 0.06], [0.06, 0.045, 0.06]);
+    kit.shape(CUP, 'solid', 0xfff0c0, [-0.62, 0.34, 0.06], [0.08, 0.16, 0.08]);
+    kit.clump('solid', SWEETS[0], [-0.62, 0.5, 0.06], [0.07, 0.06, 0.07]);
   }
 }
 

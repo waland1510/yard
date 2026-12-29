@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { nextFrame } from './in-turns';
 import { breath, paintNext, paintWaiting } from './paint-later';
 
 export interface Rehearsal {
@@ -25,8 +26,6 @@ const SHORT_TURN_MS = 5;
 const QUICK_CARD_MS = 15;
 const MOST_AT_ONCE = 4;
 const STAGE = 31;
-
-const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 const isPart = (object: THREE.Object3D): object is Part =>
   'geometry' in object && 'material' in object && Boolean(object.material);
@@ -237,8 +236,8 @@ export function createRehearsal(
         },
       }));
       await performMeanwhile(compiling, signal);
-      keepShaders(parts.flatMap(materialsOf));
-      await paintWaiting(signal);
+      keepShaders([...partsOf(scene), ...parts].flatMap(materialsOf));
+      await paintWaiting(signal, SHORT_TURN_MS);
       await linked(renderer.info.programs ?? [], signal);
       await performMeanwhile([...shadowTurns(parts), ...partTurns(parts)], signal);
     },

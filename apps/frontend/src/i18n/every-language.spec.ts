@@ -62,6 +62,10 @@ describe.each(LANGUAGE_CODES)('the wording in %s', (code) => {
     }
   });
 
+  it('settings_lookSpeed_isWrittenWithTheLanguagesOwnDecimalSign', () => {
+    expect(wording.settings.walking.factor(1.2)).toBe(code === 'en' ? '1.2×' : '1,2×');
+  });
+
   it('radioScript_everySlot_isFilled', () => {
     const about: Record<Cue, Omit<RadioFacts, 'theme'>> = {
       opening: {},

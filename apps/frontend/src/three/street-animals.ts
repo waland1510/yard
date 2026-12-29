@@ -94,7 +94,7 @@ export class Animal {
     const { tall, long, wide } = breed;
     const [sin, cos] = [Math.sin(m.yaw), Math.cos(m.yaw)];
     puppets.frame(m.x + beside * cos + ahead * sin, ground + lift, m.z + ahead * cos - beside * sin, m.yaw, m.size);
-    puppets.stand(body);
+    puppets.stand(body, Math.max(0.14, long * 0.32), tall + 0.15);
     puppets.put(this.shade, 0, 0.012 - lift, 0, [wide * 1.9, 1, long * 0.75]);
 
     const going = still ? 0 : smooth(0.05, 0.6, m.pace);

@@ -16,7 +16,7 @@ const PAVEMENT = 0.069;
 /** The boot, the record, the neon round the boards, and the star of it over the roofs. */
 function modern(x: number, y: number, z: number, part: string) {
   if (z < -29.4 && y > 9.8 && Math.abs(x) < 2.2 && part !== 'set-wall') return y > 11.4 || part === 'set-iron';
-  if (x > 7.5 && x < 13.6 && y > 3.95 && y < 9.9 && z > -16.6 && z < -14.2) return true;
+  if (x > 7.5 && x < 13.6 && y > (part === 'set-iron' ? 3.3 : 3.95) && y < 9.9 && z > -16.6 && z < -14.2) return true;
   if (Math.hypot(x + 10.84, y - 6.95) < 2.95 && z > -16.62 && z < -15.2) return true;
   if (part !== 'set-glow') return false;
   if (z < -16.4 && z > -16.8 && y > 7) return true;
@@ -55,9 +55,10 @@ export const camdenMarket: Restyle = {
   signs: SIGNS,
   atlas: [1024, 512],
   without: ['painted-glow'],
-  add: (stage) => {
+  *add(stage) {
     const { kit, group, london, fine, onTick } = stage;
     clearOut(london, modern);
+    yield;
     sendHome(london, (part) => part instanceof THREE.Group && part.getObjectByName('camden-stick') !== undefined);
     relight(london, ({ colour, x, z }) => {
       if (z > -8.8 && Math.abs(x) < 3 && Math.abs(x) > 2) return 0xffb066;
@@ -68,6 +69,7 @@ export const camdenMarket: Restyle = {
     duellingWands(stage);
     hauntedBand(stage);
     grillDragon(stage);
+    yield;
     if (fine) listeners(stage);
     weathervane(kit);
     const { steam, time } = steamPlumes(group);

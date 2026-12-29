@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { bow, heart } from '../confections';
+import { heart } from '../confections';
 import { RING } from '../front-shapes';
 import { modelled } from '../modelled';
 import type { Point, StreetKit } from '../street-kit';
+import { bow } from './ribbon-bow';
 
 const ROSE = new THREE.Color(0xff5aa8);
 const SEAM = new THREE.Color(0xc21f70);

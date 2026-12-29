@@ -1,48 +1,17 @@
 import * as THREE from 'three';
-import { CONE, DISC, RING } from '../front-shapes';
+import { darker, WHOLE } from '../court-kit';
+import { RING } from '../front-shapes';
 import type { UvRect } from '../mesh-batch';
 import { modelled } from '../modelled';
-import { BULB, lit, type Point, type Shade, type StreetKit, tinted } from '../street-kit';
+import { bevelled, turned } from '../street-furniture';
+import { BULB, lit } from '../street-kit';
+import { solidly } from '../throng';
+import { besom, lay } from '../wizard-besoms';
+import { carpetBag, hatBox, LEATHERS, trolley, trunk } from '../wizard-luggage';
 import { birdCage } from '../wizard-props';
 import type { Stage } from '../world-set';
 
 const BRASS = 0xc99542;
-const IRON = 0x2a2830;
-export const LEATHERS = [0x8a4a2a, 0x6b2430, 0x2f5a4c, 0xa8743c, 0x3d3a66, 0x7a3a5a] as const;
-
-/** A trunk with straps, standing on y with its lock towards z. Draws on `solid` only. */
-export function trunk(kit: StreetKit, [x, y, z]: Point, [w, h, d]: Point, hide: Shade, yaw = 0) {
-  kit.at(x, y, z, yaw, () => {
-    kit.box('solid', hide, [0, 0, 0], [w, h, d], tinted(0xffffff, 0.2));
-    kit.box('solid', hide, [0, h * 0.62, 0], [w * 1.03, h * 0.38, d * 1.04]);
-    for (const side of [-1, 1]) {
-      kit.box('solid', 0x3a2016, [side * w * 0.28, 0, 0], [w * 0.09, h * 1.02, d * 1.08]);
-      kit.box('solid', BRASS, [side * w * 0.28, h * 0.42, d * 0.54], [w * 0.12, h * 0.12, 0.02]);
-      for (const up of [0, 0.86])
-        kit.box('solid', BRASS, [side * w * 0.485, up * h, d * 0.47], [w * 0.09, h * 0.14, d * 0.16]);
-    }
-    kit.box('solid', BRASS, [0, h * 0.5, d * 0.5], [w * 0.12, h * 0.2, 0.05]);
-  });
-}
-
-function hatBox(kit: StreetKit, [x, y, z]: Point, size: number, colour: Shade) {
-  kit.post('solid', colour, [x, y, z], size * 0.5, size * 0.55);
-  kit.post('solid', tinted(0xf2dcae, 0.9), [x, y + size * 0.42, z], size * 0.54, size * 0.18);
-  kit.shape(DISC, 'solid', 0xf2dcae, [x, y + size * 0.601, z], [size * 0.54, size * 0.54, 1], [-Math.PI / 2, 0, 0]);
-}
-
-function trolley(kit: StreetKit) {
-  kit.box('solid', BRASS, [0, 0.28, 0], [1.5, 0.07, 0.86]);
-  for (const [dx, dz] of [
-    [-0.6, 0.4],
-    [0.6, 0.4],
-    [-0.6, -0.4],
-    [0.6, -0.4],
-  ])
-    kit.shape(RING, 'solid', IRON, [dx, 0.15, dz], [0.14, 0.14, 0.7]);
-  for (const side of [-1, 1]) kit.rod('solid', BRASS, [side * 0.72, 0.3, -0.42], [side * 0.72, 1.5, -0.56], 0.03);
-  kit.rod('solid', BRASS, [-0.72, 1.5, -0.56], [0.72, 1.5, -0.56], 0.03);
-}
 
 const TOWERS: readonly (readonly (readonly [w: number, h: number, d: number, lean: number])[])[] = [
   [
@@ -72,31 +41,75 @@ export function trolleys({ kit, fine }: Stage) {
       trolley(kit);
       let y = 0.35;
       TOWERS[i].forEach(([w, h, d, lean], k) => {
-        trunk(kit, [Math.sin(k * 2.2) * 0.08, y, 0], [w, h, d], LEATHERS[(k * 2 + i) % LEATHERS.length], lean);
-        y += h * 1.0;
+        trunk(kit, [Math.sin(k * 2.2) * 0.08, y, 0], [w, h, d], LEATHERS[(k * 2 + i) % LEATHERS.length], lean, k % 4);
+        y += h + 0.01;
       });
       if (i) hatBox(kit, [0.24, y, 0.02], 0.62, 0x6b2430);
-      birdCage(kit, [i ? -0.22 : 0.02, y, 0.05], i ? 0.8 : 0.95, i ? 0xd8c4a0 : 0xf4ecdc);
-      if (fine && i) birdCage(kit, [-1.25, -0.02, 0.2], 0.85, 0x8a6a4a);
-      if (fine && !i) trunk(kit, [1.35, 0, 0.2], [0.8, 0.5, 0.5], LEATHERS[4], -0.4);
+      birdCage(kit, [i ? -0.22 : 0.02, y, 0.05], i ? 0.8 : 0.95, i ? 0xd8c4a0 : 0xf4ecdc, fine);
+      if (!fine) return;
+      if (i) birdCage(kit, [-1.25, -0.02, 0.2], 0.85, 0x8a6a4a, fine);
+      else {
+        trunk(kit, [1.35, 0, 0.2], [0.8, 0.5, 0.5], LEATHERS[4], -0.4, 2);
+        carpetBag(kit, [1.32, 0.52, 0.2], [0.58, 0.36, 0.3], -0.1);
+      }
     });
   }
 }
 
+const POST = [
+  [0.075, 0],
+  [0.075, 0.05],
+  [0.05, 0.09],
+  [0.042, 0.3],
+  [0.05, 0.34],
+  [0.05, 0.38],
+  [0.038, 0.42],
+  [0.038, 2.02],
+  [0.052, 2.06],
+  [0.052, 2.12],
+  [0.03, 2.16],
+  [0.055, 2.24],
+  [0.03, 2.32],
+  [0.001, 2.36],
+] as const;
+const [OAK, STRAWS] = [0x5a3822, [0xb98a4a, 0x9c7038, 0xa9803e]] as const;
+
 export function broomRack({ kit, fine }: Stage, sign: UvRect) {
-  kit.at(6.6, 0.06, -19.3, -0.35, () => {
+  kit.at(6.4, 0.06, -20.9, -0.2, () => {
     const count = fine ? 7 : 4;
-    for (const side of [-1, 1]) kit.rod('solid', 0x5a3822, [side * 1.05, 0, 0], [side * 1.05, 2.3, 0], 0.05);
-    kit.rod('solid', 0x5a3822, [-1.05, 1.15, 0], [1.05, 1.15, 0], 0.04);
-    for (let i = 0; i < count; i++) {
-      const x = -0.84 + (i / (count - 1)) * 1.68;
-      const lean = Math.sin(i * 2.6) * 0.06;
-      kit.rod('solid', [0x9a6c42, 0x74492c][i % 2], [x, 0.5, 0.14], [x + lean, 2.02, 0.02], 0.024);
-      kit.shape(CONE, 'solid', 0xb98a4a, [x, 0.02, 0.15], [0.13, 0.62, 0.13]);
-      kit.shape(RING, 'solid', 0x6b2430, [x, 0.46, 0.15], [0.05, 0.05, 0.4], [Math.PI / 2, 0, 0]);
+    for (const side of [-1, 1]) {
+      kit.shape(turned('broom rack post', POST, fine ? 12 : 6), 'solid', OAK, [side * 1.12, 0, 0], WHOLE);
+      kit.box('solid', OAK, [side * 1.12, 0, 0.02], [0.12, 0.07, 0.62]);
     }
-    kit.slab('trim', BRASS, [0, 2.62, -0.02], [2.32, 0.68, 0.06]);
-    kit.pane(sign, 0, 2.32, 0.03, 2.2, 0.6);
+    for (const [y, z] of [
+      [0.3, 0.17],
+      [1.2, 0.08],
+    ])
+      kit.shape(bevelled(2.2, 0.075, 0.055, 0.01), 'solid', darker(OAK, 0.85), [0, y, z - 0.07], WHOLE);
+    for (let i = 0; i < count; i++) {
+      const x = -0.86 + (i / (count - 1)) * 1.72;
+      const [wood, straw, tie] = [
+        [0x9a6c42, 0x74492c, 0x4a3222][i % 3],
+        STRAWS[(i * 2) % 3],
+        [0x7a2436, 0x24505c, 0x6a4a86][(i * 2 + 1) % 3],
+      ];
+      const lean = Math.sin(i * 2.6) * 0.05;
+      lay(kit, besom({ wood, straw, tie }, fine ? 15 : 6), [x, 0.02, 0.24], [x + lean, 1.86, 0.075], i * 1.7);
+      if (!fine) continue;
+      for (const side of [-1, 1])
+        kit.rod(
+          'solid',
+          BRASS,
+          [x + lean * 0.62 + side * 0.045, 1.23, 0.02],
+          [x + lean * 0.62 + side * 0.045, 1.25, 0.18],
+          0.009
+        );
+    }
+    kit.shape(bevelled(2.36, 0.72, 0.05, 0.014), 'solid', OAK, [0, 2.6, -0.03], WHOLE);
+    for (const side of [-1, 1])
+      kit.shape(bevelled(2.44, 0.05, 0.09, 0.012), 'solid', BRASS, [0, 2.6 + side * 0.355, -0.03], WHOLE);
+    kit.pane(sign, 0, 2.29, 0.0, 2.24, 0.62);
+    kit.sheet('pane', 0xffffff, [1.12, 2.29, -0.06], [-2.24, 0, 0], [0, 0.62, 0], 0xffffff, sign);
   });
 }
 
@@ -154,6 +167,7 @@ export function runaway({ group, fine, onTick }: Stage) {
   body.add(lid, eyes);
   holder.add(body, legs);
   body.castShadow = fine;
+  const inTheWay = solidly(group, [{ of: holder, at: [-0.3, 0.3].map((x) => [x, -0.38, 0]), wide: 0.34, tall: 0.95 }]);
   const step = new THREE.Matrix4();
   onTick((t) => {
     const at = (t + 6.2) % LAP;
@@ -179,5 +193,6 @@ export function runaway({ group, fine, onTick }: Stage) {
       legs.setMatrixAt(i, step.makeRotationX(swing).setPosition(sx, 0.02, sz));
     }
     legs.instanceMatrix.needsUpdate = true;
+    inTheWay();
   });
 }

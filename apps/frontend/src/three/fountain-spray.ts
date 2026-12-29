@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { patchMaterial } from './material-patch';
 import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
 import { type JetLight, type Jets, waterJets } from './water-jets';
@@ -11,6 +12,11 @@ interface SprayOptions extends Partial<JetLight> {
 const GRAVITY = 9.81;
 const DROPS = 32;
 const FLOODLIT = new THREE.Color(0.82, 1.06, 1.14);
+const DROP = `
+  vec2 way=(gl_PointCoord*2.-1.)*vec2(2.7,1.);
+  float drop=pow(max(0.,1.-dot(way,way)),1.6);
+  if(drop<.02)discard;
+  diffuseColor.a*=drop;`;
 
 // Sample each ballistic path at staggered phases so jets read as water even at low frame rates.
 export function fountainSpray(
@@ -37,16 +43,17 @@ export function fountainSpray(
   });
   const positions = new THREE.BufferAttribute(new Float32Array(drops.length * 3), 3).setUsage(THREE.DynamicDrawUsage);
   const spray = new THREE.BufferGeometry().setAttribute('position', positions);
-  const jets = new THREE.Points(
-    spray,
-    new THREE.PointsMaterial({
-      color: new THREE.Color(1.5, 2.3, 2.5),
-      size,
-      transparent: true,
-      opacity: 0.69,
-      depthWrite: false,
-    })
-  );
+  const water = new THREE.PointsMaterial({
+    color: new THREE.Color(0.95, 1.25, 1.34),
+    size,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+  });
+  patchMaterial(water, 'drops', (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_particle_fragment>', DROP);
+  });
+  const jets = new THREE.Points(spray, water);
   jets.name = 'fountain-spray';
   jets.frustumCulled = false;
   group.add(jets);

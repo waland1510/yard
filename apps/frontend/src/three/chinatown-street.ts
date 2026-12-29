@@ -1,5 +1,5 @@
 import type { CarvedFront, Storey } from './carved-front';
-import type { ChinatownArt } from './chinatown-art';
+import type { Steps } from './in-turns';
 import type { GlowingLamp } from './lamp-auras';
 import { lanternGlow, lanternString } from './paper-lanterns';
 import {
@@ -9,12 +9,13 @@ import {
   type Eatery,
   eatery,
   kitchenDuct,
+  type Reach,
+  type Row,
   SHOP,
   shopLanterns,
   type Table,
 } from './restaurant';
 import { chimneyStack, houseFront } from './set-fronts';
-import type { SetKit } from './set-kit';
 import type { Point, StreetKit } from './street-kit';
 import { festoon } from './street-props';
 
@@ -45,10 +46,13 @@ function upperFloors(index: number): Pick<CarvedFront, 'storeys' | 'cornice'> {
   };
 }
 
+const reachOf = (index: number, beyond = 4): Reach => (index < 3 ? 'near' : index < beyond ? 'middle' : 'far');
+
 const pairAt = (kit: StreetKit, at: number, y: number, z: number): Point[] =>
   [-at, at].map((x) => kit.world(x, y, z).toArray());
 
-function restaurantRow(set: SetKit, art: ChinatownArt, side: -1 | 1): Point[] {
+function* restaurantRow(row: Row, side: -1 | 1): Steps<Point[]> {
+  const { set, art } = row;
   const { kit, rng } = set;
   const hung: Point[] = [];
   for (let index = 0; index < 5; index++) {
@@ -77,7 +81,7 @@ function restaurantRow(set: SetKit, art: ChinatownArt, side: -1 | 1): Point[] {
         menu: art.menus[0],
         tube: TUBE[seed % 5],
       };
-      eatery(set, art, shop, near);
+      eatery(row, shop, reachOf(index));
       shopLanterns(kit, 3.51, 2.66, 1.25, 0.33, index ? 'middle' : 'near');
       hung.push(...pairAt(kit, 3.51, 2.66, 1.25));
       chimneyStack(kit, BRICK[seed % 5], [side * 2.8, height, -2.4]);
@@ -93,13 +97,14 @@ function restaurantRow(set: SetKit, art: ChinatownArt, side: -1 | 1): Point[] {
       }
       if (!kit.fine) return;
       if (index % 2 === 1) balcony(kit, art, LOT - 1.2, SHOP + 0.52);
-      if (index % 2 === 0) kitchenDuct(kit, side * 1.36, SHOP + 0.55, height + 1.1);
+      if (index % 2 === 0) kitchenDuct(kit, side * 1.36, SHOP + 0.55, height + 1.1, !near);
       if (near) {
         coolingUnit(kit, -side * 1.3, SHOP + 3.5);
         if (index === 1) coolingUnit(kit, side * 1.35, SHOP + 6.6);
       }
       kit.rod('iron', 0x24262a, [side * (LOT / 2 - 0.12), 0, 0.1], [side * (LOT / 2 - 0.12), height - 0.3, 0.1], 0.055);
     });
+    yield;
   }
   kit.at(side * 9.55, SHOP + 0.62, FRONT + 0.03, 0, () => {
     kit.box('iron', 0x17161a, [0, -0.03, 0], [1.72, 0.42, 0.05]);
@@ -108,7 +113,8 @@ function restaurantRow(set: SetKit, art: ChinatownArt, side: -1 | 1): Point[] {
   return hung;
 }
 
-function lane(set: SetKit, art: ChinatownArt, side: -1 | 1): Point[] {
+function lane(row: Row, side: -1 | 1): Point[] {
+  const { set, art } = row;
   const { kit, rng } = set;
   const hung: Point[] = [];
   const lot = 4.85;
@@ -133,13 +139,13 @@ function lane(set: SetKit, art: ChinatownArt, side: -1 | 1): Point[] {
         menu: art.menus[i % 3],
         tube: TUBE[(seed + 1) % 5],
       };
-      eatery(set, art, shop, near);
+      eatery(row, shop, reachOf(i, 5));
       const picture = art.blades[(seed + 1) % art.blades.length];
       const single = (seed + 1) % art.blades.length === 0;
       bladeSign(kit, picture, side * 1.9, SHOP + 0.7 + (i % 2) * 0.9, single ? [1.2, 1.4] : [0.95, 2.1]);
       shopLanterns(kit, 1.95, 2.72, 1, 0.26, 'middle');
       hung.push(...pairAt(kit, 1.95, 2.72, 1));
-      if (kit.fine && i % 2 === 0) kitchenDuct(kit, 0, SHOP + 0.5, SHOP + 7.6);
+      if (kit.fine && i % 2 === 0) kitchenDuct(kit, 0, SHOP + 0.5, SHOP + 7.6, !near);
       if (i < 3) kit.light({ colour: 0xffa866, intensity: 0.5, reach: 8, size: 1.8 }, [0, 2, 1]);
     });
   }
@@ -161,11 +167,14 @@ const STRINGS = [
 ];
 
 /** Returns the spots of its lanterns, for the glow they have on phones. */
-export function gerrardStreet(set: SetKit, art: ChinatownArt): GlowingLamp[] {
-  const hung: GlowingLamp[] = ([-1, 1] as const).flatMap((side) => [
-    ...restaurantRow(set, art, side),
-    ...lane(set, art, side),
-  ]);
+export function* gerrardStreet(row: Row): Steps<GlowingLamp[]> {
+  const { set } = row;
+  const hung: GlowingLamp[] = [];
+  for (const side of [-1, 1] as const) {
+    hung.push(...(yield* restaurantRow(row, side)));
+    hung.push(...lane(row, side));
+    yield;
+  }
   set.kit.at(0, 0, -46.4, 0, () => {
     const storeys: Storey[] = [3.6, 3.3, 3.1].map((height) => ({
       height,

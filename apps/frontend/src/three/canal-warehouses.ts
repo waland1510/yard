@@ -12,7 +12,7 @@ import {
   TRIANGLE,
   wallSkin,
 } from './front-shapes';
-import { plankedLeaves } from './loading-doors';
+import { loadingDoor, plankedLeaves } from './loading-doors';
 import type { UvRect } from './mesh-batch';
 import { downpipe } from './roof-tops';
 import { bevelled } from './street-furniture';
@@ -273,8 +273,8 @@ export function workshops(kit: StreetKit, side: -1 | 1, rng: Rng) {
           rng
         );
         const door = (2.5 / columns - 0.5) * WIDE;
-        kit.sheet('trim', DOORS[i % 3], [door - 0.62, 0, 0.02], [1.24, 0, 0], [0, 2.4, 0]);
-        beam(kit, 'trim', STONE, [door - 0.8, 2.4, door + 0.8, 2.7], 0, 0.12);
+        loadingDoor(kit, { x: door, y: 0.12, w: 1.3, h: 2.28 }, DOORS[i % 3]);
+        beam(kit, 'trim', STONE, [door - 0.9, 2.54, door + 0.9, 2.8], 0, 0.12);
         kit.box('wall', wall, [0, height, -0.2], [WIDE, 0.7, 0.4]);
         for (const end of [-1, 1])
           kit.sheet(

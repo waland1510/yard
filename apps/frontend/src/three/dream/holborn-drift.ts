@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HEART } from '../confections';
 import { makeRng, pickFloat, pickFrom } from '../rng';
+import { shyOfTheEye } from '../shy-scraps';
 import type { Point } from '../street-kit';
 
 const PINKS = [0xffc4da, 0xffa6c8, 0xfff0f5, 0xff8fbb].map((colour) => new THREE.Color(colour));
@@ -32,7 +33,7 @@ export function petals(
   const flock = loose(
     'loose-petals',
     PETAL.clone(),
-    new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.9 }),
+    shyOfTheEye(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.9 })),
     count
   );
   const falls = Array.from({ length: count }, (_, i) => {

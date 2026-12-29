@@ -1,8 +1,10 @@
 import type * as THREE from 'three';
 import { raiseFronts } from './carved-front';
+import { underLeaves } from './foliage';
 import { RING } from './front-shapes';
 import { markLamp } from './lamp-light';
 import { metalFinishes, palaceLantern, raiseMetal } from './palace-ironwork';
+import { onPlot, railedOff } from './park-plot';
 import { makeRng } from './rng';
 import { castBin, slattedBench } from './street-furniture';
 import { StreetKit, tinted } from './street-kit';
@@ -15,6 +17,7 @@ const DEPTH = -10;
 const PIER = 3.92;
 const LEAF = 3.4;
 const AJAR = 1.16;
+const WALKED = 41;
 
 function spear(metal: StreetKit, x: number, y: number, z: number, size: number) {
   metal.slab(
@@ -37,9 +40,10 @@ function roundel(metal: StreetKit, x: number, y: number, z: number) {
   metal.ball('solid', tinted(GILT, 0.7), [x, y, z + 0.02], [0.03, 0.03, 0.025]);
 }
 
-function pier(stone: StreetKit, metal: StreetKit, x: number) {
-  stone.box('solid', tinted(STONE, 0.8), [x, 0, DEPTH], [1.42, 0.32, 1.42], STONE);
-  stone.box('solid', DRESSED, [x, 0.32, DEPTH], [1.24, 0.12, 1.24]);
+function pier(stone: StreetKit, metal: StreetKit, side: number) {
+  const x = side * PIER;
+  stone.box('solid', tinted(STONE, 0.8), [x + side * 0.11, 0, DEPTH], [1.2, 0.32, 1.42], STONE);
+  stone.box('solid', DRESSED, [x + side * 0.065, 0.32, DEPTH], [1.11, 0.12, 1.24]);
   for (let i = 0; i < 8; i++) {
     stone.box('wall', tinted(STONE, 0.9 + (i % 3) * 0.05), [x, 0.44 + i * 0.4, DEPTH], [0.98, 0.385, 0.98]);
     stone.box('solid', tinted(STONE, 0.62), [x, 0.44 + i * 0.4 + 0.38, DEPTH], [0.93, 0.025, 0.93]);
@@ -73,18 +77,30 @@ function leaf(metal: StreetKit) {
     if (i % 4 === 2) metal.ball('solid', GILT, [x, 2.13, 0], [0.032, 0.032, 0.02]);
   }
   metal.slab('iron', IRON, [LEAF - 0.14, 1.24, 0], [0.24, 0.32, 0.09]);
-  metal.ball('solid', GILT, [LEAF - 0.14, 1.24, 0.06], [0.034, 0.034, 0.03]);
+  for (const side of [-1, 1]) {
+    metal.slab('solid', GILT, [LEAF - 0.1, 1.24, side * 0.05], [0.07, 0.2, 0.012]);
+    metal.rod('solid', GILT, [LEAF - 0.1, 1.27, side * 0.05], [LEAF - 0.1, 1.27, side * 0.1], 0.014);
+    metal.slab('solid', GILT, [LEAF - 0.15, 1.27, side * 0.105], [0.14, 0.026, 0.022]);
+  }
+  for (const y of [0.46, 1.7, 2.94]) metal.slab('iron', IRON, [0.01, y, 0], [0.11, 0.1, 0.11]);
 }
 
 function railings(stone: StreetKit, metal: StreetKit, side: number) {
   const [from, to] = [4.42, 60];
-  stone.box('solid', tinted(STONE, 0.72), [side * ((from + to) / 2), 0, DEPTH], [to - from, 0.2, 0.3], STONE);
-  for (const y of [0.34, 1.78, 2.02])
-    metal.slab('iron', IRON, [side * ((from + to) / 2), y, DEPTH], [to - from, 0.035, 0.045]);
+  for (const [near, far] of railedOff(side, from, to)) {
+    stone.box('solid', tinted(STONE, 0.72), [side * ((near + far) / 2), 0, DEPTH], [far - near, 0.2, 0.3], STONE);
+    for (const y of [0.34, 1.78, 2.02])
+      metal.slab('iron', IRON, [side * ((near + far) / 2), y, DEPTH], [far - near, 0.035, 0.045]);
+    for (const end of [near + 0.05, far - 0.05])
+      if (end > 5 && end < WALKED) {
+        metal.slab('iron', IRON, [side * end, 1.22, DEPTH], [0.075, 2.1, 0.075]);
+        metal.ball('iron', IRON, [side * end, 2.36, DEPTH], [0.07, 0.08, 0.07]);
+      }
+  }
   for (let i = 0; from + i * 0.145 < to; i++) {
     const out = from + 0.08 + i * 0.145;
     const x = side * out;
-    if (out > 26 && i % 2) continue;
+    if ((out > WALKED && i % 2) || onPlot(side, out, 0.12)) continue;
     const post = i % 20 === 19;
     if (post) {
       metal.slab('iron', IRON, [x, 1.22, DEPTH], [0.075, 2.1, 0.075]);
@@ -93,7 +109,7 @@ function railings(stone: StreetKit, metal: StreetKit, side: number) {
       continue;
     }
     metal.slab('iron', IRON, [x, 1.21, DEPTH], [0.021, 2.04, 0.021], [0, Math.PI / 4, 0]);
-    if (out < 26) spear(metal, x, 2.2, DEPTH, 0.13);
+    if (out < WALKED) spear(metal, x, 2.2, DEPTH, 0.13);
     if (out < 15) metal.slab('iron', IRON, [x + side * 0.0725, 0.55, DEPTH], [0.014, 0.7, 0.014]);
     if (out < 12 && i % 2) metal.shape(RING, 'iron', IRON, [x, 1.9, DEPTH], [0.1, 0.1, 0.09]);
   }
@@ -131,14 +147,14 @@ export function parkIronwork(group: THREE.Group, rise: (x: number) => number): v
   const stone = new StreetKit(true, makeRng(1811));
   const metal = new StreetKit(true, makeRng(1812));
   for (const side of [-1, 1]) {
-    pier(stone, metal, side * PIER);
+    pier(stone, metal, side);
     railings(stone, metal, side);
     metal.at(side * LEAF, 0, DEPTH, side > 0 ? Math.PI - AJAR : AJAR, () => leaf(metal));
-    stone.box('solid', 0x1a2212, [side * 2.52, 0.08, -14.6], [0.16, 0.34, 5.16]);
+    stone.box('solid', underLeaves(0x4b6430), [side * 2.52, 0.08, -15.25], [0.16, 0.34, 3.86]);
     slattedBench(stone, side * 6.5, -8.05, 0x6b4a30);
     markLamp(group, { colour: 0xffb752, intensity: 0.1, reach: 4 }, { x: side * PIER, y: 4.65, z: DEPTH + 0.63 });
   }
-  castBin(stone, 9.1, -8.2);
+  castBin(stone, -9.1, -8.2);
   overthrow(metal, rise);
   raiseFronts(stone, { recipe: { kind: 'stone', seed: 1811, wear: 0.9 }, shine: 0.35 }, group);
   raiseMetal(metal, metalFinishes(), group);

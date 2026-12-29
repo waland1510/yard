@@ -40,6 +40,18 @@ describe('case string', () => {
     expect(threadPath(three, 'classic').match(/M/g)).toHaveLength(2);
   });
 
+  it.each(THEME_NAMES)('nameSpot_ofTwoLandmarksSideBySideIn_%s_leavesAGapBetweenTheNames', (theme) => {
+    const names = Object.entries(landmarkNames(theme)).map(([id, name]) => {
+      const [x, y] = nameSpot(Number(id), theme);
+      const half = name.length * 3.2;
+      return { x, y, half, name };
+    });
+    for (const one of names)
+      for (const other of names)
+        if (one.x < other.x && Math.abs(one.y - other.y) <= 8)
+          expect(other.x - other.half - one.x - one.half, `${one.name} | ${other.name}`).toBeGreaterThan(4);
+  });
+
   it.each(THEME_NAMES)('pinSpot_anywhereOnTheBoardIn_%s_leavesNamesReadable', (theme) => {
     const names = Object.entries(landmarkNames(theme)).map(([id, name]) => ({
       spot: nameSpot(Number(id), theme),

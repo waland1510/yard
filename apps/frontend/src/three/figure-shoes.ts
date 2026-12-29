@@ -1,9 +1,8 @@
-import { around, type Grain, type Pulls, Sculpt, type Spot, smooth } from './figure-sculpt';
+import { around, type Grain, type Hold, Sculpt, type Spot, smooth } from './figure-sculpt';
 import type { Prop } from './street-puppets';
 
-interface Leather {
+interface Leather extends Hold {
   dye?: number;
-  pulls?: Pulls;
 }
 
 export function shoe(sculpt: Sculpt, near: boolean, [x, y, z]: Spot, side = 0, leather: Leather = {}) {

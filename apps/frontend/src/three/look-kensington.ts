@@ -1,20 +1,17 @@
 import type { DistrictLook, Dressing, Rng } from './district-look';
+import { gardenSigns, gardenSquare } from './garden-square';
 import { entrance, panelledDoor } from './house-doors';
 import { joints } from './house-front';
 import { freshPaint, type GroundFloor, type House } from './house-plan';
 import { type Casement, fitWindow } from './house-windows';
 import { railing } from './ironwork';
-import type { UvRect } from './mesh-batch';
 import { pickFloat, pickFrom, pickInt } from './rng';
 import { premises, shopFloor } from './shop-fronts';
 import type { StreetAtlas } from './street-atlas';
 import { cabinet, castBin, nearKerb, parkingSign, planter } from './street-furniture';
-import { buildHouse } from './street-houses';
-import { DOME, type StreetKit } from './street-kit';
-import { FRONTAGE } from './street-plan';
+import { DOME } from './street-kit';
 import {
   balconyPicture,
-  bench,
   bin,
   columns,
   flowerBox,
@@ -99,10 +96,12 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
   const fronts = [0, 1, 2, 3].map((i) =>
     premises(atlas, `shop-${i}`, shops[(first + i) % 4], { night: false, mirrored: i % 2 === 1, size: [660, 340] })
   );
-  const signs = [0, 1, 2, 3].map((i) => {
+  const boards = [0, 1, 2, 3].map((i) => {
     const { name, paint, letters } = shops[(first + i) % 4];
     return atlas.cell(`sign-${i}`, 400, 90, board(name, paint, letters, false));
   });
+
+  const signs = gardenSigns(atlas);
 
   let count = 0;
   const porch: GroundFloor = (kit, width, height, random, near, carve) => {
@@ -193,7 +192,7 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
         },
         front: {
           entrance: doors[turn % 4],
-          name: signs[i],
+          name: boards[i],
           windows: dark,
           trim: 0xfffaf0,
           from: 4.2,
@@ -207,7 +206,18 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
         },
       };
     },
-    court: (kit, random) => garden(kit, random, house, rail, leaf),
+    court: (kit, random, reach) =>
+      gardenSquare(kit, random, {
+        reach,
+        signs,
+        rail,
+        leaf,
+        trees: PLANE,
+        blooms: BLOOMS,
+        wall: 0xf2ead8,
+        door: 0x2d5a4a,
+        house,
+      }),
     lamp: (kit, near) => lantern(kit, 0x17191d, 0xfff2cf, near),
     furniture: (kit, random, spot) => {
       if (spot === 0)
@@ -217,45 +227,11 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
           () => parkingSign(kit, 0, 0.1),
           () => castBin(kit, 0, 0),
         ]);
-      else if (spot === 1) pillarBox(kit, 0, 0);
+      else if (spot === 1) kit.at(0, 0, 0, Math.PI, () => pillarBox(kit, 0, 0));
       else tree(kit, random, leaf, 0, -0.1, pickFloat(random, 1.15, 1.4), PLANE);
       if (spot === 2) bin(kit, 1.6, 0);
     },
   };
-}
-
-function garden(kit: StreetKit, rng: Rng, house: (rng: Rng) => House, rail: UvRect, leaf: UvRect) {
-  const half = FRONTAGE + 1.8;
-  kit.floor('grass', 0xf4ffe0, -half, 9.2, half, 21.4, 0.07);
-  kit.floor('paving', 0xf6ead2, -0.9, 9.2, 0.9, 21.4, 0.08);
-  kit.at(0, 0, 9, Math.PI, () => {
-    railing(kit, rail, -FRONTAGE, -1, 0, 1.3);
-    railing(kit, rail, 1, FRONTAGE, 0, 1.3);
-    for (const x of [-1.05, 1.05]) {
-      kit.box('solid', 0xf2e9d6, [x, 0, 0], [0.42, 1.65, 0.42]);
-      kit.ball('solid', 0xf8f1e2, [x, 1.86, 0], [0.22, 0.24, 0.22]);
-    }
-  });
-  kit.at(0, 0, 10.2, Math.PI, () => {
-    for (const x of [-3.2, 3.2]) bench(kit, x, 0);
-  });
-  for (const x of [-6.4, -3.6, 3.7, 6.5])
-    tree(kit, rng, leaf, x, pickFloat(rng, 15, 19), pickFloat(rng, 1.3, 1.7), PLANE);
-  for (let x = -7; x <= 7; x += 1.4) {
-    if (Math.abs(x) < 1.2) continue;
-    kit.ball('solid', 0x4c8240, [x, 0.4, 9.75], [0.8, 0.5, 0.42]);
-    for (const dx of [-0.35, 0, 0.3]) kit.bud('trim', pickFrom(rng, BLOOMS), [x + dx, 0.84, 9.55], 0.1, x + dx);
-  }
-  kit.post('solid', 0xe9e0cd, [0, 0.08, 15.5], 1.35, 0.4);
-  kit.post('solid', 0xe9e0cd, [0, 0.48, 15.5], 0.2, 0.85);
-  kit.post('solid', 0xe9e0cd, [0, 1.3, 15.5], 0.72, 0.16);
-  kit.clump('solid', 0x4a7b3f, [0, 1.6, 15.5], [0.5, 0.35, 0.5]);
-  let x = -13;
-  while (x < 13) {
-    const next = house(rng);
-    kit.at(x + next.width / 2, 0, 24.4, Math.PI, () => buildHouse(kit, next, rng, true));
-    x += next.width;
-  }
 }
 
 export const KENSINGTON: DistrictLook = {

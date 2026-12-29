@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { within } from './front-shapes';
+import { onApproach } from './near-front';
 import { makeRng, pickFloat } from './rng';
 import { type Point, type StreetKit, tinted } from './street-kit';
 
@@ -40,6 +41,7 @@ interface Grade {
 }
 
 const GRADES = {
+  close: { ribs: 8, pairs: 20, sides: 16, rings: 8.6, stubs: 16, crown: [4, 5, 6, 6, 5] },
   near: { ribs: 8, pairs: 20, sides: 10, rings: 7.2, stubs: 16, crown: [4, 5, 6, 6, 5] },
   far: { ribs: 5, pairs: 12, sides: 6, rings: 7.2, stubs: 7, crown: [3, 4, 4, 4, 3] },
   plainNear: { ribs: 4, pairs: 11, blade: 0.6, sides: 6, rings: 2.4, stubs: 5, crown: [2, 4, 4, 3, 2] },
@@ -198,12 +200,79 @@ function trunk(spot: (t: number) => Point, rings: number, sides: number) {
   return made;
 }
 
+function scarred(spot: (t: number) => Point, rings: number, sides: number) {
+  const rng = makeRng(rings * 31 + 7);
+  const positions: number[] = [];
+  const colours: number[] = [];
+  const index: number[] = [];
+  const row = (t: number, girth: number, colour: THREE.Color, torn: (turn: number) => number) => {
+    const [x, y, z] = spot(Math.min(1, t));
+    for (let k = 0; k <= sides; k++) {
+      const turn = (k / sides) * Math.PI * 2;
+      const worn = 1 + 0.03 * Math.sin(turn * 3 + 1) + 0.018 * Math.sin(turn * 8 + t * 90);
+      positions.push(x + Math.cos(turn) * girth * worn, y + torn(turn), z + Math.sin(turn) * girth * worn);
+      const shade = 0.86 + 0.13 * Math.sin(turn * 11 + t * 160) + 0.08 * Math.sin(turn * 4);
+      colours.push(colour.r * shade, colour.g * shade, colour.b * shade);
+    }
+    return positions.length / 3 - sides - 1;
+  };
+  let foot = 0;
+  for (let i = 0; i < rings; i++) {
+    const head = (i + 1) / rings + (rng() - 0.5) * (0.34 / rings);
+    const girth = 0.112 + 0.022 * (1 - foot) + 0.09 * Math.exp(-foot * 18);
+    const [flare, tilt, phase] = [0.007 + rng() * 0.007, rng() * 0.012, rng() * 6];
+    const torn = (turn: number) => Math.sin(turn + phase) * tilt + Math.sin(turn * 5 + phase) * 0.004;
+    const tucked = (turn: number) => (i ? torn(turn) - 0.03 : 0);
+    const [dark, light] = [
+      SCAR.clone().multiplyScalar(0.8 + rng() * 0.2),
+      BARK.clone().multiplyScalar(0.9 + rng() * 0.2),
+    ];
+    const at = (part: number) => foot + (head - foot) * part;
+    const skin = [
+      row(foot, girth - 0.003, dark, tucked),
+      row(at(0.3), girth + flare * 0.3, light, torn),
+      row(at(0.88), girth + flare, light, torn),
+    ];
+    const lip = [row(at(0.88), girth + flare, SCAR, torn), row(head, girth - 0.004, dark, torn)];
+    for (const [low, high] of [
+      [skin[0], skin[1]],
+      [skin[1], skin[2]],
+      [lip[0], lip[1]],
+    ])
+      for (let k = 0; k < sides; k++) index.push(low + k, high + k, low + k + 1, low + k + 1, high + k, high + k + 1);
+    foot = head;
+  }
+  const made = new THREE.BufferGeometry();
+  made.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  made.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  made.setIndex(index);
+  made.computeVertexNormals();
+  return made;
+}
+
 const PLACE: Point = [0, 0, 0];
 const FULL: Point = [1, 1, 1];
 
 export function palmTree(kit: StreetKit, rng: Rng, x: number, z: number, height: number) {
+  const luck = repeated(rng);
+  kit.at(x, 0, z, 0, () => onApproach(kit, (own, close) => grown(own, luck(), height, close)));
+}
+
+function repeated(rng: Rng): () => Rng {
+  const rolls: number[] = [];
+  return () => {
+    let next = 0;
+    return () => {
+      rolls[next] ??= rng();
+      return rolls[next++];
+    };
+  };
+}
+
+function grown(kit: StreetKit, rng: Rng, height: number, close: boolean) {
+  const [x, z] = [0, 0];
   const near = within(kit, NEAR);
-  const grade = kit.fine ? (near ? 'near' : 'far') : near ? 'plainNear' : 'plainFar';
+  const grade = close ? 'close' : kit.fine ? (near ? 'near' : 'far') : near ? 'plainNear' : 'plainFar';
   const { sides, rings, stubs, crown } = GRADES[grade];
   const lean = pickFloat(rng, -0.1, 0.1);
   const turn = rng() * 6;
@@ -212,7 +281,7 @@ export function palmTree(kit: StreetKit, rng: Rng, x: number, z: number, height:
     height * t,
     z + lean * 0.6 * height * t * t * Math.sin(turn),
   ];
-  const stem = trunk(spot, Math.round(height * rings), sides);
+  const stem = (close ? scarred : trunk)(spot, Math.round(height * rings), sides);
   kit.shape(stem, 'solid', 0xffffff, PLACE, FULL);
   stem.dispose();
 
@@ -235,7 +304,7 @@ export function palmTree(kit: StreetKit, rng: Rng, x: number, z: number, height:
       const size = pickFloat(rng, 0.86, 1.1);
       const drop = age * 0.045;
       kit.shape(
-        leaf(age, i % VARIANTS, grade),
+        leaf(age, i % VARIANTS, close ? 'near' : grade),
         'solid',
         tinted(0xffffff, pickFloat(rng, 0.84, 1.12)),
         [tx + Math.cos(heading) * 0.07, ty + 0.1 - drop, tz - Math.sin(heading) * 0.07],
@@ -244,7 +313,7 @@ export function palmTree(kit: StreetKit, rng: Rng, x: number, z: number, height:
       );
     }
   }
-  if (grade !== 'near') return;
+  if (!close && grade !== 'near') return;
   for (let i = 0; i < 7; i++) {
     const heading = i * 0.9;
     const out = 0.16 + 0.05 * (i % 2);

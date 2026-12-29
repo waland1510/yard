@@ -7,6 +7,7 @@ import { courtRanges } from './holborn-fronts';
 import { holbornNight, LAMPS } from './holborn-night';
 import { plainRanges } from './holborn-plain';
 import { courtTrees } from './holborn-trees';
+import { atOnce } from './in-turns';
 import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
 import { lathed } from './lathe';
@@ -59,7 +60,9 @@ function plainWalls() {
   return { red, glass, textures: [brick, glass] };
 }
 
-export function buildHolborn(quality: QualityTier = 'high') {
+export const buildHolborn = (quality?: QualityTier) => atOnce(raiseHolborn(quality));
+
+export function* raiseHolborn(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'holborn';
   group.rotation.y = Math.PI;
@@ -68,8 +71,10 @@ export function buildHolborn(quality: QualityTier = 'high') {
   const plain = fine ? null : plainWalls();
   const bricks = new Ashlar();
   const details = landmarkDetails();
+  yield;
   const { block, cube, round, addTo } = details;
   courtTrees(details, group, quality);
+  yield;
   const stone = limestone(),
     face = courtClock(),
     halo = lampHalo();
@@ -180,11 +185,9 @@ export function buildHolborn(quality: QualityTier = 'high') {
   block(trim, 0, 8.14, -19.93, 10.9, 0.34, 0.66);
   block(new THREE.MeshBasicMaterial({ map: plate }), 0, 8.67, -19.79, 6.52, 0.68, 1, 0, pane);
   block(trim, 0, 13.36, -23, 10.85, 0.36, 6.64);
-  for (let i = -12; i <= 12; i++) {
-    block(trim, i * 0.414, 13.03, -19.92, 0.233, 0.33, 0.48);
-  }
-  for (const y of [8.1, 9.17, 12.71]) {
-    block(trim, 0, y, -19.94, 10.46, 0.118, 0.28);
+  for (const z of [-19.92, -26.64]) {
+    for (let i = -12; i <= 12; i++) block(trim, i * 0.414, 13.03, z, 0.233, 0.33, 0.48);
+    for (const y of [8.1, 9.17, 12.71]) block(trim, 0, y, z, 10.46, 0.118, 0.28);
   }
   block(copper, 0, 14.55, -23, 7.81, 2.18, 4.87, 0, hip);
   block(iron, 0, 11.21, -19.88, 2.01, 2.01, 0.18, 0, disc);
@@ -212,10 +215,16 @@ export function buildHolborn(quality: QualityTier = 'high') {
     block(copper, x, 14.96, -20.36, 0.81, 2.62, 0.81, 0, cone);
     block(brass, x, 16.38, -20.36, 0.128, 0.27, 0.128, 0, sphere);
     for (let j = 0; j < 3 && !fine; j++) {
-      block(dark, side * (2.68 + j * 0.42), 11.1, -19.95, 0.26, 2.68, 0.11);
-      block(j === 1 ? gold : brass, side * (2.68 + j * 0.42), 11.1, -19.87, 0.097, 2.35, 0.06);
+      for (const [z, out] of [
+        [-19.95, 0.08],
+        [-26.61, -0.08],
+      ]) {
+        block(dark, side * (2.68 + j * 0.42), 11.1, z, 0.26, 2.68, 0.11);
+        block(j === 1 ? gold : brass, side * (2.68 + j * 0.42), 11.1, z + out, 0.097, 2.35, 0.06);
+      }
     }
   }
+  yield;
 
   if (plain) plainRanges(details, { red: plain.red, ashlar, trim, slate, oak, iron, glass: plain.glass }, makeRng(199));
   else courtRanges(group);
@@ -381,7 +390,7 @@ function nightWatchman(group: THREE.Group, coat: THREE.Material, light: THREE.Ma
   // Turn out of sight behind the stone piers.
   function tick(t: number) {
     const phase = (t * Math.PI) / 21 - 0.84;
-    const x = 5.28 * Math.sin(phase);
+    const x = 4.5 * Math.sin(phase);
     const stride = Math.sin(4.59 * x);
     man.position.set(x, 0.068 + 0.028 * stride * stride, -27.46);
     man.rotation.y = Math.cos(phase) > 0 ? 0 : Math.PI;

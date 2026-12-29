@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { type GameState, type Player, rulesFor } from '@yard/shared-utils';
 import { MemoryRouter } from 'react-router-dom';
 import * as THREE from 'three';
@@ -9,13 +9,18 @@ import { getCompanionSession } from '../net/companion-session';
 import { getGame, updatePlayer } from '../net/rest-client';
 import { getWebSocketClient } from '../net/websocket-singleton';
 import { useGameStateStore } from '../stores/game-state-store';
+import { useJourneyStore } from '../stores/journey-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
+import { stepInside } from '../three/boarding';
 import { createPovControls } from '../three/controls';
-import { buildIntersection } from '../three/intersection';
+import { drive } from '../three/drive';
+import { raiseIntersection } from '../three/intersection';
 import { playRide } from '../three/ride';
+import type { RideStage } from '../three/ride-stage';
 import { createVehicle } from '../three/vehicle-factory';
+import type { VehicleHandle } from '../three/vehicle-kit';
 import { createWorld, type World } from '../three/world';
 import { Game } from './game';
 
@@ -29,28 +34,40 @@ vi.mock('../three/world', () => ({
     renderer: {},
     addTick: () => () => undefined,
     setQuality: vi.fn(),
+    setRoofs: vi.fn(),
+    setShelter: vi.fn(),
     setAtmosphere: vi.fn(),
     setPaused: vi.fn(),
     setCovered: vi.fn(),
     holdDetail: vi.fn(),
+    setBackdrop: vi.fn(),
+    setPace: vi.fn(),
+    setTorch: vi.fn(),
     prepare,
+    prepareHidden: vi.fn(async () => undefined),
     destroy: vi.fn(),
   })),
 }));
 vi.mock('../three/ride', () => ({ playRide: vi.fn() }));
+vi.mock('../three/drive', () => ({ drive: vi.fn() }));
+vi.mock('../three/boarding', () => ({ stepInside: vi.fn(async () => undefined) }));
 vi.mock('../three/intersection', async (load) => ({
   ...(await load<object>()),
-  buildIntersection: vi.fn(() => ({
-    group: new THREE.Group(),
-    exitAnchors: {
-      north: new THREE.Vector3(),
-      south: new THREE.Vector3(),
-      east: new THREE.Vector3(),
-      west: new THREE.Vector3(),
-    },
-    tick: vi.fn(),
-    dispose: vi.fn(),
-  })),
+  // biome-ignore lint/correctness/useYield: the real one pauses on the way.
+  raiseIntersection: vi.fn(function* () {
+    return {
+      group: new THREE.Group(),
+      exitAnchors: {
+        north: new THREE.Vector3(),
+        south: new THREE.Vector3(),
+        east: new THREE.Vector3(),
+        west: new THREE.Vector3(),
+      },
+      berths: {},
+      tick: vi.fn(),
+      dispose: vi.fn(),
+    };
+  }),
 }));
 vi.mock('../three/vehicle-factory', { spy: true });
 vi.mock('../three/controls', { spy: true });
@@ -81,10 +98,10 @@ function play(role = 'detective1') {
     </MemoryRouter>
   );
   const world: World = vi.mocked(createWorld).mock.results[0].value;
-  for (const spy of [world.setQuality, buildIntersection, createVehicle]) vi.mocked(spy).mockClear();
+  for (const spy of [world.setQuality, raiseIntersection, createVehicle]) vi.mocked(spy).mockClear();
   const tiers = () => ({
     world: vi.mocked(world.setQuality).mock.calls.flat(),
-    streets: vi.mocked(buildIntersection).mock.calls.map((args) => args[7]?.quality),
+    streets: vi.mocked(raiseIntersection).mock.calls.map((args) => args[7]?.quality),
     vehicles: [...new Set(vi.mocked(createVehicle).mock.calls.map((args) => args[4]))],
   });
   return { world, tiers };
@@ -138,7 +155,7 @@ it.each(['before', 'after'] as const)(
       expect(tiers()).toEqual(NOTHING);
       swapScene();
       if (when === 'before') return;
-      vi.mocked(buildIntersection).mockClear();
+      vi.mocked(raiseIntersection).mockClear();
       vi.mocked(createVehicle).mockClear();
       choose('low');
       expect(tiers()).toEqual(NOTHING);
@@ -160,6 +177,17 @@ it('game_pictureQualityChangedUnderAFilm_waitsUntilTheStreetIsSeenAgain', () => 
   expect(tiers()).toEqual(NOTHING);
   act(() => useRunnerStore.getState().setRevealing(false));
   expect(tiers()).toEqual(ONCE);
+});
+
+it('game_streetOutOfSight_takesNoKeys', () => {
+  useRunnerStore.setState({ viewMode: 'fpv' });
+  play();
+  const [{ isCovered }] = vi.mocked(createPovControls).mock.calls[0];
+  expect(isCovered?.()).toBe(false);
+  act(() => useRunnerStore.getState().setRevealing(true));
+  expect(isCovered?.()).toBe(true);
+  act(() => useRunnerStore.setState({ revealing: false, viewMode: 'map' }));
+  expect(isCovered?.()).toBe(true);
 });
 
 it('game_secondInARowAsMrX_hasPoliceLights', () => {
@@ -195,6 +223,326 @@ it('game_rideFromTheMapBeforeTheFirstStreetIsReady_passesThroughTheFog', async (
   const [move] = screen.getAllByRole('button', { name: /^Taxi to/ });
   await act(async () => move.click());
   expect((await screen.findByText('The fog is lifting…')).textContent).toBeTruthy();
+});
+
+describe('a ride in the street', () => {
+  const myPosition = () => useGameStateStore.getState().players.find(({ role }) => role === 'detective1')?.position;
+
+  async function board() {
+    act(() => useGameStateStore.getState().setCurrentTurn('detective1'));
+    const [move] = screen.getAllByRole('button', { name: /^Taxi to/ });
+    await act(async () => move.click());
+  }
+
+  it('game_afterARide_standsThePlayerBesideTheVehicleThatLeadsBack', async () => {
+    const { world } = play();
+    const from = myPosition();
+    vi.mocked(playRide).mockImplementationOnce(async (_world, _vehicle, _overlay, _mode, swapScene) => {
+      swapScene();
+    });
+    await board();
+    expect(myPosition()).not.toBe(from);
+    const [{ getVehicles }] = vi.mocked(createPovControls).mock.calls[0];
+    const back = getVehicles().filter(({ targetNodeId }) => targetNodeId === from);
+    const gaps = back.map(({ hitMesh }) =>
+      new THREE.Box3().setFromObject(hitMesh).distanceToPoint(world.camera.position)
+    );
+    expect(Math.min(...gaps)).toBeLessThan(1.5);
+    expect(Math.hypot(world.camera.position.x, world.camera.position.z)).toBeGreaterThan(5);
+  });
+
+  function holdTheMouse() {
+    const canvas = document.querySelector('canvas');
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => canvas });
+    document.exitPointerLock = vi.fn();
+    onTestFinished(() => void Reflect.deleteProperty(document, 'pointerLockElement'));
+  }
+
+  it.each([
+    ['cinematic', drive],
+    ['quick', playRide],
+  ] as const)('game_tabDuringA%sRide_doesNotOpenTheMap', async (journeyMode, trip) => {
+    useRunnerStore.setState({ viewMode: 'fpv', journeyMode });
+    let arrive: () => void = () => undefined;
+    vi.mocked(trip).mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        arrive = resolve;
+      })
+    );
+    play();
+    holdTheMouse();
+    const { viewMode } = useRunnerStore.getState();
+    await board();
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    expect(useRunnerStore.getState().viewMode).toBe(viewMode);
+    await act(async () => arrive());
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    expect(useRunnerStore.getState().viewMode).toBe('map');
+  });
+
+  it('game_tabWhileRunning_opensTheMap', () => {
+    useRunnerStore.setState({ viewMode: 'fpv' });
+    play();
+    holdTheMouse();
+    fireEvent.keyDown(document.body, { key: 'Tab', shiftKey: true });
+    expect(useRunnerStore.getState().viewMode).toBe('map');
+  });
+});
+
+describe('a ride on foot', () => {
+  const FLOOR = { ready: true, survey: () => undefined, floorAt: () => 0, crowding: () => 0, headroom: () => 9 };
+  const myPosition = () => useGameStateStore.getState().players.find(({ role }) => role === 'detective1')?.position;
+
+  async function takeTheBus(script: (stage: RideStage) => Promise<void>) {
+    useRunnerStore.setState({ viewMode: 'fpv', journeyMode: 'cinematic' });
+    vi.mocked(drive).mockImplementationOnce(script);
+    const { world } = play();
+    const from = myPosition();
+    act(() => useGameStateStore.getState().setCurrentTurn('detective1'));
+    const [move] = screen.getAllByRole('button', { name: /^Bus to/ });
+    await act(async () => move.click());
+    const over = () => vi.waitFor(() => expect(useJourneyStore.getState().journey).toBeNull(), 8000);
+    return { world, from, over };
+  }
+
+  it('game_busRiddenOnFoot_leavesThePlayerInItAtTheNextStop', async () => {
+    const seen: string[] = [];
+    let bus: VehicleHandle | undefined;
+    let back: VehicleHandle | undefined;
+    const { world, from, over } = await takeTheBus(async (stage) => {
+      bus = stage.vehicle;
+      stage.walkIn(stage.vehicle.group, FLOOR);
+      stage.setPhase('riding');
+      const next = await stage.changeStreets();
+      back = next.back;
+      const street = back?.group.parent;
+      seen.push(`before: ${street?.visible}, the old bus ${bus.group.parent ? 'here' : 'gone'}`);
+      next.reveal();
+      seen.push(`after: ${street?.visible}, the old bus ${bus.group.parent ? 'here' : 'gone'}`);
+      stage.world.camera.position.set(3, 2, 1);
+      stage.world.setRoofs([]);
+    });
+    expect(bus?.kind).toBe('bus');
+    await act(over);
+    expect(playRide).not.toHaveBeenCalled();
+    expect(seen).toEqual(['before: false, the old bus here', 'after: true, the old bus gone']);
+    expect(myPosition()).toBe(bus?.targetNodeId);
+    expect(back?.targetNodeId).toBe(from);
+    expect(world.camera.position.toArray()).toEqual([3, 2, 1]);
+    const [{ getVehicles }] = vi.mocked(createPovControls).mock.calls[0];
+    expect(getVehicles()).toContain(back);
+    const roofed = getVehicles().filter(({ entrance }) => entrance?.roof);
+    expect(roofed.length).toBeGreaterThan(1);
+    expect(vi.mocked(world.setRoofs).mock.lastCall?.[0]).toHaveLength(roofed.length);
+  });
+
+  it('game_busRiddenOnFoot_mayBeWalkedAboutIn', async () => {
+    let walks = false;
+    const { over } = await takeTheBus(async (stage) => {
+      const [{ getFooting, getVehicles }] = vi.mocked(createPovControls).mock.calls[0];
+      const controls = vi.mocked(createPovControls).mock.results[0].value;
+      const goAboard = vi.spyOn(controls, 'goAboard');
+      stage.walkIn(stage.vehicle.group, FLOOR);
+      walks = getFooting() === FLOOR && goAboard.mock.lastCall?.[0] === stage.vehicle.group;
+      expect(getVehicles()).toEqual([]);
+      (await stage.changeStreets()).reveal();
+    });
+    await act(over);
+    expect(walks).toBe(true);
+    const [{ getFooting }] = vi.mocked(createPovControls).mock.calls[0];
+    expect(getFooting?.()).not.toBe(FLOOR);
+  });
+
+  it.each(['before', 'after'] as const)(
+    'game_skipped_%sTheStreetsAreSwapped_standsBesideTheBusThatLeadsBack',
+    async (when) => {
+      const { world, from, over } = await takeTheBus(async (stage) => {
+        stage.walkIn(stage.vehicle.group, FLOOR);
+        if (when === 'after') (await stage.changeStreets()).reveal();
+        useJourneyStore.getState().journey?.controller.abort();
+      });
+      await act(over);
+      expect(myPosition()).not.toBe(from);
+      const [{ getVehicles }] = vi.mocked(createPovControls).mock.calls[0];
+      const gaps = getVehicles()
+        .filter(({ targetNodeId }) => targetNodeId === from)
+        .map(({ hitMesh }) => new THREE.Box3().setFromObject(hitMesh).distanceToPoint(world.camera.position));
+      expect(Math.min(...gaps)).toBeLessThan(1.5);
+    }
+  );
+
+  function buildSlowly(watch = () => undefined as unknown) {
+    const usual = vi.mocked(raiseIntersection).getMockImplementation();
+    vi.mocked(raiseIntersection).mockImplementationOnce(function* (...args) {
+      for (let i = 0; i < 40; i++) {
+        const until = performance.now() + 3;
+        while (performance.now() < until);
+        watch();
+        yield;
+      }
+      if (!usual) throw new Error('no street');
+      return yield* usual(...args);
+    });
+  }
+
+  it('game_skippedWhileTheNextStreetGoesUp_hasOneStreetAndItsVehicles', async () => {
+    const { world, over } = await takeTheBus(async (stage) => {
+      stage.walkIn(stage.vehicle.group, FLOOR);
+      buildSlowly();
+      void stage.changeStreets();
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      useJourneyStore.getState().journey?.controller.abort();
+    });
+    await act(over);
+    const streets = world.scene.children.filter(({ name }) => name.startsWith('street-'));
+    expect(streets.map(({ name, visible }) => [name, visible])).toEqual([[`street-${myPosition()}`, true]]);
+    const [{ getVehicles }] = vi.mocked(createPovControls).mock.calls[0];
+    expect(getVehicles().length).toBeGreaterThan(1);
+    expect(getVehicles().filter(({ group }) => group.parent !== streets[0])).toEqual([]);
+  });
+
+  const isDark = () => screen.getByTestId('fade').style.background === 'rgb(8, 6, 4)';
+
+  it.each(['before', 'after'] as const)(
+    'game_skipped_%sTheStreetsAreSwapped_staysDarkUntilTheNextStreetIsReady',
+    async (when) => {
+      let ready: () => void = () => undefined;
+      const { world, from, over } = await takeTheBus(async (stage) => {
+        stage.walkIn(stage.vehicle.group, FLOOR);
+        if (when === 'after') await stage.changeStreets();
+        prepare.mockReturnValue(
+          new Promise<void>((resolve) => {
+            ready = resolve;
+          })
+        );
+        useJourneyStore.getState().journey?.controller.abort();
+      });
+      const street = () => world.scene.children.find(({ name, visible }) => visible && name !== `street-${from}`);
+      await act(() => vi.waitFor(() => expect(street()?.name).toMatch(/^street-/)));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 120)));
+      expect(isDark()).toBe(true);
+      prepare.mockReset();
+      ready();
+      await act(over);
+      expect(isDark()).toBe(false);
+    }
+  );
+
+  it('game_skippedAndTheNextStreetCannotBeBuilt_doesNotStayDark', async () => {
+    const watchers = process.listeners('unhandledRejection');
+    process.removeAllListeners('unhandledRejection');
+    onTestFinished(() => {
+      process.removeAllListeners('unhandledRejection');
+      for (const watcher of watchers) process.on('unhandledRejection', watcher);
+    });
+    const failure = new Promise((resolve) => process.once('unhandledRejection', resolve));
+    const { over } = await takeTheBus(async (stage) => {
+      stage.walkIn(stage.vehicle.group, FLOOR);
+      vi.mocked(raiseIntersection).mockImplementationOnce(() => {
+        throw new Error('no canvas');
+      });
+      useJourneyStore.getState().journey?.controller.abort();
+    });
+    await act(over);
+    expect(await failure).toEqual(new Error('no canvas'));
+    expect(isDark()).toBe(false);
+  });
+
+  it('game_skippedWhileTheNextStreetGoesUp_goesDarkFirstAndLightAgain', async () => {
+    const dark: boolean[] = [];
+    const { over } = await takeTheBus(async (stage) => {
+      stage.walkIn(stage.vehicle.group, FLOOR);
+      buildSlowly(() => dark.push(isDark()));
+      void stage.changeStreets();
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      useJourneyStore.getState().journey?.controller.abort();
+    });
+    await act(over);
+    expect(dark).toHaveLength(40);
+    expect(dark[0]).toBe(false);
+    expect(dark.lastIndexOf(false)).toBeLessThan(30);
+    expect(isDark()).toBe(false);
+  });
+
+  it('game_ticketTakenOutOnTheWayToTheVehicle_counts', async () => {
+    useRunnerStore.setState({ viewMode: 'fpv', journeyMode: 'cinematic' });
+    vi.mocked(stepInside).mockImplementationOnce(async () => useRunnerStore.getState().setPendingSecret(true));
+    vi.mocked(drive).mockImplementationOnce(async (stage) => {
+      stage.walkIn(stage.vehicle.group, FLOOR);
+      (await stage.changeStreets()).reveal();
+    });
+    play('culprit');
+    const [move] = screen.getAllByRole('button', { name: /^Bus to/ });
+    await act(async () => move.click());
+    expect(useJourneyStore.getState().journey?.hushed).toBe(true);
+    await act(() => vi.waitFor(() => expect(useJourneyStore.getState().journey).toBeNull(), 8000));
+    expect(useGameStateStore.getState().moves.at(-1)).toMatchObject({ role: 'culprit', type: 'bus', secret: true });
+    expect(useRunnerStore.getState().pendingSecret).toBe(false);
+  });
+
+  it('game_clickInAVehicle_setsOff_butNotByAccidentOnArrival', async () => {
+    const { world, from, over } = await takeTheBus(async (stage) => {
+      stage.walkIn(stage.vehicle.group, FLOOR);
+      (await stage.changeStreets()).reveal();
+    });
+    await act(over);
+    act(() => useGameStateStore.getState().setCurrentTurn('detective1'));
+    const [{ getVehicles, onVehicleClick }] = vi.mocked(createPovControls).mock.calls[0];
+    const back = getVehicles().find(({ kind, targetNodeId }) => kind === 'bus' && targetNodeId === from);
+    if (!back) throw new Error('no bus back');
+    back.hitMesh.getWorldPosition(world.camera.position);
+    const clickedAfter = (seconds: number) => {
+      const now = performance.now();
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(now + seconds * 1000);
+      act(() => onVehicleClick(back));
+      clock.mockRestore();
+      return useJourneyStore.getState().journey !== null;
+    };
+    vi.mocked(drive).mockReturnValue(new Promise(() => undefined));
+    onTestFinished(() => void vi.mocked(drive).mockReset());
+    expect(clickedAfter(0)).toBe(false);
+    clickedAfter(3);
+    await vi.waitFor(() => expect(useJourneyStore.getState().journey?.destination).toBe(from));
+  });
+
+  it('game_sameRideFromTheMap_isFilmed', async () => {
+    useRunnerStore.setState({ journeyMode: 'cinematic' });
+    play();
+    act(() => useGameStateStore.getState().setCurrentTurn('detective1'));
+    const [move] = screen.getAllByRole('button', { name: /^Bus to/ });
+    await act(async () => move.click());
+    expect(drive).not.toHaveBeenCalled();
+    expect(playRide).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['before', 'while'] as const)(
+    'game_leftOnFoot_%sTheNextStreetGoesUp_endsQuietlyAndBuildsNoMore',
+    async (when) => {
+      let left: Promise<unknown> = Promise.resolve();
+      const { world } = await takeTheBus(async (stage) => {
+        stage.walkIn(stage.vehicle.group, FLOOR);
+        if (when === 'before') {
+          left = new Promise<unknown>((resolve) => stage.signal.addEventListener('abort', resolve));
+          await left;
+          return;
+        }
+        buildSlowly();
+        const next = stage.changeStreets();
+        left = next.catch(() => undefined);
+        await next;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      const appendMove = vi.spyOn(useGameStateStore.getState(), 'appendMove');
+      cleanup();
+      for (const build of [raiseIntersection, createVehicle]) vi.mocked(build).mockClear();
+      await left;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(raiseIntersection).not.toHaveBeenCalled();
+      expect(createVehicle).not.toHaveBeenCalled();
+      expect(world.scene.children.filter(({ name }) => name.startsWith('street-'))).toEqual([]);
+      expect(appendMove).not.toHaveBeenCalled();
+    }
+  );
 });
 
 describe('an answer on its way while the table goes on', () => {

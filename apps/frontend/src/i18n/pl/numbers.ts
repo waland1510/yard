@@ -44,6 +44,6 @@ const TIMES = ['ani razu', 'raz', 'dwa razy', 'trzy razy', 'cztery razy'];
 export const times = (amount: number) => TIMES[amount] ?? `${amount} razy`;
 
 const KILOMETRES_IN_A_MILE = 1.609344;
-const oneDecimal = new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const oneDecimal = new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 /** Always with a decimal, so that "kilometra" fits after any of them. */
 export const kilometres = (miles: number) => oneDecimal.format(miles * KILOMETRES_IN_A_MILE);

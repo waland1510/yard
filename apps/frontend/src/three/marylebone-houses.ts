@@ -1,17 +1,20 @@
 import { type CarvedFront, carvedFront, glazed, type Head } from './carved-front';
-import { BINDINGS, bakes, books } from './counter-goods';
 import { bushInStreet } from './foliage';
 import { doorHole, doorway, frontWindow, panels } from './front-doors';
 import { beam, DISC, type Hole, ledge, pierced, RING, TRIANGLE, wallSkin } from './front-shapes';
+import type { Steps } from './in-turns';
 import { railings } from './ironwork';
 import { canopy } from './market-stall';
 import { EAVES, mews } from './marylebone-mews';
 import type { UvRect } from './mesh-batch';
+import { pickFrom } from './rng';
 import { dormer, downpipe, slates, stack } from './roof-tops';
-import { type Goods, shopBay } from './shop-bay';
+import { shopBay } from './shop-bay';
+import { CLOTH } from './shop-stand';
 import { bevelled, windowBox } from './street-furniture';
 import { type Point, type Shade, type StreetKit, shade, tinted, wallUv } from './street-kit';
 import { hangingSign } from './street-props';
+import type { Goods } from './street-shops';
 
 type Rng = () => number;
 type Board = 'cafe' | 'bakery' | 'books';
@@ -74,9 +77,9 @@ const HOUSES: readonly House[] = [
 ];
 
 const SHOPS: Record<Board, { paint: number; gilt: number; goods: Goods; awning?: readonly [number, number] }> = {
-  cafe: { paint: 0x14403a, gilt: 0xb8924c, goods: bakes, awning: [0x1f5a50, 0xe6dcc6] },
-  bakery: { paint: 0x62202f, gilt: 0xb8924c, goods: bakes, awning: [0x86283a, 0xe6dcc6] },
-  books: { paint: 0x203548, gilt: 0xb8924c, goods: books },
+  cafe: { paint: 0x14403a, gilt: 0xb8924c, goods: 'cafe', awning: [0x1f5a50, 0xe6dcc6] },
+  bakery: { paint: 0x62202f, gilt: 0xb8924c, goods: 'cakes', awning: [0x86283a, 0xe6dcc6] },
+  books: { paint: 0x203548, gilt: 0xb8924c, goods: 'books' },
 };
 
 function homeGround(kit: StreetKit, { wall, trim, door: paint = 0x1d4540 }: House, rng: Rng) {
@@ -157,7 +160,7 @@ function bookTrolley(kit: StreetKit) {
       const [thick, tall] = [0.022 + rng() * 0.03, 0.19 + rng() * 0.08];
       kit.box(
         'solid',
-        tinted(BINDINGS[Math.floor(rng() * BINDINGS.length)], 0.8 + rng() * 0.5),
+        tinted(pickFrom(rng, CLOTH), 0.8 + rng() * 0.5),
         [x + thick / 2, y + 0.03, 0.03],
         [thick, tall, 0.15]
       );
@@ -289,7 +292,7 @@ function house(kit: StreetKit, spec: House, boards: Record<Board, UvRect>, book:
       gilt,
       board: boards[shop],
       light: 1,
-      goods: [goods, goods],
+      goods,
     });
     kit.sheet('wall', wall, [-WIDTH / 2, 3.4, 0], [WIDTH, 0, 0], [0, GROUND - 3.4, 0], wall, wallUv(0, 0, WIDTH, 0.36));
     for (const x of [-WIDTH / 2, WIDTH / 2 - 0.12]) kit.sheet('wall', wall, [x, 0, 0], [0.12, 0, 0], [0, 3.4, 0]);
@@ -310,7 +313,10 @@ function house(kit: StreetKit, spec: House, boards: Record<Board, UvRect>, book:
   kit.at(0, HEIGHT, 0, 0, () => roofTop(kit, spec, rng));
 }
 
-export function maryleboneHouses(kit: StreetKit, boards: Record<Board, UvRect>, book: UvRect, rng: Rng) {
-  for (const spec of HOUSES) kit.at(spec.x, 0, 0, 0, () => house(kit, spec, boards, book, rng));
+export function* maryleboneHouses(kit: StreetKit, boards: Record<Board, UvRect>, book: UvRect, rng: Rng): Steps<void> {
+  for (const spec of HOUSES) {
+    kit.at(spec.x, 0, 0, 0, () => house(kit, spec, boards, book, rng));
+    yield;
+  }
   mews(kit, rng);
 }

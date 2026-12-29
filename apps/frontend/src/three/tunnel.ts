@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { DOORS_SHUT, JOURNEY_TIMING } from '../core/journey-timing';
+import type { Carriage } from './interior';
+import type { LeafLook } from './tube-door';
 import { buildEscalator } from './tube-escalator';
 import { buildTubeLine } from './tube-line';
+import type { StationStyle } from './tube-look';
 import { plainEscalator, plainStation } from './tube-plain';
 import type { TubePlan, TubeStage } from './tube-plan';
 import { buildChute } from './tunnel-chute';
@@ -23,6 +26,16 @@ export interface TunnelStyle {
   flue?: boolean;
   /** How far behind the way out there is room to stand. A booking hall's if left out. */
   room?: number;
+  carriage?: Carriage;
+  livery?: Livery;
+  station?: StationStyle;
+}
+
+export interface Livery {
+  body: number;
+  roof: number;
+  trim: number;
+  doors: LeafLook;
 }
 
 export interface TunnelTrip {

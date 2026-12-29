@@ -75,10 +75,19 @@ function controlRoom(kit: StreetKit, feeds: Feeds) {
   kit.post('glow', lit(KEYS[0], 1.1), [0, GROUND + 0.87, TABLE], 0.95, 0.012);
 }
 
+function barePlanes(london: THREE.Group) {
+  london.traverse((part) => {
+    if (!(part instanceof THREE.InstancedMesh && part.geometry instanceof THREE.CylinderGeometry)) return;
+    const { openEnded, radialSegments } = part.geometry.parameters;
+    if (openEnded && radialSegments === 7) part.material.color.setHex(0x4a372c);
+  });
+}
+
 export const holborn: Restyle = {
   atlas: [2048, 512],
   without: ['court-name', 'court-clock', 'clock-second-hand', 'night-watchman'],
-  add: ({ kit, atlas, group, london, quality, onTick }) => {
+  *add({ kit, atlas, group, london, quality, fine, onTick }) {
+    if (!fine) barePlanes(london);
     const { banner: cloth } = capitolArt(atlas);
     const name = atlas.cell('name', 720, 76, noticePicture("GAMEMAKERS' CONTROL ROOM", { size: 0.56 }));
     const dial = atlas.cell('dial', 256, 256, sealPicture);
@@ -91,11 +100,12 @@ export const holborn: Restyle = {
       hazards: atlas.cell('hazards', 256, 176, hazards),
       scores: atlas.cell('scores', 256, 176, scoresPicture(SCORES)),
     };
+    yield;
     kit.pane(name, 0, 8.3, GATE, 6.52, 0.74);
     kit.shape(DIAL, 'pane', 0xffffff, [0, 11.21, GATE + 0.08], [1.8, 1.8, 1], [0, 0, 0], dial);
     controlRoom(kit, feeds);
     for (const side of [-1, 1]) {
-      banner(kit, cloth, [side * 4.65, 7.55, -19.2], [0.9, 3.6]);
+      banner(kit, cloth, [side * 4.65, 7.55, -19.2], [0.9, 3.6], 0.33);
       sentryBox(kit, [side * 4.55, GROUND, -18.5]);
       mastScreen(kit, side < 0 ? feeds.scores : feeds.tally, [side * 8.3, 0.36, -19.4], [3, 2.05], 2.5, -side * 0.25);
     }

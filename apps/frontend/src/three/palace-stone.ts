@@ -1,16 +1,16 @@
 import { carvedFront } from './carved-front';
-import { ARCHIVOLT, beam, type Hole, ledge, pierced, reveal, TRIANGLE, wallSkin } from './front-shapes';
+import { beam, type Hole, ledge, pierced, TRIANGLE, wallSkin } from './front-shapes';
 import { column, DRESSED, PORTLAND, pilaster } from './giant-order';
 import { lathed } from './lathe';
 import { royalArms } from './palace-arms';
+import { balconyFoot } from './palace-balcony';
+import { archway } from './palace-passage';
 import { makeRng } from './rng';
 import { StreetKit, tinted } from './street-kit';
 
 type Rng = () => number;
 
 const PAINTED = 0xe8e3d6;
-const PASSAGE = 0x1d1715;
-const IRON = 0x17181c;
 const GROUND = 5.46;
 const NOBLE = 5.3;
 const UPPER = 3.9;
@@ -18,6 +18,8 @@ const EAVES = GROUND + NOBLE + UPPER;
 const FRIEZE = 1.5;
 const PARAPET = EAVES + FRIEZE;
 const COURSE = 0.5;
+const STEPS = 4;
+const RISE = 0.15;
 
 const BALUSTER = lathed(
   [
@@ -172,33 +174,19 @@ function wing(kit: StreetKit, width: number, rng: Rng) {
   }
 }
 
-function archway(kit: StreetKit, hole: Hole) {
-  const { x, w, h } = hole;
-  const spring = h - w / 2;
-  reveal(kit, hole, 1.1, DRESSED, 0x4a443c, 'solid');
-  kit.sheet('solid', PASSAGE, [x - w / 2, 0, -1.1], [w, 0, 0], [0, h, 0], tinted(0xb8743c, 0.7));
-  kit.shape(ARCHIVOLT, 'solid', DRESSED, [x, spring, 0.01], [w, w, 0.16]);
-  kit.box('solid', DRESSED, [x, h - 0.12, 0.1], [0.42, 0.72, 0.3]);
-  for (let i = 0; i <= 10; i++) {
-    const at = (i / 10 - 0.5) * (w - 0.1);
-    const top = spring + Math.sqrt(Math.max(0, (w / 2) ** 2 - at ** 2));
-    kit.slab('iron', IRON, [x + at, top / 2, -0.5], [i % 5 ? 0.035 : 0.08, top, 0.04]);
-  }
-  for (const y of [0.24, 1.25, spring]) kit.slab('iron', IRON, [x, y, -0.5], [w, 0.09, 0.05]);
-}
-
 interface Pavilion {
+  metal: StreetKit;
   width: number;
   out: number;
   central?: boolean;
 }
 
-function pavilion(kit: StreetKit, { width, out, central = false }: Pavilion, rng: Rng) {
+function pavilion(kit: StreetKit, { metal, width, out, central = false }: Pavilion, rng: Rng) {
   const gap = width / 3;
   const archways = [-1, 0, 1].map((i): Hole => ({ x: i * gap, y: 0, w: 2.7, h: 4.35, arched: true }));
   const skin = wallSkin(kit, PORTLAND);
   pierced(width, GROUND, archways, skin);
-  for (const hole of archways) archway(kit, hole);
+  for (const hole of archways) archway(kit, metal, hole, central ? STEPS * RISE : 0.08);
   rusticated(kit, width, archways);
   kit.at(0, GROUND, 0, 0, () =>
     carvedFront(
@@ -238,29 +226,30 @@ function pavilion(kit: StreetKit, { width, out, central = false }: Pavilion, rng
   if (central) royalArms(kit, PARAPET + 0.12, front + 0.12);
   for (const side of [-1, 1]) {
     kit.at((side * width) / 2, 0, -out / 2, (side * Math.PI) / 2, () => {
-      wallSkin(kit, PORTLAND)(-out / 2, GROUND, out / 2, EAVES);
+      wallSkin(kit, PORTLAND)(-out / 2, 0, out / 2, EAVES);
       rusticated(kit, out, []);
       entablature(kit, out, 0.1);
     });
   }
 }
 
-export function palaceStone(): StreetKit {
+export function palaceStone(metal: StreetKit): StreetKit {
   const kit = new StreetKit(true, makeRng(1703));
   const rng = makeRng(102);
   for (const side of [-1, 1]) {
     kit.at(side * 22.105, 0, -44.8, 0, () => wing(kit, 26.94, rng));
-    kit.at(side * 42.018, 0, -41.34, 0, () => pavilion(kit, { width: 13.6, out: 3.46 }, rng));
+    kit.at(side * 42.018, 0, -41.34, 0, () =>
+      metal.at(side * 42.018, 0, -41.34, 0, () => pavilion(kit, { metal, width: 13.6, out: 3.46 }, rng))
+    );
   }
   kit.at(0, 0, -40.515, 0, () => {
-    pavilion(kit, { width: 17.56, out: 4.3, central: true }, rng);
+    metal.at(0, 0, -40.515, 0, () => pavilion(kit, { metal, width: 17.56, out: 4.3, central: true }, rng));
+    balconyFoot(kit, { width: 17.3, deep: 3.4, under: GROUND - 0.42 });
     kit.box('solid', DRESSED, [0, GROUND - 0.42, 1.7], [17.3, 0.2, 3.4]);
     kit.box('solid', DRESSED, [0, GROUND - 0.22, 1.8], [17.7, 0.24, 3.7]);
-    for (const x of [-8, -4.4, -1.46, 1.46, 4.4, 8])
-      kit.box('solid', DRESSED, [x, GROUND - 1.35, 0.9], [0.46, 0.95, 1.6]);
     balustrade(kit, 17.3, GROUND + 0.02, 3.4, 6);
-    for (let i = 0; i < 4; i++)
-      kit.box('solid', tinted(DRESSED, 0.8 + i * 0.06), [0, 0, 0.9], [19 - i * 0.7, 0.15 * (i + 1), 5.4 - i * 0.8]);
+    for (let i = 0; i < STEPS; i++)
+      kit.box('solid', tinted(DRESSED, 0.8 + i * 0.06), [0, 0, 0.9], [19 - i * 0.7, RISE * (i + 1), 5.4 - i * 0.8]);
   });
   return kit;
 }

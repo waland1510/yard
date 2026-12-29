@@ -4,6 +4,7 @@ import { disposeLandmark } from './dispose-landmark';
 import { quayLamp, quayRailing, quaySeat } from './embankment';
 import { farRow } from './far-roofs';
 import type { Dusk, FloodSpec } from './flood-light';
+import { atOnce } from './in-turns';
 import { laidGround, type Patch } from './laid-ground';
 import { type GlowingLamp, lampAuras } from './lamp-auras';
 import { raiseMonument } from './monument';
@@ -47,7 +48,9 @@ const GLOWS: readonly GlowingLamp[] = [
 ];
 const PROMENADE: Patch[] = [{ middle: [0, 0.065, -11], width: 150, depth: 6.57 }];
 
-export function buildWestminster(quality: QualityTier = 'high') {
+export const buildWestminster = (quality?: QualityTier) => atOnce(raiseWestminster(quality));
+
+export function* raiseWestminster(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'westminster';
   group.rotation.y = WESTMINSTER_YAW;
@@ -55,11 +58,13 @@ export function buildWestminster(quality: QualityTier = 'high') {
   const kits = Array.from({ length: 3 }, (_, i) => new StreetKit(quality === 'high', makeRng(1859 + i)));
   const [palace, bridge, town] = kits;
 
-  parliament(palace);
+  yield* parliament(palace);
+  yield;
   const { clocks, map, setTime } = elizabethTower(palace);
   if (reduced) setTime(MIDNIGHT);
   const time = westminsterNight(group, quality);
   group.add(clocks, laidGround('paving', quality, PROMENADE, 0x8f9cab));
+  yield;
 
   westminsterBridge(bridge, 8);
   riverTerrace(town);
@@ -67,10 +72,12 @@ export function buildWestminster(quality: QualityTier = 'high') {
   farRow(town, { from: 17, to: 104, z: -52, low: 7, high: 12, walls: LONDON, home: 0.32, foot: 1.5 }, rng);
   farRow(town, { from: 20, to: 96, z: -68, low: 13, high: 19, walls: LONDON, home: 0.2 }, rng);
   farRow(town, { from: -96, to: -46, z: -54, low: 8, high: 14, walls: LONDON, home: 0.3, foot: 1.5 }, rng);
+  yield;
   quayRailing(town, [-7.63 - BALUSTRADE, -7.63], -14);
   quayRailing(town, [1.67, 1.67 + BALUSTRADE], -14);
   for (const lamp of QUAY_LAMPS) quayLamp(town, lamp);
   for (const x of [-13.2, 13.2]) quaySeat(town, x, -12.6);
+  yield;
 
   const free = [
     raiseMonument(palace, group, { quality, flood: PALACE, dusk: NIGHT, shine: 3.4 }),

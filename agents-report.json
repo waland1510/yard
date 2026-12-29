@@ -7080,5 +7080,194 @@
       "timestamp": "2026-12-26T23:26:25Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Developer",
+    "status": "success",
+    "confidence": 0.9,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/footing.ts",
+        "action": "created",
+        "summary": "Grid of what is solid at a stop, read from the shapes in the scene."
+      },
+      {
+        "file": "apps/frontend/src/three/stroll.ts",
+        "action": "created",
+        "summary": "Walking, running, jumping, crouching and stairs, for keys and for a thumb."
+      },
+      {
+        "file": "apps/frontend/src/three/head.ts",
+        "action": "created",
+        "summary": "Keeps the camera clear of walls, poles and low edges."
+      },
+      {
+        "file": "apps/frontend/src/three/controls.ts",
+        "action": "modified",
+        "summary": "Keys, mouse, and a view that can stand in a moving vehicle."
+      },
+      {
+        "file": "apps/frontend/src/three/touch-controls.ts",
+        "action": "modified",
+        "summary": "The same body for a stick and buttons."
+      },
+      {
+        "file": "apps/frontend/src/three/room-footing.ts",
+        "action": "created",
+        "summary": "What is solid inside a vehicle."
+      },
+      {
+        "file": "apps/frontend/src/three/ride-stage.ts",
+        "action": "created",
+        "summary": "What a ride on foot may use of the page."
+      },
+      {
+        "file": "apps/frontend/src/three/drive.ts",
+        "action": "created",
+        "summary": "A ride on foot: into the mist and out of it at the next stop."
+      },
+      {
+        "file": "apps/frontend/src/three/tube-ride.ts",
+        "action": "created",
+        "summary": "Station, platform, train and tunnel on foot."
+      },
+      {
+        "file": "apps/frontend/src/three/in-turns.ts",
+        "action": "created",
+        "summary": "Builds streets, landmarks and textures while the picture goes on."
+      },
+      {
+        "file": "apps/frontend/src/three/street-cordon.ts",
+        "action": "created",
+        "summary": "A barrier at the end of every road, dressed for each world."
+      },
+      {
+        "file": "apps/frontend/src/three/throng.ts",
+        "action": "created",
+        "summary": "People and traffic as moving obstacles."
+      },
+      {
+        "file": "apps/frontend/src/three/manners.ts",
+        "action": "created",
+        "summary": "People step round the player and look at them."
+      },
+      {
+        "file": "apps/frontend/src/three/window-keeper.ts",
+        "action": "created",
+        "summary": "Real furnished rooms behind the nearest lit windows."
+      },
+      {
+        "file": "apps/frontend/src/three/stall-keeper.ts",
+        "action": "created",
+        "summary": "Shop goods and pavement furniture: a sketch from afar, in full within 12 m."
+      },
+      {
+        "file": "apps/frontend/src/app/game.tsx",
+        "action": "modified",
+        "summary": "Rides on foot, the torch, and the change of streets."
+      },
+      {
+        "file": "apps/frontend/src/app/street-works.ts",
+        "action": "created",
+        "summary": "Builds and removes one street."
+      },
+      {
+        "file": "apps/frontend/src/hud",
+        "action": "modified",
+        "summary": "List of keys, walking settings, vehicle labels, stick and buttons for touch."
+      },
+      {
+        "file": "apps/frontend/src/i18n",
+        "action": "modified",
+        "summary": "The new words in five languages."
+      },
+      {
+        "file": "docs/decisions/2026-12-27-walking-at-a-stop.md",
+        "action": "created",
+        "summary": "Decision record."
+      },
+      {
+        "file": "docs/decisions/2026-12-28-riding-on-foot.md",
+        "action": "created",
+        "summary": "Decision record."
+      },
+      {
+        "file": "apps/frontend/src/three/counter-goods.ts",
+        "action": "deleted",
+        "summary": "Replaced by the new shop goods."
+      },
+      {
+        "file": "apps/frontend/src/three/panem-street-stalls.ts",
+        "action": "deleted",
+        "summary": "Replaced by the new shop goods."
+      },
+      {
+        "file": "apps/frontend/src/three/toronto/vehicle-art-stairs.ts",
+        "action": "deleted",
+        "summary": "The stairs are real now."
+      }
+    ],
+    "issues": [
+      "react-doctor was not run: it downloads and runs the latest version of an outside tool.",
+      "The first download of a game is about 1.6 MB compressed; it was 1.24 MB.",
+      "The three magic rides have new sounds that were measured and never listened to.",
+      "Phones have a stick and buttons, but were not polished further."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Frontend specs",
+        "method": "vitest, whole suite",
+        "passed": true,
+        "evidence": "8,763 specs in 398 files pass"
+      },
+      {
+        "check": "Backend specs",
+        "method": "nx test backend",
+        "passed": true,
+        "evidence": "336 pass; no backend or shared code changed"
+      },
+      {
+        "check": "Type checks, Biome, production build",
+        "method": "bun check, biome ci, vite build",
+        "passed": true,
+        "evidence": "No diagnostics"
+      },
+      {
+        "check": "Every stop can be walked",
+        "method": "Simulated walks at all 199 stops in all five worlds",
+        "passed": true,
+        "evidence": "3,244 walks in each world, nobody stuck; no jump leads out of the city"
+      },
+      {
+        "check": "Every vehicle can be reached and entered",
+        "method": "Simulated walks from the crossing at all 199 stops in all five worlds",
+        "passed": true,
+        "evidence": "All 1,622 ways to a vehicle in each world are reached from the crossing, and walked in and out at both qualities"
+      },
+      {
+        "check": "A real game",
+        "method": "Production build with the real server and a throwaway PostgreSQL, keys only",
+        "passed": true,
+        "evidence": "60 pictures a second, no errors in the console"
+      },
+      {
+        "check": "Changing streets",
+        "method": "Rides in Chrome, with and without skipping",
+        "passed": true,
+        "evidence": "Longest pause about 0.1 s at the first visit to a landmark"
+      },
+      {
+        "check": "Triangle and draw limits",
+        "method": "districts, landmarks, intersection, street-season and vehicle-build specs",
+        "passed": true,
+        "evidence": "Existing limits unchanged"
+      }
+    ],
+    "audit": {
+      "intent_ref": "Walk between the vehicles at a stop, and ride in them on foot",
+      "timestamp": "2026-12-29T18:20:19Z",
+      "agent_version": "1.0"
+    }
   }
 ]

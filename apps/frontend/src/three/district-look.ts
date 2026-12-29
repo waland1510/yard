@@ -9,6 +9,8 @@ import type { WallPainter } from './wall-relief';
 
 export type Rng = () => number;
 
+export type Reach = readonly [left: number, right: number];
+
 export interface Dressing {
   house: (rng: Rng, beside?: House) => House;
   corner: (
@@ -20,7 +22,7 @@ export interface Dressing {
     face: (kit: StreetKit, width: number, height: number) => void;
   };
   /** Fills the court where no road leaves. The arm's frame: z runs away from the junction. */
-  court: (kit: StreetKit, rng: Rng) => void;
+  court: (kit: StreetKit, rng: Rng, reach?: Reach) => void;
   /** Where the river starts, in metres along the arm: `basin` in the middle, `quays` at the sides. */
   waterside?: { basin: number; quays: number };
   /** In the arm's frame, as `court`. */
@@ -48,5 +50,8 @@ export interface DistrictLook {
   shine: number;
   lamps: { colour: number; intensity: number; reach: number };
   setback: number;
+  water?: { body: number; silt: number };
+  /** Must leave room for the pictures that the season adds, or the atlas throws. */
+  sheet?: number;
   dress: (atlas: StreetAtlas, rng: Rng) => Dressing;
 }

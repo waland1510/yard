@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { underRoof } from './ground-cover';
 import { noise, vertexShader } from './night-shaders';
 import { makeRng } from './rng';
+import { pigeon, wing } from './street-pigeon';
 
 export function cathedralSky(group: THREE.Group) {
   const time = { value: 0 };
@@ -46,11 +48,23 @@ export function cathedralSky(group: THREE.Group) {
   };
 }
 
+const FLYING = 24;
+const PAVEMENT: readonly (readonly [number, number])[] = [
+  [-3.6, 16.1],
+  [-2.7, 15.6],
+  [-2.2, 16.9],
+  [-5.4, 19.6],
+  [1.82, 13.75],
+  [2.59, 14.21],
+  [2.1, 15.32],
+  [4.41, 19.1],
+];
+
 // Two staggered flocks follow shallow arcs across the churchyard.
 // Each bird steers along its path and banks independently between wingbeats.
-export function pigeons(group: THREE.Group, pavement?: readonly [number, number][]) {
+export function pigeons(group: THREE.Group, pavement = PAVEMENT) {
   const random = makeRng(140);
-  const birds = Array.from({ length: 24 }, (_, i) => ({
+  const birds = Array.from({ length: FLYING }, (_, i) => ({
     high: i < 15,
     delay: random() * 2.6,
     alt: random(),
@@ -58,45 +72,34 @@ export function pigeons(group: THREE.Group, pavement?: readonly [number, number]
     phase: random() * Math.PI * 2,
     scale: 0.73 + random() * 0.4,
   }));
-  const resting = pavement ?? [
-    [-3.6, 16.1],
-    [-2.7, 15.6],
-    [-3.15, 17.8],
-    [-1.4, 21.6],
-    [1.82, 13.75],
-    [2.59, 14.21],
-    [2.1, 15.32],
-    [4.41, 19.7],
-  ];
-  const wing = new THREE.BufferGeometry();
-  wing.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(
-      [0, 0, -0.115, 0.245, 0.04, -0.155, 0.488, 0.015, -0.056, 0.618, 0, 0.092, 0.33, 0.02, 0.132, 0, 0, 0.091],
-      3
-    )
-  );
-  wing.setIndex([0, 1, 5, 1, 4, 5, 1, 2, 4, 2, 3, 4]);
-  const feathers = new THREE.MeshStandardMaterial({ color: 0x585263, side: THREE.DoubleSide, roughness: 0.86 });
-  const wings = new THREE.InstancedMesh(wing, feathers, birds.length * 2);
-  const body = new THREE.InstancedMesh(
-    new THREE.SphereGeometry(1, 8, 6),
-    new THREE.MeshStandardMaterial({ color: 0x393542 }),
-    birds.length * 3 + resting.length * 4
-  );
-  body.name = 'cathedral-pigeons';
+  const plumage = new THREE.MeshStandardMaterial({ color: 0x7f8593, vertexColors: true, roughness: 0.78 });
+  const feathers = new THREE.MeshStandardMaterial({
+    color: 0x7f8593,
+    vertexColors: true,
+    roughness: 0.86,
+    side: THREE.DoubleSide,
+  });
+  const flock = new THREE.InstancedMesh(pigeon('far'), plumage, FLYING);
+  const wings = new THREE.InstancedMesh(wing('far'), feathers, FLYING * 2);
+  const resting = new THREE.InstancedMesh(pigeon('near'), plumage, pavement.length);
+  flock.name = 'cathedral-pigeons';
   wings.name = 'pigeon-wings';
-  for (const mesh of [body, wings]) {
+  resting.name = 'resting-pigeons';
+  resting.castShadow = true;
+  // A world that does without the flock takes these away with it.
+  flock.add(resting);
+  group.add(flock, wings);
+  for (const mesh of [flock, wings, resting]) {
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    group.add(mesh);
+    underRoof(mesh.material).userData.surface = 'none';
   }
-  const bird = new THREE.Object3D(),
-    part = new THREE.Object3D();
-  function pose(mesh: THREE.InstancedMesh, i: number, y: number, z: number, w: number, h: number, d: number, roll = 0) {
-    part.position.set(0, y, z);
-    part.rotation.z = roll;
-    part.scale.set(w, h, d);
+  const bird = new THREE.Object3D();
+  const part = new THREE.Object3D();
+  function pose(mesh: THREE.InstancedMesh, i: number, side: number, roll: number) {
+    part.position.set(side * 0.05, 0.04, 0);
+    part.rotation.z = side * roll;
+    part.scale.set(side * 1.9, 1, 1.5);
     part.updateMatrix();
     mesh.setMatrixAt(i, part.matrix.premultiply(bird.matrix));
   }
@@ -112,35 +115,30 @@ export function pigeons(group: THREE.Group, pavement?: readonly [number, number]
       const flap = 0.12 + Math.sin(beat) * 0.96 * THREE.MathUtils.smoothstep(Math.sin(t * 2.9 + phase), -0.74, 0.21);
       bird.position.set(x, y + 0.053 * Math.sin(beat), z);
       bird.rotation.set(
-        0.14 * Math.sin(flight + phase),
-        high ? -Math.PI / 2 + 0.21 * Math.sin(flight * 0.67) : Math.PI / 2 + 0.37 * Math.cos(flight * 0.69),
-        0.23 * Math.sin(phase + t * 1.41),
+        -0.14 * Math.sin(flight + phase),
+        high ? Math.PI / 2 + 0.21 * Math.sin(flight * 0.67) : -Math.PI / 2 + 0.37 * Math.cos(flight * 0.69),
+        -0.23 * Math.sin(phase + t * 1.41),
         'YXZ'
       );
       const edge = THREE.MathUtils.smoothstep(Math.abs(x), high ? 31 : 24, high ? 39 : 30);
       bird.scale.setScalar(scale * Math.max(0.001, 1 - edge));
       bird.updateMatrix();
-      pose(body, i * 3, 0, 0, 0.091, 0.1, 0.214);
-      pose(body, i * 3 + 1, 0.084, -0.162, 0.071, 0.071, 0.089);
-      pose(body, i * 3 + 2, 0.016, 0.204, 0.103, 0.022, 0.155);
-      pose(wings, i * 2, 0.038, 0, 1, 1, 1, flap);
-      pose(wings, i * 2 + 1, 0.038, 0, 1, 1, 1, Math.PI - flap);
+      part.position.set(0, -0.13, 0);
+      part.rotation.z = 0;
+      part.scale.setScalar(1);
+      part.updateMatrix();
+      flock.setMatrixAt(i, part.matrix.premultiply(bird.matrix));
+      pose(wings, i * 2, 1, flap);
+      pose(wings, i * 2 + 1, -1, flap);
     });
-    // A few pigeons peck at the paving in the foreground. Their folded wings
-    // and low tails share the flock's body geometry and material.
-    resting.forEach(([x, depth], i) => {
-      const index = birds.length * 3 + i * 4;
+    pavement.forEach(([x, depth], i) => {
       const peck = Math.max(0, Math.sin(2.3 * t + i * 4.23)) ** 6;
-      bird.position.set(x, 0.207, -depth);
-      bird.rotation.set(-0.46 * peck, i * 2.36 + 0.1 * Math.sin(t + i), 0, 'YXZ');
-      bird.scale.setScalar(1);
+      bird.position.set(x, 0.065, -depth);
+      bird.rotation.set(0.75 * peck, i * 2.36 + 0.1 * Math.sin(t + i), 0, 'YXZ');
+      bird.scale.setScalar(1.12);
       bird.updateMatrix();
-      pose(body, index, 0, 0, 0.127, 0.122, 0.21);
-      pose(body, index + 1, 0.133 - peck * 0.129, -0.152, 0.078, 0.084, 0.09);
-      pose(body, index + 2, 0.013, 0.201, 0.08, 0.036, 0.161);
-      pose(body, index + 3, -0.104, 0, 0.041, 0.057, 0.046);
+      resting.setMatrixAt(i, bird.matrix);
     });
-    wings.instanceMatrix.needsUpdate = true;
-    body.instanceMatrix.needsUpdate = true;
+    for (const mesh of [flock, wings, resting]) mesh.instanceMatrix.needsUpdate = true;
   };
 }

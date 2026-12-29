@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { bow } from '../confections';
 import { clearOut } from '../stagecraft/camden-market-tools';
 import { beforeTheBoughs, clearBoxes, isUpright } from '../stagecraft/notting-hill-boards';
 import type { Point } from '../street-kit';
@@ -8,6 +7,7 @@ import { balloons, butterflies } from './notting-hill-flutter';
 import { iceCreamHouses, meltedRoofs } from './notting-hill-houses';
 import { hangSweetBoards, nameBoard } from './notting-hill-signs';
 import { gelatoVan } from './notting-hill-van';
+import { bow } from './ribbon-bow';
 
 const BOARD = { y: 4.7, z: -8.9, wide: 5.2, high: 0.92 };
 
@@ -39,10 +39,11 @@ export const nottingHill: Restyle = {
   paint: (colour, { ground, pictured }) => {
     if (ground && pictured) colour.lerp(new THREE.Color(1.5, 1.28, 1.36), 0.5);
   },
-  add: (stage) => {
+  *add(stage) {
     const { london, fine } = stage;
     if (fine) clearOut(london, pitch);
     else clearBoxes(london, pitch);
+    yield;
     if (isUpright()) clearOut(london, lowLeaves);
     hangSweetBoards(stage);
     iceCreamHouses(stage);

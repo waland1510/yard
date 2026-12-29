@@ -3,12 +3,11 @@ import { FACETS } from '../stagecraft/piccadilly-circus-plan';
 import type { StreetKit } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { excuses, film, holiday, perfume, phonePlan, squareName, upright, wait } from './piccadilly-circus-adverts';
-import { pizzaSlice, uprightRaccoon } from './piccadilly-circus-statue';
+import { GILT, pizzaSlice, uprightRaccoon } from './piccadilly-circus-statue';
 import { DARK, STEEL, screen } from './pieces';
 
 const OUT = 0.62;
 const STATUE = { y: 4.28, z: -15.3, size: 2.5 };
-const GILT = { fur: 0xe0a64a, dark: 0x33200c, pale: 0xffe6ae };
 
 /** A steel frame standing on the roof, with a screen for its whole front. */
 function signTower(kit: StreetKit, picture: UvRect, x: number) {

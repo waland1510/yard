@@ -66,12 +66,16 @@ export const kingsCross: Restyle = {
     if (!fine) return;
     steam(FUNNEL[0] + 0.5, FUNNEL[1] + 0.6, FUNNEL[2] + 0.1, 7.5, 7.5);
     onTick(
-      owls(group, [
-        { centre: [0, 11.5, -19], radius: 7, speed: 3 },
-        { centre: [4, 14, -22], radius: 9, speed: -3.4, from: 2 },
-        { centre: [-3, 16.5, -24], radius: 12, speed: 3.8, from: 4 },
-      ])
+      owls(
+        group,
+        [
+          { centre: [0, 11.5, -19], radius: 7, speed: 3 },
+          { centre: [4, 14, -22], radius: 9, speed: -3.4, from: 2 },
+          { centre: [-3, 16.5, -24], radius: 12, speed: 3.8, from: 4 },
+        ],
+        fine
+      )
     );
-    onTick(broomRider(group, { centre: [6, 19, -26], radius: 13, speed: 6, from: 1 }, 0x1d2a44, 0xb88a3c));
+    onTick(broomRider(group, { centre: [6, 19, -26], radius: 13, speed: 6, from: 1 }, 0x1d2a44, 0xb88a3c, fine));
   },
 };

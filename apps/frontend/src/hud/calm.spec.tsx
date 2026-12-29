@@ -10,6 +10,18 @@ function move(movementX: number) {
   act(() => void window.dispatchEvent(event));
 }
 
+function thumb(on: Element, type: 'pointerdown' | 'pointermove', clientX: number) {
+  const event = new Event(type, { bubbles: true });
+  Object.assign(event, { clientX, clientY: 0, pointerType: 'touch' });
+  act(() => void on.dispatchEvent(event));
+}
+
+function onAPhone() {
+  document.body.innerHTML = '<canvas></canvas><div class="thumb-pad"><i></i></div><button></button>';
+  const [canvas, stick, button] = ['canvas', 'i', 'button'].map((tag) => document.querySelector(tag) as Element);
+  return { canvas, stick, button };
+}
+
 function lockMouse(locked: boolean) {
   Object.defineProperty(document, 'pointerLockElement', { configurable: true, value: locked ? document.body : null });
 }
@@ -46,6 +58,42 @@ describe('useCalmStreet', () => {
   it('calmStreet_onTheMap_neverStepsBack', () => {
     renderHook(() => useCalmStreet(false, false));
     move(60);
+    expect(calm()).toBeUndefined();
+  });
+
+  it.each([
+    [true, 'riding'],
+    [false, undefined],
+  ])('calmStreet_mouseMovedDuringARideWhileLockedIs_%s_leavesIt_%s', (locked, expected) => {
+    lockMouse(locked);
+    renderHook(() => useCalmStreet(true, true));
+    move(60);
+    expect(calm()).toBe(expected);
+  });
+
+  it.each(['canvas', 'stick'] as const)('calmStreet_thumbMovingOnThe_%s_stepsBack', (where) => {
+    lockMouse(false);
+    const { [where]: on, button } = onAPhone();
+    renderHook(() => useCalmStreet(true, false));
+    thumb(on, 'pointerdown', 0);
+    thumb(on, 'pointermove', 40);
+    expect(calm()).toBe('looking');
+    thumb(on, 'pointerdown', 90);
+    expect(calm()).toBe('looking');
+    thumb(button, 'pointerdown', 90);
+    expect(calm()).toBeUndefined();
+  });
+
+  it.each([
+    [true, 'riding'],
+    [false, undefined],
+  ])('calmStreet_thumbOnTheViewDuringARideOnFoot_%s_leavesIt_%s', (onFoot, expected) => {
+    lockMouse(false);
+    const { canvas, button } = onAPhone();
+    renderHook(() => useCalmStreet(true, true, onFoot));
+    thumb(canvas, 'pointermove', 40);
+    expect(calm()).toBe(expected);
+    thumb(button, 'pointerdown', 40);
     expect(calm()).toBeUndefined();
   });
 

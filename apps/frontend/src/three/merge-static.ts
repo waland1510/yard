@@ -51,10 +51,7 @@ function piece(
   return cut.applyMatrix4(matrix);
 }
 
-/**
- * Joins everything under `root` that never moves on its own into one mesh per material. The
- * replaced geometry is freed, so shared geometry must not be used outside `root`.
- */
+/** Frees what it replaces: nothing outside `root` may share it. `keep` must name what moves. */
 export function mergeStatic(root: THREE.Object3D, keep: (object: THREE.Object3D) => boolean = () => false) {
   root.updateMatrixWorld(true);
   const inverse = root.matrixWorld.clone().invert();
@@ -63,7 +60,7 @@ export function mergeStatic(root: THREE.Object3D, keep: (object: THREE.Object3D)
   const spare = new Set<THREE.BufferGeometry>();
 
   const visit = (object: THREE.Object3D) => {
-    if (keep(object) || !object.visible) {
+    if (keep(object) || object instanceof THREE.LOD || !object.visible) {
       object.traverse((child) => {
         const { geometry } = child as THREE.Mesh;
         if (geometry) spare.add(geometry);

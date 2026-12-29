@@ -1,8 +1,8 @@
-import { bow } from '../confections';
 import { DISC } from '../front-shapes';
 import { lathed } from '../lathe';
 import { type Point, type StreetKit, tinted } from '../street-kit';
 import { pipe } from './holborn-teapot';
+import { bow } from './ribbon-bow';
 
 const SATIN = 0xff3f97;
 

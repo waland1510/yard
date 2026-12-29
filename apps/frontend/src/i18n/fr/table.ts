@@ -45,6 +45,8 @@ const rides: Table['rides'] = {
   refusal: (ride) => (ride.guard ? isStanding(ride.guard) : noTicketFor(ride)),
   cost: ({ paying, to }) => countTickets(to.theme, paying, 1),
   leftAfter,
+  setOff: { click: 'ou clique pour partir', tap: 'Touche pour partir' },
+  walkOut: 'Sors et regarde autour',
   sign: (ride) => {
     if (ride.guard) return `${way(ride)}. ${isStanding(ride.guard)}`;
     if (ride.left <= 0) return `${way(ride)}. ${noTicketFor(ride)}`;
@@ -235,7 +237,7 @@ const map: Table['map'] = {
   afterMoveHint: 'Combien d’arrêts ils auraient à fouiller, selon le ticket',
   afterRide: (theme, paying, count) => `${label(theme, paying)} : ${stopsInFigures(count)}`,
   pin: 'Épingler un arrêt',
-  pinning: 'Touche un arrêt',
+  pinning: 'Choisis un arrêt',
   pinHint: 'Montre ton intuition à l’équipe. Touche ton épingle pour la retirer.',
   key: 'Légende',
   roadsOn: 'Survole un arrêt pour voir où l’on peut aller ensuite',
@@ -264,6 +266,7 @@ const street: Table['street'] = {
   here: 'Tu es ici',
   tickets: 'Tes tickets',
   lookHint: 'Clique dans la rue pour regarder autour de toi',
+  thumb: { walk: 'Marcher', jump: 'Sauter', crouch: 'S’accroupir', torch: 'Lampe de poche' },
 };
 
 const intro: Table['intro'] = {
@@ -276,12 +279,14 @@ const intro: Table['intro'] = {
   controls: 'Commandes de la vue de rue',
   mouse: [
     ['Souris', 'Regarder autour de toi'],
-    ['Clic', 'Monter dans ce que tu vises'],
-    ['M', 'Voir tes trajets'],
+    ['↑ ← ↓ →', 'Marcher et tourner, courir avec Maj. Z Q S D marchent aussi'],
+    ['E', 'Monter dans ce que tu regardes. Un clic suffit aussi'],
+    ['H', 'Voir toutes les touches'],
     ['Échap', 'Libérer la souris'],
   ],
   touch: [
     ['Glisser', 'Regarder autour de toi'],
+    ['Stick', 'Marcher, et courir tout au bord'],
     ['Toucher', 'Choisir un véhicule'],
   ],
   enter: 'Descendre dans la rue',

@@ -15,12 +15,16 @@ const GOLD = lit(0xffb45a, 4.2);
 const COVE = lit(0xffcf95, 2.2);
 const SHOP = { height: 2.66, depth: 2.5, sill: 0.34 } as const;
 
+const COURSE = 0.5;
+const DEEP = 7.4;
+
 export interface Facet {
   side: -1 | 0 | 1;
   x: number;
   z: number;
   yaw: number;
   width: number;
+  bend: number;
 }
 
 interface Panel {
@@ -33,10 +37,13 @@ interface Bay {
   kit: StreetKit;
   goods: StreetKit;
   width: number;
+  bend: number;
 }
 
-function shop({ kit, goods, width }: Bay, counter: Counter, door: -1 | 1) {
+function shop({ kit, goods, width, bend }: Bay, counter: Counter, door: -1 | 1) {
   const clear = width - 0.5;
+  const mitre = Math.max(0, Math.abs(bend) * (SHOP.depth + 0.42) - 0.2);
+  kit.box('trim', 0x1f2a2c, [0, 3, -0.42], [clear, 0.3, 0.12]);
   kit.box('trim', 0x2d2932, [0, 0, -0.42], [clear, SHOP.sill, 0.22]);
   kit.box('trim', 0x8b7146, [0, SHOP.sill - 0.02, -0.38], [clear, 0.05, 0.26]);
   const panes = Math.max(3, Math.round(clear / 1.25));
@@ -50,8 +57,16 @@ function shop({ kit, goods, width }: Bay, counter: Counter, door: -1 | 1) {
   kit.box('trim', 0x5b4a33, [x, 0.06, -0.38], [leaf - 0.06, 0.32, 0.08]);
   kit.rod('trim', 0xd8b877, [x - door * leaf * 0.34, 0.95, -0.3], [x - door * leaf * 0.34, 1.6, -0.3], 0.02);
   goods.at(0, 0, -0.42, 0, () => {
-    showcase(goods, { width: clear, ...SHOP, back: counter.back, floor: counter.floor });
-    furnish(goods, counter, clear, SHOP.sill, SHOP.depth);
+    showcase(goods, {
+      width: clear,
+      ...SHOP,
+      back: counter.back,
+      floor: counter.floor,
+      mitre: [bend < 0 ? mitre : 0, bend > 0 ? mitre : 0],
+    });
+    goods.at((-Math.sign(bend) * mitre) / 2, 0, 0, 0, () =>
+      furnish(goods, counter, clear - mitre, SHOP.sill, SHOP.depth)
+    );
   });
 }
 
@@ -62,6 +77,7 @@ function housing(kit: StreetKit, { side, width }: Facet, { foot, height, pier }:
   kit.slab('trim', STEEL, [x, foot - rim / 2, 0.06], [w, rim, 0.92]);
   kit.box('trim', STEEL, [x, foot + height, 0.06], [w, rim, 0.92]);
   kit.sheet('trim', STEEL, [x - w / 2, foot, 0.4], [w, 0, 0], [0, height, 0]);
+  kit.sheet('trim', 0x17161c, [x - w / 2, 3.9, -0.36], [w, 0, 0], [0, foot - 3.9, 0]);
   if (side) kit.box('trim', STEEL, [x + (side * w) / 2, foot - rim, 0.06], [rim, height + rim * 2, 0.92]);
   for (const y of [foot - rim - 0.02, foot + height + rim]) {
     kit.rod(
@@ -93,15 +109,59 @@ function canopy(kit: StreetKit, width: number, inset: number) {
   }
 }
 
+function endWall(kit: StreetKit, side: 1 | -1, width: number, attic: number, rng: () => number) {
+  const foot = 4.35;
+  const opening = { width: 1.1, height: 2.2, sill: 0.9, panes: [2, 4], head: 'lintel', kind: 'office' } as const;
+  kit.at((side * width) / 2, 0, -DEEP / 2, (side * Math.PI) / 2, () => {
+    carvedFront(
+      kit,
+      {
+        width: DEEP,
+        storeys: [
+          { height: foot, columns: 1 },
+          ...[0, 1, 2].map(() => ({ height: (attic - foot) / 3, columns: 2, course: true, opening })),
+          {
+            height: 3.1,
+            columns: 2,
+            course: true,
+            opening: { ...opening, width: 1.02, height: 1.86, sill: 0.62, panes: [2, 3], head: 'keystone' },
+          },
+        ],
+        wall: STONE,
+        trim: DRESSED,
+        frame: 0xd9d2c4,
+        reveal: 0.24,
+        home: 0.35,
+        cornice: 'plain',
+        near: false,
+      },
+      rng
+    );
+    kit.relief('trim', 0x8c8275, [0, 0, 0.04], [DEEP, 0.5, 0.08]);
+    const out = (behind: number) => side * (behind - DEEP / 2);
+    const [eaves, ridge] = [attic + 3.1, attic + 5];
+    const gable = [
+      [out(0.5), eaves],
+      [out(DEEP), eaves],
+      [out(DEEP), ridge],
+      [out(1.7), ridge],
+    ] as const;
+    kit.outline('trim', 0x3d424d, side > 0 ? gable : [...gable].reverse());
+  });
+}
+
 function masonry(kit: StreetKit, { side, width }: Facet, { foot, height, pier }: Panel, rng: () => number) {
   const attic = foot + height + 0.22;
   if (side) {
-    const x = side * (width / 2 - pier / 2 + 0.04);
-    kit.box('trim', 0x8c8275, [x, 0, -0.2], [pier - 0.1, attic, 0.4]);
-    for (let course = 0; course < 38; course++) {
-      kit.box('wall', STONE, [x, 0.03 + course * 0.435, -0.1], [course % 2 ? pier : pier - 0.14, 0.405, 0.42]);
+    kit.box('trim', 0x8c8275, [side * (width / 2 - pier / 2 - 0.02), 0, -0.2], [pier - 0.1, attic, 0.4]);
+    for (let course = 0; course * COURSE < attic - 0.1; course++) {
+      const [w, d] = course % 2 ? [pier, 0.42] : [pier - 0.14, 0.66];
+      const [x, y] = [side * (width / 2 + 0.04 - w / 2), course * COURSE + 0.015];
+      kit.box('trim', DRESSED, [x, y, 0.11 - d / 2], [w, Math.min(COURSE, attic - y) - 0.03, d]);
     }
+    endWall(kit, side, width, attic, rng);
   }
+  ledge(kit, DRESSED, [0, attic - 0.1, -0.1], [width, 0.12, 0.3]);
   kit.at(0, attic, -0.1, 0, () => {
     carvedFront(
       kit,
@@ -175,7 +235,7 @@ export function piccadillyFront(group: THREE.Group, faces: readonly Facet[], she
   const bills: THREE.Matrix4[] = [];
   let bay = 0;
   for (const facet of faces) {
-    const { side, x, z, yaw, width } = facet;
+    const { side, x, z, yaw, width, bend } = facet;
     const frame = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, 0, z);
     const placed = (dx: number, y: number, dz: number) =>
       frame.clone().multiply(new THREE.Matrix4().makeTranslation(dx, y, dz));
@@ -196,11 +256,13 @@ export function piccadillyFront(group: THREE.Group, faces: readonly Facet[], she
       for (let i = 0; i < count; i++) {
         const at = middle + ((i + 0.5) / count - 0.5) * clear;
         const current = bay++;
+        const inner = side ? i === (side < 0 ? 1 : 0) : i !== 1;
+        const turn = side ? -side : i - 1;
         names.push({ at: placed(at, 3.62, 0.79), bay: current });
         kit.at(at, 0, 0, 0, () => {
           const pose = kit.world(0, 0, 0);
           goods.at(pose.x, 0, pose.z, yaw, () =>
-            shop({ kit, goods, width: clear / count }, COUNTERS[current], i % 2 ? 1 : -1)
+            shop({ kit, goods, width: clear / count, bend: inner ? turn * bend : 0 }, COUNTERS[current], i % 2 ? 1 : -1)
           );
         });
       }

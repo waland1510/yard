@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { bow, heart } from '../confections';
+import { heart } from '../confections';
 import { lathed } from '../lathe';
 import { makeRng, pickFloat } from '../rng';
 import type { StreetKit } from '../street-kit';
+import { bow } from './ribbon-bow';
 
 const DOME = { y: 22.95, z: -43, radius: 7.35, rise: 7.95 } as const;
 const CREAM = 0xfffaf4;

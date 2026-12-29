@@ -1,14 +1,20 @@
 import * as THREE from 'three';
-import { bow, heart, SWEETS } from '../confections';
-import { DISC, DRUM, RING } from '../front-shapes';
+import { heart, SWEETS } from '../confections';
+import { LID } from '../dream-lids';
+import { DRUM, RING } from '../front-shapes';
 import type { UvRect } from '../mesh-batch';
 import { around, awning, curvedSign } from '../stagecraft/oxford-circus-corner';
 import { paintedFront } from '../stagecraft/oxford-circus-facade';
 import { relit } from '../stagecraft/piccadilly-circus-plan';
+import type { StreetAtlas } from '../street-atlas';
 import { lit, type StreetKit } from '../street-kit';
 import type { Restyle } from '../world-set';
+import { bead } from './blooms';
 import { bag, glint, shelves, shoeBoard, sugarBoard } from './oxford-circus-art';
+import { heelWindows } from './oxford-circus-heels';
+import { shoeSaloon } from './oxford-circus-saloon';
 import { chorusLine, starShoe } from './oxford-circus-show';
+import { bow } from './ribbon-bow';
 
 const [CREAM, PINK, HOT, GOLD, MINT] = [0xfff3e6, 0xff9fc8, 0xf23a92, 0xf3c14e, 0xa8e6dc];
 const STAND = { y: 14.3, z: -17.5 };
@@ -60,10 +66,23 @@ function shoeStand(kit: StreetKit) {
     [-0.46, 1, 0.22, CREAM],
   ] as const) {
     kit.shape(DRUM, 'trim', colour, [0, y + low, z - 0.5], [r, tall, r]);
-    kit.shape(DISC, 'trim', colour, [0, y + low + tall, z - 0.5], [r, r, 1], [-Math.PI / 2, 0, 0]);
+    kit.shape(LID, 'trim', colour, [0, y + low + tall, z - 0.5], [r, r, 1], [-Math.PI / 2, 0, 0]);
   }
   kit.rod('trim', GOLD, [0.2, y - 0.3, z - 0.5], [0.2, y + 0.9, z - 0.1], 0.13);
   for (const side of [-1, 1]) heart(kit, [side * 1.3, y - 0.95, z + 0.6], 0.8, HOT);
+}
+
+/** Over the stage doors of London's theatre; see oxford-ends.ts and oxford-plain.ts. */
+function sideDoors(kit: StreetKit, atlas: StreetAtlas) {
+  for (const [side, text, ink] of [
+    [-1, 'Heel hospital', '#e0237c'],
+    [1, 'Deliveries', '#6a49b4'],
+  ] as const) {
+    const board = atlas.cell(text, 300, 65, sugarBoard(text, '#fff3e6', ink, true, 0.7));
+    around(kit, (side * Math.PI) / 4, 0, () =>
+      kit.pane(board, side * 0.86, kit.fine ? 2.655 : 2.785, -2.034, 1.34, 0.29)
+    );
+  }
 }
 
 function garland(kit: StreetKit) {
@@ -72,7 +91,7 @@ function garland(kit: StreetKit) {
     for (let i = 0; i < buds; i++) {
       const t = (i + 0.5) / buds;
       around(kit, ((swag + t) / 8 - 0.5) * 1.52, 0.9, () =>
-        kit.bud('trim', SWEETS[(i + swag) % 3], [0, 12.3 - Math.sin(t * Math.PI) * 0.62, 0], 0.17 + (i % 3) * 0.03, i)
+        bead(kit, 'trim', SWEETS[(i + swag) % 3], [0, 12.3 - Math.sin(t * Math.PI) * 0.62, 0], 0.17 + (i % 3) * 0.03, i)
       );
     }
     around(kit, (swag / 8 - 0.5) * 1.52, 1, () => heart(kit, [0, 12, 0], 0.66, GOLD));
@@ -83,9 +102,17 @@ export const oxfordCircus: Restyle = {
   paint: (colour, { glows }) => {
     if (glows && colour.b > colour.g * 1.2) colour.copy(lit(0xff8fc4, 1.6));
   },
-  without: ['oxford-painted-front', 'oxford-ribbon', 'oxford-searchlight', 'oxford-shop-name', 'oxford-marquee'],
-  atlas: [1624, 740],
-  add: ({ kit, atlas, group, london, fine, onTick, keep }) => {
+  without: [
+    'oxford-painted-front',
+    'oxford-ribbon',
+    'oxford-searchlight',
+    'oxford-shop-name',
+    'oxford-marquee',
+    'oxford-bills',
+    'shop-ware',
+  ],
+  atlas: [1624, 1180],
+  *add({ kit, atlas, group, london, quality, fine, onTick, keep }) {
     relit(london, [0xffb0d0, 0xffd9b0], 0.45);
     const cars = london.getObjectByName('cross-traffic');
     if (cars instanceof THREE.InstancedMesh)
@@ -111,11 +138,13 @@ export const oxfordCircus: Restyle = {
       atlas.cell('left', 400, 84, sugarBoard('High Heels', '#5fc4b0', '#ffffff', true, 0.84)),
       atlas.cell('right', 400, 84, sugarBoard('Handbags', '#b08ae6', '#ffffff', true, 0.84)),
     ];
-    const windows = [
-      atlas.cell('window-0', 256, 296, shelves('shoes', '#ffd3e5')),
-      atlas.cell('window-1', 256, 296, shelves('shoes', '#d6f1ea')),
-      atlas.cell('window-2', 256, 296, shelves('handbags', '#e6dcfb')),
-    ];
+    const windows = fine
+      ? []
+      : [
+          atlas.cell('window-0', 256, 296, shelves('shoes', '#ffd3e5')),
+          atlas.cell('window-1', 256, 296, shelves('shoes', '#d6f1ea')),
+          atlas.cell('window-2', 256, 296, shelves('handbags', '#e6dcfb')),
+        ];
     const bags = [
       atlas.cell('bag-0', 220, 370, bag(['Just', 'one'], '#ff6fae', '#e0237c', true)),
       atlas.cell('bag-1', 220, 370, bag(['more', 'pair'], '#8fdccd', '#1f8f7a', false)),
@@ -131,7 +160,7 @@ export const oxfordCircus: Restyle = {
         stripes: fine ? 12 : 6,
         colours: [side < 0 ? PINK : 0xc6b2f2, CREAM],
       });
-      if (side < 0 || !fine)
+      if (!fine)
         for (let bay = 0; bay < 3; bay++)
           around(kit, side * (0.208 + bay * 0.117) * (Math.PI / 2), 0.13, () =>
             kit.pane(windows[side < 0 ? bay % 2 : 2], 0, 0.5, 0, 2.3, 2.66)
@@ -143,7 +172,16 @@ export const oxfordCircus: Restyle = {
     around(kit, 0.405, 0.8, () => shoppingBag(kit, bags[0], [1.25, 2.1, 0.55], HOT));
     garland(kit);
     shoeStand(kit);
+    if (fine) {
+      yield;
+      onTick(shoeSaloon({ kit, atlas, group, quality }));
+      yield;
+      heelWindows(group);
+    }
+    sideDoors(kit, atlas);
+    yield;
     onTick(starShoe(group, keep(glint()), fine, STAND.y, STAND.z));
+    yield;
     onTick(chorusLine(group, fine));
   },
 };

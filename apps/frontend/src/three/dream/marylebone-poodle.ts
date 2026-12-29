@@ -1,10 +1,12 @@
 import * as THREE from 'three';
-import { bow } from '../confections';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FINE_RING, HALF_DRUM } from '../front-shapes';
+import type { Steps } from '../in-turns';
 import { modelled } from '../modelled';
-import { clay, type Limb, type Lump, sculpt } from '../sculpture';
+import { type Cast, clay, type Limb, type Lump, sculpt, sculptAhead } from '../sculpture';
 import type { Point, StreetKit } from '../street-kit';
 import type { Stage } from '../world-set';
+import { bow } from './ribbon-bow';
 
 const [SKIN, CURL, PALE] = [0xffb3d6, 0xff7fba, 0xffc9e2];
 
@@ -24,35 +26,68 @@ const FACE: readonly (Lump | Limb)[] = [
 ];
 const face = clay(FACE, 0.08);
 
-/** Tight curls: a ball with smaller balls all over it. */
-function pompom(kit: StreetKit, [x, y, z]: Point, size: number, fine: boolean, colour = CURL) {
-  kit.ball('solid', colour, [x, y, z], [size, size, size]);
-  const curls = fine ? 34 : 9;
-  for (let i = 0; i < curls; i++) {
-    const up = 1 - (2 * (i + 0.5)) / curls;
+const trunkCast = (fine: boolean): Cast => ({
+  low: [-0.22, -0.02, -0.52],
+  high: [0.22, 1.14, 0.46],
+  cell: fine ? 0.026 : 0.05,
+  colour: new THREE.Color(SKIN),
+  patina: new THREE.Color(0xf07fb4),
+});
+const faceCast = (fine: boolean): Cast => ({
+  low: [-0.16, -0.16, -0.18],
+  high: [0.16, 0.16, 0.36],
+  cell: fine ? 0.02 : 0.035,
+  colour: new THREE.Color(SKIN),
+  patina: new THREE.Color(0xf49ac4),
+});
+
+export function* poodleAhead(fine: boolean): Steps<void> {
+  yield* sculptAhead(trunk, trunkCast(fine));
+  yield* sculptAhead(face, faceCast(fine));
+}
+
+const [CURLS, OUT, ROUND] = [34, 0.86, 0.34];
+
+function curly(detail: number) {
+  const smooth = new THREE.IcosahedronGeometry(1, detail);
+  smooth.deleteAttribute('normal');
+  smooth.deleteAttribute('uv');
+  const ball = mergeVertices(smooth, 1e-3);
+  const { position } = ball.attributes;
+  const [fur, pale, tones] = [new THREE.Color(CURL), new THREE.Color(PALE), new Float32Array(position.count * 3)];
+  const middles = Array.from({ length: CURLS }, (_, i) => {
+    const up = 1 - (2 * (i + 0.5)) / CURLS;
     const [flat, angle] = [Math.sqrt(1 - up * up), i * 2.39996];
-    const out = size * 0.86;
-    const tone = i % 3 ? colour : PALE;
-    kit.bud(
-      'solid',
-      tone,
-      [x + Math.cos(angle) * flat * out, y + up * out, z + Math.sin(angle) * flat * out],
-      size * (fine ? 0.34 : 0.5),
-      i
-    );
+    return new THREE.Vector3(Math.cos(angle) * flat, up, Math.sin(angle) * flat);
+  });
+  const way = new THREE.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    way.fromBufferAttribute(position, i).normalize();
+    let [far, nearest, near] = [0, 0, -1];
+    for (const [k, middle] of middles.entries()) {
+      const along = way.dot(middle);
+      if (along > near) [near, nearest] = [along, k];
+      const within = ROUND ** 2 - OUT ** 2 * (1 - along ** 2);
+      if (along > 0 && within > 0) far = Math.max(far, OUT * along + Math.sqrt(within));
+    }
+    way.multiplyScalar(Math.max(far, 0.92));
+    position.setXYZ(i, way.x, way.y, way.z);
+    (nearest % 3 ? fur : pale).toArray(tones, i * 3);
   }
+  ball.setAttribute('color', new THREE.BufferAttribute(tones, 3));
+  ball.computeVertexNormals();
+  return ball;
+}
+const [BIG_CURLS, SMALL_CURLS, FAR_CURLS] = [curly(8), curly(5), curly(2)];
+
+function pompom(kit: StreetKit, at: Point, size: number, fine: boolean) {
+  const shape = fine ? (size > 0.12 ? BIG_CURLS : SMALL_CURLS) : FAR_CURLS;
+  kit.shape(shape, 'solid', 0xffffff, at, [size, size, size], [size * 9, size * 5, 0]);
 }
 
 function bodied(fine: boolean) {
   return modelled((kit) => {
-    const cast = {
-      low: [-0.22, -0.02, -0.52],
-      high: [0.22, 1.14, 0.46],
-      cell: fine ? 0.026 : 0.05,
-      colour: new THREE.Color(SKIN),
-      patina: new THREE.Color(0xf07fb4),
-    } as const;
-    kit.shape(sculpt(trunk, cast), 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
+    kit.shape(sculpt(trunk, trunkCast(fine)), 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
     pompom(kit, [0, 0.78, 0.16], 0.24, fine);
     pompom(kit, [0, 0.72, -0.34], 0.17, fine);
     for (const side of [-1, 1])
@@ -66,14 +101,7 @@ function bodied(fine: boolean) {
 
 const headed = (fine: boolean) =>
   modelled((kit) => {
-    const cast = {
-      low: [-0.16, -0.16, -0.18],
-      high: [0.16, 0.16, 0.36],
-      cell: fine ? 0.02 : 0.035,
-      colour: new THREE.Color(SKIN),
-      patina: new THREE.Color(0xf49ac4),
-    } as const;
-    kit.shape(sculpt(face, cast), 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
+    kit.shape(sculpt(face, faceCast(fine)), 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
     pompom(kit, [0, 0.16, -0.03], 0.155, fine);
     for (const side of [-1, 1]) {
       pompom(kit, [side * 0.15, -0.03, -0.02], 0.085, fine);

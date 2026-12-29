@@ -5,6 +5,8 @@ import { pickFloat } from '../rng';
 import { ARCH_SPAN, BRIDGE_DISTANCE, WATER_LEVEL } from '../serpentine';
 import type { Painter } from '../street-atlas';
 import { BULB, lit, type Point, type StreetKit, tinted } from '../street-kit';
+import { petal } from '../wizard-blooms';
+import { glassLantern } from '../wizard-props';
 
 const STONE = 0x8d86b8;
 const SLATE = 0x4c4880;
@@ -114,17 +116,9 @@ export function bridgeLamps(kit: StreetKit) {
   }
 }
 
-export function hangingLantern(kit: StreetKit, [x, y, z]: Point, cord: number, size = 1) {
-  kit.rod('trim', IRON, [x, y, z], [x, y + cord, z], 0.012);
-  kit.shape(CONE, 'trim', IRON, [x, y - 0.17 * size, z], [0.17 * size, 0.17 * size, 0.17 * size]);
-  kit.shape(DRUM, 'glow', FLAME, [x, y - 0.46 * size, z], [0.105 * size, 0.28 * size, 0.105 * size]);
-  kit.shape(DRUM, 'trim', IRON, [x, y - 0.5 * size, z], [0.14 * size, 0.045 * size, 0.14 * size]);
-  if (!kit.fine) return;
-  for (let i = 0; i < 4; i++) {
-    const angle = (i * Math.PI) / 2 + 0.7;
-    const [dx, dz] = [Math.cos(angle) * 0.13 * size, Math.sin(angle) * 0.13 * size];
-    kit.rod('trim', IRON, [x + dx, y - 0.48 * size, z + dz], [x + dx, y - 0.16 * size, z + dz], 0.011 * size);
-  }
+function hangingLantern(kit: StreetKit, [x, y, z]: Point, cord: number, size = 1) {
+  kit.rod('trim', IRON, [x, y - 0.05, z], [x, y + cord, z], 0.012);
+  glassLantern(kit, [x, y, z], 0xffb659, size * 1.15, kit.fine);
 }
 
 const IN_THE_WILLOWS: readonly (readonly [Point, number, boolean])[] = [
@@ -146,29 +140,55 @@ export function willowLanterns(kit: StreetKit) {
   }
 }
 
+const LILY = [
+  {
+    count: 9,
+    open: 1.12,
+    colour: lit(0x6f9fe0, 0.7),
+    shape: petal({ long: 0.2, wide: 0.085, cup: 0.02, curl: 0.05, point: 0.8, rows: 3 }),
+  },
+  {
+    count: 7,
+    open: 0.72,
+    colour: lit(0x9cc4f4, 0.82),
+    shape: petal({ long: 0.17, wide: 0.075, cup: 0.025, curl: 0.05, point: 0.8, rows: 3 }),
+  },
+  {
+    count: 5,
+    open: 0.34,
+    colour: lit(0xdcecff, 0.95),
+    shape: petal({ long: 0.13, wide: 0.06, cup: 0.03, curl: 0.05, point: 0.8, rows: 3 }),
+  },
+];
+
 export function moonLilies(kit: StreetKit, rng: () => number) {
   for (let i = 0; i < 9; i++) {
     const [x, z] = [(i % 2 ? 1 : -1) * pickFloat(rng, 2.5, 6), -pickFloat(rng, 7.8, 10.2)];
     const size = pickFloat(rng, 0.8, 1.35);
     const y = WATER_LEVEL + 0.05;
-    for (const [ring, count] of [7, 5].entries()) {
+    for (const [ring, { count, open, colour, shape }] of LILY.entries()) {
       if (ring && !kit.fine) continue;
-      for (let k = 0; k < count; k++) {
-        const turn = ((k + ring * 0.5) / count) * Math.PI * 2;
-        const [lean, out] = [ring ? 0.5 : 1.05, (ring ? 0.055 : 0.12) * size];
-        kit.at(x + Math.sin(turn) * out, y + (ring ? 0.07 : 0.03) * size, z + Math.cos(turn) * out, turn, () =>
-          kit.shape(
-            BULB,
-            'glow',
-            lit(ring ? 0xcfe9ff : 0x86bdf2, 0.85),
-            [0, 0, 0],
-            [0.045 * size, 0.115 * size, 0.018 * size],
-            [lean, 0, 0]
-          )
-        );
-      }
+      for (let k = 0; k < count; k++)
+        kit.at(x, y + 0.012 * size, z, ((k + ring * 0.5) / count) * Math.PI * 2, () => {
+          if (kit.fine) kit.shape(shape, 'glow', colour, [0, 0, 0.012 * size], [size, size, size], [open, Math.PI, 0]);
+          else
+            kit.shape(
+              BULB,
+              'glow',
+              colour,
+              [0, 0.03 * size, 0.12 * size],
+              [0.045 * size, 0.115 * size, 0.018 * size],
+              [open, 0, 0]
+            );
+        });
     }
-    kit.shape(BULB, 'glow', lit(0xffe2a0, 1.6), [x, y + 0.08 * size, z], [0.03 * size, 0.045 * size, 0.03 * size]);
+    const heart = lit(0xffd884, 1.5);
+    kit.shape(BULB, 'glow', heart, [x, y + 0.05 * size, z], [0.022 * size, 0.045 * size, 0.022 * size]);
+    if (!kit.fine) continue;
+    for (let k = 0; k < 6; k++) {
+      const [dx, dz] = [Math.sin(k * 1.05) * 0.03 * size, Math.cos(k * 1.05) * 0.03 * size];
+      kit.rod('glow', heart, [x + dx * 0.5, y + 0.02, z + dz * 0.5], [x + dx, y + 0.085 * size, z + dz], 0.004 * size);
+    }
   }
 }
 

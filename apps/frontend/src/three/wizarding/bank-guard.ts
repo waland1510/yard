@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FINE_RING } from '../front-shapes';
 import type { Joint } from '../stagecraft/bank-limb';
 import { lit, type Point, type StreetKit } from '../street-kit';
+import { chain } from '../wizard-locks';
 import { leant, onBank } from './bank-crooked';
 import { dragonBody, dragonHead, dragonNeck, dragonTail, NECK_END } from './bank-dragon';
 import { dragonWing } from './bank-wing';
@@ -13,8 +14,6 @@ const PERCH: Point = [0, 15.86, -25.1];
 const SIZE = 1.06;
 const TURN = -0.4;
 const IRON = 0x34313c;
-const LINK = new THREE.TorusGeometry(1, 0.27, 6, 12);
-const PLAIN_LINK = new THREE.TorusGeometry(1, 0.27, 3, 7);
 
 const roost = () => {
   const spot = leant(...PERCH);
@@ -23,22 +22,6 @@ const roost = () => {
     .scale(new THREE.Vector3(SIZE, SIZE, SIZE))
     .setPosition(spot);
 };
-
-function chain(kit: StreetKit, line: readonly THREE.Vector3[]) {
-  const curve = new THREE.CatmullRomCurve3([...line]);
-  const size = 0.2;
-  const count = Math.round(curve.getLength() / (size * (kit.fine ? 1.9 : 3)));
-  const long = kit.fine ? 1.45 : 2.2;
-  const way = new THREE.Quaternion();
-  for (let i = 0; i <= count; i++) {
-    const at = curve.getPointAt(i / count);
-    way.setFromUnitVectors(new THREE.Vector3(1, 0, 0), curve.getTangentAt(i / count));
-    way.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (i % 2) * (Math.PI / 2) + 0.4));
-    kit.within(new THREE.Matrix4().compose(at, way, new THREE.Vector3(size * long, size, size)), () =>
-      kit.shape(kit.fine ? LINK : PLAIN_LINK, 'trim', IRON, [0, 0, 0], [1, 1, 1])
-    );
-  }
-}
 
 const RING: Point = [-5.7, 13.05, -23.95];
 
@@ -60,7 +43,11 @@ export function fetters(kit: StreetKit) {
     kit.ball('trim', IRON, [0, 0, 0], [0.24, 0.24, 0.2]);
   });
   const slack = [leant(-2.7, 15.2, -24), leant(-5, 14.45, -23.9)];
-  chain(kit, [from(-0.75, 2, 0.6), from(-1.35, 0.8, 1), ...slack, leant(RING[0], RING[1] - 0.8, RING[2] + 0.12)]);
+  chain(kit, [from(-0.75, 2, 0.6), from(-1.35, 0.8, 1), ...slack, leant(RING[0], RING[1] - 0.8, RING[2] + 0.12)], {
+    size: 0.2,
+    colour: IRON,
+    layer: 'trim',
+  });
 }
 
 /** Over the ridge behind it, then down the front of the gable. */

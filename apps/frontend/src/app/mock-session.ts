@@ -6,6 +6,7 @@ import {
   aiUsername,
   CARDS_PER_GAME,
   type FoundCard,
+  FULL_GAME,
   type Player,
   placePin,
   type RoleType,
@@ -96,11 +97,6 @@ const DEMO_CHANNELS: ReadonlySet<string> = new Set([
 
 /** The demos made to be looked at, as opposed to a game that never reached a server. */
 export const isShowcase = (channel: string) => DEMO_CHANNELS.has(channel);
-
-const MOCK_TICKETS = {
-  detective: { taxi: 11, bus: 8, underground: 4 },
-  culprit: { taxi: 4, bus: 3, underground: 3, secret: 5, double: 2 },
-};
 
 const DEMO_LEAD_IN_MS = 2500;
 const DEMO_SPACING_MS = 13_000;
@@ -210,6 +206,30 @@ function playPinDemo(viewer: RoleType) {
   });
 }
 
+const PASS_MS = 1400;
+
+function playAlone(viewer: RoleType, channel: string) {
+  let timer: number | null = null;
+  const isStuck = () => {
+    const { currentTurn, status } = useGameStateStore.getState();
+    return status === 'active' && currentTurn !== viewer && useRunnerStore.getState().viewingAs === viewer;
+  };
+  const watch = () => {
+    if (useGameStateStore.getState().channel !== channel) {
+      stopGame();
+      stopRunner();
+    } else if (timer === null && isStuck()) {
+      timer = window.setTimeout(() => {
+        timer = null;
+        if (useGameStateStore.getState().channel === channel && isStuck())
+          useGameStateStore.getState().setCurrentTurn(viewer);
+      }, PASS_MS);
+    }
+  };
+  const stopGame = useGameStateStore.subscribe(watch);
+  const stopRunner = useRunnerStore.subscribe(watch);
+}
+
 export function initializeMockSession(localRole: RoleType = 'detective1', localName = 'Player', channel = 'mock') {
   const preview = PREVIEW_NODES.get(channel);
   const startNode = preview ?? pickDemoStartingNode();
@@ -263,11 +283,7 @@ export function initializeMockSession(localRole: RoleType = 'detective1', localN
     role: 'culprit',
     // Stop 132 is a taxi destination from the cathedral.
     position: preview === ST_PAULS ? WESTMINSTER : 132,
-    taxiTickets: MOCK_TICKETS.culprit.taxi,
-    busTickets: MOCK_TICKETS.culprit.bus,
-    undergroundTickets: MOCK_TICKETS.culprit.underground,
-    secretTickets: MOCK_TICKETS.culprit.secret,
-    doubleTickets: MOCK_TICKETS.culprit.double,
+    ...FULL_GAME.tickets.culprit,
   };
   players.push(culprit);
 
@@ -279,9 +295,7 @@ export function initializeMockSession(localRole: RoleType = 'detective1', localN
       role,
       username: nicknames[role] && aiUsername(role, nicknames[role]),
       position: role === localRole ? startNode : (detectiveStarts[i - 1] ?? startNode),
-      taxiTickets: MOCK_TICKETS.detective.taxi,
-      busTickets: MOCK_TICKETS.detective.bus,
-      undergroundTickets: MOCK_TICKETS.detective.underground,
+      ...FULL_GAME.tickets.detective,
     });
   }
 
@@ -302,6 +316,7 @@ export function initializeMockSession(localRole: RoleType = 'detective1', localN
     status: 'active',
     isDoubleMove: false,
   });
+  playAlone(localRole, channel);
 
   return { localRole, localName, startNode };
 }

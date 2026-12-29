@@ -1,15 +1,16 @@
 import { type CarvedFront, carvedFront, type Head } from './carved-front';
-import { bakes, books, records } from './counter-goods';
 import { bushInStreet } from './foliage';
 import { doorHole, doorway, frontWindow, pottedPlant, surround } from './front-doors';
 import { beam, type Hole, ledge, pierced, wallSkin } from './front-shapes';
+import type { Steps } from './in-turns';
 import { railings } from './ironwork';
 import type { UvRect } from './mesh-batch';
 import { type Board, type House, rowOf, TERRACE } from './portobello-row';
 import { dormer, downpipe, slates, stack } from './roof-tops';
-import { type Goods, shopBay } from './shop-bay';
+import { shopBay } from './shop-bay';
 import { bevelled, windowBox } from './street-furniture';
 import { type Point, type Shade, type StreetKit, shade } from './street-kit';
+import type { Goods } from './street-shops';
 
 type Rng = () => number;
 const WHOLE: Point = [1, 1, 1];
@@ -20,9 +21,9 @@ const GERANIUM = [0xd8435a, 0xe98aa0, 0xf6efe6, 0xc92f3f];
 const WISTERIA = [0x9f8cc9, 0xb6a4da, 0x8a76b8];
 
 const SHOPS: Record<Board, { paint: number; gilt: number; goods: Goods }> = {
-  books: { paint: 0x143f38, gilt: 0xc9a253, goods: books },
-  records: { paint: 0x1d2c44, gilt: 0xc7b27a, goods: records },
-  bakery: { paint: 0x6b2438, gilt: 0xd9b36a, goods: bakes },
+  books: { paint: 0x143f38, gilt: 0xc9a253, goods: 'books' },
+  records: { paint: 0x1d2c44, gilt: 0xc7b27a, goods: 'records' },
+  bakery: { paint: 0x6b2438, gilt: 0xd9b36a, goods: 'cakes' },
 };
 
 const COLUMNS = 2;
@@ -187,7 +188,7 @@ function house(kit: StreetKit, spec: House, boards: Record<Board, UvRect>, rng: 
   });
   if (shop) {
     const { paint, gilt, goods } = SHOPS[shop];
-    shopBay(kit, { width, height: ground, paint, gilt, board: boards[shop], light: 0.7, goods: [goods, goods] });
+    shopBay(kit, { width, height: ground, paint, gilt, board: boards[shop], light: 0.7, goods });
   } else homeFront(kit, spec, rng);
   if (dress === 'wisteria') wisteria(kit, width, side, ground);
   for (const [x, z, run] of [
@@ -199,7 +200,10 @@ function house(kit: StreetKit, spec: House, boards: Record<Board, UvRect>, rng: 
   kit.at(0, height, 0, 0, () => roofTop(kit, spec, width, kit.extra() * 0.4));
 }
 
-export function portobelloTerrace(kit: StreetKit, boards: Record<Board, UvRect>, rng: Rng) {
+export function* portobelloTerrace(kit: StreetKit, boards: Record<Board, UvRect>, rng: Rng): Steps<void> {
   const middles = rowOf(TERRACE.map(({ width }) => width));
-  TERRACE.forEach((spec, i) => kit.at(middles[i], 0, 0, 0, () => house(kit, spec, boards, rng)));
+  for (const [i, spec] of TERRACE.entries()) {
+    kit.at(middles[i], 0, 0, 0, () => house(kit, spec, boards, rng));
+    yield;
+  }
 }

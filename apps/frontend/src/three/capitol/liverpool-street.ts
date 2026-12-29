@@ -1,40 +1,37 @@
+import type { UvRect } from '../mesh-batch';
 import type { StreetKit } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { SIGNS } from './liverpool-street-boards';
-import { banner, barrier, brazier, CRIMSON, capitolArt, GILT, sentryBox } from './pieces';
+import { banner, barrier, brazier, capitolArt, GILT, sentryBox } from './pieces';
+import { type Course, type Flight, flight, redCarpet } from './red-carpet';
 import { flames, hovercraft } from './sky';
 
 const PLAZA = 0.06;
 const DECK = 0.92;
-const STEPS = { foot: -21.3, tread: 0.36, rise: 0.15, count: 6 } as const;
+const STEPS: Flight = { foot: -21.3, floor: PLAZA, first: 0.175, rise: 0.15, tread: 0.36, count: 6 };
 const GATE = -20.45;
 
-/** Runs from the gate up the steps and across the deck, lying just clear of the stair noses. */
-function carpet(kit: StreetKit, half: number) {
-  const [from, top] = [STEPS.foot + 0.35, STEPS.foot - STEPS.tread * (STEPS.count - 1) - 0.05];
-  const [low, high] = [PLAZA + 0.015, DECK + 0.045];
-  const strip = (x: number, w: number, colour: number, lift: number) => {
-    kit.sheet('solid', colour, [x, low + lift, GATE + 2], [w, 0, 0], [0, 0, from - GATE - 2]);
-    kit.sheet('solid', colour, [x, low + lift, from], [w, 0, 0], [0, high - low, top - from]);
-    kit.sheet('solid', colour, [x, high + lift, top], [w, 0, 0], [0, 0, -1.9]);
-  };
-  strip(-half, half * 2, CRIMSON, 0);
-  for (const side of [-1, 1]) strip(side * half - 0.06, 0.12, GILT, 0.004);
+const COURSE: Course = [[GATE + 2, PLAZA], ...flight(STEPS), [-25.1, DECK]];
+
+function canopyBanner(kit: StreetKit, cloth: UvRect, x: number) {
+  for (const side of [-0.45, 0.45]) kit.rod('solid', GILT, [x + side, 7, -23.62], [x + side, 8.55, -23.62], 0.022);
+  banner(kit, cloth, [x, 7, -23.62], [1.2, 2.6]);
 }
 
 export const liverpoolStreet: Restyle = {
   signs: SIGNS,
   without: ['city-train'],
-  add: ({ kit, atlas, group, onTick }) => {
+  add: (stage) => {
+    const { kit, atlas, group, onTick } = stage;
     const art = capitolArt(atlas);
     for (const side of [-1, 1]) {
-      banner(kit, art.banner, [side * 12.91, 15.6, -26.3], [2.2, 4.77]);
-      banner(kit, art.banner, [side * 8, 7, -23.62], [1.2, 2.6]);
+      banner(kit, art.banner, [side * 12.91, 15.6, -26.3], [2.2, 4.77], 0.52);
+      canopyBanner(kit, art.banner, side * 8);
       sentryBox(kit, [side * 5.9, DECK, -24.7]);
       barrier(kit, [side * 4.4, PLAZA, GATE], 4.4);
     }
-    banner(kit, art.banner, [0, 7, -23.62], [1.2, 2.6]);
-    carpet(kit, 1.3);
+    canopyBanner(kit, art.banner, 0);
+    redCarpet(stage, COURSE, 1.3);
     onTick(
       flames(
         group,

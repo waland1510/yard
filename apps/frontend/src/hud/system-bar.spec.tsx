@@ -55,6 +55,12 @@ describe('SystemBar', () => {
     expect(runner().muted).toBe(false);
   });
 
+  it('systemBar_soundKeyOnAUkrainianKeyboard_mutesToo', () => {
+    show('mock-bank');
+    fireEvent.keyDown(window, { key: 'і', code: 'KeyS' });
+    expect(runner().muted).toBe(true);
+  });
+
   it.each([
     ['classic', 'Squad chatter'],
     ['hunger-games', 'Live commentary'],

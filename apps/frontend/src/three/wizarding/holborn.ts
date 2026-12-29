@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { WHOLE } from '../court-kit';
 import { candles, owls } from '../enchantments';
 import { nameBoard } from '../name-board';
 import type { Painter } from '../street-atlas';
+import { bevelled } from '../street-furniture';
 import type { StreetKit } from '../street-kit';
 import { raven } from '../wizard-props';
 import type { Restyle } from '../world-set';
@@ -92,15 +94,15 @@ const thisWay: Painter = (ctx, glow, w, h) => {
 
 function post(kit: StreetKit, x: number, z: number, turn: number, board: readonly [number, number, number, number]) {
   kit.at(x, 0.06, z, turn, () => {
-    kit.rod('solid', 0x4a3020, [0, 0, -0.06], [0.05, 2.5, -0.06], 0.055);
-    kit.slab('solid', 0x3b2618, [0, 1.83, -0.03], [1.62, 1.12, 0.07], [0, 0, 0.05]);
+    kit.post('solid', 0x4a3020, [0, 0, -0.1], 0.06, 2.5);
+    kit.shape(bevelled(1.62, 1.12, 0.07, 0.014), 'solid', 0x3b2618, [0, 1.83, -0.03], WHOLE, [0, 0, 0.05]);
     kit.at(0, 1.83, 0.012, 0, () => {
       const [c, s] = [Math.cos(0.05), Math.sin(0.05)];
       const [w, h] = [1.52, 1.02];
       const foot = [(-w * c + h * s) / 2, (-w * s - h * c) / 2, 0] as const;
       kit.sheet('pane', 0xffffff, foot, [w * c, w * s, 0], [-h * s, h * c, 0], 0xffffff, board);
     });
-    raven(kit, [0.05, 2.5, -0.06], 0.9);
+    raven(kit, [0, 2.5, -0.1], 0.9);
   });
 }
 
@@ -140,13 +142,17 @@ export const holborn: Restyle = {
     );
     crossFace(kit, 10.04, -12.67);
     onTick(veiledArch(group, FACE));
-    onTick(ghost(group, 14.2, -15.2));
+    onTick(ghost(group, 14.2, -15.2, fine));
     onTick(
-      owls(group, [
-        { centre: [1.2, 8.8, -14], ...OWL },
-        { centre: [-2, 16, -22], radius: 11, speed: -3.4, from: 2 },
-        { centre: [3, 19, -27], radius: 14, speed: 3.8, from: 4 },
-      ])
+      owls(
+        group,
+        [
+          { centre: [1.2, 8.8, -14], ...OWL },
+          { centre: [-2, 16, -22], radius: 11, speed: -3.4, from: 2 },
+          { centre: [3, 19, -27], radius: 14, speed: 3.8, from: 4 },
+        ],
+        fine
+      )
     );
     onTick(swattingBough(group, { shoulder: [9.5, 4.1, -12.3], every: LAP, first: LAP, fine }));
   },

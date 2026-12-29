@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bow, HEART, heart, SWEETS } from '../confections';
+import { HEART, heart, SWEETS } from '../confections';
 import type { UvRect } from '../mesh-batch';
 import { modelled } from '../modelled';
 import { nameBoard } from '../name-board';
@@ -9,8 +9,10 @@ import { reglazed } from '../stagecraft/piccadilly-circus-window';
 import type { Painter } from '../street-atlas';
 import type { StreetKit } from '../street-kit';
 import type { Restyle } from '../world-set';
+import { rose } from './blooms';
 import { ADVERT_SHEET, advertSheet, SCENE, SCENT, SHOES } from './piccadilly-circus-adverts';
 import { dreamHouse, pinkMist, tapping } from './piccadilly-circus-scenes';
+import { bow } from './ribbon-bow';
 
 const CREAM = 0xfff3ea;
 const PINK = 0xff8fbe;
@@ -151,13 +153,9 @@ export const piccadillyCircus: Restyle = {
       const angle = (i / 46) * Math.PI * 2;
       const [size, spin] = [0.12 + rng() * 0.06, rng() * 6];
       if (!fine && i % 2) continue;
-      kit.bud(
-        'trim',
-        SWEETS[i % 3],
-        [Math.sin(angle) * 1.54, 3.1 + (i % 2) * 0.09, FOUNTAIN + Math.cos(angle) * 1.54],
-        size,
-        spin
-      );
+      const [out, along, up] = [Math.sin(angle), Math.cos(angle), i % 2];
+      const at = [out * 1.54, 3.1 + up * 0.1, FOUNTAIN + along * 1.54] as const;
+      rose(kit, SWEETS[i % 3], at, [out, 0.35 + up * 0.7, along], fine ? size : size * 1.5, { spin });
     }
   },
 };

@@ -16,11 +16,12 @@ const hang = (fine: boolean) =>
 
 export const mileEnd: Restyle = {
   without: ['towpath-mural'],
-  add: ({ kit, rng, atlas, group, london, fine, onTick, keep }) => {
+  *add({ kit, rng, atlas, group, london, fine, onTick, keep }) {
     const cage = holder(fine);
     birdCage(kit, cage);
     onTick(phoenix(kit, group, cage, fine, keep));
     const titles = wharfBoards(kit, atlas);
+    yield;
     crookedRoofs(kit);
     expressTrain(london, { body: 0x7c1f2a, stripe: 0xc99a45, lamps: lit(0xffa63e, 1.25) });
 

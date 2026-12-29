@@ -66,8 +66,9 @@ function crest(kit: StreetKit) {
 
 export const towerBridge: Restyle = {
   without: ['thames-steamer', 'river-launch'],
-  add: ({ kit, group, london, fine, rng, onTick, keep }) => {
+  *add({ kit, group, london, fine, rng, onTick, keep }) {
     prune(london, (x, y, z, width) => officeTower(x, y, z, width) || cityFlag(x, y, z) || cityShield(x, y, z));
+    yield;
     if (!fine) lamplight(london);
     pennants(kit);
     crest(kit);
@@ -99,6 +100,7 @@ export const towerBridge: Restyle = {
     river.material.uniforms.steamer = { value: hull };
     river.material.uniforms.launch = { value: new THREE.Vector4(0, 400, 0, 0) };
     const leaves = london.getObjectsByProperty('name', 'bascule');
+    yield;
     onTick((t) => {
       const { y, pitch, pour, stir } = voyage(t);
       const swell = Math.sin(t * 0.7) * 0.12;

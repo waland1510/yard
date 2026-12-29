@@ -175,6 +175,53 @@
   }
 }
 
+/* The walking stick is where the words would go. */
+body:has(.thumb-stick) .radio[data-surface="fpv"] .radio-bubble {
+  bottom: 300px;
+}
+
+@media (min-width: 601px) {
+  body:has(.thumb-stick) .radio[data-surface="fpv"] {
+    & .radio-bubble {
+      right: 88px;
+      bottom: 128px;
+      left: 156px;
+      width: fit-content;
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 4px 14px 4px 5px;
+    }
+
+    & .radio-bubble,
+    & .presenter {
+      gap: 9px;
+    }
+
+    & .live-show {
+      gap: 3px;
+    }
+
+    & .radio-face {
+      width: 24px;
+      height: 24px;
+      font-size: 12px;
+    }
+
+    & .radio-name {
+      display: inline;
+      margin-right: 4px;
+    }
+
+    & .radio-temper {
+      display: none;
+    }
+
+    & .radio-text {
+      font-size: 14px;
+    }
+  }
+}
+
 /* The street view's opening card has the player's attention. */
 body:has(.street-intro) .radio {
   display: none;

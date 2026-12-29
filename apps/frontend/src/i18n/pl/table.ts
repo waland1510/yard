@@ -38,6 +38,8 @@ const rides: Table['rides'] = {
   refusal: (ride) => (ride.guard ? `Stoi tam ${ride.guard.name}` : lacking(ride)),
   cost: ({ paying, to }) => `${ticketName(to.theme, paying)} ×1`,
   leftAfter,
+  setOff: { click: 'lub kliknij, by ruszyć', tap: 'Dotknij, by ruszyć' },
+  walkOut: 'Wyjdź i się rozejrzyj',
   sign: (ride) => {
     if (ride.guard) return `${way(ride)}. Stoi tam ${ride.guard.name}`;
     if (ride.left <= 0) return `${way(ride)}. ${lacking(ride)}`;
@@ -261,6 +263,7 @@ const street: Table['street'] = {
   here: 'Tu jesteś',
   tickets: 'Twoje bilety',
   lookHint: 'Kliknij ulicę, żeby się rozejrzeć',
+  thumb: { walk: 'Idź', jump: 'Skocz', crouch: 'Kucnij', torch: 'Latarka' },
 };
 
 const intro: Table['intro'] = {
@@ -273,12 +276,14 @@ const intro: Table['intro'] = {
   controls: 'Sterowanie w widoku ulicy',
   mouse: [
     ['Mysz', 'Rozglądasz się'],
-    ['Klik', 'Wsiadasz do tego, w co celujesz'],
-    ['M', 'Lista twoich ruchów'],
+    ['↑ ← ↓ →', 'Idziesz i skręcasz, a z Shiftem biegniesz. W A S D też działają'],
+    ['E', 'Wsiadasz do tego, na co patrzysz. Klik też działa'],
+    ['H', 'Wszystkie klawisze'],
     ['Esc', 'Mysz odzyskuje wolność'],
   ],
   touch: [
     ['Palec', 'Przesuń, żeby się rozejrzeć'],
+    ['Gałka', 'Idziesz, a na skraju biegniesz'],
     ['Dotknij', 'Wybierasz pojazd'],
   ],
   enter: 'Wyjdź na ulicę',

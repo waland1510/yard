@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import { bow, HEART, STAR } from '../confections';
-import { DISC, DRUM, FINE_RING } from '../front-shapes';
+import { HEART, STAR } from '../confections';
+import { LID } from '../dream-lids';
+import { DRUM, FINE_RING } from '../front-shapes';
 import { flock, puppet } from '../stagecraft/camden-market-tools';
 import { BULB, lit, type Point, type StreetKit } from '../street-kit';
 import type { Stage } from '../world-set';
+import { bow } from './ribbon-bow';
 
 const SHELF: Point = [10.6, 4.32, -15.5];
 const WHEEL = 0.6;
@@ -77,7 +79,7 @@ function wheel(kit: StreetKit) {
   const flat: Point = [Math.PI / 2, 0, 0];
   kit.shape(DRUM, 'solid', HOT, [0, 0, -0.2], [WHEEL, 0.4, WHEEL], flat);
   for (const side of [-1, 1]) {
-    kit.shape(DISC, 'solid', 0xff86bd, [0, 0, side * 0.2], [WHEEL, WHEEL, 1], [0, side < 0 ? Math.PI : 0, 0]);
+    kit.shape(LID, 'solid', 0xff86bd, [0, 0, side * 0.2], [WHEEL, WHEEL, 1], [0, side < 0 ? Math.PI : 0, 0]);
     kit.shape(FINE_RING, 'solid', HOT, [0, 0, side * 0.2], [WHEEL * 0.88, WHEEL * 0.88, 0.8]);
     for (let i = 0; i < 5; i++) {
       const angle = (i / 5) * Math.PI * 2;
@@ -93,7 +95,7 @@ export function giantSkate({ kit, group, onTick }: Stage) {
   kit.box('solid', 0xff9ac8, [x, y - 0.34, z - 0.1], [6.6, 0.3, 1.9]);
   kit.box('trim', WHITE, [x, y - 0.06, z - 0.1], [6.7, 0.07, 2]);
   for (const dx of [-2.5, -0.5, 1.4])
-    kit.rod('solid', GOLD, [x + dx, y - 0.4, z + 0.6], [x + dx, y - 1.1, -16.7], 0.07);
+    kit.rod('solid', GOLD, [x + dx, y - 0.3, z + 0.6], [x + dx, y - 1.1, -16.8], 0.07);
   for (let i = 0; i <= 26; i++)
     kit.shape(
       BULB,

@@ -1,12 +1,18 @@
 import * as THREE from 'three';
-import { bow, SWEETS } from '../confections';
-import { CONE, DISC, DRUM, RING } from '../front-shapes';
+import { SWEETS } from '../confections';
+import { DISC, DRUM, RING } from '../front-shapes';
 import { pickFloat, pickFrom } from '../rng';
+import { type Joint, limb } from '../stagecraft/bank-limb';
 import { WALL } from '../stagecraft/kings-cross-engine';
 import { type Point, type StreetKit, tinted } from '../street-kit';
+import { bead, rose } from './blooms';
+import { leafed } from './regents-park-topiary';
+import { bow } from './ribbon-bow';
+import { puck, tub } from './tableware';
 
 type Rng = () => number;
 
+const WHOLE: Point = [1, 1, 1];
 const [HOT, PINK, CREAM, MINT, LILAC, GOLD] = [0xff3f94, 0xffa3cb, 0xfffaf2, 0xa8e6dc, 0xc6b2f2, 0xf0bd55];
 
 /** Balloons along the two great arches. */
@@ -25,8 +31,8 @@ export function balloonsRoundTheArches(kit: StreetKit, rng: Rng) {
         if (!kit.fine && k) continue;
         const reach = 6.75 + out;
         const at = [side * 8.2 + Math.cos(angle) * reach, 4.9 + Math.sin(angle) * reach, WALL + 0.25 + up] as const;
-        if (kit.fine && k < 2) kit.ball('trim', colour, at, [size, size * 1.12, size]);
-        else kit.bud('trim', colour, at, size * (kit.fine ? 0.8 : 1.25), i);
+        if (kit.fine) kit.ball('trim', colour, at, [size, size * 1.12, size]);
+        else bead(kit, 'trim', colour, at, size * 1.25, i);
       }
     }
 }
@@ -41,38 +47,46 @@ export function pinkCarpet(kit: StreetKit) {
 }
 
 const LEAVES = [0x6fae5c, 0x86c46e];
-
+const DOME = new THREE.IcosahedronGeometry(1, 5);
+DOME.setAttribute(
+  'color',
+  new THREE.BufferAttribute(new Float32Array(DOME.attributes.position.count * 3).fill(0.5), 3)
+);
 /** Rose trees either side of the doors. */
 export function roseTrees(kit: StreetKit, rng: Rng) {
+  const clipped = kit.fine ? leafed(DOME, 360, 0.36, LEAVES, 'box') : null;
   for (const side of [-1, 1]) {
     const [x, z] = [side * 2.6, -24.1];
-    kit.shape(CONE, 'trim', CREAM, [x, 0.72, z], [0.46, -1.5, 0.46]);
-    kit.shape(DRUM, 'trim', GOLD, [x, 0.66, z], [0.48, 0.08, 0.48]);
+    tub(kit, CREAM, 0x8a5a48, [x, 0.055, z], 0.46, 0.7);
+    kit.shape(RING, 'trim', GOLD, [x, 0.7, z], [0.46, 0.46, 0.6], [Math.PI / 2, 0, 0]);
     kit.post('trim', 0x9a6a48, [x, 0.7, z], 0.045, 0.9);
-    for (const [y, r] of [
-      [0.82, 0.3],
-      [1.95, 0.52],
-    ])
-      kit.clump('trim', LEAVES[side > 0 ? 1 : 0], [x, y, z], [r, r * (y > 1 ? 1 : 0.5), r], side);
+    for (const [y, r, flat] of [
+      [0.82, 0.3, 0.5],
+      [1.95, 0.52, 1],
+    ]) {
+      kit.clump('trim', LEAVES[side > 0 ? 1 : 0], [x, y, z], [r, r * flat, r], side);
+      if (clipped) kit.shape(clipped, 'leaf', 0xffffff, [x, y, z], [r, r * flat, r], [0, side, 0]);
+    }
     for (let i = 0; i < 26; i++) {
       const [lean, spin] = [Math.acos(1 - (2 * (i + 0.5)) / 26), i * 2.4 + rng()];
       if (!kit.fine && i % 2) continue;
-      const r = 0.5;
-      kit.bud(
-        'trim',
+      const way: Point = [Math.sin(lean) * Math.cos(spin), Math.cos(lean), Math.sin(lean) * Math.sin(spin)];
+      rose(
+        kit,
         i % 3 ? HOT : i % 2 ? CREAM : PINK,
-        [x + Math.sin(lean) * Math.cos(spin) * r, 1.95 + Math.cos(lean) * r, z + Math.sin(lean) * Math.sin(spin) * r],
-        kit.fine ? 0.12 : 0.17,
-        spin
+        [x + way[0] * 0.57, 1.95 + way[1] * 0.57, z + way[2] * 0.57],
+        way,
+        kit.fine ? 0.14 : 0.2,
+        { spin }
       );
     }
   }
+  clipped?.dispose();
 }
 
 function hatBox(kit: StreetKit, [x, y, z]: Point, r: number, colour: number) {
-  kit.shape(DRUM, 'trim', colour, [x, y, z], [r, r * 0.95, r]);
-  kit.shape(DRUM, 'trim', CREAM, [x, y + r * 0.8, z], [r * 1.06, r * 0.34, r * 1.06]);
-  kit.shape(DISC, 'trim', CREAM, [x, y + r * 1.14, z], [r * 1.06, r * 1.06, 1], [-Math.PI / 2, 0, 0]);
+  puck(kit, colour, [x, y, z], r, r * 0.95);
+  puck(kit, CREAM, [x, y + r * 0.8, z], r * 1.06, r * 0.34);
   bow(kit, [x, y + r * 1.2, z + r * 0.2], r * 0.85, HOT);
 }
 
@@ -108,15 +122,19 @@ export function bellhopCart(kit: StreetKit) {
     for (const side of [-1, 1]) {
       for (const z of [-deep, deep]) {
         kit.post('trim', GOLD, [side * half, 0.3, z], 0.034, tall - 0.3);
-        kit.shape(RING, 'trim', 0x7a5a64, [side * half * 0.86, 0.12, z], [0.11, 0.11, 0.9]);
+        kit.clump('trim', 0x7a5a64, [side * half * 0.86, 0.11, z], [0.045, 0.11, 0.11]);
       }
-      const hoops = kit.fine ? 8 : 5;
-      for (let i = 0; i < hoops; i++) {
-        const [a, b] = [(i / hoops) * Math.PI, ((i + 1) / hoops) * Math.PI].map(
-          (turn) => [side * half, tall + Math.sin(turn) * 0.46, Math.cos(turn) * deep] as const
-        );
-        kit.rod('trim', GOLD, a, b, 0.034);
-      }
+      const hoop = Array.from({ length: 9 }, (_, i): Joint => {
+        const turn = (i / 8) * Math.PI;
+        return [side * half, tall - 0.02 + Math.sin(turn) * 0.48, Math.cos(turn) * deep, 0.034];
+      });
+      kit.shape(
+        limb(hoop, kit.fine ? { sides: 8, steps: 18 } : { sides: 5, steps: 6 }),
+        'trim',
+        GOLD,
+        [0, 0, 0],
+        WHOLE
+      );
     }
     kit.rod('trim', GOLD, [-half, tall + 0.46, 0], [half, tall + 0.46, 0], 0.034);
     for (const [i, colour] of [HOT, MINT, 0xffd36e, LILAC].entries())

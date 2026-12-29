@@ -5,6 +5,7 @@ import './station-sighting.css';
 import { useSyncExternalStore } from 'react';
 import { type NotificationKind, notifications } from '../core/notification-service';
 import { wording } from '../i18n/wording';
+import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { useSquadPinStore } from '../stores/squad-pin-store';
 import { Icon, type IconName } from './icons';
 import { COLOR, centeredX, FONT, RADIUS, SHADOW } from './tokens';
@@ -37,10 +38,12 @@ const ICON: Record<NotificationKind, IconName> = {
 export function Toasts() {
   const queue = useSyncExternalStore(notifications.subscribe, notifications.list);
   const narrow = useNarrowViewport();
+  const onPhone = useRunnerStore((s) => s.deviceType === 'phone') || narrow;
+  const onStreet = useRunnerStore(selectActiveSurface) === 'fpv';
   const pinning = useSquadPinStore((s) => s.placing);
   if (queue.length === 0) return null;
   return (
-    <div style={narrow ? stackNarrow : stack} role="status" aria-live="polite">
+    <div style={narrow ? stackNarrow : onStreet && !onPhone ? stackOnStreet : stack} role="status" aria-live="polite">
       {queue.slice(-4).map((n) => (
         <button
           key={n.id}
@@ -49,7 +52,7 @@ export function Toasts() {
           style={{
             ...toast,
             borderLeft: `3px solid ${ACCENT[n.kind]}`,
-            pointerEvents: pinning ? 'none' : 'auto',
+            pointerEvents: pinning || onPhone ? 'none' : 'auto',
             opacity: pinning ? 0.35 : 1,
           }}
           onClick={() => notifications.dismiss(n.id)}
@@ -84,6 +87,17 @@ const stack: React.CSSProperties = {
   pointerEvents: 'none',
   width: 'max-content',
   maxWidth: 'calc(100vw - 32px - 2 * var(--hud-shift, 0px))',
+};
+
+/** The signs above the vehicles need the middle. */
+const stackOnStreet: React.CSSProperties = {
+  ...stack,
+  top: 16,
+  right: 16,
+  left: 'auto',
+  transform: 'none',
+  alignItems: 'flex-end',
+  maxWidth: 'min(340px, calc(50vw - 240px))',
 };
 
 /** Clear of the folded squad panel only: open, it leaves a phone no room beside it. */

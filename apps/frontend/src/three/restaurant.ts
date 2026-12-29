@@ -1,12 +1,23 @@
+import * as THREE from 'three';
 import type { ChinatownArt } from './chinatown-art';
+import { PAINTED } from './chinatown-windows';
 import { diningRoom } from './dining-room';
 import { DISC, ledge } from './front-shapes';
+import type { Lamplight } from './hall-light';
 import type { UvRect } from './mesh-batch';
 import { paperLantern } from './paper-lanterns';
 import { INDOORS, type SetKit } from './set-kit';
+import { frameOf } from './station-indoors';
 import { lit, type Shade, type StreetKit, shade, tinted } from './street-kit';
 
 export type Table = 'roast' | 'tables' | 'shelves';
+
+export interface Row {
+  set: SetKit;
+  dry: SetKit;
+  lamplight: Lamplight;
+  art: ChinatownArt;
+}
 
 export interface Eatery {
   width: number;
@@ -22,6 +33,7 @@ const GILT = 0xb98a3a;
 const STEEL = 0x9aa0a2;
 const STONE = 0x8b8178;
 const TILE = 0x1c5a4c;
+const ROLL_END = new THREE.CircleGeometry(1, 6);
 export const SHOP = 4.1;
 
 function roastWindow(set: SetKit, x: number, w: number) {
@@ -67,8 +79,7 @@ function roastWindow(set: SetKit, x: number, w: number) {
   glaze([x, foot, 0.02], [w, top - foot]);
 }
 
-function doorway(set: SetKit, x: number, w: number, lacquer: Shade) {
-  const { kit, glaze } = set;
+function doorway(set: SetKit, { kit, glaze }: SetKit, x: number, w: number, lacquer: Shade) {
   const [back, top] = [-0.95, 2.92];
   const dark = tinted(0xffffff, 0.62).multiply(shade(lacquer));
   for (const side of [-1, 1]) {
@@ -77,8 +88,24 @@ function doorway(set: SetKit, x: number, w: number, lacquer: Shade) {
   }
   kit.sheet('solid', dark, [x - w / 2, top, back], [w, 0, 0], [0, 0, 0.2 - back]);
   kit.sheet('trim', 0x6b625a, [x - w / 2, 0.1, 0.2], [w, 0, 0], [0, 0, back - 0.2]);
-  kit.box('trim', STONE, [x, 0, 0.32], [w + 0.1, 0.12, 0.34]);
-  kit.sheet(INDOORS, lit(0xd08a48, 0.18), [x - w / 2, 0.1, back - 0.5], [w, 0, 0], [0, top, 0], lit(0xffc07a, 0.5));
+  set.kit.box('trim', STONE, [x, 0, 0.32], [w + 0.1, 0.12, 0.34]);
+  const deep = 1.1;
+  const [low, high] = [lit(0xd08a48, 0.18), lit(0xffc07a, 0.5)];
+  kit.sheet(INDOORS, low, [x - w / 2, 0.1, back - deep], [w, 0, 0], [0, top, 0], high);
+  for (const side of [-1, 1]) {
+    const run = side < 0 ? -deep : deep;
+    const from = side < 0 ? back : back - deep;
+    kit.sheet(
+      INDOORS,
+      lit(0xb87440, 0.14),
+      [x + (side * w) / 2, 0.1, from],
+      [0, 0, run],
+      [0, top, 0],
+      lit(0xe8a866, 0.4)
+    );
+  }
+  kit.sheet(INDOORS, lit(0xffc07a, 0.34), [x - w / 2, top, back - deep], [w, 0, 0], [0, 0, deep]);
+  kit.sheet(INDOORS, lit(0x5a2a1a, 0.3), [x - w / 2, 0.102, back], [w, 0, 0], [0, 0, -deep]);
   const leaf = w * 0.72;
   for (const dx of [-leaf / 2, leaf / 2]) kit.box('solid', lacquer, [x + dx, 0.1, back], [0.11, 2.1, 0.07]);
   for (const [y, h] of [
@@ -102,13 +129,21 @@ function pentRoof(kit: StreetKit, width: number) {
   for (let i = 0; i <= rolls; i++) {
     const x = -width / 2 + (i / rolls) * width;
     kit.rod('solid', TILE, [x, foot + 0.03, out], [x, head + 0.02, 0.02], 0.045);
-    kit.shape(DISC, 'iron', GILT, [x, foot + 0.02, out + 0.02], [0.055, 0.055, 1]);
+    kit.shape(ROLL_END, 'iron', GILT, [x, foot + 0.02, out + 0.02], [0.055, 0.055, 1]);
   }
   kit.box('solid', TILE, [0, head - 0.04, 0.06], [width, 0.13, 0.12]);
 }
 
-export function eatery(set: SetKit, art: ChinatownArt, spec: Eatery, near = true) {
+function part([u0, v0, u1, v1]: UvRect, share: number, side: -1 | 1): UvRect {
+  const wide = (u1 - u0) * Math.min(1, share);
+  return side < 0 ? [u0, v0, u0 + wide, v1] : [u1 - wide, v0, u1, v1];
+}
+
+export type Reach = 'near' | 'middle' | 'far';
+
+export function eatery({ set, dry, lamplight, art }: Row, spec: Eatery, reach: Reach) {
   const { kit } = set;
+  if (dry !== set) dry.kit.start(frameOf(kit));
   const { width, sign, lacquer, serves, door, menu, tube } = spec;
   const inner = width - 0.8;
   const [doorWide, pier] = [Math.min(1.5, inner * 0.27), 0.28];
@@ -135,10 +170,12 @@ export function eatery(set: SetKit, art: ChinatownArt, spec: Eatery, near = true
         [0.44 + i * 0.05, 0.12, 0.44 + i * 0.08]
       );
   }
-  if (!kit.fine) {
-    const [low, high] = [lit(0xd98a45, 0.5), lit(0xffd091, 0.95)];
-    kit.sheet('glow', low, [windowAt - w / 2, sill, 0.24], [w, 0, 0], [0, head - sill, 0], high);
-    kit.sheet('glow', low, [doorAt - doorWide / 2, 0.1, 0.24], [doorWide, 0, 0], [0, head - 0.1, 0], high);
+  if (art.painted) {
+    const { wide, high } = PAINTED;
+    const view = part(art.painted[serves], (w * high) / ((head - sill) * wide), door);
+    kit.sheet('pane', 0xffffff, [windowAt - w / 2, sill, 0.24], [w, 0, 0], [0, head - sill, 0], 0xffffff, view);
+    const leaf = [doorAt - doorWide / 2, 0.1, 0.24] as const;
+    kit.sheet('pane', lacquer, leaf, [doorWide, 0, 0], [0, head - 0.1, 0], lacquer, art.painted.door);
     kit.box('solid', dark, [windowAt, 0, 0.14], [w, sill, 0.3]);
     for (let i = 0; i <= 4; i++)
       kit.box('solid', dark, [windowAt + (i / 4 - 0.5) * w, sill, 0.22], [0.07, head - sill, 0.1]);
@@ -162,12 +199,14 @@ export function eatery(set: SetKit, art: ChinatownArt, spec: Eatery, near = true
       art.lattice
     );
   }
-  if (serves === 'roast') roastWindow(set, windowAt, w);
-  else if (serves === 'tables' && near) diningRoom(set, windowAt, w, sill, head);
+  const near = reach === 'near';
+  if (serves === 'roast' && reach !== 'far') roastWindow(dry, windowAt, w);
+  else if (serves === 'tables' && near)
+    diningRoom(set, lamplight, { x: windowAt, w, foot: sill, top: head, fortune: art.fortune });
   else {
-    const kind = serves === 'shelves' ? 'shop' : 'home';
+    const trade = serves === 'tables' ? ({ guest: 'coffee', stock: 'cafe' } as const) : {};
     kit.room(
-      { kind, room: [w + 0.4, 3.1, 6, sill], panes: [3, 1], light: 1, drapes: 0 },
+      { kind: 'shop', room: [w + 0.4, 3.1, 6, sill], panes: [3, 1], light: 1, drapes: 0, ...trade },
       [windowAt, sill, 0],
       [w, head - sill]
     );
@@ -179,10 +218,10 @@ export function eatery(set: SetKit, art: ChinatownArt, spec: Eatery, near = true
   kit.box('solid', lacquer, [windowAt, 2.42, 0.08], [w, 0.07, 0.1]);
   for (const x of [door * (inner / 2 - pier / 2), windowAt + door * (w / 2 + pier / 2)]) {
     kit.box('solid', lacquer, [x, 0, 0.1], [pier, head + 0.1, 0.3]);
-    kit.box('solid', dark, [x, 0.5, 0.262], [pier - 0.1, 0.9, 0.02]);
+    dry.kit.box('solid', dark, [x, 0.5, 0.262], [pier - 0.1, 0.9, 0.02]);
   }
   kit.box('solid', lacquer, [0, head, 0.08], [inner, 0.12, 0.26]);
-  doorway(set, doorAt, doorWide, lacquer);
+  doorway(set, dry, doorAt, doorWide, lacquer);
   const strip = lit(tube, 2.1);
   kit.rod('glow', strip, [-inner / 2, 2.99, 0.36], [inner / 2, 2.99, 0.36], 0.02);
   if (near) pentRoof(kit, width - 0.04);
@@ -227,12 +266,12 @@ export function bladeSign(kit: StreetKit, picture: UvRect, x: number, y: number,
   kit.sheet('pane', 0xffffff, [x - half - 0.004, y, near], [0, 0, w], [0, h, 0], 0xffffff, picture);
 }
 
-export function kitchenDuct(kit: StreetKit, x: number, from: number, to: number) {
+export function kitchenDuct(kit: StreetKit, x: number, from: number, to: number, plain = false) {
   const zinc = 0x6d7478;
   kit.rod('iron', zinc, [x, from, -0.1], [x, from, 0.24], 0.13);
   kit.ball('iron', zinc, [x, from, 0.24], [0.14, 0.14, 0.14]);
   kit.post('iron', zinc, [x, from, 0.24], 0.13, to - from);
-  for (let y = from + 1.1; y < to; y += 1.45) {
+  for (let y = from + 1.1; y < to && !plain; y += 1.45) {
     kit.post('iron', zinc, [x, y, 0.24], 0.15, 0.04);
     kit.box('iron', 0x33363a, [x, y - 0.02, 0.07], [0.36, 0.03, 0.18]);
   }

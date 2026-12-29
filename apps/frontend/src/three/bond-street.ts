@@ -5,10 +5,12 @@ import { type Boutique, bondFronts } from './bond-front';
 import { plainFronts } from './bond-plain';
 import { makePavingTexture, paintTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
+import { smooth } from './figure-sculpt';
+import { atOnce } from './in-turns';
 import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
 import type { QualityTier } from './post-processing';
-import { streetCrowd } from './street-crowd';
+import { PAVEMENT_ROOM, streetCrowd } from './street-crowd';
 
 export const BOND_YAW = -Math.PI / 4;
 const FRONT = 17.65;
@@ -40,7 +42,9 @@ function boutiques(): Boutique[] {
   });
 }
 
-export function buildBondStreet(quality: QualityTier = 'high') {
+export const buildBondStreet = (quality?: QualityTier) => atOnce(raiseBondStreet(quality));
+
+export function* raiseBondStreet(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'bond-street';
   group.rotation.y = BOND_YAW;
@@ -53,8 +57,10 @@ export function buildBondStreet(quality: QualityTier = 'high') {
   const { art, halo, plane, ball, jewel, petal, jet, brass, ruby, pearl, leafy, warm, flame, cool } = finishes;
   const houses = boutiques();
   const posts = [-1, 1].flatMap((side) => [0, 9].map((offset) => [(5.61 + offset) * side, -13.62 - offset] as const));
+  yield;
   if (fine) bondFronts(group, houses, posts);
   else plainFronts(details, finishes, houses);
+  yield;
 
   houses.forEach(({ x: originX, z: originZ, yaw, index }, i) => {
     const { name, colour } = NAMES[i];
@@ -86,7 +92,7 @@ export function buildBondStreet(quality: QualityTier = 'high') {
       banner.name = 'boutique-banner';
       const x = originX + side * 1.73,
         z = originZ + 1.73;
-      block(banner, x, 7.1, z, 1.62, 3.35, 1, 0, plane);
+      for (const turn of [0, Math.PI]) block(banner, x, 7.1, z + 0.01 * Math.cos(turn), 1.62, 3.35, 1, turn, plane);
       block(brass, originX + side * 1.18, 8.83, originZ + 1.18, 0.075, 0.075, 3.62, yaw);
       block(brass, x, 8.83, z, 1.86, 0.073, 0.073);
       block(brass, x, 5.43, z, 1.76, 0.07, 0.077);
@@ -219,13 +225,15 @@ export function buildBondStreet(quality: QualityTier = 'high') {
     quality,
     seed: 185,
     count: 26,
+    reach: 18.4,
     stray: 0.1,
+    room: PAVEMENT_ROOM,
     shopping: true,
     path(x, lane) {
       // Follow the kerb beyond the rounded corner, leaving the lamp planters clear.
       const span = 3.9;
       const bend = Math.abs(x) > span ? Math.abs(x) : ((x * x) / span + span) / 2;
-      return { depth: 9.36 + lane * 0.63 + bend, slope: THREE.MathUtils.clamp(x / span, -1, 1) };
+      return 9.3 + lane * 0.66 + bend - 0.85 * smooth(15.2, 19, Math.abs(x));
     },
   });
   const flash = new THREE.Matrix4();

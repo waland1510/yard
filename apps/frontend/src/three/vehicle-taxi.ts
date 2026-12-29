@@ -1,12 +1,22 @@
 import * as THREE from 'three';
+import { clearPanes, dissolving, sampleOfGlass } from './clear-glass';
+import { CloseUp } from './close-up';
+import { holeIn, withHoles } from './cut-out';
+import { furnished } from './interior';
 import { TAXI_YELLOW } from './palette';
+import { METER, TAXI_ROOM, TAXI_VIEW, taxiInterior } from './room-taxi';
+import { hangDoors } from './taxi-door';
+import { taxiMeter } from './taxi-meter';
+import { paneOf, TAXI_BODY, TAXI_CABIN, TAXI_SILL } from './taxi-plan';
 import { type Chassis, dress, hitBox } from './vehicle-assembly';
 import { cell, lampsMat, partsMat } from './vehicle-atlas';
 import { type CoachKit, chamfered, coachwork } from './vehicle-coach';
-import { makeHandle, type VehicleHandle } from './vehicle-kit';
+import { block, type Entrance, makeHandle, type VehicleHandle } from './vehicle-kit';
 import { coachPaint, type PaintPlan, paintPlace } from './vehicle-paint';
 import { every, type Outline, rectangle, rounded, Shell, wheelCuts, wheelHem } from './vehicle-shell';
 import { type CabinPlan, cabinGlass, Glazier } from './vehicle-windows';
+
+export { TAXI_BODY, TAXI_CABIN } from './taxi-plan';
 
 /** `hover` tints the bodywork: dark paint needs a dim one to keep its colour. */
 interface TaxiPaint {
@@ -19,47 +29,8 @@ const WHEEL = { radius: 0.36, width: 0.22, x: 0.79 };
 const AXLES = [1.44, -1.42] as const;
 const ARCH = 0.435;
 const ARCHES = AXLES.map((z) => ({ z, y: WHEEL.radius, radius: ARCH }));
-const SILL = 0.25;
-const { clamp } = THREE.MathUtils;
 
 const flank = (side: 1 | -1) => (side === 1 ? 'left' : 'right');
-
-export const TAXI_BODY = new Shell({
-  width: 1.86,
-  bottom: SILL,
-  top: 1.04,
-  rear: -2.28,
-  front: 2.27,
-  round: [0.09, 0.1, 0.17],
-  shape: (p) => {
-    const up = (p.y - SILL) / 0.79;
-    const nose = clamp((p.z - 0.9) / 1.37, 0, 1);
-    const tail = clamp((-p.z - 1.3) / 0.98, 0, 1);
-    p.x *= 1 - 0.045 * ((up - 0.6) / 0.6) ** 2 - 0.1 * nose ** 2 - 0.07 * tail ** 2;
-    const across = (p.x / 0.9) ** 2;
-    p.z -= Math.sign(p.z) * 0.1 * across * clamp((Math.abs(p.z) - 1.5) / 0.75, 0, 1);
-    p.z -= 0.16 * clamp((up - 0.35) / 0.65, 0, 1) ** 2 * clamp((p.z - 1.9) / 0.35, 0, 1);
-    p.z += 0.13 * clamp((up - 0.45) / 0.55, 0, 1) ** 2 * clamp((-p.z - 1.95) / 0.3, 0, 1);
-    p.y -= up * (0.12 * nose ** 1.5 + 0.03 * tail ** 3);
-    p.y += 0.045 * clamp(up, 0, 1) ** 4 * (1 - across) * Math.max(nose ** 0.5, tail ** 2);
-  },
-});
-
-export const TAXI_CABIN = new Shell({
-  width: 1.69,
-  bottom: 0.94,
-  top: 1.77,
-  rear: -2.06,
-  front: 1.02,
-  round: [0.17, 0.15, 0.2],
-  shape: (p) => {
-    const up = (p.y - 0.94) / 0.83;
-    p.x *= 1 - 0.12 * Math.max(0, up) ** 1.4;
-    p.z -= 0.52 * up * clamp((p.z + 0.35) / 1.37, 0, 1);
-    p.z += 0.34 * up * clamp((-p.z - 1) / 1.06, 0, 1) ** 1.3;
-    p.y += up * (0.035 * (1 - (p.x / 0.72) ** 2) - 0.035 * ((p.z + 0.4) / 1.1) ** 2);
-  },
-});
 
 const PLAN: PaintPlan = {
   key: 'taxi',
@@ -67,7 +38,7 @@ const PLAN: PaintPlan = {
   height: 1.9,
   rear: -2.3,
   front: 2.3,
-  sill: SILL,
+  sill: TAXI_SILL,
   wheels: ARCHES,
   seams: {
     left: [
@@ -83,7 +54,6 @@ const PLAN: PaintPlan = {
       [
         [-1.02, 1.75],
         [-1.02, 0.72],
-        [-0.96, 0.52],
         [-0.96, 0.34],
       ],
       [...rounded(rectangle(-1.98, 0.76, -1.8, 0.92), 0.03, 3), [-1.97, 0.76]],
@@ -135,12 +105,20 @@ const CABIN: CabinPlan = {
   decks: [[0.42, 1.74]],
   aisle: 0.34,
   rows: [0.62, 1.32],
-  lining: 0x4b4640,
-  ceiling: 0x8f8778,
-  upholstery: '#34383f',
-  lit: false,
+  lining: 0x8d7c5a,
+  ceiling: 0xcdbb92,
+  upholstery: '#2f4d3b',
+  lit: true,
   riders: 0,
 };
+
+const windows = (fine: boolean) => [
+  ...SIDES.flatMap((side) =>
+    (['driver', 'door', 'quarter'] as const).map((pane) => holeIn(TAXI_CABIN, flank(side), paneOf(pane, fine), 0.6))
+  ),
+  holeIn(TAXI_CABIN, 'front', paneOf('windscreen', fine), 0.4),
+  holeIn(TAXI_CABIN, 'rear', paneOf('rear', fine), 1.6),
+];
 
 function bodywork(kit: CoachKit) {
   const { fine } = kit;
@@ -152,21 +130,24 @@ function bodywork(kit: CoachKit) {
       y: fine ? [0.45, 0.62, 0.8, 0.88] : [0.8],
       z: [...wheelCuts(ARCHES, fine ? 14 : 8), ...(fine ? every(-0.8, 0.8, 0.4) : [0]), -1.9, 1.95, 2.02],
       curve: fine ? 4 : 2,
-      hem: wheelHem(ARCHES, SILL),
+      hem: wheelHem(ARCHES, TAXI_SILL),
       hemTop: 0.88,
-      hole: (face, a, b) => face === 'top' && Math.abs(a) < 0.62 && b > -1.8 && b < 0.7,
+      hole: (face, a, b) => face === 'top' && Math.abs(a) < 0.8 && b > -1.88 && b < 0.86,
       sheet,
     })
   );
   kit.add(
     'paint',
-    TAXI_CABIN.skin({
-      x: fine ? every(-0.6, 0.6, 0.2) : [-0.3, 0.3],
-      y: fine ? every(1.06, 1.58, 0.13) : [1.2],
-      z: fine ? every(-1.75, 0.75, 0.25) : [-1, -0.35, 0.3],
-      curve: fine ? 4 : 2,
-      sheet,
-    })
+    withHoles(
+      TAXI_CABIN.skin({
+        x: fine ? every(-0.6, 0.6, 0.2) : [-0.3, 0.3],
+        y: fine ? every(1.06, 1.58, 0.13) : [1.2],
+        z: fine ? every(-1.75, 0.75, 0.25) : [-1, -0.35, 0.3],
+        curve: fine ? 4 : 2,
+        sheet,
+      }),
+      windows(fine)
+    )
   );
   kit.box('underside', [1.12, 0.12, 4.1], [0, 0.32, 0]);
   kit.box('underside', [1.7, 0.1, 1.86], [0, 0.3, 0.01]);
@@ -176,7 +157,7 @@ function bodywork(kit: CoachKit) {
 function runningGear(kit: CoachKit, steer: number) {
   for (const side of SIDES) {
     for (const z of AXLES) {
-      kit.well(side, z, WHEEL.radius, ARCH, 0.9, 0.56, SILL);
+      kit.well(side, z, WHEEL.radius, ARCH, 0.9, 0.56, TAXI_SILL);
       kit.wheel({
         side,
         at: [side * WHEEL.x, WHEEL.radius, z],
@@ -318,16 +299,11 @@ function sides(kit: CoachKit) {
 
 function glazing(kit: CoachKit) {
   const glazier = new Glazier(kit, CABIN);
-  const step = kit.fine ? 0.24 : 2;
-  const cut = (corners: Outline, radius = 0.06) => rounded(corners, radius, kit.fine ? 3 : 2, step);
-  for (const side of SIDES) {
-    glazier
-      .pane(TAXI_CABIN, flank(side), cut(rectangle(0.03, 1.07, 0.76, 1.585)))
-      .pane(TAXI_CABIN, flank(side), cut(rectangle(-0.96, 1.07, -0.06, 1.585)))
-      .pane(TAXI_CABIN, flank(side), cut(rectangle(-1.76, 1.07, -1.06, 1.585), 0.1));
-  }
-  glazier.pane(TAXI_CABIN, 'front', cut(rectangle(-0.67, 1.07, 0.67, 1.59)), 0.016);
-  glazier.pane(TAXI_CABIN, 'rear', cut(rectangle(-0.6, 1.1, 0.6, 1.55), 0.1), 0.016);
+  for (const side of SIDES)
+    for (const pane of ['driver', 'door', 'quarter'] as const)
+      glazier.pane(TAXI_CABIN, flank(side), paneOf(pane, kit.fine));
+  glazier.pane(TAXI_CABIN, 'front', paneOf('windscreen', kit.fine), 0.016);
+  glazier.pane(TAXI_CABIN, 'rear', paneOf('rear', kit.fine), 0.016);
 }
 
 function roofSign(kit: CoachKit) {
@@ -341,6 +317,15 @@ function roofSign(kit: CoachKit) {
   if (kit.fine) kit.rod('gloss', new THREE.Vector3(0.5, 1.72, 0.32), new THREE.Vector3(0.52, 2.0, 0.12), 0.005);
 }
 
+/** Without those of the doors: `hangDoors` makes them, to open with the leaves. */
+const panesAround = () => [
+  ...SIDES.flatMap((side) =>
+    (['driver', 'quarter'] as const).map((pane) => TAXI_CABIN.patch(flank(side), paneOf(pane), 0.004))
+  ),
+  TAXI_CABIN.patch('front', paneOf('windscreen'), 0.004),
+  TAXI_CABIN.patch('rear', paneOf('rear'), 0.004),
+];
+
 const CHASSIS: Chassis = {
   width: 1.8,
   length: 4.5,
@@ -348,6 +333,15 @@ const CHASSIS: Chassis = {
   tail: { y: 0.8, z: -2.4 },
   plate: { place: TAXI_BODY.seat('rear', 0, 0.665, 0.017), height: 0.12 },
 };
+
+/** Must be wider than the bodywork, or somebody beside a door is within the click box. */
+const SOLIDS: Entrance['solids'] = [
+  block(-1.05, 0, 0, 1.05, 1.8, 2.35),
+  block(-1.05, 0, -2.35, 1.05, 1.8, -1.6),
+  block(0.82, 0, -1.7, 1.05, 1.8, 0.1),
+  block(-0.82, 0, -1.7, -1.05, 1.8, 0.1),
+];
+const ROOF = block(-0.9, 0, -2.1, 0.9, 1.8, 1);
 
 export function createTaxi(
   targetNodeId: number,
@@ -358,6 +352,8 @@ export function createTaxi(
   group.name = `taxi-${targetNodeId}`;
   const paint = coachPaint(body, 0.1, PLAN, fine);
   const lamps = lampsMat(fine, 1.7, 0.35);
+  const parts = partsMat(fine);
+  const glass = dissolving(cabinGlass(CABIN, fine), TAXI_VIEW);
   const steer = [0, 0.3, 0, -0.24][targetNodeId % 4];
   dress(
     group,
@@ -370,7 +366,7 @@ export function createTaxi(
       glazing(kit);
       roofSign(kit);
     }),
-    { paint, parts: partsMat(fine), lamps, glass: cabinGlass(CABIN, fine) }
+    { paint, parts, lamps, glass }
   );
   const hit = hitBox(group, [2.4, 2, 4.8], 1);
   const handle = makeHandle(
@@ -382,5 +378,23 @@ export function createTaxi(
     { rideOffsetY: 1.15, rideForwardLocal: new THREE.Vector3(0, 0, 1) }
   );
   handle.chassis = CHASSIS;
+  const spot = paintPlace(PLAN)('left', -0.5, 0.62);
+  const doors = hangDoors({ group, cabin: CABIN, glass, paint, spot, parts, fine });
+  const { inside, roll } = furnished(taxiInterior, fine, doors.painted);
+  const meter = taxiMeter(taxiInterior.reach, METER);
+  const panes = new CloseUp(taxiInterior.reach, () => [clearPanes(panesAround())]);
+  group.add(inside, meter.inside, panes, sampleOfGlass());
+  handle.entrance = { ...doors.entrance, solids: SOLIDS, roof: ROOF };
+  handle.room = {
+    ...TAXI_ROOM,
+    solids: [...TAXI_ROOM.solids, ...doors.gates, ...doors.leaves],
+    gates: doors.gates,
+    doors: doors.doors,
+    roll: (metres) => {
+      roll(metres);
+      doors.roll(metres);
+      meter.charge(metres);
+    },
+  };
   return handle;
 }

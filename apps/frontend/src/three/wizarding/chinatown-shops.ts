@@ -1,11 +1,12 @@
-import * as THREE from 'three';
-import { DRUM } from '../front-shapes';
-import { makeRng, pickFloat, pickFrom } from '../rng';
+import { darker } from '../court-kit';
+import { JAR, KNOB } from '../goods-shapes';
+import type { UvRect } from '../mesh-batch';
+import { makeRng, pickFrom } from '../rng';
 import type { Ctx, Painter } from '../street-atlas';
-import { BULB, lit, type StreetKit, tinted } from '../street-kit';
+import type { StreetKit } from '../street-kit';
 
 const SERIF = 'Georgia, "Times New Roman", serif';
-const HAN = '"Songti TC", "Noto Serif CJK TC", "PMingLiU", serif';
+export const HAN = '"Songti TC", "Noto Serif CJK TC", "PMingLiU", serif';
 const GILT = '#f1ca78';
 
 function grained(ctx: Ctx, ground: string, w: number, h: number) {
@@ -95,144 +96,151 @@ export const SHOP_SIGNS: Readonly<Record<string, Painter>> = {
   plate: street,
 };
 
-const HERBS = ['人參', '甘草', '當歸', '枸杞', '陳皮', '茯苓', '黃芪', '菊花', '川貝', '紅棗'];
+export const HERBS = ['人參', '甘草', '當歸', '枸杞', '陳皮', '茯苓', '黃芪', '菊花', '川貝', '紅棗'];
 
-/** The whole wall of a Chinese apothecary: a hundred small drawers, jars above them and herbs drying. */
-export const apothecary: Painter = (ctx, glow, w, h) => {
-  const rng = makeRng(88);
-  ctx.fillStyle = '#2c160c';
-  ctx.fillRect(0, 0, w, h);
-  glow.fillStyle = '#3a200e';
-  glow.fillRect(0, 0, w, h);
-  const [columns, rows, top] = [14, 5, h * 0.36];
-  const [dw, dh] = [w / columns, (h * 0.86 - top) / rows];
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < columns; col++) {
-      const [x, y] = [col * dw, top + row * dh];
-      const tone = 0.8 + rng() * 0.4;
-      const wood = `rgb(${Math.round(140 * tone)}, ${Math.round(74 * tone)}, ${Math.round(34 * tone)})`;
-      ctx.fillStyle = wood;
-      ctx.fillRect(x + 1.5, y + 1.5, dw - 3, dh - 3);
-      ctx.fillStyle = 'rgba(255, 210, 140, 0.25)';
-      ctx.fillRect(x + 1.5, y + 1.5, dw - 3, 2);
-      ctx.fillStyle = '#efdcb0';
-      ctx.fillRect(x + dw * 0.18, y + dh * 0.14, dw * 0.64, dh * 0.42);
-      ctx.fillStyle = '#3a1a10';
-      ctx.font = `bold ${dh * 0.38}px ${HAN}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(HERBS[(row * 3 + col * 7) % HERBS.length], x + dw / 2, y + dh * 0.36, dw * 0.6);
-      ctx.strokeStyle = '#f0c25a';
-      ctx.lineWidth = 2;
+const BAY = { wide: 2.66, tall: 2.22, columns: 7, rows: 5, shelf: 1.5, foot: 0.3 } as const;
+const JARS = ['#2f8f7a', '#b9412f', '#e0a83a', '#7a4fb0', '#dfe8d8', '#3f74b8'];
+
+function herbs(ctx: Ctx, rng: () => number, scale: number) {
+  for (let i = 0; i < 6; i++) {
+    const x = (i + 0.3 + rng() * 0.4) * (BAY.wide / 6) * scale;
+    const long = (0.24 + rng() * 0.08) * scale;
+    ctx.lineWidth = 0.009 * scale;
+    for (let k = -5; k <= 5; k++) {
+      ctx.strokeStyle = pickFrom(rng, ['#7d8a3a', '#a86a34', '#5c7a44', '#93903f']);
       ctx.beginPath();
-      ctx.arc(x + dw / 2, y + dh * 0.68, dh * 0.13, 0, Math.PI);
-      ctx.stroke();
-      const near = 1 - Math.abs(col / columns - 0.5) * 1.1;
-      glow.fillStyle = `rgba(170, 92, 38, ${0.16 + near * 0.4})`;
-      glow.fillRect(x + 1.5, y + 1.5, dw - 3, dh - 3);
-    }
-  }
-  const shelf = h * 0.33;
-  const jars = ['#2f8f7a', '#b9412f', '#e0a83a', '#7a4fb0', '#dfe8d8', '#3f74b8'];
-  for (let i = 0; i < 24; i++) {
-    const [x, tall] = [(i + 0.5) * (w / 24), h * (0.1 + rng() * 0.09)];
-    const jar = pickFrom(rng, jars);
-    for (const layer of [ctx, glow]) {
-      layer.globalAlpha = layer === glow ? 0.75 : 1;
-      layer.fillStyle = jar;
-      layer.beginPath();
-      layer.ellipse(x, shelf - tall * 0.42, w * 0.014, tall * 0.44, 0, 0, Math.PI * 2);
-      layer.fill();
-      layer.globalAlpha = 1;
-    }
-    ctx.fillStyle = '#c99a4a';
-    ctx.fillRect(x - w * 0.007, shelf - tall, w * 0.014, h * 0.02);
-  }
-  ctx.fillStyle = '#7a4522';
-  ctx.fillRect(0, shelf, w, h * 0.03);
-  for (let i = 0; i < 11; i++) {
-    const x = (i + 0.3 + rng() * 0.4) * (w / 11);
-    ctx.strokeStyle = pickFrom(rng, ['#7d8a3a', '#a86a34', '#5c7a44']);
-    ctx.lineWidth = 2;
-    for (let k = -3; k <= 3; k++) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.quadraticCurveTo(x + k * 3, h * 0.06, x + k * 4.5, h * (0.13 + rng() * 0.04));
+      ctx.moveTo(x, 0.05 * scale);
+      ctx.quadraticCurveTo(x + k * 0.012 * scale, long * 0.5, x + k * 0.021 * scale, long * (0.92 + rng() * 0.14));
       ctx.stroke();
     }
-  }
-  ctx.fillStyle = '#5a2f18';
-  ctx.fillRect(0, h * 0.86, w, h * 0.14);
-  ctx.fillStyle = '#a86a38';
-  ctx.fillRect(0, h * 0.86, w, h * 0.03);
-};
-
-const [COLUMNS, ROWS] = [5, 6];
-const [WIDE, TALL, CELL] = [1.85, 2.4, 0.33];
-const WOOD = [0x8f4d26, 0x7a3f1f, 0xa35c30];
-
-const drawerAt = (i: number) =>
-  [((i % COLUMNS) - (COLUMNS - 1) / 2) * 0.36, 0.42 + Math.floor(i / COLUMNS) * 0.36] as const;
-
-/** A herbalist's chest on the pavement. Its drawers come and go as they like. Stands on y = 0 facing z. */
-export function chest(kit: StreetKit) {
-  const dark = 0x3a1c10;
-  kit.box('solid', dark, [0, 0, 0], [WIDE, TALL, 0.62]);
-  kit.box('solid', 0x7a3f1f, [0, TALL, 0], [WIDE + 0.2, 0.1, 0.78]);
-  kit.box('solid', 0x7a3f1f, [0, 0, 0.02], [WIDE + 0.12, 0.2, 0.7]);
-  for (const side of [-1, 1])
-    kit.slab('solid', 0xc8953a, [side * (WIDE / 2 + 0.06), TALL + 0.16, 0.1], [0.1, 0.2, 0.5], [0, 0, side * -0.5]);
-  const potions = [0x3fd0a8, 0xff7a4a, 0xb07aff, 0xffc64a, 0x5ab0ff];
-  potions.forEach((colour, i) => {
-    const x = (i - 2) * 0.36;
-    const tall = 0.24 + ((i * 7) % 4) * 0.05;
-    kit.shape(BULB, 'glow', lit(colour, 1.4), [x, TALL + 0.1 + tall * 0.5, 0.08], [0.12, tall * 0.62, 0.12]);
-    kit.shape(DRUM, 'solid', tinted(0xc99a4a, 0.9), [x, TALL + 0.06 + tall, 0.08], [0.045, 0.12, 0.045]);
-  });
-  if (kit.fine) return;
-  for (let i = 0; i < COLUMNS * ROWS; i++) {
-    const [x, y] = drawerAt(i);
-    kit.sheet('solid', WOOD[i % 3], [x - 0.155, y - 0.155, 0.32], [0.31, 0, 0], [0, 0.31, 0]);
-    kit.sheet('solid', 0xe8c98c, [x - 0.08, y, 0.325], [0.16, 0, 0], [0, 0.1, 0]);
+    ctx.strokeStyle = '#d8c08a';
+    ctx.lineWidth = 0.014 * scale;
+    ctx.beginPath();
+    ctx.moveTo(x - 0.022 * scale, 0.075 * scale);
+    ctx.lineTo(x + 0.022 * scale, 0.075 * scale);
+    ctx.stroke();
   }
 }
 
-export function restlessDrawers(
-  group: THREE.Group,
-  drawer: THREE.BufferGeometry,
-  chests: readonly (readonly [x: number, y: number, z: number, turn: number])[]
-) {
-  const each = COLUMNS * ROWS;
-  const drawers = new THREE.InstancedMesh(
-    drawer,
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }),
-    chests.length * each
-  );
-  drawers.name = 'restless-drawers';
-  drawers.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  drawers.frustumCulled = false;
-  const rng = makeRng(505);
-  const moods = Array.from({ length: drawers.count }, (_, i) => {
-    drawers.setColorAt(i, new THREE.Color(pickFrom(rng, WOOD)).multiplyScalar(1.25));
-    return { from: rng() * 6.28, pace: pickFloat(rng, 0.5, 1.3) };
+function paintedDrawer(ctx: Ctx, [x, y, w, h]: readonly [number, number, number, number], herb: string, tone: number) {
+  const wood = (by: number) =>
+    `rgb(${[134, 70, 32].map((part) => Math.round(Math.min(255, part * tone * by))).join(', ')})`;
+  const [edge, middle] = [h * 0.05, x + w / 2];
+  ctx.fillStyle = wood(1.3);
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = wood(0.55);
+  ctx.fillRect(x + edge, y + edge, w - edge, h - edge);
+  const face = ctx.createLinearGradient(0, y, 0, y + h);
+  face.addColorStop(0, wood(1.12));
+  face.addColorStop(1, wood(0.84));
+  ctx.fillStyle = face;
+  ctx.fillRect(x + edge, y + edge, w - edge * 2, h - edge * 2);
+  ctx.fillStyle = '#5a1c14';
+  ctx.fillRect(x + w * 0.19, y + h * 0.12, w * 0.62, h * 0.44);
+  ctx.fillStyle = '#ecdcb2';
+  ctx.fillRect(x + w * 0.2, y + h * 0.14, w * 0.6, h * 0.4);
+  ctx.fillStyle = '#2e140c';
+  ctx.font = `bold ${h * 0.34}px ${HAN}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(herb, middle, y + h * 0.355, w * 0.55);
+  ctx.lineCap = 'round';
+  for (const [colour, wide, drop] of [
+    ['rgba(20, 8, 4, 0.55)', 0.05, 0.03],
+    ['#b57f2c', 0.045, 0],
+    ['#ffe29a', 0.016, -0.012],
+  ] as const) {
+    ctx.strokeStyle = ctx.fillStyle = colour;
+    ctx.lineWidth = h * wide;
+    ctx.beginPath();
+    ctx.arc(middle, y + h * (0.7 + drop), h * 0.13, Math.PI * 0.06, Math.PI * 0.94);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(middle, y + h * (0.685 + drop), h * wide * 1.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function herbalistsBay(ctx: Ctx, w: number, h: number) {
+  const rng = makeRng(88);
+  const scale = w / BAY.wide;
+  const shelf = h - BAY.shelf * scale;
+  ctx.fillStyle = '#24120a';
+  ctx.fillRect(0, 0, w, h);
+  herbs(ctx, rng, scale);
+  const count = 11;
+  for (let i = 0; i < count; i++) {
+    const [x, tall, r] = [(i + 0.5) * (w / count), (0.17 + rng() * 0.09) * scale, 0.062 * scale];
+    const body = ctx.createLinearGradient(x - r, 0, x + r, 0);
+    const jar = pickFrom(rng, JARS);
+    body.addColorStop(0, 'rgba(0, 0, 0, 0.6)');
+    body.addColorStop(0.3, 'rgba(255, 255, 255, 0.35)');
+    body.addColorStop(0.45, 'rgba(0, 0, 0, 0)');
+    body.addColorStop(1, 'rgba(0, 0, 0, 0.7)');
+    for (const fill of [jar, body]) {
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.roundRect(x - r, shelf - tall, r * 2, tall, [r * 0.8, r * 0.8, r * 0.2, r * 0.2]);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#8a6130';
+    ctx.fillRect(x - r * 0.55, shelf - tall - r * 0.45, r * 1.1, r * 0.5);
+  }
+  ctx.fillStyle = 'rgba(20, 8, 4, 0.35)';
+  ctx.fillRect(0, 0, w, shelf);
+  ctx.fillStyle = '#6d3a1c';
+  ctx.fillRect(0, shelf, w, 0.05 * scale);
+  const top = shelf + 0.05 * scale;
+  const [dw, dh] = [w / BAY.columns, (h - BAY.foot * scale - top) / BAY.rows];
+  for (let row = 0; row < BAY.rows; row++)
+    for (let col = 0; col < BAY.columns; col++)
+      paintedDrawer(
+        ctx,
+        [col * dw + dw * 0.03, top + row * dh + dh * 0.04, dw * 0.94, dh * 0.92],
+        HERBS[(row * 3 + col * 7) % HERBS.length],
+        0.86 + rng() * 0.32
+      );
+  ctx.fillStyle = '#4c2814';
+  ctx.fillRect(0, h - BAY.foot * scale, w, BAY.foot * scale);
+  ctx.fillStyle = '#8f5a30';
+  ctx.fillRect(0, h - BAY.foot * scale, w, 0.035 * scale);
+}
+
+export const apothecary: Painter = (ctx, glow, w, h) => {
+  herbalistsBay(ctx, w, h);
+  herbalistsBay(glow, w, h);
+  const light = glow.createLinearGradient(0, 0, 0, h);
+  light.addColorStop(0, '#5a4a3a');
+  light.addColorStop(0.32, '#a88a66');
+  light.addColorStop(1, '#4e3a28');
+  glow.globalCompositeOperation = 'multiply';
+  glow.fillStyle = light;
+  glow.fillRect(0, 0, w, h);
+  glow.globalCompositeOperation = 'source-over';
+};
+
+const GLASS = [0x2f8f7a, 0xb9412f, 0xe0a83a, 0x7a4fb0, 0xc9d4c4, 0x3f74b8];
+
+export function herbalist(kit: StreetKit, wall: UvRect, [x, y, z]: readonly [number, number, number]) {
+  for (const side of [-1, 1]) kit.pane(wall, x + (side * BAY.wide) / 2, y, z, BAY.wide, BAY.tall);
+  if (!kit.fine) return;
+  kit.at(x, y, z, 0, () => {
+    kit.box('solid', 0x8a4c26, [0, BAY.shelf - 0.05, 0.05], [BAY.wide * 2, 0.035, 0.1], 0xa8622f);
+    kit.box('solid', 0x6d3a1c, [0, 0.28, 0.03], [BAY.wide * 2, 0.04, 0.06], 0xa8622f);
+    const count = 26;
+    for (let i = 0; i < count; i++) {
+      const at = ((i + 0.5) / count - 0.5) * BAY.wide * 2 + (kit.extra() - 0.5) * 0.05;
+      const [r, tall] = [0.034 + kit.extra() * 0.008, 0.11 + kit.extra() * 0.07];
+      const glass = GLASS[(i * 5 + Math.floor(kit.extra() * 3)) % GLASS.length];
+      kit.shape(JAR, 'solid', glass, [at, BAY.shelf - 0.015, 0.052], [r, tall, r]);
+      kit.shape(
+        KNOB,
+        'solid',
+        darker(0xb98a4a, 0.9),
+        [at, BAY.shelf - 0.015 + tall * 0.9, 0.052],
+        [r * 0.82, 0.016, r * 0.82]
+      );
+      kit.slab('solid', 0xeadcb6, [at, BAY.shelf + tall * 0.36, 0.052 + r], [r * 1.1, tall * 0.3, 0.003]);
+    }
   });
-  group.add(drawers);
-  const holder = new THREE.Object3D();
-  const one = new THREE.Object3D();
-  holder.add(one);
-  return (t: number) => {
-    chests.forEach(([x, y, z, turn], k) => {
-      holder.position.set(x, y, z);
-      holder.rotation.y = turn;
-      for (let i = 0; i < each; i++) {
-        const { from, pace } = moods[k * each + i];
-        const out = Math.max(0, Math.sin(t * pace + from) - 0.45) ** 2 * 1.1;
-        one.position.set(...drawerAt(i), 0.31 + out);
-        one.scale.set(CELL, CELL, 1);
-        holder.updateMatrixWorld(true);
-        drawers.setMatrixAt(k * each + i, one.matrixWorld);
-      }
-    });
-    drawers.instanceMatrix.needsUpdate = true;
-  };
 }

@@ -1,6 +1,6 @@
 import { stepLength } from './figure-gait';
 import { smooth } from './figure-sculpt';
-import { type Moment, Outing, SIGNAL } from './street-walks';
+import { type Moment, newMoment, Outing, SIGNAL } from './street-walks';
 
 const TICK = 0.1;
 const PACE = 0.1;
@@ -30,7 +30,7 @@ export class Procession {
     this.shift = outing.shift;
     this.step = stepLength(speed);
     outing.shift = 0;
-    const m: Moment = { ...EMPTY };
+    const m = newMoment();
     const steps = Math.ceil(this.period / TICK) + 1;
     this.walked = new Float32Array(steps);
     const spots: number[] = [];
@@ -90,7 +90,7 @@ export class Procession {
 
   /** Where one of them will be, for others to walk round. */
   ghost(behind: number): Outing {
-    const m: Moment = { ...EMPTY };
+    const m = newMoment();
     this.at(-this.shift, behind, m);
     const ghost = new Outing([m.x, m.z], 0);
     for (let t = 0.5; t < this.period; t += 0.5) {
@@ -105,16 +105,3 @@ export class Procession {
     return ghost;
   }
 }
-
-const EMPTY: Moment = {
-  x: 0,
-  z: 0,
-  yaw: 0,
-  pace: 0,
-  gone: 0,
-  strides: 0,
-  step: 0.6,
-  still: 0,
-  act: 'wait',
-  size: 0,
-};

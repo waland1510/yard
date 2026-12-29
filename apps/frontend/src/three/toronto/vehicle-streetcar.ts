@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import { nodeDisplayName } from '../../core/map-data';
+import { furnished } from '../interior';
 import { mount, showPaints, showpiece } from '../panem-vehicles';
 import { addLettering, type Chassis, hitBox } from '../vehicle-assembly';
 import { lampsMat, letters, partsMat, swatch } from '../vehicle-atlas';
 import { eveningLamp, makeHandle, type VehicleHandle } from '../vehicle-kit';
+import { STREETCAR_ENTRANCE, STREETCAR_ROOM, saloonLight, streetcarInterior } from './room-streetcar';
 import type { ArtName } from './vehicle-art';
 import { Prints } from './vehicle-prints';
-import { BLIND, streetcarBody, TRUCKS, WINDOWS } from './vehicle-streetcar-body';
-import { CAR, FLANK, onBody, sheet } from './vehicle-streetcar-shell';
+import { BLIND, streetcarBody, streetcarShut, TRUCKS } from './vehicle-streetcar-body';
+import { foldingDoors } from './vehicle-streetcar-doors';
+import { BACK_WINDOWS, SIDES, WINDOWS } from './vehicle-streetcar-plan';
+import { alongAt, CAR, FLANK, onBody, sheet } from './vehicle-streetcar-shell';
 
 const RIDERS: readonly ArtName[] = ['riderA', 'riderD', 'riderB', 'riderC'];
 const ROUTE = '501';
@@ -20,37 +24,45 @@ const CHASSIS: Chassis = {
   plate: { place: new THREE.Matrix4().makeRotationY(Math.PI).setPosition(0, 0.63, -CAR.long - 0.036), height: 0.12 },
 };
 
-function pictures(fine: boolean) {
-  const prints = new Prints();
-  const curve = fine ? 5 : 2;
-  WINDOWS.forEach(({ at, wide, low, high, curved }, i) => {
-    const spread = [curved ? curve : 1, 1] as const;
-    const pane = sheet([at - wide / 2, at + wide / 2], [low, high], curved ? 0.036 : 0.012, spread);
+export function printStrangers(prints: Prints, fine: boolean): Prints {
+  [...WINDOWS, ...BACK_WINDOWS].forEach(({ from, to, low, high, curved }, i) => {
+    const pane = sheet([from, to], [low, high], curved ? 0.016 : 0.004, [curved ? (fine ? 5 : 2) : 1, 1]);
     prints.fit(RIDERS[i % RIDERS.length], 'lit', pane);
   });
-  const advert = (name: ArtName, at: number, wide: number, low: number, tall: number) =>
-    prints.fit(name, 'paper', sheet([at - wide / 2, at + wide / 2], [low, low + tall], 0.014, [1, 1]));
-  advert('sorry', FLANK.near - 1.62, 2.7, 0.76, 0.43);
-  advert('mitten', FLANK.near + 1.62, 2.7, 0.76, 0.43);
-  advert('mitten', FLANK.far - 1.86, 2.4, 0.78, 0.382);
-  advert('sorry', FLANK.far + 1.16, 1.98, 0.8, 0.315);
-  prints.fit('behind', 'paper', sheet([FLANK.tail - 0.42, FLANK.tail + 0.42], [0.76, 1.3], 0.03, [fine ? 6 : 2, 1]));
-  prints.fit(
-    'eventually',
-    'lit',
-    sheet([FLANK.tail - 0.55, FLANK.tail + 0.55], [2.27, 2.49], 0.036, [fine ? 6 : 2, 1])
-  );
-  prints.fit('eventually', 'lit', sheet([-0.55, 0.55], [2.3, 2.5], 0.04, [fine ? 6 : 2, 1]));
-  prints.fit('short', 'paper', sheet([-1.02, -0.42], [1.52, 1.73], 0.05, [fine ? 5 : 2, 1]));
   return prints;
 }
+
+export function printPictures(prints: Prints, fine: boolean): Prints {
+  const advert = (name: ArtName, side: number, z: number, wide: number, low: number, tall: number) => {
+    const at = alongAt(side, z);
+    prints.fit(name, 'paper', sheet([at - wide / 2, at + wide / 2], [low, low + tall], 0.014, [1, 1]));
+  };
+  for (const side of SIDES) {
+    advert(side > 0 ? 'sorry' : 'mitten', side, -2.02, 2.5, 0.72, 0.4);
+    advert(side > 0 ? 'mitten' : 'sorry', side, 1.3, 1.52, 0.8, 0.242);
+  }
+  const bent = [fine ? 6 : 2, 1] as const;
+  prints.fit('behind', 'paper', sheet([FLANK.tail - 0.42, FLANK.tail + 0.42], [0.68, 1.2], 0.03, bent));
+  prints.fit('eventually', 'lit', sheet([FLANK.tail - 0.55, FLANK.tail + 0.55], [2.27, 2.49], 0.036, bent));
+  prints.fit('eventually', 'lit', sheet([-0.55, 0.55], [2.3, 2.5], 0.04, bent));
+  prints.fit('short', 'paper', sheet([-0.8, -0.2], [1.43, 1.64], 0.03, bent));
+  return prints;
+}
+
+const REACH = streetcarInterior.reach;
 
 export function createStreetcar(targetNodeId: number, fine = true): VehicleHandle {
   const group = new THREE.Group();
   group.name = `streetcar-${targetNodeId}`;
   const paints = showPaints(0xffe2ac, 1.7, 0.7);
   mount(group, showpiece('streetcar', fine, streetcarBody), paints);
-  const lit = pictures(fine).mount(group);
+  const lit = printPictures(new Prints(), fine).mount(group);
+  const shut = new THREE.Group();
+  mount(shut, showpiece('streetcar-shut', fine, streetcarShut), paints);
+  const strange = printStrangers(new Prints(), fine).mount(shut);
+  const saloon = furnished(streetcarInterior, fine, shut);
+  const doors = foldingDoors(REACH, fine, paints.lacquer, saloonLight);
+  group.add(saloon.inside, doors.leaves);
 
   const plate = new THREE.Mesh(swatch(new THREE.BoxGeometry(0.62, 0.17, 0.03), 'gloss'), partsMat(fine));
   plate.name = 'parts';
@@ -75,9 +87,11 @@ export function createStreetcar(targetNodeId: number, fine = true): VehicleHandl
     hitBox(group, [2.8, 3.6, 8.8], 1.8),
     'bus',
     targetNodeId,
-    { tint: [paints.lacquer], tintColor: 0xffc070, glow: [paints.glow, lamps, ...lit] },
+    { tint: [paints.lacquer], tintColor: 0xffc070, glow: [paints.glow, lamps, ...lit, ...strange] },
     { rideOffsetY: 2, rideForwardLocal: new THREE.Vector3(0, 0, 1) }
   );
   handle.chassis = CHASSIS;
+  handle.entrance = STREETCAR_ENTRANCE;
+  handle.room = { ...STREETCAR_ROOM, doors: doors.drive, roll: saloon.roll };
   return handle;
 }

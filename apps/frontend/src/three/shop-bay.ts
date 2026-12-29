@@ -1,12 +1,12 @@
 import { panels } from './front-doors';
 import { beam, CONE, ledge } from './front-shapes';
 import type { UvRect } from './mesh-batch';
+import { openSign } from './open-sign';
 import { CLEAR } from './raise-set';
+import { display } from './shop-goods';
 import { bevelled } from './street-furniture';
 import { lit, type Point, type Shade, type StreetKit, shade } from './street-kit';
-
-/** Centred on x = 0 and standing on y = 0, from the back at z = 0 to the glass at z = `depth`. */
-export type Goods = (kit: StreetKit, width: number, depth: number) => void;
+import type { Goods } from './street-shops';
 
 interface ShopBay {
   width: number;
@@ -15,7 +15,7 @@ interface ShopBay {
   gilt: Shade;
   board: UvRect;
   light: number;
-  goods: readonly [left: Goods, right: Goods];
+  goods: Goods;
 }
 
 const WHOLE: Point = [1, 1, 1];
@@ -27,7 +27,7 @@ const MOUTH = 0.84;
 const DOOR = 0.48;
 const BRASS = 0xb58a3c;
 
-function display(kit: StreetKit, side: number, outer: number, { paint, gilt, light, goods }: ShopBay) {
+function showcase(kit: StreetKit, side: number, outer: number, { paint, gilt, light, goods }: ShopBay) {
   const [near, far] = [side * MOUTH, side * outer];
   const [l, r] = [Math.min(near, far), Math.max(near, far)];
   const [width, middle] = [r - l, (l + r) / 2];
@@ -40,7 +40,7 @@ function display(kit: StreetKit, side: number, outer: number, { paint, gilt, lig
   const floor = RISER + 0.04;
   const [corner, inner] = [side * DOOR, side * (outer + 0.12)];
   const [backLeft, backRight] = [Math.min(corner, inner), Math.max(corner, inner)];
-  kit.ground('solid', 0x7b5a3c, [
+  kit.ground('ware', 0x7b5a3c, [
     [l, floor, -0.04],
     [r, floor, -0.04],
     [backRight, floor, -DEEP],
@@ -50,11 +50,13 @@ function display(kit: StreetKit, side: number, outer: number, { paint, gilt, lig
   const wall = side > 0 ? ([far, floor, -DEEP] as const) : ([far, floor, 0] as const);
   kit.sheet('trim', dark, wall, [0, 0, side * DEEP], [0, HEAD - floor, 0]);
   kit.room(
-    { kind: 'shop', room: [width + 1.6, 3.1, 5, floor], panes: [1, 1], light, warmth: 1, drapes: 0 },
+    { kind: 'shop', room: [width + 1.6, 3.1, 5, floor], panes: [1, 1], light, warmth: 1, drapes: 0, stock: goods },
     [(backLeft + backRight) / 2, floor, -DEEP],
     [backRight - backLeft, HEAD - floor]
   );
-  kit.at(middle, floor + 0.005, 0.06 - DEEP, 0, () => goods[side < 0 ? 0 : 1](kit, width - 0.14, DEEP - 0.16));
+  kit.at(middle, floor + 0.005, 0.06 - DEEP, 0, () =>
+    display(kit, goods, { width: width - 0.14, height: HEAD - floor - 0.05, depth: DEEP - 0.16 })
+  );
 
   for (const at of [l, r])
     beam(kit, 'trim', paint, [at === l ? l : r - 0.06, RISER, at === l ? l + 0.06 : r, HEAD], -0.08, 0.08);
@@ -90,7 +92,7 @@ function display(kit: StreetKit, side: number, outer: number, { paint, gilt, lig
   }
 }
 
-function entrance(kit: StreetKit, { paint, gilt, light }: ShopBay) {
+function entrance(kit: StreetKit, { paint, gilt, light, goods }: ShopBay) {
   const dark = shade(paint).clone().multiplyScalar(0.5);
   kit.at(0, 0, -DEEP, 0, () => {
     kit.box('solid', 0xa79f90, [0, 0, DEEP / 2 + 0.05], [MOUTH * 2 - 0.02, 0.1, DEEP + 0.1]);
@@ -98,9 +100,16 @@ function entrance(kit: StreetKit, { paint, gilt, light }: ShopBay) {
     beam(kit, 'trim', paint, [-DOOR, 0.1, -DOOR + 0.06, HEAD], 0, 0.08);
     beam(kit, 'trim', paint, [DOOR - 0.06, 0.1, DOOR, HEAD], 0, 0.08);
     beam(kit, 'trim', paint, [-DOOR, TRANSOM, DOOR, TRANSOM + 0.07], 0, 0.08);
-    const room = { kind: 'shop', room: [3, 3.1, 5, 0], panes: [1, 1], light, warmth: 1, drapes: 0 } as const;
-    kit.room(room, [0, TRANSOM + 0.07, 0.01], [DOOR * 2 - 0.1, HEAD - TRANSOM - 0.07]);
-    kit.room(room, [0, 0.86, 0.015], [0.62, 1.16]);
+    const luck = kit.extra();
+    const pane = (sill: number, z: number, size: readonly [number, number]) =>
+      kit.room(
+        { kind: 'shop', room: [3, 3.1, 5, sill], panes: [1, 1], light, warmth: 1, drapes: 0, stock: goods },
+        [0, sill, z],
+        size,
+        luck
+      );
+    pane(TRANSOM + 0.07, 0.01, [DOOR * 2 - 0.1, HEAD - TRANSOM - 0.07]);
+    pane(0.86, 0.015, [0.62, 1.16]);
     kit.sheet('trim', dark, [-DOOR + 0.06, 0.1, 0.01], [DOOR * 2 - 0.12, 0, 0], [0, 0.76, 0]);
     panels(kit, paint, [0, 0.16, 0.02], [0.7, 0.66], 1, [1]);
     for (const x of [-1, 1])
@@ -108,7 +117,7 @@ function entrance(kit: StreetKit, { paint, gilt, light }: ShopBay) {
     for (const y of [0.1, 0.8, 2.02]) beam(kit, 'trim', paint, [-0.36, y, 0.36, y + 0.13], 0.01, 0.045);
     kit.rod('iron', BRASS, [0.36, 0.95, 0.11], [0.36, 1.3, 0.11], 0.014);
     kit.shape(bevelled(0.62, 0.1, 0.012, 0.004), 'iron', BRASS, [0, 0.21, 0.062], WHOLE);
-    kit.shape(bevelled(0.22, 0.14, 0.01, 0.003), 'trim', 0xf1e7cf, [0.08, 1.62, 0.04], WHOLE, [0, 0, 0.03]);
+    openSign(kit);
     beam(kit, 'trim', gilt, [-0.3, 0.945, 0.3, 0.957], 0.02, 0.02);
   });
 }
@@ -116,8 +125,8 @@ function entrance(kit: StreetKit, { paint, gilt, light }: ShopBay) {
 export function shopBay(kit: StreetKit, bay: ShopBay) {
   const { width, height, paint, gilt, board } = bay;
   const outer = width / 2 - 0.34;
-  display(kit, -1, outer, bay);
-  display(kit, 1, outer, bay);
+  showcase(kit, -1, outer, bay);
+  showcase(kit, 1, outer, bay);
   entrance(kit, bay);
   for (const side of [-1, 1]) {
     const x = side * (width / 2 - 0.17);

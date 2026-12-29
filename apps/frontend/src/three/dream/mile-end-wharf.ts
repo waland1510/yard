@@ -6,6 +6,7 @@ import { nameBoard } from '../name-board';
 import type { Hanging } from '../stagecraft/mile-end-wharf';
 import type { StreetAtlas } from '../street-atlas';
 import { BULB, lit, type StreetKit } from '../street-kit';
+import { bead, rose } from './blooms';
 import { PAPER_HEART } from './hyde-park-loft';
 
 type Rng = () => number;
@@ -79,7 +80,9 @@ export function roseArch(kit: StreetKit, rng: Rng) {
     const [angle, size, spin] = [(i / count) * Math.PI, 0.24 + rng() * 0.14, rng() * 6];
     if (!kit.fine && i % 2) continue;
     const [x, y] = [6.75 * Math.cos(angle), 1.16 + 3.98 * Math.sin(angle)];
-    kit.bud('trim', i % 5 === 0 ? CREAM : i % 3 ? HOT : PINK, [x, y, -34.55], kit.fine ? size : size * 1.6, spin);
+    const colour = i % 5 === 0 ? CREAM : i % 3 ? HOT : PINK;
+    if (kit.fine) rose(kit, colour, [x, y, -34.55], [0, 0.2, 1], size * 1.15, { spin, light: true });
+    else bead(kit, 'trim', colour, [x, y, -34.55], size * 1.6, spin);
   }
   heart(kit, [0, 4.5, -34.5], 1.3, HOT);
 }

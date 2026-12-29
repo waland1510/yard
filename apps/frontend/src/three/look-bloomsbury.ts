@@ -1,3 +1,4 @@
+import { bookBarrow } from './book-props';
 import { brickwork } from './brickwork';
 import type { DistrictLook, Dressing, Rng } from './district-look';
 import { entrance, panelledDoor } from './house-doors';
@@ -5,17 +6,15 @@ import { joints } from './house-front';
 import { freshPaint, type GroundFloor, type House } from './house-plan';
 import { type Casement, fitWindow } from './house-windows';
 import { railing } from './ironwork';
-import type { UvRect } from './mesh-batch';
-import { pickFloat, pickFrom, pickInt } from './rng';
+import { readerSigns, readerSquare } from './reader-square';
+import { pickFloat, pickInt } from './rng';
 import { premises, shopFloor } from './shop-fronts';
 import type { StreetAtlas } from './street-atlas';
 import { cabinet, castBin, cycleStands, fingerPost, nearKerb } from './street-furniture';
-import { buildHouse, nightWall } from './street-houses';
-import { lit, type StreetKit } from './street-kit';
-import { FRONTAGE } from './street-plan';
+import { nightWall } from './street-houses';
+import { lit } from './street-kit';
 import {
   balconyPicture,
-  bench,
   bin,
   flowerBox,
   hangingSign,
@@ -95,6 +94,7 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
       lines.forEach((line, k) => lettering(ctx, line, w / 2, w * (0.34 + k * 0.18), w * 0.74, k === 0 ? 30 : 20));
     })
   );
+  const signs = readerSigns(atlas);
   const reading = atlas.cell('reading', 180, 220, (ctx, _, w, h) => {
     ctx.fillStyle = '#1f3b36';
     ctx.fillRect(0, 0, w, h);
@@ -193,11 +193,13 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
         ...house(random),
         balcony: undefined,
         top: 'parapet',
-        ground: (kit, width, height, r, _, carve) => {
+        ground: (kit, width, height, _, __, carve) => {
           shopFloor(kit, shops[turn], { width: width - 0.2, height: height - 0.15 }, carve);
           shopLight(kit, 0.6);
           ledge(kit, 0xd9cbbd, [0, height - 0.16, 0], [width, 0.18, 0.34]);
-          bookCart(kit, r, -width / 2 + 1.4);
+          kit.at(-width / 2 + 1.4, 0, 0, 0, () =>
+            kit.stall((near) => bookBarrow(near, signs.bargain), { plain: true })
+          );
         },
         extra: (kit) => hangingSign(kit, reading, -2.6, 4.1, 0.9, 1.1, 0x17191d),
       };
@@ -214,7 +216,16 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
         face: (kit, width, height) => ledge(kit, 0xd9cbbd, [0, height - 0.1, 0], [width, 0.3, 0.4]),
       };
     },
-    court: (kit, random) => square(kit, random, house, rail, blossom),
+    court: (kit, random, reach) =>
+      readerSquare(kit, random, {
+        reach,
+        signs,
+        rail,
+        blossom,
+        blooms: BLOSSOM,
+        wall: nightWall(BRICK[0], 0xffa86a, 0.2),
+        house,
+      }),
     lamp: (kit, near) => lantern(kit, 0x15171c, lit(0xffc67a, 3.2), near),
     furniture: (kit, random, spot) => {
       if (spot === 0)
@@ -224,91 +235,11 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
           () => cabinet(kit, 0, 0),
           () => castBin(kit, 0, 0),
         ]);
-      else if (spot === 1) pillarBox(kit, 0, 0);
+      else if (spot === 1) kit.at(0, 0, 0, Math.PI, () => pillarBox(kit, 0, 0));
       else if (spot === 2) tree(kit, random, blossom, 0, 0, 1.15, BLOSSOM, 0x4f4048, 'cherry');
       else bin(kit, 0, 0);
     },
   };
-}
-
-function bookCart(kit: StreetKit, rng: Rng, x: number) {
-  kit.box('solid', 0x7a4f2e, [x, 0.5, 0.5], [2, 0.12, 0.62]);
-  kit.box('solid', 0x7a4f2e, [x, 0.95, 0.36], [2, 0.08, 0.34]);
-  for (const dx of [-0.92, 0.92]) kit.rod('solid', 0x4a3020, [x + dx, 0, 0.5], [x + dx, 1.35, 0.34], 0.03);
-  for (const [y, z] of [
-    [0.62, 0.56],
-    [1.03, 0.38],
-  ]) {
-    let at = x - 0.9;
-    while (at < x + 0.85) {
-      const w = pickFloat(rng, 0.045, 0.09);
-      const h = pickFloat(rng, 0.2, 0.3);
-      kit.box(
-        'trim',
-        pickFrom(rng, [0xb23a4a, 0x2f7f86, 0xe2b63e, 0x3f5fa8, 0xefe4d2, 0x6a3f7a, 0x4f7a4a]),
-        [at + w / 2, y, z],
-        [w - 0.006, h, 0.2]
-      );
-      at += w;
-    }
-  }
-}
-
-function square(kit: StreetKit, rng: Rng, house: (rng: Rng) => House, rail: UvRect, blossom: UvRect) {
-  const half = FRONTAGE + 1.8;
-  kit.floor('grass', 0xc9d8d2, -half, 9.2, half, 21.4, 0.07);
-  kit.floor('paving', 0xe9dce0, -1, 9.2, 1, 21.4, 0.08);
-  kit.floor('paving', 0xe9dce0, -2.6, 12.4, 2.6, 17, 0.082);
-  kit.at(0, 0, 9, Math.PI, () => {
-    railing(kit, rail, -FRONTAGE, -1.1, 0, 1.25);
-    railing(kit, rail, 1.1, FRONTAGE, 0, 1.25);
-    for (const x of [-1.1, 1.1]) {
-      lantern(kit, 0x15171c, lit(0xffc67a, 3.2), true, 2.5, x);
-      kit.light({ colour: 0xffb566, intensity: 0.4, reach: 9 }, [x, 2.77, 0]);
-    }
-  });
-  for (const [x, z, s] of [
-    [-5.9, 14.6, 1.45],
-    [5.7, 15.2, 1.55],
-    [-7, 17.8, 1.4],
-    [6.8, 18.4, 1.35],
-  ]) {
-    tree(kit, rng, blossom, x, z, s, BLOSSOM, 0x4f4048, 'cherry');
-    for (let i = 0; i < 46; i++) {
-      const [px, pz] = [x + pickFloat(rng, -2.4, 2.4), z + pickFloat(rng, -2.4, 2.4)];
-      kit.floor('trim', pickFrom(rng, BLOSSOM), px, pz, px + 0.08, pz + 0.08, 0.09);
-    }
-  }
-  const bronze = 0x5f8a7c;
-  kit.at(0, 0.08, 14.6, Math.PI, () => {
-    kit.box('solid', 0xb9aca4, [0, 0, 0], [1.9, 0.3, 1.9]);
-    kit.box('solid', 0xc9bcb2, [0, 0.3, 0], [1.4, 0.9, 1.4]);
-    kit.at(0, 1.2, -0.1, 0.25, () => {
-      kit.box('solid', 0x4a6e62, [0, 0, -0.1], [1, 0.5, 0.7]);
-      kit.ball('solid', bronze, [0, 0.95, -0.12], [0.34, 0.56, 0.28]);
-      for (const side of [-1, 1]) {
-        kit.rod('solid', bronze, [side * 0.16, 0.56, 0], [side * 0.2, 0.6, 0.5], 0.12);
-        kit.rod('solid', bronze, [side * 0.2, 0.6, 0.5], [side * 0.22, 0.02, 0.52], 0.095);
-        kit.box('solid', bronze, [side * 0.22, 0, 0.62], [0.16, 0.1, 0.32]);
-        kit.rod('solid', bronze, [side * 0.32, 1.25, -0.05], [side * 0.36, 0.95, 0.24], 0.085);
-        kit.rod('solid', bronze, [side * 0.36, 0.95, 0.24], [side * 0.13, 1.02, 0.44], 0.07);
-        kit.slab('solid', 0x86ab9b, [side * 0.13, 1.08, 0.5], [0.26, 0.34, 0.03], [-0.6, side * 0.3, 0]);
-      }
-      kit.ball('solid', bronze, [0, 1.6, 0.02], [0.19, 0.22, 0.2]);
-      kit.ball('solid', bronze, [0, 1.72, 0], [0.25, 0.15, 0.3]);
-      for (const z of [-0.28, 0.3])
-        kit.slab('solid', bronze, [0, 1.68, z], [0.26, 0.03, 0.2], [z > 0 ? 0.3 : -0.3, 0, 0]);
-      kit.rod('solid', bronze, [0.02, 1.53, 0.2], [0.06, 1.45, 0.36], 0.018);
-      kit.post('solid', bronze, [0.07, 1.43, 0.38], 0.04, 0.09);
-    });
-  });
-  for (const x of [-2.4, 2.4]) kit.at(x, 0.08, 12.1, Math.PI, () => bench(kit, 0, 0));
-  let x = -13;
-  while (x < 13) {
-    const next = house(rng);
-    kit.at(x + next.width / 2, 0, 24.2, Math.PI, () => buildHouse(kit, next, rng, true));
-    x += next.width;
-  }
 }
 
 export const BLOOMSBURY: DistrictLook = {

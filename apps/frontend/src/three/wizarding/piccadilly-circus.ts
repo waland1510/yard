@@ -94,7 +94,7 @@ function shopSigns(kit: StreetKit, signs: readonly UvRect[], bill: UvRect) {
 export const piccadillyCircus: Restyle = {
   without: ['piccadilly-screen', 'screen-reflections', 'winged-archer', 'piccadilly-shop-names', 'piccadilly-bills'],
   atlas: [1024, 1024],
-  add: ({ kit, atlas, group, london, fine, onTick, keep }) => {
+  *add({ kit, atlas, group, london, fine, onTick, keep }) {
     relit(london, [0xffb45e, 0xffa04a]);
     if (!fine)
       keep(
@@ -114,6 +114,7 @@ export const piccadillyCircus: Restyle = {
       'room',
       1.15
     );
+    yield;
     const omen = keep(omenSheet(scale));
     const news = livingPicture('daily-omen', omen, OMEN_SHEET, OMEN, 'page');
     const empty = livingPicture('empty-portrait', omen, OMEN_SHEET, GONE_OUT, 'chair');
@@ -129,6 +130,7 @@ export const piccadillyCircus: Restyle = {
     ];
     const fields = ['#4a1a2c', '#1d3a36', '#2c2650', '#4a2a16'];
     const signs = SHOPS.map((shop, i) => atlas.cell(shop, 320, 50, board(shop, fields[i % 4])));
+    yield;
     shopSigns(kit, signs, atlas.cell('wanted', 150, 216, wanted));
     for (const { side, x, z, yaw, middle } of FACETS)
       kit.at(x, 0, z, yaw, () => {
@@ -160,11 +162,15 @@ export const piccadillyCircus: Restyle = {
     kit.light({ colour: 0xffb866, intensity: 1.4, reach: 14, size: 1.5 }, [0, 13, -20.5]);
     kit.slab('glow', lit(0xffc873, 1.6), [0, 17.18, -22.95], [12.8, 0.05, 0.05]);
     onTick(
-      owls(group, [
-        { centre: [0, 11.6, -17], radius: 8, speed: 3 },
-        { centre: [6, 19.5, -22], radius: 9, speed: -3.4, from: 2 },
-        { centre: [-6, 21, -23], radius: 10, speed: 3.8, from: 4 },
-      ])
+      owls(
+        group,
+        [
+          { centre: [0, 11.6, -17], radius: 8, speed: 3 },
+          { centre: [6, 19.5, -22], radius: 9, speed: -3.4, from: 2 },
+          { centre: [-6, 21, -23], radius: 10, speed: 3.8, from: 4 },
+        ],
+        fine
+      )
     );
   },
 };

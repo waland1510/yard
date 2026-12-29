@@ -31,7 +31,7 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 const SIDES = [1, -1] as const;
 
 /** Suits of armour with nobody in them. */
-export function armoury(group: THREE.Group, near: boolean, knights: readonly Knight[]) {
+export function armoury(group: THREE.Group, near: boolean, knights: readonly Knight[], dressed = near) {
   const steel = new THREE.MeshStandardMaterial({
     vertexColors: true,
     metalness: near ? 0.7 : 0.2,
@@ -51,7 +51,7 @@ export function armoury(group: THREE.Group, near: boolean, knights: readonly Kni
     group.add(mesh);
     return mesh;
   };
-  const shapes = suitOfArmour(near);
+  const shapes = suitOfArmour(near, dressed);
   const [trunk, helm, visor] = [shapes.trunk, shapes.helm, shapes.visor].map((shape, i) =>
     row(['trunk', 'helm', 'visor'][i], shape)
   );

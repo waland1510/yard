@@ -5,7 +5,7 @@ import type { Restyle } from '../world-set';
 import { breakdown, excuse } from './trafalgar-square-breakdown';
 import { parade } from './trafalgar-square-parade';
 import { grandstands, SILKS, wavers } from './trafalgar-square-stands';
-import { vainStatue } from './trafalgar-square-statue';
+import { gentlemanAhead, vainStatue } from './trafalgar-square-statue';
 import { TIN } from './trafalgar-square-tin';
 
 const plaque: Painter = (ctx, glow, w, h) => {
@@ -30,6 +30,8 @@ const plaque: Painter = (ctx, glow, w, h) => {
   }
 };
 
+const CORNICE = { y: 4.78, z: -23 };
+
 /** The lions have had their manes put in rollers for the parade. */
 function rollers(kit: StreetKit) {
   const count = kit.fine ? 13 : 7;
@@ -49,7 +51,8 @@ export const trafalgarSquare: Restyle = {
   hour: 'dusk',
   atlas: [1024, 512],
   without: ['trafalgar-fountain'],
-  add: ({ kit, atlas, rng, group, london, fine, onTick }) => {
+  *add({ kit, atlas, rng, group, london, fine, onTick }) {
+    yield* gentlemanAhead(fine);
     const [, rear] = london.children.filter(({ name }) => name === 'landseer-lions');
     if (rear instanceof THREE.InstancedMesh) {
       rear.removeFromParent();
@@ -57,11 +60,14 @@ export const trafalgarSquare: Restyle = {
       rear.dispose();
     }
     onTick(vainStatue(group, london, fine));
+    yield;
     onTick(parade(group, fine));
-    onTick(wavers(group, fine));
-    grandstands(kit, rng);
+    yield;
+    onTick(wavers(group, yield* grandstands(kit, rng)));
+    yield;
     rollers(kit);
     breakdown(kit, group, atlas.cell('excuse', 300, 300, excuse));
-    kit.pane(atlas.cell('plaque', 640, 160, plaque), 0, 4.45, -22.55, 4.3, 1.08);
+    kit.box('trim', TIN.deep, [0, CORNICE.y, CORNICE.z - 0.13], [4.46, 1.2, 0.12]);
+    kit.pane(atlas.cell('plaque', 640, 160, plaque), 0, CORNICE.y + 0.07, CORNICE.z - 0.065, 4.3, 1.08);
   },
 };

@@ -5,6 +5,7 @@ import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
 import { createVehicle } from './vehicle-factory';
 import type { VehicleKind } from './vehicle-kit';
+import { loadWorld } from './worlds';
 
 type Pane = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 
@@ -52,4 +53,17 @@ it.each([
     seen[deck].add(Math.min(5, Math.floor(uv.getX(i) * 6)));
   }
   for (const sixths of seen) expect([...sixths].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+});
+
+it('glazier_onTheFrontOfABusWithThreeDecks_showsTheDriverOnlyBelow', async () => {
+  await loadWorld('harry-potter');
+  const glass = createVehicle('bus', 1, 'harry-potter', 'standard', 'low').group.getObjectByName('glass') as Pane;
+  const { normal, position, uv } = glass.geometry.attributes;
+  const seen = [new Set<number>(), new Set<number>(), new Set<number>()];
+  for (let i = 0; i < uv.count; i++) {
+    if (normal.getZ(i) < 0.9) continue;
+    const deck = position.getY(i) < 2.3 ? 0 : position.getY(i) < 3.95 ? 1 : 2;
+    seen[deck].add(Math.floor(uv.getX(i) * 4));
+  }
+  expect(seen.map((views) => [...views])).toEqual([[0], [1], [1]]);
 });

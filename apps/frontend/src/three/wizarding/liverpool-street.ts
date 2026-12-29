@@ -8,9 +8,10 @@ import { broomRack, runaway, trolleys } from './liverpool-street-luggage';
 export const liverpoolStreet: Restyle = {
   signs: SIGNS,
   without: ['stansted-express', 'city-train'],
-  add: (stage) => {
+  *add(stage) {
     const { atlas, group, onTick, fine } = stage;
     carpets(stage);
+    yield;
     fickleBoards(stage);
     trolleys(stage);
     runaway(stage);
@@ -30,7 +31,9 @@ export const liverpoolStreet: Restyle = {
         })
       )
     );
-    onTick(broomRider(group, { centre: [1, 13.4, -20], radius: 8.5, speed: -4.4, from: 1.1 }, 0x4a1a3a, 0xd9a24e));
+    onTick(
+      broomRider(group, { centre: [1, 13.4, -20], radius: 8.5, speed: -4.4, from: 1.1 }, 0x4a1a3a, 0xd9a24e, fine)
+    );
     if (fine)
       onTick(broomRider(group, { centre: [-2, 17, -24], radius: 14, speed: -5.2, from: 4 }, 0x1f3a52, 0xc23a3a));
   },

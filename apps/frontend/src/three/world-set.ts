@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type { LandmarkScene } from '../core/map-data';
 import { disposeLandmark } from './dispose-landmark';
+import type { Steps } from './in-turns';
 import { LANDMARKS, type LandmarkScenery, type LandmarkStaging } from './landmarks';
 import type { QualityTier } from './post-processing';
-import { type Paint, repaint } from './repaint';
-import { dressedIn, type SetDress } from './set-dress';
+import { type Paint, repaintInTurns } from './repaint';
+import { dressInTurns, type SetDress } from './set-dress';
 import { type SetKit, setKit } from './set-kit';
 import type { WallRecipe } from './wall-relief';
 
@@ -33,8 +34,8 @@ export interface Restyle {
   without?: readonly string[];
   /** Names of parts the world drops from every set, but not from this one. */
   keep?: readonly string[];
-  add?: (stage: Stage) => void;
-  staging?: Partial<Omit<LandmarkStaging, 'build'>>;
+  add?: (stage: Stage) => void | Steps<void>;
+  staging?: Partial<Omit<LandmarkStaging, 'raise'>>;
   hour?: Hour;
   /** The added pieces' own picture sheet. Pick the smallest that holds them. */
   atlas?: readonly [width: number, height: number];
@@ -45,7 +46,7 @@ export interface World {
   paint: Paint;
   wall: WallRecipe;
   shine: number;
-  staging: Partial<Omit<LandmarkStaging, 'build'>>;
+  staging: Partial<Omit<LandmarkStaging, 'raise'>>;
   /** Parts by name that no set in this world keeps, such as London's own moons. */
   without: RegExp;
 }
@@ -62,7 +63,7 @@ function clear(group: THREE.Group, usual: World['without'], { without = [], keep
   for (const part of unwanted) part.removeFromParent();
 }
 
-function extras(
+function* extras(
   london: THREE.Group,
   add: NonNullable<Restyle['add']>,
   { wall, shine }: World,
@@ -76,7 +77,7 @@ function extras(
   const ticks: LandmarkScenery['tick'][] = [];
   const kept: THREE.Texture[] = [];
   const { raise, ...set } = setKit({ seed, quality, wall, shine, atlas });
-  add({
+  const adding = add({
     ...set,
     group,
     london,
@@ -91,7 +92,10 @@ function extras(
       return texture;
     },
   });
+  if (adding) yield* adding;
+  yield;
   kept.push(...raise(group).textures);
+  yield;
   london.add(group);
   return { ticks, dispose: () => disposeLandmark(group, kept) };
 }
@@ -99,35 +103,37 @@ function extras(
 const SEEDS = Object.keys(LANDMARKS);
 
 export function restyled(landmark: LandmarkScene, world: World, restyle: Restyle): WorldStaging {
-  const { build: _, ...staging } = LANDMARKS[landmark];
+  const { raise, ...staging } = LANDMARKS[landmark];
   const dress: SetDress = { wardrobe: world.wardrobe, signs: restyle.signs };
+  function* steps(quality: QualityTier): Steps<LandmarkScenery> {
+    const set = yield* raise(quality);
+    yield;
+    clear(set.group, world.without, restyle);
+    yield* repaintInTurns(set.group, (colour, part) => {
+      world.paint(colour, part);
+      restyle.paint?.(colour, part);
+    });
+    if (!restyle.add) return set;
+    yield;
+    const seed = 700 + SEEDS.indexOf(landmark);
+    const own = yield* extras(set.group, restyle.add, world, seed, quality, restyle.atlas);
+    return {
+      group: set.group,
+      tick: (t, visitSeconds) => {
+        set.tick(t, visitSeconds);
+        for (const tick of own.ticks) tick(t, visitSeconds);
+      },
+      dispose: () => {
+        own.dispose();
+        set.dispose();
+      },
+    };
+  }
   return {
     ...staging,
     ...world.staging,
     ...restyle.staging,
     hour: restyle.hour,
-    build: (quality) =>
-      dressedIn(dress, () => {
-        const set = LANDMARKS[landmark].build(quality);
-        clear(set.group, world.without, restyle);
-        repaint(set.group, (colour, part) => {
-          world.paint(colour, part);
-          restyle.paint?.(colour, part);
-        });
-        if (!restyle.add) return set;
-        const seed = 700 + SEEDS.indexOf(landmark);
-        const own = extras(set.group, restyle.add, world, seed, quality, restyle.atlas);
-        return {
-          group: set.group,
-          tick: (t, visitSeconds) => {
-            set.tick(t, visitSeconds);
-            for (const tick of own.ticks) tick(t, visitSeconds);
-          },
-          dispose: () => {
-            own.dispose();
-            set.dispose();
-          },
-        };
-      }),
+    raise: (quality) => dressInTurns(dress, steps(quality)),
   };
 }

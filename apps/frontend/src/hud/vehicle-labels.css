@@ -42,6 +42,7 @@
 .vehicle-label:enabled {
   pointer-events: auto;
   cursor: pointer;
+  touch-action: none;
 }
 
 /* The rule for all disabled buttons would fade the names while others move. */
@@ -62,6 +63,45 @@
 .vehicle-label-stop {
   color: var(--hud-glass-fg);
   font: 500 12px var(--font-mono);
+}
+
+.vehicle-label-start {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--hud-glass-line);
+  font-size: 15px;
+}
+
+.vehicle-labels[data-prompt] [data-focus="true"]:not([data-marked="true"]) .vehicle-label-start {
+  display: flex;
+}
+
+.vehicle-label-out {
+  display: none;
+  margin-top: 6px;
+  color: var(--hud-glass-fg);
+  font-size: 14px;
+}
+
+.vehicle-label[data-within="true"] .vehicle-label-out {
+  display: block;
+}
+
+.vehicle-labels[data-prompt="tap"] :is(.vehicle-label-key, .vehicle-label-click),
+.vehicle-labels[data-prompt="keys"] .vehicle-label-tap {
+  display: none;
+}
+
+.vehicle-label-key {
+  padding: 2px 8px;
+  border: 1px solid currentcolor;
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  color: #fff;
+  font: 700 13px var(--font-mono);
 }
 
 .vehicle-label-cost {
@@ -126,4 +166,36 @@
   max-width: 260px;
   overflow-wrap: anywhere;
   white-space: normal;
+}
+
+.vehicle-labels .vehicle-label[data-shown="true"][data-read="true"] {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  box-shadow: none;
+}
+
+.vehicle-label[data-read="true"] .vehicle-label-start {
+  margin: 0;
+  padding: 0 0 0 12px;
+  border-top: 0;
+  border-left: 1px solid var(--hud-glass-line);
+  font-size: 14px;
+}
+
+.vehicle-label[data-read="true"] .vehicle-label-out,
+.vehicle-label[data-read="true"][data-empty="false"] .vehicle-label-cost {
+  display: none;
+}
+
+/* On a low screen the call to one's turn needs the same place. */
+@media (max-height: 500px) {
+  .vehicle-labels {
+    transition: opacity 0.2s ease;
+  }
+
+  body:has(.turn-banner[data-called="true"]) .vehicle-labels {
+    opacity: 0;
+  }
 }

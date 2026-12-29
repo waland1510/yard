@@ -62,6 +62,10 @@ const rides = {
   cost: ({ paying, to }: Ride) => tickets(to.theme, paying, 1),
   /** What remains once this ride is paid for: one less than `left`. Up to 16 letters. */
   leftAfter,
+  /** Follows the key that does it: "E or click to set off". Up to 26 letters each. */
+  setOff: { click: 'or click to set off', tap: 'Tap to set off' },
+  /** On the sign inside a vehicle, whether or not it may set off. Up to 27 letters. */
+  walkOut: 'Walk out to look around',
   /** Read aloud for a vehicle. */
   sign: (ride: Ride) => {
     if (ride.guard) return `${way(ride)}. ${isStanding(ride.guard)}`;
@@ -296,7 +300,7 @@ const map = {
   afterRide: (theme: ThemeName, paying: Ticket, count: number) => `${ticket(theme, paying)}: ${stops(count)}`,
   /** Up to 18 letters. */
   pin: 'Pin a stop',
-  pinning: 'Tap any stop',
+  pinning: 'Choose any stop',
   pinHint: 'Show your squad your best guess. Tap your own pin to take it down.',
   /** Folded in the corner, up to 16 letters. */
   key: 'Map key',
@@ -333,6 +337,7 @@ const street = {
   here: 'You are here',
   tickets: 'Your tickets',
   lookHint: 'Click the street to look around',
+  thumb: { walk: 'Walk', jump: 'Jump', crouch: 'Crouch', torch: 'Torch' },
 };
 
 /** The welcome card in the street. */
@@ -348,12 +353,14 @@ const intro = {
   /** What to press, up to 8 letters, and what it does. */
   mouse: [
     ['Mouse', 'Look around'],
-    ['Click', 'Board whatever is in your crosshair'],
-    ['M', 'List your moves'],
+    ['↑ ← ↓ →', 'Walk and turn, run with Shift. W A S D work too'],
+    ['E', 'Board whatever you’re looking at. A click does it too'],
+    ['H', 'See all the keys'],
     ['Esc', 'Let go of the mouse'],
   ] as readonly (readonly [string, string])[],
   touch: [
     ['Drag', 'Look around'],
+    ['Stick', 'Walk, and run at its edge'],
     ['Tap', 'Choose a vehicle'],
   ] as readonly (readonly [string, string])[],
   enter: 'Enter street view',

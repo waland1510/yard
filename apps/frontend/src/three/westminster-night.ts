@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { markWater } from './mesh-flags';
+import { mistThinning, mistVertex } from './mist-cards';
 import { noise, vertexShader } from './night-shaders';
 import type { QualityTier } from './post-processing';
 import { ringedWaves } from './ringed-waves';
@@ -78,6 +80,7 @@ function paintedThames(surface: THREE.BufferGeometry, time: THREE.IUniform<numbe
     })
   );
   water.name = 'westminster-thames';
+  markWater(water);
   return water;
 }
 
@@ -148,19 +151,20 @@ export function westminsterNight(group: THREE.Group, quality: QualityTier) {
   // Independent wisps at three depths reveal and obscure the opposite shore.
   for (const [i, d] of [38, 29, 19].entries()) {
     const height = 9.7 - i * 2.11;
-    layer(
+    const { material } = layer(
       'thames-fog',
       d * 3,
       height,
       height * 0.5,
       -d,
       `
+      ${mistThinning}
       void main(){
         vec2 p=vUv*vec2(9.,2.)+vec2(phase*17.-time*(.063+.025*phase),0.);
         p.y+=.49*noiseAt(p*1.64+time*.065);
         float n=noiseAt(p)+.5*noiseAt(p*2.24-time*.081)+.24*noiseAt(p*5.61);
         float density=smoothstep(.46,1.23,n-.16*vUv.y)*(1.-smoothstep(.12,.97,vUv.y));
-        float edge=smoothstep(0.,.17,min(vUv.x,1.-vUv.x))*smoothstep(0.,.24,vUv.y)*smoothstep(4.,11.,1./gl_FragCoord.w);
+        float edge=smoothstep(0.,.17,min(vUv.x,1.-vUv.x))*smoothstep(0.,.24,vUv.y)*thinned();
         vec3 tone=mix(vec3(.4,.31,.22),vec3(.13,.18,.27),min(1.,phase+smoothstep(.06,.5,vUv.y)));
         gl_FragColor=vec4(tone,density*edge*(.5-.06*phase));
         #include <tonemapping_fragment>
@@ -168,6 +172,7 @@ export function westminsterNight(group: THREE.Group, quality: QualityTier) {
       }`,
       i
     );
+    material.vertexShader = mistVertex;
   }
   return time;
 }

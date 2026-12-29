@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { PARADE_LENGTH, STEP_SECONDS } from '../../core/guard-march';
 import { paintTexture } from '../canvas-textures';
+import { WHOLE } from '../court-kit';
 import { mix, smooth } from '../figure-sculpt';
 import { nameBoard } from '../name-board';
+import { bevelled } from '../street-furniture';
 import type { Restyle, Stage } from '../world-set';
 import { armoury, type Knight, type Pose } from './buckingham-palace-armour';
 import { banners, paintCrest, paintStandard } from './buckingham-palace-banners';
@@ -91,7 +93,7 @@ function guard({ group, london, fine, onTick, kit }: Stage) {
   }));
   const [front, parade] = [suits.slice(0, SENTRIES), suits.slice(SENTRIES)];
   const near = armoury(group, fine, [...front, ...GIANTS]);
-  const far = armoury(group, false, parade);
+  const far = armoury(group, false, parade, fine);
   onTick((t, visit = t) => {
     suits.forEach((suit, i) => {
       const { position, rotation } = posts[i];
@@ -119,10 +121,12 @@ function guard({ group, london, fine, onTick, kit }: Stage) {
 
 export const buckinghamPalace: Restyle = {
   without: GUARDSMEN,
-  add: (stage) => {
+  *add(stage) {
     const { kit, atlas, london, keep, fine } = stage;
     guard(stage);
+    yield;
     banners(stage);
+    yield;
 
     const [standard, crest] = [
       keep(paintTexture(640, 320, (ctx) => paintStandard(ctx, 640, 320))),
@@ -136,7 +140,7 @@ export const buckinghamPalace: Restyle = {
     });
 
     for (const side of [-1, 1]) {
-      gargoyle(kit, [side * 7.399, 2.86, -13.0], { yaw: -side * 0.35, size: 1.25, asleep: side > 0 });
+      gargoyle(kit, [side * 7.399, 2.86, -13.0], { yaw: -side * 0.35, size: 1.25, asleep: side > 0 }, fine);
       if (fine) gargoyle(kit, [side * 36, 16.4, -37.6], { yaw: -side * 0.3, size: 2.5 });
     }
     gargoyle(kit, [0, 19.5, -39.4], { yaw: 0, size: 2.4 });
@@ -155,8 +159,10 @@ export const buckinghamPalace: Restyle = {
       }
     });
     kit.at(-4.55, 0.07, -10.1, 0.25, () => {
-      kit.box('solid', 0x4b3322, [0, 0, 0], [0.13, 1.35, 0.1]);
-      kit.box('solid', 0x4b3322, [0, 1.2, 0.06], [1.75, 1.0, 0.06]);
+      kit.post('solid', 0x4b3322, [0, 0, -0.02], 0.07, 2.32);
+      kit.ball('trim', 0xc99a45, [0, 2.38, -0.02], [0.08, 0.09, 0.08]);
+      for (const y of [1.42, 1.98]) kit.slab('solid', 0x3a2618, [0, y, 0.035], [1.5, 0.09, 0.05]);
+      kit.shape(bevelled(1.75, 1.0, 0.06, 0.014), 'solid', 0x4b3322, [0, 1.7, 0.09], WHOLE);
       kit.pane(sign, 0, 1.24, 0.125, 1.66, 0.92);
     });
   },

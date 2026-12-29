@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { STAR, SWEETS } from '../confections';
+import { LID } from '../dream-lids';
 import { DISC, DRUM, flatUv, made, type Quad } from '../front-shapes';
 import { lathed } from '../lathe';
 import { modelled } from '../modelled';
@@ -46,7 +47,7 @@ const cupcake = (fine: boolean) =>
     kit.shape(DRUM, 'solid', GOLD, [0, -0.06, 0], [0.93, 0.08, 0.93]);
     kit.shape(DISC, 'solid', 0xd98fae, [0, -0.02, 0], [0.88, 0.88, 1], [-Math.PI / 2, 0, 0]);
     kit.shape(ICING, 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
-    kit.shape(DISC, 'solid', 0xe8c4d2, [0, 0.87, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
+    kit.shape(LID, 'solid', 0xe8c4d2, [0, 0.87, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
     kit.ball('solid', 0xe0184f, [0, 2.14, 0], [0.2, 0.2, 0.2]);
   });
 

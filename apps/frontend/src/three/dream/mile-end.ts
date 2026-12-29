@@ -27,7 +27,7 @@ export const mileEnd: Restyle = {
     if (h > 0.52 && h < 0.6 && s < 0.4 && l > 0.25) colour.setHSL(0.94, 0.7, 0.88, THREE.SRGBColorSpace);
     else if (h > 0.6 && h < 0.8 && s > 0.2 && l < 0.7) colour.setHSL(0.93, 0.6, 0.82, THREE.SRGBColorSpace);
   },
-  add: ({ kit, rng, atlas, group, london, fine, onTick, keep }) => {
+  *add({ kit, rng, atlas, group, london, fine, onTick, keep }) {
     const ride = holder(fine);
     carousel(kit, ride);
     onTick(ponies(group, ride, fine));
@@ -38,6 +38,7 @@ export const mileEnd: Restyle = {
 
     const place = hang(fine);
     const canvas = new THREE.PlaneGeometry(place.w, place.h);
+    yield;
     for (const [side, art] of [
       [-1, FLAMINGO],
       [1, LETTERS],
@@ -53,6 +54,7 @@ export const mileEnd: Restyle = {
 
     const [left, right] = berths(london);
     cakeBoat(kit, left, atlas.cell('cakes', 250, 104, script('Cakes Afloat', 'EAT ME QUICKLY', '#e0307f')));
+    yield;
     flowerBoat(kit, rng, right, atlas.cell('flowers', 250, 104, script('Flower Boat', 'WATERED DAILY', '#1fa89a')));
     if (!fine) {
       blushBricks(london);

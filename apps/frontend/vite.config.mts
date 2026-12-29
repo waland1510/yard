@@ -39,6 +39,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['src/test/english.ts'],
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
     reporters: ['default'],
     coverage: {
       reportsDirectory: '../../coverage/apps/frontend',

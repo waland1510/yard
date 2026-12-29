@@ -3,13 +3,13 @@ import { shopBoards } from '../stagecraft/marylebone-boards';
 import type { Ctx, Painter } from '../street-atlas';
 import type { StreetKit } from '../street-kit';
 import type { Restyle } from '../world-set';
+import { landedGift } from './arena-gear';
 import {
   banner,
   barrier,
   brazier,
   capitolArt,
   GILT,
-  landedGift,
   noticePicture,
   SOOT,
   scoresPicture,
@@ -71,7 +71,7 @@ function guardedLane(kit: StreetKit, scores: UvRect, notice: UvRect) {
 
 export const marylebone: Restyle = {
   atlas: [2048, 512],
-  add: ({ kit, atlas, group, fine, onTick }) => {
+  *add({ kit, atlas, group, fine, onTick }) {
     const board = (text: string, field: string, ink = '#f4dc9a') => noticePicture(text, { field, ink, size: 0.56 });
     shopBoards(kit, {
       books: atlas.cell('books', WIDE, TALL, board("VICTORS' MEMOIRS & ALMANACS", '#1d1b1c')),

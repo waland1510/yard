@@ -53,7 +53,7 @@ const AUDIENCE = (
 
 const stroke = (since: number, high: number) => high * smooth(0, 0.22, since) * (1 - smooth(0.62, 1, since) ** 2);
 
-export function streetBand(parent: THREE.Group, quality: QualityTier = 'high') {
+export function* streetBand(parent: THREE.Group, quality: QualityTier = 'high') {
   const band = new THREE.Group();
   band.position.set(0, STAGE.y, STAGE.z);
   parent.add(band);
@@ -74,7 +74,7 @@ export function streetBand(parent: THREE.Group, quality: QualityTier = 'high') {
     { piece: puppets.piece(DRUMS, 0xffffff, 'gloss'), x: KIT.x, z: KIT.z, yaw: 0 },
     { piece: puppets.piece(TAKINGS, 0xffffff), x: -0.55, z: 1.42, yaw: 0.12 },
   ];
-  puppets.raise(parent, quality === 'high' ? 'near' : 'far', { mixed: true });
+  yield* puppets.raiseInTurns(parent, quality === 'high' ? 'near' : 'far', { mixed: true });
 
   const strum = new THREE.Object3D();
   strum.name = 'camden-strum';

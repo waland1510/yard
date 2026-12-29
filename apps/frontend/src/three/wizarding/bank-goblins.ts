@@ -75,6 +75,7 @@ export function goblin(
     kit.within(head, () => {
       kit.shape(DISC, layer, HAT, [0, 0.165, -0.01], [0.23, 0.23, 1], [-Math.PI / 2, 0, 0]);
       kit.shape(DRUM, layer, HAT, [0, 0.15, -0.01], [0.225, 0.015, 0.225]);
+      kit.shape(DISC, layer, HAT, [0, 0.15, -0.01], [0.225, 0.225, 1], [Math.PI / 2, 0, 0]);
       kit.shape(DRUM, layer, HAT, [0, 0.165, -0.01], [0.135, 0.27, 0.135]);
       kit.shape(DRUM, layer, coat, [0, 0.17, -0.01], [0.14, 0.05, 0.14]);
       kit.shape(DISC, layer, HAT, [0, 0.435, -0.01], [0.135, 0.135, 1], [-Math.PI / 2, 0, 0]);
@@ -98,37 +99,6 @@ function halberd(kit: StreetKit, [x, y, z]: Point) {
   kit.shape(CONE, 'trim', GILT, [x, y + 2.12, z], [0.05, 0.24, 0.025], [0, 0, Math.PI / 2]);
 }
 
-function deskAndScales(kit: StreetKit, x: number, z: number) {
-  kit.at(x, 0, z, -0.3, () => {
-    kit.box('trim', 0x5a3520, [0, 0, 0], [1.5, 1.5, 0.75]);
-    kit.box('trim', 0x7a4a2c, [0, 1.5, 0], [1.72, 0.09, 0.95]);
-    kit.box('trim', 0x3e2416, [0, 0.2, 0.39], [1.15, 1.1, 0.04]);
-    kit.shape(DISC, 'trim', GILT, [0, 0.78, 0.42], [0.24, 0.24, 1]);
-    kit.box('trim', SHIRT, [-0.4, 1.59, 0.1], [0.6, 0.07, 0.42]);
-    goblin(kit, 'trim', {
-      at: [-0.32, 1.02, -0.5],
-      size: 1.15,
-      coat: 0x23202c,
-      hands: [
-        [-0.26, 0.56, 0.42],
-        [0.42, 0.62, 0.44],
-      ],
-      nod: 0.42,
-      glance: 0.2,
-    });
-    kit.rod('trim', GILT, [0.45, 1.59, 0.05], [0.45, 2.5, 0.05], 0.035);
-    kit.rod('trim', GILT, [0.05, 2.34, 0.05], [0.85, 2.5, 0.05], 0.028);
-    for (const [at, top] of [
-      [0.05, 2.34],
-      [0.85, 2.5],
-    ]) {
-      for (const out of [-0.13, 0.13]) kit.rod('trim', GILT, [at, top, 0.05], [at + out, top - 0.42, 0.05], 0.01);
-      kit.shape(CONE, 'trim', GILT, [at, top - 0.52, 0.05], [0.17, 0.09, 0.17], [0, 0, 0]);
-      kit.shape(DRUM, 'trim', 0xf0b83c, [at, top - 0.43, 0.05], [0.12, at < 0.4 ? 0.16 : 0.04, 0.12]);
-    }
-  });
-}
-
 export function goblinStaff(kit: StreetKit) {
   for (const side of [-1, 1]) {
     const at: Point = [side * 2.15, 0.98, -23.1];
@@ -144,7 +114,6 @@ export function goblinStaff(kit: StreetKit) {
     });
     halberd(kit, [at[0] - 0.47, at[1], at[2] + 0.2]);
   }
-  deskAndScales(kit, 12.4, -23.6);
   if (!kit.fine) return;
   goblin(kit, 'trim', {
     at: [9, 0.02, -20.9],

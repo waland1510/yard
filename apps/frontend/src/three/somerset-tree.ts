@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { cord } from './cord';
 import { Grove, growFir } from './foliage';
-import { CONE } from './front-shapes';
+import { CONE, flatUv, made } from './front-shapes';
+import { underRoof } from './ground-cover';
 import { raiseMonument } from './monument';
 import type { QualityTier } from './post-processing';
 import { makeRng, pickFloat, pickFrom } from './rng';
@@ -26,6 +27,23 @@ const CORD = 0x15181d;
 const FAIRY = [lit(0xffcf8c, 4.2), lit(0xffb867, 3.4), lit(0xffe3bd, 4)];
 const BAUBLES = [0x9c1722, 0xc58f35, 0xb0532d, 0xc9c2b4];
 const SMALL = [5.717, 12.892, 16.011];
+const SPARK = made(
+  [
+    [
+      [0, -1, 0],
+      [1, 0, 0],
+      [0, 1, 0],
+      [-1, 0, 0],
+    ],
+    [
+      [0, -1, 0],
+      [0, 0, -1],
+      [0, 1, 0],
+      [0, 0, 1],
+    ],
+  ],
+  flatUv
+);
 
 function starShape(depth: number) {
   const outline = new THREE.Shape();
@@ -42,13 +60,36 @@ function starShape(depth: number) {
 const flattened = ({ z, radius }: Fir, out: number) =>
   out > 0 ? out * Math.min(1, (BOARDS - z) / (radius * 1.31)) : out;
 
+function pressFlat(tree: Fir, leaves: THREE.BufferGeometry): void {
+  const { position } = leaves.attributes;
+  const [root, tip] = [new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = 0; i < position.count; i += 2) {
+    root.fromBufferAttribute(position, i);
+    tip.fromBufferAttribute(position, i + 1);
+    const long = Math.hypot(tip.x - root.x, tip.z - root.z);
+    root.z = flattened(tree, root.z);
+    tip.z = flattened(tree, tip.z);
+    tip.y = root.y + (tip.y - root.y) * (Math.hypot(tip.x - root.x, tip.z - root.z) / long);
+    position.setZ(i, root.z);
+    position.setXYZ(i + 1, ...tip.toArray());
+  }
+}
+
+function heart(tree: Fir): THREE.BufferGeometry {
+  const cone = CONE.clone();
+  const { position } = cone.attributes;
+  for (let i = 0; i < position.count; i++) position.setZ(i, flattened(tree, position.getZ(i)));
+  return cone;
+}
+
 function fir(kit: StreetKit, grove: Grove | null, tree: Fir): Bough[] {
   const { x, z, height, radius, seed } = tree;
   const foot = height * 0.09;
   const boughs = boughsOf(tree, BOARDS - z);
   const rng = makeRng(seed + 1);
   kit.rod('trim', 0x4a3527, [x, 0, z], [x, height * 0.7, z], radius * 0.055);
-  kit.shape(CONE, 'trim', grove ? SPRUCE : 0x1c3a2b, [x, foot * 1.6, z], [radius * 0.5, height * 0.85, radius * 0.5]);
+  const thick = radius * (grove ? 0.3 : 0.42);
+  kit.shape(heart(tree), 'trim', grove ? SPRUCE : 0x14291e, [x, foot * 1.6, z], [thick, height * 0.85, thick]);
   if (!grove) {
     kit.shape(facetedBoughs(boughs, rng), 'trim', 0xffffff, [0, 0, 0], [1, 1, 1]);
     return boughs;
@@ -61,8 +102,7 @@ function fir(kit: StreetKit, grove: Grove | null, tree: Fir): Bough[] {
     colours: NEEDLES,
     frost: 0.16,
   });
-  const cards = leaves.getAttribute('position');
-  for (let i = 0; i < cards.count; i++) cards.setZ(i, flattened(tree, cards.getZ(i)));
+  pressFlat(tree, leaves);
   grove.specimen({ leaves }, new THREE.Matrix4().makeTranslation(x, 0, z));
   grove.specimen({ leaves: needledBoughs(boughs, rng) }, new THREE.Matrix4());
   return boughs;
@@ -73,13 +113,13 @@ function fairyLights(kit: StreetKit, boughs: readonly Bough[], loose: number, si
   const bulbs = stringOfLights(boughs, kit.fine ? 0.24 : 0.3);
   for (let i = 0; i < loose; i++) bulbs.push(along(pickFrom(rng, boughs), pickFloat(rng, 0.4, 0.98)));
   bulbs.forEach((bulb, i) => {
-    kit.shape(BULB, 'glow', FAIRY[i % 3], bulb.toArray(), [size, size * 1.3, size]);
+    kit.shape(kit.fine ? BULB : SPARK, 'glow', FAIRY[i % 3], bulb.toArray(), [size, size * 1.3, size]);
   });
   return bulbs;
 }
 
 function paintedBall() {
-  const ball = new THREE.SphereGeometry(1, 8, 6);
+  const ball = new THREE.SphereGeometry(1, 7, 5);
   const facing = new THREE.Vector3();
   const { normal } = ball.attributes;
   const light = Array.from({ length: normal.count }, (_, i) => {
@@ -100,18 +140,27 @@ function baubles(boughs: readonly Bough[], quality: QualityTier): THREE.Instance
   const rng = makeRng(2416);
   const fine = quality === 'high';
   const stout = boughs.filter(({ out }) => out.length() > 0.8);
-  const count = 130;
+  const count = 190;
   const glass = fine
     ? new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 0.62, envMapIntensity: 1.7 })
     : new THREE.MeshBasicMaterial({ vertexColors: true });
   glass.userData.surface = 'none';
   const mesh = new THREE.InstancedMesh(fine ? new THREE.SphereGeometry(1, 14, 10) : paintedBall(), glass, count);
   const [place, colour] = [new THREE.Matrix4(), new THREE.Color()];
-  for (let i = 0; i < count; i++) {
-    const at = along(stout[Math.floor(((i + rng()) / count) * stout.length)], pickFloat(rng, 0.88, 0.98));
+  const hung: { at: THREE.Vector3; size: number }[] = [];
+  const hang = (i: number) => {
+    const bough = stout[Math.floor(((i + rng()) / count) * stout.length)];
     const size = 0.1 + 0.08 * rng();
-    place.makeScale(size, size, size).setPosition(at.x, at.y - size, at.z + size + 0.08);
-    mesh.setMatrixAt(i, place);
+    const at = along(bough, pickFloat(rng, 0.88, 0.98)).addScaledVector(bough.out, (size + 0.08) / bough.out.length());
+    at.y -= size;
+    return { at, size };
+  };
+  for (let i = 0; i < count; i++) {
+    let ball = hang(i);
+    for (let tries = 0; tries < 8 && hung.some(({ at, size }) => at.distanceTo(ball.at) < size + ball.size); tries++)
+      ball = hang(i);
+    hung.push(ball);
+    mesh.setMatrixAt(i, place.makeScale(ball.size, ball.size, ball.size).setPosition(ball.at));
     mesh.setColorAt(i, colour.set(BAUBLES[i % 4]));
   }
   mesh.name = 'tree-baubles';
@@ -137,7 +186,7 @@ function festoon(kit: StreetKit, z: number, [end, middle]: readonly [number, num
     if (i === 0) continue;
     const [x, y] = a;
     kit.rod('solid', CORD, [x, y, z], [x, y - 0.1, z], 0.03);
-    kit.ball('glow', FAIRY[(i * 2) % 3], [x, y - 0.17, z], [0.055, 0.075, 0.055]);
+    kit.shape(kit.fine ? BULB : SPARK, 'glow', FAIRY[(i * 2) % 3], [x, y - 0.17, z], [0.06, 0.085, 0.06]);
     halos.push({ at: [x, y - 0.17, z + 0.1], wide: 0.62 });
     if (i % 7 === 0) {
       const drop = 0.7 + 0.7 * rng();
@@ -147,7 +196,7 @@ function festoon(kit: StreetKit, z: number, [end, middle]: readonly [number, num
   }
 }
 
-export function winterTree(group: THREE.Group, textures: THREE.Texture[], quality: QualityTier) {
+export function* winterTree(group: THREE.Group, textures: THREE.Texture[], quality: QualityTier) {
   const fine = quality === 'high';
   const kit = new StreetKit(fine, makeRng(2412));
   const grove = fine ? new Grove(makeRng(2413)) : null;
@@ -158,6 +207,7 @@ export function winterTree(group: THREE.Group, textures: THREE.Texture[], qualit
   fairyLights(kit, boughs, fine ? 330 : 120, fine ? 0.045 : 0.07).forEach(({ x, y, z }, i) => {
     if (!fine && i % 2 && z > Z) halos.push({ at: [x, y, z + 0.1], wide: 0.95 });
   });
+  yield;
   kit.shape(starShape(0.1), 'glow', lit(0xffd998, 3), [0, 12.95, Z], [0.62, 0.62, 0.62]);
   SMALL.forEach((x, i) => {
     for (const side of [-1, 1]) {
@@ -173,11 +223,14 @@ export function winterTree(group: THREE.Group, textures: THREE.Texture[], qualit
       fairyLights(kit, fir(kit, grove, small), 40, fine ? 0.035 : 0.05);
     }
   });
+  yield;
   festoon(kit, -12.75, [15.3, 11.4], 7, halos);
   festoon(kit, -17.75, [15.3, 14.05], 8, halos);
   kit.light({ colour: 0xffc47c, intensity: 1.5, reach: 13, size: 2.2, key: true }, [0, 4.6, Z + 4.4]);
   raiseMonument(kit, group, { quality, dusk: { sky: 0x8d8fd0, ground: 0xb07c52, strength: 3.4 }, shine: 1 });
   grove?.addTo(group);
+  const needles = group.getObjectByName('grove-leaves');
+  if (needles instanceof THREE.Mesh) underRoof(needles.material);
   group.add(baubles(boughs, quality));
 
   const halo = lampHalo();

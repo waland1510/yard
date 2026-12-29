@@ -5,6 +5,7 @@ import { lockup } from './camden-lockup';
 import { giantBoot, giantRecord, marketSign, NEON, neonTube, roofStar, shopBoard } from './camden-signs';
 import { sash } from './carved-front';
 import { ledge } from './front-shapes';
+import type { Steps } from './in-turns';
 import { houseFront } from './set-fronts';
 import type { SetKit } from './set-kit';
 import { lit, type StreetKit, tinted, wallUv } from './street-kit';
@@ -288,10 +289,11 @@ function highStreet(set: SetKit, art: CamdenArt) {
   }
 }
 
-export function camdenYard(set: SetKit, art: CamdenArt) {
+export function* camdenYard(set: SetKit, art: CamdenArt): Steps<void> {
   backRow(set, art);
   highStreet(set, art);
   for (const side of [-1, 1] as const) warehouse(set, art, side);
+  yield;
   lane(set, art);
   bridge(set, art);
   signs(set, art);

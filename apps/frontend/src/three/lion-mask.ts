@@ -1,7 +1,8 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import type { Vec } from './figure-maths';
-import { blend, hill, mix, Sculpt, smooth, type Tone } from './figure-sculpt';
+import { hill, mix, Sculpt, smooth, type Tone } from './figure-sculpt';
 import { tuft } from './figure-tufts';
+import { PAINTED } from './lion-cloth';
 
 const TAU = Math.PI * 2;
 const SCARLET: Tone = [0.4, 0.012, 0.018];
@@ -29,18 +30,6 @@ function skin(angle: number, y: number): Vec {
     y,
     front * ((front > 0 ? 0.4 : 0.3) * shrink) + out * Math.max(0, front) + (front > 0 ? 0 : 0.02),
   ];
-}
-
-function paint(angle: number, y: number): Tone {
-  const turn = Math.atan2(Math.sin(angle), Math.cos(angle));
-  const [across, up] = [Math.abs(turn) - 0.52, (y - 0.1) / 0.3];
-  const eye = Math.hypot(across * 0.9, up * 0.62);
-  if (eye < 0.36) return blend(blend(IVORY, JADE, smooth(0.19, 0.23, eye)), GOLD, smooth(0.25, 0.3, eye));
-  if (Math.cos(turn) < -0.1) return Math.sin(y * 30 + Math.cos(angle * 6) * 2) > 0.5 ? GOLD : SCARLET;
-  if (Math.abs(turn) < 0.16 && y > 0.12) return Math.sin(y * 58) > 0.1 ? GOLD : INK;
-  const flame = Math.sin(Math.atan2(up, across) * 7 + eye * 15);
-  const ground = blend(SCARLET, IVORY, smooth(-0.09, -0.14, y) * smooth(0.6, 0.75, Math.cos(turn)));
-  return blend(blend(ground, JADE, smooth(0.2, 0.5, flame)), GOLD, smooth(0.5, 0.8, flame));
 }
 
 function eyes(sculpt: Sculpt) {
@@ -195,18 +184,32 @@ function trimmings(sculpt: Sculpt) {
   }
 }
 
+function pictured(geometry: THREE.BufferGeometry, uv: readonly number[] = []) {
+  const { count } = geometry.attributes.position;
+  const places = new Float32Array(count * 2).fill(1 - (1 - PAINTED) / 2);
+  places.set(uv);
+  return geometry.setAttribute('uv', new THREE.BufferAttribute(places, 2));
+}
+
 export function lionMask(): THREE.BufferGeometry {
-  const [rows, columns] = [34, 72];
-  const sculpt = new Sculpt().sheet(rows, columns, (r, c) => {
-    const y = r === rows - 1 ? 0.42 : mix(-0.2, 0.42, (r / (rows - 1)) ** 0.9);
-    const angle = (c / columns) * TAU;
-    const [x, up, z] = skin(angle, y);
-    return { x, y: up, z, tone: paint(angle, y) };
-  });
+  const [rows, columns] = [26, 53];
+  const uv: number[] = [];
+  const sculpt = new Sculpt().sheet(
+    rows,
+    columns,
+    (r, c) => {
+      const up = r === rows - 1 ? 1 : (r / (rows - 1)) ** 0.9;
+      const across = c / (columns - 1);
+      const [x, y, z] = skin((across - 0.5) * TAU, mix(-0.2, 0.42, up));
+      uv.push(across, up * PAINTED);
+      return { x, y, z };
+    },
+    false
+  );
   eyes(sculpt);
   snout(sculpt);
   trimmings(sculpt);
-  return sculpt.finish();
+  return pictured(sculpt.finish(), uv);
 }
 
 export function lionJaw(): THREE.BufferGeometry {
@@ -247,5 +250,5 @@ export function lionJaw(): THREE.BufferGeometry {
       tone: i % 4 === 1 ? [0.6, 0.46, 0.2] : IVORY,
     });
   }
-  return sculpt.finish();
+  return pictured(sculpt.finish());
 }

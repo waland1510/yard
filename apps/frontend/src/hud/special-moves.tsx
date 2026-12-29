@@ -2,12 +2,15 @@
 // flag for the NEXT vehicle click. Auto-clear on commit. Disabled when no ticket or when
 // it's not Mr. X's turn (or local viewer isn't Mr. X).
 
+import './special-moves.css';
+import { useEffect } from 'react';
 import { play as playSfx } from '../core/audio-bus';
 import { getTheme } from '../core/theme-registry';
 import { wording } from '../i18n/wording';
 import { useGameStateStore } from '../stores/game-state-store';
 import { selectTravelling, useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
+import { usePointerLocked } from './calm';
 import { CardPicker } from './card-picker';
 import { HiddenGift } from './hidden-gift';
 import { Icon, ticketIcon } from './icons';
@@ -16,6 +19,21 @@ import { COLOR, FONT, pillDark, SCREEN_MARGIN } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 
 const t = wording().table.specials;
+
+function useSpecialKeys(live: boolean, keys: Record<string, (() => void) | null>) {
+  useEffect(() => {
+    if (!live) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      const press = keys[event.code];
+      if (!press) return;
+      event.preventDefault();
+      press();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+}
 
 const SECRET_COLOR = '#c9a0e8';
 const DOUBLE_COLOR = '#8db8e8';
@@ -35,9 +53,8 @@ export function SpecialMoves() {
   const travelling = useJourneyStore(selectTravelling);
   const narrow = useNarrowViewport();
   const cornerWidth = useCornerWidth();
-
-  if (myRole !== 'culprit') return null;
-  if (status === 'finished') return null;
+  const locked = usePointerLocked();
+  const revealing = useRunnerStore((s) => s.revealing);
 
   const me = players.find((p) => p.role === 'culprit');
   const secretTickets = me?.secretTickets ?? 0;
@@ -50,6 +67,21 @@ export function SpecialMoves() {
   // Once you've already committed leg 1 of a double, the double button is locked in
   // (you can't toggle off mid-double). Visually we show it as still armed for leg 2.
   const doubleDisabled = !isMyTurn || isDoubleMove || (doubleTickets <= 0 && !pendingDouble);
+
+  const toggleSecret = () => {
+    setPendingSecret(!pendingSecret);
+    if (!pendingSecret) playSfx('secret-armed');
+  };
+  const toggleDouble = () => {
+    setPendingDouble(!pendingDouble);
+    if (!pendingDouble) playSfx('double-armed');
+  };
+  const shown = myRole === 'culprit' && status !== 'finished';
+  useSpecialKeys(shown && locked && !travelling && !revealing, {
+    Digit1: secretDisabled ? null : toggleSecret,
+    Digit2: doubleDisabled ? null : toggleDouble,
+  });
+  if (!shown) return null;
 
   const sharesRow = onMap && !narrow;
   const bottom = narrow ? (onMap ? 68 : 104) : onMap ? SCREEN_MARGIN : 78;
@@ -72,13 +104,11 @@ export function SpecialMoves() {
           className={pendingSecret ? 'hud-pill-gold' : 'hud-pill-dark'}
           style={toggleButton(pendingSecret, SECRET_COLOR, secretDisabled)}
           disabled={secretDisabled}
-          onClick={() => {
-            const next = !pendingSecret;
-            setPendingSecret(next);
-            if (next) playSfx('secret-armed');
-          }}
+          onClick={toggleSecret}
           title={t.secretHint}
+          aria-keyshortcuts={locked ? '1' : undefined}
         >
+          {locked && <kbd className="special-key">1</kbd>}
           <Icon name={ticketIcon('secret', themeId)} size={20} />
           <span style={labelStyle}>{theme.transportation.secret}</span>
           <span style={countStyle}>×{secretTickets}</span>
@@ -89,13 +119,11 @@ export function SpecialMoves() {
           className={pendingDouble || isDoubleMove ? 'hud-pill-gold' : 'hud-pill-dark'}
           style={toggleButton(pendingDouble || isDoubleMove, DOUBLE_COLOR, doubleDisabled)}
           disabled={doubleDisabled}
-          onClick={() => {
-            const next = !pendingDouble;
-            setPendingDouble(next);
-            if (next) playSfx('double-armed');
-          }}
+          onClick={toggleDouble}
           title={t.doubleHint}
+          aria-keyshortcuts={locked ? '2' : undefined}
         >
+          {locked && <kbd className="special-key">2</kbd>}
           <Icon name={ticketIcon('double', themeId)} size={20} />
           <span style={labelStyle}>{theme.transportation.double}</span>
           <span style={countStyle}>×{doubleTickets}</span>

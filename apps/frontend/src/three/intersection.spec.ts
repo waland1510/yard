@@ -5,12 +5,14 @@ import { getActiveDirections, getRiverDirections } from '../game/connections';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
 import { survey } from '../test/set-contract';
+import type { Steps } from './in-turns';
 import { buildIntersection } from './intersection';
-import { LANDMARKS } from './landmarks';
+import { LANDMARKS, type LandmarkScenery } from './landmarks';
 import { mergeStatic } from './merge-static';
 import type { QualityTier } from './post-processing';
 import { ALL_DIRS, armSideQuadrant, FRONTAGE, quadrantDirs, quadrantSign } from './street-plan';
 import { STREET_END, terraceFrom } from './street-site';
+import type { Corners } from './street-terraces';
 import { createVehicle } from './vehicle-factory';
 import { addEveningDetails } from './vehicles';
 
@@ -24,8 +26,10 @@ beforeAll(() => {
   installMatchMedia();
   installFakeCanvas();
   for (const staging of Object.values(LANDMARKS)) {
-    const emptySet = () => ({ group: new THREE.Group(), tick: () => undefined, dispose: () => undefined });
-    vi.spyOn(staging, 'build').mockImplementation(emptySet);
+    function* emptySet(): Steps<LandmarkScenery> {
+      return { group: new THREE.Group(), tick: () => undefined, dispose: () => undefined };
+    }
+    vi.spyOn(staging, 'raise').mockImplementation(emptySet);
   }
 });
 afterAll(() => vi.restoreAllMocks());
@@ -63,6 +67,13 @@ function corners({ meshes }: { meshes: readonly THREE.Mesh[] }, name: string): T
   return Array.from({ length: position.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(position, i));
 }
 
+function shutsTheStreet({ turns }: { turns?: Corners }, { z }: THREE.Vector3): boolean {
+  return Object.values(turns?.shut?.across ?? {}).some((across) => {
+    const past = Math.abs(z) - across;
+    return past > -0.45 && past < 0.2;
+  });
+}
+
 const spots = (points: readonly THREE.Vector3[]) =>
   new Set(points.map(({ x, y, z }) => [x, y, z].map(Math.fround).join()));
 
@@ -88,7 +99,8 @@ describe.each(STOPS)('street around %s', (landmark, id) => {
       const from = terraceFrom(site, dir, armSideQuadrant(dir, 1) === q ? 1 : -1) ?? STREET_END;
       const { sx, sz } = quadrantSign(q);
       const inside = walls.filter(({ x, z }) => x * sx > FRONTAGE - 0.1 && z * sz > FRONTAGE - 0.1);
-      const nearest = Math.min(...inside.map(({ x, z }) => Math.max(Math.abs(x), Math.abs(z))));
+      const houses = inside.filter((corner) => !shutsTheStreet(LANDMARKS[landmark], corner));
+      const nearest = Math.min(...houses.map(({ x, z }) => Math.max(Math.abs(x), Math.abs(z))));
       expect(from).toBeGreaterThan(20);
       expect(nearest).toBeGreaterThan(Math.min(from, STREET_END) - 0.1);
     }
@@ -113,10 +125,10 @@ it.each([87, 153, 118])('buildIntersection_landmarkStop%i_laysOutTheSameStreetOn
 });
 
 it('buildIntersection_twoStationsInARow_leavesTheirPlotsFree', () => {
-  const plots = [11.2, 18.6].map((along) => ({ x: 7.8, z: along }));
+  const plots = [11.2, 17.9].map((along) => ({ x: 7.8, z: along }));
   const onThePlots = (stations: typeof plots) =>
     corners(streetAt(100, { stations, theme: 'barbie' }), 'street-wall').filter(
-      ({ x, z }) => x > 7.9 && x < 12.3 && z > 8.3 && z < 21.7
+      ({ x, z }) => x > 7.9 && x < 12.3 && z > 8.3 && z < 21
     );
   expect(onThePlots([])).not.toEqual([]);
   expect(onThePlots(plots)).toEqual([]);

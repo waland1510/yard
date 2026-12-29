@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
+import { atOnce } from './in-turns';
 import { lampAuras } from './lamp-auras';
 import { lampsUnder } from './lamp-light';
 import { LANDMARKS } from './landmarks';
@@ -25,7 +26,7 @@ function aurasOf(group: THREE.Group): THREE.Matrix4[] {
 it.each(['tower-bridge', 'westminster', 'battersea', 'trafalgar-square'] as const)(
   'lampAuras_onPhones_surroundEveryLampOf_%s',
   (name) => {
-    const set = LANDMARKS[name].build('low');
+    const set = atOnce(LANDMARKS[name].raise('low'));
     const lamps = lampsUnder(set.group).filter(({ position }) => position.y > 4);
     const auras = aurasOf(set.group).map((place) => new THREE.Vector3().setFromMatrixPosition(place));
     set.dispose();

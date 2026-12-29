@@ -2,22 +2,27 @@ import * as THREE from 'three';
 import { type Bystander, bystanders } from './bystanders';
 import { type CamdenArt, camdenArt } from './camden-art';
 import { streetBand } from './camden-band';
-import { clothesStall, KITCHEN, kitchen } from './camden-stalls';
+import { clothesStall, clothesTent } from './camden-clothes';
+import { KITCHEN, kitchen } from './camden-stalls';
 import { camdenYard } from './camden-yard';
 import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
+import { atOnce } from './in-turns';
 import { lampAuras } from './lamp-auras';
 import { markLamp } from './lamp-light';
 import { steamPlumes } from './marylebone-art';
 import { neonPaving } from './neon-paving';
 import type { QualityTier } from './post-processing';
 import { type SetKit, setKit } from './set-kit';
+import { indoors } from './station-indoors';
 import { lampHalo } from './station-textures';
 import { streetCrowd } from './street-crowd';
 import { BULB, lit, type Point, type StreetKit } from './street-kit';
 import { festoon } from './street-props';
+import type { WallRecipe } from './wall-relief';
 
 const PAVEMENT = 0.069;
+const WALL: WallRecipe = { kind: 'brick', seed: 14, mortar: '#6d6058', wear: 1.3 };
 
 function pavement(group: THREE.Group) {
   const paving = new THREE.PlaneGeometry(47, 27);
@@ -62,36 +67,48 @@ const STALLS = [
   { x: 16.4, z: -10.1, yaw: -0.62, stripes: [0x8a3a2c, 0xc0a878] },
 ] as const;
 
-function pitches(set: SetKit, art: CamdenArt, steam: Parameters<typeof kitchen>[2]['steam']) {
+function pitches(set: SetKit, under: StreetKit, art: CamdenArt, steam: Parameters<typeof kitchen>[3]['steam']) {
   const { kit } = set;
-  kitchen(set, art, { side: -1, paint: 0x9a2030, canvas: [0xa92234, 0xd8c8a8], steam });
-  kitchen(set, art, { side: 1, paint: 0x1c6a6e, canvas: [0x1a6d74, 0xd8c8a8], steam });
-  if (kit.fine)
-    for (const { x, z, yaw, stripes } of STALLS) kit.at(x, 0.07, z, yaw, () => clothesStall(set, art, stripes));
+  kitchen(set, under, art, { side: -1, paint: 0x9a2030, canvas: [0xa92234, 0xd8c8a8], steam });
+  kitchen(set, under, art, { side: 1, paint: 0x1c6a6e, canvas: [0x1a6d74, 0xd8c8a8], steam });
+  if (!kit.fine) return;
+  for (const { x, z, yaw, stripes } of STALLS) {
+    kit.at(x, PAVEMENT, z, yaw, () => clothesTent(kit, stripes));
+    under.at(x, PAVEMENT, z, yaw, () => clothesStall(under, art, stripes));
+  }
 }
 
-export function buildCamdenMarket(quality: QualityTier = 'high') {
+export const buildCamdenMarket = (quality?: QualityTier) => atOnce(raiseCamdenMarket(quality));
+
+export function* raiseCamdenMarket(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'camden-market';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const set = setKit({
     seed: 14,
     quality,
-    wall: { kind: 'brick', seed: 14, mortar: '#6d6058', wear: 1.3 },
+    wall: WALL,
     shine: 1.25,
     rooms: 0.8,
   });
   const art = camdenArt(set.atlas, set.kit.fine);
+  yield;
   const air = steamPlumes(group);
-  camdenYard(set, art);
-  pitches(set, art, air.steam);
+  yield* camdenYard(set, art);
+  yield;
+  const dry = set.kit.fine ? indoors(set, WALL) : null;
+  pitches(set, dry?.kit ?? set.kit, art, air.steam);
   const strings = [
     [-12.6, 12, 5.2, 2.6],
     [-18, 9.4, 7.45, 2.25],
     [-21, 5, 3.9, 1.3],
     [-26, 5, 3.9, 1.3],
   ].flatMap(([z, half, low, sag]) => bulbs(set.kit, z, half, low, sag));
-  const { textures } = set.raise(group);
+  for (const x of [-12, 12]) set.kit.rod('iron', 0x141218, [x, PAVEMENT, -12.6], [x, 7.9, -12.6], 0.05);
+  yield;
+  const raised = set.raise(group);
+  const { textures } = raised;
+  dry?.settle(raised, group);
   pavement(group);
   if (quality === 'low') {
     neonPaving(group);
@@ -99,7 +116,8 @@ export function buildCamdenMarket(quality: QualityTier = 'high') {
     textures.push(halo);
     lampAuras(group, halo, strings, 1.1);
   }
-  const play = streetBand(group, quality);
+  const play = yield* streetBand(group, quality);
+  yield;
   const apron = { shirt: 0xc9c2b2, umbrella: undefined, bag: undefined, scarf: undefined };
   const cooks = [-1, 1].map(
     (side): Bystander => ({
@@ -132,11 +150,12 @@ export function buildCamdenMarket(quality: QualityTier = 'high') {
     ground: PAVEMENT,
     people: [...cooks, ...shoppers],
   });
+  yield;
   const walk = streetCrowd(group, {
     quality,
     seed: 14,
     count: 36,
-    path: (_, lane) => ({ depth: 13.31 + lane * 0.773, slope: 0 }),
+    path: (_, lane) => 13.31 + lane * 0.773,
   });
   const pulse = markLamp(
     group,

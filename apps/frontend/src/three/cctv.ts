@@ -7,8 +7,8 @@ import { getActiveDirections } from '../game/connections';
 import { buildFugitive } from './fugitive';
 import { buildIntersection } from './intersection';
 import { lightLamps } from './lamp-light';
-import { paintWaiting } from './paint-later';
 import type { QualityTier } from './post-processing';
+import { createRehearsal } from './rehearsal';
 import { createVehicle } from './vehicle-factory';
 import { dropBorrowedReflections, lightVehicles } from './vehicle-kit';
 import { landmarkStaging } from './worlds';
@@ -143,6 +143,7 @@ export function createCctv(options: CctvOptions): Cctv {
 
   const { scene, set, fugitive, from, to, eye, target, fov } = buildShot(options);
   const camera = new THREE.PerspectiveCamera(aspect >= 1 ? fov : fov + 10, aspect, 0.1, 200);
+  const rehearsal = createRehearsal(renderer, scene, camera, () => []);
   const tiles = noiseTiles(4);
   const focus = { x: 0.5, y: 0.5 };
   // Where he stands in the still: clear of the headline, which sits left on wide screens and low on tall ones.
@@ -151,7 +152,7 @@ export function createCctv(options: CctvOptions): Cctv {
   let tunedAt: number | null = null;
   let frozenAt: number | null = null;
   let filmed = 0;
-  let compiling = true;
+  let rehearsing = true;
   let lastFrame = 0;
   const leaving = new AbortController();
 
@@ -248,9 +249,7 @@ export function createCctv(options: CctvOptions): Cctv {
 
   async function tuneIn() {
     try {
-      const linked = renderer.compileAsync(scene, camera);
-      await paintWaiting(leaving.signal);
-      await linked;
+      await rehearsal.run(leaving.signal);
       if (leaving.signal.aborted) return;
       film(0);
       tunedAt = performance.now();
@@ -258,12 +257,12 @@ export function createCctv(options: CctvOptions): Cctv {
     } catch (error) {
       console.error('CCTV: no picture', error);
     } finally {
-      compiling = false;
-      if (leaving.signal.aborted) release();
+      rehearsing = false;
+      if (leaving.signal.aborted) void release();
     }
   }
 
-  function release() {
+  async function release() {
     fugitive.dispose();
     set.dispose();
     scene.traverse((obj) => {
@@ -272,6 +271,7 @@ export function createCctv(options: CctvOptions): Cctv {
       for (const m of Array.isArray(material) ? material : material ? [material] : []) m.dispose();
     });
     renderer.dispose();
+    await rehearsal.release();
     renderer.forceContextLoss();
   }
 
@@ -287,8 +287,7 @@ export function createCctv(options: CctvOptions): Cctv {
     dispose: () => {
       leaving.abort();
       cancelAnimationFrame(raf);
-      // Three keeps polling the shader programs until they compile, so they must outlive that.
-      if (!compiling) release();
+      if (!rehearsing) void release();
     },
   };
 }

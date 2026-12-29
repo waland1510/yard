@@ -86,7 +86,7 @@ export const SEATS: readonly Seat[] = [
   { x: 3.85, z: -10.85, habit: 'glasses', outfit: lady(0x6b3aa0, 0xf0b83c, WIGS.pouf, { skin: 0xa86e4a }) },
 ];
 
-export const CARD = { lift: 1.53, ahead: 0.36 };
+export const CARD = { lift: 1.4, ahead: 0.36 };
 
 function sitting(t: number, i: number, habit: Habit, moment: Moment): Stance {
   const look = 0.12 * Math.sin(t * 0.5 + i * 2);
@@ -97,8 +97,8 @@ function sitting(t: number, i: number, habit: Habit, moment: Moment): Stance {
       { at: [-0.12, 1.42 + 0.01 * Math.sin(t + i), 0.21], curl: 1.1, pole: [-1, -0.7, 0.1] },
     ],
     card: [
-      { at: [0.22, 1.47, 0.29], curl: 1.2, pole: [1, -0.6, 0] },
-      { at: [-0.22, 1.47, 0.29], curl: 1.2, pole: [-1, -0.6, 0] },
+      { at: [0.33, CARD.lift + 0.06, 0.3], still: true, curl: 1.2, pole: [1, -0.6, 0] },
+      { at: [-0.33, CARD.lift + 0.06, 0.3], still: true, curl: 1.2, pole: [-1, -0.6, 0] },
     ],
     singed: [
       { at: [0.17, 0.62, 0.3], still: true, curl: 0.9 },

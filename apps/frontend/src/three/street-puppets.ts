@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import { HALF_A_PIXEL } from './cord';
 import type { Cut } from './figure-bodies';
-import { hairMaterial, type Weave } from './figure-cloth';
+import { hairMaterial, skinMaterial, type Weave } from './figure-cloth';
 import { across, type Bearing, bearing, LEFT, type Vec } from './figure-maths';
 import type { Grain } from './figure-sculpt';
+import { underRoof } from './ground-cover';
+import { atOnce, type Steps } from './in-turns';
 import { markRestless } from './mesh-flags';
+import { CloseUps, COPIES } from './street-close-ups';
 import { type Body, Figures } from './street-figures';
 import { Oddments } from './street-oddments';
 import { contactMaterial, SHAPES, type Shape } from './street-puppet-shapes';
+import { gather, Throng } from './throng';
 
 export type Look = 'cloth' | 'skin' | 'hair' | 'thin' | 'gloss' | 'metal' | 'glow' | 'shade';
 
@@ -31,7 +35,9 @@ export interface Piece {
 }
 
 const CASTS: ReadonlySet<string> = new Set<Shape>(['canopy', 'head', 'brim', 'bowler', 'suitcase']);
+const BODY = { wide: 0.24, tall: 1.75 };
 const COMMON: ReadonlySet<string> = new Set<Shape>(['head', 'shade', 'pigeon', 'wing', 'leaf']);
+const SIMPLE: ReadonlySet<string> = new Set<Shape>(['shade', 'leaf', 'box', 'phone', 'limb', 'ball', 'pigeon', 'wing']);
 
 interface Staging {
   /** In a mixed crowd, whatever has a name here keeps a batch of its own. */
@@ -43,9 +49,11 @@ interface Staging {
 
 export class Puppets {
   readonly figures = new Figures();
+  readonly throng = new Throng();
   private readonly pools = new Map<string, Pool>();
   private readonly materials: THREE.Material[] = [];
   private oddments: Oddments | null = null;
+  private closeUps: CloseUps | null = null;
   private plain = false;
   private ox = 0;
   private oy = 0;
@@ -70,42 +78,68 @@ export class Puppets {
     return this.figures.body(cut, colours, weave);
   }
 
-  raise(
+  raise(group: THREE.Group, grain: Grain, staging?: Staging) {
+    atOnce(this.raiseInTurns(group, grain, staging));
+  }
+
+  *raiseInTurns(
     group: THREE.Group,
     grain: Grain,
     { names = {}, mixed = false, distant = false, shadowless = false }: Staging = {}
-  ) {
+  ): Steps<void> {
     this.plain = grain !== 'near';
+    gather(group, this.throng);
+    const closeUps = distant && !this.plain ? new CloseUps(group) : null;
+    this.closeUps = closeUps;
+    const shown = distant ? 'far' : grain;
     const name = (shape: string) => names[shape] ?? `life-${shape}`;
-    this.figures.raise(group, distant ? 'far' : grain, grain === 'near', !shadowless, name);
+    const before = group.children.length;
+    yield* this.figures.raise(group, shown, { fine: !this.plain, casts: !shadowless, name, closeUps });
+    const people = group.children.slice(before);
     const looks = this.looks(grain);
     const loose = [...this.pools.values()].filter(({ shape }) => mixed && !COMMON.has(shape) && !(shape in names));
-    if (loose.length > 0) this.gather(group, grain, loose, !shadowless);
-    for (const pool of this.pools.values()) {
-      if (loose.includes(pool)) continue;
-      const mesh = new THREE.InstancedMesh(
-        pool.model(distant && pool.shape !== 'head' ? 'far' : grain),
-        looks[pool.look],
-        pool.colours.length
-      );
-      pool.colours.forEach((colour, i) => mesh.setColorAt(i, colour));
+    if (loose.length > 0) this.gather(group, shown, loose, !shadowless);
+    yield;
+    const drawn = ({ shape, model, look }: Pool, how: Grain, room: number) => {
+      const mesh = new THREE.InstancedMesh(model(how), looks[look], room);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.name = name(pool.shape);
-      mesh.castShadow = !shadowless && CASTS.has(pool.shape) && (pool.shape !== 'head' || !distant);
-      mesh.receiveShadow = pool.look !== 'glow' && pool.look !== 'shade';
+      mesh.name = name(shape);
+      mesh.castShadow = !shadowless && CASTS.has(shape) && (shape !== 'head' || !distant);
+      mesh.receiveShadow = look !== 'glow' && look !== 'shade';
       mesh.frustumCulled = false;
-      if (pool.look === 'shade') mesh.renderOrder = 1;
-      pool.matrices = mesh.instanceMatrix.array as Float32Array;
-      pool.matrices.fill(0);
-      pool.mesh = mesh;
-      group.add(mesh);
+      if (look === 'shade') mesh.renderOrder = 1;
+      return mesh;
+    };
+    for (const pool of this.pools.values()) {
+      if (!loose.includes(pool)) {
+        const mesh = drawn(pool, shown, pool.colours.length);
+        pool.colours.forEach((colour, i) => mesh.setColorAt(i, colour));
+        pool.matrices = mesh.instanceMatrix.array as Float32Array;
+        pool.matrices.fill(0);
+        pool.mesh = mesh;
+        group.add(mesh);
+        yield;
+      }
+      if (!closeUps || SIMPLE.has(pool.shape)) continue;
+      const coarse = pool.matrices;
+      pool.matrices = new Float32Array(coarse.length);
+      closeUps.watch({
+        matrices: pool.matrices,
+        shown: coarse,
+        fine: () => drawn(pool, 'near', COPIES),
+        dress: (copies, slot, index) => {
+          copies.setColorAt(slot, pool.colours[index]);
+          if (copies.instanceColor) copies.instanceColor.needsUpdate = true;
+        },
+      });
     }
+    this.throng.bodies = people.length > 0 ? people : group.children.slice(before);
   }
 
   private looks(grain: Grain): Record<Look, THREE.Material> {
     const looks = {
       cloth: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }),
-      skin: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58 }),
+      skin: skinMaterial(),
       hair: hairMaterial(grain === 'near'),
       thin: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }),
       gloss: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.24 }),
@@ -113,7 +147,7 @@ export class Puppets {
       glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
       shade: contactMaterial(),
     };
-    for (const material of Object.values(looks)) material.userData.surface = 'none';
+    for (const material of Object.values(looks)) underRoof(material).userData.surface = 'none';
     this.materials.push(...Object.values(looks));
     return looks;
   }
@@ -150,8 +184,13 @@ export class Puppets {
   }
 
   /** Call `frame` first: the body and its bones are placed in that frame. */
-  stand(body: Body) {
+  stand(body: Body, wide = BODY.wide, tall = BODY.tall) {
     this.figures.root(body, this.ox, this.oy, this.oz, this.sin, this.cos, this.scale);
+    this.block(wide, tall);
+  }
+
+  block(wide: number, tall: number) {
+    this.throng.stands(this.ox, this.oy, this.oz, wide * this.scale, tall * this.scale);
   }
 
   put(piece: Piece, x: number, y: number, z: number, size: number | Vec = 1, pitch = 0, turn = 0, roll = 0) {
@@ -208,13 +247,16 @@ export class Puppets {
   }
 
   commit() {
+    this.closeUps?.show(this.throng.stranger);
     this.figures.commit();
     this.oddments?.commit();
+    this.throng.settle();
     for (const { mesh } of this.pools.values()) if (mesh) mesh.instanceMatrix.needsUpdate = true;
   }
 
   dispose() {
     this.figures.dispose();
+    this.closeUps?.dispose();
     this.oddments?.dispose();
     for (const { mesh } of this.pools.values()) {
       mesh?.geometry.dispose();

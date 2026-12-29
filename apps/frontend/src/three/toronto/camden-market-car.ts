@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { bushInStreet, treeInStreet } from '../foliage';
 import { DISC } from '../front-shapes';
 import { type Point, type StreetKit, tinted } from '../street-kit';
-import { DARK, raccoon } from './pieces';
+import { DARK } from './pieces';
+import { rocco } from './rocco';
 
 const PAINT = 0x22a79c;
 const [CHROME, GLASS, TICKET] = [0xc8d0d4, 0x22343e, 0xffe14a];
@@ -128,7 +129,7 @@ export function gardenCar(kit: StreetKit, rng: () => number, [x, y, z]: Point) {
       kit.bud('solid', FLOWERS[i % 5], [-1.96 + i * 0.075, 1.22 + (i % 4) * 0.05, 0.62 - (i % 3) * 0.12], 0.07, i);
     for (let i = 0; i < 4; i++)
       sunflower(kit, [-1.95 + i * 0.26, 1.1, 0.1 - (i % 2) * 0.3], 0.62 + (i % 3) * 0.2, -0.08);
-    raccoon(kit, [1.62, 1.06, 0.42], { size: 0.9, yaw: 0.2 });
+    rocco(kit, [1.62, 1.06, 0.42], { size: 0.9, yaw: 0.2 });
   });
   shell.dispose();
 }

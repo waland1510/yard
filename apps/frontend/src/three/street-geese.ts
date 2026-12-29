@@ -1,4 +1,5 @@
 import { mix } from './figure-sculpt';
+import { Manners } from './manners';
 import { TOWER } from './street-finery';
 import { Goose } from './street-goose';
 import type { Outfit } from './street-mannequin';
@@ -28,6 +29,7 @@ const STYLIST: Outfit = castAs('woman', {
 export class GooseParade {
   private readonly geese: Goose[];
   private readonly stylist: Person;
+  private readonly manners: Manners[];
   private readonly m = newMoment();
 
   constructor(
@@ -45,21 +47,24 @@ export class GooseParade {
       });
     });
     this.stylist = new Person(puppets, fine ? STYLIST : { ...STYLIST, cut: 'dress' }, 'reach', 1.3);
+    this.manners = Array.from({ length: count + 1 }, () => new Manners(puppets.throng));
   }
 
   tick(t: number) {
-    const { geese, line, m, ground } = this;
+    const { geese, line, manners, m, ground } = this;
     const beat = wrapped(t, CHASE);
     const near = spell(beat, 0, 5.4, 5.7, CHASE);
     const fuss = spell(beat, 4.8, 5.3, 6.4, 7.2);
     for (let i = 0; i < geese.length; i++) {
       line.at(t, i * GEESE.apart, m);
+      manners[i].mind(m, t);
       const last = i === geese.length - 1;
       const look = last ? 0.9 * near * (1 - fuss) : 0.35 * Math.sin(t * 0.6 + i * 2);
       geese[i].pose(m, t, ground(m.x, m.z), last ? fuss : 0, look);
     }
     const gap = (geese.length - 1) * GEESE.apart + mix(GEESE.crew, 1.0, near);
     line.at(t, gap, m);
+    manners[geese.length].mind(m, t);
     m.act = 'puffed';
     this.stylist.pose(m, t, ground(m.x, m.z));
   }

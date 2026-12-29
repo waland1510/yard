@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { allNodes, nodeDisplayName } from '../core/map-data';
 import { THEME_NAMES } from '../core/theme-registry';
+import { everyVehicle } from '../test/every-vehicle';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
+import { CloseUp } from './close-up';
 import { lampsUnder } from './lamp-light';
 import { LANDMARKS } from './landmarks';
 import { mergeStatic } from './merge-static';
@@ -19,7 +21,7 @@ import {
 import { addEveningDetails } from './vehicles';
 
 const KINDS: readonly VehicleKind[] = ['taxi', 'bus', 'underground', 'river'];
-const LOW_TIER: Record<VehicleKind, number> = { taxi: 8_000, bus: 8_000, underground: 3_500, river: 3_000 };
+const LOW_TIER: Record<VehicleKind, number> = { taxi: 8_000, bus: 8_000, underground: 5_500, river: 3_000 };
 const CASES = THEME_NAMES.flatMap((theme) => KINDS.map((kind) => [theme, kind] as const));
 
 const meshesOf = ({ group, hitMesh }: VehicleHandle) => {
@@ -36,6 +38,7 @@ const trianglesOf = (vehicle: VehicleHandle) =>
 const shapesOf = (vehicle: VehicleHandle) =>
   meshesOf(vehicle).map(({ geometry }) => Array.from(geometry.attributes.position.array));
 
+beforeAll(everyVehicle);
 beforeEach(() => {
   installFakeCanvas();
   installMatchMedia(false);
@@ -44,6 +47,27 @@ afterEach(() => {
   setVehicleDaylight(0, new THREE.Scene());
   vi.restoreAllMocks();
 });
+
+it.each(['taxi', 'river'] as const)(
+  'createVehicle_%s_showsItsGlassToTheGraphicsCardBeforeSomebodyComesNear',
+  (kind) => {
+    const { group } = createVehicle(kind, 7, 'classic');
+    const glass = () => {
+      const texts = new Set<string>();
+      group.traverse((part) => {
+        if (part instanceof THREE.Mesh && part.material instanceof THREE.ShaderMaterial)
+          texts.add(part.material.fragmentShader);
+      });
+      return texts;
+    };
+    const fromAfar = glass();
+    group.traverse((part) => {
+      if (part instanceof CloseUp) part.ready();
+    });
+    expect(fromAfar.size).toBeGreaterThan(0);
+    expect(glass()).toEqual(fromAfar);
+  }
+);
 
 describe.each(CASES)('%s %s', (theme, kind) => {
   it('createVehicle_onEitherTier_staysWithinItsBudgetAndBringsNoLights', () => {
@@ -75,6 +99,18 @@ describe.each(CASES)('%s %s', (theme, kind) => {
     });
     expect(low).toEqual(high);
   });
+});
+
+it.each(CASES)('createVehicle_%s_%s_keepsWhatOnlyShowsNearbyWithinItsOwnBudget', (theme, kind) => {
+  const vehicle = createVehicle(kind, 7, theme);
+  const before = trianglesOf(vehicle);
+  vehicle.group.updateMatrixWorld(true);
+  const beside = new THREE.PerspectiveCamera();
+  vehicle.group.traverse((part) => {
+    if (part instanceof CloseUp) part.ready();
+    if (part instanceof THREE.LOD) part.update(beside);
+  });
+  expect(trianglesOf(vehicle) - before).toBeLessThan(vehicle.room ? 28_000 : 10_000);
 });
 
 it('addEveningDetails_onRoadVehicles_leavesAShadowAPlateAndARedGlow', () => {

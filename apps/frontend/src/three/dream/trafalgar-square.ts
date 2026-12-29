@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { bow } from '../confections';
 import { smooth } from '../figure-sculpt';
 import { markRestless } from '../mesh-flags';
 import { modelled } from '../modelled';
 import type { Point } from '../street-kit';
 import type { Restyle, Stage } from '../world-set';
 import { rosyStone } from './daylight';
-import { dancer, musicBox, windingKey } from './trafalgar-square-dancer';
+import { doves, type Perch } from './doves';
+import { bow } from './ribbon-bow';
+import { dancer, dancerAhead, musicBox, windingKey } from './trafalgar-square-dancer';
 import { type Flamingo, flock } from './trafalgar-square-flamingos';
 import { piano } from './trafalgar-square-piano';
 
@@ -15,6 +16,14 @@ const COLUMN: Point = [0, 17.34, -26];
 const STAGE = 1.16;
 const TALL = 2.95;
 const WADERS = [-1.25, -0.62, 0.12, 0.85];
+const PERCHES: readonly Perch[] = [
+  [-2.68, -11.86, 0],
+  [-2.02, -12.33, 2.4],
+  [-1.61, -11.07, 4.7],
+  [1.88, -12.83, 0.8],
+  [2.45, -12.51, 3.2],
+  [3.03, -10.61, 5.5],
+];
 
 /** The admiral has the evening off: his stone is folded away inside the music box. */
 function dismiss(london: THREE.Group) {
@@ -49,7 +58,7 @@ function pinkWater(london: THREE.Group) {
   });
 }
 
-function doves(london: THREE.Group) {
+function pinkWings(london: THREE.Group) {
   london.traverse((part) => {
     if (!(part instanceof THREE.Mesh) || !(part.material instanceof THREE.MeshStandardMaterial)) return;
     if (part.name === 'cathedral-pigeons') part.material.color.set(0xfff4f2);
@@ -152,19 +161,24 @@ function waders(stage: Stage) {
 }
 
 export const trafalgarSquare: Restyle = {
+  without: ['resting-pigeons'],
   paint: (colour, part) => {
     if (part.name === 'grove-leaves') colour.lerp(BLOSSOM, 0.85);
     rosyStone(colour, part);
   },
-  add: (stage) => {
+  *add(stage) {
+    yield* dancerAhead(stage.fine);
     const { kit, london } = stage;
     dismiss(london);
     pinkWater(london);
-    doves(london);
+    pinkWings(london);
+    doves(stage, PERCHES, 0xffb3d2);
+    yield;
     carousel(stage);
+    yield;
     notes(stage);
     waders(stage);
     for (const side of [-1, 1])
-      kit.at(side * 3.56, 2.2, -16.72, side * 0.441, () => bow(kit, [0, 0, 0], 1.7, 0xffab2e));
+      kit.at(side * 3.56, 2.32, -16.72, side * 0.441, () => bow(kit, [0, 0, 0], 1.42, 0xffab2e));
   },
 };

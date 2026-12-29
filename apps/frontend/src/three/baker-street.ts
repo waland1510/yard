@@ -6,6 +6,7 @@ import { LAMPS, nightAir } from './baker-night';
 import { type Bystander, bystanders } from './bystanders';
 import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
+import { atOnce } from './in-turns';
 import { lanternPost } from './market-lanterns';
 import type { QualityTier } from './post-processing';
 import { setKit } from './set-kit';
@@ -54,7 +55,9 @@ function studyShadow(fine: boolean) {
   return shadow;
 }
 
-export function buildBakerStreet(quality: QualityTier = 'high') {
+export const buildBakerStreet = (quality?: QualityTier) => atOnce(raiseBakerStreet(quality));
+
+export function* raiseBakerStreet(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'baker-street';
   group.rotation.y = BAKER_YAW;
@@ -66,11 +69,12 @@ export function buildBakerStreet(quality: QualityTier = 'high') {
     wall: { kind: 'brick', seed: 221, mortar: '#74655d', wear: 1.2 },
     shine: 1,
     rooms: 0.95,
-    atlas: [2048, 512],
+    atlas: [2048, quality === 'high' ? 768 : 512],
   });
   const { kit } = set;
-  const art = bakerArt(set.atlas);
+  const art = bakerArt(set.atlas, quality === 'high');
   kit.at(0, 0, -FRONT, 0, () => bakerHouse(set, art));
+  yield;
   bakerMansions(set, art);
   for (const side of [-1, 1]) lanternPost(kit, [side * LAMPS.x, 0.066, LAMPS.z], LAMPS.height);
   kit.at(0, 0.06, 0, 0, () => pillarBox(kit, -2.35, -16.6));
@@ -78,6 +82,7 @@ export function buildBakerStreet(quality: QualityTier = 'high') {
   const shadow = studyShadow(fine);
   group.add(court(), shadow);
   const night = nightAir(group, FRONT, !fine);
+  yield;
   const passers: readonly Bystander[] = [
     { at: [-5.5, -16.75], yaw: 2.9 },
     { at: [-4.7, -16.6], yaw: -2.7, act: 'chat' },
