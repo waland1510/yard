@@ -30,6 +30,7 @@ import { CallingCardRegistry } from './app/helpers/calling-card-registry';
 import { CompanionResumeRegistry } from './app/helpers/companion-resume-registry';
 import { addMove, hasActiveGame, type StoredGame, setSeat, updateGame } from './app/helpers/db-operations';
 import { ENV } from './app/helpers/env';
+import { isPreviewPage } from './app/helpers/preview-page';
 import { readMessage, readMove } from './app/helpers/read-message';
 import { SquadPinRegistry } from './app/helpers/squad-pin-registry';
 
@@ -65,7 +66,8 @@ const LAN_ORIGIN =
 server.register(cors, {
   origin: (origin, cb) => {
     // No Origin header → non-browser client / same-origin; allow.
-    if (!origin || allowedOrigins.includes(origin) || LAN_ORIGIN.test(origin)) {
+    const isKnown = !origin || allowedOrigins.includes(origin) || LAN_ORIGIN.test(origin);
+    if (isKnown || (ENV.IS_PULL_REQUEST && isPreviewPage(origin))) {
       cb(null, true);
       return;
     }

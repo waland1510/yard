@@ -5,6 +5,20 @@
   "projectType": "application",
   "tags": [],
   "targets": {
+    "build": {
+      "inputs": [
+        "production",
+        "^production",
+        { "externalDependencies": ["vite"] },
+        { "dependentTasksOutputFiles": "**/*", "transitive": true },
+        { "env": "VERCEL_ENV" },
+        { "env": "VERCEL_GIT_PULL_REQUEST_ID" },
+        { "env": "VITE_API_URL" },
+        { "env": "VITE_WS_URL" },
+        { "env": "VITE_GOOGLE_MAPS_API_KEY" },
+        { "env": "VITE_ICE_SERVERS" }
+      ]
+    },
     "typecheck": {
       "executor": "nx:run-commands",
       "cache": true,

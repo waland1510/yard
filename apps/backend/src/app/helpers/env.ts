@@ -16,6 +16,7 @@ export const ENV = {
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean),
+  IS_PULL_REQUEST: process.env.IS_PULL_REQUEST === 'true',
   HOST: process.env.HOST || '0.0.0.0',
   PORT: parseInt(process.env.PORT || '3000', 10),
 };

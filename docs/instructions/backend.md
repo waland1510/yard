@@ -46,9 +46,19 @@ JEV_MIN_CONFIDENCE   Below this Jev confidence, fall back to the heuristic (defa
 AI_DEBUG_BROADCAST   `true` sends the AI detectives' decisions to every page (default: off). For development.
 FRONTEND_URL         Allowed CORS origin
 ALLOWED_ORIGINS      Extra CORS origins, comma-separated (e.g. preview deployments)
+IS_PULL_REQUEST      Set by Render: `true` on the server of a pull request, which also accepts Vercel preview pages.
 HOST                 Server host (default: 0.0.0.0)
 PORT                 Server port (default: 3000)
 ```
+
+## Pull Request Previews
+
+Every pull request gets a page on Vercel and a server on Render, and they find each other without settings:
+
+- The page is built for `yard-1-pr-<number>.onrender.com` (`apps/frontend/src/net/preview-server.ts`).
+- That server accepts any preview page of this project (`src/app/helpers/preview-page.ts`). The live server does not.
+- A branch pushed before its pull request exists is built for the live server. Redeploy it, or push again.
+- The free server falls asleep. The first request can take a minute.
 
 ## Detective AI
 
