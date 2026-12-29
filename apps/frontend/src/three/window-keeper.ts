@@ -242,12 +242,15 @@ export class WindowKeeper extends THREE.LOD {
     this.sample.visible = false;
     this.measure(camera);
     const near = [...this.rooms].sort((a, b) => a.away - b.away);
-    const wanted = near.filter(({ away, shown }) => away < (shown ? GOES_AWAY : COMES_NEAR)).slice(0, MOST_SHOWN);
-    near
-      .filter((room) => room.shown || wanted.includes(room))
-      .forEach((room, i) => {
-        room.draw(wanted.includes(room), passed, BEFORE_THE_STREET.rooms + i * 2, now / 1000);
-      });
+    const wanted: Room[] = [];
+    let order = BEFORE_THE_STREET.rooms;
+    for (const room of near) {
+      const stays = wanted.length < MOST_SHOWN && room.away < (room.shown ? GOES_AWAY : COMES_NEAR);
+      if (stays) wanted.push(room);
+      else if (!room.shown) continue;
+      room.draw(stays, passed, order, now / 1000);
+      order += 2;
+    }
     this.furnish(wanted, now);
   }
 

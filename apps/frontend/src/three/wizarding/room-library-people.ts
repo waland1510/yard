@@ -115,13 +115,14 @@ export function person(
     );
   }
   den.painted(turned ? pared(body, (y) => y > hips - 0.18) : body, CLOTH);
-  const pieces = head.map((piece, i) => (close && near.includes(i) ? close.head[i] : piece));
+  const detailed = new Set(near);
+  const pieces = head.map((piece, i) => (close && detailed.has(i) ? close.head[i] : piece));
   const draw = () => {
     crown?.(den);
     for (const [i, piece] of pieces.entries()) {
       if (i === 1 && turned) continue;
       const seen = turned ? pared(piece, (_, z) => z < 0.06) : piece;
-      const isTight = asleep && i === 2 && !near.includes(0);
+      const isTight = asleep && i === 2 && !detailed.has(0);
       const worn = asleep && i === 1 ? shut(seen, look.skin) : isTight ? fuller(seen) : seen;
       den.painted(worn.scale(cheeks, 1, 1), CLOTH);
     }

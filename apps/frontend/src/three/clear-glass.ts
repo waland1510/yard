@@ -64,7 +64,8 @@ void main() {
   streak += 0.6 * smoothstep(0.42, 0.44, fract(run)) * (1.0 - smoothstep(0.47, 0.5, fract(run)));
   vec3 seen = mix(street, sky, smoothstep(-0.05, 0.4, off.y)) * (glance + streak * 0.05);
   vec2 rim = min(vSpot, 1.0 - vSpot);
-  float grime = smoothstep(0.17, 0.0, min(rim.x * 1.6, rim.y) + 0.07 * dust(vSpot * 21.0)) * (0.6 + 0.4 * dust(vSpot * 70.0));
+  float edge = min(rim.x * 1.6, rim.y) + 0.07 * dust(vSpot * 21.0);
+  float grime = (1.0 - smoothstep(0.0, 0.17, edge)) * (0.6 + 0.4 * dust(vSpot * 70.0));
   float haze = 0.16 * grime + 0.015;
   gl_FragColor = vec4(seen + mix(vec3(0.5), vec3(0.15, 0.13, 0.11), night) * haze, haze);
 }`;

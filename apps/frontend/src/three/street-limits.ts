@@ -42,8 +42,10 @@ export const onBothSides = (axis: 'x' | 'z', ...limits: readonly Limit[]): reado
     { ...limit, line: limit.line.map(([x, z]): Spot => (axis === 'x' ? [-x, z] : [x, -z])) },
   ]);
 
-export const limitsAt = (limits: readonly Limit[], tier: QualityTier, roads: readonly Direction[]): readonly Limit[] =>
-  limits.filter(({ only = tier, road }) => only === tier && (!road || roads.includes(road)));
+export function limitsAt(limits: readonly Limit[], tier: QualityTier, roads: readonly Direction[]): readonly Limit[] {
+  const open = new Set(roads);
+  return limits.filter(({ only = tier, road }) => only === tier && (!road || open.has(road)));
+}
 
 function stretches({ line, ground = () => PAVEMENT_Y }: Limit, size: number): Piece[][] {
   return line.slice(1).map(([toX, toZ], i) => {

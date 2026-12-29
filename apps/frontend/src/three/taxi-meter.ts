@@ -11,8 +11,8 @@ const BARS = [
   [-1, 0.5, false],
   [0, 0, true],
 ] as const;
-const DIGITS = ['0-5', '12', '01346', '01236', '1256', '02356', '023456', '012', '0-6', '012356'].map((bars) =>
-  bars.replace('0-5', '012345').replace('0-6', '0123456')
+const DIGITS = ['012345', '12', '01346', '01236', '1256', '02356', '023456', '012', '0123456', '012356'].map(
+  (bars) => new Set([...bars].map(Number))
 );
 const PLACES = 4;
 const SIZE = { wide: 0.022, tall: 0.042, thick: 0.0062, pitch: 0.041 };
@@ -77,9 +77,9 @@ export function taxiMeter(reach: number, [x, y, z]: readonly [number, number, nu
       for (let i = which * 4; i < which * 4 + 4; i++) colour.setXYZ(i, r, g, b);
     };
     [...text].forEach((digit, place) => {
+      const bars = digit === ' ' ? undefined : DIGITS[Number(digit)];
       for (let i = 0; i < BARS.length; i++) {
-        const lit = digit !== ' ' && DIGITS[Number(digit)].includes(String(i));
-        paint(place * BARS.length + i, lit ? LIT : DARK);
+        paint(place * BARS.length + i, bars?.has(i) ? LIT : DARK);
       }
     });
     paint(PLACES * BARS.length, LIT);

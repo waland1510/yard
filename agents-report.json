@@ -7328,5 +7328,74 @@
       "timestamp": "2026-12-29T19:18:49Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/three/clear-glass.ts",
+        "action": "modified",
+        "summary": "Use increasing smoothstep edges for the dirt around vehicle windows."
+      },
+      {
+        "file": "apps/frontend/src/three/tube-glass.ts",
+        "action": "modified",
+        "summary": "Preserve face shading with increasing smoothstep edges and square twice for grazing reflections."
+      },
+      {
+        "file": "apps/frontend/src/three/footing.ts",
+        "action": "modified",
+        "summary": "Index hollow vehicles once per survey."
+      },
+      {
+        "file": "apps/frontend/src/three/street-limits.ts",
+        "action": "modified",
+        "summary": "Index open roads once when selecting street boundaries."
+      },
+      {
+        "file": "apps/frontend/src/three/taxi-meter.ts",
+        "action": "modified",
+        "summary": "Precompute the lit bars for each digit."
+      },
+      {
+        "file": "apps/frontend/src/three/window-keeper.ts",
+        "action": "modified",
+        "summary": "Select and draw rooms in one pass through the distance order, including rooms fading out."
+      },
+      {
+        "file": "apps/frontend/src/three/wizarding/room-library-people.ts",
+        "action": "modified",
+        "summary": "Index the selected head details once per figure."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Glass appearance",
+        "method": "Compare WebGL pixels with the merge commit in Chrome",
+        "passed": true,
+        "evidence": "Both glass shaders compiled and all six views matched pixel for pixel."
+      },
+      {
+        "check": "Taxi meter",
+        "method": "Compare the rendered segments with the original digit patterns",
+        "passed": true,
+        "evidence": "All 481 fares from 380 to 9980 pence matched."
+      },
+      {
+        "check": "Frontend verification",
+        "method": "Nx test, typecheck and build",
+        "passed": true,
+        "evidence": "365 tests passed across 16 files. Type checking and the production build passed."
+      }
+    ],
+    "audit": {
+      "intent_ref": "Fix the two shader errors and eight performance warnings from PR 31 on main",
+      "timestamp": "2026-12-29T19:40:54Z",
+      "agent_version": "1.0"
+    }
   }
 ]

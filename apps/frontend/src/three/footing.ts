@@ -98,9 +98,10 @@ export function createFooting(
   }
 
   function* shapes(): Generator<{ mesh: THREE.Mesh; grid: Uint32Array }> {
+    const skipped = new Set(hollow);
     const waiting: THREE.Object3D[] = [scene];
     for (let object = waiting.pop(); object; object = waiting.pop()) {
-      if (hollow.includes(object) || (object !== scene && (!object.visible || isRestless(object)))) continue;
+      if (skipped.has(object) || (object !== scene && (!object.visible || isRestless(object)))) continue;
       if (object instanceof THREE.Mesh && !isAir(object))
         yield { mesh: object, grid: isWater(object) ? flooded : filled };
       waiting.push(...object.children);

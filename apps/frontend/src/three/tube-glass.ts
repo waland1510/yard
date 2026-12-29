@@ -72,12 +72,14 @@ void main() {
     float neck = clamp((-0.13 - high) / 0.2, 0.0, 1.0);
     float coat = 1.0 - smoothstep(0.97, 1.05, beside / mix(0.09, 0.245, sqrt(neck)));
     coat *= step(high, -0.13);
-    vec3 face = vec3(0.3, 0.19, 0.11) * (0.5 + 0.7 * smoothstep(0.06, -0.06, high));
+    vec3 face = vec3(0.3, 0.19, 0.11) * (0.5 + 0.7 * smoothstep(-0.06, 0.06, -high));
     seen = mix(seen, face, head);
     seen = mix(seen, vec3(0.045, 0.036, 0.03), coat);
     seen = mix(seen, vec3(0.03, 0.026, 0.024), max(brim, crown));
   }
-  float graze = pow(1.0 - abs(look.x), 4.0);
+  float angle = 1.0 - abs(look.x);
+  float squared = angle * angle;
+  float graze = squared * squared;
   float smear = 0.86 + 0.14 * sin(at.y * 9.0 + sin(at.z * 5.0) * 1.7);
   gl_FragColor = vec4(seen * (0.15 + 0.5 * graze) * smear * power, 1.0);
   #include <tonemapping_fragment>
