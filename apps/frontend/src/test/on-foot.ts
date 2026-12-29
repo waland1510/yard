@@ -12,7 +12,7 @@ export function footingAround(scene: THREE.Object3D, parked: readonly VehicleHan
   );
   const hollow = parked.filter(({ entrance }) => entrance?.solids).map(({ group }) => group);
   const footing = createFooting(scene, solids, reach, hollow);
-  while (!footing.ready) footing.survey(1000);
+  footing.survey(Number.POSITIVE_INFINITY);
   return footing;
 }
 

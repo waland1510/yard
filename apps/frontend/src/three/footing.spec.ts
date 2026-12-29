@@ -15,7 +15,7 @@ function surveyed(parts: THREE.Object3D[], solids: THREE.Mesh[] = []) {
   scene.add(...parts);
   for (const solid of solids) solid.updateMatrixWorld();
   const footing = createFooting(scene, solids, 12);
-  while (!footing.ready) footing.survey(50);
+  footing.survey(Number.POSITIVE_INFINITY);
   return footing;
 }
 
@@ -28,7 +28,7 @@ describe('createFooting', () => {
     street.visible = false;
     street.updateMatrixWorld(true);
     const footing = createFooting(street, [], 12);
-    while (!footing.ready) footing.survey(50);
+    footing.survey(Number.POSITIVE_INFINITY);
     expect(footing.floorAt(0, 0, 0)).toBeCloseTo(0, 1);
     expect(footing.crowding(-3, 0, 0)).toBeGreaterThan(0);
     expect(footing.crowding(4, 0, 0)).toBe(0);
@@ -135,7 +135,7 @@ describe('createFooting', () => {
     scene.updateMatrixWorld(true);
     const step = new THREE.Box3(new THREE.Vector3(-1, 0, -2.5), new THREE.Vector3(1, 0.3, 2.5));
     const footing = createFooting(scene, solidBlocks(bus, [step]), 12, [bus]);
-    while (!footing.ready) footing.survey(50);
+    footing.survey(Number.POSITIVE_INFINITY);
     expect(footing.floorAt(4, 0, 0)).toBeCloseTo(0.3, 1);
     expect(footing.crowding(4, 0, 0.3)).toBe(0);
   });

@@ -27,7 +27,7 @@ function street(theme: (typeof WORLDS)[number], nodeId: number) {
     raiseStreet(new THREE.Scene(), { nodeId, theme, quality: 'low', river: true, time: null, styles })
   );
   const ground = raised.ground();
-  while (!ground.ready) ground.survey(1000);
+  ground.survey(Number.POSITIVE_INFINITY);
   return { ...raised, ground };
 }
 

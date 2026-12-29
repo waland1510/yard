@@ -84,7 +84,7 @@ it.each([46, 13, 67, 79, 89, 111, 153])('street_%i_vehiclesStandClearOfEachOther
 
 it('street_pushedAgainstWhateverIsInTheWay_neverShakesThePicture', () => {
   const ground = raised().street.ground();
-  while (!ground.ready) ground.survey(1000);
+  ground.survey(Number.POSITIVE_INFINITY);
   const rng = makeRng(ORDER.nodeId * 77 + 5);
   const within = (metres: number) => (rng() - 0.5) * metres;
   for (let i = 0; i < 160; i++) {
@@ -141,7 +141,7 @@ it('street_ground_leadsIntoTheBus', () => {
   const { street } = raised();
   const bus = street.vehicles.find(({ kind }) => kind === 'bus');
   const footing = street.ground();
-  while (!footing.ready) footing.survey(50);
+  footing.survey(Number.POSITIVE_INFINITY);
   const aisle = bus?.group.localToWorld(new THREE.Vector3(0, 0, -1)) ?? new THREE.Vector3();
   const floor = footing.floorAt(aisle.x, aisle.z, 0.5);
   expect(floor).toBeGreaterThan(0.2);

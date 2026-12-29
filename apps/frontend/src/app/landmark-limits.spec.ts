@@ -41,7 +41,7 @@ beforeAll(async () => {
 function walkedOver(visit: Visit, river: boolean) {
   const street = atOnce(raiseStreet(new THREE.Scene(), { ...visit, river, time: null, styles }));
   const ground = street.ground();
-  while (!ground.ready) ground.survey(1000);
+  ground.survey(Number.POSITIVE_INFINITY);
   const places = roam(ground, new THREE.Vector3(0.1, 0.02, 0.1));
   street.dispose();
   const landmark = landmarkScene(visit.nodeId);
