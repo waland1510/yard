@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { textureCache } from '../three/vehicle-kit';
 
 interface Drawn {
   geometry: THREE.BufferGeometry;
@@ -65,7 +66,8 @@ function leaks({ group, dispose }: Place): string[] {
     if (part.customDepthMaterial) held.set(part.customDepthMaterial, `shadow material of ${part.name}`);
     if (part instanceof THREE.InstancedMesh) held.set(part, `copies of ${part.name}`);
   }
-  for (const texture of paintedTextures(group)) held.set(texture, 'painted texture');
+  const everybodys = new Set<THREE.Texture>(textureCache.values());
+  for (const texture of paintedTextures(group)) if (!everybodys.has(texture)) held.set(texture, 'painted texture');
   for (const each of held.keys()) each.addEventListener('dispose', () => held.delete(each));
   dispose();
   return [...held.values()];

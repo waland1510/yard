@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { fountainSpray } from './fountain-spray';
+import { underRoof } from './ground-cover';
 import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
 import { lathed } from './lathe';
@@ -8,6 +9,8 @@ import type { QualityTier } from './post-processing';
 import { openWater } from './water-surface';
 
 const radius = 5.63;
+/** How far out in the basin the outer ring of jets rises, and the lamps that light it. */
+const [JETS, LAMPS] = [4.95, 5.117];
 
 const STRANDS = `
         vec2 p=vec2(vUv.x*150.,fall*3.4-time*3.2);
@@ -66,6 +69,9 @@ export function trafalgarFountains(group: THREE.Group, quality: QualityTier) {
     metalness: 0.51,
     roughness: 0.38,
   });
+  const fitting = underRoof(
+    new THREE.MeshStandardMaterial({ color: 0x2c3230, emissive: 0x070b0b, metalness: 0.55, roughness: 0.42 })
+  );
   const lip = new THREE.MeshStandardMaterial({ color: 0xf7d7b1, emissive: 0x604542, roughness: 0.33 });
   const light = new THREE.MeshBasicMaterial({
     color: quality === 'low' ? new THREE.Color(0.3, 1.35, 2.1) : new THREE.Color(0.62, 0.98, 1.08),
@@ -166,8 +172,10 @@ export function trafalgarFountains(group: THREE.Group, quality: QualityTier) {
     }
     block(bronze, 0, 3.916, 0, 0.26, 0.35, 0.26, 0, round);
     for (let i = 0; i < 16; i++) {
-      const a = (i * Math.PI) / 8;
-      block(light, 5.117 * Math.cos(a), 0.733, 5.117 * Math.sin(a), 0.132, 0.071, 0.132, 0, round);
+      const [x, z] = [Math.cos((i * Math.PI) / 8), Math.sin((i * Math.PI) / 8)];
+      block(fitting, x * LAMPS, 0.745, z * LAMPS, 0.118, 0.07, 0.118, 0, round);
+      block(fitting, x * JETS, 0.75, z * JETS, 0.034, 0.14, 0.034, 0, round);
+      block(light, x * LAMPS, 0.775, z * LAMPS, 0.066, 0.018, 0.066, 0, round);
     }
     markLamp(pool, { colour: 0xa8e4ee, intensity: 0.35, reach: 9, size: 1 }, { x: -s * 1.46, y: 1.45, z: 1.749 });
     addTo(pool);
@@ -176,7 +184,7 @@ export function trafalgarFountains(group: THREE.Group, quality: QualityTier) {
       [
         { count: 8, start: 0.095, end: 0.787, y: 4.026, landing: 3.802, lift: 1.543 },
         { count: 12, start: 1.593, end: 4.45, y: 0.868, landing: 0.733, lift: 2.104 },
-        { count: 16, start: 4.95, end: 3.651, y: 0.75, landing: 0.733, lift: 0.816 },
+        { count: 16, start: JETS, end: 3.651, y: 0.75, landing: 0.733, lift: 0.816 },
       ],
       { quality, size: 0.088 }
     );

@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { bushInStreet, type Species, treeInStreet, treeThisSeason } from './foliage';
-import { bushColours, luckAt } from './foliage-season';
-import { ledge } from './front-shapes';
+import { bushColours, luckAt, seasonNow } from './foliage-season';
+import { ledge, part } from './front-shapes';
 import type { UvRect } from './mesh-batch';
+import { phoneBoxWithin } from './phone-box';
+import { royalPillarBox } from './pillar-box';
 import { makeRng, pickFloat, pickFrom } from './rng';
 import type { Painter } from './street-atlas';
 import { cafeTable } from './street-cafe';
@@ -10,8 +12,6 @@ import {
   castBin,
   castBollard,
   castLantern,
-  castPhoneBox,
-  castPillarBox,
   clipped,
   plainCastLantern,
   signBracket,
@@ -95,7 +95,7 @@ export function lantern(kit: StreetKit, iron: Shade, glass: Shade, near = true, 
 
 export function pillarBox(kit: StreetKit, x: number, z: number) {
   if (kit.fine) {
-    castPillarBox(kit, x, z);
+    royalPillarBox(kit, x, z);
     return;
   }
   const red = 0xc01f22;
@@ -109,7 +109,7 @@ export function pillarBox(kit: StreetKit, x: number, z: number) {
 
 export function phoneBox(kit: StreetKit, x: number, z: number, shine: number) {
   if (kit.fine) {
-    castPhoneBox(kit, x, z, shine);
+    phoneBoxWithin(kit, x, z, shine);
     return;
   }
   const red = 0xc4201f;
@@ -173,39 +173,74 @@ export function bollard(kit: StreetKit, x: number, z: number, band: Shade = 0xe8
   kit.ball('solid', IRON, [x, 0.88, z], [0.115, 0.09, 0.115]);
 }
 
-export function leafPicture(shape: 'leaf' | 'maple' | 'blossom'): Painter {
+type LeafShape = 'leaf' | 'maple' | 'blossom';
+
+const isWinter = () => seasonNow()?.season === 'winter';
+
+function paintLeaves(ctx: CanvasRenderingContext2D, shape: LeafShape, w: number, h: number) {
+  const rng = makeRng(shape.length * 77);
+  for (let i = 0; i < 74; i++) {
+    const angle = rng() * Math.PI * 2;
+    const reach = Math.sqrt(rng()) * w * 0.4;
+    const tone = 150 + Math.floor(rng() * 105);
+    ctx.save();
+    ctx.translate(w / 2 + Math.cos(angle) * reach, h / 2 + Math.sin(angle) * reach);
+    ctx.rotate(angle + rng() * 2 - 1);
+    ctx.fillStyle = `rgb(${tone}, ${tone}, ${tone - 14})`;
+    const size = w * (0.05 + rng() * 0.035);
+    ctx.beginPath();
+    if (shape === 'maple') {
+      for (let k = 0; k < 10; k++) {
+        const r = size * (k % 2 ? 0.62 : 1.35);
+        ctx.lineTo(Math.cos((k * Math.PI) / 5) * r, Math.sin((k * Math.PI) / 5) * r);
+      }
+    } else if (shape === 'blossom') {
+      for (let k = 0; k < 5; k++)
+        ctx.ellipse(
+          Math.cos(k * 1.257) * size * 0.5,
+          Math.sin(k * 1.257) * size * 0.5,
+          size * 0.55,
+          size * 0.55,
+          0,
+          0,
+          7
+        );
+    } else ctx.ellipse(0, 0, size * 1.35, size * 0.62, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function paintTwigs(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const rng = makeRng(419);
+  ctx.lineCap = 'round';
+  const fork = (x: number, y: number, angle: number, length: number, order: number) => {
+    const bend = angle + (rng() - 0.5) * 0.35;
+    const [toX, toY] = [x + Math.cos(bend) * length, y - Math.sin(bend) * length];
+    const tone = 150 + Math.floor(rng() * 55);
+    ctx.strokeStyle = `rgb(${tone}, ${tone - 6}, ${tone - 14})`;
+    ctx.lineWidth = w * (0.008 + order * 0.0065);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(toX, toY);
+    ctx.stroke();
+    if (order === 0) return;
+    const shoots = order > 2 ? 3 : 2;
+    for (let i = 0; i < shoots; i++)
+      fork(toX, toY, bend + (i - (shoots - 1) / 2) * pickFloat(rng, 0.55, 0.95), length * 0.74, order - 1);
+  };
+  fork(w / 2, h, Math.PI / 2, h * 0.25, 4);
+}
+
+export function leafPicture(shape: LeafShape): Painter {
   return (ctx, _, w, h) => {
-    const rng = makeRng(shape.length * 77);
-    for (let i = 0; i < 74; i++) {
-      const angle = rng() * Math.PI * 2;
-      const reach = Math.sqrt(rng()) * w * 0.4;
-      const tone = 150 + Math.floor(rng() * 105);
-      ctx.save();
-      ctx.translate(w / 2 + Math.cos(angle) * reach, h / 2 + Math.sin(angle) * reach);
-      ctx.rotate(angle + rng() * 2 - 1);
-      ctx.fillStyle = `rgb(${tone}, ${tone}, ${tone - 14})`;
-      const size = w * (0.05 + rng() * 0.035);
-      ctx.beginPath();
-      if (shape === 'maple') {
-        for (let k = 0; k < 10; k++) {
-          const r = size * (k % 2 ? 0.62 : 1.35);
-          ctx.lineTo(Math.cos((k * Math.PI) / 5) * r, Math.sin((k * Math.PI) / 5) * r);
-        }
-      } else if (shape === 'blossom') {
-        for (let k = 0; k < 5; k++)
-          ctx.ellipse(
-            Math.cos(k * 1.257) * size * 0.5,
-            Math.sin(k * 1.257) * size * 0.5,
-            size * 0.55,
-            size * 0.55,
-            0,
-            0,
-            7
-          );
-      } else ctx.ellipse(0, 0, size * 1.35, size * 0.62, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
+    if (!isWinter()) return paintLeaves(ctx, shape, w, h);
+    ctx.save();
+    ctx.scale(0.5, 1);
+    paintLeaves(ctx, shape, w, h);
+    ctx.translate(w, 0);
+    paintTwigs(ctx, w, h);
+    ctx.restore();
   };
 }
 
@@ -242,7 +277,8 @@ export function crown(
     }
     return;
   }
-  leafCards(kit, own, leaf, [x, y, z], [w, h, d], count, size, bushColours(colours));
+  const leaves = isWinter() ? part(leaf, 0, 0, 0.5, 1) : leaf;
+  leafCards(kit, own, leaves, [x, y, z], [w, h, d], count, size, bushColours(colours));
 }
 
 function leafCards(
@@ -282,6 +318,44 @@ function leafCards(
   }
 }
 
+type Spot = readonly [x: number, y: number, z: number];
+
+function twigCards(
+  kit: StreetKit,
+  rng: Rng,
+  twig: UvRect,
+  limbs: readonly (readonly [Spot, Spot])[],
+  each: number,
+  size: number,
+  colours: readonly number[]
+) {
+  const eye = eyeIn(kit);
+  const [foot, heading, across, face] = Array.from({ length: 4 }, () => new THREE.Vector3());
+  limbs.forEach(([from, to], limb) => {
+    const [start, end] = [new THREE.Vector3(...from), new THREE.Vector3(...to)];
+    for (let i = 0; i < each; i++) {
+      const last = i === each - 1;
+      foot.lerpVectors(start, end, last ? 1 : 0.4 + (0.6 * i) / (each - 1));
+      const turn = i * 2.399 + limb;
+      const splay = last ? 0.2 : pickFloat(rng, 0.7, 1.2);
+      heading.subVectors(end, start).normalize();
+      heading.x += Math.cos(turn) * splay;
+      heading.z += Math.sin(turn) * splay;
+      heading.y += pickFloat(rng, 0, 0.5);
+      heading.normalize();
+      across.crossVectors(heading, face.subVectors(eye, foot)).normalize();
+      across.applyAxisAngle(heading, pickFloat(rng, -0.7, 0.7));
+      face.crossVectors(across, heading);
+      const long = size * pickFloat(rng, 0.8, 1.2);
+      const basis = new THREE.Matrix4().makeBasis(across, heading, face);
+      const normal = new THREE.Vector3(heading.x, heading.y + 0.45, heading.z).normalize();
+      const tone = tinted(pickFrom(rng, colours), 0.78 + 0.24 * rng());
+      const middle = foot.clone().addScaledVector(heading, long * 0.49);
+      kit.card(tone, middle, normal, new THREE.Quaternion().setFromRotationMatrix(basis), long, twig);
+    }
+  });
+}
+
 export function tree(
   kit: StreetKit,
   rng: Rng,
@@ -302,29 +376,24 @@ export function tree(
   const lean = pickFloat(own, -0.25, 0.25);
   const fork = 2.6 * scale;
   kit.rod('solid', bark, [x, 0, z], [x + lean, fork, z], 0.15 * scale);
-  for (let i = 0; i < 4; i++) {
+  const limbs = Array.from({ length: 4 }, (_, i): readonly [Spot, Spot] => {
     const angle = (i / 4) * Math.PI * 2 + own();
     const reach = pickFloat(own, 0.75, 1.2) * scale;
     const top = fork + pickFloat(own, 1.1, 1.9) * scale;
-    kit.rod(
-      'solid',
-      bark,
+    return [
       [x + lean, fork - 0.1, z],
       [x + lean + Math.cos(angle) * reach, top, z + Math.sin(angle) * reach],
-      0.06 * scale
-    );
-  }
+    ];
+  });
+  for (const [from, to] of limbs) kit.rod('solid', bark, from, to, 0.06 * scale);
   const foot = kit.world(x, 0, z);
-  leafCards(
-    kit,
-    own,
-    leaf,
-    [x + lean, fork + 1.7 * scale, z],
-    [1.75 * scale, 1.5 * scale, 1.75 * scale],
-    34,
-    1.75 * scale,
-    treeThisSeason({ species, height: 6.6 * scale, colours }, luckAt(foot.x, foot.z)).colours
-  );
+  const { colours: worn } = treeThisSeason({ species, height: 6.6 * scale, colours }, luckAt(foot.x, foot.z));
+  if (isWinter()) {
+    twigCards(kit, own, part(leaf, 0.5, 0, 1, 1), limbs, 8, 1.7 * scale, worn);
+    return;
+  }
+  const [wide, high] = [1.75 * scale, 1.5 * scale];
+  leafCards(kit, own, leaf, [x + lean, fork + 1.7 * scale, z], [wide, high, wide], 34, wide, worn);
 }
 
 export function topiary(kit: StreetKit, x: number, y: number, z: number, planter: Shade, spiral = false) {
@@ -398,6 +467,8 @@ export function table(kit: StreetKit, x: number, z: number, cloth: Shade, chair:
   }
 }
 
+const SIGNS_IN_FULL = 24;
+
 export function hangingSign(
   kit: StreetKit,
   picture: UvRect,
@@ -407,11 +478,17 @@ export function hangingSign(
   h: number,
   frame: Shade = IRON
 ) {
-  if (kit.fine && kit.world(x, 0, 0).length() < 40) signBracket(kit, x, y, w, h, frame);
-  else {
-    kit.rod('solid', frame, [x, y + h + 0.12, 0], [x, y + h + 0.12, w + 0.35], 0.025);
-    kit.slab('solid', frame, [x, y + h / 2, 0.25 + w / 2], [0.07, h + 0.08, w + 0.08]);
-  }
+  const hold = (own: StreetKit) => {
+    if (own.fine) signBracket(own, 0, y, w, h, frame);
+    else {
+      own.rod('solid', frame, [0, y + h + 0.12, 0], [0, y + h + 0.12, w + 0.35], 0.025);
+      own.slab('solid', frame, [0, y + h / 2, 0.25 + w / 2], [0.07, h + 0.08, w + 0.08]);
+    }
+  };
+  kit.at(x, 0, 0, 0, () => {
+    if (kit.seenFrom() < SIGNS_IN_FULL) hold(kit);
+    else kit.stall(hold, { plain: true });
+  });
   kit.sheet('pane', 0xffffff, [x + 0.045, y, 0.25 + w], [0, 0, -w], [0, h, 0], 0xffffff, picture);
   kit.sheet('pane', 0xffffff, [x - 0.045, y, 0.25], [0, 0, w], [0, h, 0], 0xffffff, picture);
 }

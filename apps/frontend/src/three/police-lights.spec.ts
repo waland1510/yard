@@ -34,6 +34,18 @@ it('policeLights_comeAndGo_neverChangeHowManyLightsThereAre', () => {
   expect(scene.children).toHaveLength(0);
 });
 
+it('policeLights_byDay_leaveTheSignsReadable', () => {
+  const beam = (daylight: number) => {
+    const scene = new THREE.Scene();
+    const police = createPoliceLights(scene);
+    police.aim('north', 1);
+    for (let t = 0; t < 5; t += 0.05) police.tick(0.05, 1, daylight);
+    return seen(scene).beam;
+  };
+  expect(beam(1)).toBeGreaterThan(0);
+  expect(beam(1)).toBeLessThan(beam(0) / 5);
+});
+
 it('policeLights_turning_stayOutOfTheStillReflection', () => {
   const scene = new THREE.Scene();
   createPoliceLights(scene);
@@ -51,4 +63,26 @@ it('policeLights_themedSearch_projectsBothColours', () => {
   });
   expect(beams).toEqual(['ff4ca9', '66efff']);
   lights.dispose();
+});
+
+it('policeLights_somebodyComingUpTheRoad_backOffInsteadOfBeingRiddenThrough', () => {
+  const scene = new THREE.Scene();
+  const police = createPoliceLights(scene);
+  police.aim('north', 1);
+  const camera = new THREE.PerspectiveCamera();
+  const glows: THREE.Sprite[] = [];
+  scene.traverse((object) => {
+    if (object instanceof THREE.Sprite) glows.push(object);
+  });
+  const spot = new THREE.Vector3();
+  for (let along = 0; along < 40; along += 0.5) {
+    camera.position.set(0, 1.7, -along);
+    camera.updateMatrixWorld();
+    for (const glow of glows)
+      glow.onBeforeRender(null as never, scene, camera, glow.geometry, glow.material, null as never);
+    police.tick(0.05, 1);
+    scene.updateMatrixWorld();
+    for (const glow of glows) expect(glow.getWorldPosition(spot).distanceTo(camera.position)).toBeGreaterThan(12);
+  }
+  police.dispose();
 });

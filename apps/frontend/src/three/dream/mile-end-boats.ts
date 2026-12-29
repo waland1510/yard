@@ -6,7 +6,8 @@ import type { UvRect } from '../mesh-batch';
 import { pickFloat } from '../rng';
 import { type Berth, roofOf } from '../stagecraft/mile-end-boats';
 import type { Painter } from '../street-atlas';
-import { BULB, lit, StreetKit, tinted } from '../street-kit';
+import { BULB, lit, type Point, StreetKit, tinted } from '../street-kit';
+import { bead, rose } from './blooms';
 import { loft, type Rib } from './hyde-park-loft';
 
 type Rng = () => number;
@@ -66,13 +67,8 @@ function cupcake(kit: StreetKit, x: number, y: number, z: number, size: number, 
   for (let i = 0; i < 16; i++) {
     const [a, k] = [i * 2.4, i % 3];
     const r = [0.58, 0.45, 0.3][k] * size;
-    kit.bud(
-      'trim',
-      SWEETS[i % 6],
-      [x + Math.cos(a) * r, y + size * (0.64 + k * 0.2), z + Math.sin(a) * r],
-      size * 0.045,
-      i
-    );
+    const at: Point = [x + Math.cos(a) * r, y + size * (0.64 + k * 0.2), z + Math.sin(a) * r];
+    bead(kit, 'trim', SWEETS[i % 6], at, size * 0.045, i);
   }
 }
 
@@ -88,7 +84,7 @@ function weddingCake(kit: StreetKit, y: number, z: number) {
       const a = (k / drops) * Math.PI * 2;
       const [s, c] = [Math.sin(a) * r, Math.cos(a) * r];
       kit.shape(BULB, 'trim', 0xffffff, [s, foot + tall - 0.05, z + c], [0.12, k % 2 ? 0.26 : 0.16, 0.12]);
-      if (kit.fine) kit.bud('trim', i % 2 ? HOT : GOLD, [s * 1.02, foot + 0.06, z + c * 1.02], 0.055, k);
+      if (kit.fine) bead(kit, 'trim', i % 2 ? HOT : GOLD, [s * 1.02, foot + 0.06, z + c * 1.02], 0.055, k);
     }
     foot += tall;
   }
@@ -134,14 +130,10 @@ function bucket(kit: StreetKit, rng: Rng, x: number, y: number, z: number, size:
     const [a, luck] = [i * 2.4, rng()];
     if (!kit.fine && i % 3) continue;
     const r = size * 0.42 * Math.sqrt((i + 0.4) / 11);
-    const grow = kit.fine ? 0.145 : 0.24;
-    kit.bud(
-      'trim',
-      i % 4 === 3 ? 0xffffff : bloom,
-      [x + Math.cos(a) * r, y + size * (1.06 - r * 0.4 + luck * 0.12), z + Math.sin(a) * r],
-      size * grow,
-      a
-    );
+    const at: Point = [x + Math.cos(a) * r, y + size * (1.06 - r * 0.4 + luck * 0.12), z + Math.sin(a) * r];
+    const colour = i % 4 === 3 ? 0xffffff : bloom;
+    if (!kit.fine) bead(kit, 'trim', colour, at, size * 0.24, a);
+    else rose(kit, colour, at, [Math.cos(a) * r * 2, 0.7, Math.sin(a) * r * 2], size * 0.18, { spin: a, light: true });
   }
 }
 

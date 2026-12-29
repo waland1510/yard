@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { DANCE_LENGTH } from '../core/lion-drums';
 import type { Vec } from './figure-maths';
-import { mix, Sculpt, smooth, type Tone } from './figure-sculpt';
+import { hill, mix, Sculpt, smooth, type Tone } from './figure-sculpt';
 import { footwear } from './figure-shoes';
 import { tuft } from './figure-tufts';
-import { lionCape } from './lion-cape';
+import { underRoof } from './ground-cover';
+import { lionCape, RUMP } from './lion-cape';
+import { lionCloth, lionFace } from './lion-cloth';
 import { HINGE, lionJaw, lionMask } from './lion-mask';
 import { markRestless } from './mesh-flags';
 import type { QualityTier } from './post-processing';
@@ -18,6 +20,8 @@ const TAU = Math.PI * 2;
 const LION: Vec = [-0.31, 0.084, -7.53];
 const REAR: Vec = [1.2, 0, -1.42];
 const REAR_YAW = Math.atan2(0.12 - REAR[0], -0.22 - REAR[2]);
+const END: Vec = [-Math.sin(REAR_YAW) * RUMP, 0, -0.17 - Math.cos(REAR_YAW) * RUMP];
+const FLANK: Vec = [Math.cos(REAR_YAW), 0, -Math.sin(REAR_YAW)];
 
 const GOLD: Tone = [0.62, 0.38, 0.07];
 
@@ -32,6 +36,38 @@ const SLIPPER = footwear('lion-slipper', (sculpt, near) => {
     });
   }
 });
+
+const TAIL: Prop = {
+  name: 'lion-tail',
+  model: (grain) => {
+    const near = grain === 'near';
+    const bones = [
+      [-0.05, 0.05, 0.05],
+      [0.04, -0.06, 0.046],
+      [0.15, -0.14, 0.04],
+      [0.27, -0.16, 0.034],
+      [0.37, -0.11, 0.026],
+      [0.4, -0.08, 0],
+    ];
+    const sculpt = new Sculpt().tube(
+      bones.map(([y, z, r], i) => ({ at: [0, y, z] as const, rx: r, ry: r, tone: i % 2 ? GOLD : [0.36, 0.012, 0.02] })),
+      near ? 9 : 5
+    );
+    for (let i = 0; i < (near ? 18 : 7); i++) {
+      const angle = i * 2.4;
+      const [side, ahead] = [Math.sin(angle), Math.cos(angle)];
+      const low = i / (near ? 17 : 6);
+      tuft(sculpt, near, {
+        root: [side * 0.012, 0.38 - 0.1 * low, -0.1 - 0.05 * low + ahead * 0.012],
+        reach: [side * (0.07 + 0.06 * low), 0.13 - 0.08 * low, ahead * (0.07 + 0.06 * low) + 0.03],
+        wide: near ? 0.034 : 0.05,
+        tone: i % 3 ? [0.75, 0.68, 0.5] : GOLD,
+        droop: 0.05,
+      });
+    }
+    return sculpt.finish();
+  },
+};
 
 const DRUM: Prop = {
   name: 'lion-drum',
@@ -152,7 +188,7 @@ const lifted = (beat: number, hand: number) => {
   return since < 1 ? 0.06 * Math.sin(since * Math.PI) : 0.3 * Math.sin((since - 1) * Math.PI) ** 0.8;
 };
 
-export function lionDance(group: THREE.Group, quality: QualityTier = 'high') {
+export function* lionDance(group: THREE.Group, quality: QualityTier = 'high') {
   const grain = quality === 'high' ? 'near' : 'far';
   const lion = new THREE.Group();
   lion.position.set(...LION);
@@ -162,9 +198,16 @@ export function lionDance(group: THREE.Group, quality: QualityTier = 'high') {
   const jaw = new THREE.Group();
   jaw.name = 'lion-jaw';
   jaw.position.set(...HINGE);
-  const lacquer = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
-  const silk = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, side: THREE.DoubleSide });
+  const lacquer = new THREE.MeshStandardMaterial({ map: lionFace(), vertexColors: true, roughness: 0.5 });
+  const silk = new THREE.MeshStandardMaterial({
+    map: lionCloth(),
+    alphaTest: 0.5,
+    vertexColors: true,
+    roughness: 0.58,
+    side: THREE.DoubleSide,
+  });
   const cape = lionCape(grain);
+  yield;
   const parts = [
     { parent: head, mesh: new THREE.Mesh(lionMask(), lacquer) },
     { parent: jaw, mesh: new THREE.Mesh(lionJaw(), lacquer) },
@@ -174,12 +217,14 @@ export function lionDance(group: THREE.Group, quality: QualityTier = 'high') {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
-    mesh.material.userData.surface = 'none';
+    underRoof(mesh.material).userData.surface = 'none';
     markRestless(mesh);
     parent.add(mesh);
   }
+  parts[2].mesh.name = 'lion-cape';
   head.add(jaw);
   lion.add(head);
+  yield;
 
   const puppets = new Puppets();
   const [front, rear] = [dancer(0xc79a72), dancer(0xb98a63)].map((outfit) => new Mannequin(puppets, outfit));
@@ -187,6 +232,7 @@ export function lionDance(group: THREE.Group, quality: QualityTier = 'high') {
   const [drummer, cymbalist] = [player(0xcda27c, 'man'), player(0xd3aa86, 'woman')].map(
     (outfit) => new Mannequin(puppets, outfit)
   );
+  const tail = puppets.piece(TAIL, 0xffffff);
   const drum = puppets.piece(DRUM, 0xffffff, 'gloss');
   const sticks = [0, 1].map(() => puppets.piece('limb', 0x9a6a3c));
   const cymbals = [0, 1].map(() => puppets.piece(CYMBAL, 0xffffff, 'gloss'));
@@ -194,7 +240,9 @@ export function lionDance(group: THREE.Group, quality: QualityTier = 'high') {
     seed: 44,
     wardrobe: WARDROBES.soho,
   });
-  puppets.raise(group, grain, { mixed: true, names: { [SLIPPER.name]: 'lion-shoes' } });
+  yield* puppets.raiseInTurns(group, grain, { mixed: true, names: { [SLIPPER.name]: 'lion-shoes' } });
+
+  const [seam, ear, left] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
 
   function step(figure: Mannequin, first: number, feet: readonly Vec[], stance: Stance) {
     strike(figure, {
@@ -235,6 +283,7 @@ export function lionDance(group: THREE.Group, quality: QualityTier = 'high') {
     drummer.darken(0, 0, 0.4, 0.36);
     puppets.frame(x + sin * 0.72, LION[1], z + cos * 0.72, yaw);
     puppets.put(drum, 0, 0, 0);
+    puppets.block(0.34, 0.9);
   }
 
   function clashTheCymbals(seconds: number) {
@@ -288,8 +337,8 @@ export function lionDance(group: THREE.Group, quality: QualityTier = 'high') {
 
     const lift = (side: number) => 0.08 + jump + 0.12 * Math.max(0, side * pulse) * (1 - bow);
     const { scale } = front.outfit;
-    const yaw = -0.2 + 0.25 * sway;
-    front.stand(LION[0] + 0.244 * sway * 0.6, LION[1], LION[2] - 0.13, yaw);
+    const yaw = -0.45 + 0.25 * sway;
+    front.stand(LION[0] + 0.03 + 0.244 * sway * 0.6, LION[1], LION[2] - 0.13, yaw);
     const lean = 0.12 + 0.62 * bow + 0.2 * crouch;
     const neck = y / scale - 0.3;
     const hips = Math.min(neck - 0.62 * Math.cos(lean), front.rig.hipHeight - 0.02 + jump);
@@ -302,13 +351,13 @@ export function lionDance(group: THREE.Group, quality: QualityTier = 'high') {
         [-0.26, lift(-1), -0.08],
       ],
       {
-        hips: [0.05 * sway, hips - front.rig.hipHeight, -0.06 - 0.2 * bow],
+        hips: [0.05 * sway, hips - front.rig.hipHeight, -0.06 - 0.15 * bow],
         pelvis: [lean * 0.5, 0, 0],
         chest: [lean, 0.2 * sway, 0],
         head: [0.1, 0.2 * sway, 0],
         hands: [
-          { at: hold(1), still: true, curl: 1.4, pole: [1, -0.4, -0.2] },
-          { at: hold(-1), still: true, curl: 1.4, pole: [-1, -0.4, -0.2] },
+          { at: hold(1), still: true, curl: 1.4, pole: [0.3, -1, -0.1] },
+          { at: hold(-1), still: true, curl: 1.4, pole: [-0.3, -1, -0.1] },
         ],
       }
     );
@@ -329,24 +378,36 @@ export function lionDance(group: THREE.Group, quality: QualityTier = 'high') {
         chest: [1.4, 0, 0.04 * pulse],
         head: [1.75, 0, 0],
         hands: [
-          { at: [0.13, back - 0.2, 0.86], still: true, curl: 1.4, pole: [-0.1, -1, 0] },
-          { at: [-0.13, back - 0.2, 0.86], still: true, curl: 1.4, pole: [0.1, -1, 0] },
+          { at: [0.13, back - 0.2, 0.86], still: true, curl: 1.4, pole: [-0.4, -1, 0] },
+          { at: [-0.13, back - 0.2, 0.86], still: true, curl: 1.4, pole: [0.4, -1, 0] },
         ],
       }
     );
     rear.darken(0, 0.1, 0.5, 0.55, jump);
+    puppets.frame(LION[0] + REAR[0] / 2, LION[1], LION[2] + REAR[2] / 2, 0);
+    puppets.block(0.5, 1.7);
 
-    cape.hang(
-      (u) => [
-        head.position.x * (1 - u) + 1.36 * u + 0.115 * Math.sin(u * Math.PI) * sway,
-        mix(y + 0.18, back + 0.36, smooth(0, 0.45, u)) -
-          0.42 * smooth(0.8, 1, u) +
-          0.03 * Math.sin(t * 4 * Math.PI - 6 * u),
-        -0.17 - u * 1.48 + 0.23 * bow * (1 - u),
-      ],
-      [0.72, 0.69],
-      t
-    );
+    head.updateMatrix();
+    seam.set(0, 0.2, -0.2).applyMatrix4(head.matrix);
+    ear.set(1, 0, 0).transformDirection(head.matrix);
+    const spine = (k: number): Vec => {
+      const down = smooth(0, 0.42, k);
+      const ripple = 0.02 * Math.sin(t * 4 * Math.PI - 6 * k) * down;
+      return [
+        mix(seam.x, END[0], k) + 0.115 * hill(k, 0.35, 0.2) * sway,
+        mix(seam.y, back + 0.27, down) - 0.13 * smooth(0.72, 1, k) + ripple,
+        mix(seam.z, END[2], k),
+      ];
+    };
+    cape.hang((k) => {
+      left
+        .set(...FLANK)
+        .lerp(ear, 1 - smooth(0, 0.35, k))
+        .normalize();
+      return { at: spine(k), left: [left.x, left.y, left.z] };
+    }, t);
+    puppets.frame(...LION, 0);
+    puppets.put(tail, ...spine(0.92), 1, 0.12 * pulse, REAR_YAW, 0.35 * sway);
     beatTheDrum(seconds);
     clashTheCymbals(seconds);
     audience.pose(seconds, LION[1]);

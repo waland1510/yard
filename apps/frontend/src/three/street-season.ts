@@ -2,11 +2,14 @@ import * as THREE from 'three';
 import type { Season, SeasonalWorld } from '../core/seasons';
 import { cord } from './cord';
 import { seasonNow } from './foliage-season';
+import { firWreath, hungBasket, leafGarland, woundScarf } from './lamp-dress';
 import type { UvRect } from './mesh-batch';
+import { onApproach } from './near-front';
 import type { Painter, StreetAtlas } from './street-atlas';
-import { BULB, DOME, lit, type Point, type Shade, type StreetKit, tinted } from './street-kit';
+import { BULB, lit, type Point, type Shade, type StreetKit, tinted } from './street-kit';
 import { FRONTAGE } from './street-plan';
 import { festoon, leafPicture } from './street-props';
+import { stringLamp } from './string-lights';
 import { cone } from './toronto/pieces';
 
 export interface SeasonDress {
@@ -17,7 +20,7 @@ export interface SeasonDress {
 }
 
 const [LINE, SAG] = [6.1, 0.75];
-const PINE = [0x2c5a38, 0x356a41, 0x24492f] as const;
+const PINE = 0x356a41;
 const LEAFY = [0x5d8f3f, 0x74a84e, 0x4c7d38] as const;
 const TURNED = {
   classic: [0xd98a24, 0xb8571d, 0xe5b23a, 0x96421c],
@@ -25,8 +28,18 @@ const TURNED = {
 } as const;
 const WARM = lit(0xffd58e, 2.3);
 
-/** Only the lamps beside the player, and only on a desktop, are seen closely enough for every leaf. */
-const isFine = (kit: StreetKit, near: boolean) => kit.fine && near;
+interface View {
+  near: boolean;
+  close: boolean;
+}
+
+type Dress = (kit: StreetKit, view: View) => void;
+
+const worn =
+  (dress: Dress): SeasonDress['lamp'] =>
+  (kit, near) =>
+    onApproach(kit, (own, close) => dress(own, { near, close }));
+
 const threads = (kit: StreetKit) => (kit.fine ? 14 : 7);
 
 const STRINGS = [12.4, 23.2, 34.6] as const;
@@ -35,75 +48,58 @@ export const stringsAlong = ({ fine }: StreetKit) => (fine ? STRINGS : STRINGS.s
 export const isDecorated = ({ fine }: StreetKit, spot: number) => fine || spot < 2;
 
 const RING = new THREE.TorusGeometry(0.36, 0.12, 4, 9).rotateY(Math.PI / 2);
+const BOUND = (() => {
+  const ring = new THREE.TorusGeometry(0.36, 0.115, 5, 18).toNonIndexed().rotateY(Math.PI / 2);
+  const { position } = ring.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
+    const swell = 1 + 0.07 * Math.sin(Math.atan2(y, z) * 9 + x * 40);
+    position.setXYZ(i, x * swell, y * swell, z * swell);
+  }
+  ring.computeVertexNormals();
+  return ring;
+})();
 
-function wreath(kit: StreetKit, y: number, ribbon: Shade, near: boolean) {
-  if (!isFine(kit, near)) {
-    kit.shape(RING, 'trim', PINE[1], [0, y, 0], [1, 1, 1]);
-    kit.slab('trim', ribbon, [0, y - 0.38, 0], [0.26, 0.26, 0.2]);
-    if (near) for (const z of [-0.36, 0.36]) kit.shape(BULB, 'glow', WARM, [0, y + 0.1, z], [0.15, 0.05, 0.05]);
+function wreath(kit: StreetKit, y: number, ribbon: Shade, { near, close }: View) {
+  if (close) {
+    firWreath(kit, y, ribbon);
     return;
   }
-  const radius = 0.36;
-  for (let i = 0; i < 28; i++) {
-    const angle = (i / 28) * Math.PI * 2;
-    const [up, out] = [y + Math.sin(angle) * radius, Math.cos(angle) * radius];
-    kit.bud('trim', PINE[i % 3], [0, up, out], 0.11, i * 1.7);
-    if (i % 4 === 1) kit.bud('trim', 0xc8202a, [(i % 8 === 1 ? 1 : -1) * 0.1, up, out], 0.042, i);
-    if (i % 4 === 3) kit.bud('glow', WARM, [(i % 8 === 3 ? 1 : -1) * 0.1, up, out], 0.034, i);
-  }
-  for (const face of [-0.11, 0.11]) {
-    for (const side of [-1, 1]) {
-      kit.slab('trim', ribbon, [face, y - 0.33, side * 0.1], [0.03, 0.12, 0.17], [side * 0.5, 0, 0]);
-      kit.slab('trim', ribbon, [face, y - 0.5, side * 0.05], [0.02, 0.26, 0.07], [side * -0.24, 0, 0]);
-    }
-    kit.bud('trim', ribbon, [face * 1.2, y - 0.34, 0], 0.055, 1);
-  }
+  kit.shape(kit.fine ? BOUND : RING, 'trim', PINE, [0, y, 0], [1, 1, 1]);
+  kit.slab('trim', ribbon, [0, y - 0.38, 0], [0.26, 0.26, 0.2]);
+  if (near) for (const z of [-0.36, 0.36]) kit.shape(BULB, 'glow', WARM, [0, y + 0.1, z], [0.15, 0.05, 0.05]);
 }
 
-/** Somebody's scarf, for the lamp post that looked cold. */
-function scarf(kit: StreetKit) {
-  const stripes = [0xd52b2b, 0xf7f3ea] as const;
-  const [turns, tail] = kit.fine ? [4, 7] : [2, 3];
-  const [thick, long] = [0.3 / turns, 0.525 / tail];
-  for (let i = 0; i < turns; i++)
-    kit.post('trim', stripes[i % 2], [0, 1.42 + i * thick, 0], 0.135 - (i % 2) * 0.008, thick);
-  for (let i = 0; i < tail; i++)
-    kit.slab('trim', stripes[(i + 1) % 2], [0.05, 1.4 - i * long, 0.13], [0.15, long, 0.035], [0.1, 0, 0.06]);
-}
+const KNIT = [0xd52b2b, 0xf7f3ea] as const;
 
-function basket(kit: StreetKit, x: number, y: number, blooms: readonly number[], near: boolean) {
-  kit.rod('trim', 0x1b1d20, [0, y + 0.52, 0], [x, y + 0.52, 0], 0.018);
-  if (!isFine(kit, near)) {
-    kit.bud('trim', 0x5b4330, [x, y - 0.1, 0], 0.22, 0);
-    kit.bud('trim', LEAFY[0], [x, y + 0.05, 0], 0.24, 1);
-    for (let i = 0; i < 3; i++) {
-      const angle = i * 2.399;
-      const at = [x + Math.cos(angle) * 0.16, y + 0.2, Math.sin(angle) * 0.16] as const;
-      kit.shape(BULB, 'trim', blooms[i % blooms.length], at, [0.2, 0.17, 0.2], [0, i, 0]);
-    }
+function scarf(kit: StreetKit, { close }: View) {
+  if (close) {
+    woundScarf(kit, KNIT);
     return;
   }
-  for (const z of [-0.2, 0.2]) kit.rod('trim', 0x1b1d20, [x, y + 0.52, 0], [x, y, z], 0.008);
-  kit.shape(DOME, 'trim', 0x5b4330, [x, y, 0], [0.23, 0.2, 0.23], [Math.PI, 0, 0]);
-  for (let i = 0; i < 26; i++) {
-    const angle = i * 2.399;
-    const reach = 0.26 * Math.sqrt((i + 0.5) / 26);
-    const rise = y + 0.16 - reach * reach * 2.6;
-    const at = [x + Math.cos(angle) * reach, rise, Math.sin(angle) * reach] as const;
-    if (i % 4 === 0) kit.bud('trim', LEAFY[(i / 4) % 3], at, 0.09, i);
-    else kit.bud('trim', blooms[i % blooms.length], [at[0], at[1] + 0.04, at[2]], 0.07, i);
-  }
-  for (let i = 0; i < 9; i++) {
-    const angle = i * 0.7;
-    const [px, pz] = [x + Math.cos(angle) * 0.25, Math.sin(angle) * 0.25];
-    kit.shape(BULB, 'trim', LEAFY[i % 3], [px, y - 0.08 - (i % 3) * 0.09, pz], [0.07, 0.14, 0.07], [0, i, 0]);
-    if (i % 2) kit.bud('trim', blooms[i % blooms.length], [px * 1.02, y - 0.2 - (i % 3) * 0.07, pz * 1.1], 0.045, i);
-  }
+  for (let i = 0; i < 2; i++) kit.post('trim', KNIT[i], [0, 1.42 + i * 0.15, 0], 0.135 - i * 0.008, 0.15);
+  for (let i = 0; i < 3; i++)
+    kit.slab('trim', KNIT[(i + 1) % 2], [0.05, 1.4 - i * 0.175, 0.13], [0.15, 0.175, 0.035], [0.1, 0, 0.06]);
 }
 
-const baskets = (blooms: readonly number[]) => (kit: StreetKit, near: boolean) => {
-  for (const x of [-0.42, 0.42]) basket(kit, x, 2.45, blooms, near);
-};
+const baskets =
+  (blooms: readonly number[]): Dress =>
+  (kit, { close }) => {
+    for (const x of [-0.42, 0.42]) {
+      if (close) {
+        hungBasket(kit, x, 2.45, blooms);
+        continue;
+      }
+      kit.rod('trim', 0x1b1d20, [0, 2.97, 0], [x, 2.97, 0], 0.018);
+      kit.bud('trim', 0x5b4330, [x, 2.35, 0], 0.22, 0);
+      kit.bud('trim', LEAFY[0], [x, 2.5, 0], 0.24, 1);
+      for (let i = 0; i < 3; i++) {
+        const angle = i * 2.399;
+        const at = [x + Math.cos(angle) * 0.16, 2.65, Math.sin(angle) * 0.16] as const;
+        kit.shape(BULB, 'trim', blooms[i % blooms.length], at, [0.2, 0.17, 0.2], [0, i, 0]);
+      }
+    }
+  };
 
 const RIBS = [0, 1, 2, 3, 4, 5, 6, 7];
 
@@ -131,9 +127,13 @@ function pumpkin(kit: StreetKit, [x, y, z]: Point, size: number, face?: 1 | -1) 
   }
 }
 
-function leafSwag(kit: StreetKit, tones: readonly number[], near: boolean) {
-  const count = isFine(kit, near) ? 52 : near ? 14 : 12;
-  const wide = isFine(kit, near) ? 0.13 : 0.2;
+function leafSwag(kit: StreetKit, tones: readonly number[], { near, close }: View) {
+  if (close) {
+    leafGarland(kit, tones);
+    return;
+  }
+  const count = near ? 14 : 12;
+  const wide = 0.2;
   for (let i = 0; i < count; i++) {
     const t = i / count;
     const angle = t * Math.PI * 2 * 3;
@@ -179,20 +179,25 @@ function roadSign(kit: StreetKit, board: UvRect) {
 
 const thread = (kit: StreetKit, colour: number) => (a: Point, b: Point) => cord(kit, colour, a, b, 0.012);
 
+const COOL = lit(0xbfe0ff, 2);
+
 function lights(kit: StreetKit, z: number) {
-  festoon(
-    FRONTAGE,
-    LINE,
-    SAG,
-    kit.fine ? 38 : 16,
-    (x, y, i) => {
-      const light = i % 5 === 2 ? lit(0xbfe0ff, 2) : WARM;
-      kit.shape(BULB, 'glow', light, [x, y - 0.07, z], [0.08, 0.08, 0.08]);
-      if (kit.fine && i % 3 === 0) kit.shape(BULB, 'glow', WARM, [x, y - 0.34, z], [0.055, 0.055, 0.055]);
-    },
-    thread(kit, 0x1a2420),
-    z,
-    threads(kit)
+  kit.at(0, 0, z, 0, () =>
+    onApproach(kit, (own, close) =>
+      festoon(
+        FRONTAGE,
+        LINE,
+        SAG,
+        own.fine ? 38 : 16,
+        (x, y, i) => {
+          stringLamp(own, close, [x, y, 0], { colour: i % 5 === 2 ? COOL : WARM });
+          if (own.fine && i % 3 === 0) stringLamp(own, close, [x, y, 0], { colour: WARM, drop: 0.3, size: 0.046 });
+        },
+        thread(own, 0x1a2420),
+        0,
+        threads(own)
+      )
+    )
   );
   const [y, reach] = [LINE - SAG - 0.75, 0.62];
   const ice = lit(0xdff0ff, 1.9);
@@ -263,12 +268,12 @@ type Dresser = (atlas: StreetAtlas) => SeasonDress;
 
 const DRESS: Record<Season, Record<SeasonalWorld, Dresser>> = {
   winter: {
-    classic: () => ({ lamp: (kit, near) => wreath(kit, 2.62, 0xc8202a, near), across: lights }),
+    classic: () => ({ lamp: worn((kit, view) => wreath(kit, 2.62, 0xc8202a, view)), across: lights }),
     toronto: () => ({
-      lamp: (kit, near) => {
-        wreath(kit, 2.9, 0xf7f3ea, near);
-        if (near) scarf(kit);
-      },
+      lamp: worn((kit, view) => {
+        wreath(kit, 2.9, 0xf7f3ea, view);
+        if (view.near) scarf(kit, view);
+      }),
       across: lights,
     }),
   },
@@ -276,13 +281,13 @@ const DRESS: Record<Season, Record<SeasonalWorld, Dresser>> = {
     classic: (atlas) => {
       const leaf = atlas.cell('season-leaf', 200, 200, leafPicture('leaf'));
       const petals = [0xffd447, 0xffffff, 0xf58fb4, 0xf26d8d];
-      return { lamp: baskets(petals), across: (kit, z) => garland(kit, z, leaf, LEAFY, petals) };
+      return { lamp: worn(baskets(petals)), across: (kit, z) => garland(kit, z, leaf, LEAFY, petals) };
     },
     toronto: (atlas) => {
       const leaf = atlas.cell('season-leaf', 200, 200, leafPicture('blossom'));
       const petals = [0xffffff, 0xf9b9cf, 0xffffff, 0xf58fb4];
       const pinks = [0xf7bcd0, 0xfff3f6, 0xf39bbb];
-      return { lamp: baskets(petals), across: (kit, z) => garland(kit, z, leaf, pinks, LEAFY) };
+      return { lamp: worn(baskets(petals)), across: (kit, z) => garland(kit, z, leaf, pinks, LEAFY) };
     },
   },
   summer: {
@@ -290,7 +295,7 @@ const DRESS: Record<Season, Record<SeasonalWorld, Dresser>> = {
       const flag = atlas.cell('season-flag', 96, 112, pennant);
       const colours = [0xd9363e, 0xf7f3ea, 0x2f62ad, 0xf2c230, 0x3f9d6a];
       return {
-        lamp: baskets([0xe0312f, 0xff6a5a, 0xffffff, 0xd3207a]),
+        lamp: worn(baskets([0xe0312f, 0xff6a5a, 0xffffff, 0xd3207a])),
         across: (kit, z) => bunting(kit, z, flag, colours),
       };
     },
@@ -310,23 +315,23 @@ const DRESS: Record<Season, Record<SeasonalWorld, Dresser>> = {
     classic: (atlas) => {
       const leaf = atlas.cell('season-leaf', 200, 200, leafPicture('leaf'));
       return {
-        lamp: (kit, near) => {
-          leafSwag(kit, TURNED.classic, near);
-          if (!near) return;
+        lamp: worn((kit, view) => {
+          leafSwag(kit, TURNED.classic, view);
+          if (!view.near) return;
           pumpkin(kit, [-0.5, 0, 0], 0.25);
           if (kit.fine) pumpkin(kit, [0.46, 0, 0.06], 0.2);
-        },
+        }),
         across: (kit, z) => garland(kit, z, leaf, TURNED.classic, [WARM]),
       };
     },
     toronto: (atlas) => {
       const leaf = atlas.cell('season-leaf', 200, 200, leafPicture('maple'));
       return {
-        lamp: (kit, near) => {
-          leafSwag(kit, TURNED.toronto, near);
-          if (!near) return;
+        lamp: worn((kit, view) => {
+          leafSwag(kit, TURNED.toronto, view);
+          if (!view.near) return;
           for (const face of [-1, 1] as const) pumpkin(kit, [face * 0.5, 0, 0], 0.27, face);
-        },
+        }),
         across: (kit, z) => garland(kit, z, leaf, TURNED.toronto, [WARM]),
       };
     },

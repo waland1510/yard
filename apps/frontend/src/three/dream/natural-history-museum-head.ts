@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import { bow, HEART } from '../confections';
+import { HEART } from '../confections';
+import type { Steps } from '../in-turns';
 import { modelled } from '../modelled';
-import { clay, type Field, sculpt } from '../sculpture';
+import { type Cast, clay, type Field, sculpt, sculptAhead } from '../sculpture';
 import { Skeleton } from '../stagecraft/natural-history-museum-bones';
 import type { Point } from '../street-kit';
+import { bow } from './ribbon-bow';
 
 const SUGAR = 0xfff0f4;
 const BLUSH = 0xff9ccb;
@@ -37,16 +39,29 @@ const jawField = clay(
 );
 const [PALE, ROSY] = [new THREE.Color(SUGAR), new THREE.Color(0xff8fc2)];
 
+const skullCast = (fine: boolean): Cast => ({
+  low: [-0.85, -0.5, -0.9],
+  high: [0.85, 1, 2.35],
+  cell: fine ? 0.055 : 0.11,
+  colour: PALE,
+  patina: ROSY,
+});
+const jawCast = (fine: boolean): Cast => ({
+  low: [-0.75, -0.45, -0.35],
+  high: [0.75, 0.35, 2.1],
+  cell: fine ? 0.055 : 0.1,
+  colour: PALE,
+  patina: ROSY,
+});
+
+export function* headAhead(fine: boolean): Steps<void> {
+  yield* sculptAhead(skullField, skullCast(fine));
+  yield* sculptAhead(jawField, jawCast(fine));
+}
+
 export const headShape = (fine: boolean) =>
   modelled((kit) => {
-    const cell = fine ? 0.055 : 0.11;
-    const skull = sculpt(skullField, {
-      low: [-0.85, -0.5, -0.9],
-      high: [0.85, 1, 2.35],
-      cell,
-      colour: PALE,
-      patina: ROSY,
-    });
+    const skull = sculpt(skullField, skullCast(fine));
     kit.shape(skull, 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
     skull.dispose();
     const skeleton = new Skeleton(kit, fine, SUGAR, BLUSH);
@@ -64,14 +79,7 @@ export const headShape = (fine: boolean) =>
 
 export const jawShape = (fine: boolean) =>
   modelled((kit) => {
-    const cell = fine ? 0.055 : 0.1;
-    const jaw = sculpt(jawField, {
-      low: [-0.75, -0.45, -0.35],
-      high: [0.75, 0.35, 2.1],
-      cell,
-      colour: PALE,
-      patina: ROSY,
-    });
+    const jaw = sculpt(jawField, jawCast(fine));
     kit.shape(jaw, 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
     jaw.dispose();
     const skeleton = new Skeleton(kit, fine, SUGAR, BLUSH);

@@ -65,6 +65,15 @@ async function loadBus(): Promise<AudioBus> {
   return import('./audio-bus');
 }
 
+const isTune = ({ start }: FakeNode) => start.mock.calls.some(([, offset]) => offset !== undefined);
+
+const tuneOf = (audio: FakeContext) =>
+  vi.waitFor(() => {
+    const tune = audio.nodes.find(isTune);
+    if (!tune) throw new Error('No tune yet');
+    return tune;
+  });
+
 afterEach(() => vi.useRealTimers());
 
 it('audioBus_callStarts_cutsActiveAndFadingLandmarksButKeepsPublicEffects', async () => {
@@ -199,8 +208,8 @@ it('audioBus_stPauls_reusesAQuietlyLoopingPealWithDistinctStrikes', async () => 
   const bus = await loadBus();
   const stop = bus.startLandmarkAmbience('st-pauls');
   const audio = FakeContext.last;
-  const buffer = audio.createBuffer.mock.results[0].value;
-  const samples: Float32Array = buffer.getChannelData(0);
+  const bells = await tuneOf(audio);
+  const samples = (bells.buffer as AudioBuffer).getChannelData(0);
   const peak = (from: number, to: number) =>
     samples
       .slice(from * audio.sampleRate, to * audio.sampleRate)
@@ -271,7 +280,7 @@ it('camdenMarket_unmute_rejoinsTheBandOnTheCurrentBeat', async () => {
   const bus = await loadBus();
   const stop = bus.startLandmarkAmbience('camden-market', 18.25);
   const audio = FakeContext.last;
-  const [music] = audio.nodes.filter((node) => node.buffer);
+  const music = await tuneOf(audio);
   expect(music.start).toHaveBeenCalledWith(0, 2.25);
   const samples = (music.buffer as AudioBuffer).getChannelData(0);
   expect(samples).toHaveLength(audio.sampleRate * 16);
@@ -284,13 +293,40 @@ it('coventGarden_unmute_resumesTheWaltzInTimeWithTheAct', async () => {
   const bus = await loadBus();
   const stop = bus.startLandmarkAmbience('covent-garden', 20.4);
   const ctx = FakeContext.last;
-  const music = ctx.nodes.find((node) => node.buffer && node.loop);
-  if (!music) throw new Error('Missing waltz loop');
+  const music = await tuneOf(ctx);
   expect(music.start.mock.calls[0][1]).toBeCloseTo(1.2);
   const samples = (music.buffer as AudioBuffer).getChannelData(0);
   expect(samples).toHaveLength(ctx.sampleRate * 19.2);
   expect(samples.some((sample) => Math.abs(sample) > 0.05)).toBe(true);
   expect(samples.every((sample) => Math.abs(sample) < 1)).toBe(true);
+  stop?.();
+});
+
+it('audioBus_landmarkLeftBeforeItsTuneIsWritten_playsItOnTheNextVisitOnly', async () => {
+  const bus = await loadBus();
+  bus.startLandmarkAmbience('battersea')?.();
+  const audio = FakeContext.last;
+  await vi.waitFor(() => expect(audio.createBuffer).toHaveBeenCalledTimes(3));
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  const tunes = () => audio.nodes.filter(isTune);
+  expect(tunes()).toHaveLength(0);
+
+  const stop = bus.startLandmarkAmbience('battersea', 7);
+
+  expect(tunes()).toHaveLength(1);
+  expect(tunes()[0].start).toHaveBeenCalledWith(0, 7);
+  expect(audio.createBuffer).toHaveBeenCalledTimes(3);
+  stop?.();
+  expect(tunes()[0].stop).toHaveBeenCalledWith(FADE_END);
+});
+
+it('audioBus_tuneThatTookAWhile_joinsInWhereItWouldBeByThen', async () => {
+  const bus = await loadBus();
+  const stop = bus.startLandmarkAmbience('camden-market', 15.5);
+  const audio = FakeContext.last;
+  audio.currentTime = NOW + 0.75;
+  const music = await tuneOf(audio);
+  expect(music.start).toHaveBeenCalledWith(0, 0.25);
   stop?.();
 });
 
@@ -315,7 +351,7 @@ it('buckinghamPalace_unmute_resumesTheMarchOnTheParadeClock', async () => {
   const bus = await loadBus();
   const stop = bus.startLandmarkAmbience('buckingham-palace', 36.5);
   const audio = FakeContext.last;
-  const [music] = audio.nodes.filter((node) => node.buffer);
+  const music = await tuneOf(audio);
   expect(music.start).toHaveBeenCalledWith(0, 12.5);
   const samples = (music.buffer as AudioBuffer).getChannelData(0);
   expect(samples).toHaveLength(audio.sampleRate * 24);
@@ -328,8 +364,7 @@ it('chinatown_unmute_rejoinsTheDrumsAtTheDanceOffset', async () => {
   const bus = await loadBus();
   const stop = bus.startLandmarkAmbience('chinatown', 20.25);
   const audio = FakeContext.last;
-  const music = audio.nodes.find((node) => node.buffer);
-  if (!music) throw new Error('Missing lion drums');
+  const music = await tuneOf(audio);
   expect(music.start).toHaveBeenCalledWith(0, 4.25);
   const data = (music.buffer as AudioBuffer).getChannelData(0);
   expect(data).toHaveLength(audio.sampleRate * 16);
@@ -342,7 +377,7 @@ it('museum_unmute_resumesTheHallScoreAtTheVisitOffset', async () => {
   const bus = await loadBus();
   const stop = bus.startLandmarkAmbience('natural-history-museum', 23.5);
   const audio = FakeContext.last;
-  const [music] = audio.nodes.filter((node) => node.buffer);
+  const music = await tuneOf(audio);
   expect(music.start).toHaveBeenCalledWith(0, 3.5);
   const data = (music.buffer as AudioBuffer).getChannelData(0);
   expect(data).toHaveLength(audio.sampleRate * 20);
@@ -355,7 +390,7 @@ it('nottingHill_unmute_resumesTheWaltzAndCycleBellAtTheVisitOffset', async () =>
   const bus = await loadBus();
   const stop = bus.startLandmarkAmbience('notting-hill', 20.25);
   const audio = FakeContext.last;
-  const [music] = audio.nodes.filter((node) => node.buffer);
+  const music = await tuneOf(audio);
   expect(music.start).toHaveBeenCalledWith(0, 2.25);
   const data = (music.buffer as AudioBuffer).getChannelData(0);
   expect(data).toHaveLength(audio.sampleRate * 18);
@@ -368,7 +403,7 @@ it('battersea_unmute_resumesTheScoreInTimeWithTheStacks', async () => {
   const bus = await loadBus();
   const stop = bus.startLandmarkAmbience('battersea', 42.5);
   const audio = FakeContext.last;
-  const [music] = audio.nodes.filter((node) => node.buffer);
+  const music = await tuneOf(audio);
   expect(music.start).toHaveBeenCalledWith(0, 2.5);
   const samples = (music.buffer as AudioBuffer).getChannelData(0);
   expect(samples).toHaveLength(audio.sampleRate * 20);
@@ -381,7 +416,7 @@ it('somersetHouse_unmute_resumesTheWaltzAtTheSkatersVisitTime', async () => {
   const bus = await loadBus();
   const stop = bus.startLandmarkAmbience('somerset-house', 21);
   const audio = FakeContext.last;
-  const [music] = audio.nodes.filter((node) => node.buffer);
+  const music = await tuneOf(audio);
   expect(music.start).toHaveBeenCalledWith(0, 3);
   const samples = (music.buffer as AudioBuffer).getChannelData(0);
   expect(samples).toHaveLength(audio.sampleRate * 18);

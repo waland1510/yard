@@ -386,9 +386,9 @@ const harryPotter: RadioScript = {
   bus: {
     veteran: ['Elle a pris le Magicobus ? Alors elle a assez souffert pour ce soir.'],
     rookie: ['Le Magicobus ! Je suis déjà tombée à tous les étages de ce bus !'],
-    stickler: ['Le Magicobus n’a pas de ceintures. Il a à peine des sièges.'],
+    stickler: ['Le Magicobus n’a pas de ceintures. Les coussins ne comptent pas.'],
     theorist: ['Le Magicobus. Personne ne l’a vue monter. À bord, plus personne n’est en état de voir.'],
-    hungry: ['Magicobus. Le chocolat chaud est en supplément. On en boit la moitié, on porte le reste.'],
+    hungry: ['Magicobus. Le thé est en supplément. On en boit la moitié, on porte le reste.'],
   },
   underground: {
     veteran: ['Réseau de Cheminette. Vérifiez toutes les cheminées. Puis derrière vous.'],

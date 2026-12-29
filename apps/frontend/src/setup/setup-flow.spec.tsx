@@ -10,7 +10,8 @@ import { installMatchMedia } from '../test/match-media';
 import { SetupFlow } from './setup-flow';
 
 let arrivedWith: { length: 'quick' | 'full' } | null = null;
-vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn(), useLocation: () => ({ state: arrivedWith }) }));
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock('react-router-dom', () => ({ useNavigate: () => navigate, useLocation: () => ({ state: arrivedWith }) }));
 
 vi.mock('../net/rest-client', () => ({
   isServerAwake: vi.fn().mockResolvedValue(true),
@@ -205,6 +206,27 @@ describe('SetupFlow continue game', () => {
     await renderFlow();
     expect(useRunnerStore.getState().lastGamePath).toBe(remembered);
     expect(screen.queryByRole('button', { name: /continue/i }) !== null).toBe(offered);
+  });
+
+  it('setupFlow_clickMeantForANewGame_doesNotContinueTheLastOne', async () => {
+    useRunnerStore.getState().setLastGamePath(path);
+    vi.mocked(getGame).mockResolvedValueOnce({ status: 'active' } as GameState);
+    await renderFlow();
+    navigate.mockClear();
+    fireEvent.click(button(/continue/i));
+    expect(navigate).not.toHaveBeenCalled();
+    const now = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 600);
+    onTestFinished(() => now.mockRestore());
+    fireEvent.click(button(/continue/i));
+    expect(navigate).toHaveBeenCalledWith(path);
+  });
+
+  it('setupFlow_onArrival_doesNotScrollDownToItsMiddle', async () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    onTestFinished(() => focus.mockRestore());
+    await renderFlow();
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
   });
 
   it('setupFlow_nobodyCouldSayIfTheLastGameGoesOn_asksAgainUntilSomebodyCan', async () => {

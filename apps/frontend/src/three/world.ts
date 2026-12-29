@@ -7,6 +7,7 @@ import { layCover } from './ground-cover';
 import { lightLamps } from './lamp-light';
 import { createPostProcessing, type QualityTier } from './post-processing';
 import { createRehearsal } from './rehearsal';
+import { createShelter } from './shelter';
 import { createSkyDome } from './sky-dome';
 import { type SkyPalette, skyPalette } from './sky-palette';
 import { createStreetMirror } from './street-mirror';
@@ -24,23 +25,27 @@ export interface World {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   renderer: THREE.WebGLRenderer;
-  addTick: (fn: (dt: number, t: number) => void) => () => void;
+  addTick: (fn: (dt: number, t: number, own: number) => void) => () => void;
   /** Switch the post-processing fidelity tier (#3). */
   setQuality: (tier: QualityTier) => void;
   /** Apply a theme's sky, fog and lighting. */
   setAtmosphere: (themeId: string, time?: TimeOfYear | null) => void;
   setBackdrop: (backdrop: Backdrop | null) => void;
+  setRoofs: (roofs: readonly THREE.Box3[]) => void;
+  setShelter: (street: THREE.Object3D, except: readonly THREE.Object3D[]) => void;
+  readonly daylight: number;
   setPaused: (paused: boolean) => void;
   /** Something opaque lies over the street: draw it only when it has been rebuilt. */
   setCovered: (covered: boolean) => void;
   /** Call it after adding to the scene: the last frame is held until the new shaders are ready. */
   prepare: (signal?: AbortSignal) => Promise<void>;
   /** Gets hidden sets ready while the picture goes on, so that nothing stops when they are shown. */
-  prepareHidden: (sets: readonly THREE.Object3D[]) => Promise<void>;
+  prepareHidden: (sets: readonly THREE.Object3D[], signal?: AbortSignal) => Promise<void>;
   /** Keep the sharpness as it is, so a cinematic never changes halfway. */
   holdDetail: (held: boolean) => void;
   /** How fast the street runs: 1 is normal, lower is slow motion. */
   setPace: (pace: number) => void;
+  setTorch: (on: boolean) => void;
   destroy: () => void;
 }
 
@@ -58,19 +63,17 @@ const TIER_SETTINGS: Record<QualityTier, TierSettings> = {
 // Reuse at 60 Hz, but refresh every frame at 30 Hz so walking shadows keep up on a slower phone.
 const SHADOW_REUSE_MS = 25;
 
-/**
- * Facades and plates outlive their street in a cache, and would pile up on the graphics card
- * at every stop. A texture that is used again is simply uploaded again.
- */
-function unloadTextures(root: THREE.Object3D) {
+function texturesOf(root: THREE.Object3D): Set<THREE.Texture> {
+  const found = new Set<THREE.Texture>();
   root.traverse((obj) => {
     const { material } = obj as THREE.Mesh;
     for (const m of Array.isArray(material) ? material : material ? [material] : []) {
       for (const value of Object.values(m)) {
-        if (value instanceof THREE.Texture && !value.isRenderTargetTexture) value.dispose();
+        if (value instanceof THREE.Texture && !value.isRenderTargetTexture) found.add(value);
       }
     }
   });
+  return found;
 }
 
 interface WorldOptions {
@@ -128,12 +131,14 @@ export function createWorld(
   // Binding the first render target allocates it. Start at the requested tier even for shader preparation.
   const post = createPostProcessing(renderer, scene, camera, tier);
   // Procedural weather (#9) — tier-gated rain, toggled by setQuality.
-  const weather = createWeather(scene);
+  const shelter = createShelter(renderer);
+  const weather = createWeather(scene, shelter.uniforms);
   let time: TimeOfYear | null = null;
+  let daylight = 0;
   const streetMirror = createStreetMirror(renderer, scene, camera);
   const rehearsal = createRehearsal(renderer, scene, camera, post.compile);
 
-  const tickFns: ((dt: number, t: number) => void)[] = [];
+  const tickFns: Parameters<World['addTick']>[0][] = [];
   let raf = 0;
   let paused = false;
   let covered = false;
@@ -194,9 +199,17 @@ export function createWorld(
     governor.settle();
   });
 
+  const dropped = new Set<THREE.Texture>();
+  /** Must wait until the next street is in `scene`, or textures that both use are uploaded again. */
+  function unloadTextures() {
+    const kept = texturesOf(scene);
+    for (const texture of dropped) if (!kept.has(texture)) texture.dispose();
+    dropped.clear();
+  }
   scene.addEventListener('childremoved', ({ child }) => {
     shadowAt = -Infinity;
-    unloadTextures(child);
+    if (dropped.size === 0) queueMicrotask(unloadTextures);
+    for (const texture of texturesOf(child)) dropped.add(texture);
   });
 
   function draw(now: number) {
@@ -230,15 +243,17 @@ export function createWorld(
     if (stale || (!covered && !detailHeld && governor.frame(now - last))) applyDetail();
     stale = false;
     drawn = true;
-    const elapsed = ((now - last) / 1000) * pace;
-    const dt = Math.min(0.05, elapsed);
+    const passed = (now - last) / 1000;
+    const elapsed = passed * pace;
+    const [dt, own] = [Math.min(0.05, elapsed), Math.min(0.05, passed)];
     last = now;
     streetTime += elapsed;
     const t = streetTime;
-    for (const fn of tickFns) fn(dt, t);
+    for (const fn of tickFns) fn(dt, t, own);
     weather.tick(dt, t);
     if (!stillAir) heavens.drift(t);
     settleSky();
+    shelter.refresh();
     streetMirror.refresh();
     draw(now);
   }
@@ -303,6 +318,7 @@ export function createWorld(
   // Three uploads textures again by itself, but can't redraw a picture that was made on the card.
   function onRestored() {
     paintSky();
+    shelter.redraw();
     fitScreen();
   }
   canvas.addEventListener('webglcontextrestored', onRestored);
@@ -317,6 +333,11 @@ export function createWorld(
         const i = tickFns.indexOf(fn);
         if (i >= 0) tickFns.splice(i, 1);
       };
+    },
+    setRoofs: weather.setRoofs,
+    setShelter: shelter.under,
+    get daylight() {
+      return daylight;
     },
     setAtmosphere(themeId, now = null) {
       shadowAt = -Infinity;
@@ -334,7 +355,7 @@ export function createWorld(
       key.copy(palette.key);
       sun.color.setHex(a.sunColor);
       sun.intensity = a.sunIntensity;
-      const daylight = THREE.MathUtils.smoothstep(a.sunIntensity, 1.1, 2.6);
+      daylight = THREE.MathUtils.smoothstep(a.sunIntensity, 1.1, 2.6);
       post.setGrade(a.londonGrade ?? 1 - 0.35 * daylight, a.vivid ?? 0);
       setVehicleDaylight(daylight * THREE.MathUtils.smoothstep(a.environment ?? 0.3, 0.12, 0.3), scene);
       bounce.position.set(-key.x, Math.hypot(key.x, key.z) * 1.05, -key.z);
@@ -352,6 +373,9 @@ export function createWorld(
     },
     setPace(v) {
       pace = v;
+    },
+    setTorch(on) {
+      post.setTorch(on ? 1 : 0);
     },
     setPaused(v) {
       shadowAt = -Infinity;
@@ -371,11 +395,19 @@ export function createWorld(
       });
       await Promise.race([preparing, abandoned]);
     },
-    async prepareHidden(sets) {
+    async prepareHidden(sets, signal) {
+      const enough = new AbortController();
+      const stop = () => enough.abort();
+      if (leaving.signal.aborted || signal?.aborted) stop();
+      leaving.signal.addEventListener('abort', stop);
+      signal?.addEventListener('abort', stop);
       try {
-        await rehearsal.runHidden(sets, leaving.signal);
+        await rehearsal.runHidden(sets, enough.signal);
       } catch (error) {
         console.error('Street: could not prepare its shaders', error);
+      } finally {
+        leaving.signal.removeEventListener('abort', stop);
+        signal?.removeEventListener('abort', stop);
       }
     },
     holdDetail(v) {
@@ -389,6 +421,7 @@ export function createWorld(
       window.removeEventListener('resize', onResize);
       canvas.removeEventListener('webglcontextrestored', onRestored);
       weather.dispose();
+      shelter.dispose();
       lamps.dispose();
       post.dispose();
       streetMirror.dispose();

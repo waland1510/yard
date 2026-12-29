@@ -1,0 +1,7 @@
+.special-key {
+  padding: 1px 6px;
+  border: 1px solid currentcolor;
+  border-radius: 5px;
+  font: 600 11px var(--font-mono);
+  opacity: 0.75;
+}

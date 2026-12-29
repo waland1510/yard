@@ -88,15 +88,16 @@ interface Cut {
   steps: number;
   around: number;
   bow: boolean;
+  sparkle?: number;
 }
 
 /** Toe to -x, standing on y 0. */
-export function stiletto({ leather, steps, around, bow }: Cut) {
+export function stiletto({ leather, steps, around, bow, sparkle = 0.7 }: Cut) {
   const shell = new THREE.Color(leather);
   const parts = [
-    quilted(skin, steps, around, shell, 0.7),
+    quilted(skin, steps, around, shell, sparkle),
     quilted((s, v) => skin(s, v, 0.05), steps, around, LINING, 0),
-    quilted(heel, Math.round(steps * 0.3), Math.round(around * 0.5), shell, 0.5),
+    quilted(heel, Math.round(steps * 0.3), Math.round(around * 0.5), shell, sparkle * 0.72),
     quilted(sole, Math.round(steps * 0.5), 6, SOLE, 0),
   ];
   if (bow) parts.push(modelled(ribbonBow).toNonIndexed());

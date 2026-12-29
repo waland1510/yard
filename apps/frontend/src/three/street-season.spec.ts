@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 import * as THREE from 'three';
 import { BAKER_STREET, KINGS_CROSS, OXFORD_CIRCUS } from '../core/landmark-nodes';
-import { landmarkScene } from '../core/map-data';
+import { allNodes, landmarkScene } from '../core/map-data';
 import { SEASONAL_WORLDS, SEASONS, type TimeOfYear } from '../core/seasons';
 import { getActiveDirections } from '../game/connections';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
 import { survey } from '../test/set-contract';
+import { DISTRICTS, districtFor } from './districts';
 import { growIn, seasonNow } from './foliage-season';
+import { atOnce, type Steps } from './in-turns';
 import { buildIntersection } from './intersection';
-import { LANDMARKS } from './landmarks';
+import { LANDMARKS, type LandmarkScenery } from './landmarks';
 import type { QualityTier } from './post-processing';
 import { landmarkStaging, loadWorld } from './worlds';
 
@@ -30,9 +32,11 @@ beforeAll(async () => {
   installFakeCanvas();
   vi.spyOn(performance, 'now').mockReturnValue(0);
   for (const staging of [...STOPS].flatMap((stop) => landmarkScene(stop) ?? [])) {
-    const emptySet = () => ({ group: new THREE.Group(), tick: () => undefined, dispose: () => undefined });
-    vi.spyOn(LANDMARKS[staging], 'build').mockImplementation(emptySet);
-    vi.spyOn(landmarkStaging(staging, 'toronto'), 'build').mockImplementation(emptySet);
+    function* emptySet(): Steps<LandmarkScenery> {
+      return { group: new THREE.Group(), tick: () => undefined, dispose: () => undefined };
+    }
+    vi.spyOn(LANDMARKS[staging], 'raise').mockImplementation(emptySet);
+    vi.spyOn(landmarkStaging(staging, 'toronto'), 'raise').mockImplementation(emptySet);
   }
 }, 60_000);
 afterAll(() => vi.restoreAllMocks());
@@ -83,13 +87,21 @@ describe.each(EVERY)('%s in %s on %s', (_, world, tier, time) => {
   });
 
   it.each(GARDENS)('seasonGarden_%s_costsAboutTheSame', (garden) => {
-    const build = () => landmarkStaging(garden, world).build(tier);
+    const build = () => atOnce(landmarkStaging(garden, world).raise(tier));
     const usual = usually(`${garden}-${world}-${tier}`, () => survey(build()));
     const seen = survey(growIn(time, build));
     expect(seen.left).toEqual([]);
     expect(seen.draws).toBeLessThanOrEqual(usual.draws + 8);
     expect(seen.triangles).toBeLessThanOrEqual(usual.triangles * 1.1);
   });
+});
+
+it.each(SEASONS)('seasonStreet_in_%s_hasRoomOnThePictureSheetOfEveryDistrict', (season) => {
+  const time = { season, world: 'classic' } as const;
+  for (const district of DISTRICTS) {
+    const stop = allNodes().find(({ id }) => landmarkScene(id) === null && districtFor(id, 'classic') === district);
+    expect(() => streetAt(stop?.id ?? 0, 'classic', 'low', time)).not.toThrow();
+  }
 });
 
 it('growIn_afterABuild_forgetsTheSeason', () => {

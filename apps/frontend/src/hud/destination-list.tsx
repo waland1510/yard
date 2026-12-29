@@ -14,9 +14,9 @@ import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { GuardBadge } from './guard-badge';
 import { Icon, ticketIcon } from './icons';
 import { COLOR, FONT, RADIUS, SHADOW, TAP, TRANSPORT_CHIP } from './tokens';
-import { isTypingTarget } from './typing-target';
+import { isTypingTarget, letterOf } from './typing-target';
 import { useTypedNames } from './use-typed-names';
-import { isNarrowViewport, useNarrowViewport } from './use-viewport';
+import { isNarrowViewport, listCoversMap, useNarrowViewport } from './use-viewport';
 import './destination-list.css';
 
 const { moves: t, rides } = wording().table;
@@ -65,10 +65,11 @@ export function DestinationList({
   const chosenOpen = useRunnerStore((s) => s.movesPanel[surface]);
   const setMovesPanel = useRunnerStore((s) => s.setMovesPanel);
   const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
-  const open = chosenOpen ?? (surface === 'map' && !narrow && !onPhone);
+  const open = chosenOpen ?? (surface === 'map' && !narrow && !onPhone && !listCoversMap());
   const onStreet = surface === 'fpv';
   const iconOnly = narrow && !open;
   const listId = useId();
+  const navRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const focusFirstOnOpen = useRef(false);
@@ -84,10 +85,14 @@ export function DestinationList({
   useEffect(() => {
     if (sorted.length === 0) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== 'm' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+      if (letterOf(e) !== 'm' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
       if (isTypingTarget(e.target) || document.querySelector('[aria-modal="true"]')) return;
       e.preventDefault();
-      if (open) {
+      const focused = document.activeElement;
+      if (open && onStreet && focused instanceof HTMLElement && navRef.current?.contains(focused)) {
+        focused.blur();
+        setMovesPanel(surface, false);
+      } else if (open) {
         const first = listRef.current?.querySelector<HTMLButtonElement>(MOVE_SELECTOR);
         (first ?? toggleRef.current)?.focus();
       } else {
@@ -97,7 +102,7 @@ export function DestinationList({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, setMovesPanel, sorted.length, surface]);
+  }, [open, onStreet, setMovesPanel, sorted.length, surface]);
 
   useEffect(() => {
     if (!open || !focusFirstOnOpen.current) return;
@@ -126,6 +131,7 @@ export function DestinationList({
 
   return (
     <nav
+      ref={navRef}
       className={onStreet && !open ? 'hud-destinations hud-quiet' : 'hud-destinations'}
       aria-label={t.label}
       data-surface={surface}

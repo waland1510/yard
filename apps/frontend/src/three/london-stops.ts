@@ -22,7 +22,10 @@ import {
 } from './canvas-textures';
 import { DIRECTION_FORWARD, type Direction } from './directions';
 import { TAXI_BLACK } from './palette';
-import { timberPier } from './river-pier';
+import { dressPier, mooringLine } from './pier-fittings';
+import { NAME_BOARD, pierNameBoard, pierPrints } from './pier-prints';
+import { litPrints } from './print-book';
+import { DECK, GATE, gangways, timberPier } from './river-pier';
 import { makeRng, pickFrom, pickInt } from './rng';
 import { liveryFor, type StopLivery } from './stop-liveries';
 import { signMark } from './street-decals';
@@ -397,19 +400,28 @@ export function buildRiverPier(ctx: StopBuildCtx): THREE.Group {
       : ctx.nodeId === WESTMINSTER
         ? ctx.livery.pier.westminster
         : pickFrom(rng, ctx.livery.pier.names);
-  const signTex = trackTexture(ctx, makePierSignTexture(pierName));
-  const signMat = addMat(new THREE.MeshStandardMaterial({ map: signTex, side: THREE.DoubleSide }));
   // 6.0 is the middle of GANGWAY in `street-river`, the way down to this pier.
   const fwd = DIRECTION_FORWARD[ctx.dir];
   const right = new THREE.Vector3(0, 1, 0).cross(fwd).normalize();
   group.position.copy(fwd.clone().multiplyScalar(ROAD_HALF + 0.6)).add(right.multiplyScalar(6.0));
   applyDirection(group, ctx.dir);
   if (ctx.fine) {
-    group.add(standalone((kit) => timberPier(kit, { width: 2.6, from: 0.3, to: 8.3 }, ctx.livery.pier.paint), addMat));
+    const { paint, berth } = ctx.livery.pier;
+    const size = { width: 2.6, from: 0.3, to: 8.3 };
+    let notices = new THREE.BufferGeometry();
+    group.add(
+      standalone((kit) => {
+        timberPier(kit, size, paint);
+        notices = dressPier(kit, size, paint);
+        if (!berth) mooringLine(kit, [-1.0, DECK + 0.12, 7.78], [-2.2, 1.02, 7.2], 0.12);
+      }, addMat)
+    );
+    const prints = addMat(litPrints(pierPrints.picture(), { night: 0.2, day: 0.03 }));
+    group.add(new THREE.Mesh(addGeo(notices), prints));
     addTwoSidedSign(
       group,
-      addGeo(new THREE.PlaneGeometry(1.42, 0.55)),
-      signMat,
+      addGeo(new THREE.PlaneGeometry(NAME_BOARD.wide, NAME_BOARD.tall)),
+      addMat(litPrints(trackTexture(ctx, pierNameBoard(pierName, paint.iron)), { night: 0.22, day: 0.03 })),
       new THREE.Vector3(0, 2.62, 0.42),
       0,
       0.027
@@ -417,6 +429,8 @@ export function buildRiverPier(ctx: StopBuildCtx): THREE.Group {
     return group;
   }
 
+  const signTex = trackTexture(ctx, makePierSignTexture(pierName));
+  const signMat = addMat(new THREE.MeshStandardMaterial({ map: signTex, side: THREE.DoubleSide }));
   const plankMatA = addMat(new THREE.MeshStandardMaterial({ color: 0x6e4a25, roughness: 0.95 }));
   const plankMatB = addMat(new THREE.MeshStandardMaterial({ color: 0x7a5530, roughness: 0.95 }));
   const skirtMat = addMat(new THREE.MeshStandardMaterial({ color: 0x4a3a25, roughness: 1 }));
@@ -453,6 +467,7 @@ export function buildRiverPier(ctx: StopBuildCtx): THREE.Group {
     for (let i = 0; i < balusterCount; i++) {
       const t = (i + 0.5) / balusterCount;
       const z = 0.3 + t * (PIER_LEN - 0.2);
+      if (side < 0 && z > GATE.from && z < GATE.to) continue;
       const baluster = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 8)), ironMat);
       baluster.position.set(side * (PIER_WIDTH / 2 - 0.08), 0.7, z);
       group.add(baluster);
@@ -461,16 +476,21 @@ export function buildRiverPier(ctx: StopBuildCtx): THREE.Group {
       finial.position.set(side * (PIER_WIDTH / 2 - 0.08), 1.18, z);
       group.add(finial);
     }
-    const topRail = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.045, 0.045, PIER_LEN - 0.2, 10)), ironMat);
-    topRail.rotation.x = Math.PI / 2;
-    topRail.position.set(side * (PIER_WIDTH / 2 - 0.08), 1.15, PIER_LEN / 2 + 0.3);
-    group.add(topRail);
+    const ends = [0.4, PIER_LEN + 0.2] as const;
+    const rails = side < 0 ? [[ends[0], GATE.from] as const, [GATE.to, ends[1]] as const] : [ends];
+    for (const [from, to] of rails) {
+      const topRail = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.045, 0.045, to - from, 10)), ironMat);
+      topRail.rotation.x = Math.PI / 2;
+      topRail.position.set(side * (PIER_WIDTH / 2 - 0.08), 1.15, (from + to) / 2);
+      group.add(topRail);
+    }
   }
+  group.add(standalone((kit) => gangways(kit, ctx.livery.pier.paint), addMat));
 
-  addTwoSidedSign(group, addGeo(new THREE.PlaneGeometry(1.6, 0.55)), signMat, new THREE.Vector3(0, 1.7, 0.55));
-  for (const sx of [-0.7, 0.7]) {
-    const post = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.04, 0.04, 1.5, 8)), ironMat);
-    post.position.set(sx, 0.95, 0.55);
+  addTwoSidedSign(group, addGeo(new THREE.PlaneGeometry(2.36, 0.81)), signMat, new THREE.Vector3(0, 2.6, 0.55));
+  for (const side of [-1, 1]) {
+    const post = new THREE.Mesh(addGeo(new THREE.CylinderGeometry(0.045, 0.045, 2.85, 8)), ironMat);
+    post.position.set(side * (PIER_WIDTH / 2 - 0.08), 1.6, 0.55);
     group.add(post);
   }
 

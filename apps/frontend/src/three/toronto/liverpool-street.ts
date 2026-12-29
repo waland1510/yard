@@ -4,14 +4,15 @@ import type { Paint } from '../repaint';
 import { DOME, lit, type Point, type StreetKit, tinted } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { nowOpen, ORANGE, promises, SIGNS } from './liverpool-street-signs';
-import { balloons, DARK, raccoon, screen } from './pieces';
+import { balloons, DARK, screen } from './pieces';
+import { rocco } from './rocco';
 import { ledBoard } from './signs';
 import { raze } from './tower-hill-raze';
 
 const DECK = 0.92;
 const [WHITE, STEEL] = [0xe8edf0, 0xaab6be];
 const PARTY = [ORANGE, 0xffffff, 0xffc93c, ORANGE, 0xffffff, 0xd3262b, ORANGE];
-const BOX = { x: 13.1, wide: 6.3, high: 12.6, z: -26.4 };
+const BOX = { x: 12.83, wide: 5.76, high: 12.6, z: -26.4 };
 const SIDES = [-1, 1] as const;
 const hsl = { h: 0, s: 0, l: 0 };
 
@@ -107,8 +108,8 @@ export const liverpoolStreet: Restyle = {
     const next = atlas.cell('next-train', 380, 200, ledBoard(['NEXT TRAIN', 'IS ACTUALLY', 'HERE']));
 
     for (const side of SIDES) glassBox(kit, side, glaze);
-    screen(kit, dates, [-14, 2.9, BOX.z + 0.4], [4.9, 5.2]);
-    screen(kit, next, [14, 4.7, BOX.z + 0.4], [5, 2.7]);
+    screen(kit, dates, [-13.1, 2.9, BOX.z + 0.4], [4.9, 5.2]);
+    screen(kit, next, [13.1, 4.7, BOX.z + 0.4], [5, 2.7]);
     kit.at(0, 10.1, -26.4, 0, () => {
       kit.within(new THREE.Matrix4().makeRotationZ(0.05), () => {
         kit.slab('solid', DARK, [0, 1.6, -0.06], [16.2, 3.3, 0.06]);
@@ -120,7 +121,7 @@ export const liverpoolStreet: Restyle = {
 
     cake(kit, [0, DECK, -24.7]);
     kit.at(-9.1, 8.87, -23.4, 0.25, () => {
-      raccoon(kit, [0, 0, 0], { size: 1.7 });
+      rocco(kit, [0, 0, 0], { size: 1.7 });
       kit.shape(CONE, 'solid', ORANGE, [0, 1.28, 0.06], [0.2, 0.56, 0.2], [-0.1, 0, 0.12]);
       kit.slab('solid', 0xfff4e4, [0, 0.5, 0.5], [0.36, 0.26, 0.26]);
       kit.slab('solid', ORANGE, [0, 0.52, 0.5], [0.37, 0.07, 0.27]);

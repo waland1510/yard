@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { markLamp } from './lamp-light';
 import { parkIronwork } from './park-ironwork';
+import { onPlot, railedOff } from './park-plot';
 import type { QualityTier } from './post-processing';
 
 // Curve the nameplate itself, so the gold trim follows the iron arch even
@@ -68,9 +69,8 @@ function plainGates(group: THREE.Group) {
   for (const side of [-1, 1]) {
     const x = side * 3.92;
     piece(stone, x, 2.03, depth, 0.93, 4, 0.93);
-    for (const y of [0.22, 0.55, 3.44, 3.82, 4.1]) {
-      piece(y === 3.82 ? edge : stone, x, y, depth, 1.19, 0.18, 1.19);
-    }
+    piece(stone, x + side * 0.065, 0.22, depth, 1.06, 0.44, 1.19);
+    for (const y of [3.44, 3.82, 4.1]) piece(y === 3.82 ? edge : stone, x, y, depth, 1.19, 0.18, 1.19);
     for (let j = 1; j <= 6; j++) piece(edge, x, 0.55 + j * 0.41, depth, 0.94, 0.021, 0.94);
     piece(iron, x, 4.29, depth, 0.57, 0.24, 0.57);
     piece(warm, x, 4.75, depth, 0.47, 0.76, 0.47);
@@ -83,9 +83,11 @@ function plainGates(group: THREE.Group) {
     markLamp(group, { colour: 0xffb752, intensity: 0.1, reach: 4 }, { x, y: 4.65, z: depth + 0.63 });
 
     // Fixed perimeter, with a pair of open leaves angled into the park.
-    for (const y of [0.38, 1.77, 2.04]) piece(iron, side * 32.2, y, depth, 55.7, 0.073, 0.08);
+    for (const [near, far] of railedOff(side, 4.35, 60.05))
+      for (const y of [0.38, 1.77, 2.04]) piece(iron, side * ((near + far) / 2), y, depth, far - near, 0.073, 0.08);
     for (let i = 0; i < 198; i++) {
       const rx = side * (4.53 + i * 0.28);
+      if (onPlot(side, Math.abs(rx))) continue;
       piece(iron, rx, 1.14, depth, 0.046, 2.23, 0.046);
       piece(gold, rx, 2.34, depth, 0.067, 0.14, 0.067, point);
       if (i % 12 === 0) piece(iron, rx, 1.21, depth, 0.12, 2.4, 0.12);
@@ -123,7 +125,7 @@ function plainGates(group: THREE.Group) {
       piece(iron, side * 6.5 + dx, 0.4, -7.88, 0.085, 0.78, 0.09);
       piece(iron, side * 6.5 + dx, 0.62, -8.12, 0.077, 1.1, 0.085);
     }
-    piece(stone, side * 2.48, 0.17, -14.5, 0.14, 0.2, 5.3);
+    piece(stone, side * 2.48, 0.17, -15.25, 0.14, 0.2, 4);
   }
 
   for (let i = 0; i <= 28; i++) {

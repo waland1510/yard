@@ -1,8 +1,16 @@
 import * as THREE from 'three';
-import { DISC, flatUv, made, type Quad, spansOf } from '../front-shapes';
+import { WHOLE } from '../court-kit';
+import { DISC, flatUv, made, type Quad, RING, spansOf } from '../front-shapes';
+import { BALL } from '../goods-shapes';
+import type { Profile } from '../lathe';
 import type { UvRect } from '../mesh-batch';
+import { sawn } from '../pub-signs';
+import { limb } from '../stagecraft/bank-limb';
+import { turned } from '../street-furniture';
 import { lit, type Point, type StreetKit, tinted } from '../street-kit';
-import { DARK, raccoon } from './pieces';
+import { DARK } from './pieces';
+import { rocco } from './rocco';
+import { supercar } from './supercar';
 
 const SIDES = [-1, 1] as const;
 const YELLOW = 0xffc914;
@@ -60,8 +68,33 @@ function hull(stations: readonly Station[], tuck: number) {
 
 const SHELL = hull(BODY, 0.9);
 const GLASS = hull(CABIN, 0.72);
-const CUP = new THREE.CylinderGeometry(1.62, 1.12, 1, 28, 1, true).translate(0, 0.5, 0);
-const SLEEVE = new THREE.CylinderGeometry(1.53, 1.31, 1, 28, 1, true).translate(0, 0.5, 0);
+const CUP: Profile = [
+  [0, 0],
+  [1.06, 0],
+  [1.12, 0.07],
+  [1.58, 4.16],
+  [1.65, 4.2],
+  [1.65, 4.3],
+  [1.5, 4.32],
+];
+const SLEEVE: Profile = [
+  [1.24, 1.1],
+  [1.33, 1.13],
+  [1.53, 2.97],
+  [1.45, 3],
+];
+const LID: Profile = [
+  [1.6, 4.2],
+  [1.73, 4.22],
+  [1.73, 4.4],
+  [1.62, 4.46],
+  [1.54, 4.78],
+  [1.46, 4.85],
+  [1.36, 4.82],
+  [1.3, 4.7],
+  [0, 4.66],
+];
+const LABEL = new THREE.CylinderGeometry(1.5, 1.37, 1.5, 18, 1, true, -1.3, 1.5).translate(0, 2.06, 0);
 
 function wheel(kit: StreetKit, x: number, side: number) {
   kit.at(x, 0.35, side * 0.9, side > 0 ? 0 : Math.PI, () => {
@@ -73,46 +106,61 @@ function wheel(kit: StreetKit, x: number, side: number) {
   });
 }
 
+const PARKED: readonly (readonly [x: number, y: number, z: number, yaw: number, nod: number, roll: number])[] = [
+  [0.86, 0.93, -0.34, 0.4, 0, -0.41],
+  [0.72, 1, -0.05, -0.35, 0, -0.41],
+  [0.58, 1.06, 0.24, 0.2, 0, -0.41],
+  [0.9, 0.925, 0.4, -0.15, 0, -0.41],
+  [0.62, 1.04, -0.42, 0.7, 0, -0.41],
+  [0.18, 0.98, 0.75, 0, -0.62, 0.12],
+  [-0.12, 1, 0.755, 0, -0.62, -0.1],
+];
+
 function tickets(kit: StreetKit) {
-  for (let i = 0; i < 6; i++) {
-    const [tx, ty, tz] = [0.7 - (i % 2) * 0.2, 0.97 + (i % 2) * 0.09, -0.45 + i * 0.18];
-    kit.slab('solid', i % 2 ? TICKET : 0xffffff, [tx, ty, tz], [0.42, 0.015, 0.24], [0, (i % 3) * 0.5 - 0.4, -0.42]);
+  for (const [i, [x, y, z, yaw, nod, roll]] of PARKED.entries()) {
+    const onGlass = nod !== 0;
+    kit.within(new THREE.Matrix4().makeRotationZ(roll).setPosition(x, y, z), () => {
+      kit.slab('solid', i % 2 ? TICKET : 0xffffff, [0, 0, 0], onGlass ? [0.17, 0.26, 0.01] : [0.3, 0.01, 0.17], [
+        nod,
+        onGlass ? 0 : yaw,
+        0,
+      ]);
+      if (!onGlass) kit.slab('solid', 0xb3162c, [0, 0.0055, 0], [0.26, 0.004, 0.03], [0, yaw, 0]);
+    });
   }
-  for (const [i, tx] of [-0.15, -0.48, -0.85].entries())
-    kit.slab(
-      'solid',
-      i % 2 ? 0xffffff : TICKET,
-      [tx, 0.95 - i * 0.03, 0.74],
-      [0.2, 0.3, 0.015],
-      [-0.55, 0, i * 0.2 - 0.15]
-    );
 }
 
 /** The nose points along +x. */
-export function sportsCar(kit: StreetKit, [x, y, z]: Point, yaw: number) {
+export function sportsCar(kit: StreetKit, plate: UvRect, [x, y, z]: Point, yaw: number) {
   kit.at(x, y, z, yaw, () => {
-    kit.shape(SHELL, 'solid', YELLOW, [0, 0, 0], [1, 1, 1]);
-    kit.shape(GLASS, 'solid', 0x26323c, [0, 0, 0], [1, 1, 1]);
-    kit.slab('solid', YELLOW, [-0.2, 1.17, 0], [0.75, 0.05, 0.86], [0, 0, -0.05]);
-    for (const side of SIDES) {
-      for (const at of [1.42, -1.4]) wheel(kit, at, side);
-      kit.slab('solid', DARK, [-0.72, 0.62, side * 0.965], [0.5, 0.2, 0.06], [0, 0, 0.3]);
-      kit.slab('solid', DARK, [0, 0.24, side * 0.93], [2, 0.09, 0.08]);
-      kit.slab('glow', lit(0xfff4d0, 2.2), [2.0, 0.56, side * 0.62], [0.3, 0.05, 0.32], [0, side * -0.5, -0.3]);
-      kit.slab('glow', lit(0xff3524, 1.8), [-2.24, 0.74, side * 0.6], [0.06, 0.1, 0.42]);
-      kit.box('solid', DARK, [-1.95, 0.9, side * 0.62], [0.12, 0.32, 0.06]);
-      kit.slab('solid', YELLOW, [0.55, 0.98, side * 1.0], [0.16, 0.13, 0.22]);
-      kit.ball('pulse', lit(0xffa21c, 2.6), [2.02, 0.42, side * 0.86], [0.08, 0.06, 0.08]);
-    }
-    kit.slab('solid', tinted(YELLOW, 0.92), [-2.0, 1.25, 0], [0.42, 0.05, 1.9], [0, 0, 0.12]);
+    if (kit.fine) supercar(kit, YELLOW, plate);
+    else roughCar(kit);
     tickets(kit);
-    tinyDog(kit, [-0.35, 1.19, 0.1], 0.1);
-    raccoon(kit, [1.55, 0.7, 0.12], { size: 1.15, yaw: 0.25 });
-    kit.at(1.55, 0.7, 0.12, 0.25, () => {
-      for (const side of SIDES) kit.slab('solid', DARK, [side * 0.09, 0.735, 0.25], [0.15, 0.085, 0.04]);
-      kit.slab('solid', DARK, [0, 0.75, 0.255], [0.3, 0.025, 0.03]);
+    tinyDog(kit, [-0.12, 1.18, 0.1], 0.1);
+    const seat: Point = [1.5, kit.fine ? 0.635 : 0.7, 0.1];
+    rocco(kit, seat, { size: 1.05, yaw: 0.25 });
+    kit.at(...seat, 0.25, () => {
+      for (const side of SIDES) kit.slab('solid', DARK, [side * 0.082, 0.672, 0.23], [0.137, 0.078, 0.037]);
+      kit.slab('solid', DARK, [0, 0.686, 0.234], [0.27, 0.023, 0.028]);
     });
   });
+}
+
+function roughCar(kit: StreetKit) {
+  kit.shape(SHELL, 'solid', YELLOW, [0, 0, 0], [1, 1, 1]);
+  kit.shape(GLASS, 'solid', 0x26323c, [0, 0, 0], [1, 1, 1]);
+  kit.slab('solid', YELLOW, [-0.2, 1.17, 0], [0.75, 0.05, 0.86], [0, 0, -0.05]);
+  for (const side of SIDES) {
+    for (const at of [1.42, -1.4]) wheel(kit, at, side);
+    kit.slab('solid', DARK, [-0.72, 0.62, side * 0.965], [0.5, 0.2, 0.06], [0, 0, 0.3]);
+    kit.slab('solid', DARK, [0, 0.24, side * 0.93], [2, 0.09, 0.08]);
+    kit.slab('glow', lit(0xfff4d0, 2.2), [2.0, 0.56, side * 0.62], [0.3, 0.05, 0.32], [0, side * -0.5, -0.3]);
+    kit.slab('glow', lit(0xff3524, 1.8), [-2.24, 0.74, side * 0.6], [0.06, 0.1, 0.42]);
+    kit.box('solid', DARK, [-1.95, 0.9, side * 0.62], [0.12, 0.32, 0.06]);
+    kit.slab('solid', YELLOW, [0.55, 0.98, side * 1.0], [0.16, 0.13, 0.22]);
+    kit.ball('pulse', lit(0xffa21c, 2.6), [2.02, 0.42, side * 0.86], [0.08, 0.06, 0.08]);
+  }
+  kit.slab('solid', tinted(YELLOW, 0.92), [-2.0, 1.25, 0], [0.42, 0.05, 1.9], [0, 0, 0.12]);
 }
 
 function tinyDog(kit: StreetKit, [x, y, z]: Point, yaw: number) {
@@ -133,18 +181,46 @@ function tinyDog(kit: StreetKit, [x, y, z]: Point, yaw: number) {
   });
 }
 
-export function dearCoffee(kit: StreetKit, [x, y, z]: Point, tag: UvRect) {
-  const [height, brim] = [4.3, 1.62];
-  const [paper, gold] = [0xfdf6e8, 0xe2ab3c];
+const TAG = sawn(
+  'price tag',
+  [
+    [-1.36, 0],
+    [1.36, 0],
+    [1.36, 2.1],
+    [0.86, 2.62],
+    [-0.86, 2.62],
+    [-1.36, 2.1],
+  ],
+  0.06,
+  0.012
+);
+
+export function dearCoffee(kit: StreetKit, [x, y, z]: Point, { tag, sleeve }: { tag: UvRect; sleeve: UvRect }) {
+  const [paper, gold] = [0xfdf6e8, 0xc99a4a];
+  const sides = kit.fine ? 40 : 16;
   kit.at(x, y, z, 0, () => {
-    kit.shape(CUP, 'solid', paper, [0, 0, 0], [1, height, 1]);
-    kit.shape(SLEEVE, 'solid', gold, [0, height * 0.26, 0], [1, height * 0.44, 1]);
-    kit.post('solid', DARK, [0, height, 0], brim + 0.12, 0.26);
-    kit.post('solid', 0x2b3138, [0, height + 0.26, 0], brim - 0.1, 0.3);
-    kit.rod('solid', DARK, [0.7, height + 0.4, 0.9], [1.5, 2.9, 1.95], 0.03);
-    kit.at(1.75, 0.75, 1.95, -0.12, () => {
-      kit.slab('solid', DARK, [0, 1.1, -0.03], [2.7, 2.3, 0.04], [0, 0, 0]);
-      kit.pane(tag, 0, 0.02, 0, 2.56, 2.16);
+    kit.shape(turned('dear cup', CUP, sides), 'solid', paper, [0, 0, 0], WHOLE);
+    kit.shape(turned('dear sleeve', SLEEVE, sides), 'solid', gold, [0, 0, 0], WHOLE);
+    kit.shape(turned('dear lid', LID, sides), 'solid', DARK, [0, 0, 0], WHOLE);
+    kit.shape(LABEL, 'pane', 0xffffff, [0, 0, 0], WHOLE, [0, 0, 0], sleeve);
+    if (kit.fine) kit.shape(BALL, 'solid', 0x0c0c0e, [0.5, 4.69, 1], [0.2, 0.03, 0.09]);
+    const hole: Point = [1.75, 3.12, 1.95];
+    const string = limb(
+      [
+        [0.62, 4.72, 1.05, 0.022],
+        [1.2, 4.98, 1.55, 0.022],
+        [1.66, 4.4, 1.98, 0.022],
+        [...hole, 0.022],
+      ],
+      { sides: 5, steps: kit.fine ? 18 : 8 }
+    );
+    kit.shape(string, 'solid', 0xe8e0cc, [0, 0, 0], WHOLE);
+    string.dispose();
+    kit.at(1.75, 0.72, 1.92, -0.12, () => {
+      kit.shape(TAG, 'solid', 0xfff6df, [0, 0, 0], WHOLE);
+      kit.pane(tag, 0, 0.06, 0.034, 2.5, 2.06);
+      kit.shape(RING, 'solid', 0xb3162c, [0, 2.38, 0.03], [0.1, 0.1, 0.12]);
+      kit.shape(DISC, 'solid', 0x2a2320, [0, 2.38, 0.034], [0.07, 0.07, 1]);
     });
   });
 }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { fallenLeaf, Grove, LEAF_CUTOUT } from './foliage';
 import { bushColours, crownTone, isTimeFor, parkLuckAt } from './foliage-season';
 import { foliageSheet } from './foliage-sheet';
+import { behindPlot } from './park-plot';
 import type { QualityTier } from './post-processing';
 import { makeRng, pickFrom } from './rng';
 
@@ -19,7 +20,7 @@ function border(grove: Grove, side: number, rng: () => number) {
     [3.66, 0.72, 4],
   ]) {
     for (let i = 0; i < 17; i++) {
-      const depth = 12.1 + i * 0.3 + rng() * 0.14;
+      const depth = 13.4 + i * 0.225 + rng() * 0.14;
       const x = side * (row + (rng() - 0.5) * 0.16);
       const height = tall * (0.84 + rng() * 0.32);
       const drift = DRIFTS[Math.floor((depth + row * 3.1) / 1.25) % DRIFTS.length];
@@ -32,7 +33,7 @@ function border(grove: Grove, side: number, rng: () => number) {
       }
     }
   }
-  grove.hedge([side * 2.52, 0.2, -14.6], [0.26, 0.3, 5.3], 0x4b6430);
+  grove.hedge([side * 2.52, 0.2, -15.25], [0.26, 0.3, 4], 0x4b6430);
 }
 
 // The park is built in entrance-local coordinates. Negative Z is into the garden.
@@ -156,17 +157,20 @@ export function plantGarden(group: THREE.Group, reducedMotion: boolean, quality:
       tree(side * (6.4 + random() * 2), -18 - i * 5.6, 8 + random() * 6, pickFrom(random, autumn));
     }
     for (let i = 0; i < 38; i++) {
-      tree(side * (11 + random() * 38), -12 - random() * 44, 7 + random() * 10, pickFrom(random, autumn));
+      const x = 11 + random() * 38;
+      const depth = behindPlot(side, x, 12 + random() * 44, 0.5);
+      tree(side * x, -depth, 7 + random() * 10, pickFrom(random, autumn));
     }
     for (let i = 0; i < 105; i++) {
       const x = 4.5 + random() * 25;
       const green = pickFrom(random, [0x243e2d, 0x426033, 0x657633]);
-      shrub(green, side * x, 0.48, -11 - random() * 24, 1.6, 0.5 + random() * 0.9, 1.4);
+      const depth = behindPlot(side, x, Math.max(11.95, 11 + random() * 24), 1.7);
+      shrub(green, side * x, 0.48, -depth, 1.6, 0.5 + random() * 0.9, 1.4);
     }
     if (grove) border(grove, side, random);
     for (let i = 0; !grove && i < 135; i++) {
       const x = 2.6 + random() * 1.15;
-      const depth = 12 + random() * 5;
+      const depth = 13.4 + random() * 3.7;
       plant(foliage, 0x3c632c, side * x, 0.19, -depth, 0.3, 0.3, 0.3);
       const bloom = pickFrom(random, [0xf5b428, 0xe65136, 0xffe2a4, 0xc33d3d]);
       plant(foliage, bloom, side * x, 0.4 + random() * 0.2, -depth, 0.11, 0.1, 0.11);

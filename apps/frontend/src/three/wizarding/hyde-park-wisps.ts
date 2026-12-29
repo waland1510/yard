@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { smooth } from '../figure-sculpt';
-import { CONE, DRUM } from '../front-shapes';
+import { pointedHat } from '../goods-to-conjure';
 import { modelled } from '../modelled';
 import { makeRng, pickFloat } from '../rng';
 import { ARCH_SPAN, BRIDGE_DISTANCE } from '../serpentine';
@@ -69,12 +69,7 @@ export function swanHats(group: THREE.Group, london: THREE.Group) {
   const felt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
   felt.userData.surface = 'none';
   const hats = new THREE.InstancedMesh(
-    modelled((kit) => {
-      kit.shape(CONE, 'solid', 0x37307a, [0, 0, 0], [0.17, 0.02, 0.17]);
-      kit.shape(CONE, 'solid', 0x37307a, [0, 0.005, 0], [0.09, 0.17, 0.09]);
-      kit.shape(CONE, 'solid', 0x2c2668, [-0.018, 0.13, 0], [0.042, 0.17, 0.042], [0, 0, 0.55]);
-      kit.shape(DRUM, 'solid', 0xe0b04c, [0, 0.012, 0], [0.093, 0.03, 0.093]);
-    }),
+    modelled((kit) => pointedHat(kit, [0, 0, 0], 0.16, 0x37307a, 0xe0b04c, 0, false, 'solid')),
     felt,
     birds.length
   );

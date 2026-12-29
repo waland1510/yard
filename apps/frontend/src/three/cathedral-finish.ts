@@ -10,6 +10,9 @@ function standard(options: THREE.MeshStandardMaterialParameters, surface: Surfac
   return material;
 }
 
+const SLIM = 0.58;
+const FOOT = { base: 0.075, plinth: 0.3 };
+
 export function cathedralFinish(fine: boolean) {
   const saint = stoneFigure(1);
   return {
@@ -24,7 +27,10 @@ export function cathedralFinish(fine: boolean) {
     iron: standard({ color: 0x24202a }, 'none'),
     sphere: new THREE.SphereGeometry(1, 12, 9),
     shaft: fine ? columnShaft(0) : new THREE.CylinderGeometry(0.84, 1, 1, 16).translate(0, 0.5, 0),
-    base: lathed(ATTIC_BASE, 16),
+    base: lathed(
+      ATTIC_BASE.map(([radius, y]) => [1 + (radius - 1) * SLIM, y] as const),
+      20
+    ),
     capital: leafCapital(),
     baluster: lathed(BALUSTER, 6),
     urn: lathed(URN, 10),
@@ -45,8 +51,9 @@ export function cathedralColumn(
 ) {
   block(marble, x, y + h * 0.05, z, r, h * 0.88, r, 0, shaft);
   if (carved) {
-    block(marble, x, y, z, r, h * 0.075, r, 0, base);
-    block(marble, x, y + h * 0.045 - r * 0.18, z, r * 2.9, r * 0.2, r * 2.9);
+    const plinth = r * FOOT.plinth;
+    block(marble, x, y + plinth, z, r, h * FOOT.base - plinth, r, 0, base);
+    block(marble, x, y + plinth / 2, z, r * 2.5, plinth, r * 2.5);
     block(marble, x, y + h - r * 2.1, z, r * 0.86, r * 2.1, r * 0.86, 0, capital);
     return;
   }

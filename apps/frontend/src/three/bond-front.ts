@@ -1,14 +1,15 @@
 import * as THREE from 'three';
+import { DIAMOND, necklace } from './bond-jewels';
+import { doorway } from './bond-salon';
 import { carvedFront, raiseFronts, type Storey, sash } from './carved-front';
 import { columnShaft, leafCapital } from './classical-parts';
 import { bushInStreet } from './foliage';
 import { ledge } from './front-shapes';
-import { lathed } from './lathe';
 import { makeRng } from './rng';
 import { raiseDressing } from './set-dressing';
 import { handbag, mannequin, plinth, raiseDisplays, showcase } from './shop-window';
 import { windowBox } from './street-furniture';
-import { BULB, lit, type Point, type Shade, StreetKit, shade } from './street-kit';
+import { BULB, type Point, StreetKit, shade } from './street-kit';
 
 export interface Boutique {
   x: number;
@@ -23,36 +24,10 @@ export interface Boutique {
 const WIDTH = 11.8;
 const DRESSED = 0xdccfb8;
 const BRASS = 0x86683a;
-const SHOP = { width: 3.84, height: 3.16, depth: 1.9, sill: 0.52 } as const;
+const SHOP = { width: 3.84, height: 3.14, depth: 1.9, sill: 0.52 } as const;
+/** The shop windows on both sides of a bend are narrower at the back, or they would cut into each other. */
+const MITRE = 0.31;
 const GROUND = 5.02;
-const DIAMOND = lit(0xe8f2ff, 3.4);
-
-const BUST = lathed(
-  [
-    [0.17, 0],
-    [0.22, 0.06],
-    [0.235, 0.2],
-    [0.2, 0.32],
-    [0.1, 0.42],
-    [0.066, 0.5],
-    [0.06, 0.7],
-    [0, 0.71],
-  ],
-  16
-).scale(1, 1, 0.62);
-
-function necklace(goods: StreetKit, [x, y, z]: Point, velvet: Shade, stone: Shade) {
-  goods.shape(BUST, 'solid', velvet, [x, y, z], [1.25, 1.25, 1.25]);
-  for (let i = -8; i <= 8; i++) {
-    const t = i / 8;
-    const drop = 0.2 * (1 - t * t);
-    const size = 0.012 + 0.012 * (1 - Math.abs(t));
-    const spot: Point = [x + t * 0.125, y + 0.53 - drop, z + 0.085 + drop * 0.42];
-    goods.shape(BULB, i % 2 ? 'glow' : 'solid', i % 2 ? DIAMOND : stone, spot, [size, size, size]);
-  }
-  goods.shape(BULB, 'solid', stone, [x, y + 0.29, z + 0.178], [0.032, 0.045, 0.024]);
-}
-
 function stock(goods: StreetKit, index: number, side: number, paint: number) {
   const { sill } = SHOP;
   const floor = (x: number, height: number): Point => [x, sill + height, -0.72];
@@ -121,19 +96,24 @@ function shopfront(kit: StreetKit, goods: StreetKit, { index, paint }: Boutique)
       kit.box('trim', BRASS, [x + (edge * SHOP.width) / 2, SHOP.sill, 0.02], [0.05, SHOP.height, 0.08]);
     }
     kit.box('trim', BRASS, [x, SHOP.sill + SHOP.height - 0.05, 0.02], [SHOP.width, 0.05, 0.08]);
+    const bends = index === 0 || side === -index;
     goods.at(x, 0, 0, 0, () => {
       const back = index === 0 ? 0xb39f7e : index < 0 ? 0x8ba59c : index === 1 ? 0xa57f6c : 0x8f7a5c;
-      showcase(goods, { ...SHOP, back, floor: index < 0 ? 0x4a5552 : 0x8d7d65 });
-      for (let i = 0; i < 4; i++) {
-        const panel = (i - 1.5) * 0.92;
-        for (const [px, w] of [
-          [panel - 0.38, 0.03],
-          [panel + 0.38, 0.03],
-        ]) {
-          goods.box('solid', shade(back).clone().multiplyScalar(1.25), [px, 0.9, -SHOP.depth + 0.02], [w, 2.4, 0.03]);
-        }
-      }
-      stock(goods, index, side, paint);
+      const turn = bends ? side : 0;
+      const mitre = [turn < 0 ? MITRE : 0, turn > 0 ? MITRE : 0] as const;
+      showcase(goods, { ...SHOP, back, floor: index < 0 ? 0x4a5552 : 0x8d7d65, mitre });
+      goods.at((-turn * MITRE) / 2, 0, 0, 0, () => {
+        const bay = (SHOP.width - Math.abs(turn) * MITRE - 0.16) / 4;
+        for (let i = 0; i < 4; i++)
+          for (const edge of [-1, 1])
+            goods.box(
+              'solid',
+              shade(back).clone().multiplyScalar(1.25),
+              [(i - 1.5) * bay + edge * (bay / 2 - 0.08), 0.9, -SHOP.depth + 0.02],
+              [0.03, 2.4, 0.03]
+            );
+        stock(goods, index, side, paint);
+      });
     });
   }
   for (const x of [-5.63, -1.28, 1.28, 5.63]) {
@@ -150,41 +130,8 @@ function shopfront(kit: StreetKit, goods: StreetKit, { index, paint }: Boutique)
   ledge(kit, lighter, [0, 4.9, 0.1], [WIDTH, 0.13, 0.6]);
   const dark = 0x57504a;
   kit.sheet('trim', dark, [-WIDTH / 2, 0, -4.5], [WIDTH, 0, 0], [0, GROUND, 0]);
-  kit.sheet('trim', dark, [-WIDTH / 2, 3.69, -4.5], [WIDTH, 0, 0], [0, 0, 4.5]);
-  doorway(kit, goods, paint);
-}
-
-function doorway(kit: StreetKit, goods: StreetKit, paint: number) {
-  const back = -1.05;
-  for (const side of [-1, 1]) kit.box('trim', paint, [side * 1.08, 0, back / 2 - 0.1], [0.1, 3.7, 1]);
-  kit.box('trim', 0xcfc6b8, [0, 0, back / 2], [2.1, 0.09, 1.1]);
-  kit.sheet('trim', shade(paint), [-1.05, 3.69, back], [2.1, 0, 0], [0, 0, 1.05]);
-  for (const side of [-1, 1]) {
-    const x = side * 0.5;
-    for (const edge of [-0.46, 0.46]) kit.box('trim', BRASS, [x + edge, 0.09, back], [0.075, 3.05, 0.07]);
-    for (const [y, h] of [
-      [0.09, 0.3],
-      [2.44, 0.07],
-      [3.08, 0.08],
-    ]) {
-      kit.box('trim', BRASS, [x, y, back], [0.98, h, 0.07]);
-    }
-    kit.rod('trim', 0xe8cd93, [side * 0.12, 0.95, back + 0.09], [side * 0.12, 1.75, back + 0.09], 0.018);
-  }
-  goods.at(0, 0, back, 0, () => {
-    showcase(goods, { width: 2.06, height: 3.58, depth: 3.2, sill: 0.1, back: 0xa88a63, floor: 0x5f2b2f });
-    goods.box('solid', 0x4b2f1f, [0, 0.1, -2.7], [1.3, 0.78, 0.42], 0x8b6238);
-    goods.rod('solid', 0xd9cdbb, [0, 0.88, -2.7], [0, 1.16, -2.7], 0.07);
-    for (let i = 0; i < 9; i++) {
-      const a = i * 2.4;
-      const spot: Point = [Math.sin(a) * 0.16, 1.28 + (i % 3) * 0.09, -2.7 + Math.cos(a) * 0.12];
-      goods.shape(BULB, 'solid', i % 3 ? 0xb9334a : 0xf0e2cc, spot, [0.075, 0.07, 0.075]);
-    }
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3;
-      goods.ball('glow', lit(0xffdca8, 3), [Math.sin(a) * 0.24, 2.6, -1.5 + Math.cos(a) * 0.24], [0.04, 0.06, 0.04]);
-    }
-  });
+  kit.sheet('trim', dark, [-WIDTH / 2, 3.69, -4.5], [WIDTH, 0, 0], [0, 0, 4.19]);
+  doorway(kit, goods, paint, index);
 }
 
 function balcony(iron: StreetKit, x: number, y: number) {

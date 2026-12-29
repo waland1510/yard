@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { raiseFronts } from './carved-front';
 import { barkMaterial, leafMaterial } from './foliage';
+import { underRoof } from './ground-cover';
 import { patchMaterial } from './material-patch';
 import { markMaterial } from './street-decals';
 import type { Layer, Point, Shade, StreetKit } from './street-kit';
+import { shopWares } from './street-materials';
 import type { WallRecipe } from './wall-relief';
 
 interface SetFinish {
@@ -90,6 +92,7 @@ export function raiseSet(
     mark: markMaterial,
     cloth: () => sailcloth(breeze),
     pane: () => new THREE.MeshStandardMaterial({ map: signs, vertexColors: true, roughness: 0.55 }),
+    ware: () => underRoof(shopWares(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), shine)),
     [CLEAR]: clearGlass,
   };
   for (const [layer, batch] of [...kit.layers]) {

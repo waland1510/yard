@@ -2,8 +2,9 @@ import { DISC } from '../front-shapes';
 import { nameBoard } from '../name-board';
 import type { Restyle } from '../world-set';
 import { ledgerPicture, oddsTape } from './bank-odds';
-import { banner, brazier, CRIMSON, capitolArt, MARBLE, screen, victorStatue } from './pieces';
+import { banner, brazier, CRIMSON, capitolArt, MARBLE, screen } from './pieces';
 import { flames, hovercraft, sponsorGifts } from './sky';
+import { victorStatue } from './victors';
 
 const BOARD = { x: 11.05, y: 1, z: -25.4, size: [6.2, 3.3] } as const;
 
@@ -62,7 +63,10 @@ export const bank: Restyle = {
       kit.box('solid', MARBLE, [side * BOARD.x, 0, BOARD.z - 0.1], [BOARD.size[0] + 0.7, BOARD.y, 0.7]);
       screen(kit, side < 0 ? odds : gifts, [side * BOARD.x, BOARD.y, BOARD.z], BOARD.size);
       banner(kit, art.banner, [side * 5.22, 7, -23.95], [0.9, 3.7]);
-      victorStatue(kit, [side * 3.3, 0.05, -20], 1.35, -side * 0.25);
+      victorStatue(kit, [side * 3.3, 0.05, -20], 1.35, -side * 0.25, {
+        arms: side < 0 ? 'spear' : 'trident',
+        leftHanded: side < 0,
+      });
     }
     onTick(
       flames(

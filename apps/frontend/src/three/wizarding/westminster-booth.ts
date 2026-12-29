@@ -28,7 +28,20 @@ export const visitorsSign: Painter = (ctx, glow, w, h) => {
   }
 };
 
-function side(kit: StreetKit, sign: UvRect) {
+function shapesWithin(kit: StreetKit, turn: number) {
+  const across = turn === 2 ? 0 : turn === 1 ? 0.17 : -0.17;
+  const dark = 0x3a1408;
+  const flat = (x: number, y: number, w: number, h: number, colour = dark) =>
+    kit.sheet('trim', colour, [x - w / 2, y, HALF - 0.055], [w, 0, 0], [0, h, 0]);
+  flat(across, 1.16, 0.52, 0.045);
+  flat(across, 1.205, 0.05, 0.42);
+  flat(across, 1.32, 0.24, 0.33, 0x1c0d0c);
+  flat(across, 1.68, 0.32, 0.05, 0x1c0d0c);
+  for (const end of [-1, 1]) flat(across + end * 0.135, 1.62, 0.06, 0.08, 0x1c0d0c);
+  flat(across - 0.12, 0.62, 0.2, 0.36);
+}
+
+function side(kit: StreetKit, sign: UvRect, turn: number) {
   const [low, high] = [0.62, 2.22];
   kit.box('trim', RED, [0, 0.12, HALF - 0.05], [HALF * 2 - 0.1, 0.42, 0.06]);
   kit.sheet(
@@ -39,6 +52,7 @@ function side(kit: StreetKit, sign: UvRect) {
     [0, high - low, 0],
     lit(0xffc873, 0.95)
   );
+  if (turn > 0) shapesWithin(kit, turn);
   for (const y of [low, high]) kit.box('trim', RED, [0, y - 0.05, HALF - 0.04], [HALF * 2 - 0.1, 0.1, 0.08]);
   for (const x of [-0.2, 0.2]) kit.box('trim', RED, [x, low, HALF - 0.04], [0.045, high - low, 0.05]);
   const rows = kit.fine ? 7 : 4;
@@ -63,7 +77,7 @@ export function visitorsBooth(kit: StreetKit, sign: UvRect) {
     kit.box('trim', DEEP, [0, 0, 0], [HALF * 2 + 0.06, 0.13, HALF * 2 + 0.06]);
     for (const x of [-1, 1])
       for (const z of [-1, 1]) kit.box('trim', RED, [x * (HALF - 0.05), 0.1, z * (HALF - 0.05)], [0.13, 2.5, 0.13]);
-    for (let turn = 0; turn < 4; turn++) kit.at(0, 0, 0, (turn * Math.PI) / 2, () => side(kit, sign));
+    for (let turn = 0; turn < 4; turn++) kit.at(0, 0, 0, (turn * Math.PI) / 2, () => side(kit, sign, turn));
     kit.box('trim', RED, [0, 2.26, 0], [HALF * 2 + 0.02, 0.36, HALF * 2 + 0.02]);
     kit.box('trim', DEEP, [0, 2.58, 0], [HALF * 2 + 0.16, 0.08, HALF * 2 + 0.16]);
     kit.shape(SAUCER, 'trim', RED, [0, TOP - 0.04, 0], [HALF * 0.98, 0.38, HALF * 0.98]);

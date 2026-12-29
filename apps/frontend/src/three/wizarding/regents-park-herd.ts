@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { modelled } from '../modelled';
-import { type Coat, STANDING, steedBody, steedTail, steedWing } from '../stagecraft/regents-park-steed';
+import { type Coat, STANDING, steedAhead, steedBody, steedTail, steedWing } from '../stagecraft/regents-park-steed';
 import type { Point } from '../street-kit';
+import { gather, Throng } from '../throng';
 import type { Stage } from '../world-set';
 
 interface Beast {
@@ -16,7 +17,10 @@ interface Beast {
 }
 
 const COAT: Coat = { hair: 0xc3bfd6, shade: 0x4d4a72, mane: 0xf0cf8e, hoof: 0x8a5f2c, eye: 0x120d18, dappled: true };
+const cellsOf = (fine: boolean) => (fine ? { body: 0.046, tail: 0.04 } : { body: 0.082, tail: 0.08 });
 const [QUILL, COVERT] = [0xd6d2e6, 0xa9acd2];
+
+export const herdAhead = (fine: boolean) => steedAhead(STANDING, COAT, cellsOf(fine));
 
 /** Horses with wings, in four drawing calls however many there are. */
 export function wingedHerd(
@@ -31,9 +35,10 @@ export function wingedHerd(
     side: THREE.DoubleSide,
   });
   hide.userData.surface = 'none';
+  const cells = cellsOf(fine);
   const shapes = {
-    body: modelled((kit) => steedBody(kit, STANDING, COAT, fine ? 0.046 : 0.082)),
-    tail: modelled((kit) => steedTail(kit, COAT, fine ? 0.04 : 0.08)),
+    body: modelled((kit) => steedBody(kit, STANDING, COAT, cells.body)),
+    tail: modelled((kit) => steedTail(kit, COAT, cells.tail)),
     left: modelled((kit) => steedWing(kit, -1, QUILL, COVERT, fine)),
     right: modelled((kit) => steedWing(kit, 1, QUILL, COVERT, fine)),
   };
@@ -47,6 +52,8 @@ export function wingedHerd(
     return made;
   };
   const [bodies, tails, lefts, rights] = [shapes.body, shapes.tail, shapes.left, shapes.right].map(flock);
+  const herd = new Throng();
+  gather(group, herd);
   const horse = new THREE.Object3D();
   const [tail, left, right] = [0, 1, 2].map(() => new THREE.Object3D());
   horse.add(tail, left, right);
@@ -69,7 +76,12 @@ export function wingedHerd(
       tails.setMatrixAt(i, tail.matrixWorld);
       lefts.setMatrixAt(i, left.matrixWorld);
       rights.setMatrixAt(i, right.matrixWorld);
+      for (const along of [0.75, 0, -0.7]) {
+        const [ahead, aside] = [Math.cos(yaw) * along * size, Math.sin(yaw) * along * size];
+        herd.stands(x + aside, y, z + ahead, 0.36 * size, 1.9 * size);
+      }
     });
+    herd.settle();
     for (const each of [bodies, tails, lefts, rights]) each.instanceMatrix.needsUpdate = true;
   });
 }

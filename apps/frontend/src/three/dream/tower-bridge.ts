@@ -1,6 +1,9 @@
 import type * as THREE from 'three';
 import { HEART, heart, SWEETS } from '../confections';
 import { DRUM, TRIANGLE } from '../front-shapes';
+import { BALL } from '../goods-shapes';
+import { lathed } from '../lathe';
+import { limb } from '../stagecraft/bank-limb';
 import { craft } from '../stagecraft/tower-bridge-craft';
 import { prune } from '../stagecraft/tower-bridge-skyline';
 import type { StreetKit } from '../street-kit';
@@ -101,17 +104,66 @@ function pennants(kit: StreetKit) {
   }
 }
 
+const MOORING = { x: -4.2, y: 0.055, z: -14, bays: 4, bay: 1.5, sag: 0.17 };
+const [STANCHION, FAR_STANCHION] = [
+  lathed(
+    [
+      [0.21, 0],
+      [0.21, 0.03],
+      [0.08, 0.09],
+      [0.05, 0.16],
+      [0.045, 0.88],
+      [0.08, 0.92],
+      [0.08, 0.97],
+      [0.03, 1],
+    ],
+    14
+  ),
+  lathed(
+    [
+      [0.21, 0],
+      [0.06, 0.1],
+      [0.05, 0.92],
+      [0.1, 1.02],
+      [0, 1.14],
+    ],
+    5
+  ),
+];
+const [ROPE, FAR_ROPE] = [
+  { sides: 7, steps: 12 },
+  { sides: 4, steps: 4 },
+].map((detail) =>
+  limb(
+    [0, 0.25, 0.5, 0.75, 1].map((t) => [t * MOORING.bay, -4 * t * (1 - t) * MOORING.sag, 0, 0.032] as const),
+    detail
+  )
+);
+
+function moorings(kit: StreetKit) {
+  const { x, y, z, bays, bay } = MOORING;
+  for (let i = 0; i < bays; i++) {
+    const at = x + i * bay;
+    kit.shape(kit.fine ? STANCHION : FAR_STANCHION, 'trim', 0xfff6fa, [at, y, z], [1, 1, 1]);
+    if (kit.fine) kit.shape(BALL, 'trim', 0xe9b85a, [at, y + 1.06, z], [0.085, 0.085, 0.085]);
+    for (const height of kit.fine ? [0.94, 0.5] : [0.94])
+      kit.shape(kit.fine ? ROPE : FAR_ROPE, 'trim', SATIN, [at, y + height, z], [1, 1, 1]);
+  }
+}
+
 export const towerBridge: Restyle = {
   paint: (colour, part) => {
     if (part.name === 'bridge-river') colour.set(0x1fa9b8);
   },
-  add: ({ kit, group, london, fine, onTick }) => {
+  *add({ kit, group, london, fine, onTick }) {
     prune(london, (x, y, z, width) => officeTower(x, y, z, width) || cityFlag(x, y, z));
+    yield;
     if (!fine) daylight(london, 'bridge-river', LAGOON);
     cakes(kit);
     sash(kit);
     bunting(kit);
     pennants(kit);
+    moorings(kit);
 
     const bow = craft('satin-bow', fine, 0.12, (own) => satinBow(own, 6.4, SATIN), { roughness: 0.34 });
     bow.position.set(0, SASH, -BRIDGE_DEPTH + 3.2);
@@ -123,6 +175,7 @@ export const towerBridge: Restyle = {
     const river = london.getObjectByName('bridge-river') as River;
     const { steamerPaint, launchPaint } = river.material.uniforms;
     for (const hull of [steamerPaint, launchPaint]) hull?.value.set(0xffa9cf);
+    yield;
 
     const glide = swanBoats(group, fine, [
       { centre: [-9.5, -24.5], reach: [3.6, 2.4], speed: 0.16, from: 1.2 },

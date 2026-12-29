@@ -15,12 +15,15 @@ export const bank: Restyle = {
     'bank-sign',
     'bank-dial',
   ],
-  add: ({ kit, atlas, rng, group, london, fine, onTick, keep }) => {
+  *add({ kit, atlas, rng, group, london, fine, onTick, keep }) {
     dressedFront(london, kit, rng);
+    yield;
     cakeStand(kit, PERCH);
     bankSigns(kit, atlas);
     rainbow(group, fine);
+    yield;
     onTick(priceTape(group, keep));
+    yield;
     onTick(piggyBank(group, fine, coinEvery(fine)));
     onTick(piglets(group, fine));
     onTick(savings(group, fine));

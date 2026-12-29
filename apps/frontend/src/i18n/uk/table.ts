@@ -48,6 +48,8 @@ const rides: Table['rides'] = {
   refusal: (ride) => (ride.guard ? isStanding(ride.guard) : noTicketFor(ride)),
   cost,
   leftAfter,
+  setOff: { click: 'або клацни, щоб рушити', tap: 'Торкни, щоб рушити' },
+  walkOut: 'Вийди, щоб роззирнутися',
   sign: (ride) => {
     if (ride.guard) return `${way(ride)}. ${isStanding(ride.guard)}`;
     if (ride.left <= 0) return `${way(ride)}. ${noTicketFor(ride)}`;
@@ -267,6 +269,7 @@ const street: Table['street'] = {
   here: 'Ти тут',
   tickets: 'Твої квитки',
   lookHint: 'Клацни на вулицю, щоб роззирнутися',
+  thumb: { walk: 'Іти', jump: 'Стрибнути', crouch: 'Присісти', torch: 'Ліхтарик' },
 };
 
 const intro: Table['intro'] = {
@@ -277,12 +280,14 @@ const intro: Table['intro'] = {
   controls: 'Керування на вулиці',
   mouse: [
     ['Мишка', 'Роззирнутися'],
-    ['Клік', 'Сісти в те, на що наведено приціл'],
-    ['M', 'Показати список ходів'],
+    ['↑ ← ↓ →', 'Іти й повертати, а із Shift бігти. W A S D теж працюють'],
+    ['E', 'Сісти в те, на що дивишся. Можна й клацнути'],
+    ['H', 'Показати всі клавіші'],
     ['Esc', 'Відпустити мишку'],
   ],
   touch: [
     ['Тягни', 'Роззирнутися'],
+    ['Джойстик', 'Іти, а біля самого краю бігти'],
     ['Торкни', 'Обрати транспорт'],
   ],
   enter: 'Вийти на вулицю',

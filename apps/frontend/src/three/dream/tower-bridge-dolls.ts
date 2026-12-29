@@ -1,5 +1,8 @@
+import type { Cut } from '../figure-bodies';
 import { CONE } from '../front-shapes';
+import { stillFigure } from '../still-figure';
 import type { Point, StreetKit } from '../street-kit';
+import type { Hairstyle } from '../street-mannequin';
 
 interface Doll {
   dress: number;
@@ -21,19 +24,66 @@ export const anyDoll = (i: number): Doll => ({
   skin: SKINS[(i * 2) % 5],
 });
 
-/** Seen from afar: about 1.7 m tall, on its feet at the point given or sitting on it. */
-export function doll(kit: StreetKit, [x, y, z]: Point, look: Doll) {
+const CUTS: readonly Cut[] = ['dress', 'gown', 'jacket', 'dress', 'gown'];
+const HAIRSTYLES: readonly Hairstyle[] = ['long', 'tail', 'bob', 'bun', 'curls'];
+const SEAT = 0.42;
+
+export function doll(kit: StreetKit, at: Point, look: Doll) {
+  if (kit.fine) guest(kit, at, look);
+  else plainDoll(kit, at, look);
+}
+
+function guest(kit: StreetKit, [x, y, z]: Point, look: Doll) {
+  const { dress, hair, skin, arms = [0.5, 0.5], seated = false, turn = 0 } = look;
+  const which = DRESSES.indexOf(dress);
+  const hips = seated ? SEAT + 0.13 : 0.93;
+  const hand = (side: 1 | -1, lift: number): Point => [
+    side * (0.19 + Math.sin(lift + 0.2) * 0.47),
+    hips + 0.47 - Math.cos(lift + 0.2) * 0.47,
+    seated ? 0.24 : 0.12,
+  ];
+  const foot = (side: 1 | -1): Point => (seated ? [side * 0.1, SEAT + 0.1, 0.72] : [side * 0.1, 0.09, side * 0.05]);
+  const { body, head } = stillFigure(
+    {
+      skin,
+      hair,
+      hairstyle: HAIRSTYLES[HAIR.indexOf(hair) % 5],
+      cut: CUTS[which],
+      coat: dress,
+      legs: CUTS[which] === 'jacket' ? 0xf7f1e6 : skin,
+      shoes: 0xf0388c,
+      shirt: 0xffffff,
+    },
+    { hips, lean: seated ? -0.1 : 0, feet: [foot(1), foot(-1)], hands: [hand(1, arms[1]), hand(-1, arms[0])] },
+    'far'
+  );
+  kit.at(x, seated ? y - SEAT : y, z, turn, () => {
+    for (const part of [body, ...head]) {
+      kit.shape(part, 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
+      part.dispose();
+    }
+  });
+}
+
+function plainDoll(kit: StreetKit, [x, y, z]: Point, look: Doll) {
   const { dress, hair, skin, arms = [0.5, 0.5], seated = false, turn = 0 } = look;
   kit.at(x, y, z, turn, () => {
     const hip = seated ? 0.12 : 0.86;
     if (seated)
-      for (const side of [-1, 1]) kit.rod('solid', skin, [side * 0.09, hip, 0.05], [side * 0.1, hip, 0.55], 0.065);
-    else for (const side of [-1, 1]) kit.rod('solid', skin, [side * 0.08, 0, 0], [side * 0.09, hip, 0], 0.055);
+      for (const side of [-1, 1]) {
+        kit.rod('solid', skin, [side * 0.09, hip, 0.05], [side * 0.1, hip, 0.55], 0.065);
+        kit.box('solid', 0xf0388c, [side * 0.1, hip - 0.09, 0.56], [0.13, 0.22, 0.11]);
+      }
+    else
+      for (const side of [-1, 1]) {
+        kit.rod('solid', skin, [side * 0.08, 0.04, 0], [side * 0.09, hip, 0], 0.055);
+        kit.box('solid', 0xf0388c, [side * 0.08, 0, 0.04], [0.12, 0.1, 0.24]);
+      }
     if (!seated) kit.shape(CONE, 'solid', dress, [0, 0.62, 0], [0.34, 0.62, 0.34]);
     kit.shape(CONE, 'solid', dress, [0, hip + 0.52, 0], [0.19, -0.6, 0.14]);
     kit.ball('solid', skin, [0, hip + 0.72, 0], [0.12, 0.14, 0.125]);
     kit.ball('solid', hair, [0, hip + 0.77, -0.045], [0.155, 0.15, 0.15]);
-    kit.ball('solid', hair, [0, hip + 0.57, -0.12], [0.14, 0.23, 0.08]);
+    kit.bud('solid', hair, [0, hip + 0.6, -0.08], 0.15, 0.4);
     [-1, 1].forEach((side, i) => {
       const [shoulder, lift] = [hip + 0.48, arms[i]];
       const elbow: Point = [side * (0.18 + Math.sin(lift) * 0.27), shoulder - Math.cos(lift) * 0.27, 0.04];
@@ -44,6 +94,7 @@ export function doll(kit: StreetKit, [x, y, z]: Point, look: Doll) {
       ];
       kit.rod('solid', skin, [side * 0.16, shoulder, 0], elbow, 0.045);
       kit.rod('solid', skin, elbow, hand, 0.04);
+      kit.box('solid', skin, [hand[0], hand[1] - 0.05, hand[2]], [0.08, 0.1, 0.08]);
     });
   });
 }

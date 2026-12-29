@@ -1,3 +1,5 @@
+import { type PaintedShops, paintedShops } from './chinatown-windows';
+import type { Steps } from './in-turns';
 import type { UvRect } from './mesh-batch';
 import type { Ctx, Painter, StreetAtlas } from './street-atlas';
 
@@ -234,7 +236,7 @@ const fortune: Painter = (ctx, glow, w) => {
     layer.textBaseline = 'middle';
     layer.save();
     layer.translate(w / 2, w / 2);
-    layer.rotate(-Math.PI / 4);
+    layer.rotate(Math.PI / 4);
     layer.font = `bold ${w * 0.55}px ${HAN}`;
     layer.fillText('福', 0, 0);
     layer.restore();
@@ -251,9 +253,10 @@ export interface ChinatownArt {
   plaque: UvRect;
   plate: UvRect;
   fortune: UvRect;
+  painted?: PaintedShops;
 }
 
-export function chinatownArt(atlas: StreetAtlas): ChinatownArt {
+export function* chinatownArt(atlas: StreetAtlas, fine: boolean): Steps<ChinatownArt> {
   const signs = (
     [
       ['點心', 'DIM SUM', '#8f0d1a', '#f6d179'],
@@ -264,6 +267,7 @@ export function chinatownArt(atlas: StreetAtlas): ChinatownArt {
       ['雜貨', 'GROCER', '#1c2f5c', '#f3e0ae'],
     ] as const
   ).map((sign) => atlas.cell(`sign ${sign[0]}`, 660, 84, fascia(sign)));
+  yield;
   const blades = (
     [
       ['茶', '#8cf4e2', '#ff5a3a'],
@@ -273,6 +277,7 @@ export function chinatownArt(atlas: StreetAtlas): ChinatownArt {
       ['燒臘', '#ffd866', '#ff4a3a'],
     ] as const
   ).map((sign) => atlas.cell(`blade ${sign[0]}`, 104, sign[0].length === 1 ? 124 : 230, blade(sign)));
+  yield;
   return {
     signs,
     blades,
@@ -287,5 +292,6 @@ export function chinatownArt(atlas: StreetAtlas): ChinatownArt {
     plaque: atlas.cell('plaque', 420, 158, plaque),
     plate: atlas.cell('plate', 260, 56, plate),
     fortune: atlas.cell('fortune', 72, 72, fortune),
+    painted: fine ? undefined : paintedShops(atlas),
   };
 }

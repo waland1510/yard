@@ -11,7 +11,7 @@ function line(c: Ctx, text: string, x: number, y: number, size: number, width: n
   c.fillText(text, x, y, width);
 }
 
-type Opening = readonly [x: number, sill: number, width: number, height: number, kind?: 'dark' | 'door'];
+type Opening = readonly [x: number, sill: number, width: number, height: number, kind?: 'dark'];
 
 function pointed(c: Ctx, x: number, foot: number, w: number, h: number) {
   const spring = foot - h + w * 0.75;
@@ -50,9 +50,8 @@ export const castleWall =
       ctx.fillStyle = '#efe2c4';
       pointed(ctx, cx, foot + 0.25 * m, (width + 0.7) * m, (height + 0.75) * m);
       for (const c of [ctx, glow]) {
-        c.fillStyle = kind === 'door' ? '#5a2f1a' : kind === 'dark' ? '#1b2233' : c === ctx ? '#ffd58a' : '#f2b45c';
+        c.fillStyle = kind === 'dark' ? '#1b2233' : c === ctx ? '#ffd58a' : '#f2b45c';
         pointed(c, cx, foot, width * m, height * m);
-        if (kind === 'door') continue;
         c.fillStyle = '#2a2018';
         if (width > 1) c.fillRect(cx - 0.08 * m, foot - height * m, 0.16 * m, height * m);
         for (let y = 1.3; y < height - 0.8; y += 1.3)

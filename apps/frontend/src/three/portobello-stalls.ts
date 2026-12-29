@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import type { Bystander } from './bystanders';
+import { peg, WHOLE } from './court-kit';
 import { bushInStreet } from './foliage';
-import { RING } from './front-shapes';
+import { DISC, RING } from './front-shapes';
 import { COUNTER, crate, marketStall, price } from './market-stall';
 import type { UvRect } from './mesh-batch';
+import { curtain } from './pleats';
+import { riser, stores, suitcase, tablecloth } from './portobello-trimmings';
+import { vintage } from './portobello-vintage';
 import { bevelled, turned } from './street-furniture';
-import { type Point, type Shade, type StreetKit, tinted } from './street-kit';
+import type { Point, Shade, StreetKit } from './street-kit';
 
-const WHOLE: Point = [1, 1, 1];
+const TOP = COUNTER + 0.01;
 const BRASS = 0xb8893a;
 const WALNUT = 0x5a3522;
 
@@ -63,13 +67,14 @@ function bucket(kit: StreetKit, [x, y, z]: Point, blooms: readonly number[], siz
 }
 
 function flowers(kit: StreetKit, width: number) {
+  tablecloth(kit, width + 0.22, 0.62, 0x5c7462);
+  riser(kit, width, [TOP, -0.38], [0.24, 0.34], 0x9a7750);
   const count = 7;
   for (let i = 0; i < count; i++) {
     const x = ((i + 0.5) / count - 0.5) * width;
-    bucket(kit, [x, COUNTER + 0.24, -0.38], BUNCHES[(i * 2 + 1) % BUNCHES.length]);
-    bucket(kit, [x + 0.12, COUNTER, 0.12], BUNCHES[(i * 5 + 3) % BUNCHES.length], 0.92);
+    bucket(kit, [x, TOP + 0.24, -0.38], BUNCHES[(i * 2 + 1) % BUNCHES.length]);
+    bucket(kit, [x + 0.12, TOP, 0.12], BUNCHES[(i * 5 + 3) % BUNCHES.length], 0.92);
   }
-  kit.box('solid', 0x9a7750, [0, COUNTER, -0.38], [width, 0.24, 0.34]);
   for (let i = 0; i < 5; i++) {
     const x = ((i + 0.5) / 5 - 0.5) * width * 0.92;
     bucket(kit, [x, 0, 1.02 + (i % 2) * 0.12], BUNCHES[(i + 2) % BUNCHES.length], 1.12);
@@ -90,24 +95,63 @@ const FRUIT = [
   { fill: [0x8c3a52, 0x9d4a60], radius: 0.05 },
 ] as const;
 
+const LEAN = 0.32;
+
+function backed(kit: StreetKit, [x, y, z]: Point) {
+  kit.box('solid', 0x6a4f33, [x, y, z - 0.165], [0.5, 0.06, 0.03]);
+  kit.within(new THREE.Matrix4().makeRotationX(LEAN).setPosition(x, y, z), () => {
+    for (const up of [0.008, 0.078]) kit.box('solid', 0xa98a5e, [0, up, -0.19], [0.54, 0.055, 0.012]);
+  });
+}
+
+const DISH = [
+  [0.001, 0.012],
+  [0.13, 0.016],
+  [0.17, 0.05],
+  [0.175, 0.046],
+  [0.135, 0],
+  [0.001, 0],
+] as const;
+
+function scales(kit: StreetKit, [x, y, z]: Point) {
+  kit.shape(bevelled(0.26, 0.2, 0.24, 0.03), 'solid', 0x2d5a4a, [x, y + 0.1, z], WHOLE);
+  kit.shape(DISC, 'solid', 0xf2ecd8, [x, y + 0.11, z + 0.122], [0.078, 0.078, 1]);
+  kit.shape(RING, 'iron', BRASS, [x, y + 0.11, z + 0.122], [0.08, 0.08, 0.1]);
+  for (let i = 0; i < 9; i++) {
+    const angle = -2.1 + i * 0.525;
+    const at: Point = [x + Math.sin(angle) * 0.062, y + 0.11 + Math.cos(angle) * 0.062, z + 0.1235];
+    kit.slab('solid', 0x2a2a2e, at, [0.004, 0.016, 0.001], [0, 0, -angle]);
+  }
+  kit.slab('solid', 0xa8302a, [x + 0.018, y + 0.128, z + 0.1245], [0.006, 0.06, 0.001], [0, 0, -0.8]);
+  peg(kit, 'iron', 0xb9bcbd, [x, y + 0.19, z], [x, y + 0.24, z], 0.02);
+  kit.shape(turned('scale dish', DISH, 18), 'iron', 0xc3c5c4, [x, y + 0.235, z], WHOLE);
+}
+
 function greengrocer(kit: StreetKit, width: number) {
   const across = Math.floor(width / 0.6);
   const rows = [
-    [COUNTER + 0.3, -0.42],
-    [COUNTER + 0.13, 0],
-    [COUNTER - 0.02, 0.42],
+    [TOP + 0.3, -0.42],
+    [TOP + 0.13, 0],
+    [TOP - 0.02, 0.42],
   ] as const;
+  tablecloth(kit, width + 0.22, 0.69, 0x8c7448);
+  stores(kit, width, 'fruit');
   for (const [row, [y, z]] of rows.entries()) {
-    if (row < 2) kit.box('solid', 0x7a5c3c, [0, COUNTER, z - 0.05], [width, y - COUNTER, 0.36]);
+    if (row < 2) riser(kit, width, [TOP, z - 0.05], [y - TOP, 0.36], 0x7a5c3c);
     for (let i = 0; i < across; i++) {
       const x = ((i + 0.5) / across - 0.5) * width;
-      crate(kit, { at: [x, y, z], ...FRUIT[(i * 3 + row * 4) % FRUIT.length] });
+      if (row === 2 && i === across - 1) {
+        scales(kit, [x, TOP, z]);
+        continue;
+      }
+      crate(kit, { at: [x, y, z], tilt: LEAN, ...FRUIT[(i * 3 + row * 4) % FRUIT.length] });
+      backed(kit, [x, y, z]);
       if ((i + row) % 3 === 0) price(kit, [x, y + 0.2, z + 0.02]);
     }
   }
   for (const [i, x] of [-0.36, 0.05, 0.4].entries())
     crate(kit, { at: [x * width, i === 1 ? 0.02 : 0.22, 1.02], tilt: 0.2, ...FRUIT[(i * 3 + 6) % FRUIT.length] });
-  for (const x of [-0.36, 0.4]) kit.box('solid', 0x8f6d46, [x * width, 0, 1.0], [0.56, 0.22, 0.38]);
+  for (const x of [-0.36, 0.4]) kit.at(x * width, 0, 1.0, 0, () => riser(kit, 0.56, [0, 0], [0.22, 0.38], 0x8f6d46));
 }
 
 const HORN = [
@@ -172,6 +216,8 @@ function framed(kit: StreetKit, view: UvRect, [x, y, z]: Point, [w, h]: readonly
   const lean = 0.16;
   kit.within(leaningBack([x, y, z], lean), () => {
     kit.slab('solid', 0x3b2a1c, [0, h / 2, -0.02], [w + 0.1, h + 0.1, 0.02]);
+    for (const up of [0.12, 0.88]) kit.slab('solid', 0x7a5a3c, [0, h * up, -0.036], [w + 0.04, 0.045, 0.014]);
+    peg(kit, 'iron', 0x9a9ea1, [-w / 2, h * 0.86, -0.046], [w / 2, h * 0.86, -0.046], 0.004);
     for (const side of [-1, 1]) {
       kit.slab('solid', gilt, [side * (w / 2 + 0.025), h / 2, 0.012], [0.06, h + 0.11, 0.045]);
       kit.slab('solid', gilt, [0, h / 2 + side * (h / 2 + 0.025), 0.012], [w + 0.11, 0.06, 0.045]);
@@ -182,29 +228,11 @@ function framed(kit: StreetKit, view: UvRect, [x, y, z]: Point, [w, h]: readonly
 
 const leaningBack = (at: Point, lean: number) => new THREE.Matrix4().makeRotationX(-lean).setPosition(...at);
 
-function suitcase(kit: StreetKit, [x, y, z]: Point, [w, h, d]: Point, hide: Shade) {
-  kit.shape(bevelled(1, 1, 1, 0.03), 'solid', hide, [x, y + h / 2, z], [w, h, d]);
-  for (const side of [-1, 1])
-    kit.shape(
-      bevelled(1, 1, 1, 0.02),
-      'solid',
-      0x3b2618,
-      [x + side * w * 0.3, y + h / 2, z],
-      [0.045, h * 1.03, d * 1.03]
-    );
-  kit.rod(
-    'iron',
-    0x3b2618,
-    [x - 0.07, y + h * 0.55, z + d / 2 + 0.03],
-    [x + 0.07, y + h * 0.55, z + d / 2 + 0.03],
-    0.013
-  );
-}
-
 const antiques = (bits: Bits) => (kit: StreetKit, width: number) => {
   const rng = kit.extra;
-  kit.box('solid', 0x6b4a30, [0, COUNTER, -0.4], [width, 0.26, 0.34]);
-  const [shelf, table] = [COUNTER + 0.26, COUNTER];
+  tablecloth(kit, width + 0.22, 0.62, 0x33513f);
+  riser(kit, width, [TOP, -0.4], [0.26, 0.34], 0x6b4a30);
+  const [shelf, table] = [TOP + 0.26, TOP];
   gramophone(kit, [-0.28 * width, table, 0.14]);
   clock(kit, bits.dial, [0.1, shelf, -0.4], 0.17, WALNUT);
   clock(kit, bits.dial, [0.36 * width, table, 0.1], 0.12, 0x7a4c2c);
@@ -240,44 +268,6 @@ const antiques = (bits: Bits) => (kit: StreetKit, width: number) => {
   framed(kit, bits.views[2], [-0.24 * width, 0.05, 0.96], [0.7, 0.5], 0x9c7b3f);
 };
 
-const FROCKS = [0x7b2b3a, 0x2f4f6b, 0xc79a3c, 0x4f6b4a, 0xd9cdb8, 0x8a4f7a, 0x2a2c33, 0xc05f3c, 0x5f7f8f, 0xe2b8b4];
-
-function garment(kit: StreetKit, [x, y, z]: Point, turn: number, long: number, colour: THREE.Color) {
-  kit.at(x, y, z, turn, () => {
-    kit.rod('iron', 0x8f9396, [0, 0.02, 0], [0, -0.08, 0], 0.005);
-    kit.shape(bevelled(0.07, 0.16, 0.4, 0.03), 'solid', colour, [0, -0.16, 0], WHOLE);
-    kit.shape(bevelled(1, 1, 1, 0.12), 'solid', colour, [0, -0.2 - long / 2, 0], [0.085, long, 0.44]);
-    for (const side of [-1, 1]) {
-      const sleeve = colour.clone().multiplyScalar(0.82);
-      kit.shape(bevelled(0.08, 0.56, 0.11, 0.03), 'solid', sleeve, [0.012, -0.42, side * 0.22], WHOLE, [
-        side * -0.05,
-        0,
-        0,
-      ]);
-    }
-  });
-}
-
-function vintage(kit: StreetKit, width: number) {
-  const rng = kit.extra;
-  kit.rod('iron', 0x8f9396, [-width / 2, 1.98, 0.5], [width / 2, 1.98, 0.5], 0.018);
-  const count = 17;
-  for (let i = 0; i < count; i++) {
-    const x = ((i + 0.5) / count - 0.5) * width * 0.94;
-    if (Math.abs(x) < 0.34) continue;
-    const colour = tinted(FROCKS[Math.floor(rng() * FROCKS.length)], 0.75 + rng() * 0.35);
-    garment(kit, [x, 1.96, 0.5], (rng() - 0.5) * 0.7, 0.7 + rng() * 0.36, colour);
-  }
-  for (let i = 0; i < 6; i++) {
-    const [x, felt] = [((i + 0.5) / 6 - 0.5) * width * 0.9, FROCKS[(i * 3 + 1) % FROCKS.length]];
-    kit.post('solid', felt, [x, COUNTER, 0.2 - (i % 2) * 0.3], 0.16, 0.012);
-    kit.ball('solid', felt, [x, COUNTER + 0.04, 0.2 - (i % 2) * 0.3], [0.09, 0.095, 0.1]);
-  }
-  suitcase(kit, [-0.3 * width, 0, 1.02], [0.7, 0.22, 0.46], 0x3f5a5e);
-  suitcase(kit, [0.33 * width, 0, 1.0], [0.62, 0.2, 0.42], 0x6e4a2c);
-  suitcase(kit, [0.34 * width, 0.2, 0.99], [0.5, 0.17, 0.36], 0x8a6a3e);
-}
-
 export const MARKET_PEOPLE: readonly Bystander[] = [
   { at: [-12.4, -14.35], yaw: 0.2, wears: { hat: { kind: 'cap', colour: 0x4a4438 }, cut: 'jacket', coat: 0x4b5a45 } },
   { at: [-10.6, -11.3], yaw: 3.4, woman: true, wears: { bag: { kind: 'tote', colour: 0xc9b48c } } },
@@ -290,23 +280,48 @@ export const MARKET_PEOPLE: readonly Bystander[] = [
   { at: [-1.75, -18.45], yaw: 3.05, wears: { rucksack: 0x2f3a45 } },
 ];
 
-export function portobelloStalls(kit: StreetKit, bits: Bits) {
+export function portobelloStalls(kit: StreetKit, under: StreetKit, bits: Bits) {
   const [cream, red, teal, green, blue] = [0xf1e6cd, 0xb8323c, 0x1f7472, 0x3c7048, 0x3b628c];
   const stalls = [
     {
       x: -11.9,
       z: -13.1,
       yaw: 0.06,
-      stall: { width: 3.9, canvas: [green, cream], skirt: 0x2f5a3c, goods: greengrocer },
+      goods: greengrocer,
+      skirt: 0x2f5a3c,
+      stall: { width: 3.9, canvas: [green, cream] },
     },
-    { x: -5.205, z: -12.663, yaw: 0, stall: { width: 4.1, canvas: [red, cream], barrow: 0x8e2a33, goods: flowers } },
+    {
+      x: -5.205,
+      z: -12.663,
+      yaw: 0,
+      goods: flowers,
+      skirt: null,
+      stall: { width: 4.1, canvas: [red, cream], barrow: 0x8e2a33 },
+    },
     {
       x: 5.205,
       z: -12.663,
       yaw: 0,
-      stall: { width: 4.1, canvas: [teal, cream], barrow: 0x1d5f5e, goods: antiques(bits) },
+      goods: antiques(bits),
+      skirt: null,
+      stall: { width: 4.1, canvas: [teal, cream], barrow: 0x1d5f5e },
     },
-    { x: 11.9, z: -13.1, yaw: -0.06, stall: { width: 3.9, canvas: [blue, cream], skirt: 0x46495a, goods: vintage } },
+    {
+      x: 11.9,
+      z: -13.1,
+      yaw: -0.06,
+      goods: vintage,
+      skirt: 0x46495a,
+      stall: { width: 3.9, canvas: [blue, cream] },
+    },
   ] as const;
-  for (const { x, z, yaw, stall } of stalls) kit.at(x, 0, z, yaw, () => marketStall(kit, stall));
+  for (const { x, z, yaw, stall, goods, skirt } of stalls) {
+    kit.at(x, 0, z, yaw, () => marketStall(kit, { ...stall, goods: () => undefined }));
+    under.at(x, 0, z, yaw, () => {
+      goods(under, stall.width - 0.3);
+      const end = stall.width / 2 - 0.04;
+      if (skirt !== null) curtain(under, skirt, [-end, 0.65], [end, 0.65], [0.05, COUNTER], 0.18, 0.05);
+    });
+  }
 }

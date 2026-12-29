@@ -1,14 +1,17 @@
+import * as THREE from 'three';
 import { CONE, DISC, DRUM, HALF_DRUM, RING } from './front-shapes';
 import type { Trade } from './panem-art-wares';
 import { CREAM, GOLD, GRANITE } from './panem-houses-parts';
-import { eagleShape, FLAME_HEART, LAUREL } from './panem-houses-shapes';
-import { BULB, DOME, lit, type StreetKit, tinted } from './street-kit';
+import { FLAME_HEART } from './panem-houses-shapes';
+import { boot, bootLaces, bootSole, headForm, prizeCup, ringlets, rolledBob, rolledTower } from './panem-ware-shapes';
+import { BULB, DOME, lit, type Point, type StreetKit, tinted } from './street-kit';
 
 /** Draws one thing for sale, standing on y = 0 and at most one unit high. */
-type Ware = (kit: StreetKit, i: number, luck: () => number) => void;
+type Ware = (kit: StreetKit, i: number) => void;
 
 const LOUD = [0xe0407e, 0x2fb4a8, 0x7a4fc4, 0xf0a832, 0xe9edef, 0xe8502e, 0x5fb04a];
-const SKIN = [0xe9c09a, 0xb9825a, 0x7f4f36, 0xf0d2b4];
+const PINK = 0xf0d2b4;
+const WALNUT = 0x5a3a24;
 const loud = (i: number) => LOUD[i % LOUD.length];
 
 function stand(kit: StreetKit, high: number, r = 0.15) {
@@ -16,34 +19,23 @@ function stand(kit: StreetKit, high: number, r = 0.15) {
   kit.rod('ware', GOLD, [0, 0, 0], [0, high, 0], 0.018);
 }
 
-const wig: Ware = (kit, i, luck) => {
-  const hair = loud(i * 3);
-  stand(kit, 0.24);
-  kit.ball('ware', SKIN[i % 4], [0, 0.34, 0], [0.095, 0.13, 0.11]);
-  kit.shape(BULB, 'ware', SKIN[i % 4], [0, 0.33, 0.11], [0.02, 0.03, 0.035]);
-  kit.ball('ware', 0xb3261f, [0, 0.27, 0.1], [0.028, 0.012, 0.02]);
-  if (i % 3 === 0) {
-    kit.shape(CONE, 'ware', hair, [0, 0.4, -0.02], [0.17, 0.62, 0.16]);
-    for (let k = 0; k < 4; k++)
-      kit.shape(
-        DRUM,
-        'ware',
-        tinted(hair, 1.2),
-        [0, 0.45 + k * 0.11, -0.02],
-        [0.155 - k * 0.03, 0.035, 0.15 - k * 0.03]
-      );
-    kit.shape(BULB, 'ware', GOLD, [0, 1.02, -0.02], [0.04, 0.06, 0.04]);
-    return;
+const STYLES = [rolledTower, rolledBob, ringlets];
+
+const wig: Ware = (kit, i) => {
+  const hair = tinted(loud(i * 3), 0.92);
+  kit.shape(DRUM, 'ware', WALNUT, [0, 0, 0], [0.13, 0.022, 0.13]);
+  kit.shape(DISC, 'ware', tinted(WALNUT, 1.3), [0, 0.022, 0], [0.13, 0.13, 1], [-Math.PI / 2, 0, 0]);
+  kit.shape(DRUM, 'ware', GOLD, [0, 0.02, 0], [0.022, 0.19, 0.022]);
+  kit.shape(headForm(), 'ware', 0xe9dfcb, [0, 0, 0], [1, 1, 1]);
+  kit.shape(STYLES[i % STYLES.length](), 'ware', hair, [0, 0, 0], [1, 1, 1]);
+  if (i % 3 === 0) kit.ball('ware', GOLD, [0, 0.985, 0.008], [0.026, 0.026, 0.026]);
+  if (i % 3 === 1)
+    for (const x of [0.075, 0.1, 0.122])
+      kit.ball('ware', 0xf6f1e4, [x, 0.5 - (x - 0.075) * 1.1, 0.062], [0.013, 0.013, 0.013]);
+  if (i % 3 === 2) {
+    kit.shape(RING, 'ware', GOLD, [0, 0.475, -0.008], [0.116, 0.13, 0.1], [Math.PI / 2, 0, 0]);
+    kit.shape(BULB, 'ware', loud(i + 1), [0, 0.51, 0.13], [0.018, 0.026, 0.01]);
   }
-  for (let k = 0; k < 9; k++) {
-    const turn = k * 2.4;
-    const rise = k / 9;
-    const reach = 0.13 * (1 - rise * 0.75);
-    const at = [Math.cos(turn) * reach, 0.42 + rise * 0.45, Math.sin(turn) * reach - 0.03] as const;
-    kit.bud('ware', tinted(hair, 0.85 + luck() * 0.35), at, 0.125 - rise * 0.055, k);
-  }
-  for (const side of [-1, 1]) kit.bud('ware', hair, [side * 0.13, 0.3, -0.03], 0.075, side);
-  if (i % 2) kit.shape(BULB, 'ware', GOLD, [0.08, 0.62, 0.1], [0.05, 0.05, 0.02]);
 };
 
 const lashes: Ware = (kit, i) => {
@@ -71,7 +63,7 @@ const cape: Ware = (kit, i) => {
     kit.sheet(
       'ware',
       tinted(cloth, k % 2 ? 1.15 : 0.8),
-      [x * 1.7 - 0.06, 0.04, 0.12],
+      [x * 1.7 - 0.06, 0.04, 0.12 + (k % 2) * 0.012],
       [0.12, 0, 0],
       [-x * 0.95, 0.74, -0.06]
     );
@@ -116,10 +108,31 @@ const gift: Ware = (kit, i) => {
   for (const side of [-1, 1]) kit.ball('ware', GOLD, [side * 0.05, 0.23, 0], [0.055, 0.03, 0.03]);
 };
 
+function laurels(kit: StreetKit) {
+  const [middle, ring, step] = [0.42, 0.25, 0.3];
+  const stem = (side: number, turn: number): Point => [side * ring * Math.sin(turn), middle - ring * Math.cos(turn), 0];
+  kit.box('ware', GRANITE, [0, 0, 0], [0.34, 0.12, 0.24]);
+  kit.box('ware', GOLD, [0, 0.035, 0.121], [0.2, 0.05, 0.006]);
+  kit.shape(DRUM, 'ware', GOLD, [0, 0.12, 0], [0.07, 0.05, 0.05]);
+  for (const side of [-1, 1])
+    for (let i = 0; i < 9; i++) {
+      const turn = 0.1 + i * step;
+      const at = stem(side, turn);
+      kit.rod('ware', GOLD, at, stem(side, turn + step), 0.012);
+      const long = 0.082 - i * 0.003;
+      for (const out of i === 8 ? [0.25] : [-0.6, 0.65]) {
+        const [x, y] = [side * Math.cos(turn + out), Math.sin(turn + out)];
+        const leaf: Point = [at[0] + x * long, at[1] + y * long, out * 0.02];
+        kit.shape(BULB, 'ware', GOLD, leaf, [0.03, long, 0.014], [0, 0, Math.atan2(-x, y)]);
+      }
+    }
+  kit.shape(BULB, 'ware', 0xb3261f, [0, middle + 0.02, 0], [0.07, 0.1, 0.04]);
+  kit.rod('ware', GOLD, [0, middle - ring, 0], [0, middle - 0.08, 0], 0.01);
+}
+
 const souvenir: Ware = (kit, i) => {
   if (i % 3 === 1) {
-    kit.shape(eagleShape(), 'ware', GOLD, [0, 0.06, 0], [0.42, 0.46, 0.42]);
-    kit.box('ware', GRANITE, [0, 0, 0], [0.3, 0.06, 0.2]);
+    laurels(kit);
     return;
   }
   if (i % 3 === 2) {
@@ -129,18 +142,9 @@ const souvenir: Ware = (kit, i) => {
     kit.shape(RING, 'ware', CREAM, [0.16, 0.14, 0], [0.07, 0.08, 0.15]);
     return;
   }
-  stand(kit, 0.3, 0.17);
-  for (let k = 0; k < 14; k++) {
-    const turn = (k / 14) * Math.PI * 1.7 - Math.PI * 0.35;
-    kit.shape(
-      LAUREL,
-      'ware',
-      GOLD,
-      [Math.cos(turn) * 0.24, 0.56 + Math.sin(turn) * 0.24, 0],
-      [0.3, 0.24, 0.3],
-      [0, 0, turn + 0.35]
-    );
-  }
+  kit.box('ware', GRANITE, [0, 0, 0], [0.3, 0.12, 0.3]);
+  kit.box('ware', GOLD, [0, 0.035, 0.151], [0.18, 0.05, 0.006]);
+  kit.shape(prizeCup(), 'ware', GOLD, [0, 0.12, 0], [0.72, 0.72, 0.72]);
 };
 
 const gem: Ware = (kit, i) => {
@@ -160,13 +164,13 @@ const mutt: Ware = (kit, i) => {
   puff(0.2, 0.64, 0, 0.14);
   puff(0.18, 0.78, 0, 0.09);
   puff(-0.33, 0.58, 0, 0.08);
-  kit.rod('ware', SKIN[3], [-0.2, 0.42, 0], [-0.32, 0.55, 0], 0.018);
-  kit.ball('ware', SKIN[3], [0.33, 0.6, 0], [0.09, 0.05, 0.05]);
+  kit.rod('ware', PINK, [-0.2, 0.42, 0], [-0.32, 0.55, 0], 0.018);
+  kit.ball('ware', PINK, [0.33, 0.6, 0], [0.09, 0.05, 0.05]);
   kit.ball('ware', 0x101114, [0.42, 0.61, 0], [0.022, 0.02, 0.02]);
   for (const side of [-1, 1]) {
     kit.ball('ware', 0x101114, [0.28, 0.68, side * 0.09], [0.018, 0.02, 0.012]);
     for (const x of [-0.14, 0.1]) {
-      kit.rod('ware', SKIN[3], [x, 0, side * 0.07], [x, 0.3, side * 0.07], 0.022);
+      kit.rod('ware', PINK, [x, 0, side * 0.07], [x, 0.3, side * 0.07], 0.022);
       puff(x, 0.09, side * 0.07, 0.055);
     }
   }
@@ -203,27 +207,29 @@ const rose: Ware = (kit, i) => {
   }
 };
 
+const COIN = new THREE.CylinderGeometry(1, 1, 1, 9, 1, true).translate(0, 0.5, 0);
+const COIN_FACE = new THREE.CircleGeometry(1, 9).rotateZ(Math.PI / 2);
+
 const coins: Ware = (kit, i) => {
   for (const [x, z, high] of [
     [-0.13, 0, 4 + (i % 3) * 2],
     [0.1, 0.06, 8 - (i % 3) * 2],
     [0.02, -0.14, 11],
-  ])
+  ]) {
     for (let k = 0; k < high; k++)
-      kit.shape(DRUM, 'ware', k % 3 ? GOLD : tinted(GOLD, 0.7), [x, k * 0.045, z], [0.11, 0.042, 0.11]);
+      kit.shape(COIN, 'ware', k % 3 ? GOLD : tinted(GOLD, 0.7), [x, k * 0.045, z], [0.11, 0.042, 0.11]);
+    kit.shape(COIN_FACE, 'ware', GOLD, [x, high * 0.045 - 0.003, z], [0.11, 0.11, 1], [-Math.PI / 2, 0, 0]);
+  }
 };
 
 const heel: Ware = (kit, i) => {
   const hide = loud(i * 2 + 3);
-  const lift = 0.16 + (i % 3) * 0.1;
+  const size = [1.7, 1.7, 1.7] as const;
   for (const side of [-1, 1])
-    kit.at(side * 0.13, 0, 0, side * 0.2 + 0.7, () => {
-      kit.box('ware', GRANITE, [0, 0, 0.12], [0.11, lift, 0.17]);
-      kit.shape(BULB, 'ware', hide, [0, lift + 0.03, 0.13], [0.065, 0.06, 0.14]);
-      kit.slab('ware', hide, [0, lift + 0.16, -0.03], [0.09, 0.035, 0.32], [0.75, 0, 0]);
-      kit.shape(CONE, 'ware', GOLD, [0, lift + 0.27, -0.13], [0.045, -lift - 0.27, 0.045]);
-      kit.shape(DRUM, 'ware', hide, [0, lift + 0.26, -0.12], [0.06, 0.22, 0.06]);
-      kit.shape(BULB, 'ware', GOLD, [0, lift + 0.42, -0.05], [0.04, 0.04, 0.03]);
+    kit.at(side * 0.13, 0, side * 0.03, side * 0.16 + 0.42, () => {
+      kit.shape(boot(), 'ware', hide, [0, 0, 0], size);
+      kit.shape(bootSole(), 'ware', i % 2 ? GOLD : 0x2a2422, [0, 0, 0], size);
+      kit.shape(bootLaces(), 'ware', 0xf4ecd8, [0, 0, 0], size);
     });
 };
 

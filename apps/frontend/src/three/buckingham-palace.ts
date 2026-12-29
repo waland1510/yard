@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
+import { atOnce } from './in-turns';
 import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
 import { noise, vertexShader } from './night-shaders';
@@ -155,6 +156,26 @@ function plainPalace(group: THREE.Group, textures: THREE.Texture[]) {
         block(green, u, 3.76, -20, 1.635, 2.063, 1.643, 0, foliage);
       }
     }
+    block(stone, side * 48.9, 1.4, -29.78, 0.42, 2.8, 22.85);
+    block(marble, side * 48.9, 2.88, -29.78, 0.66, 0.16, 22.85);
+    for (let i = 0; i < 6; i++) {
+      const deep = -40.8 + i * 4.41;
+      block(stone, side * 48.9, 1.57, deep, 0.8, 3.14, 0.8);
+      block(marble, side * 48.9, 3.22, deep, 1, 0.16, 1);
+      block(marble, side * 48.9, 3.54, deep, 0.29, 0.29, 0.29, 0, globe);
+    }
+    for (let i = 0; i < 11; i++)
+      block(
+        green,
+        side * (50.8 + (i % 2) * 0.7),
+        2.9,
+        -39.4 + i * 1.95,
+        1.5,
+        1.5 + ((i * 5) % 7) * 0.13,
+        1.5,
+        0,
+        foliage
+      );
     for (let j = 0; j < 95; j++) {
       const u = side * (8.61 + rng() * 8.96);
       const z = -12.97 + 1.422 * rng();
@@ -183,17 +204,22 @@ function plainPalace(group: THREE.Group, textures: THREE.Texture[]) {
   };
 }
 
-export function buildBuckinghamPalace(quality: QualityTier = 'high') {
+export const buildBuckinghamPalace = (quality?: QualityTier) => atOnce(raiseBuckinghamPalace(quality));
+
+export function* raiseBuckinghamPalace(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'buckingham-palace';
   group.rotation.y = Math.PI / 2;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const textures: THREE.Texture[] = [];
   const finishes = quality === 'high' ? metalFinishes() : null;
-  const air = finishes ? palaceGrounds(group, finishes) : plainPalace(group, textures);
+  yield;
+  const air = finishes ? yield* palaceGrounds(group, finishes) : plainPalace(group, textures);
   const flag = palaceFlag(group, textures, finishes !== null);
+  yield;
   const gate = palaceGates(group, textures, finishes);
   const parade = palaceGuards(group, quality);
+  yield;
   markLamp(group, { colour: 0xffdfa3, intensity: 0.13, reach: 6 }, { x: 0, y: 3.321, z: -6.96 });
   function pose(t: number) {
     flag(t);

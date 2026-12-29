@@ -1,28 +1,13 @@
 import { cord } from './cord';
-import { CONE, DISC, DRUM, TRIANGLE, tiled } from './front-shapes';
-import type { House } from './house-plan';
-import type { UvRect } from './mesh-batch';
-import { pickFloat, pickFrom } from './rng';
-import { BULB, lit, type Point, type StreetKit, tinted } from './street-kit';
-import { bench, crown } from './street-props';
-import { houseRow } from './theme-houses';
+import { CONE, DRUM, TRIANGLE, tiled } from './front-shapes';
+import { makeRng, pickFloat, pickFrom } from './rng';
+import { lit, type StreetKit, tinted } from './street-kit';
 import type { WizardArt } from './wizard-houses';
-import { birdCage, bookPile, broom, cask, cauldron, crate, IRON, streetLantern } from './wizard-props';
+import { glassLantern } from './wizard-props';
 
 type Rng = () => number;
 
 const TINTS = [0xffb659, 0x9ad6ff, 0xc79bff, 0xffd98a, 0x8fe0b4];
-
-function glassLantern(kit: StreetKit, [x, y, z]: Point, tint: number, size = 1) {
-  kit.rod('trim', IRON, [x, y, z], [x, y - 0.16 * size, z], 0.008);
-  if (!kit.fine) {
-    kit.shape(BULB, 'glow', lit(tint, 1.7), [x, y - 0.36 * size, z], [0.1 * size, 0.17 * size, 0.1 * size]);
-    return;
-  }
-  kit.shape(CONE, 'trim', IRON, [x, y - 0.24 * size, z], [0.12 * size, 0.09 * size, 0.12 * size]);
-  kit.shape(DRUM, 'glow', lit(tint, 1.7), [x, y - 0.48 * size, z], [0.095 * size, 0.24 * size, 0.095 * size]);
-  kit.shape(DRUM, 'trim', IRON, [x, y - 0.51 * size, z], [0.11 * size, 0.035 * size, 0.11 * size]);
-}
 
 export function lanternRope(kit: StreetKit, half: number, height: number, z: number, first: number) {
   const sag = (x: number) => height - 1.1 * (1 - (x / half) ** 2);
@@ -92,137 +77,6 @@ export function skyBridge(kit: StreetKit, art: WizardArt, rng: Rng, half: number
   });
 }
 
-function stall(kit: StreetKit, art: WizardArt, rng: Rng, awning: readonly [number, number], goods: 'pots' | 'books') {
-  const wood = 0x7a5236;
-  for (const [x, z, h] of [
-    [-1.3, 0.75, 2.05],
-    [1.3, 0.75, 2.05],
-    [-1.3, -0.75, 2.65],
-    [1.3, -0.75, 2.65],
-  ])
-    kit.rod('solid', wood, [x, 0, z], [x, h, z], 0.045);
-  const stripes = 9;
-  for (let i = 0; i < stripes; i++) {
-    const w = 3 / stripes;
-    const colour = awning[i % 2];
-    kit.sheet('solid', colour, [-1.5 + i * w, 1.98, 1.05], [w, 0, 0], [0, 0.72, -1.95]);
-    kit.sheet('solid', tinted(colour, 0.5), [-1.5 + i * w, 2.7, -0.9], [w, 0, 0], [0, -0.72, 1.95]);
-    kit.sheet('solid', colour, [-1.5 + i * w, 1.76, 1.06], [w, 0, 0], [0, 0.23, 0]);
-  }
-  tiled(kit, wood, art.boards, 1.4, [-1.35, 0, 0.55], [2.7, 0, 0], [0, 0.85, 0]);
-  kit.box('solid', tinted(wood, 1.2), [0, 0.85, 0.1], [2.8, 0.06, 1]);
-  if (goods === 'pots') {
-    for (const [x, s, metal] of [
-      [-0.95, 0.46, 0x2a2730],
-      [-0.42, 0.34, 0x8a4c2a],
-      [0.05, 0.4, 0x3a3844],
-    ] as const)
-      cauldron(kit, [x, 0.91, 0.22], s, metal);
-    for (let i = 0; i < 6; i++)
-      kit.shape(
-        BULB,
-        'glow',
-        lit(TINTS[i % 5], 1.1),
-        [0.5 + (i % 3) * 0.24, 1.02, 0.05 + Math.floor(i / 3) * 0.28],
-        [0.06, 0.11, 0.06]
-      );
-  } else
-    for (let x = -1.1; x < 1.2; x += 0.4)
-      bookPile(kit, rng, [x, 0.91, pickFloat(rng, 0.05, 0.35)], 3 + Math.floor(rng() * 5));
-  glassLantern(kit, [0, 2.3, 0.3], 0xffb659, 1.4);
-}
-
-function lanternTree(kit: StreetKit, rng: Rng, leaf: UvRect, x: number, z: number) {
-  const bark = 0x4a3c3a;
-  let from: Point = [x, 0, z];
-  for (const [dx, y, dz, r] of [
-    [0.25, 1.2, 0.1, 0.42],
-    [-0.1, 2.4, 0.15, 0.33],
-    [0.3, 3.5, -0.05, 0.27],
-  ]) {
-    const to: Point = [x + dx, y, z + dz];
-    kit.rod('solid', bark, from, to, r);
-    from = to;
-  }
-  for (let i = 0; i < 5; i++)
-    kit.rod('solid', bark, [x, 0.5, z], [x + Math.cos(i * 1.3) * 0.95, 0, z + Math.sin(i * 1.3) * 0.95], 0.13);
-  for (let i = 0; i < 7; i++) {
-    const angle = (i / 7) * Math.PI * 2 + rng() * 0.6;
-    const reach = pickFloat(rng, 1.5, 2.5);
-    const elbow: Point = [
-      from[0] + Math.cos(angle) * reach * 0.6,
-      from[1] + pickFloat(rng, 0.1, 0.9),
-      from[2] + Math.sin(angle) * reach * 0.6,
-    ];
-    const tip: Point = [
-      from[0] + Math.cos(angle) * reach,
-      elbow[1] + pickFloat(rng, -0.2, 0.7),
-      from[2] + Math.sin(angle) * reach,
-    ];
-    kit.rod('solid', bark, from, elbow, 0.12);
-    kit.rod('solid', bark, elbow, tip, 0.065);
-    glassLantern(kit, tip, TINTS[i % TINTS.length], 1.2);
-    crown(kit, rng, leaf, [tip[0], tip[1] + 0.35, tip[2]], [0.95, 0.5, 0.95], 7, 1.5, [0x7a4a8c, 0x5a3f7c, 0x8c5a86]);
-  }
-}
-
-function marketCross(kit: StreetKit, art: WizardArt, z: number) {
-  const oak = 0x4a362c;
-  kit.at(0, 0, z, 0, () => {
-    for (const [r, y] of [
-      [3, 0.05],
-      [2.6, 0.2],
-      [2.2, 0.35],
-    ]) {
-      kit.shape(DRUM, 'solid', 0x9a9098, [0, y, 0], [r, 0.15, r]);
-      kit.shape(DISC, 'solid', 0xaaa0a4, [0, y + 0.15, 0], [r, r, 1], [-Math.PI / 2, 0, 0]);
-    }
-    const sides = 8;
-    const wide = 2 * 2.55 * Math.tan(Math.PI / sides);
-    for (let i = 0; i < sides; i++) {
-      const angle = ((i + 0.5) / sides) * Math.PI * 2;
-      const [x, pz] = [Math.sin(angle) * 1.95, Math.cos(angle) * 1.95];
-      kit.rod('solid', oak, [x, 0.5, pz], [x, 3, pz], 0.12);
-      kit.rod('trim', oak, [x, 2.35, pz], [x * 0.5, 3, pz * 0.5], 0.07);
-      kit.at(0, 0, 0, (i / sides) * Math.PI * 2, () => {
-        kit.shape(
-          TRIANGLE,
-          'cutout',
-          0x625e78,
-          [0, 2.85, 2.55],
-          [wide, Math.hypot(2.55, 3), 1],
-          [-Math.atan2(2.55, 3), 0, 0],
-          art.slate
-        );
-        kit.box('trim', oak, [0, 2.72, 2.4], [wide, 0.18, 0.12]);
-      });
-    }
-    kit.shape(CONE, 'wall', 0x2a2136, [0, 2.8, 0], [2.4, 2.85, 2.4]);
-    kit.shape(DISC, 'trim', 0x3a2a2a, [0, 2.84, 0], [2.45, 2.45, 1], [Math.PI / 2, 0, 0]);
-    kit.rod('trim', IRON, [0, 5.7, 0], [0, 6.9, 0], 0.03);
-    kit.shape(BULB, 'trim', 0xb88a3c, [0, 6.1, 0], [0.12, 0.15, 0.12]);
-    glassLantern(kit, [0, 2.8, 0], 0xffb659, 2.6);
-    cask(kit, [-0.7, 0.5, 0.2], 0.9, 0x7a5236);
-    birdCage(kit, [-0.7, 1.31, 0.2], 0.6, 0xefe6d2);
-    crate(kit, art.boards, [0.6, 0.5, 0.3], 0.7, Math.PI + 0.3, 0x9a6c42);
-    for (let i = 0; i < 3; i++) broom(kit, 1.1 + i * 0.12, 0.9, 0.1, 0x7a4a2c);
-  });
-}
-
-export function market(kit: StreetKit, rng: Rng, art: WizardArt, house: (rng: Rng) => House) {
-  marketCross(kit, art, 13.6);
-  for (const side of [-1, 1]) {
-    kit.at(side * 5.4, 0, 11.2, Math.PI + side * 0.42, () =>
-      stall(kit, art, rng, side < 0 ? [0x5a2a4a, 0xc9a76a] : [0x2e4a5a, 0xd8c9a4], side < 0 ? 'pots' : 'books')
-    );
-    kit.at(side * 3.4, 0, 9, Math.PI, () => streetLantern(kit, true));
-  }
-  lanternTree(kit, rng, art.ivy, rng() < 0.5 ? -7.2 : 7.2, 17.4);
-  kit.at(rng() < 0.5 ? -3.6 : 3.6, 0, 16.6, Math.PI, () => bench(kit, 0, 0, 0x5a4030));
-  lanternRope(kit, 8, 6.4, 9.4, 0);
-  houseRow(kit, rng, house);
-}
-
 const TOWERS = [
   [-46, 34, 4.2, 0],
   [-31, 24, 3.4, 9],
@@ -235,8 +89,29 @@ const TOWERS = [
   [47, 28, 4.6, 3],
 ] as const;
 
+function wood(kit: StreetKit, seed: number, z: number) {
+  const rng = makeRng(seed);
+  const [half, step] = [84, kit.fine ? 2.4 : 4.8];
+  kit.at(0, 0, z, Math.PI, () => {
+    for (const [row, tall, colour] of [
+      [0, 9.5, 0x2f2a48],
+      [3, 6.5, 0x231f38],
+    ] as const) {
+      const bank = tall * 0.45;
+      kit.sheet('trim', colour, [-half, 0, row], [half * 2, 0, 0], [0, bank, 0]);
+      for (let x = -half + pickFloat(rng, 0, step); x < half; x += step * pickFloat(rng, 0.7, 1.3)) {
+        const high = tall * pickFloat(rng, 0.45, 1);
+        const wide = step * pickFloat(rng, 1.1, 1.7);
+        kit.shape(TRIANGLE, 'trim', tinted(colour, pickFloat(rng, 0.85, 1.2)), [x, bank * 0.6, row], [wide, high, 1]);
+      }
+    }
+  });
+}
+
 export function towers(kit: StreetKit, rng: Rng, z: number, scale: number) {
   const slide = pickFloat(rng, -9, 9);
+  // A random number more from `rng` would change every street that follows.
+  wood(kit, Math.round(slide * 1000), z - 9);
   kit.at(slide, 0, z, Math.PI, () => {
     for (const [x, h, r, back] of TOWERS) {
       const [tall, wide] = [h * scale * pickFloat(rng, 0.88, 1.12), r * scale];

@@ -85,9 +85,11 @@ function unionJack(): THREE.Texture {
   );
 }
 
+const FLANK_FLAG = { from: -0.94, to: 0.86, low: 0.36, high: 0.93 };
+
 function blackCab(target: number, fine: boolean): VehicleHandle {
-  const cab = createTaxi(target, { body: 0x101218, hover: 0x3a2c12 }, fine);
   const chrome = chromeMat();
+  const cab = createTaxi(target, { body: 0x101218, hover: 0x3a2c12 }, fine);
   for (const face of FLANKS) {
     const strip = every(-0.9, 0.9, 0.45).map((z): [number, number] => [z, 0.56]);
     add(cab, TAXI_BODY.bead(face, strip, 0.014, { sides: 4 }), chrome);
@@ -99,17 +101,18 @@ function blackCab(target: number, fine: boolean): VehicleHandle {
 }
 
 function unionJackCab(target: number, fine: boolean): VehicleHandle {
-  const cab = createTaxi(target, { body: 0x16285c, hover: 0x20408c }, fine);
   const flag = paintMat(0xffffff, 0.05);
   flag.map = unionJack();
   const rings = fine ? 4 : 2;
+  const { from, to, low, high } = FLANK_FLAG;
+  const cab = createTaxi(target, { body: 0x16285c, hover: 0x20408c }, fine);
   const roof = TAXI_CABIN.patch('top', rectangle(-0.62, -1.62, 0.62, 0.42), 0.007, rings);
   const { uv } = roof.attributes;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
   add(cab, roof, flag);
   add(cab, TAXI_BODY.patch('top', rectangle(-0.58, 1.16, 0.58, 2.02), 0.007, rings), flag);
   add(cab, TAXI_BODY.patch('rear', rectangle(-0.56, 0.765, 0.56, 1.0), 0.005, rings), flag);
-  for (const face of FLANKS) add(cab, TAXI_BODY.patch(face, rectangle(-0.94, 0.36, 0.86, 0.93), 0.005, rings), flag);
+  for (const face of FLANKS) add(cab, TAXI_BODY.patch(face, rectangle(from, low, to, high), 0.005, rings), flag);
   return cab;
 }
 
@@ -345,15 +348,15 @@ function royalBarge(target: number, fine: boolean): VehicleHandle {
         barge,
         new THREE.ConeGeometry(0.12, 0.2, 4),
         k % 2 ? gilt : crimson,
-        [side * 1.27, 2.02, -2.6 + k * 0.42],
+        [side * 1.27, 2.62, -2.6 + k * 0.42],
         [Math.PI, 0, 0]
       );
     }
   });
   for (const [y, size] of [
-    [2.32, 0.34],
-    [2.48, 0.24],
-    [2.62, 0.13],
+    [2.92, 0.34],
+    [3.08, 0.24],
+    [3.22, 0.13],
   ]) {
     put(barge, new THREE.SphereGeometry(size, 16, 10), gilt, [0, y, -0.6]);
   }

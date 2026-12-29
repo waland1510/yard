@@ -2,7 +2,7 @@ import './journey.css';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { resolveQualityTier } from '../core/device-surface';
 import { createJourneyScore, type JourneyScore } from '../core/journey-score';
-import { ALIGHT_MS, CAPTION_LEAD_MS, DOORS_SHUT, JOURNEY_TIMING } from '../core/journey-timing';
+import { ALIGHT_MS, CAPTION_LEAD_MS, DOORS_SHUT, JOURNEY_TIMING, type JourneyPhase } from '../core/journey-timing';
 import { type Speaker, speakOnRadio, warmUpRadioVoice } from '../core/radio-voice';
 import type { ThemeName } from '../core/theme-registry';
 import { type Journey, useJourneyStore } from '../stores/journey-store';
@@ -62,7 +62,7 @@ function useSpeech(journey: Journey | null, quiet: boolean) {
 }
 
 function Trip({ journey, audible }: { journey: Journey; audible: boolean }) {
-  const { ride, theme, hushed, line, place } = journey;
+  const { ride, theme, hushed, line, place, onFoot } = journey;
   const [before, after] = line.text.split(place);
   const phase = useJourneyStore((s) => s.phase);
   // `built`: the street scene draws the cabin. It decides that once, at boarding, so this has to as well.
@@ -80,8 +80,16 @@ function Trip({ journey, audible }: { journey: Journey; audible: boolean }) {
     '--caption-lead': `${CAPTION_LEAD_MS}ms`,
   } as CSSProperties;
   return (
-    <div className="journey" data-ride={ride} data-theme={theme} data-phase={phase} data-hushed={hushed} style={timing}>
-      <Cabin journey={journey} built={built} />
+    <div
+      className="journey"
+      data-ride={ride}
+      data-theme={theme}
+      data-phase={phase}
+      data-hushed={hushed}
+      data-afoot={onFoot}
+      style={timing}
+    >
+      {!onFoot && <Cabin journey={journey} built={built} />}
       <p className="journey-caption" role="status">
         <span className="journey-speaker">{line.speaker}</span>
         <span className="journey-words">
@@ -94,20 +102,28 @@ function Trip({ journey, audible }: { journey: Journey; audible: boolean }) {
   );
 }
 
-function useScore({ ride, theme, hushed }: Journey, audible: boolean) {
+const hasStopped = ({ phase }: { phase: JourneyPhase }) => phase === 'arriving' || phase === 'alighting';
+
+function useScore({ ride, theme, hushed, onFoot }: Journey, audible: boolean) {
   const scoreRef = useRef<JourneyScore | null>(null);
 
   useEffect(() => {
-    if (!audible) return;
-    const score = createJourneyScore({ ride, theme, hushed });
+    // Unmuted after the vehicle has stopped, the ride would start over from its first sound.
+    if (!audible || hasStopped(useJourneyStore.getState())) return;
+    const score = createJourneyScore({ ride, theme, hushed, onFoot });
     scoreRef.current = score;
     return () => {
       score?.stop();
       scoreRef.current = null;
     };
-  }, [audible, ride, theme, hushed]);
+  }, [audible, ride, theme, hushed, onFoot]);
 
-  const arrived = useJourneyStore((s) => s.phase === 'arriving' || s.phase === 'alighting');
+  const underWay = useJourneyStore((s) => s.phase !== 'boarding');
+  useEffect(() => {
+    if (audible && underWay) scoreRef.current?.depart();
+  }, [audible, underWay]);
+
+  const arrived = useJourneyStore(hasStopped);
   useEffect(() => {
     if (arrived) scoreRef.current?.arrive();
   }, [arrived]);

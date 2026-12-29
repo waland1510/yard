@@ -5,10 +5,11 @@ import { plainBank } from './bank-plain';
 import { bankSkyline } from './bank-skyline';
 import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
+import { atOnce } from './in-turns';
 import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
 import type { QualityTier } from './post-processing';
-import { streetCrowd } from './street-crowd';
+import { PAVEMENT_ROOM, streetCrowd } from './street-crowd';
 
 export const BANK_YAW = Math.PI / 4;
 
@@ -34,7 +35,9 @@ export interface BankArt {
   ribbon: THREE.Material;
 }
 
-export function buildBank(quality: QualityTier = 'high') {
+export const buildBank = (quality?: QualityTier) => atOnce(raiseBank(quality));
+
+export function* raiseBank(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'bank';
   group.rotation.y = BANK_YAW;
@@ -49,13 +52,15 @@ export function buildBank(quality: QualityTier = 'high') {
   const dial = bankDial(),
     title = bankInscription(fine),
     ticker = marketTape();
+  yield;
   const art: BankArt = {
     face: new THREE.MeshBasicMaterial({ map: dial }),
     sign: new THREE.MeshBasicMaterial({ map: title, transparent: fine }),
     ribbon: fine ? lampRibbon(ticker) : new THREE.MeshBasicMaterial({ map: ticker }),
   };
+  const painted = [...skyline.textures, dial, title, ticker];
   if (fine) bankFront(group, details, finish, art);
-  else plainBank(details, finish, art);
+  else painted.push(plainBank(details, finish, art));
   for (const side of [-1, 1]) {
     markLamp(
       group,
@@ -104,16 +109,15 @@ export function buildBank(quality: QualityTier = 'high') {
     if (part instanceof THREE.Mesh) part.name ||= names.get(part.material) ?? '';
   }
   const reflections = bankReflections();
+  yield;
   group.add(reflections);
   const walk = streetCrowd(group, {
     quality,
     seed: 153,
     count: 34,
     umbrellas: true,
-    path(x, lane) {
-      const arc = Math.hypot(x, 5);
-      return { depth: 7.5 + arc + lane * 0.75, slope: x / arc };
-    },
+    room: PAVEMENT_ROOM,
+    path: (x, lane) => 7.4 + Math.hypot(x, 5) + lane * 0.85,
   });
   return {
     group,
@@ -126,7 +130,7 @@ export function buildBank(quality: QualityTier = 'high') {
       reflections.material.uniforms.time.value = t;
     },
     dispose() {
-      disposeLandmark(group, [...skyline.textures, dial, title, ticker]);
+      disposeLandmark(group, painted);
     },
   };
 }

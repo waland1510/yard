@@ -16,7 +16,7 @@ export interface Corner {
   clear?: number;
 }
 
-const DEPTH = 1.8;
+export const CORNER_DEPTH = 0.3;
 
 function* sills({ from, storey, clear = 0 }: Corner, height: number): Generator<number> {
   for (let y = from; y < height - clear - 1.6; y += storey) yield y;
@@ -37,14 +37,14 @@ function plainCorner(kit: StreetKit, corner: Corner, width: number, height: numb
 export function cornerFront(kit: StreetKit, house: House, corner: Corner, width: number, height: number): void {
   const { wall, wallTop = wall, home, casement } = house;
   if (!kit.fine) {
-    kit.box('wall', wall, [0, 0, -DEPTH / 2], [width, height, DEPTH], wallTop);
+    kit.box('wall', wall, [0, 0, -CORNER_DEPTH / 2], [width, height, CORNER_DEPTH], wallTop);
     plainCorner(kit, corner, width, height);
     return;
   }
   const { entrance, name, trim, storey, signHeight = 3.1 } = corner;
   const door: Hole = { x: 0, y: 0.12, w: 1.3, h: signHeight - 0.34, arched: true };
   const holes = [...sills(corner, height)].map((y) => ({ x: 0, y, w: 1.24, h: 2, rise: casement.rise }));
-  flanks(kit, wall, wallTop, [0, 0, -DEPTH / 2], [width, height, DEPTH]);
+  flanks(kit, wall, wallTop, [0, 0, -CORNER_DEPTH / 2], [width, height, CORNER_DEPTH]);
   // Faces down: the sun shines through the roof above it and would leave by the corner's windows.
   kit.sheet('wall', wall, [-width / 2, height - 0.04, -width / 2], [width, 0, 0], [0, 0, width / 2 - 0.04]);
   const skin = wallSkin(kit, wall, wallTop, height);

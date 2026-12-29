@@ -3,10 +3,11 @@ import { berths } from '../stagecraft/mile-end-boats';
 import { expressTrain } from '../stagecraft/mile-end-wharf';
 import { lit } from '../street-kit';
 import type { Restyle } from '../world-set';
+import { supplies } from './arena-gear';
 import { bannerPicture } from './emblem';
 import { netFloats } from './mile-end-floats';
 import { catchStack, fishingBoat, netWall, tridentRack, wharfBoard, wharfPicture } from './mile-end-tackle';
-import { banner, brazier, CRIMSON, mastScreen, noticePicture, sentryBox, supplies } from './pieces';
+import { banner, brazier, CRIMSON, mastScreen, noticePicture, sentryBox } from './pieces';
 import { flames, hovercraft } from './sky';
 
 const QUAY = 0.49;
@@ -26,9 +27,9 @@ export const mileEnd: Restyle = {
     wharfBoard(kit, { ...place, x: -place.x }, atlas.cell('wharf-board', 460, 288, wharfPicture));
     netWall(kit, place);
     const cloth = atlas.cell('wharf-banner', 96, 208, bannerPicture());
-    for (const x of [-5.3, 5.3]) banner(kit, cloth, [x, 6.55, -34.68], [1.25, 2.7]);
+    for (const x of [-5.3, 5.3]) banner(kit, cloth, [x, 6.55, -34.68], [1.25, 2.7], 0.33);
     const curfew = atlas.cell('wharf-curfew', 300, 100, noticePicture('NO BOATS OUT AFTER DUSK', { size: 0.34 }));
-    mastScreen(kit, curfew, [-8.6, QUAY, -23.7], [2.4, 0.8], 2, 0.35);
+    mastScreen(kit, curfew, [8.3, QUAY, -21.9], [2.4, 0.8], 2, -0.35);
     if (fine) {
       const fisheries = atlas.cell('wharf-fisheries', 480, 62, painted('FISHERIES · DISTRICT 4', '#0f3b46'));
       const quota = atlas.cell('wharf-quota', 480, 62, painted('CAPITOL QUOTA STORE', '#7d1a1a'));
@@ -39,7 +40,7 @@ export const mileEnd: Restyle = {
     if (fine) kit.pane(canal, 0, 5.86, -34.9, 5.6, 0.69);
     else kit.pane(canal, 0, 5.43, -34.75, 8.6, 1.06);
 
-    supplies(kit, [-8.6, QUAY, -20.7], 1.4, 0.3);
+    supplies(kit, [-8.8, QUAY, -21.2], 0.9, 0.05);
     tridentRack(kit, -8.5, QUAY, -28.6, 0.29);
     catchStack(kit, 8.7, QUAY, -20.7, -0.4);
     sentryBox(kit, [8.8, QUAY, -29], -0.29);
@@ -47,7 +48,7 @@ export const mileEnd: Restyle = {
 
     for (const berth of berths(london)) fishingBoat(kit, berth);
     onTick(netFloats(group, [0, WATER + 0.03, -19.4], 2.2, fine ? 18 : 12));
-    expressTrain(london, { body: 0xe9ecef, stripe: CRIMSON, lamps: lit(0xfff2d0, 1.1) });
+    expressTrain(london, { body: 0xe9ecef, stripe: CRIMSON, lamps: lit(0xffc981, 0.95) });
     onTick(hovercraft(group, [{ centre: [0, 15.5, -22], radius: 7, speed: 3, from: 2 }]));
   },
 };

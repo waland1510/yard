@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { landmarkDetails } from './landmark-details';
 import { LED_PANEL } from './led-panel';
 import { billboardArt, cinemaArcade, shopBills } from './piccadilly-art';
 import { type Facet, piccadillyFront } from './piccadilly-front';
@@ -70,6 +71,7 @@ function facets(): Facet[] {
     z: -DISTANCE - (side ? Math.sin(ANGLE) * WING * 0.5 : 0),
     yaw: side * ANGLE,
     width: side ? WING : HALF_WIDTH * 2,
+    bend: Math.tan(ANGLE / 2),
   }));
 }
 
@@ -129,23 +131,27 @@ export function piccadillyLights(group: THREE.Group, fine: boolean) {
 }
 
 function plainArcade(group: THREE.Group, arcade: THREE.Texture) {
+  const { block, cube, addTo } = landmarkDetails();
   const windows = new THREE.MeshBasicMaterial({ map: arcade });
   const frame = new THREE.MeshStandardMaterial({ color: 0x141428, roughness: 0.35 });
   const trim = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 1.4, 0.71) });
   const amber = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 0.79, 0.27) });
   const neon = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.14, 1.1, 2.9) });
-  const cube = new THREE.BoxGeometry();
+  const stone = new THREE.MeshStandardMaterial({ color: 0xb3a793, roughness: 0.9 });
+  const lamplit = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.66, 0.34) });
+  const pane = new THREE.PlaneGeometry();
   for (const { side, x: left, z: back, yaw, width } of facets()) {
-    const wall = new THREE.Group();
-    wall.rotation.y = yaw;
-    wall.position.set(left, 0, back);
-    group.add(wall);
-    function slab(mat: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number) {
-      const mesh = new THREE.Mesh(cube, mat);
-      mesh.scale.set(w, h, d);
-      mesh.position.set(x, y, z);
-      wall.add(mesh);
-    }
+    const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+    const slab = (
+      mat: THREE.Material,
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      h: number,
+      d: number,
+      shape: THREE.BufferGeometry = cube
+    ) => block(mat, left + x * c + z * s, y, back - x * s + z * c, w, h, d, yaw, shape);
     slab(frame, 0, 8.32, -1.8, width + 0.17, 16.64, 3.49);
     slab(trim, 0, FOOT - 0.14, 0.04, width, 0.082, 0.13);
     slab(side === 1 ? neon : amber, 0, FOOT + HEIGHT + 0.17, 0.04, width, 0.073, 0.13);
@@ -154,14 +160,30 @@ function plainArcade(group: THREE.Group, arcade: THREE.Texture) {
     const bays = side ? 2 : 3;
     for (let i = 0; i < bays; i++) {
       const x = ((i + 0.5) / bays - 0.5) * width;
-      const window = new THREE.Mesh(new THREE.PlaneGeometry(width / bays - 0.14, 3.14), windows);
-      window.name = 'piccadilly-arcade';
-      window.position.set(x, 1.68, 0.04);
-      wall.add(window);
+      slab(windows, x, 1.68, 0.04, width / bays - 0.14, 3.14, 1, pane);
       slab(frame, x - width / bays / 2, 1.59, 0.14, 0.18, 3.2, 0.32);
       slab(trim, x - width / bays / 2, 1.62, 0.32, 0.045, 2.97, 0.05);
     }
+    if (!side) continue;
+    const end = side * (width / 2 + 0.2);
+    slab(stone, end, 8.55, -3.5, 0.36, 17.1, 7.2);
+    for (const [y, h] of [
+      [0.3, 0.6],
+      [4.4, 0.24],
+      [8.5, 0.18],
+      [12.6, 0.18],
+      [16.9, 0.5],
+    ])
+      slab(stone, end, y, -3.5, 0.56, h, 7.4);
+    for (const [i, y] of [6.4, 10.5, 14.6].entries())
+      for (const [k, z] of [-1.8, -5.2].entries()) {
+        slab((i + k) % 2 ? frame : lamplit, end + side * 0.17, y, z, 0.06, 2.2, 1.16);
+        slab(stone, end + side * 0.2, y - 1.18, z, 0.2, 0.14, 1.44);
+      }
   }
+  addTo(group);
+  for (const part of group.children)
+    if (part instanceof THREE.Mesh && part.material === windows) part.name = 'piccadilly-arcade';
   // A single row of theatre bulbs runs below each fascia.
   const points: number[] = [];
   for (let i = -94; i <= 94; i++) {

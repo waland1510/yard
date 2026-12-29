@@ -196,120 +196,55 @@ const recordLabel: Painter = (ctx, glow, w) => {
   }
 };
 
-const FOLDS = (ctx: Ctx, w: number, h: number, seed: number) => {
+const woven = (ctx: Ctx, w: number, h: number, seed: number) => {
   const rng = makeRng(seed);
-  for (let i = 0; i < 9; i++) {
-    ctx.fillStyle = i % 2 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.14)';
-    const x = w * (0.2 + rng() * 0.6);
-    ctx.fillRect(x, h * (0.15 + rng() * 0.3), 2 + rng() * 5, h * 0.8);
+  ctx.fillStyle = '#efebe3';
+  ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26; i++) {
+    ctx.fillStyle = i % 2 ? 'rgba(0,0,0,.07)' : 'rgba(255,255,255,.1)';
+    ctx.fillRect(rng() * w, h * rng() * 0.4, 1 + rng() * 4, h * (0.4 + rng() * 0.6));
   }
+  ctx.fillStyle = 'rgba(0,0,0,.28)';
+  ctx.fillRect(0, h * 0.975, w, h * 0.008);
 };
 
 const shirt =
   (print: number): Painter =>
   (ctx, _, w, h) => {
-    ctx.beginPath();
-    for (const [x, y] of [
-      [0.36, 0.03],
-      [0.5, 0.1],
-      [0.64, 0.03],
-      [0.98, 0.2],
-      [0.87, 0.42],
-      [0.76, 0.35],
-      [0.78, 0.98],
-      [0.22, 0.98],
-      [0.24, 0.35],
-      [0.13, 0.42],
-      [0.02, 0.2],
-    ])
-      ctx.lineTo(x * w, y * h);
-    ctx.closePath();
-    ctx.fillStyle = '#f2efe8';
-    ctx.fill();
-    ctx.save();
-    ctx.clip();
-    FOLDS(ctx, w, h, print + 3);
+    woven(ctx, w, h, print + 3);
     ctx.fillStyle = ['#c8283c', '#1b1a20', '#d9a72c', '#2a6f78'][print];
     ctx.beginPath();
-    if (print === 0) ctx.arc(w / 2, h * 0.45, w * 0.17, 0, 7);
+    if (print === 0) ctx.arc(w / 2, h * 0.47, w * 0.15, 0, 7);
     else if (print === 1) {
-      ctx.moveTo(w * 0.56, h * 0.24);
-      ctx.lineTo(w * 0.36, h * 0.52);
-      ctx.lineTo(w * 0.5, h * 0.5);
-      ctx.lineTo(w * 0.43, h * 0.74);
-      ctx.lineTo(w * 0.65, h * 0.42);
-      ctx.lineTo(w * 0.51, h * 0.44);
-    } else for (let i = 0; i < 4; i++) ctx.rect(w * 0.3, h * (0.3 + i * 0.1), w * 0.4, h * 0.05);
+      const [x, y, r] = [w / 2, h * 0.47, w * 0.17];
+      ctx.moveTo(x - r, y);
+      ctx.arc(x, y, r, Math.PI, 0);
+      for (const rib of [2, 0, -2]) ctx.arc(x + (rib * r) / 3, y, r / 3, 0, Math.PI, true);
+      ctx.rect(x - r * 0.05, y - r * 1.15, r * 0.1, r * 2.1);
+      ctx.moveTo(x + r * 0.05, y + r * 0.95);
+      ctx.arc(x - r * 0.17, y + r * 0.95, r * 0.22, 0, Math.PI);
+      ctx.arc(x - r * 0.17, y + r * 0.95, r * 0.12, Math.PI, 0, true);
+    } else if (print === 2) for (let i = 0; i < 3; i++) ctx.rect(w * 0.36, h * (0.36 + i * 0.09), w * 0.28, h * 0.045);
+    else for (let i = 0; i < 9; i++) ctx.rect(0, h * (0.26 + i * 0.08), w, h * 0.034);
     ctx.fill();
-    ctx.restore();
   };
 
 const jacket: Painter = (ctx, _, w, h) => {
-  ctx.beginPath();
-  for (const [x, y] of [
-    [0.36, 0.02],
-    [0.64, 0.02],
-    [0.86, 0.12],
-    [0.99, 0.72],
-    [0.84, 0.76],
-    [0.76, 0.4],
-    [0.77, 0.98],
-    [0.23, 0.98],
-    [0.24, 0.4],
-    [0.16, 0.76],
-    [0.01, 0.72],
-    [0.14, 0.12],
-  ])
-    ctx.lineTo(x * w, y * h);
-  ctx.closePath();
-  ctx.fillStyle = '#e9e6e0';
-  ctx.fill();
-  ctx.save();
-  ctx.clip();
-  FOLDS(ctx, w, h, 31);
-  ctx.fillStyle = 'rgba(0,0,0,.45)';
-  ctx.beginPath();
-  ctx.moveTo(w * 0.38, 0);
-  ctx.lineTo(w * 0.5, h * 0.32);
-  ctx.lineTo(w * 0.62, 0);
-  ctx.fill();
-  ctx.fillRect(w * 0.49, h * 0.3, w * 0.02, h * 0.7);
-  ctx.fillRect(w * 0.29, h * 0.68, w * 0.15, h * 0.02);
-  ctx.fillRect(w * 0.56, h * 0.68, w * 0.15, h * 0.02);
-  ctx.fillStyle = 'rgba(255,255,255,.7)';
-  for (let i = 0; i < 6; i++) ctx.fillRect(w * 0.47, h * (0.36 + i * 0.1), 3, 3);
-  ctx.restore();
+  woven(ctx, w, h, 31);
+  ctx.fillStyle = 'rgba(0,0,0,.3)';
+  for (const x of [0.33, 0.665]) ctx.fillRect(w * x, h * 0.34, w * 0.008, h * 0.62);
+  ctx.fillRect(w * 0.17, h * 0.3, w * 0.66, h * 0.008);
 };
 
 const frock: Painter = (ctx, _, w, h) => {
-  ctx.beginPath();
-  for (const [x, y] of [
-    [0.34, 0.02],
-    [0.42, 0.12],
-    [0.58, 0.12],
-    [0.66, 0.02],
-    [0.72, 0.2],
-    [0.62, 0.42],
-    [0.96, 0.97],
-    [0.04, 0.97],
-    [0.38, 0.42],
-    [0.28, 0.2],
-  ])
-    ctx.lineTo(x * w, y * h);
-  ctx.closePath();
-  ctx.fillStyle = '#efece4';
-  ctx.fill();
-  ctx.save();
-  ctx.clip();
-  FOLDS(ctx, w, h, 47);
+  woven(ctx, w, h, 47);
   const rng = makeRng(77);
-  ctx.fillStyle = 'rgba(40,20,30,.4)';
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 90; i++) {
+    ctx.fillStyle = i % 3 ? 'rgba(40,20,30,.42)' : 'rgba(255,255,255,.5)';
     ctx.beginPath();
-    ctx.arc(rng() * w, h * (0.45 + rng() * 0.55), 3, 0, 7);
+    ctx.arc(rng() * w, h * rng(), 1.6 + rng() * 1.6, 0, 7);
     ctx.fill();
   }
-  ctx.restore();
 };
 
 const slate =

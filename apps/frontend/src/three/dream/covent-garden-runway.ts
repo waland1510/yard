@@ -52,10 +52,11 @@ export const SEATS: readonly (readonly [x: number, z: number])[] = [-12.35, -11.
 export function runway({ kit, atlas, fine }: Stage) {
   const { back, front, half, round, top } = RUNWAY;
   const deep = front - back;
-  const middle = (back + front) / 2;
+  const rear = back - 0.35;
+  const middle = (rear + front) / 2;
   const flat: Point = [-Math.PI / 2, 0, 0];
-  kit.box('solid', 0xff9fcb, [0, GROUND, middle], [half * 2, top - GROUND - 0.04, deep], 0xffc4dc);
-  kit.box('trim', 0xfff4f9, [0, top - 0.04, middle], [half * 2 + 0.1, 0.04, deep]);
+  kit.box('solid', 0xff9fcb, [0, GROUND, middle], [half * 2, top - GROUND - 0.04, front - rear], 0xffc4dc);
+  kit.box('trim', 0xfff4f9, [0, top - 0.04, middle], [half * 2 + 0.1, 0.04, front - rear]);
   kit.shape(HALF_DRUM, 'solid', 0xff9fcb, [0, GROUND, front], [round, top - GROUND - 0.04, round]);
   kit.shape(HALF_DRUM, 'trim', 0xfff4f9, [0, top - 0.045, front], [round + 0.05, 0.045, round + 0.05]);
   kit.shape(HALF_MOON, 'trim', 0xfff4f9, [0, top + 0.001, front], [round + 0.05, round + 0.05, 1], flat);
@@ -105,8 +106,8 @@ export function runway({ kit, atlas, fine }: Stage) {
         0
       );
 
-  kit.floor('trim', 0xff6fae, -1.1, -29.8, 1.1, back, 0.098);
-  for (const side of [-1, 1]) kit.floor('trim', GOLD, side * 1.05 - 0.06, -29.8, side * 1.05 + 0.06, back, 0.101);
+  kit.floor('trim', 0xff6fae, -1.1, -29.8, 1.1, rear, 0.098);
+  for (const side of [-1, 1]) kit.floor('trim', GOLD, side * 1.05 - 0.06, -29.8, side * 1.05 + 0.06, rear, 0.101);
   if (fine) for (const [x, z] of SEATS) chair(kit, x, z, Math.sign(x));
   heartGate(kit, top, back + 0.35);
 }

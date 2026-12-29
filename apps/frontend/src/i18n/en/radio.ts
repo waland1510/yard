@@ -382,9 +382,9 @@ const harryPotter: RadioScript = {
   bus: {
     veteran: ['She took the Knight Bus? Then she’s suffered enough for one night.'],
     rookie: ['Knight Bus! I’ve fallen over on every deck of that bus!'],
-    stickler: ['The Knight Bus has no seat belts. It barely has seats.'],
+    stickler: ['The Knight Bus has no seat belts. Cushions do not count.'],
     theorist: ['Knight Bus. Nobody saw her get on. Nobody’s ever in a state to notice.'],
-    hungry: ['Knight Bus. The hot chocolate’s extra. Worth it, mind. Most of it goes on you.'],
+    hungry: ['Knight Bus. The tea’s extra. Worth it, mind. Most of it goes on you.'],
   },
   underground: {
     veteran: ['Floo Network. Check every fireplace. Then check behind you.'],

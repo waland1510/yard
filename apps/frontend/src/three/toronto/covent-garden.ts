@@ -5,7 +5,7 @@ import { clearOut, sendHome } from '../stagecraft/camden-market-tools';
 import { type StreetKit, tinted } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { baconStall, showpiece } from './covent-garden-bacon';
-import { BRICK, plainWhite } from './pieces';
+import { BRICK } from './pieces';
 import { lamplit, notice, shopBoard } from './signs';
 
 const STONE = 0xc9bca6;
@@ -66,21 +66,23 @@ function brickFront(kit: StreetKit) {
 }
 
 export const coventGarden: Restyle = {
+  atlas: [1024, 512],
   signs: {
     name: gilded('ST. LAWRENCE MARKET'),
     apples: gilded('PEAMEAL BACON'),
     flowers: gilded('MORE BACON'),
     prices: notice({ title: 'TODAY', lines: ['bacon', 'bacon', 'mustard'] }),
   },
-  add: ({ kit, atlas, london }) => {
+  *add({ kit, atlas, london }) {
     sendHome(london, (part) => part instanceof THREE.Group && part.getObjectByName('juggling-orb') !== undefined);
+    yield;
     clearOut(
       london,
       (x, y, z) => y > 0.1 && y < 3.3 && Math.abs(x) > 4.3 && Math.abs(x) < 9.7 && z > -13.6 && z < -9.3
     );
+    yield;
     const onTime = atlas.cell('on-time', 480, 76, shopBoard('THE BACON IS ON TIME', '#7d1f26', '#ffe6b8', 0.9));
-    const bare = atlas.cell('white', 16, 16, plainWhite);
-    const menu = atlas.cell('menu', 330, 62, shopBoard('PEAMEAL ON A BUN', '#7d1f26', '#ffe6b8', 0.9));
+    const menu = atlas.cell('menu', 700, 131, shopBoard('PEAMEAL ON A BUN', '#7d1f26', '#ffe6b8', 0.9));
     const proof = atlas.cell(
       'proof',
       330,
@@ -90,7 +92,7 @@ export const coventGarden: Restyle = {
     brickFront(kit);
     kit.box('solid', 0x2a1416, [0, 13.2, GABLE.z + 0.05], [8.1, 1.42, 0.2]);
     kit.pane(onTime, 0, 13.28, GABLE.z + 0.17, 7.9, 1.25);
-    for (const side of [-1, 1]) baconStall(kit, menu, bare, [side * 6.7, 0.07, -11.6], -side * 0.22);
+    for (const side of [-1, 1]) baconStall(kit, menu, [side * 6.7, 0.07, -11.6], -side * 0.22);
     showpiece(kit, proof, [0, 0.07, -9.7]);
   },
 };

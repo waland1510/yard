@@ -35,3 +35,13 @@ it('fountainSpray_onLow_movesItsDropsAlongTheirArcs', () => {
     expect(Math.max(...heights)).toBeLessThanOrEqual(JET.y + JET.lift + 1e-4);
   }
 });
+
+it('fountainSpray_onLow_drawsDropsAndNoSquares', () => {
+  const group = new THREE.Group();
+  fountainSpray(group, [JET], { quality: 'low' });
+  const { material } = group.children[0] as THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
+  const { vertexShader, fragmentShader } = THREE.ShaderLib.points;
+  const shader = { vertexShader, fragmentShader, uniforms: {} } as THREE.WebGLProgramParametersWithUniforms;
+  material.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
+  expect(shader.fragmentShader).toMatch(/gl_PointCoord[\s\S]*diffuseColor\.a\*=drop/);
+});

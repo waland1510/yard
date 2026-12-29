@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { later, paintedLater, paintNext, paintWaiting } from './paint-later';
+import { later, laterInTurns, paintedLater, paintNext, paintWaiting } from './paint-later';
 
 afterEach(async () => {
   vi.useRealTimers();
@@ -23,6 +23,38 @@ it('later_paintingFailedOnce_isTriedAgain', () => {
   const get = later(paint);
   expect(get).toThrow('no canvas');
   expect(get()).toBe('picture');
+});
+
+it('laterInTurns_neededHalfway_isFinishedAtOnce', () => {
+  const done: string[] = [];
+  const get = laterInTurns(function* () {
+    done.push('mortar');
+    yield;
+    done.push('bricks');
+    yield;
+    return done.join();
+  });
+  paintNext();
+  expect(done).toEqual(['mortar']);
+  expect(get()).toBe('mortar,bricks');
+  expect(get()).toBe('mortar,bricks');
+});
+
+it('paintWaiting_pieceThatPauses_letsThePageAnswerInItsPauses', async () => {
+  vi.useFakeTimers();
+  const done: string[] = [];
+  setTimeout(() => done.push('page'), 7);
+  laterInTurns(function* () {
+    for (const course of ['first', 'second', 'third']) {
+      vi.advanceTimersByTime(6);
+      done.push(course);
+      yield;
+    }
+  });
+  const all = paintWaiting(undefined, 5);
+  await vi.runAllTimersAsync();
+  await all;
+  expect(done).toEqual(['first', 'page', 'second', 'third']);
 });
 
 it('paintedLater_copyOfATexture_showsTheSamePicture', async () => {

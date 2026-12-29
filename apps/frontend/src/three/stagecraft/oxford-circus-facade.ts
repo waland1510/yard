@@ -1,13 +1,12 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { paintTexture } from '../canvas-textures';
 import { CENTRE, RADIUS } from '../oxford-lights';
+import { type Doors, doorway, ENTRANCE, paintDoors } from '../oxford-plain';
 
-interface Look {
+interface Look extends Doors {
   stone: string;
   shade: string;
-  frame: string;
-  glass: readonly [string, string];
-  door: string;
 }
 
 /** The phone setting has no carved front: all there is behind London's lights is a bare drum. */
@@ -41,19 +40,25 @@ export function paintedFront(group: THREE.Group, { stone, shade, frame, glass, d
       c.fillRect(x - 2, up(11.3), 4, 2.6 * metre);
       for (const y of [9.4, 10.1, 10.8]) c.fillRect(x - r, up(y), r * 2, 3);
     }
-    c.fillStyle = door;
-    c.fillRect(w / 2 - 3.4 * metre, up(3), 6.8 * metre, 3 * metre);
-    for (let i = 0; i < 6; i++) {
-      c.fillStyle = glass[i % 2];
-      c.fillRect(w / 2 + (i - 3) * 1.12 * metre + 8, up(2.5), 1.12 * metre - 16, 2.2 * metre);
-    }
+    c.save();
+    c.translate(w / 2 - (ENTRANCE.width / 2) * metre, up(ENTRANCE.height));
+    c.scale(metre, metre);
+    paintDoors(c, { frame, glass, door });
+    c.restore();
   });
-  const front = new THREE.Mesh(
-    new THREE.CylinderGeometry(RADIUS, RADIUS, 12, 48, 1, true, -Math.PI / 4, Math.PI / 2),
-    new THREE.MeshBasicMaterial({ map: picture })
+  const drum = new THREE.CylinderGeometry(RADIUS, RADIUS, 12, 48, 1, true, -Math.PI / 4, Math.PI / 2).translate(
+    0,
+    6,
+    -CENTRE
   );
+  const doors = doorway(0.06);
+  const uv = doors.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++)
+    uv.setXY(i, 0.5 + ((uv.getX(i) - 0.5) * ENTRANCE.width * metre) / w, (uv.getY(i) * ENTRANCE.height * metre) / h);
+  const front = new THREE.Mesh(mergeGeometries([drum, doors]), new THREE.MeshBasicMaterial({ map: picture }));
+  drum.dispose();
+  doors.dispose();
   front.name = 'painted-corner';
-  front.position.set(0, 6, -CENTRE);
   group.add(front);
   return picture;
 }

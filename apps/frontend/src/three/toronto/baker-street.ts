@@ -6,8 +6,9 @@ import { cutOut, oval, studyShade } from '../stagecraft/baker-street-shade';
 import { clearOut } from '../stagecraft/camden-market-tools';
 import { BULB, type Layer, lit, type Point, type StreetKit } from '../street-kit';
 import type { Restyle } from '../world-set';
-import { DARK, raccoon, shelter } from './pieces';
-import { notice, shopBoard } from './signs';
+import { shelter } from './pieces';
+import { rocco } from './rocco';
+import { lamplit, notice, shopBoard } from './signs';
 
 const FACE = -18.6;
 const CHASE = ['glow', 'pulse', 'beat'] as const satisfies readonly Layer[];
@@ -98,7 +99,12 @@ export const bakerStreet: Restyle = {
       180,
       notice({ lines: ['NO REFUNDS.', 'NO EXIT EITHER.'], field: CREAM, ink: TEAL })
     );
-    const advert = atlas.cell('advert', 96, 170, notice({ lines: ['NEXT', 'BUS', 'SOON-', 'ISH'], field: '#3a4148' }));
+    const advert = atlas.cell(
+      'advert',
+      96,
+      170,
+      lamplit(notice({ lines: ['NEXT', 'BUS', 'SOON-', 'ISH'], field: '#2f4f7a', ink: '#ffffff' }))
+    );
     const spring = atlas.cell('spring', 540, 90, shopBoard('IN BY NINE, OUT BY SPRING', CREAM, TEAL, 0.4));
 
     litBoard(kit, name, [0, 7.85, FACE + 0.75], [13.4, 2.5], 2);
@@ -117,9 +123,8 @@ export const bakerStreet: Restyle = {
     });
     studyShade(stage, PROWLER, 0x1c120e);
 
-    shelter(kit, [3.9, 0.06, -14.4], advert);
-    kit.slab('solid', DARK, [3.9, 2.4, -14.95], [3, 0.06, 1.5]);
-    raccoon(kit, [3.4, 0.55, -15.2], { size: 0.95, yaw: 0.1 });
+    shelter(stage, [3.9, 0.06, -14.4], advert);
+    rocco(kit, [3.4, 0.55, -15.2], { size: 0.95, yaw: 0.1 });
     if (!fine) return;
     onTick(
       bystanders(group, {

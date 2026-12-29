@@ -125,6 +125,7 @@ export function huntingLens({ group, fine, keep, onTick }: Stage) {
       },
       transparent: true,
       depthWrite: false,
+      side: THREE.DoubleSide,
       vertexShader: `
       varying vec2 p;
       varying vec3 eye;
@@ -148,7 +149,7 @@ export function huntingLens({ group, fine, keep, onTick }: Stage) {
         vec2 wall=at.xy+middle+(hit-middle)/mix(1.6,1.2,r*r);
         vec2 uv=(wall-corner)/size;
         vec4 ink=texture2D(clues,uv);
-        ink.a*=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
+        ink.a*=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.)*step(0.,eye.z);
         float glare=(1.-smoothstep(0.,.1,abs(length(p-vec2(-.25,-.3))-1.42)))*smoothstep(.2,.9,dot(normalize(p),normalize(vec2(-.7,.72))));
         float rim=smoothstep(.72,1.,r);
         vec3 sheen=vec3(.13,.17,.34)+vec3(.5,.62,.9)*(rim*.35+glare*.9);

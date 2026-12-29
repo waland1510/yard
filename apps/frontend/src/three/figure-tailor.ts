@@ -1,7 +1,21 @@
 import { CHEST, DYES } from './figure-bones';
 import { LimbTailor } from './figure-limbs';
-import { between, trunkPulls } from './figure-pattern';
-import { around, hill, mix, smooth, station, type Tone } from './figure-sculpt';
+import { between, lapRows, trunkPulls } from './figure-pattern';
+import { around, type Grain, hill, mix, type Pulls, smooth, station, type Tone } from './figure-sculpt';
+
+const LAPEL: Record<Grain, readonly (readonly [across: number, out: number, tone: number])[]> = {
+  near: [
+    [0, 0.004, 0.8],
+    [0.06, 0.017, 1.14],
+    [0.9, 0.016, 1.1],
+    [1, 0.003, 0.74],
+  ],
+  far: [
+    [0, 0.014, 1.12],
+    [0.6, 0.015, 1.12],
+    [1, 0.003, 0.9],
+  ],
+};
 
 export class Tailor extends LimbTailor {
   surface(angle: number, y: number, out = 0): { x: number; y: number; z: number } {
@@ -14,6 +28,16 @@ export class Tailor extends LimbTailor {
     const size = Math.hypot(x, z) || 1;
     const grow = pleat + out / size;
     return { x: x * grow, y, z: z * grow };
+  }
+
+  hold(x: number, y: number): Pulls {
+    return trunkPulls(x, y, this.pattern.sits);
+  }
+
+  private down(from: number, to: number, count: number) {
+    if (!this.pattern.sits) return between(from, to, count);
+    const bends = lapRows(this.pattern.body[0][0], this.near).filter((y) => y > from + 0.02 && y < to - 0.02);
+    return [from, ...bends, to];
   }
 
   private shade(y: number, angle: number) {
@@ -30,27 +54,32 @@ export class Tailor extends LimbTailor {
   trunk(bare = Infinity) {
     const { body } = this.pattern;
     const [bottom, top] = [body[0][0], body[body.length - 1][0]];
-    const heights = this.near
-      ? [...between(bottom, 1.05, bottom < 0.3 ? 8 : bottom < 0.6 ? 6 : 4), 1.12, 1.19, 1.26, 1.32, 1.36, 1.4, 1.435]
-      : [...between(bottom, 1.05, bottom < 0.6 ? 3 : 2), 1.19, 1.31, 1.4, 1.435];
+    const count = this.near ? (bottom < 0.3 ? 8 : bottom < 0.6 ? 6 : 4) : bottom < 0.6 ? 3 : 2;
+    const long = !this.near && !this.sits && bottom < 0.6;
+    const skirt = this.sits ? lapRows(bottom, this.near) : between(bottom, long ? 1.1 : 1.05, count);
+    const chest = this.near ? [1.12, 1.19, 1.26, 1.32, 1.36, 1.4, 1.435] : long ? [1.3, 1.405] : [1.19, 1.31, 1.405];
+    const heights = [...skirt, ...chest];
     const columns = this.near ? 16 : 10;
     const covered = [...heights, top].filter((y) => y < bare);
     const edge = bare < top ? [bare] : [];
     const uncovered = [...edge, ...heights, top].filter((y) => y >= bare);
-    const rows = [null, ...covered, ...edge, ...uncovered];
+    const lining = this.sits ? ['shut', 'lip'] : ['lip'];
+    const rows = [...lining, ...covered, ...edge, ...uncovered];
     this.sculpt.sheet(rows.length, columns, (r, c) => {
       const angle = (c / columns) * Math.PI * 2;
       const y = rows[r];
-      const skin = r > covered.length + edge.length;
-      if (y === null) {
+      const skin = r >= lining.length + covered.length + edge.length;
+      if (typeof y === 'string') {
         const lip = this.surface(angle, bottom);
+        const wide = y === 'shut' ? 0 : 0.9;
+        const inside = this.sits ? 0.02 : 0.05;
         return {
-          x: lip.x * 0.9,
-          y: bottom + 0.05,
-          z: lip.z * 0.9,
+          x: lip.x * wide,
+          y: bottom + inside,
+          z: lip.z * wide,
           tone: 0.16,
           dye: DYES.coat,
-          pulls: trunkPulls(lip.x, bottom),
+          pulls: this.hold(lip.x * wide, bottom),
         };
       }
       const spot = this.surface(angle, y, skin ? -0.006 : 0);
@@ -58,7 +87,7 @@ export class Tailor extends LimbTailor {
         ...spot,
         tone: skin ? 1 : this.shade(y, angle),
         dye: skin ? DYES.skin : DYES.coat,
-        pulls: trunkPulls(spot.x, y),
+        pulls: this.hold(spot.x, y),
       };
     });
     return this;
@@ -71,7 +100,7 @@ export class Tailor extends LimbTailor {
       (r, c) => {
         const { y, from, to } = rows[r];
         const spot = this.surface(mix(from, to, c / (columns - 1)), y, out);
-        return { ...spot, tone, dye, pulls: trunkPulls(spot.x, y) };
+        return { ...spot, tone, dye, pulls: this.hold(spot.x, y) };
       },
       false
     );
@@ -84,10 +113,10 @@ export class Tailor extends LimbTailor {
     if (!neckline) {
       if (this.near)
         this.lay(
-          [hem + 0.01, 1.05, 1.44].map((y) => ({ y, from: -0.05, to: 0.05 })),
+          this.down(hem + 0.01, 1.44, 9).map((y) => ({ y, from: -0.05, to: 0.05 })),
           2,
-          0.004,
-          1,
+          0.005,
+          DYES.coat,
           0.62
         );
       return this;
@@ -104,7 +133,7 @@ export class Tailor extends LimbTailor {
     );
     if (this.near && collar === 'lapels') {
       this.lay(
-        between(foot + 0.03, 1.46, 7).map((y) => {
+        between(foot + 0.004, 1.46, 7).map((y) => {
           const wide = y > 1.43 ? 0.085 : mix(0.09, 0.05, smooth(foot, 1.42, y));
           return { y, from: -wide, to: wide };
         }),
@@ -114,17 +143,24 @@ export class Tailor extends LimbTailor {
         1
       );
     }
+    const fold = LAPEL[this.near ? 'near' : 'far'];
     for (const side of [-1, 1]) {
-      const rows = heights.map((y) => {
-        const inner = open(y);
-        const outer = inner + 0.06 + 0.3 * Math.sin(Math.PI * Math.min(1, ((y - foot) / (1.468 - foot)) * 0.86)) ** 1.5;
-        return side > 0 ? { y, from: inner, to: outer } : { y, from: -outer, to: -inner };
-      });
-      this.lay(rows, 3, 0.017, DYES.coat, 1.12);
+      this.sculpt.sheet(
+        heights.length,
+        fold.length,
+        (r, c) => {
+          const y = heights[r];
+          const wide = 0.06 + 0.3 * Math.sin(Math.PI * Math.min(1, ((y - foot) / (1.468 - foot)) * 0.86)) ** 1.5;
+          const [across, out, tone] = fold[side > 0 ? c : fold.length - 1 - c];
+          const spot = this.surface(side * (open(y) + across * wide), y, out);
+          return { ...spot, tone, dye: DYES.coat, pulls: this.hold(spot.x, y) };
+        },
+        false
+      );
     }
     if (this.near) {
       this.lay(
-        between(hem + 0.01, foot, 9).map((y) => ({ y, from: 0.05, to: 0.085 })),
+        this.down(hem + 0.01, foot, 9).map((y) => ({ y, from: 0.05, to: 0.085 })),
         2,
         0.003,
         1,
@@ -169,37 +205,42 @@ export class Tailor extends LimbTailor {
     const columns = this.near ? 16 : 10;
     this.sculpt.sheet(2, columns, (r, c) => {
       const spot = this.surface((c / columns) * Math.PI * 2, y + r * tall, 0.007);
-      return { ...spot, tone, dye, pulls: trunkPulls(spot.x, spot.y) };
+      return { ...spot, tone, dye, pulls: this.hold(spot.x, spot.y) };
     });
     return this;
   }
 
   drape() {
-    const rows = this.near ? 9 : 5;
-    const columns = this.near ? 5 : 3;
-    for (const back of [false, true]) {
-      this.sculpt.sheet(
-        rows,
-        columns,
-        (r, c) => {
-          const up = r / (rows - 1);
-          const across = c / (columns - 1);
-          const low = back ? across : 1 - across;
-          const y = mix(0.92, 1.45, up) - low * 0.14 * (1 - up * 0.7);
-          const centre = mix(-1.15, 1.05, up ** 0.8);
-          const angle = (back ? Math.PI - centre * 0.9 : centre) + (across - 0.5) * mix(1.5, 0.85, up);
-          const fold = Math.sin(across * 9);
-          const spot = this.surface(angle, y, 0.02 - 0.006 * up + 0.006 * fold);
-          return { ...spot, tone: 0.94 + 0.1 * fold, dye: DYES.trim, pulls: trunkPulls(spot.x, y) };
-        },
-        false
-      );
-    }
+    const ups = this.near ? [0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 1] : [0, 0.3, 0.68, 1];
+    const out = this.near ? 0.022 : 0.032;
+    const front = ups.map((up) => [mix(0.9, 1.415, up), mix(-1.15, 0.98, up ** 0.85), mix(0.115, 0.05, up)] as const);
+    const back = front.map(([y, angle, half]) => [y, Math.PI - angle * 0.9, half] as const).reverse();
+    const over = [[1.436, 1.55, 0.045]] as const;
+    const path = [...front, ...over, ...back];
+    const columns = this.near ? 5 : 4;
+    this.sculpt.sheet(
+      path.length,
+      columns,
+      (r, c) => {
+        const [before, [y, angle, half], after] = [
+          path[Math.max(0, r - 1)],
+          path[r],
+          path[Math.min(path.length - 1, r + 1)],
+        ];
+        const [climb, turn] = [after[0] - before[0], (after[1] - before[1]) * 0.14];
+        const across = c / (columns - 1) - 0.5;
+        const aside = (2 * across * half) / Math.hypot(climb, turn);
+        const fold = Math.sin(across * 9 + 4.5);
+        const spot = this.surface(angle + (climb * aside) / 0.14, y - turn * aside, out + 0.005 * fold);
+        return { ...spot, tone: 0.94 + 0.1 * fold, dye: DYES.trim, pulls: this.hold(spot.x, spot.y) };
+      },
+      false
+    );
     return this;
   }
 
   neck() {
-    const heights = this.near ? [1.43, 1.48, 1.53, 1.58] : [1.43, 1.58];
+    const heights = this.near ? [1.44, 1.5, 1.58] : [1.44, 1.58];
     this.sculpt.sheet(heights.length, this.near ? 9 : 6, (r, c) => {
       const y = heights[r];
       const angle = (c / (this.near ? 9 : 6)) * Math.PI * 2;
@@ -220,7 +261,7 @@ export class Tailor extends LimbTailor {
     const { collar } = this.pattern;
     if (this.near && collar === 'lapels') this.band();
     const columns = this.near ? 13 : 7;
-    const gap = collar === 'lapels' ? 0.55 : collar === 'stand' ? 0.16 : 0.02;
+    const gap = collar === 'lapels' ? 0.55 : 0.02;
     const dye = collar === 'high' ? DYES.shirt : DYES.coat;
     const section: readonly (readonly [number, number, number, number])[] =
       collar === 'lapels'

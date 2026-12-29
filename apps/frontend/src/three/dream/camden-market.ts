@@ -13,8 +13,8 @@ const DOUGH = new THREE.TorusGeometry(0.62, 0.3, 12, 28);
 const ICING = new THREE.TorusGeometry(0.62, 0.31, 10, 28);
 const PASTEL_BRICK = new THREE.Color(2.7, 1.75, 2.05);
 
-const punkAndVinyl = (x: number, y: number, z: number) =>
-  (x > 7.5 && x < 13.6 && y > 3.95 && y < 9.9 && z > -16.6 && z < -14.2) ||
+const punkAndVinyl = (x: number, y: number, z: number, part: string) =>
+  (x > 7.5 && x < 13.6 && y > (part === 'set-iron' ? 3.3 : 3.95) && y < 9.9 && z > -16.6 && z < -14.2) ||
   (Math.hypot(x + 10.84, y - 6.95) < 2.95 && z > -16.62 && z < -15.2);
 
 function doughnut(kit: StreetKit) {
@@ -62,17 +62,20 @@ export const camdenMarket: Restyle = {
     if (/wall/.test(name)) colour.lerp(PASTEL_BRICK, 0.55);
     else if (ground && pictured) colour.multiplyScalar(1.7);
   },
-  add: (stage) => {
+  *add(stage) {
     const { kit, london, fine, quality, onTick } = stage;
     clearOut(london, punkAndVinyl);
+    yield;
     sendHome(london, (part) => part instanceof THREE.Group && part.getObjectByName('camden-stick') !== undefined);
     relight(london, ({ colour, z }) => (z < -16 && z > -31 ? 0xffd0e2 : colour));
     mirrorBall(stage);
     giantSkate(stage);
+    yield;
     rollerRink(stage);
     doughnut(kit);
     flossAndLollies(kit);
     heart(kit, [0, 6.95, -15.9], 1.25, 0xff3f94);
+    yield;
     if (!fine) return;
     onTick(
       bystanders(london, {

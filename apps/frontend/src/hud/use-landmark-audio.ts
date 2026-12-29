@@ -3,7 +3,7 @@ import { silenceLocationAudio } from '../core/audio-bus';
 import type { LandmarkScene } from '../core/map-data';
 import { hasSounds, hasTune, loadSounds, startWorldAmbience } from '../core/world-ambience';
 import { selectEffectsLevel, useRunnerStore } from '../stores/runner-store';
-import { useOverheard } from './use-overheard';
+import { useProtectLocation } from './use-overheard';
 
 function useSounds(theme: string): boolean {
   const [, setArrived] = useState('');
@@ -29,8 +29,7 @@ export function useLandmarkAudio(
 ): boolean {
   const here = useSounds(theme);
   const quiet = useRunnerStore((s) => selectEffectsLevel(s) === 0 || s.revealing);
-  const hunted = useRunnerStore((s) => s.myRole === 'culprit' || s.viewingAs === 'culprit');
-  const protectLocation = useOverheard() && hunted;
+  const protectLocation = useProtectLocation();
   const audible = quiet || protectLocation || !here ? null : landmark;
 
   // Cut even the fading tail of a previous street or ride before the mic can pick it up.

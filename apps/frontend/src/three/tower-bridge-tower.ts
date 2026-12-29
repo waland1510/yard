@@ -118,8 +118,8 @@ function roof(kit: StreetKit) {
   kit.rod('solid', GILT, [0, 31.7, 0], [0, 33.6, 0], 0.035);
   kit.at(0, 32.75, 0, 0.25, () => {
     kit.box('trim', 0xd6d2c8, [0.68, 0, 0], [1.3, 0.74, 0.03]);
-    kit.box('trim', 0xa3202b, [0.68, 0.3, 0.01], [1.3, 0.14, 0.03]);
-    kit.box('trim', 0xa3202b, [0.52, 0, 0.01], [0.14, 0.74, 0.03]);
+    kit.relief('trim', 0xa3202b, [0.68, 0.3, 0.01], [1.3, 0.14, 0.03]);
+    kit.relief('trim', 0xa3202b, [0.52, 0, 0.01], [0.14, 0.74, 0.03]);
   });
 }
 
@@ -156,7 +156,7 @@ export function bridgeTower(kit: StreetKit, inner: 1 | -1, rng: Rng): void {
   kit.at(0, 0, DEEP, 0, () => {
     gothicFront(kit, { ...parts, width: 4, tiers: RIVER }, rng);
     crown(4);
-    kit.box('trim', PORTLAND, [0, 20.6, 0.26], [3.3, 0.5, 0.52]);
+    kit.relief('trim', PORTLAND, [0, 20.6, 0.26], [3.3, 0.5, 0.52]);
     teeth(kit, PORTLAND, [-1.6, 1.6], 7, 20.2, [0.45, 0.4, 0.4], 0.18);
   });
   kit.at(inner * HALF, 0, 0, (inner * Math.PI) / 2, () => {

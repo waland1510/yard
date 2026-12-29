@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { UvRect } from './mesh-batch';
-import { later, paintedLater } from './paint-later';
+import { later, paintedInTurns } from './paint-later';
 
 export type Ink = readonly [number, number, number];
 
@@ -87,11 +87,14 @@ export class PixelSheet {
     { solidAt, cell = this.width }: { solidAt?: number; cell?: number } = {}
   ): THREE.DataTexture {
     const parts = pieces.map(later);
-    const texture = paintedLater(new THREE.DataTexture(), () => {
+    const levels = [{ data: this.data, width: this.width, height: this.height }];
+    const texture = paintedInTurns(new THREE.DataTexture(), function* () {
       for (const part of parts) part();
-      const levels = [{ data: this.data, width: this.width, height: this.height }];
-      for (let level = levels[0]; level.width > 1 || level.height > 1; level = levels[levels.length - 1])
+      levels.length = 1;
+      for (let level = levels[0]; level.width > 1 || level.height > 1; level = levels[levels.length - 1]) {
         levels.push(halved(level));
+        yield;
+      }
       if (solidAt !== undefined) keepCoverage(levels, solidAt * 255, cell);
       texture.mipmaps = levels;
       return levels[0];

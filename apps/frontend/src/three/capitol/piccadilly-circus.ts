@@ -1,7 +1,8 @@
 import { nameBoard } from '../name-board';
 import { songbirds } from '../panem-air';
 import { flames } from '../panem-fire';
-import { roses, seal } from '../panem-regalia';
+import { seal } from '../panem-regalia';
+import { roses } from '../panem-roses';
 import { relit } from '../stagecraft/piccadilly-circus-plan';
 import { reglazed } from '../stagecraft/piccadilly-circus-window';
 import type { Restyle } from '../world-set';
@@ -15,7 +16,7 @@ export const piccadillyCircus: Restyle = {
   hour: 'night',
   without: ['piccadilly-screen', 'winged-archer', 'piccadilly-shop-names', 'piccadilly-bills'],
   atlas: [1024, 512],
-  add: ({ kit, atlas, group, london, fine, onTick, keep }) => {
+  *add({ kit, atlas, group, london, fine, onTick, keep }) {
     relit(london, [0xffb26a, 0xff8a4a], 0.8);
     if (!fine)
       keep(
@@ -26,7 +27,9 @@ export const piccadillyCircus: Restyle = {
           goods: ['#9a2455', '#12807a', '#d9962a', '#5a3699', '#f7f3ea', '#d6502f'],
         })
       );
+    yield;
     onTick(programme(group, keep(programmeSheet(fine ? 1 : 0.5)), fine));
+    yield;
     const name = atlas.cell(
       'name',
       1000,
@@ -49,13 +52,15 @@ export const piccadillyCircus: Restyle = {
     strayArrow(kit);
     archer(group, [0, 4.38, -15.3], fine);
     onTick(flames(group, torches, fine));
+    yield;
     admirers(kit, atlas);
+    yield;
     for (const [x, z, size] of [
-      [-2.2, -12.7, 0.5],
-      [2.5, -12.9, 0.55],
-      [3.3, -14.1, 0.45],
+      [-2.02, -12.85, 0.5],
+      [2.55, -13.38, 0.55],
+      [3.16, -14.1, 0.45],
     ] as const)
-      roses(kit, [x, 0.55, z], size);
+      roses(kit, [x, 0.24 + size * 0.31, z], size);
     if (fine)
       onTick(
         songbirds(group, [

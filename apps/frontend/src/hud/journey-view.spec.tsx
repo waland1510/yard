@@ -29,7 +29,7 @@ describe('JourneyView', () => {
     hush.mockClear();
     vi.mocked(createJourneyScore).mockReset();
     vi.mocked(createJourneyScore).mockImplementation(() => {
-      const score = { arrive: vi.fn(), stop: vi.fn() };
+      const score = { depart: vi.fn(), arrive: vi.fn(), stop: vi.fn() };
       scores.push(score);
       return score;
     });
@@ -48,6 +48,43 @@ describe('JourneyView', () => {
     vi.useRealTimers();
   });
 
+  it('journeyView_onFoot_leavesTheViewFreeAndTheCaptionThere', () => {
+    const { container } = render(<JourneyView />);
+    board('detective1');
+    expect(container.querySelector('.journey-cabin')).not.toBeNull();
+    act(() => useJourneyStore.getState().finish());
+    act(() =>
+      useJourneyStore
+        .getState()
+        .board({ ride: 'underground', role: 'detective1', destination: BAKER_STREET, secret: false, onFoot: true })
+    );
+    expect(container.querySelector('.journey-cabin')).toBeNull();
+    expect(screen.getByRole('status').textContent).toContain('Baker Street');
+  });
+
+  it('journeyView_trainLeavesWithSomebodyOnFoot_isHeardOnceItDoes', () => {
+    render(<JourneyView />);
+    act(() =>
+      useJourneyStore
+        .getState()
+        .board({ ride: 'underground', role: 'detective1', destination: BAKER_STREET, secret: false, onFoot: true })
+    );
+    expect(scores[0].depart).not.toHaveBeenCalled();
+    act(() => useJourneyStore.getState().setPhase('riding'));
+    expect(scores[0].depart).toHaveBeenCalledTimes(1);
+    expect(scores[0].arrive).not.toHaveBeenCalled();
+  });
+
+  it('journeyView_heardAgainOnceTheTrainHasStopped_staysSilent', () => {
+    render(<JourneyView />);
+    board('detective1');
+    for (const phase of ['riding', 'arriving'] as const) act(() => useJourneyStore.getState().setPhase(phase));
+    act(() => useRunnerStore.setState({ muted: true }));
+    act(() => useRunnerStore.setState({ muted: false }));
+    expect(scores).toHaveLength(1);
+    expect(scores[0].stop).toHaveBeenCalledTimes(1);
+  });
+
   it('journeyView_ownRide_namesTheDestinationInWordsAndSpeech', () => {
     render(<JourneyView />);
     board('detective1');
@@ -55,7 +92,12 @@ describe('JourneyView', () => {
     expect(caption).toContain('Baker Street');
     speechTime();
     expect(caption).toContain(vi.mocked(speakOnRadio).mock.lastCall?.[0]);
-    expect(createJourneyScore).toHaveBeenCalledWith({ ride: 'underground', theme: 'classic', hushed: false });
+    expect(createJourneyScore).toHaveBeenCalledWith({
+      ride: 'underground',
+      theme: 'classic',
+      hushed: false,
+      onFoot: false,
+    });
   });
 
   it.each(['detective1', 'culprit'] as const)('journeyView_someoneElseMoves_%sSeesAndHearsNothing', (viewer) => {
@@ -113,7 +155,7 @@ describe('JourneyView', () => {
     render(<JourneyView />);
     board('culprit', 'taxi', true);
     speechTime();
-    expect(createJourneyScore).toHaveBeenCalledWith({ ride: 'taxi', theme: 'classic', hushed: true });
+    expect(createJourneyScore).toHaveBeenCalledWith({ ride: 'taxi', theme: 'classic', hushed: true, onFoot: false });
     expect(speakOnRadio).not.toHaveBeenCalled();
   });
 

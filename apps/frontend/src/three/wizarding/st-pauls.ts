@@ -101,10 +101,11 @@ export const stPauls: Restyle = {
   hour: 'night',
   atlas: [1024, 512],
   without: ['great-dome', 'cathedral-pigeons', 'pigeon-wings'],
-  add: (stage) => {
+  *add(stage) {
     const { kit, atlas, group, fine, onTick } = stage;
     heavens(stage);
     greatTelescope(stage);
+    yield;
     const name = atlas.cell(
       'name',
       1000,
@@ -142,11 +143,15 @@ export const stPauls: Restyle = {
       kit.light({ colour: 0xffd08a, intensity: 3.4, reach: 24, size: 2, key: true }, [side * 8, 17.5, -26]);
     }
     onTick(
-      owls(group, [
-        { centre: [0, 16, -26], radius: 11, speed: 3.6 },
-        { centre: [-5, 21, -30], radius: 10, speed: -3.8, from: 2.2 },
-        { centre: [6, 19, -24], radius: 8, speed: 3.2, from: 4 },
-      ])
+      owls(
+        group,
+        [
+          { centre: [0, 16, -26], radius: 11, speed: 3.6 },
+          { centre: [-5, 21, -30], radius: 10, speed: -3.8, from: 2.2 },
+          { centre: [6, 19, -24], radius: 8, speed: 3.2, from: 4 },
+        ],
+        fine
+      )
     );
   },
 };

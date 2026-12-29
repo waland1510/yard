@@ -44,6 +44,10 @@ function plainHouse(kit: StreetKit, house: House, rng: Rng, near: boolean) {
 
 /** `end` is the side whose wall `endWall` draws. */
 export function buildHouse(kit: StreetKit, house: House, rng: Rng, near: boolean, end?: 1 | -1) {
+  kit.frontage(() => raiseHouse(kit, house, rng, near, end));
+}
+
+function raiseHouse(kit: StreetKit, house: House, rng: Rng, near: boolean, end?: 1 | -1) {
   if (house.build) return house.build(kit, house, near, end);
   const height = houseHeight(house);
   if (kit.fine) carvedHouse(kit, house, rng, near, end);

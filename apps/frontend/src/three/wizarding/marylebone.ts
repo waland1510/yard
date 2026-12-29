@@ -1,11 +1,12 @@
+import * as THREE from 'three';
 import { broomRider, candles, owls } from '../enchantments';
-import { CONE } from '../front-shapes';
+import { pointedHat } from '../goods-to-conjure';
 import { CHAIR, PAVING, SEAT } from '../marylebone-diners';
 import { nameBoard } from '../name-board';
 import { shopBoards } from '../stagecraft/marylebone-boards';
 import type { Ctx, Painter } from '../street-atlas';
 import type { Point } from '../street-kit';
-import { broom } from '../wizard-props';
+import { besom, lay } from '../wizard-besoms';
 import type { Restyle } from '../world-set';
 import { flightOfBooks } from './marylebone-books';
 import { teaCascade } from './marylebone-tea';
@@ -67,7 +68,7 @@ const CANDLES: readonly Point[] = [
 
 export const marylebone: Restyle = {
   atlas: [1024, 512],
-  add: (stage) => {
+  *add(stage) {
     const { kit, atlas, group, fine, onTick } = stage;
     shopBoards(kit, {
       books: atlas.cell('books', WIDE, TALL, board('FOLIO & WREN · FLIGHTY BOOKS', '#1c2440')),
@@ -75,15 +76,20 @@ export const marylebone: Restyle = {
       bakery: atlas.cell('bakery', WIDE, TALL, board('ROSE & RYE · REMEDIES', '#4a1524')),
       menu: atlas.cell('menu', 150, 210, chalk),
     });
+    yield;
     teaCascade(stage);
+    yield;
     flightOfBooks(stage, fine ? 13 : 9);
     candles(kit, CANDLES);
     const cat: Point = [1.24 + CHAIR - 0.115, PAVING + SEAT + 0.17, -10.35];
-    kit.shape(CONE, 'solid', 0x4a2f80, cat, [0.055, 0.17, 0.055], [-0.15, 0, 0.12]);
-    kit.shape(CONE, 'solid', 0x4a2f80, cat, [0.1, 0.02, 0.1], [-0.15, 0, 0.12]);
-    for (const [i, x] of [3.05, 3.28, 3.5].entries())
-      broom(kit, x, -14.62, 0.05 * (i - 1), [0x8a5c38, 0x74492c, 0x9a6c42][i]);
-    onTick(owls(group, [{ centre: [2, 13.4, -17], radius: 9, speed: -3, from: 4.6 }]));
-    onTick(broomRider(group, { centre: [4, 16, -24], radius: 14, speed: 6, from: 4 }, 0x3a1f4a, 0xb88a3c));
+    const tilted = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.15, 0, 0.12)).setPosition(...cat);
+    kit.within(tilted, () => pointedHat(kit, [0, 0, 0], 0.1, 0x4a2f80, 0xc9a253, 0.3, false, 'solid'));
+    for (const [i, x] of [3.02, 3.28, 3.52].entries()) {
+      const wood = [0x8a5c38, 0x5a3520, 0x9a6c42][i];
+      const shape = besom({ wood, straw: [0xb98d4e, 0xa9743c, 0xc99a55][i], tie: 0x7d2a30 }, fine ? 15 : 6);
+      lay(kit, shape, [x, 0.02, -14.5], [x + 0.05 * (i - 1), 1.62, -14.74], i * 1.7);
+    }
+    onTick(owls(group, [{ centre: [2, 13.4, -17], radius: 9, speed: -3, from: 4.6 }], fine));
+    onTick(broomRider(group, { centre: [4, 16, -24], radius: 14, speed: 6, from: 4 }, 0x3a1f4a, 0xb88a3c, fine));
   },
 };

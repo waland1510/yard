@@ -1,66 +1,86 @@
 import * as THREE from 'three';
-import { CONE } from '../front-shapes';
-import { lathed } from '../lathe';
+import { WHOLE } from '../court-kit';
+import { BREEDS, beastBody } from '../figure-beasts';
+import type { Grain } from '../figure-sculpt';
 import { modelled } from '../modelled';
+import { limb, posed } from '../stagecraft/bank-limb';
+import type { StillLook, StillPose } from '../still-figure';
 import type { StreetKit } from '../street-kit';
+import { SHAPES } from '../street-puppet-shapes';
+import { openPages } from '../wizard-books';
 
 const WHITE = 0xffffff;
 
-const GOWN = lathed(
-  [
-    [0.05, -0.35],
-    [0.3, -0.1],
-    [0.44, 0.12],
-    [0.38, 0.45],
-    [0.29, 0.85],
-    [0.25, 1.12],
-    [0.27, 1.32],
-    [0.17, 1.46],
-    [0.07, 1.52],
-    [0.07, 1.6],
-  ],
-  18
-);
+const wig = (grain: Grain) =>
+  modelled((kit) => {
+    const near = grain === 'near';
+    const cap = SHAPES.long(grain);
+    kit.shape(cap, 'solid', WHITE, [0, 0.004, 0], [1.05, 1.02, 1.05]);
+    const roll = (long: number, thick: number) =>
+      limb(
+        [
+          [0, 0, -long, 0.003],
+          [0, 0, -long * 0.9, thick],
+          [0, 0, long * 0.9, thick],
+          [0, 0, long, 0.003],
+        ],
+        { sides: near ? 9 : 5, steps: near ? 7 : 4 }
+      );
+    const [curl, front] = [roll(0.05, 0.021), roll(0.075, 0.02)];
+    for (const side of [-1, 1])
+      for (let i = 0; i < 3; i++)
+        kit.shape(curl, 'solid', WHITE, [side * (0.102 + i * 0.005), 0.098 - i * 0.043, -0.012 - i * 0.006], WHOLE);
+    for (const [up, ahead] of [
+      [0.172, 0.082],
+      [0.204, 0.048],
+    ])
+      kit.shape(front, 'solid', WHITE, [0, up, ahead], WHOLE, [0, Math.PI / 2, 0]);
+    for (const made of [cap, curl, front]) made.dispose();
+  });
 
-/** A barrister who has not noticed. He faces +x, and his gown trails behind him. */
-function barrister(kit: StreetKit) {
-  kit.shape(GOWN, 'solid', WHITE, [0, 0, 0], [0.86, 1, 1]);
-  kit.ball('solid', WHITE, [0.03, 1.73, 0], [0.12, 0.16, 0.12]);
-  kit.ball('solid', WHITE, [0.15, 1.71, 0], [0.04, 0.03, 0.025]);
-  kit.ball('solid', WHITE, [-0.03, 1.83, 0], [0.16, 0.1, 0.17]);
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 4; i++) {
-      const y = 1.78 - i * 0.085;
-      kit.ball('solid', WHITE, [-0.03, y, side * 0.15], [0.075, 0.045, 0.045]);
-    }
-    kit.rod('solid', WHITE, [0, 1.4, side * 0.24], [0.2, 1.1, side * 0.31], 0.075);
-    kit.shape(CONE, 'solid', WHITE, [0.5, 1.14, side * 0.14], [0.15, 0.42, 0.13], [0, 0, 1.25]);
-    kit.ball('solid', WHITE, [0.53, 1.15, side * 0.1], [0.06, 0.05, 0.05]);
-  }
-  for (let i = 0; i < 3; i++) kit.slab('solid', WHITE, [0.56, 1.2 + i * 0.05, 0], [0.28, 0.035, 0.4], [0, i * 0.2, 0]);
+const BARRISTER: StillLook = {
+  skin: WHITE,
+  hair: WHITE,
+  hairstyle: 'none',
+  wig,
+  cut: 'robe',
+  coat: WHITE,
+  legs: WHITE,
+  shoes: WHITE,
+  shirt: WHITE,
+};
+const READING: StillPose = {
+  hips: 0.92,
+  nod: 0.42,
+  feet: [
+    [0.1, 0.09, 0.12],
+    [-0.1, 0.09, -0.14],
+  ],
+  hands: [
+    [0.12, 1.12, 0.33],
+    [-0.12, 1.12, 0.33],
+  ],
+  curl: 1,
+};
+
+function barrister(kit: StreetKit, grain: Grain) {
+  posed(kit, BARRISTER, READING, { at: [0, 0.02, 0], yaw: Math.PI / 2, size: 1.08, grain });
+  const book = new THREE.Matrix4()
+    .makeRotationFromEuler(new THREE.Euler(0, Math.PI / 2, 0.62, 'ZYX'))
+    .scale(new THREE.Vector3(0.42, 0.42, 0.42));
+  kit.within(book.setPosition(0.4, 1.24, 0), () => openPages(kit));
 }
 
-function hound(kit: StreetKit) {
-  kit.ball('solid', WHITE, [0, 0.32, 0], [0.34, 0.13, 0.12]);
-  kit.ball('solid', WHITE, [0.38, 0.5, 0], [0.13, 0.1, 0.09]);
-  kit.ball('solid', WHITE, [0.51, 0.47, 0], [0.09, 0.05, 0.05]);
-  kit.rod('solid', WHITE, [0.24, 0.36, 0], [0.34, 0.48, 0], 0.08);
-  kit.rod('solid', WHITE, [-0.3, 0.38, 0], [-0.56, 0.62, 0], 0.03);
-  for (const side of [-1, 1]) {
-    kit.ball('solid', WHITE, [0.34, 0.45, side * 0.09], [0.05, 0.11, 0.025]);
-    for (const x of [-0.22, 0.22]) kit.rod('solid', WHITE, [x, 0.3, side * 0.07], [x - 0.04, 0.06, side * 0.07], 0.03);
-  }
+function hound(kit: StreetKit, grain: Grain) {
+  const body = beastBody(BREEDS.labrador, grain);
+  kit.shape(body, 'solid', WHITE, [0, 0, 0], WHOLE, [0, Math.PI / 2, 0]);
+  body.dispose();
 }
 
 /** Walks through both walls of the court, reading. Behind him comes a dog who is in no hurry either. */
-export function ghost(group: THREE.Group, wall: number, z: number) {
+export function ghost(group: THREE.Group, wall: number, z: number, fine: boolean) {
   const time = { value: 0 };
-  const pearl = new THREE.ShaderMaterial({
-    uniforms: { time },
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    vertexShader: `
+  const vertexShader = `
     uniform float time;
     varying vec3 facing, seen;
     varying float up;
@@ -75,24 +95,44 @@ export function ghost(group: THREE.Group, wall: number, z: number) {
       facing=normalize(normalMatrix*normal);
       seen=normalize(-at.xyz);
       gl_Position=projectionMatrix*at;
-    }`,
+    }`;
+  const pearl = new THREE.ShaderMaterial({
+    uniforms: { time },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader,
     fragmentShader: `
     varying vec3 facing, seen;
     varying float up;
     void main(){
       float rim=pow(1.-abs(dot(normalize(facing),normalize(seen))),1.6);
-      float low=smoothstep(-.35,.55,up);
+      float low=smoothstep(-.1,.5,up);
       gl_FragColor=vec4(mix(vec3(.5,.66,.86),vec3(.92,.98,1.),rim),(.2+rim*.95)*low);
     }`,
   });
-  const shape = modelled((kit) => {
-    barrister(kit);
-    kit.at(-2.1, 0.34, 0.35, 0, () => hound(kit));
+  /** Only what is nearest may shine, or one would see the teeth through the cheek. */
+  const hollow = new THREE.ShaderMaterial({
+    uniforms: { time },
+    transparent: true,
+    colorWrite: false,
+    vertexShader,
+    fragmentShader: 'void main(){ gl_FragColor=vec4(0.); }',
   });
-  const spirit = new THREE.Mesh(shape, pearl);
+  const grain = fine ? 'near' : 'far';
+  const shape = modelled((kit) => {
+    barrister(kit, grain);
+    kit.at(-2.1, 0.1, 0.35, 0, () => hound(kit, grain));
+  });
+  const spirit = new THREE.Group();
   spirit.name = 'court-ghost';
-  spirit.scale.setScalar(1.3);
-  spirit.frustumCulled = false;
+  for (const [order, paint] of [hollow, pearl].entries()) {
+    const part = new THREE.Mesh(shape, paint);
+    part.renderOrder = order + 1;
+    part.frustumCulled = false;
+    spirit.add(part);
+  }
+  spirit.scale.setScalar(1.12);
   group.add(spirit);
   const beyond = wall + 4;
   const lap = beyond * 4;
@@ -100,7 +140,7 @@ export function ghost(group: THREE.Group, wall: number, z: number) {
     time.value = t;
     const run = (t * 1.35 + beyond * 0.62) % lap;
     const out = run < lap / 2;
-    spirit.position.set(out ? run - beyond : beyond * 3 - run, 0.62 + Math.sin(t * 1.3) * 0.1, z);
+    spirit.position.set(out ? run - beyond : beyond * 3 - run, 0.34 + Math.sin(t * 1.3) * 0.08, z);
     spirit.rotation.y = out ? 0 : Math.PI;
   };
 }

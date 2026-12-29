@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { CONE } from '../front-shapes';
 import { modelled } from '../modelled';
 import { gunwale, hull } from '../river-craft';
-import { BULB, lit } from '../street-kit';
+import { posed } from '../stagecraft/bank-limb';
+import { type StillLook, seated } from '../still-figure';
+import { lit, type Point } from '../street-kit';
+import { stormLantern } from '../wizard-lamps';
 
 const HULL = { beam: 0.62, stern: -1.5, bow: 1.7, keel: -0.2, deck: 0.42, sheer: 0.42 };
 const WOOD = 0x6b4326;
@@ -25,25 +28,52 @@ const boat = (fine: boolean) =>
         const line = gunwale(HULL, side, 0.02);
         for (let i = 1; i < line.length; i++) kit.rod('solid', 0xb98a4a, line[i - 1], line[i], 0.035);
       }
-    kit.rod('solid', 0x3a2a1e, [0, 0.6, 1.5], [0, 1.95, 1.72], 0.035);
-    kit.rod('solid', 0x3a2a1e, [0, 1.95, 1.72], [0, 1.9, 2.05], 0.03);
-    kit.shape(CONE, 'solid', 0x2a2018, [0, 1.72, 2.05], [0.17, 0.14, 0.17]);
-    for (const [i, [x, z, tall]] of [
-      [0.2, 0.55, 0.94],
-      [-0.22, -0.1, 1],
-      [0.18, -0.85, 0.9],
+    for (const z of [0.42, -0.28, -0.98]) kit.slab('solid', 0x7d5636, [0, 0.36, z], [1.06, 0.045, 0.26]);
+    const post: Point[] = [
+      [0, 0.6, 1.5],
+      [0, 1.55, 1.66],
+      [0, 1.98, 1.72],
+      [0, 2.1, 1.9],
+      [0, 2.02, 2.05],
+    ];
+    for (let i = 1; i < post.length; i++) kit.rod('solid', 0x3a2a1e, post[i - 1], post[i], 0.036);
+    kit.within(new THREE.Matrix4().makeScale(0.8, 0.8, 0.8).setPosition(0, 2.02, 2.05), () => stormLantern(kit, 8));
+    for (const [i, [x, z]] of [
+      [0.2, 0.4],
+      [-0.22, -0.3],
+      [0.18, -1],
     ].entries()) {
-      kit.shape(CONE, 'solid', ROBES[i], [x, 0.36, z], [0.3, tall, 0.28]);
-      kit.ball('solid', 0xe2b592, [x, 0.4 + tall * 0.88, z + 0.03], [0.115, 0.13, 0.12]);
-      kit.ball('solid', SCARVES[i], [x, 0.4 + tall * 0.75, z], [0.15, 0.07, 0.15]);
-      kit.shape(CONE, 'solid', ROBES[i], [x, 0.4 + tall * 0.95, z], [0.23, 0.05, 0.23]);
-      kit.shape(CONE, 'solid', ROBES[i], [x, 0.4 + tall * 0.96, z], [0.12, 0.36, 0.12], [-0.25, 0, 0.12 * (i - 1)]);
+      if (fine) {
+        posed(kit, pupil(i), PUPIL_SITS, { at: [x, -0.06, z], yaw: (i - 1) * 0.35, size: 0.82 });
+        continue;
+      }
+      kit.shape(CONE, 'solid', ROBES[i], [x, 0.36, z], [0.3, 0.94, 0.28]);
+      kit.ball('solid', 0xe2b592, [x, 1.23, z + 0.03], [0.115, 0.13, 0.12]);
+      kit.ball('solid', SCARVES[i], [x, 1.1, z], [0.15, 0.07, 0.15]);
+      kit.shape(CONE, 'solid', ROBES[i], [x, 1.29, z], [0.23, 0.05, 0.23]);
+      kit.shape(CONE, 'solid', ROBES[i], [x, 1.3, z], [0.12, 0.36, 0.12], [-0.25, 0, 0.12 * (i - 1)]);
     }
   });
 
+const pupil = (i: number): StillLook => ({
+  skin: [0xe2b592, 0x8d5a3c, 0xf0c8a4][i],
+  hair: [0x3a2618, 0x1c1614, 0xb8643a][i],
+  hairstyle: i === 1 ? 'crop' : 'long',
+  hat: { kind: 'wizard', colour: ROBES[i] },
+  scarf: SCARVES[i],
+  cut: 'robe',
+  coat: ROBES[i],
+  legs: 0x1a1620,
+  shoes: 0x1a1518,
+  shirt: 0xe8e0d0,
+});
+const PUPIL_SITS = seated(0.52, { nod: -0.12 });
+
 const lantern = () =>
   modelled((kit) => {
-    kit.shape(BULB, 'solid', lit(0xffb54a, 2.6), [0, 1.54, 2.05], [0.2, 0.27, 0.2]);
+    const glass = new THREE.CylinderGeometry(0.084, 0.1, 0.24, 8);
+    kit.shape(glass, 'solid', lit(0xffb54a, 2.4), [0, 1.67, 2.05], [1, 1, 1]);
+    glass.dispose();
   });
 
 /** New pupils cross the water in small boats with a lamp at the bow. Two drawing calls. */

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Direction } from './directions';
 import type { DistrictLook, Dressing } from './district-look';
+import { markWater } from './mesh-flags';
 import { noise } from './night-shaders';
 import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
@@ -112,7 +113,7 @@ export interface RiverWater {
 }
 
 /** Works in world positions, so that two rivers show no seam where they meet. */
-function paintedRiver(surface: THREE.BufferGeometry, { night, lamps }: DistrictLook, time: { value: number }) {
+function paintedRiver(surface: THREE.BufferGeometry, { night, lamps, water }: DistrictLook, time: { value: number }) {
   return new THREE.Mesh(
     surface,
     new THREE.ShaderMaterial({
@@ -120,7 +121,7 @@ function paintedRiver(surface: THREE.BufferGeometry, { night, lamps }: DistrictL
       uniforms: {
         ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
         time,
-        silt: { value: new THREE.Color(night ? 0x182636 : 0x3f5148) },
+        silt: { value: new THREE.Color(water?.silt ?? (night ? 0x182636 : 0x3f5148)) },
         lamplight: { value: lit(lamps.colour, night ? 1 : 0) },
       },
       vertexShader: `
@@ -169,24 +170,35 @@ function paintedRiver(surface: THREE.BufferGeometry, { night, lamps }: DistrictL
   );
 }
 
-/** Two rivers that meet overlap, so one has to be `sunk` a little below the other. */
+const facing = (dir: Direction) => rotYForDirection(dir) + Math.PI;
+
+/** Two rivers that meet overlap: one is `sunk` a little below the other, and both share a `current`. */
 export function riverWater(
   look: DistrictLook,
   dir: Direction,
   sunk: number,
   quality: QualityTier,
-  shore = QUAY
+  { shore = QUAY, current = dir }: { shore?: number; current?: Direction } = {}
 ): RiverWater {
   const time = { value: 0 };
+  const body = look.water?.body ?? TIDEWAY;
   const surface = new THREE.PlaneGeometry(HALF_WIDTH * 2, FAR_BANK - shore)
     .rotateX(-Math.PI / 2)
-    .translate(0, WATER_Y - sunk, -(FAR_BANK + shore) / 2);
+    .translate(0, WATER_Y - sunk, -(FAR_BANK + shore) / 2)
+    .rotateY(facing(dir));
+  const along = facing(current);
   const mesh =
     quality === 'high'
-      ? openWater('street-river', surface, { body: TIDEWAY, bank: FAR_BANK, chop: 0.11, flow: [0.45, 0], time })
+      ? openWater('street-river', surface, {
+          body,
+          bank: FAR_BANK,
+          chop: 0.11,
+          flow: [0.45 * Math.cos(along), 0.45 * Math.sin(along)],
+          time,
+        })
       : paintedRiver(surface, look, time);
   mesh.name = 'street-river';
-  mesh.rotation.y = rotYForDirection(dir) + Math.PI;
+  markWater(mesh);
   mesh.receiveShadow = true;
   return { mesh, time };
 }

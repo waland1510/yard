@@ -1,12 +1,12 @@
-import * as THREE from 'three';
 import { ring } from './arch-work';
 import type { BakerArt } from './baker-art';
+import { bookingHall } from './baker-booking-hall';
 import { type Hole, ledge, reveal, TRIANGLE, tiled } from './front-shapes';
 import { gasLantern } from './market-lanterns';
 import { raisedWord } from './raised-word';
 import { chimneyStack, houseFront } from './set-fronts';
-import { INDOORS, type SetKit } from './set-kit';
-import { lit, type Point, type StreetKit, tinted, wallUv } from './street-kit';
+import type { SetKit } from './set-kit';
+import { lit, type StreetKit, tinted, wallUv } from './street-kit';
 
 const BRICK = 0x7a463a;
 const STONE = 0x968a7a;
@@ -19,38 +19,19 @@ const TOWER = { x: 9.75, wide: 4.1, base: 4.2, floors: 3, storey: 3.3 };
 const EAVES = TOWER.base + TOWER.floors * TOWER.storey;
 const ARCH: Hole = { x: 0.72, y: 0.14, w: 2.3, h: 3.05, arched: true };
 
-const tone = (r: number, g: number, b: number) => new THREE.Color(r, g, b).multiplyScalar(0.55);
-
-/** `deep` is all the room the houses next door leave. */
-function bookingHall(kit: StreetKit, art: BakerArt, x: number, side: number) {
-  const [half, top, deep, foot] = [1.45, 3.4, 2.3, 0.15];
-  const [cream, shade] = [tone(0.72, 0.54, 0.32), tone(0.4, 0.28, 0.16)];
-  const [green, dark] = [tone(0.06, 0.17, 0.13), tone(0.03, 0.08, 0.06)];
-  const black = tone(0.04, 0.028, 0.024);
-  kit.sheet(INDOORS, tone(0.36, 0.26, 0.17), [x - half, foot, 0], [half * 2, 0, 0], [0, 0, -deep], shade);
-  kit.sheet(INDOORS, cream, [x - half, top, -deep], [half * 2, 0, 0], [0, 0, deep], shade);
-  const wall = (from: Point, across: Point) => {
-    const band = (y: number, h: number, low: THREE.Color, high: THREE.Color) =>
-      kit.sheet(INDOORS, low, [from[0], y, from[2]], across, [0, h, 0], high);
-    band(foot, 1.2, dark, green);
-    band(foot + 1.2, 0.07, tone(0.5, 0.32, 0.12), tone(0.5, 0.32, 0.12));
-    band(foot + 1.27, top - foot - 1.27, cream, tone(0.52, 0.37, 0.21));
-    for (let i = 1; i < 7; i++) band(foot + i * 0.17, 0.012, dark, dark);
-  };
-  wall([x - half, 0, 0], [0, 0, -deep]);
-  wall([x + half, 0, -deep], [0, 0, deep]);
-  wall([x - half, 0, -deep], [half * 2, 0, 0]);
-  const stairs = x - side * 0.55;
-  ring(kit, INDOORS, black, [stairs, 1.75, 0.02 - deep], [0, 0.62], { steps: 12 });
-  kit.sheet(INDOORS, black, [stairs - 0.62, foot, 0.02 - deep], [1.24, 0, 0], [0, 1.6, 0]);
-  ring(kit, INDOORS, tone(0.5, 0.32, 0.12), [stairs, 1.75, 0.03 - deep], [0.62, 0.7], { steps: 12 });
-  for (let i = 0; i < 5; i++) {
-    const step = tone(0.4 - i * 0.06, 0.28 - i * 0.045, 0.16 - i * 0.025);
-    kit.sheet(INDOORS, step, [stairs - 0.62, foot + i * 0.16, 0.03 - deep], [1.24, 0, 0], [0, 0.05, 0]);
+function timetable(kit: StreetKit, art: BakerArt, side: -1 | 1) {
+  const [x, w, h, y] = [side * -1.27, 0.98, 0.71, 1.26];
+  kit.box('trim', 0x241012, [x, 0, 0.05], [1.5, 0.4, 0.1]);
+  ledge(kit, STONE, [x, 0.4, 0], [1.52, 0.07, 0.15]);
+  kit.pane(art.departures ?? art.chart, x, y, 0.045, w, h);
+  for (const end of [-1, 1]) {
+    kit.box('trim', 0x3a2418, [x + end * (w / 2 + 0.035), y - 0.07, 0.06], [0.07, h + 0.14, 0.09]);
+    kit.box('trim', 0x3a2418, [x, end < 0 ? y - 0.07 : y + h, 0.06], [w, 0.07, 0.09]);
   }
-  kit.pane(art.chart, x + side * 0.72, 1.62, 0.03 - deep, 0.86, 0.63);
-  kit.ball(INDOORS, lit(0xffd9a0, 3.2), [x, 2.95, -deep / 2], [0.14, 0.15, 0.14]);
+  ledge(kit, 0x3a2418, [x, y + h + 0.07, 0], [w + 0.24, 0.06, 0.18]);
 }
+
+const REVEAL = { out: 0.035, deep: 0.4, lip: 0.02 } as const;
 
 function stationFront(kit: StreetKit, art: BakerArt, side: -1 | 1) {
   const { wide, base } = TOWER;
@@ -69,12 +50,13 @@ function stationFront(kit: StreetKit, art: BakerArt, side: -1 | 1) {
     for (let i = 0; i < steps; i++) {
       const [a, b] = [i, i + 1].map((k) => Math.PI * (1 - k / steps));
       const [x0, x1] = [hole.x + Math.cos(a) * r, hole.x + Math.cos(b) * r];
-      const low = spring + Math.min(Math.sin(a), Math.sin(b)) * r;
-      tiles(x0, low, x1, spring + r);
+      const low = spring + Math.max(Math.sin(a), Math.sin(b)) * r;
+      if (low < spring + r - 0.01) tiles(x0, low, x1, spring + r);
     }
-    reveal(kit, hole, 0.4, 0x4a1418);
-    bookingHall(kit, art, hole.x, side);
-    for (const y of [0.02, 0.4]) kit.box('trim', 0x2a1210, [side * -1.35, y, 0.06], [1.3, 0.3, 0.1]);
+    kit.at(0, 0, REVEAL.out, 0, () => reveal(kit, hole, REVEAL.out + REVEAL.deep, 0x4a1418, STONE));
+    kit.box('trim', STONE, [hole.x, 0, 0.12], [hole.w + 0.3, hole.y, 0.5]);
+    kit.at(hole.x, 0, 0, 0, () => bookingHall(kit, art, side, { w: hole.w, spring }));
+    timetable(kit, art, side);
   } else {
     kit.pane(art.faience, 0, 0, 0.02, wide, base);
     kit.sheet(
@@ -87,9 +69,10 @@ function stationFront(kit: StreetKit, art: BakerArt, side: -1 | 1) {
     );
     ring(kit, 'glow', lit(0xffc27e, 0.9), [hole.x, spring, 0.03], [0, r], { steps: 10 });
   }
-  const deep = kit.fine ? { soffit: 0.1, rim: 0.1 } : {};
-  ring(kit, 'trim', CREAM, [hole.x, spring, 0.13], [r, r + 0.17], { steps: kit.fine ? 24 : 10, ...deep });
-  for (const edge of [-1, 1]) kit.box('trim', CREAM, [hole.x + edge * (r + 0.085), 0, 0.08], [0.17, spring, 0.12]);
+  const deep = kit.fine ? { soffit: 0.11, rim: 0.11 } : {};
+  ring(kit, 'trim', CREAM, [hole.x, spring, 0.13], [r - REVEAL.lip, r + 0.17], { steps: kit.fine ? 24 : 10, ...deep });
+  for (const edge of [-1, 1])
+    kit.box('trim', CREAM, [hole.x + edge * (r + 0.085 - REVEAL.lip / 2), 0, 0.08], [0.17 + REVEAL.lip, spring, 0.12]);
   kit.box('trim', CREAM, [hole.x, spring + r - 0.05, 0.12], [0.24, 0.36, 0.14]);
   kit.box('solid', 0x3a1014, [0, 3.52, 0.08], [wide, 0.56, 0.12]);
   raisedWord(

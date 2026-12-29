@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { bushInStreet } from './foliage';
+import { KNOB } from './goods-shapes';
+import type { Profile } from './lathe';
+import { turned } from './street-furniture';
 import { type Point, type StreetKit, tinted } from './street-kit';
 
 export function produceCrate(kit: StreetKit, x: number, z: number, crop: number, y = 0) {
@@ -14,15 +17,28 @@ export function produceCrate(kit: StreetKit, x: number, z: number, crop: number,
   }
   for (const dx of [-0.28, 0.28]) kit.box('trim', wood, [x + dx, y + 0.01, z + 0.17], [0.05, 0.35, 0.03]);
   kit.box('solid', tinted(crop, 0.4), [x, y + 0.04, z], [0.58, 0.2, 0.36]);
-  for (let i = 0; i < 22; i++) {
-    const at: Point = [x - 0.25 + (i % 6) * 0.1, y + 0.27 + kit.extra() * 0.06, z - 0.13 + Math.floor(i / 6) * 0.09];
-    kit.clump('solid', tinted(crop, 0.7 + kit.extra() * 0.5), at, [0.058, 0.05, 0.055], i);
+  for (let i = 0; i < 24; i++) {
+    const [across, along] = [i % 6, Math.floor(i / 6)];
+    const at: Point = [
+      x - 0.245 + across * 0.098 + (along % 2) * 0.01,
+      y + 0.265 + kit.extra() * 0.045,
+      z - 0.138 + along * 0.092,
+    ];
+    kit.shape(KNOB, 'solid', tinted(crop, 0.7 + kit.extra() * 0.5), at, [0.054, 0.05, 0.052], [0, i, 0]);
   }
 }
 
 const ZINC = 0x7d8486;
 const PAIL = new THREE.CylinderGeometry(1, 0.72, 1, 12, 1, true).translate(0, 0.5, 0);
 const FOLIAGE = [0x4f6f3a, 0x64803f, 0x3f5c33];
+const ROSE: Profile = [
+  [0.3, -0.7],
+  [0.86, -0.1],
+  [1, 0.42],
+  [0.66, 0.2],
+  [0.56, 0.62],
+  [0.001, 0.36],
+];
 
 export interface Bunch {
   colours: readonly number[];
@@ -33,7 +49,7 @@ export function flowerBucket(kit: StreetKit, [x, y, z]: Point, { colours, roses 
   const high = 0.27 * size;
   if (!kit.fine) {
     kit.box('solid', ZINC, [x, y, z], [0.3 * size, high, 0.3 * size]);
-    kit.clump('solid', FOLIAGE[0], [x, y + high + 0.1 * size, z], [0.24 * size, 0.18 * size, 0.24 * size]);
+    kit.bud('solid', FOLIAGE[0], [x, y + high + 0.09 * size, z], 0.23 * size, 1);
     for (let i = 0; i < 6; i++) {
       const a = i * 2.4;
       const at: Point = [
@@ -70,7 +86,7 @@ export function flowerBucket(kit: StreetKit, [x, y, z]: Point, { colours, roses 
       z + Math.sin(a) * r * 0.9,
     ];
     const tone = tinted(colours[i % colours.length], 0.75 + kit.extra() * 0.4);
-    kit.clump('solid', tone, at, [0.042 * size, 0.036 * size, 0.042 * size], i);
-    kit.bud('solid', tinted(colours[i % colours.length], 0.55), [at[0], at[1] + 0.022 * size, at[2]], 0.02 * size, i);
+    const lean: Point = [Math.sin(a) * r * 1.6, i, -Math.cos(a) * r * 1.6];
+    kit.shape(turned('rose', ROSE, 7), 'solid', tone, at, [0.046 * size, 0.044 * size, 0.046 * size], lean);
   }
 }

@@ -6,6 +6,7 @@ import { modelled } from '../modelled';
 import { swept } from '../stagecraft/natural-history-museum-bones';
 import type { Point, StreetKit } from '../street-kit';
 import type { Stage } from '../world-set';
+import { puck, tub } from './tableware';
 
 const HOT = 0xff3f94;
 const PINK = 0xff8cc4;
@@ -38,7 +39,7 @@ function deckchair(kit: StreetKit) {
   }
 }
 
-const flamingoBody = () =>
+const flamingoBody = (fine: boolean) =>
   modelled((kit) => {
     kit.ball('solid', PINK, [0, 0.66, 0.02], [0.27, 0.27, 0.4]);
     kit.shape(CONE, 'solid', HOT, [0, 0.7, -0.24], [0.17, 0.42, 0.12], [-1.1, 0, 0]);
@@ -50,11 +51,14 @@ const flamingoBody = () =>
       kit.rod('solid', 0xff6a5a, knee, foot, 0.022);
       kit.shape(CONE, 'solid', 0xff6a5a, foot, [0.09, 0.2, 0.03], [0.5, 0, 0]);
     }
+    const own = { layer: 'solid', fine } as const;
+    puck(kit, CREAM, [-0.78, 0, 0.1], 0.17, 0.03, own);
     kit.rod('solid', CREAM, [-0.78, 0.02, 0.1], [-0.78, 0.62, 0.1], 0.03);
-    kit.shape(DRUM, 'solid', CREAM, [-0.78, 0.62, 0.1], [0.27, 0.04, 0.27]);
-    kit.shape(DISC, 'solid', 0xffffff, [-0.78, 0.662, 0.1], [0.27, 0.27, 1], [-Math.PI / 2, 0, 0]);
-    kit.shape(CONE, 'solid', 0xffa03c, [-0.78, 1.06, 0.1], [0.11, -0.28, 0.11]);
+    puck(kit, 0xffffff, [-0.78, 0.62, 0.1], 0.27, 0.04, own);
+    puck(kit, CREAM, [-0.78, 0.66, 0.1], 0.07, 0.012, own);
     kit.rod('solid', CREAM, [-0.78, 0.66, 0.1], [-0.78, 0.8, 0.1], 0.014);
+    kit.shape(CONE, 'solid', 0xffa03c, [-0.78, 1.06, 0.1], [0.11, -0.28, 0.11]);
+    kit.shape(DISC, 'solid', 0xffc06a, [-0.78, 1.035, 0.1], [0.1, 0.1, 1], [-Math.PI / 2, 0, 0]);
     kit.rod('solid', HOT, [-0.8, 0.95, 0.1], [-0.88, 1.28, 0.16], 0.012);
     kit.shape(CONE, 'solid', MINT, [-0.7, 1.1, 0.1], [0.13, 0.07, 0.13], [0, 0, -0.4]);
   });
@@ -110,7 +114,7 @@ export function sunbather({ kit, group, fine, onTick }: Stage) {
   });
   kit.at(0.75, 0, -9.9, 0, () => parasol(kit, 0.6, -0.85, 1.3, [HOT, CREAM]));
   const satin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
-  const body = new THREE.Mesh(flamingoBody(), satin);
+  const body = new THREE.Mesh(flamingoBody(fine), satin);
   body.name = 'flamingo';
   body.castShadow = fine;
   const head = new THREE.Mesh(flamingoHead(), satin);
@@ -136,15 +140,16 @@ export function sunbather({ kit, group, fine, onTick }: Stage) {
   });
 }
 
+const PALMS = { x: 6.7, z: -20.9 };
+
 export function shoreline({ kit, rng, fine }: Stage) {
   for (const side of [-1, 1]) {
-    palm(kit, rng, side * 8.1, -20.9, 3.6);
-    kit.shape(DRUM, 'solid', HOT, [side * 8.1, 0.05, -20.9], [0.7, 0.75, 0.7]);
-    kit.shape(DISC, 'trim', 0xffe2b8, [side * 8.1, 0.78, -20.9], [0.7, 0.7, 1], [-Math.PI / 2, 0, 0]);
+    palm(kit, rng, side * PALMS.x, PALMS.z, 3.6);
+    tub(kit, HOT, 0xffe2b8, [side * PALMS.x, 0.055, PALMS.z], 0.72, 0.8);
   }
-  const grown = new THREE.Matrix4().makeScale(1.75, 1.75, 1.75);
+  const grown = new THREE.Matrix4().makeScale(1.25, 1.25, 1.25);
   for (const side of [-1, 1])
-    kit.at(side * 4.7, 0.04, -20.4, side * -0.2, () => kit.within(grown, () => surfboards(kit, 0, 0)));
+    kit.at(side * 3.95, 0.04, -20.4, side * -0.2, () => kit.within(grown, () => surfboards(kit, 0, 0)));
   if (!fine) return;
   kit.at(-2.2, 0.07, -20.3, 0.3, () => {
     kit.box('solid', 0xffc6e2, [0, 0, 0], [1.4, 0.8, 0.8]);

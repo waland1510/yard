@@ -1,4 +1,4 @@
-import { roses } from '../panem-regalia';
+import { roses } from '../panem-roses';
 import { type StillLook, type StillPose, stillFigure } from '../still-figure';
 import type { Painter, StreetAtlas } from '../street-atlas';
 import type { Point, StreetKit } from '../street-kit';
@@ -45,7 +45,7 @@ const STANDING: StillPose = {
 
 const FANS: readonly Fan[] = [
   {
-    at: [-2.6, 0.24, -12.55],
+    at: [-2.6, 0.055, -12.55],
     yaw: 2.45,
     look: { cut: 'gown', coat: 0x9a2455, legs: 0x9a2455, hair: 0x2fc1b2, trim: 0xf0c45a },
     pose: {
@@ -59,8 +59,8 @@ const FANS: readonly Fan[] = [
     hair: 'tower',
   },
   {
-    at: [2.9, 0.24, -12.7],
-    yaw: -2.5,
+    at: [2.55, 0.055, -12.62],
+    yaw: -2.62,
     look: { cut: 'tails', coat: 0xd9962a, legs: 0x3a2450, hair: 0xb48be4, trim: 0xfaf5e8 },
     pose: {
       hips: 0.6,
@@ -101,6 +101,11 @@ export function admirers(kit: StreetKit, atlas: StreetAtlas) {
       if (hips < 0.7) roses(kit, [0, hips + 0.52, 0.42], 0.3);
     });
   const sign = atlas.cell('plaque', 520, 150, plaque);
-  kit.box('trim', 0xc9983a, [0, 0.14, -11.72], [2.9, 0.06, 0.2]);
-  kit.pane(sign, 0, 0.2, -11.62, 2.8, 0.82);
+  kit.at(0, 0.055, -11.74, 0, () => {
+    kit.box('trim', 0x9a7430, [0, 0, 0], [3.02, 0.07, 0.36]);
+    kit.box('trim', 0xc9983a, [0, 0.07, 0], [2.92, 0.05, 0.18]);
+    kit.box('trim', 0xc9983a, [0, 0.12, 0], [2.88, 0.9, 0.07]);
+    kit.pane(sign, 0, 0.16, 0.04, 2.8, 0.82);
+    kit.at(0, 0, 0, Math.PI, () => kit.pane(sign, 0, 0.16, 0.04, 2.8, 0.82));
+  });
 }

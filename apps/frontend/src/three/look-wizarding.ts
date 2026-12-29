@@ -3,6 +3,7 @@ import type { DistrictLook, Dressing, Rng } from './district-look';
 import { ARCHIVOLT, beam, reveal, spandrels } from './front-shapes';
 import { pickFloat, pickInt } from './rng';
 import type { StreetAtlas } from './street-atlas';
+import type { StreetKit } from './street-kit';
 import { FRONTAGE } from './street-plan';
 import {
   boards,
@@ -21,9 +22,11 @@ import {
   tradeSign,
   wares,
 } from './wizard-art';
-import { lanternRope, market, skyBridge, towers } from './wizard-court';
-import { crookedHouse, FRONTS, type Front, turret, type WizardArt } from './wizard-houses';
-import { cask, cauldron, crate, fingerPost, pump, streetLantern, wallLantern } from './wizard-props';
+import { lanternRope, skyBridge, towers } from './wizard-court';
+import { crookedHouse, down, FRONTS, type Front, turret, type WizardArt } from './wizard-houses';
+import { market, marketSigns } from './wizard-market';
+import { cask, cauldron, crate, fingerPost, streetLantern, wallLantern } from './wizard-props';
+import { pump } from './wizard-pump';
 
 const TRADES: readonly (readonly [Trade, string, string, string])[] = [
   ['cauldrons', 'Grimble & Daughters, Cauldrons', '#2a3a34', '#e8c274'],
@@ -106,11 +109,42 @@ function paint(atlas: StreetAtlas, rng: Rng): WizardArt {
   };
 }
 
+const COURSES = [0.46, 0.31, 0.42, 0.3, 0.38, 0.18];
+const TONES = [1, 0.9, 1.05, 0.94, 0.88, 1.02];
+const MORTAR = 0.014;
+
+/** Drawn for a portal 1.4 m wide whose arch begins at 2.05 m. */
+function masonry(kit: StreetKit, stone: number) {
+  const seam = down(stone, 0.42);
+  for (const side of [-1, 1]) {
+    const across = (from: number, to: number) => [side * from, side * to].sort((a, b) => a - b);
+    const [l, r] = across(0.695, 1);
+    beam(kit, 'trim', seam, [l, 0, r, 2.05], -0.42, 0.405);
+    let y = 0;
+    for (const [i, tall] of COURSES.entries()) {
+      const [from, to] = across(0.69, i % 2 ? 1.02 : 1.13);
+      const tone = down(stone, TONES[(i + (side > 0 ? 3 : 0)) % TONES.length]);
+      const last = i === COURSES.length - 1;
+      const deep = i % 2 && !last ? 0.42 : 0.44;
+      kit.relief('trim', tone, [(from + to) / 2, y, deep / 2 - 0.42], [to - from, last ? tall : tall - MORTAR, deep]);
+      y += tall;
+    }
+  }
+  for (let i = 1; i < 10; i++) {
+    const turn = (i / 10) * Math.PI;
+    if (i === 5) continue;
+    const at = [Math.cos(turn) * 0.77, 2.05 + Math.sin(turn) * 0.77, 0.022] as const;
+    kit.slab('trim', seam, at, [0.145, MORTAR, 0.006], [0, 0, turn]);
+  }
+  kit.slab('trim', down(stone, 1.06), [0, 2.05 + 0.79, 0.01], [0.2, 0.24, 0.1]);
+}
+
 function dress(atlas: StreetAtlas, rng: Rng): Dressing {
   const art = paint(atlas, rng);
   const arms = ['Cobblers End', 'Lantern Steps', 'Mothwing Yard'].map((name, i) =>
     atlas.cell(`arm-${i}`, 300, 56, shopBoard(name, '#2a1f1a', '#e8c274'))
   );
+  const stalls = marketSigns(atlas);
   const { shops } = art;
   let count = pickInt(rng, 0, FRONTS.length);
   const house = (random: Rng) => {
@@ -130,8 +164,10 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
           kit.at(0, 0, 0.03, 0, () => spandrels(kit, portal, base.wall));
           kit.at(0, 0, 0.42, 0, () => {
             reveal(kit, portal, 0.42, 0x8a7e78);
-            for (const side of [-1, 1])
-              beam(kit, 'trim', stone, [side * 0.86 - 0.17, 0, side * 0.86 + 0.17, 2.05], -0.42, 0.42);
+            if (kit.fine) masonry(kit, stone);
+            else
+              for (const side of [-1, 1])
+                beam(kit, 'trim', stone, [side * 0.86 - 0.17, 0, side * 0.86 + 0.17, 2.05], -0.42, 0.42);
             kit.shape(ARCHIVOLT, 'trim', stone, [0, 2.05, -0.42], [1.4, 1.4, 0.44]);
             for (const side of [-1, 1]) wallLantern(kit, side * 0.86, 2.3, 0.3);
           });
@@ -147,12 +183,12 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
         },
       };
     },
-    court: (kit, random) => market(kit, random, art, house),
+    court: (kit, random, reach) => market(kit, random, art, stalls, house, reach),
     lamp: streetLantern,
     furniture: (kit, random, spot) => {
-      if (spot === 2) pump(kit);
+      if (spot === 2) kit.at(0, 0, 0.1, Math.PI, () => pump(kit));
       else if (spot > 0 && random() < 0.6) fingerPost(kit, arms);
-      else cask(kit, [0, 0, -0.05], 0.8, 0x7a5236);
+      else kit.stall((own) => cask(own, [0, 0, -0.05], 0.8, 0x7a5236), { plain: true });
     },
     overhead: (kit, random, z) => {
       if (z > 24 && z < 34 && random() < 0.35) skyBridge(kit, art, random, FRONTAGE - 0.3, z);

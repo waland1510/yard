@@ -215,7 +215,7 @@ export const snail = (fine: boolean) =>
       const turn = share * WHORLS * Math.PI * 2 + 0.9;
       const out = 1.28 * (1 - share) ** 1.15 + 0.02;
       const thick = 0.1 + 0.66 * (1 - share) ** 1.1;
-      return [2.72 - Math.cos(turn) * out, -0.55 + Math.sin(turn) * out, thick * (1.12 + share * 0.9), thick];
+      return [2.5 - Math.cos(turn) * out, -0.55 + Math.sin(turn) * out, thick * (1.12 + share * 0.9), thick];
     });
     const tones = [TIN.navy, TIN.navy, TIN.saffron, TIN.teal, TIN.teal, TIN.cream];
     put(
@@ -223,7 +223,7 @@ export const snail = (fine: boolean) =>
       pressed(shell, fine ? [60, 16] : [28, 9], (along) => tones[Math.floor(along ** 0.8 * 36) % tones.length])
     );
     for (const side of [-1, 1]) {
-      kit.shape(FINE_RING, 'solid', TIN.gold, [side * 0.78, 2.72, -0.55], [0.42, 0.42, 0.8], [0, Math.PI / 2, 0]);
+      kit.shape(FINE_RING, 'solid', TIN.gold, [side * 0.78, 2.5, -0.55], [0.42, 0.42, 0.8], [0, Math.PI / 2, 0]);
       kit.rod('solid', TIN.cream, [side * 0.2, 2.75, 2.45], [side * 0.34, 3.5, 2.62], 0.07);
       orb(kit, fine, 0xfffaf0, [side * 0.36, 3.62, 2.66], [0.2, 0.2, 0.2]);
       orb(kit, fine, TIN.ink, [side * 0.36, 3.62, 2.8], [0.1, 0.12, 0.08]);
@@ -231,7 +231,7 @@ export const snail = (fine: boolean) =>
       kit.rod('solid', TIN.coral, [side * 0.1, 2.38, 2.84], [side * 0.26, 2.48, 2.74], 0.035);
     }
     kit.rod('solid', TIN.navy, [-0.17, 3.62, 2.74], [0.17, 3.62, 2.74], 0.035);
-    kit.box('solid', TIN.coral, [0, 3.98, -0.62], [0.9, 0.12, 0.9]);
+    kit.box('solid', TIN.coral, [0, 3.76, -0.62], [0.9, 0.12, 0.9]);
     person(
       kit,
       fine,
@@ -256,7 +256,7 @@ export const snail = (fine: boolean) =>
           [-0.16, 0.72, 0.7],
         ],
       },
-      [0, 4.02, -0.65]
+      [0, 3.8, -0.65]
     );
     bulbs(
       kit,

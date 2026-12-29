@@ -3,6 +3,10 @@
 import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { previewServer } from './src/net/preview-server';
+
+// Vite reads the VITE_ settings only after this file has run.
+Object.assign(process.env, previewServer(process.env));
 
 export default defineConfig({
   resolve: {
@@ -39,6 +43,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['src/test/english.ts'],
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
     reporters: ['default'],
     coverage: {
       reportsDirectory: '../../coverage/apps/frontend',

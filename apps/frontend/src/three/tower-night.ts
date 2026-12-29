@@ -1,6 +1,19 @@
 import * as THREE from 'three';
+import { seasonNow } from './foliage-season';
 import { type LampMark, markLamp } from './lamp-light';
+import { markWater } from './mesh-flags';
+import { mistThinning, mistVertex } from './mist-cards';
 import { noise, vertexShader } from './night-shaders';
+import { openWater } from './water-surface';
+
+const MOAT = { across: 74, deep: 14.2, middle: -14.9, level: 0.026 };
+
+const clearMoat = (time: THREE.IUniform<number>) =>
+  openWater(
+    'moat',
+    new THREE.PlaneGeometry(MOAT.across, MOAT.deep).rotateX(-Math.PI / 2).translate(0, MOAT.level, MOAT.middle),
+    { body: 0x1d2a24, bank: 15, chop: 0.05, flow: [0.06, 0.02], time }
+  );
 
 export function towerNight(group: THREE.Group, paintFirelight: boolean) {
   const time = { value: 0 };
@@ -53,7 +66,7 @@ export function towerNight(group: THREE.Group, paintFirelight: boolean) {
   // Different speeds and heights keep the low banks from reading as one flat sheet.
   for (const [i, depth] of [28, 16, 10, 5].entries()) {
     const height = [8, 4.6, 2.7, 1.35][i];
-    veil(
+    const { material } = veil(
       'rolling-fog',
       depth * 3,
       height,
@@ -61,29 +74,33 @@ export function towerNight(group: THREE.Group, paintFirelight: boolean) {
       height * 0.5,
       -depth,
       `
+      ${mistThinning}
       void main(){
         vec2 p=vec2(vUv.x*10.+phase*29.-time*(.07+phase*.023),vUv.y*2.);
         p.y+=.29*sin(p.x*2.+time*.5);
         float n=noiseAt(p)+.55*noiseAt(p*2.32+time*.071)+.22*noiseAt(p*5.8);
         float edge=(1.-smoothstep(.04,.96,vUv.y))*smoothstep(0.,.2,vUv.y);
         float vapor=smoothstep(.24,1.28,n-.24*vUv.y)*edge;
-        float w=smoothstep(0.,.15,min(vUv.x,1.-vUv.x));
+        float w=smoothstep(0.,.15,min(vUv.x,1.-vUv.x))*thinned();
         gl_FragColor=vec4(.24,.41,.59,w*vapor*(.53-phase*.08));
       }`,
       i
     );
+    material.vertexShader = mistVertex;
   }
 
-  const water = veil(
-    'moat',
-    74,
-    16,
-    0,
-    0.026,
-    -14,
-    `
+  const wet = seasonNow()?.season !== 'winter';
+  if (paintFirelight) {
+    const water = veil(
+      'moat',
+      MOAT.across,
+      MOAT.deep,
+      0,
+      MOAT.level,
+      MOAT.middle,
+      `
     void main(){
-      vec2 p=(vUv-.5)*vec2(74.,16.);
+      vec2 p=(vUv-.5)*vec2(74.,14.2);
       float rip=noiseAt(p*vec2(1.,10.)+time*.39)+.5*noiseAt(p*vec2(5.,39.)-time*.51);
       float beam=exp(-pow(abs(p.x+7.+rip*2.),2.)*.23);
       vec3 c=vec3(.012,.03,.052)+vec3(.12,.23,.34)*beam*smoothstep(.53,1.4,rip);
@@ -91,12 +108,13 @@ export function towerNight(group: THREE.Group, paintFirelight: boolean) {
       c+=vec3(.92,.27,.027)*exp(-abs(abs(p.x)-3.-rip))*smoothstep(.69,1.38,rip);
       gl_FragColor=vec4(c,1.);
     }`
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.material.transparent = false;
-  water.material.depthWrite = true;
-
-  if (paintFirelight) {
+    );
+    water.rotation.x = -Math.PI / 2;
+    water.material.transparent = false;
+    water.material.depthWrite = true;
+    markWater(water);
+  } else group.add(clearMoat(time));
+  if (paintFirelight && wet) {
     const reflection = veil(
       'firelight',
       12,

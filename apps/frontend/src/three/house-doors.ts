@@ -1,14 +1,16 @@
-import { ARCHIVOLT, beam, type Hole, part, reveal, riseOf, within } from './front-shapes';
+import { brassNumber } from './door-numbers';
+import { ARCHIVOLT, beam, type Hole, reveal, riseOf, within } from './front-shapes';
 import { JOINERY_REACH } from './house-windows';
 import type { UvRect } from './mesh-batch';
+import { onApproach } from './near-front';
 import type { StreetAtlas } from './street-atlas';
 import { type Shade, type StreetKit, shade, tinted } from './street-kit';
-import { door, doorPlate } from './street-windows';
+import { door } from './street-windows';
 
 export interface Entrance {
   picture: UvRect;
   paint: Shade;
-  number: UvRect;
+  number: string;
 }
 
 interface DoorPaint {
@@ -29,7 +31,7 @@ export function entrance(
   [w, h]: readonly [number, number] = [170, 380]
 ): Entrance {
   const picture = atlas.cell(name, w, h, door(paint, surround, number, light));
-  return { picture, paint: Number.parseInt(paint.slice(1), 16), number: part(picture, ...doorPlate(w, h)) };
+  return { picture, paint: Number.parseInt(paint.slice(1), 16), number };
 }
 
 function leaf(kit: StreetKit, width: number, paint: Shade) {
@@ -44,7 +46,7 @@ function leaf(kit: StreetKit, width: number, paint: Shade) {
   const rails = [
     [0, 0.21],
     [0.86, 1.04],
-    [1.62, 1.72],
+    [1.6, 1.74],
     [LEAF - 0.11, LEAF],
   ] as const;
   rails.forEach(([y0, y1], i) => {
@@ -71,18 +73,35 @@ function delivered(kit: StreetKit, x: number, z: number) {
   }
 }
 
-export function panelledDoor(
-  kit: StreetKit,
-  hole: Hole,
-  { picture, paint, number }: Entrance,
-  { trim, lit, back = 0.24 }: { trim: Shade; lit: boolean; back?: number }
-): void {
+interface Recess {
+  trim: Shade;
+  lit: boolean;
+  back?: number;
+}
+
+/** Further out than the glass over the real door, which is there all the time. */
+const PAINTED = 0.03;
+
+export function panelledDoor(kit: StreetKit, hole: Hole, entry: Entrance, recess: Recess): void {
+  const { trim, back = 0.24 } = recess;
   const { x, y, w, h } = hole;
   reveal(kit, hole, back, trim, 0xaaa294);
-  if (!within(kit, JOINERY_REACH)) {
-    kit.pane(picture, x, y, 0.005 - back, w, h);
-    return;
-  }
+  if (within(kit, JOINERY_REACH)) hung(kit, hole, entry, recess);
+  else
+    kit.at(x, 0, 0, 0, () =>
+      onApproach(
+        kit,
+        (own, close) => {
+          if (close) hung(own, { ...hole, x: 0 }, entry, recess);
+          else own.pane(entry.picture, 0, y, PAINTED - back, w, h);
+        },
+        { rooms: true }
+      )
+    );
+}
+
+function hung(kit: StreetKit, hole: Hole, { paint, number }: Entrance, { trim, lit, back = 0.24 }: Recess) {
+  const { x, y, w, h } = hole;
   const luck = kit.extra();
   const rise = riseOf(hole);
   const over = LEAF + 0.07;
@@ -100,7 +119,7 @@ export function panelledDoor(
     beam(kit, 'trim', trim, [-half, LEAF, half, over], 0, 0.12);
     if (!rise) beam(kit, 'trim', trim, [-half, h - 0.06, half, h], 0, 0.1);
     leaf(kit, w - FRAME * 2, paint);
-    kit.pane(number, 0, 1.22, 0.058, 0.3, 0.15);
+    brassNumber(kit, number, [0, 1.624, 0.054], 0.094);
     const glass = h - over;
     if (glass > 0.12) {
       const room = [w + 0.7, h + 0.5, 4, y + over] as const;

@@ -77,11 +77,13 @@ export const bakerStreet: Restyle = {
     books: boutique,
     chart: sketch,
   },
-  add: (stage) => {
+  *add(stage) {
     const { kit, atlas } = stage;
     deerstalker(kit, atlas.cell('tweed', 256, 256, tweed), [0, 12, -21], 0.32, 0.36);
     heartGlass(stage, [-4.66, 6.6, -16.9], 2.3, -18.5);
-    pinkShoe(kit, [4.95, 3.9, -18.1], -1.32, 1.7);
+    yield;
+    pinkShoe(kit, [4.95, 3.9, -18.15], -Math.PI / 2, 1.7);
+    yield;
     const tag = atlas.cell(
       'tag',
       230,

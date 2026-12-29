@@ -28,6 +28,16 @@ describe('TopPills', () => {
     expect(useRunnerStore.getState().journeyMode).toBe('cinematic');
   });
 
+  it('topPills_untilTheGameHasArrived_showNoRound', () => {
+    seed('detective1');
+    act(() => useGameStateStore.setState({ channel: 'quick-abcdef', players: [] }));
+    render(<TopPills />);
+    expect(screen.queryByRole('status')).toBeNull();
+    act(() => useGameStateStore.setState({ players: [{ role: 'culprit', username: 'Sam' }] as Player[] }));
+    expect(screen.getByRole('status').textContent).toBe('Your turn');
+    act(() => useGameStateStore.setState({ channel: '', players: [] }));
+  });
+
   it('topPills_onMyTurn_announcesYourTurn', () => {
     seed('detective1');
     render(<TopPills />);
@@ -80,7 +90,8 @@ describe('TopPills', () => {
 
   it('topPills_inAQuickGame_countsItsRoundsAndSightings', () => {
     seed('detective1');
-    act(() => useGameStateStore.setState({ channel: 'quick-ab12c' }));
+    const players = [{ role: 'culprit', username: 'Sam' }] as Player[];
+    act(() => useGameStateStore.setState({ channel: 'quick-ab12c', players }));
     render(<TopPills />);
     expect(screen.getByTitle('Round 1 of 12').textContent).toContain('1/12');
     expect(screen.getByText('Mr. X is revealed next round')).toBeTruthy();

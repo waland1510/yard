@@ -42,7 +42,7 @@ function scoreBeat(score: ChaseScore, beat: Beat, legs: number) {
   }
 }
 
-/** The first mix of a street's sound takes up to 0.3 s and would stop the picture at its cut. */
+/** A street's tune is written on first use, and would come in late at its cut. */
 function mixStreetSounds(storyboard: readonly Beat[]) {
   for (const beat of storyboard) {
     if (beat.kind !== 'cutaway') continue;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clay, type Field, type Limb, type Lump, melt, sculpt, span } from './sculpture';
+import { type Cast, clay, type Field, type Limb, type Lump, melt, sculpt, sculptAhead, span } from './sculpture';
 
 const BODY: (Lump | Limb)[] = [
   { at: [0, 0.8, -0.5], size: [0.76, 0.74, 1.7] },
@@ -71,6 +71,14 @@ const field = lionField();
 const BRONZE = new THREE.Color(0x5f503d);
 const SOOT = new THREE.Color(0x14140f);
 
-export function landseerLion(cell: number): THREE.BufferGeometry {
-  return sculpt(field, { low: [-1.36, -0.04, -2.72], high: [1.36, 3.04, 3.06], cell, colour: BRONZE, patina: SOOT });
-}
+const castAt = (cell: number): Cast => ({
+  low: [-1.36, -0.04, -2.72],
+  high: [1.36, 3.04, 3.06],
+  cell,
+  colour: BRONZE,
+  patina: SOOT,
+});
+
+export const landseerLion = (cell: number): THREE.BufferGeometry => sculpt(field, castAt(cell));
+
+export const lionAhead = (cell: number) => sculptAhead(field, castAt(cell));

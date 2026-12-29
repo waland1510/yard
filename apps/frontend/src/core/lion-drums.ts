@@ -1,9 +1,7 @@
 // Two eight-second phrases. The drum accents mark the landing and the bow.
 export const DANCE_LENGTH = 16;
-let loop: AudioBuffer | undefined;
 
-export function lionDrums(audio: AudioContext) {
-  if (loop && loop.sampleRate === audio.sampleRate) return loop;
+export function* lionDrums(audio: AudioContext) {
   const rate = audio.sampleRate;
   const buffer = audio.createBuffer(1, rate * DANCE_LENGTH, rate);
   const samples = buffer.getChannelData(0);
@@ -29,11 +27,18 @@ export function lionDrums(audio: AudioContext) {
     }
   }
   for (const start of [0, 8]) {
-    for (const t of [0, 2, 4, 6]) strike(start + t, 1, true);
-    for (const t of [0.5, 0.75, 1.5, 2.5, 3, 3.5, 4.75, 5, 5.5, 6.5, 7.5]) strike(start + t, 0.58);
+    for (const t of [0, 2, 4, 6]) {
+      strike(start + t, 1, true);
+      yield;
+    }
+    for (const t of [0.5, 0.75, 1.5, 2.5, 3, 3.5, 4.75, 5, 5.5, 6.5, 7.5]) {
+      strike(start + t, 0.58);
+      yield;
+    }
     for (let i = 0; i < 4; i++) strike(start + 3.625 + i * 0.09375, 0.22 + 0.114 * i);
+    yield;
     if (start === 8) for (let i = 0; i < 6; i++) strike(start + 7.25 + i * 0.125, 0.29 + 0.085 * i);
+    yield;
   }
-  loop = buffer;
   return buffer;
 }

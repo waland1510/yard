@@ -131,7 +131,7 @@ describe('RevealSequence', () => {
     });
     render(<RevealSequence />);
     surface();
-    act(() => vi.advanceTimersByTime(4600));
+    act(() => vi.advanceTimersByTime(7100));
     expect(screen.getByRole('heading', { name: 'King’s Cross' })).toBeTruthy();
     expect(screen.getByRole('figure').textContent).toBe('Mr. XWanted by the Yard');
     act(() => vi.advanceTimersByTime(3800));

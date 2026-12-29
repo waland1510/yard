@@ -1,16 +1,17 @@
 import * as THREE from 'three';
 import { heart, SWEETS } from '../confections';
 import { bushInStreet } from '../foliage';
-import { DISC } from '../front-shapes';
 import { modelled } from '../modelled';
 import { vertexShader } from '../night-shaders';
 import { makeRng, pickFloat } from '../rng';
+import { limb } from '../stagecraft/bank-limb';
 import { gateArch, gateName } from '../stagecraft/regents-park-gate';
 import type { Painter } from '../street-atlas';
 import type { Point } from '../street-kit';
 import type { Restyle, Stage } from '../world-set';
-import { gingham, picnic } from './regents-park-picnic';
-import { plinth, ROSES, unicornTopiary } from './regents-park-topiary';
+import { rose } from './blooms';
+import { gingham, picnic, ponyAhead } from './regents-park-picnic';
+import { plinth, ROSES, topiaryAhead, unicornTopiary } from './regents-park-topiary';
 
 const hsl = { h: 0, s: 0, l: 0 };
 const LEAVES = [0x7fb05e, 0x9ac470, 0x6a9c56];
@@ -71,7 +72,8 @@ function roseArch({ kit }: Stage) {
     if (kit.fine)
       for (let k = 0; k < 3; k++) {
         const at: Point = [x + (kit.extra() - 0.5) * 0.6, y + (kit.extra() - 0.4) * 0.4, z + 0.36];
-        kit.bud('trim', ROSES[(i + k) % 5], at, 0.075 + kit.extra() * 0.04, k);
+        const way: Point = [kit.extra() - 0.5, kit.extra() - 0.3, 1];
+        rose(kit, ROSES[(i + k) % 5], at, way, 0.1 + kit.extra() * 0.05, { spin: k, light: true });
       }
   }
 }
@@ -107,12 +109,42 @@ function rainbow({ group }: Stage) {
   group.add(bow);
 }
 
-function butterflies({ group, rng, onTick }: Stage) {
-  const count = 9;
-  const wing = modelled((kit) => {
-    kit.shape(DISC, 'solid', 0xffffff, [0.12, 0, 0.06], [0.13, 0.11, 1], [-Math.PI / 2, 0, 0]);
-    kit.shape(DISC, 'solid', 0xffe3a6, [0.09, 0.004, -0.08], [0.09, 0.08, 1], [-Math.PI / 2, 0, 0]);
+function wings(size: number, reach: number, curves: number) {
+  const outline = new THREE.Shape();
+  outline.moveTo(0.008, 0.03);
+  outline.bezierCurveTo(0.06, 0.17, 0.2, 0.21, 0.235, 0.15);
+  outline.bezierCurveTo(0.26, 0.08, 0.17, 0.02, 0.11, 0);
+  outline.bezierCurveTo(0.19, -0.02, 0.2, -0.1, 0.15, -0.15);
+  outline.bezierCurveTo(0.09, -0.19, 0.03, -0.1, 0.008, -0.03);
+  return new THREE.ShapeGeometry(outline, curves)
+    .translate(-reach, 0, 0)
+    .scale(size, size, 1)
+    .translate(reach, 0, 0)
+    .rotateX(-Math.PI / 2);
+}
+
+const butterfly = (fine: boolean) =>
+  modelled((kit) => {
+    const curves = fine ? 4 : 2;
+    kit.shape(wings(1, 0, curves), 'solid', 0xb0447e, [0, 0, 0], [1, 1, 1]);
+    kit.shape(wings(0.82, 0.1, curves), 'solid', 0xffffff, [0, 0.002, 0], [1, 1, 1]);
+    if (!fine) return;
+    kit.shape(wings(0.4, 0.12, curves), 'solid', 0xffe3a6, [0, 0.004, 0], [1, 1, 1]);
+    const body = limb(
+      [
+        [0, 0, -0.1, 0.003],
+        [0, 0, -0.06, 0.012],
+        [0, 0, 0.02, 0.01],
+        [0, 0, 0.11, 0.003],
+      ],
+      { sides: 4, steps: 5 }
+    );
+    kit.shape(body, 'solid', 0x7a3a5c, [0, 0, 0], [1, 1, 1]);
   });
+
+function butterflies({ group, rng, fine, onTick }: Stage) {
+  const count = 9;
+  const wing = butterfly(fine);
   const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide });
   const wings = new THREE.InstancedMesh(wing, paint, count * 2);
   wings.name = 'butterflies';
@@ -140,7 +172,8 @@ function butterflies({ group, rng, onTick }: Stage) {
       );
       fly.rotation.set(0.5, Math.sin(t * 0.4 + phase) * 2, 0);
       for (const side of [0, 1]) {
-        flap.rotation.set(0, side * Math.PI, 0.35 + Math.sin(t * beat + phase) * 0.8);
+        flap.scale.x = side ? -1 : 1;
+        flap.rotation.z = (side ? -1 : 1) * (0.35 + Math.sin(t * beat + phase) * 0.8);
         fly.updateMatrixWorld(true);
         wings.setMatrixAt(i * 2 + side, flap.matrixWorld);
       }
@@ -158,19 +191,23 @@ export const regentsPark: Restyle = {
     if (hsl.h > 0.16 && hsl.h < 0.8) return;
     colour.setHSL(0.94, 0.78, 0.66 + hsl.l * 0.24, THREE.SRGBColorSpace).multiplyScalar(1.5);
   },
-  add: (stage) => {
+  *add(stage) {
+    yield* topiaryAhead(stage.fine);
+    yield* ponyAhead(stage.fine);
     const { kit, atlas, breeze, onTick } = stage;
     gateName(kit, atlas.cell('name', 1010, 124, name));
     roseArch(stage);
+    yield;
     for (const side of [-1, 1]) {
-      kit.at(side * 6.45, 0.06, -9.15, 0, () => plinth(kit, 0.95));
-      kit.at(side * 6.45, 1.06, -9.15, 0, () =>
+      kit.at(side * 6.3, 0.06, -9.15, 0, () => plinth(kit, 0.95));
+      kit.at(side * 6.3, 1.06, -9.15, 0, () =>
         kit.within(new THREE.Matrix4().makeScale(-side, 1, 1), () =>
           kit.at(-0.3, 0, 0, Math.PI / 2 - 0.22, () =>
-            kit.within(new THREE.Matrix4().makeScale(1.3, 1.3, 1.3), () => unicornTopiary(kit))
+            kit.within(new THREE.Matrix4().makeScale(1.12, 1.12, 1.12), () => unicornTopiary(kit))
           )
         )
       );
+      yield;
     }
     const board = atlas.cell('menu', 380, 250, menu);
     kit.at(-2.75, 0.07, -10.2, 0.32, () => {
@@ -179,6 +216,7 @@ export const regentsPark: Restyle = {
       kit.pane(board, 0, 0.74, 0, 1.16, 0.77);
       heart(kit, [0, 1.52, -0.02], 0.34, 0xff3f94);
     });
+    yield;
     picnic(kit, atlas.cell('gingham', 256, 256, gingham), [0.1, 0.09, -12.9]);
     rainbow(stage);
     butterflies(stage);

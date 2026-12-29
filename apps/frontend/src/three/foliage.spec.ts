@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Grove, growBush, growFir, growTree, type Species, treeInStreet } from './foliage';
+import { growIn } from './foliage-season';
 import { foliageSheet, LEAF_CUTOFF } from './foliage-sheet';
 import { PixelSheet } from './pixel-sheet';
 import { makeRng } from './rng';
@@ -48,6 +49,39 @@ it('growTree_plane_standsOnTheGroundAtItsHeight', () => {
   expect(reach.max.y).toBeLessThan(9.5);
 });
 
+it.each(['plane', 'lime', 'cherry'] as const)('growTree_%sInWinter_growsEveryTwigFromItsWood', (species) => {
+  for (const detail of [1, 0.4]) {
+    const { wood, leaves } = growIn({ season: 'winter', world: 'classic' }, () =>
+      growTree(makeRng(5), { species, height: 8, colours: GREENS, detail })
+    );
+    expect(triangles(wood) + triangles(leaves)).toBeLessThanOrEqual(4000);
+    const { position } = wood.attributes;
+    const corners = Array.from({ length: position.count }, (_, i) =>
+      new THREE.Vector3().fromBufferAttribute(position, i)
+    );
+    const { index } = wood;
+    const bark = Array.from(
+      { length: triangles(wood) },
+      (_, i) =>
+        new THREE.Triangle(
+          ...([0, 1, 2].map((k) => corners[index?.getX(i * 3 + k) ?? 0]) as [
+            THREE.Vector3,
+            THREE.Vector3,
+            THREE.Vector3,
+          ])
+        )
+    );
+    const [left, right, foot, spot] = Array.from({ length: 4 }, () => new THREE.Vector3());
+    const twig = leaves.attributes.position;
+    let far = 0;
+    for (let card = 0; card < twig.count; card += 4 * 7) {
+      foot.addVectors(left.fromBufferAttribute(twig, card), right.fromBufferAttribute(twig, card + 2)).divideScalar(2);
+      far = Math.max(far, Math.min(...bark.map((side) => side.closestPointToPoint(foot, spot).distanceTo(foot))));
+    }
+    expect(far).toBeLessThan(0.06);
+  }
+});
+
 it('growBush_leaves_faceAwayFromTheMiddle', () => {
   const { position, normal } = growBush(makeRng(2), { size: [1, 1, 1], colours: GREENS }).attributes;
   const [at, facing] = [new THREE.Vector3(), new THREE.Vector3()];
@@ -69,6 +103,29 @@ it('grove_treesOfOneKind_shareTheirGeometry', () => {
   const planted = group.children.filter((part) => part instanceof THREE.InstancedMesh);
   expect(planted).toHaveLength(4);
   expect(planted.reduce((sum, { count }) => sum + count, 0)).toBe(18);
+});
+
+it.each([8.4, 10.8])('grove_trunkOfATree%fHigh_runsUpTheMiddleOfItsWood', (height) => {
+  const grove = new Grove(makeRng(4), 1);
+  const trunk = grove.tree('plane', [3, 0, -2], height, GREENS[0], 0.6);
+  const group = new THREE.Group();
+  grove.addTo(group);
+  const wood = group.getObjectByName('grove-wood') as THREE.InstancedMesh;
+  const planted = new THREE.Matrix4();
+  wood.getMatrixAt(0, planted);
+  const { index, attributes } = wood.geometry.clone().applyMatrix4(planted);
+  const corner = (i: number) => new THREE.Vector3().fromBufferAttribute(attributes.position, index?.getX(i) ?? i);
+  for (const y of [0.9, 1.5, 2.1]) {
+    const cut: THREE.Vector3[] = [];
+    for (let i = 0; i < (index?.count ?? 0); i++) {
+      const [a, b] = [corner(i), corner(i - (i % 3) + ((i + 1) % 3))];
+      if (a.y < y !== b.y < y) cut.push(a.lerp(b, (y - a.y) / (b.y - a.y)));
+    }
+    const { x = 0, z = 0, radius = 0 } = trunk?.at(y) ?? {};
+    const away = cut.map((spot) => Math.hypot(spot.x - x, spot.z - z));
+    expect(Math.min(...away)).toBeGreaterThan(radius * 0.85);
+    expect(Math.max(...away)).toBeLessThan(radius * 1.3);
+  }
 });
 
 it('treeInStreet_wholeRow_drawsInTwoLayers', () => {

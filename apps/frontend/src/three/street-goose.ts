@@ -182,6 +182,7 @@ export class Goose {
     const roll = 0.15 * going * Math.sin(beat);
     const hop = 0.07 * fuss * Math.abs(Math.sin(t * 9 + quirk));
     puppets.frame(m.x, ground, m.z, m.yaw + 0.1 * going * Math.cos(beat), tall * m.size);
+    puppets.block(0.18, 0.7);
     puppets.put(this.shade, 0, 0.012, 0, [0.24, 1, 0.36]);
 
     const up = HIGH + hop + 0.012 * going * Math.cos(beat * 2) + 0.006 * Math.sin(t * 1.8 + quirk);

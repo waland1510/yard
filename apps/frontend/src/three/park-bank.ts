@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { evenSnow } from './even-snow';
 import type { Grove } from './foliage';
 import { grassTufts, type Tuft } from './grass-tufts';
 import { GROUND_TILE, groundMaterial } from './ground-surfaces';
 import { landmarkDetails } from './landmark-details';
+import { patchMaterial } from './material-patch';
 import { makeRng, pickFloat, pickFrom } from './rng';
 import { WATER_LEVEL } from './serpentine';
 
@@ -27,6 +29,8 @@ const DECK = 23.4;
 const FAR = 54;
 const BACK = 79;
 const WIDE = 92;
+/** Past the ends of the boardwalk the lawn meets the pavement, and rises from it. */
+const VERGE = { from: 5.3, foot: 0.045, slope: 0.3, to: 12 } as const;
 
 function outAt(depth: number): number {
   const next = SHORE.findIndex(([at]) => at >= depth);
@@ -45,21 +49,24 @@ function nearAt(out: number): number {
   return NEAR - 0.95 * THREE.MathUtils.smoothstep(out, 9, 13);
 }
 
+const isVerge = (x: number, depth: number) => Math.abs(x) > DECK && depth < VERGE.to;
+
 export function bankHeight(x: number, z: number): number {
   const [out, depth] = [Math.abs(x), -z];
   const beside = Math.min(
     out - outAt(depth) + ripple(depth + Math.sign(x)),
     depth - nearAt(out) + ripple(out) * (out > 13 ? 0.15 : 0.8)
   );
+  const verge = isVerge(x, depth) ? VERGE.foot + (depth - VERGE.from) * VERGE.slope : Number.POSITIVE_INFINITY;
   const inland = Math.max(beside, depth - farAt(x));
-  if (inland < 0) return WATER_LEVEL + inland * 0.6;
+  if (inland < 0) return Math.min(verge, WATER_LEVEL + inland * 0.6);
   const swell = 0.16 * Math.sin(x * 0.31 + 1) * Math.sin(z * 0.27) + 0.05 * Math.sin(x * 1.3) * Math.cos(z * 1.1);
-  return (
+  const bank =
     WATER_LEVEL +
     0.42 * (1 - Math.exp(-inland * 1.9)) +
     0.62 * (1 - Math.exp(-inland * 0.24)) +
-    swell * Math.min(1, inland / 3)
-  );
+    swell * Math.min(1, inland / 3);
+  return Math.min(verge, bank);
 }
 
 const steps = (count: number, at: (t: number) => number) => Array.from({ length: count + 1 }, (_, i) => at(i / count));
@@ -75,7 +82,7 @@ function lawn(across: readonly number[], depths: readonly number[]): THREE.Buffe
       const y = bankHeight(x, z);
       position.push(x, y, z);
       uv.push(x / GROUND_TILE.grass, z / GROUND_TILE.grass);
-      const wet = 1 - THREE.MathUtils.smoothstep(y, WATER_LEVEL - 0.05, WATER_LEVEL + 0.32);
+      const wet = isVerge(x, depth) ? 0 : 1 - THREE.MathUtils.smoothstep(y, WATER_LEVEL - 0.05, WATER_LEVEL + 0.32);
       tone.setScalar(0.86 + 0.14 * Math.sin(x * 0.7) * Math.cos(z * 0.6)).lerp(mud, wet * 0.85);
       colour.push(tone.r, tone.g, tone.b);
       if (row === depths.length - 1 || column === across.length - 1) return;
@@ -179,8 +186,21 @@ export function plantBanks(grove: Grove, rng: Rng, isTaken: (x: number, z: numbe
   }
 }
 
+/** `evenSnow` stops at the waterline, and the verge lies as low as that. */
+function snowyVerge<T extends THREE.Material>(lawn: T): T {
+  const verge = `step( ${DECK.toFixed(1)}, abs( coverAt.z ) ) * step( coverAt.x, ${VERGE.to.toFixed(1)} )`;
+  return patchMaterial(lawn, 'snowy-verge', (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      'coverAt.y + ( coverWide',
+      `coverAt.y + ${verge} + ( coverWide`
+    );
+  });
+}
+
 export function parkBanks(group: THREE.Group): (t: number) => void {
-  const material = groundMaterial('grass', { quality: 'high', tint: 0xc6c48c, vertexColors: true });
+  const material = snowyVerge(
+    evenSnow(groundMaterial('grass', { quality: 'high', tint: 0xc6c48c, vertexColors: true }), WATER_LEVEL - 0.02)
+  );
   material.userData.surface = 'none';
   const beside = steps(52, (t) => 5.3 + (FAR - 5.3) * t ** 1.8);
   const right = steps(64, (t) => 4 + (WIDE - 4) * t ** 2.2);

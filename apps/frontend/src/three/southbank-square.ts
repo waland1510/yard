@@ -7,6 +7,7 @@ import { farBank } from './southbank-far-bank';
 import type { FarFronts } from './southbank-far-fronts';
 import { bookTable } from './southbank-trade';
 import { iceCreamVan } from './southbank-van';
+import { GALLEY } from './southbank-van-galley';
 import type { VanPictures } from './southbank-van-paint';
 import { bevelled, castBin, fishLamp } from './street-furniture';
 import { type Point, type StreetKit, tinted } from './street-kit';
@@ -86,8 +87,8 @@ const APRON = { coat: 0xf2ecdf, shirt: 0xd4697d, bag: undefined, rucksack: undef
 
 export const COMPANY: readonly Bystander[] = [
   {
-    at: byVan(-0.28, 0.5),
-    y: 0.42,
+    at: byVan(-0.28, GALLEY.out),
+    y: PAVEMENT_Y + GALLEY.floor,
     yaw: VAN.yaw,
     woman: true,
     wears: { ...APRON, scale: 0.9, hat: { kind: 'cap', colour: 0xd4697d } },

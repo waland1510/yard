@@ -27,11 +27,11 @@ it('terraceFrom_besideASet_resumesWhereTheStagingSays', () => {
 
 it('terraceFrom_secondStationInARow_startsBehindIt', () => {
   const near = { x: 7.8, z: 11.2 };
-  const far = { x: 7.8, z: 18.6 };
+  const far = { x: 7.8, z: 17.9 };
   const one = terraceFrom(site({ stations: [near] }), 'south', 1) ?? 0;
   const two = terraceFrom(site({ stations: [near, far] }), 'south', 1) ?? 0;
   expect(one).toBeGreaterThan(14.4);
-  expect(two).toBeGreaterThan(21.8);
+  expect(two).toBeGreaterThan(21.1);
   expect(stationFacing(site({ stations: [near] }), 'south', 1)).toBe(true);
   expect(stationFacing(site({ stations: [near] }), 'east', -1)).toBe(false);
 });

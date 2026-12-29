@@ -1,10 +1,11 @@
-import { bow, HEART, STAR } from '../confections';
+import { HEART, STAR } from '../confections';
 import { nameBoard } from '../name-board';
 import { engine, HALL, TRACK, WALL } from '../stagecraft/kings-cross-engine';
 import { type StreetKit, tinted } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { heartFrame, heartSteam, plainFront, sweetheartWindow } from './kings-cross-heart';
 import { balloonsRoundTheArches, bellhopCart, pinkCarpet, roseTrees } from './kings-cross-welcome';
+import { bow } from './ribbon-bow';
 
 const HOT = 0xff2f8a;
 

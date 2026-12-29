@@ -70,7 +70,7 @@ interface PressLamp {
   panel: Piece;
 }
 
-export function premiereCrowd(group: THREE.Group, reduced: boolean, quality: QualityTier = 'high') {
+export function* premiereCrowd(group: THREE.Group, reduced: boolean, quality: QualityTier = 'high') {
   const fine = quality === 'high';
   const rng = makeRng(897);
   const front = new Puppets();
@@ -134,12 +134,12 @@ export function premiereCrowd(group: THREE.Group, reduced: boolean, quality: Qua
     panel: front.piece('box', 0xfff6e8, 'glow'),
   }));
 
-  front.raise(group, fine ? 'near' : 'far', {
+  yield* front.raiseInTurns(group, fine ? 'near' : 'far', {
     mixed: true,
     shadowless: true,
     names: { head: 'premiere-crowd', [CAMERA.name]: 'press-cameras' },
   });
-  if (behind !== front) behind.raise(group, 'far', { mixed: true, distant: true, shadowless: true });
+  if (behind !== front) yield* behind.raiseInTurns(group, 'near', { mixed: true, distant: true, shadowless: true });
   for (const lamp of lamps) pressLamp(front, group, lamp);
 
   const flash = reduced ? null : cameraFlash(group);

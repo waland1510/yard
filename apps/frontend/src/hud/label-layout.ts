@@ -6,6 +6,8 @@ export interface LabelBox {
   height: number;
   /** Placed before the others, so it stays where its vehicle is. */
   first?: boolean;
+  /** Placed after the others, and only where its vehicle is. */
+  spare?: boolean;
 }
 
 export interface LabelRoom {
@@ -28,15 +30,21 @@ const touches = (a: LabelBox, x: number, y: number, b: LabelBox) =>
  * Moves labels inside `room` and clear of each other: above whatever is in the way, or else beside it.
  * Returns the ones that found a place; the rest would only cover something.
  */
-export function layOutLabels<T extends LabelBox>(labels: readonly T[], room: LabelRoom): Set<T> {
+export function layOutLabels<T extends LabelBox>(
+  labels: readonly T[],
+  room: LabelRoom,
+  taken: readonly LabelBox[] = []
+): Set<T> {
   const placed = new Set<T>();
-  const order = [...labels].sort((a, b) => Number(b.first ?? false) - Number(a.first ?? false) || b.y - a.y);
+  const rank = ({ first, spare }: LabelBox) => (first ? 0 : spare ? 2 : 1);
+  const order = [...labels].sort((a, b) => rank(a) - rank(b) || b.y - a.y);
   for (const label of order) {
     const x = within(label.x, room.left + label.width / 2, room.right - label.width / 2);
     const y = within(label.y, room.top + label.height, room.bottom);
-    const others = [...placed];
-    const above = others.map((other) => [x, other.y - other.height - GAP] as const).sort((a, b) => b[1] - a[1]);
-    const beside = others
+    const others = [...taken, ...placed];
+    const inTheWay = label.spare && !label.first ? [] : others;
+    const above = inTheWay.map((other) => [x, other.y - other.height - GAP] as const).sort((a, b) => b[1] - a[1]);
+    const beside = inTheWay
       .flatMap((other) => {
         const aside = (other.width + label.width) / 2 + GAP;
         return [other.x - aside, other.x + aside].flatMap((side) =>

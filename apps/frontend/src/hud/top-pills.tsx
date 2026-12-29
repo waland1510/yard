@@ -59,6 +59,7 @@ export function TopPills({ introOpen = false }: { introOpen?: boolean } = {}) {
   const themeId = useGameStateStore((s) => s.theme);
   const players = useGameStateStore((s) => s.players);
   const demo = useGameStateStore((s) => s.channel.startsWith('mock'));
+  const isArriving = useGameStateStore((s) => s.channel !== '' && s.players.length === 0);
   const myRole = useRunnerStore((s) => s.myRole);
   const viewingAs = useRunnerStore((s) => s.viewingAs);
   const activeSurface = useRunnerStore(selectActiveSurface);
@@ -90,7 +91,7 @@ export function TopPills({ introOpen = false }: { introOpen?: boolean } = {}) {
   const fugitive = characterPerson(theme, 'culprit');
   const sighting = seenNow ? t.seenNow(fugitive, round) : nextSighting && t.seenNext(fugitive, nextSighting);
 
-  if (replayView.isActive) return null;
+  if (replayView.isActive || isArriving) return null;
 
   const onStreet = activeSurface === 'fpv';
 

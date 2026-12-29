@@ -1,15 +1,18 @@
-import { beam, type Hole, reveal } from './front-shapes';
+import { type Hole, reveal } from './front-shapes';
 import { type Shade, type StreetKit, shade, tinted } from './street-kit';
 
 const IRON = 0x24282b;
 const BACK = 0.22;
+const LATH = 0.115;
 
 export function rollerShutter(kit: StreetKit, hole: Hole, paint: Shade, side: Shade): void {
   const { x, y, w, h } = hole;
+  const seam = tinted(0xffffff, 0.3).multiply(shade(paint));
   reveal(kit, hole, BACK, side, 0x6b655d);
   kit.at(x, y, -BACK, 0, () => {
-    kit.sheet('solid', tinted(0xffffff, 0.7).multiply(shade(paint)), [-w / 2, 0, 0], [w, 0, 0], [0, h, 0], paint);
-    for (let at = 0.12; at < h - 0.05; at += 0.115) beam(kit, 'solid', paint, [-w / 2, at, w / 2, at + 0.08], 0, 0.022);
+    kit.sheet('solid', seam, [-w / 2, 0, 0], [w, 0, 0], [0, h, 0]);
+    for (let at = 0.1; at < h; at += LATH)
+      kit.sheet('solid', paint, [-w / 2, at, 0.028], [w, 0, 0], [0, LATH * 0.86, -0.008]);
     for (const edge of [-1, 1]) kit.box('solid', IRON, [edge * (w / 2 - 0.05), 0, 0.05], [0.1, h, 0.1]);
     kit.box('solid', IRON, [0, 0, 0.03], [w, 0.1, 0.07]);
     kit.box('iron', 0x8a8d8c, [0, 0.12, 0.06], [0.16, 0.05, 0.05]);

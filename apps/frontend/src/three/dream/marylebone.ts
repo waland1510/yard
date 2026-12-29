@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CONE, DISC, DRUM } from '../front-shapes';
+import { DRUM } from '../front-shapes';
 import { PAVING, TABLE_TOP } from '../marylebone-diners';
 import { SMOKING } from '../marylebone-houses';
 import { nameBoard } from '../name-board';
@@ -8,8 +8,10 @@ import type { Ctx, Painter } from '../street-atlas';
 import type { Point, StreetKit } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { heartSmoke } from './baker-street-hearts';
+import { bead } from './blooms';
 import { giantCupcake, macarons } from './marylebone-cupcake';
-import { waitingPoodle } from './marylebone-poodle';
+import { poodleAhead, waitingPoodle } from './marylebone-poodle';
+import { cream, plate } from './tableware';
 
 const hsl = { h: 0, s: 0, l: 0 };
 const PALE_BRICK = new THREE.Color(2.5, 1.85, 2);
@@ -70,15 +72,14 @@ function cakeStand(kit: StreetKit, [x, y, z]: Point) {
   const treats = [0xff8fc0, 0x8fe0d0, 0xffd98a, 0xc9b2f5];
   for (const [tier, r] of [0.27, 0.2, 0.13].entries()) {
     const up = y + 0.04 + tier * 0.25;
-    kit.shape(DRUM, 'solid', 0xffffff, [x, up, z], [r, 0.018, r]);
-    kit.shape(DISC, 'solid', 0xffffff, [x, up + 0.019, z], [r, r, 1], [-Math.PI / 2, 0, 0]);
+    plate(kit, 0xffffff, [x, up, z], r, 0.04);
     const cakes = kit.fine ? 7 - tier * 2 : 3;
     for (let i = 0; i < cakes; i++) {
       const angle = (i / cakes) * Math.PI * 2 + tier;
       const [cx, cz] = [x + Math.sin(angle) * r * 0.72, z + Math.cos(angle) * r * 0.72];
       kit.shape(DRUM, 'trim', 0xfff1e4, [cx, up + 0.02, cz], [0.042, 0.05, 0.042]);
-      kit.shape(CONE, 'trim', treats[(i + tier) % 4], [cx, up + 0.065, cz], [0.055, 0.085, 0.055]);
-      if (kit.fine) kit.bud('trim', 0xe0103c, [cx, up + 0.15, cz], 0.016, i);
+      cream(kit, treats[(i + tier) % 4], [cx, up + 0.065, cz], 0.055, 0.085);
+      if (kit.fine) bead(kit, 'trim', 0xe0103c, [cx, up + 0.155, cz], 0.016, i);
     }
   }
 }
@@ -92,7 +93,8 @@ export const marylebone: Restyle = {
       if (hsl.s > 0.12) colour.setHSL(0.94, 0.74, 0.7 + hsl.l * 0.22, THREE.SRGBColorSpace).multiplyScalar(1.45);
     } else if (!name && pictured && !glows && !ground) colour.lerp(PALE_BRICK, 0.55);
   },
-  add: (stage) => {
+  *add(stage) {
+    yield* poodleAhead(stage.fine);
     const { kit, atlas, fine, london } = stage;
     if (!fine) whitewash(london);
     shopBoards(kit, {
@@ -102,6 +104,7 @@ export const marylebone: Restyle = {
       menu: atlas.cell('menu', 150, 210, chalk),
     });
     giantCupcake(stage, [-1.3, 11.3, -16.7]);
+    yield;
     macarons(
       stage,
       [5.35, 0.05, -11.7],

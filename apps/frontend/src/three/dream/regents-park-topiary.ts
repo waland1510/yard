@@ -1,20 +1,37 @@
 import * as THREE from 'three';
-import { bow, heart } from '../confections';
+import { heart } from '../confections';
 import { foliageSheet, type Spray } from '../foliage-sheet';
 import { CONE, FINE_RING } from '../front-shapes';
 import { Growth } from '../growth';
 import { modelled } from '../modelled';
 import { makeRng, pickFloat, pickFrom } from '../rng';
-import { type Coat, headTurn, onHead, onSteed, REARING, steedBody, steedTail } from '../stagecraft/regents-park-steed';
+import {
+  type Coat,
+  headTurn,
+  onHead,
+  onSteed,
+  REARING,
+  steedAhead,
+  steedBody,
+  steedTail,
+} from '../stagecraft/regents-park-steed';
 import type { Point, StreetKit } from '../street-kit';
+import { bead, rose } from './blooms';
+import { bow } from './ribbon-bow';
 
 const GREENS = [0x9fd48a, 0x86c27a, 0xb7e09a, 0x74b46e];
 export const ROSES = [0xff6fae, 0xffa3cb, 0xfff0f5, 0xff4f97, 0xffc9de];
 const CLIPPED: Coat = { hair: 0x4f8f4c, shade: 0x1f4a2c, mane: 0xd94f92, hoof: 0x3f7a42, eye: 0xffd36e };
 const HORN = 0xf0b83e;
 
-/** Plants leaves on every so many corners of a sculpture. */
-function leafed(shape: THREE.BufferGeometry, count: number, size: number, tones: readonly number[], spray: Spray) {
+/** `shape` must have a `color` attribute: the leaves take their light and shade from it. */
+export function leafed(
+  shape: THREE.BufferGeometry,
+  count: number,
+  size: number,
+  tones: readonly number[],
+  spray: Spray
+) {
   const growth = new Growth();
   const rng = makeRng(count * 3 + spray.length);
   const { position, normal, color } = shape.attributes;
@@ -40,10 +57,17 @@ function leafed(shape: THREE.BufferGeometry, count: number, size: number, tones:
   return growth.geometry();
 }
 
+const cellOf = (fine: boolean) => (fine ? 0.064 : 0.1);
+
+export function topiaryAhead(fine: boolean) {
+  const cell = cellOf(fine);
+  return steedAhead(REARING, CLIPPED, { body: cell, tail: cell }, false);
+}
+
 /** A clipped hedge in the shape of a rearing unicorn, with a mane of roses. Its feet stand on y = 0. */
 export function unicornTopiary(kit: StreetKit) {
-  const cell = kit.fine ? 0.064 : 0.1;
-  const [cards, blooms] = kit.fine ? [2800, 230] : [420, 56];
+  const cell = cellOf(kit.fine);
+  const [cards, blooms] = kit.fine ? [2800, 196] : [420, 56];
   const body = modelled((form) => steedBody(form, REARING, CLIPPED, cell, false));
   kit.shape(body, 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
   const leaves = leafed(body, cards, kit.fine ? 0.115 : 0.26, GREENS, 'box');
@@ -55,13 +79,15 @@ export function unicornTopiary(kit: StreetKit) {
   const spill = leafed(tail, kit.fine ? 260 : 70, 0.2, ROSES, 'blossom');
   kit.shape(spill, 'leaf', 0xffffff, rump, [1, 1, 1]);
   for (let i = 0; i < blooms; i++) {
-    const down = (i % 14) / 13;
+    const [down, aside] = [(i % 14) / 13, kit.extra() - 0.5];
     const at = onSteed(REARING.rear, [
-      (kit.extra() - 0.5) * 0.42,
+      aside * 0.42,
       2.34 - down * 0.86 + (kit.extra() - 0.5) * 0.18,
       1.02 - down * 0.76 - kit.extra() * 0.2,
     ]);
-    kit.bud('trim', ROSES[i % ROSES.length], at, (kit.fine ? 0.065 : 0.11) + (i % 3) * 0.018, i);
+    const [colour, size] = [ROSES[i % ROSES.length], (kit.fine ? 0.085 : 0.11) + (i % 3) * 0.02];
+    if (kit.fine) rose(kit, colour, at, [aside * 3, 0.7, -0.3], size, { spin: i, light: true });
+    else bead(kit, 'trim', colour, at, size, i);
   }
   const brow = onHead(REARING.rear, [0, 2.2, 1.24]);
   const lean = 0.5 - headTurn(REARING.rear);

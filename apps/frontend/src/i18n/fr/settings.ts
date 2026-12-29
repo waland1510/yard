@@ -61,6 +61,18 @@ const season: Settings['season'] = {
   says: 'Seul le décor change. Les missions suivent le calendrier.',
 };
 
+const oneDecimal = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+const walking: Settings['walking'] = {
+  title: 'À pied',
+  sensitivity: { name: 'Vitesse du regard', says: 'À quelle vitesse la vue tourne' },
+  view: { name: 'Champ de vision', says: 'Plus large, il montre plus de rue d’un coup' },
+  inverted: { name: 'Regard inversé', says: 'Vers le haut pour voir en bas, comme en avion' },
+  bobbing: { name: 'Balancement', says: 'La vue oscille un peu à chaque pas' },
+  degrees: (amount) => `${amount} degrés`,
+  factor: (amount) => `${oneDecimal.format(amount)}×`,
+};
+
 const atTheTable: Settings['atTheTable'] = {
   title: 'Autour de la table',
   invite: 'Inviter un ami',
@@ -83,12 +95,21 @@ const help: Settings['help'] = {
   rules: 'Règles du jeu',
   tour: 'Faire la visite',
   tourAbout: 'Une minute de visite guidée, dans un nouvel onglet',
+  keysTitle: 'Touches',
   keys: {
+    walk: ['ZQSD', 'Marcher. Les flèches marchent aussi, et font tourner'],
+    run: ['Maj', 'Courir, tant que tu appuies'],
+    jump: ['Espace', 'Sauter, ou passer un trajet'],
+    crouch: ['C', 'S’accroupir, tant que tu appuies'],
+    use: ['E', 'Monter dans ce que tu regardes, ou partir si tu y es déjà'],
+    closer: ['W', 'Regarder de plus près, tant que tu appuies. Le clic droit aussi'],
+    torch: ['F', 'Allumer ou éteindre la lampe de poche'],
+    h: ['H', 'Afficher ou cacher ces touches'],
     tab: ['Tab', 'Ouvrir le plan depuis la rue'],
     m: ['M', 'Voir tes trajets'],
     space: ['Espace', 'Passer ce trajet'],
     s: ['S', 'Activer ou couper le son'],
-    o: ['O', 'Ces réglages'],
+    o: ['O', 'Réglages'],
     esc: ['Échap', 'Libérer la souris'],
   },
 };
@@ -184,7 +205,7 @@ const rules: Settings['rules'] = {
       {
         title: 'Commandes',
         items: [
-          'Dans la rue, regarde autour de toi et clique sur un véhicule ou une station pour partir.',
+          'Dans la rue, regarde autour de toi et marche avec les flèches, ZQSD ou, sur un écran tactile, le stick. Clique sur un véhicule ou une station, ou appuie sur E, pour partir. H affiche toutes les touches.',
           'Sur le plan, clique sur un arrêt allumé pour y aller. Sur le plan Google, un clic droit sur un arrêt ouvre Street View.',
           'Passe de l’un à l’autre en haut de l’écran, ou avec Tab dans la rue. La touche M affiche tes trajets.',
         ],
@@ -202,6 +223,7 @@ export const settings: Settings = {
   pictures,
   maps,
   season,
+  walking,
   atTheTable,
   help,
   leaving,

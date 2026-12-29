@@ -1,11 +1,9 @@
 // Two bars per turn. The last notes ring through into the next pass.
 export const SKATE_BAR = 3 * (60 / 80);
 export const SKATE_LOOP = SKATE_BAR * 8;
-let cached: AudioBuffer | undefined;
 
-export function skatingWaltz(context: AudioContext) {
+export function* skatingWaltz(context: AudioContext) {
   const rate = context.sampleRate;
-  if (cached?.sampleRate === rate) return cached;
   const buffer = context.createBuffer(1, SKATE_LOOP * rate, rate);
   const data = buffer.getChannelData(0);
   function note(beat: number, key: number, voice: 'box' | 'bow' | 'bass') {
@@ -44,14 +42,19 @@ export function skatingWaltz(context: AudioContext) {
     [34, 56, 62, 77, 80, 82, 86],
     [39, 55, 63, 87, 82, 79],
   ];
-  bars.forEach(([root, third, fifth, ...melody], bar) => {
+  for (const [bar, [root, third, fifth, ...melody]] of bars.entries()) {
     const beat = bar * 3;
     note(beat, root, 'bass');
     note(beat, third, 'bow');
+    yield;
     note(beat, fifth, 'bow');
+    yield;
     for (const i of [1, 2]) note(beat + i, i === 1 ? third : fifth, 'bass');
-    melody.forEach((key, i) => note(beat + (i === 3 ? 2.5 : i), key, 'box'));
-  });
-  cached = buffer;
+    yield;
+    for (const [i, key] of melody.entries()) {
+      note(beat + (i === 3 ? 2.5 : i), key, 'box');
+      yield;
+    }
+  }
   return buffer;
 }

@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { bow } from '../confections';
 import { RING } from '../front-shapes';
 import { markRestless } from '../mesh-flags';
 import { makeRng } from '../rng';
 import { BULB, type Point } from '../street-kit';
 import type { Stage } from '../world-set';
+import { bow } from './ribbon-bow';
 
 const MIDDLE: Point = [-10.9, 6.95, -14.7];
 const SIZE = 2.3;

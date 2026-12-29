@@ -18,7 +18,7 @@ const onBore = (turn: number, inset = 0): readonly [x: number, y: number] => [
   BORE.y + Math.sin(turn) * (BORE.r - inset),
 ];
 
-function cables(
+export function cables(
   kit: TubeKit,
   [z0, z1]: readonly [number, number],
   at: (turn: number, inset: number) => readonly [number, number]
@@ -245,9 +245,10 @@ function hoop(inner: number, outer: number, depth: number) {
 
 const SIGN = { width: 1.42, height: 0.244, inner: 0.3, outer: 0.47, y: 0.06 } as const;
 
-function nameSign(kit: TubeKit, plates: MeshBatch, wall: number, z: number) {
+export function nameSign(kit: TubeKit, plates: MeshBatch, wall: number, z: number, floor = FLOOR) {
   const enamel = { gloss: 0.85 } as const;
-  const { width, height, inner, outer, y } = SIGN;
+  const { width, height, inner, outer } = SIGN;
+  const y = SIGN.y + floor - FLOOR;
   kit.shape(
     new THREE.CylinderGeometry(inner + 0.02, inner + 0.02, 0.02, 48).rotateZ(Math.PI / 2),
     0xf4f1e6,
@@ -275,9 +276,9 @@ function nameSign(kit: TubeKit, plates: MeshBatch, wall: number, z: number) {
 const WHITE = new THREE.Color(1, 1, 1);
 const facing = ([x, y, z]: Spot) => new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(x, y, z);
 
-function framedPoster(kit: TubeKit, sheets: MeshBatch, wall: number, z: number, which: number) {
+export function framedPoster(kit: TubeKit, sheets: MeshBatch, wall: number, z: number, which: number, floor = FLOOR) {
   const { width, height } = POSTER;
-  const y = 0.075;
+  const y = 0.075 + floor - FLOOR;
   const bronze = { gloss: 0.6 } as const;
   sheets.add(new THREE.PlaneGeometry(width, height), facing([wall - 0.022, y, z]), WHITE, [
     which / POSTER_COUNT,
@@ -305,19 +306,19 @@ function framedPoster(kit: TubeKit, sheets: MeshBatch, wall: number, z: number, 
   }
 }
 
-function bench(kit: TubeKit, wall: number, z: number) {
+export function bench(kit: TubeKit, wall: number, z: number, floor = FLOOR) {
   const oak = { ground: 'timber', gloss: 0.45 } as const;
   for (let i = 0; i < 3; i++)
-    kit.block([0.11, 0.035, 1.9], 0x7d5230, [wall - 0.2 - i * 0.125, FLOOR + 0.44, z], oak, [0, 0, 0], 0.012);
+    kit.block([0.11, 0.035, 1.9], 0x7d5230, [wall - 0.2 - i * 0.125, floor + 0.44, z], oak, [0, 0, 0], 0.012);
   for (let i = 0; i < 3; i++)
-    kit.block([0.03, 0.09, 1.9], 0x7d5230, [wall - 0.1, FLOOR + 0.6 + i * 0.125, z], oak, [0, 0, 0.12], 0.012);
+    kit.block([0.03, 0.09, 1.9], 0x7d5230, [wall - 0.1, floor + 0.6 + i * 0.125, z], oak, [0, 0, 0.12], 0.012);
   for (const side of [-0.85, 0, 0.85]) {
-    kit.block([0.42, 0.045, 0.05], 0x23252a, [wall - 0.3, FLOOR + 0.4, z + side], { gloss: 0.4 }, [0, 0, 0], 0.01);
-    kit.block([0.05, 0.42, 0.05], 0x23252a, [wall - 0.46, FLOOR + 0.2, z + side], { gloss: 0.4 }, [0, 0, 0], 0.01);
+    kit.block([0.42, 0.045, 0.05], 0x23252a, [wall - 0.3, floor + 0.4, z + side], { gloss: 0.4 }, [0, 0, 0], 0.01);
+    kit.block([0.05, 0.42, 0.05], 0x23252a, [wall - 0.46, floor + 0.2, z + side], { gloss: 0.4 }, [0, 0, 0], 0.01);
   }
 }
 
-interface Waiting {
+export interface Waiting {
   look: StillLook;
   pose: StillPose;
   out: number;
@@ -326,7 +327,7 @@ interface Waiting {
   up?: number;
 }
 
-const WAITING: readonly Waiting[] = [
+export const WAITING: readonly Waiting[] = [
   {
     look: {
       skin: 0xe0ac86,

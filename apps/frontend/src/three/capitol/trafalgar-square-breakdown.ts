@@ -80,14 +80,15 @@ const tortoise = (fine: boolean) =>
       kit.shape(rim, 'solid', 0xffffff, [x, y, z], [0.76, 0.76, 0.76], [0, 0, tilt]);
     rim.dispose();
     const key = windingKey(fine);
-    kit.shape(key, 'solid', 0xffffff, [-0.75, 0.17, 1.75], [1.05, 1.05, 1.05], [Math.PI / 2, 0, 0.5]);
+    kit.shape(key, 'solid', 0xffffff, [-0.75, 0.21, 1.75], [1.05, 1.05, 1.05], [0, 1.22, -0.19]);
     key.dispose();
     kit.box('solid', TIN.navy, [-1.7, 0, -0.35], [0.62, 0.3, 0.32]);
     kit.box('solid', TIN.gold, [-1.7, 0.3, -0.35], [0.66, 0.05, 0.36]);
     kit.rod('solid', TIN.gold, [-1.84, 0.46, -0.35], [-1.56, 0.46, -0.35], 0.025);
+    for (const x of [-1.83, -1.57]) kit.rod('solid', TIN.gold, [x, 0.34, -0.35], [x, 0.47, -0.35], 0.018);
     kit.slab('solid', 0x8b9197, [-1.32, 0.03, 0.15], [0.09, 0.05, 0.62], [0, 0.5, 0]);
     orb(kit, fine, 0x8b9197, [-1.16, 0.04, 0.42], [0.12, 0.04, 0.12]);
-    barrel(kit, fine, 0x5a5f66, [-0.98, 0.22, 0.72], 0.16, 0.3);
+    barrel(kit, fine, 0x5a5f66, [-0.98, 0.16, 0.72], 0.16, 0.3);
 
     person(
       kit,

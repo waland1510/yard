@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { roseUrn } from '../panem-roses';
 import type { Point, StreetKit } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { fittingNotice, SHOWPIECE, shopName, showpiece } from './bond-street-atelier';
-import { banner, CRIMSON, capitolArt, GILT, gown, MARBLE, roseUrn, SOOT, standard } from './pieces';
+import { type Gown, gown } from './gowns';
+import { banner, CRIMSON, capitolArt, GILT, MARBLE, SOOT, standard } from './pieces';
 import { flames, hovercraft } from './sky';
 
 const FRONTS = [
@@ -15,7 +17,14 @@ const FRONTS = [
 
 const PAVEMENT = 0.07;
 const DAIS = { x: 3.3, z: -16.55, width: 3.5, depth: 1.05, height: 0.3 } as const;
-const CLOTHS = [0x8e1420, 0x1f1c24, 0xd9a521, 0xf1ede4, 0x5a1a4a, 0xc9461e] as const;
+const GOWNS: readonly Gown[] = [
+  { cloth: 0x8e1420, wig: 'tower', hair: 0xf1d9a0, glance: 0.3 },
+  { cloth: 0x2b2632, wig: 'horn', hair: 0xc8452a, glance: -0.2 },
+  { cloth: 0xd9a521, wig: 'cloud', hair: 0xf4efe6, glance: 0.25 },
+  { cloth: 0xf1ede4, wig: 'cloud', hair: 0x2fa79a, glance: -0.25 },
+  { cloth: 0x6a2058, wig: 'tower', hair: 0xe8e2f0, glance: 0.2 },
+  { cloth: 0xc9461e, wig: 'horn', hair: 0x3a2f46, glance: -0.3 },
+];
 const TURNTABLE: Point = [0, PAVEMENT, -15.3];
 
 function easel(kit: StreetKit, notice: Parameters<StreetKit['pane']>[0]) {
@@ -29,7 +38,7 @@ function easel(kit: StreetKit, notice: Parameters<StreetKit['pane']>[0]) {
 export const bondStreet: Restyle = {
   atlas: [1024, 512],
   without: ['boutique-name', 'boutique-banner'],
-  add: ({ kit, atlas, group, fine, onTick }) => {
+  *add({ kit, atlas, group, fine, onTick }) {
     const art = capitolArt(atlas);
     const notice = atlas.cell('fitting-notice', 320, 192, fittingNotice);
     const [high, out] = fine ? [3.82, 0.37] : [3.94, 0.41];
@@ -41,7 +50,7 @@ export const bondStreet: Restyle = {
     for (const side of [-1, 1]) {
       banner(kit, art.banner, [side * 11.8, 8.78, -20.08], [1.62, 3.35]);
       standard(kit, art.banner, [side * 5.3, PAVEMENT, -16.6], 7.6, side > 0 ? Math.PI : 0);
-      roseUrn(kit, [side * 1.12, PAVEMENT, -16.95], 0.9);
+      roseUrn(kit, [side * 1.12, PAVEMENT, -16.95], 0.72, { stone: 'solid' });
     }
 
     const hems: THREE.Vector3[] = [];
@@ -51,9 +60,8 @@ export const bondStreet: Restyle = {
       kit.box('solid', GILT, [side * DAIS.x, top - 0.06, DAIS.z + DAIS.depth / 2 + 0.01], [DAIS.width, 0.06, 0.03]);
       for (let i = 0; i < 3; i++) {
         const x = side * (DAIS.x + (i - 1) * 1.12);
-        gown(kit, [x, top, DAIS.z], CLOTHS[i + (side > 0 ? 3 : 0)], side * (i - 1) * -0.3);
-        for (const turn of [0.5, 1.6, 2.7])
-          hems.push(new THREE.Vector3(x + Math.cos(turn) * 0.5, top + 0.1, DAIS.z + Math.sin(turn) * 0.5));
+        hems.push(...gown(kit, [x, top, DAIS.z], GOWNS[i + (side > 0 ? 3 : 0)], side * (i - 1) * -0.3));
+        yield;
       }
     }
     onTick(flames(group, hems, 0.36));

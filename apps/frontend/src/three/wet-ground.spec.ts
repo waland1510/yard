@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { patchesOn } from './material-patch';
-import { wetGround, wetLandmark, wetUniforms } from './wet-ground';
+import { hidePaintedReflections, wetGround, wetLandmark, wetUniforms } from './wet-ground';
 
 const flat = (size: number, material: THREE.Material, y: number) => {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), material);
@@ -23,19 +23,25 @@ it('wetGround_standardShader_addsTheReflectionAndKeepsTheAnchors', () => {
   expect((shader.uniforms as typeof uniforms).mirrorReady).toBe(uniforms.mirrorReady);
 });
 
-it('wetLandmark_set_soaksPavingAndDropsOnlyThePaintedReflection', () => {
+it('wetLandmark_set_soaksOnlyItsPaving', () => {
   const set = new THREE.Group();
   const paving = flat(30, new THREE.MeshStandardMaterial({ roughness: 0.4 }), 0.055);
   const wall = new THREE.Mesh(new THREE.BoxGeometry(9, 9, 9), new THREE.MeshStandardMaterial({ roughness: 0.4 }));
   const lawn = flat(30, new THREE.MeshStandardMaterial({ roughness: 1 }), 0.05);
+  set.add(paving, wall, lawn);
+  wetLandmark(set, wetUniforms(), 0.6);
+  expect([paving, wall, lawn].map(({ material }) => patchesOn(material).length)).toEqual([1, 0, 0]);
+});
+
+it('hidePaintedReflections_set_losesTheBigPictureOfLightsAndKeepsItsWaterAndSmallGlows', () => {
+  const set = new THREE.Group();
   const water = flat(60, new THREE.ShaderMaterial(), 0.05);
   const glow = () =>
     new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const painted = flat(30, glow(), 0.076);
   const firelight = flat(10, glow(), 0.195);
-  set.add(paving, wall, lawn, water, painted, firelight);
-  wetLandmark(set, wetUniforms(), 0.6);
-  expect([paving, wall, lawn].map(({ material }) => patchesOn(material).length)).toEqual([1, 0, 0]);
+  set.add(water, painted, firelight);
+  hidePaintedReflections(set);
   expect([water, painted, firelight].map(({ visible }) => visible)).toEqual([true, false, true]);
 });
 

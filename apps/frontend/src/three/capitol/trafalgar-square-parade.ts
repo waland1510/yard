@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { markRestless } from '../mesh-flags';
 import type { Point } from '../street-kit';
+import { solidly } from '../throng';
 import { enamel } from './trafalgar-square-tin';
 import { elephant, rooster, snail } from './trafalgar-square-toys';
 import { wheel, windingKey } from './trafalgar-square-wheels';
@@ -56,6 +57,10 @@ export function parade(group: THREE.Group, fine: boolean) {
   };
   const wheels = copies(wheel(fine), 'tin-wheels', TOYS.length * 4);
   const keys = copies(windingKey(fine), 'winding-keys', TOYS.length);
+  const inTheWay = solidly(
+    group,
+    toys.map((of) => ({ of, at: [1.5, 0, -1.6].map((z) => [0, 0, z] as const), wide: 1.05, tall: 3 }))
+  );
   const part = new THREE.Object3D();
   const place = new THREE.Matrix4();
 
@@ -94,6 +99,7 @@ export function parade(group: THREE.Group, fine: boolean) {
       part.updateMatrix();
       keys.setMatrixAt(i, place.multiplyMatrices(toy.matrix, part.matrix));
     }
+    inTheWay();
     wheels.instanceMatrix.needsUpdate = true;
     keys.instanceMatrix.needsUpdate = true;
   };

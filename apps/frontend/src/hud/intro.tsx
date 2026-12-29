@@ -24,29 +24,34 @@ export function Intro({ theme, touch, onDismiss }: IntroProps) {
     <div className="street-intro" style={overlay}>
       {!touch && <div className="street-intro-backdrop" onClick={onDismiss} aria-hidden="true" />}
       <div className="street-intro-card" style={card}>
-        <p style={eyebrow}>{t.kicker}</p>
-        <h1 style={title}>
-          {t.title}
-          <span style={{ color: COLOR.gold }}>.</span>
-        </h1>
-        <p style={subtitle}>{t.text(theme)}</p>
-        <div style={divider} />
-        <p style={label}>{t.controls}</p>
-        <dl style={controls}>
-          {hints.map(([key, action]) => (
-            <div key={key} style={controlRow}>
-              <dt>
-                <kbd style={kbd}>{key}</kbd>
-              </dt>
-              <dd style={controlText}>{action}</dd>
-            </div>
-          ))}
-        </dl>
-        <button ref={enterRef} type="button" className="hud-pill-gold" style={enterButton} onClick={onDismiss}>
-          {t.enter}
-          <Icon name="arrowRight" size={16} />
-        </button>
-        {!touch && <p style={hint}>{t.outside}</p>}
+        <div>
+          <p style={eyebrow}>{t.kicker}</p>
+          <h1 style={title}>
+            {t.title}
+            <span style={{ color: COLOR.gold }}>.</span>
+          </h1>
+          <p style={subtitle}>{t.text(theme)}</p>
+        </div>
+        <div className="street-intro-keys" style={{ borderColor: COLOR.hairline }}>
+          <p style={label}>{t.controls}</p>
+          <dl style={controls}>
+            {hints.map(([key, action]) => (
+              <div key={key} style={controlRow}>
+                <dt>
+                  <kbd style={kbd}>{key}</kbd>
+                </dt>
+                <dd style={controlText}>{action}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div>
+          <button ref={enterRef} type="button" className="hud-pill-gold" style={enterButton} onClick={onDismiss}>
+            {t.enter}
+            <Icon name="arrowRight" size={16} />
+          </button>
+          {!touch && <p style={hint}>{t.outside}</p>}
+        </div>
       </div>
     </div>
   );
@@ -65,7 +70,6 @@ const overlay: React.CSSProperties = {
 };
 
 const card: React.CSSProperties = {
-  width: 'min(100%, 500px)',
   background: COLOR.panel,
   border: `1px solid ${COLOR.hairline}`,
   borderRadius: RADIUS.dock,
@@ -95,12 +99,6 @@ const subtitle: React.CSSProperties = {
   color: COLOR.fg2,
 };
 
-const divider: React.CSSProperties = {
-  height: 1,
-  margin: 'var(--street-intro-gap) 0',
-  background: COLOR.hairline,
-};
-
 const label: React.CSSProperties = {
   marginBottom: 14,
   font: `600 11px ${FONT.mono}`,
@@ -111,7 +109,7 @@ const label: React.CSSProperties = {
 
 const controls: React.CSSProperties = {
   display: 'grid',
-  gap: 12,
+  gap: 'var(--street-intro-row-gap)',
 };
 
 const controlRow: React.CSSProperties = {
@@ -128,7 +126,7 @@ const controlText: React.CSSProperties = {
 
 const kbd: React.CSSProperties = {
   display: 'block',
-  padding: '6px 8px',
+  padding: 'var(--street-intro-key-pad) 8px',
   background: 'rgba(255,255,255,0.06)',
   border: '1px solid rgba(255,255,255,0.2)',
   borderRadius: RADIUS.chip,

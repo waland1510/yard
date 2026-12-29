@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { isAlive } from '../repaint';
+import { WindowKeeper } from '../window-keeper';
 
 /** Says of a piece, by its middle in the frame of the set, whether it has to go. */
 type Doomed = (middle: THREE.Vector3, name: string) => boolean;
@@ -18,6 +19,10 @@ export function raze(london: THREE.Group, doomed: Doomed) {
   ];
   const empty: THREE.Object3D[] = [];
   london.traverse((mesh) => {
+    if (mesh instanceof WindowKeeper) {
+      place.multiplyMatrices(home, mesh.matrixWorld);
+      mesh.forget((sill) => doomed(sill.applyMatrix4(place), mesh.parent?.name ?? ''));
+    }
     if (!(mesh instanceof THREE.Mesh) || Array.isArray(mesh.material) || isAlive(mesh)) return;
     place.multiplyMatrices(home, mesh.matrixWorld);
     let left = 0;

@@ -22,6 +22,56 @@ beforeEach(() => {
   useRunnerStore.setState({ myRole: 'culprit', revealing: false, pendingSecret: false, pendingDouble: false });
 });
 
+describe('SpecialMoves keys', () => {
+  const armed = () => {
+    const { pendingSecret, pendingDouble } = useRunnerStore.getState();
+    return { pendingSecret, pendingDouble };
+  };
+  const mouse = (held: boolean) =>
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, value: held ? document.body : null });
+  afterEach(() => mouse(false));
+
+  it('specialMoves_keysWhileTheStreetHasTheMouse_takeOutATicketAndPutItBack', () => {
+    mouse(true);
+    render(<SpecialMoves />);
+    fireEvent.keyDown(window, { code: 'Digit1' });
+    fireEvent.keyDown(window, { code: 'Digit2' });
+    expect(armed()).toEqual({ pendingSecret: true, pendingDouble: true });
+    fireEvent.keyDown(window, { code: 'Digit1', repeat: true });
+    fireEvent.keyDown(window, { code: 'Digit2' });
+    expect(armed()).toEqual({ pendingSecret: true, pendingDouble: false });
+  });
+
+  it('specialMoves_keysWithTheMouseFree_doNothingAndAreNotAnnounced', () => {
+    mouse(false);
+    render(<SpecialMoves />);
+    fireEvent.keyDown(window, { code: 'Digit1' });
+    expect(armed()).toEqual({ pendingSecret: false, pendingDouble: false });
+    expect(hidden().hasAttribute('aria-keyshortcuts')).toBe(false);
+  });
+
+  it('specialMoves_keysBehindTheFilm_doNothing', () => {
+    mouse(true);
+    useRunnerStore.setState({ revealing: true });
+    render(<SpecialMoves />);
+    fireEvent.keyDown(window, { code: 'Digit1' });
+    expect(armed()).toEqual({ pendingSecret: false, pendingDouble: false });
+    expect(hidden().getAttribute('aria-keyshortcuts')).toBe('1');
+  });
+
+  it('specialMoves_keysOutOfTurnOrOnARide_doNothing', () => {
+    mouse(true);
+    render(<SpecialMoves />);
+    act(() => useGameStateStore.setState({ currentTurn: 'detective1' }));
+    fireEvent.keyDown(window, { code: 'Digit1' });
+    act(() => useGameStateStore.setState({ currentTurn: 'culprit' }));
+    act(() => useJourneyStore.getState().board({ ride: 'taxi', role: 'culprit', destination: 13, secret: false }));
+    fireEvent.keyDown(window, { code: 'Digit2' });
+    expect(armed()).toEqual({ pendingSecret: false, pendingDouble: false });
+    act(() => useJourneyStore.getState().finish());
+  });
+});
+
 describe('SpecialMoves gift', () => {
   it.each(THEME_NAMES)('specialMoves_takingOutAHiddenTicketIn %s_bringsThatWorldsGift', (theme) => {
     act(() => game().setTheme(theme));

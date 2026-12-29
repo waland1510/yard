@@ -7,6 +7,7 @@ import { installMatchMedia } from '../test/match-media';
 import { survey } from '../test/set-contract';
 import { atmosphereNamed } from './atmospheres';
 import { DIRECTION_FORWARD } from './directions';
+import { atOnce } from './in-turns';
 import { LANDMARKS } from './landmarks';
 import type { QualityTier } from './post-processing';
 import { ROAD_HALF } from './street-plan';
@@ -42,7 +43,27 @@ beforeAll(async () => {
 afterAll(() => vi.restoreAllMocks());
 
 const visit = (landmark: LandmarkScene, theme: string, tier: QualityTier) =>
-  survey(landmarkStaging(landmark, theme).build(tier));
+  survey(atOnce(landmarkStaging(landmark, theme).raise(tier)));
+
+function once<T>(make: () => T): () => T {
+  let made: { value: T } | null = null;
+  return () => {
+    made ??= { value: make() };
+    return made.value;
+  };
+}
+
+const LONDON = new Map(
+  PLACES.flatMap(([landmark]) =>
+    (['high', 'low'] as const).map((tier) => {
+      const size = once(() => {
+        const { draws, triangles } = visit(landmark, 'classic', tier);
+        return { draws, triangles };
+      });
+      return [`${landmark} ${tier}`, size] as const;
+    })
+  )
+);
 
 function cornersOfExtras(group: THREE.Object3D): THREE.Vector3[] {
   group.updateMatrixWorld(true);
@@ -65,10 +86,31 @@ function cornersOfExtras(group: THREE.Object3D): THREE.Vector3[] {
   return corners;
 }
 
+function ownPieces(group: THREE.Object3D, id: number) {
+  const roads = [...getActiveDirections(id)].map((dir) => DIRECTION_FORWARD[dir]);
+  const inTheWay = cornersOfExtras(group).filter(({ x, y, z }) => {
+    if (y < 0.14 || y > HEADROOM) return false;
+    if (Math.hypot(x, z) < ELBOW_ROOM) return true;
+    return roads.some((way) => {
+      const along = x * way.x + z * way.z;
+      return along > 0 && along < 44 && Math.abs(x * way.z - z * way.x) < ROAD_HALF - 0.4;
+    });
+  });
+  return { count: group.getObjectByName(EXTRAS)?.children.length ?? 0, inTheWay: inTheWay.slice(0, 3) };
+}
+
 describe.each(EVERY)('%s in %s', (landmark, theme, id) => {
+  const first = {
+    high: once(() => {
+      const set = atOnce(landmarkStaging(landmark, theme).raise('high'));
+      return { own: ownPieces(set.group, id), ...survey(set) };
+    }),
+    low: once(() => visit(landmark, theme, 'low')),
+  };
+
   it.each(['high', 'low'] as const)('worldSet_on_%s_isTheSamePlaceTwiceAndLeavesNothingBehind', (tier) => {
-    const seen = visit(landmark, theme, tier);
-    const london = survey(LANDMARKS[landmark].build(tier));
+    const seen = first[tier]();
+    const london = LONDON.get(`${landmark} ${tier}`)?.() ?? { draws: 0, triangles: 0 };
     expect(seen.plan.join()).not.toContain('NaN');
     expect(visit(landmark, theme, tier).plan).toEqual(seen.plan);
     expect(seen.left).toEqual([]);
@@ -78,18 +120,7 @@ describe.each(EVERY)('%s in %s', (landmark, theme, id) => {
   });
 
   it('worldSet_ownPieces_keepOffTheRoadsAndAwayFromThePlayer', () => {
-    const set = landmarkStaging(landmark, theme).build('high');
-    const roads = [...getActiveDirections(id)].map((dir) => DIRECTION_FORWARD[dir]);
-    const inTheWay = cornersOfExtras(set.group).filter(({ x, y, z }) => {
-      if (y < 0.14 || y > HEADROOM) return false;
-      if (Math.hypot(x, z) < ELBOW_ROOM) return true;
-      return roads.some((way) => {
-        const along = x * way.x + z * way.z;
-        return along > 0 && along < 44 && Math.abs(x * way.z - z * way.x) < ROAD_HALF - 0.4;
-      });
-    });
-    set.dispose();
-    expect(inTheWay.slice(0, 3)).toEqual([]);
+    expect(first.high().own.inTheWay).toEqual([]);
   });
 
   it('worldSky_overIt_isOneThatExists', () => {
@@ -97,9 +128,7 @@ describe.each(EVERY)('%s in %s', (landmark, theme, id) => {
   });
 
   it('worldSet_inItsWorld_hasSomethingLondonHasNot', () => {
-    const { group, dispose } = landmarkStaging(landmark, theme).build('high');
-    expect(group.getObjectByName(EXTRAS)?.children.length ?? 0).toBeGreaterThan(0);
-    dispose();
+    expect(first.high().own.count).toBeGreaterThan(0);
   });
 });
 
@@ -114,9 +143,9 @@ it('landmarkStaging_beforeItsWorldArrives_isLondonsUnderTheWorldsOwnSky', () => 
 });
 
 it('landmarkStaging_afterAThemedVisit_leavesLondonAsItWas', () => {
-  const before = survey(LANDMARKS['kings-cross'].build('high')).plan;
+  const before = survey(atOnce(LANDMARKS['kings-cross'].raise('high'))).plan;
   for (const theme of WORLDS) visit('kings-cross', theme, 'high');
-  expect(survey(LANDMARKS['kings-cross'].build('high')).plan).toEqual(before);
+  expect(survey(atOnce(LANDMARKS['kings-cross'].raise('high'))).plan).toEqual(before);
 });
 
 it('worldSky_ordinaryStreet_isTheWorldsOwn', () => {

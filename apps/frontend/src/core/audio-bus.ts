@@ -13,6 +13,7 @@ import { piazzaWaltz, WALTZ_LENGTH } from './piazza-waltz';
 import { MARKET_LOOP, portobelloWaltz } from './portobello-waltz';
 import { premiereTiming } from './premiere-timing';
 import { ARRIVAL_INTERVAL, BRAKE_SECONDS } from './rail-timing';
+import { type Piece, whenRecorded } from './recording';
 import { SKATE_LOOP, skatingWaltz } from './skating-waltz';
 import { MIDNIGHT, TOLL_INTERVAL, TOLLS } from './westminster-time';
 
@@ -27,7 +28,10 @@ export type SfxName =
   | 'map-close'
   | 'secret-armed'
   | 'double-armed'
-  | 'turn-banner';
+  | 'turn-banner'
+  | 'torch-on'
+  | 'torch-off'
+  | 'bicycle-bell';
 
 interface SfxConfig {
   /** Type of oscillator. */
@@ -139,6 +143,17 @@ const SFX: Record<SfxName, SfxConfig> = {
     decay: 0.2,
     amp: 0.16,
   },
+  'bicycle-bell': {
+    type: 'sine',
+    freq: 2480,
+    duration: 0.45,
+    attack: 0.002,
+    decay: 0.42,
+    amp: 0.07,
+    harmonic: { freq: 3730, amp: 0.04 },
+  },
+  'torch-on': { type: 'square', freq: 2100, freqEnd: 1500, duration: 0.03, attack: 0.001, decay: 0.028, amp: 0.05 },
+  'torch-off': { type: 'square', freq: 1500, freqEnd: 900, duration: 0.03, attack: 0.001, decay: 0.028, amp: 0.05 },
   'turn-banner': {
     type: 'triangle',
     freq: 660,
@@ -269,6 +284,29 @@ function fadeOut(
     mix.disconnect();
   };
   for (const source of [bed, ...others]) source.stop(end);
+}
+
+function joinIn(audio: AudioContext, mix: AudioNode, piece: Piece, length: number, elapsed = 0) {
+  const asked = audio.currentTime;
+  const playing: AudioBufferSourceNode[] = [];
+  let left = false;
+  whenRecorded(audio, piece, (recording) => {
+    if (left) return;
+    const now = audio.currentTime;
+    const tune = audio.createBufferSource();
+    tune.buffer = recording;
+    tune.loop = true;
+    const level = audio.createGain();
+    level.gain.setValueAtTime(0, now);
+    level.gain.linearRampToValueAtTime(1, now + 0.4);
+    tune.connect(level).connect(mix);
+    tune.start(0, (elapsed + now - asked) % length);
+    playing.push(tune);
+  });
+  return () => {
+    left = true;
+    return playing;
+  };
 }
 
 function clubLoopBuffer(audio: AudioContext) {
@@ -422,14 +460,13 @@ function startBankAmbience() {
   return () => fadeOut(audio, mix, rain, [pass]);
 }
 
-let bellPeal: AudioBuffer | null = null;
+const PEAL_LENGTH = 24;
 
 // Render each bronze bell once. Its hum outlasts the brighter, slightly
 // inharmonic upper partials. The second row changes the order of the strikes.
-function cathedralPeal(audio: AudioContext) {
-  if (bellPeal) return bellPeal;
+function* cathedralPeal(audio: AudioContext) {
   const rate = Math.min(audio.sampleRate, 16000);
-  const buffer = audio.createBuffer(1, rate * 24, rate);
+  const buffer = audio.createBuffer(1, rate * PEAL_LENGTH, rate);
   const channel = buffer.getChannelData(0);
   const partials = [
     [0.5, 0.034, 1.66],
@@ -452,6 +489,7 @@ function cathedralPeal(audio: AudioContext) {
     const a = Math.round(first * rate);
     const b = Math.round(second * rate);
     for (let i = 0; i < rate * 6; i++) {
+      if (i % rate === 0) yield;
       const t = i / rate;
       let tone = 0;
       for (const [ratio, level, decay] of partials) {
@@ -462,7 +500,6 @@ function cathedralPeal(audio: AudioContext) {
       channel[b + i] += tone * 0.86;
     }
   }
-  bellPeal = buffer;
   return buffer;
 }
 
@@ -470,10 +507,7 @@ function startCathedralAmbience() {
   const audio = muted ? null : getContext();
   if (!audio) return;
   const mix = fadeIn(audio, 0.5);
-  const bells = audio.createBufferSource();
-  bells.buffer = cathedralPeal(audio);
-  bells.loop = true;
-  bells.connect(mix);
+  const bells = joinIn(audio, mix, cathedralPeal, PEAL_LENGTH);
   const breeze = loopingNoise(audio, 4);
   const air = audio.createBiquadFilter();
   air.type = 'bandpass';
@@ -482,8 +516,7 @@ function startCathedralAmbience() {
   level.gain.value = 0.036;
   breeze.connect(air).connect(level).connect(mix);
   breeze.start();
-  bells.start();
-  return () => fadeOut(audio, mix, bells, [breeze]);
+  return () => fadeOut(audio, mix, breeze, bells());
 }
 
 // Low wind through the battlements, with two slow, slightly detuned viol tones.
@@ -874,9 +907,8 @@ function startWaterAmbience(location: 'thames' | 'canal' | 'bridge', elapsed = 0
 }
 
 // A quiet electric piano behind the footsteps and conversation on the pavement.
-let salonLoop: AudioBuffer | null = null;
-function salonMusic(audio: AudioContext) {
-  if (salonLoop) return salonLoop;
+const SALON_LENGTH = 12;
+function* salonMusic(audio: AudioContext) {
   const rate = audio.sampleRate;
   const chords = [
     [50, 57, 61, 66, 69, 73],
@@ -884,10 +916,10 @@ function salonMusic(audio: AudioContext) {
     [43, 50, 54, 59, 62, 66],
     [45, 52, 55, 59, 61, 64],
   ];
-  const loop = audio.createBuffer(1, rate * 12, rate);
+  const loop = audio.createBuffer(1, rate * SALON_LENGTH, rate);
   const out = loop.getChannelData(0);
-  chords.forEach((notes, bar) => {
-    notes.forEach((note, i) => {
+  for (const [bar, notes] of chords.entries()) {
+    for (const [i, note] of notes.entries()) {
       const start = Math.round(rate * (bar * 3 + [0, 1, 1.02, 1.04, 2, 2.5][i]));
       const pitch = 440 * 2 ** ((note - 69) / 12);
       for (let j = 0; j < 3 * rate; j++) {
@@ -897,31 +929,26 @@ function salonMusic(audio: AudioContext) {
         out[(start + j) % out.length] +=
           envelope * (Math.sin(phase) + 0.26 * Math.sin(2.002 * phase) + 0.09 * Math.sin(3 * phase));
       }
-    });
-  });
-  salonLoop = loop;
+      yield;
+    }
+  }
   return loop;
 }
 
-function startMusicAmbience(buffer: (audio: AudioContext) => AudioBuffer, offset = 0) {
+function startMusicAmbience(piece: Piece, length: number, elapsed = 0) {
   const audio = muted ? null : getContext();
   if (!audio) return;
   const mix = fadeIn(audio, 1.4);
-  const music = audio.createBufferSource();
-  music.buffer = buffer(audio);
-  music.loop = true;
-  music.connect(mix);
-  music.start(0, offset);
-  const crowd = crowdNoise(audio, mix);
-  return () => fadeOut(audio, mix, music, crowd);
+  const music = joinIn(audio, mix, piece, length, elapsed);
+  const [crowd, ...voices] = crowdNoise(audio, mix);
+  return () => fadeOut(audio, mix, crowd, [...voices, ...music()]);
 }
 
 // A fingerpicked café waltz. Notes crossing the loop boundary ring into the next bar.
-let cafeLoop: AudioBuffer | null = null;
-function cafeWaltz(audio: AudioContext) {
-  if (cafeLoop) return cafeLoop;
+const CAFE_LENGTH = 12;
+function* cafeWaltz(audio: AudioContext) {
   const rate = audio.sampleRate;
-  const loop = audio.createBuffer(1, rate * 12, rate);
+  const loop = audio.createBuffer(1, rate * CAFE_LENGTH, rate);
   const data = loop.getChannelData(0);
   const bars = [
     [48, 64, 67, 71, 67, 64],
@@ -933,8 +960,8 @@ function cafeWaltz(audio: AudioContext) {
     [50, 62, 65, 69, 67, 65],
     [43, 59, 62, 65, 62, 59],
   ];
-  bars.forEach((bar, i) =>
-    bar.forEach((note, j) => {
+  for (const [i, bar] of bars.entries()) {
+    for (const [j, note] of bar.entries()) {
       const start = Math.round((6 * i + j) * rate * 0.25);
       const f = (2 * Math.PI * 440 * 2 ** ((note - 69) / 12)) / rate;
       for (let k = 0; k < rate; k++) {
@@ -943,25 +970,25 @@ function cafeWaltz(audio: AudioContext) {
         data[(start + k) % data.length] +=
           envelope * (Math.sin(f * k) + 0.34 * Math.sin(2 * f * k) + 0.19 * Math.sin(3 * f * k));
       }
-    })
-  );
-  cafeLoop = loop;
+      yield;
+    }
+  }
   return loop;
 }
 
 const AMBIENCE: Record<LandmarkScene, (elapsed: number) => (() => void) | undefined> = {
-  'somerset-house': (elapsed) => startMusicAmbience(skatingWaltz, elapsed % SKATE_LOOP),
-  battersea: (elapsed) => startMusicAmbience(batterseaScore, elapsed % POWER_LOOP),
-  'notting-hill': (elapsed) => startMusicAmbience(portobelloWaltz, elapsed % MARKET_LOOP),
-  'natural-history-museum': (elapsed) => startMusicAmbience(hallScore, elapsed % SCORE_LENGTH),
-  chinatown: (elapsed) => startMusicAmbience(lionDrums, elapsed % DANCE_LENGTH),
-  'buckingham-palace': (elapsed) => startMusicAmbience(guardMarch, elapsed % PARADE_LENGTH),
+  'somerset-house': (elapsed) => startMusicAmbience(skatingWaltz, SKATE_LOOP, elapsed),
+  battersea: (elapsed) => startMusicAmbience(batterseaScore, POWER_LOOP, elapsed),
+  'notting-hill': (elapsed) => startMusicAmbience(portobelloWaltz, MARKET_LOOP, elapsed),
+  'natural-history-museum': (elapsed) => startMusicAmbience(hallScore, SCORE_LENGTH, elapsed),
+  chinatown: (elapsed) => startMusicAmbience(lionDrums, DANCE_LENGTH, elapsed),
+  'buckingham-palace': (elapsed) => startMusicAmbience(guardMarch, PARADE_LENGTH, elapsed),
   'trafalgar-square': startTrafalgarAmbience,
-  'covent-garden': (elapsed) => startMusicAmbience(piazzaWaltz, elapsed % WALTZ_LENGTH),
-  'camden-market': (elapsed) => startMusicAmbience(camdenSet, elapsed % SET_LENGTH),
+  'covent-garden': (elapsed) => startMusicAmbience(piazzaWaltz, WALTZ_LENGTH, elapsed),
+  'camden-market': (elapsed) => startMusicAmbience(camdenSet, SET_LENGTH, elapsed),
   westminster: startWestminster,
-  marylebone: () => startMusicAmbience(cafeWaltz),
-  'bond-street': () => startMusicAmbience(salonMusic),
+  marylebone: () => startMusicAmbience(cafeWaltz, CAFE_LENGTH),
+  'bond-street': () => startMusicAmbience(salonMusic, SALON_LENGTH),
   'tower-bridge': (elapsed) => startWaterAmbience('bridge', elapsed),
   waterloo: () => startWaterAmbience('thames'),
   'mile-end': () => startWaterAmbience('canal'),

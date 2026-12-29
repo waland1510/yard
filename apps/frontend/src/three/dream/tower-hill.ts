@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { paintTexture } from '../canvas-textures';
 import { HEART, SWEETS } from '../confections';
+import { DISC } from '../front-shapes';
 import { nameBoard } from '../name-board';
 import { noise } from '../night-shaders';
 import type { Restyle } from '../world-set';
@@ -16,6 +17,7 @@ const BASTIONS: readonly Turret[] = [
   { at: [-21.2, 13.4, -27.7], radius: 4.4, tall: 10.6, colour: SKY },
   { at: [21.2, 16.05, -27.7], radius: 4.4, tall: 10.6, colour: MINT },
 ];
+const PULL = new THREE.TorusGeometry(1, 0.15, 6, 18);
 const KEEP_YAW = -0.38;
 const inKeep = (u: number, v: number) =>
   [u * Math.cos(KEEP_YAW) + v * Math.sin(KEEP_YAW), -40 - u * Math.sin(KEEP_YAW) + v * Math.cos(KEEP_YAW)] as const;
@@ -96,7 +98,8 @@ function blush(london: THREE.Object3D) {
 export const towerHill: Restyle = {
   without: ['torch-flame', 'firelight', 'gate-name'],
   atlas: [1024, 1024],
-  paint: (colour, { glows }) => {
+  paint: (colour, { glows, name }) => {
+    if (name === 'moat') colour.set(0x1fa9b8);
     if (glows && colour.b > colour.r) colour.set(0xb84a80);
   },
   add: ({ kit, atlas, group, london, fine, rng, keep, onTick }) => {
@@ -127,9 +130,16 @@ export const towerHill: Restyle = {
     kit.pane(name, 0, 5.39, -20.8, 6.4, 0.94);
     for (const side of [-1, 1]) kit.shape(HEART, 'trim', 0xf0388c, [side * 3.45, 5.28, -20.75], [1.15, 1.15, 1]);
 
+    for (const side of [-1, 1]) {
+      kit.shape(DISC, 'trim', 0xf6c35c, [side * 0.31, 1.45, -23.205], [0.21, 0.21, 1]);
+      kit.shape(HEART, 'trim', 0xf6c35c, [side * 0.31, 1.62, -23.215], [0.3, 0.3, 0.4]);
+      kit.shape(PULL, 'trim', 0xf6c35c, [side * 0.31, 1.3, -23.035], [0.15, 0.17, 0.15], [0.1, 0, 0]);
+    }
+
     const satin = keep(banner());
     london.traverse((part) => {
-      if (part instanceof THREE.Mesh && part.name === 'moat') part.material.fragmentShader = LAGOON;
+      if (part.name === 'moat' && part instanceof THREE.Mesh && part.material instanceof THREE.ShaderMaterial)
+        part.material.fragmentShader = LAGOON;
       if (!(part instanceof THREE.InstancedMesh) || !(part.material instanceof THREE.MeshStandardMaterial)) return;
       if (part.material.emissiveMap) Object.assign(part.material, { map: satin, emissiveMap: satin });
     });

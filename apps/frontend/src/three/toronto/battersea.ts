@@ -7,7 +7,8 @@ import type { Painter } from '../street-atlas';
 import { DOME, type StreetKit, tinted } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { brokenGlass, CHIMNEY, chimney, FRONT, powerHouse, pylon, silos } from './battersea-hearn';
-import { condo, condoPicture, DARK, raccoon, SAFETY, STEEL } from './pieces';
+import { condo, condoPicture, DARK, SAFETY, STEEL } from './pieces';
+import { rocco } from './rocco';
 import { raze } from './tower-hill-raze';
 
 const SANS = '"Gill Sans", "Trebuchet MS", "Helvetica Neue", sans-serif';
@@ -69,7 +70,7 @@ function planner(kit: StreetKit) {
   const top = lift + tall + 0.04;
   for (const side of [-1, 1]) kit.box('solid', 0x9a7a52, [side * 0.95, 0, -0.1], [0.12, lift + tall, 0.12]);
   kit.slab('solid', DARK, [0, lift + tall / 2, -0.03], [wide + 0.1, tall + 0.1, 0.05]);
-  raccoon(kit, [0.55, top, -0.05], { size: 0.95, yaw: 0.1 });
+  rocco(kit, [0.55, top, -0.05], { size: 0.95, yaw: 0.1 });
   kit.at(0.55, top, -0.05, 0.1, () => {
     kit.shape(DOME, 'solid', SAFETY, [0, 0.69, 0.04], [0.19, 0.17, 0.19]);
     kit.shape(DRUM, 'solid', SAFETY, [0, 0.68, 0.07], [0.23, 0.025, 0.23]);
@@ -86,7 +87,7 @@ function proposalSign(fine: boolean, map: THREE.Texture) {
   );
   sheet.position.set(0, SIGN.lift + SIGN.tall / 2, 0.005);
   sign.add(sheet);
-  sign.position.set(-4.25, 0.2, -7.1);
+  sign.position.set(-5.05, 0.2, -7.1);
   sign.rotation.y = 0.24;
   return sign;
 }

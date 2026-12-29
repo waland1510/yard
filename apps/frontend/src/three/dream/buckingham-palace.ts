@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { paintTexture } from '../canvas-textures';
-import { bow } from '../confections';
 import { modelled } from '../modelled';
 import { Animal } from '../street-animals';
 import type { Ctx } from '../street-atlas';
@@ -9,15 +8,19 @@ import { BULB, lit, type Point } from '../street-kit';
 import { Puppets } from '../street-puppets';
 import { newMoment } from '../street-walks';
 import type { Restyle, Stage } from '../world-set';
-import { carriage, pumpkinGlass } from './buckingham-palace-carriage';
+import { carriage, pumpkinGlass, TEAM } from './buckingham-palace-carriage';
 import { crown, gem, POINTS } from './buckingham-palace-crown';
 import { pinkGuards } from './buckingham-palace-guards';
-import { pony } from './buckingham-palace-horse';
+import { pony, ponyAhead } from './buckingham-palace-horse';
+import { bow } from './ribbon-bow';
 
 const CROWN: Point = [0, 17.9, -43.4];
 const GIANT = 1.36;
 const COACH: Point = [-5.35, 0.07, -10.45];
 const TROT = { x: 5.7, z: -9.75, wide: 2.5, deep: 0.85, pace: 1.25, size: 1.55 };
+const hsl = { h: 0, s: 0, l: 0 };
+const SOIL = 0.6107;
+const CHOCOLATE = new THREE.Color(0x6a4238);
 
 function jewels({ group, fine }: Stage) {
   const shape = modelled((kit) => {
@@ -57,12 +60,12 @@ function jewels({ group, fine }: Stage) {
 
   const coat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
   coat.userData.surface = 'none';
-  const ponies = new THREE.InstancedMesh(pony(fine), coat, 2);
+  const ponies = new THREE.InstancedMesh(pony(fine), coat, TEAM.length);
   ponies.name = 'royal-ponies';
   ponies.castShadow = fine;
   const place = new THREE.Object3D();
-  for (const [i, z] of [0.42, -0.5].entries()) {
-    place.position.set(COACH[0] - 3.3 - i * 0.3, COACH[1], COACH[2] + z);
+  for (const [i, { x, z }] of TEAM.entries()) {
+    place.position.set(COACH[0] + x, COACH[1], COACH[2] + z);
     place.rotation.y = -Math.PI / 2;
     place.updateMatrix();
     ponies.setMatrixAt(i, place.matrix);
@@ -173,10 +176,17 @@ function paintCrest(ctx: Ctx) {
 
 export const buckinghamPalace: Restyle = {
   without: ['palace-flag'],
-  add: (stage) => {
+  paint: (colour) => {
+    const { h, l } = colour.getHSL(hsl, THREE.SRGBColorSpace);
+    if (Math.abs(h - 0.945) < 0.001 && Math.abs(l - SOIL) < 0.001) colour.copy(CHOCOLATE);
+  },
+  *add(stage) {
+    yield* ponyAhead(stage.fine);
     const { kit, london, keep, fine } = stage;
     pinkGuards(london, fine);
+    yield;
     jewels(stage);
+    yield;
     sparkles(stage);
     corgis(stage);
 

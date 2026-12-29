@@ -7,6 +7,7 @@ import type { Spot } from './pen';
 const NAMED_ABOVE: ReadonlySet<number> = new Set([COVENT_GARDEN, BUCKINGHAM_PALACE]);
 const TAG = { width: 42, height: 13 };
 const SAME_LINE = 8;
+const APART = 8;
 
 const halfWidth = (name: string) => name.length * (/\p{Script=Cyrillic}/u.test(name) ? 3.6 : 3.2);
 
@@ -30,9 +31,10 @@ function letter(names: Names): Lettering {
     for (const [right, rightSpot] of spots) {
       if (Math.abs(leftSpot[1] - rightSpot[1]) > SAME_LINE || leftSpot[0] >= rightSpot[0]) continue;
       const overlap = halfWidth(names[left]) + halfWidth(names[right]) - (rightSpot[0] - leftSpot[0]);
-      if (overlap <= 4) continue;
-      leftSpot[0] -= overlap / 2;
-      rightSpot[0] += overlap / 2;
+      if (overlap <= -APART) continue;
+      const each = Math.max(0, overlap) / 2;
+      leftSpot[0] -= each;
+      rightSpot[0] += overlap - each + APART;
     }
   }
   const taken = [...spots].map(([node, [x, y]]) => ({ x, y: y - 4, half: halfWidth(names[node]) }));

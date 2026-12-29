@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { type Cell, cell, type Swatch, swatch } from './vehicle-atlas';
+import { type Print, printSheet } from './vehicle-prints';
 import { surface } from './vehicle-shell';
 
-export type Layer = 'paint' | 'accent' | 'parts' | 'lamps' | 'saloon' | 'glass';
+export type Layer = 'paint' | 'accent' | 'parts' | 'lamps' | 'saloon' | 'glass' | 'prints';
 export type Coachwork = Partial<Record<Layer, THREE.BufferGeometry>>;
 type Point = readonly [number, number, number];
 
@@ -162,6 +163,10 @@ export class CoachKit {
     return this.add(layer, swatch(rod, name), new THREE.Matrix4().compose(middle, turn, new THREE.Vector3(1, 1, 1)));
   }
 
+  print(name: Print, at: Point, turn = 0): this {
+    return this.add('prints', printSheet(name), new THREE.Matrix4().makeRotationY(turn).setPosition(...at));
+  }
+
   /** It faces +Z until `place` seats it. */
   lamp({ layer, lens, bezel, radius }: LampSpec, place: THREE.Matrix4): this {
     const segments = this.fine ? 20 : 10;
@@ -266,15 +271,25 @@ export class CoachKit {
     return this;
   }
 
-  well(side: 1 | -1, z: number, y: number, radius: number, outer: number, inner: number, floor: number): this {
+  /** `outer` may follow a side that is not flat. */
+  well(
+    side: 1 | -1,
+    z: number,
+    y: number,
+    radius: number,
+    outer: number | ((z: number, y: number) => number),
+    inner: number,
+    floor: number
+  ): this {
     const segments = this.fine ? 14 : 8;
+    const reach = typeof outer === 'number' ? () => outer : outer;
     const dip = Math.asin(THREE.MathUtils.clamp((y - floor) / radius, 0, 1));
     const position: number[] = [];
     const index: number[] = [];
     for (let i = 0; i <= segments; i++) {
       const turn = -dip + (i / segments) * (Math.PI + dip * 2);
       const [dz, dy] = [Math.cos(turn) * radius, Math.sin(turn) * radius];
-      position.push(side * outer, y + dy, z + dz, side * inner, y + dy, z + dz);
+      position.push(side * reach(z + dz, y + dy), y + dy, z + dz, side * inner, y + dy, z + dz);
       if (i === segments) break;
       const a = i * 2;
       index.push(...(side === 1 ? [a, a + 1, a + 2, a + 1, a + 3, a + 2] : [a, a + 2, a + 1, a + 1, a + 2, a + 3]));

@@ -35,7 +35,11 @@ const { ShaderChunk } = THREE;
 if (!ShaderChunk.shadowmap_pars_fragment.includes(EVEN_FILTER)) {
   const [before, ...after] = ShaderChunk.shadowmap_pars_fragment.split(FILTER);
   const even = `${SEEN}
-    if ( shadowRadius > 2. ) return mix( 1., evenShadow( shadowMap, shadowMapSize, shadowCoord.xyz ), shadowIntensity );`;
+    if ( shadowRadius > 2. ) {
+      vec2 inside = min( shadowCoord.xy, 1. - shadowCoord.xy );
+      float fades = shadowIntensity * smoothstep( 0., .07, min( inside.x, inside.y ) );
+      return mix( 1., evenShadow( shadowMap, shadowMapSize, shadowCoord.xyz ), fades );
+    }`;
   ShaderChunk.shadowmap_pars_fragment = [before + EVEN_FILTER, after.join(FILTER).replace(SEEN, even)].join(FILTER);
 }
 

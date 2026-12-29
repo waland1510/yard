@@ -1,6 +1,5 @@
 import { blinker, doorChime, gong, honk, squeal } from './ambience/toronto-parts';
 import { bell, glide, gull, type Kit, type Piece, shipHorn, thunk, water } from './journey-kit';
-import { DOORS_SHUT, JOURNEY_TIMING } from './journey-timing';
 import type { TransportKind } from './map-data';
 
 function latch(kit: Kit, at: number, peak: number) {
@@ -111,60 +110,72 @@ function attention({ tone, hiss }: Kit, at: number, peak: number) {
 }
 
 const subway: Piece = (kit, at) => {
-  const { tone, hiss, hushed } = kit;
-  const { approachMs, rideMs } = JOURNEY_TIMING.underground;
-  const doors = at + (approachMs + rideMs * DOORS_SHUT) / 1000;
+  const { tone, hiss, hushed, onFoot } = kit;
   const draught = kit.bed(540);
   const rumble = kit.bed(125);
   const motor = kit.engine('sawtooth', 66, 560, 0);
   const lamps = kit.engine('triangle', 120, 520, 0);
-  const joints = (from: number, gaps: readonly number[]) => {
-    let when = from;
-    for (const gap of gaps) {
-      for (const wheel of [0, 0.085]) {
-        tone('sine', 94, when + wheel, { peak: 0.42, decay: 0.08, slideTo: 50 });
-        hiss(when + wheel, { peak: 0.16, decay: 0.03, cutoff: 1050 });
-      }
-      when += gap;
+  const joint = (when: number) => {
+    for (const wheel of [0, 0.085]) {
+      tone('sine', 94, when + wheel, { peak: 0.42, decay: 0.08, slideTo: 50 });
+      hiss(when + wheel, { peak: 0.16, decay: 0.03, cutoff: 1050 });
     }
   };
-  for (let stair = 0; stair < 6; stair++) {
-    hiss(at + 0.04 + stair * 0.13, { peak: 0.2, decay: 0.035, cutoff: stair % 2 ? 1300 : 1600 });
-    tone('sine', stair % 2 ? 170 : 188, at + 0.04 + stair * 0.13, { peak: 0.18, decay: 0.05, slideTo: 104 });
+  if (!onFoot) {
+    for (let stair = 0; stair < 6; stair++) {
+      hiss(at + 0.04 + stair * 0.13, { peak: 0.2, decay: 0.035, cutoff: stair % 2 ? 1300 : 1600 });
+      tone('sine', stair % 2 ? 170 : 188, at + 0.04 + stair * 0.13, { peak: 0.18, decay: 0.05, slideTo: 104 });
+    }
   }
   if (!hushed) attention(kit, at + 0.06, 0.16);
   glide(draught, at + 0.05, 0.42, 0.5);
-  glide(draught, doors - 0.05, 0.03, 0.2);
-  if (!hushed) doorChime(kit, doors - 0.5, 0.17, { every: 0.16 });
-  hiss(doors - 0.2, { peak: 0.18, attack: 0.13, decay: 0.09, cutoff: 1800 });
-  thunk(kit, doors, 0.5);
-  glide(lamps.level, doors, 0.05, 0.2);
 
-  const stopped = doors + 0.86;
-  glide(rumble, doors + 0.05, 0.95, 0.5);
-  glide(motor.level, doors + 0.05, 0.15, 0.3);
-  glide(motor.pitch, doors + 0.05, 210, 0.9);
-  joints(doors + 0.26, [0.3, 0.26, 0.24]);
-  hiss(stopped - 0.24, { peak: 0.2, attack: 0.12, decay: 0.2, cutoff: 3000 });
-  glide(rumble, stopped - 0.2, 0.0001, 0.2);
-  glide(motor.level, stopped - 0.2, 0.0001, 0.2);
-  glide(motor.pitch, stopped - 0.2, 60, 0.25);
-  thunk(kit, stopped, 0.3);
-  hiss(stopped + 0.2, { peak: 0.12, attack: 0.08, decay: 0.2, cutoff: 900 });
-  const again = stopped + 0.6;
-  glide(rumble, again, 0.95, 0.6);
-  glide(motor.level, again, 0.15, 0.3);
-  glide(motor.pitch, again, 230, 1.3);
-  joints(again + 0.3, [0.32]);
-  return (there) => {
-    glide(rumble, there, 0.0001, 0.5);
-    glide(motor.pitch, there, 84, 0.5);
-    glide(motor.level, there + 0.1, 0.0001, 0.4);
-    glide(lamps.level, there + 0.5, 0.0001, 0.4);
-    squeal(kit, there, 0.4, 0.034, 1960);
-    hiss(there + 0.42, { peak: 0.22, attack: 0.05, decay: 0.32, cutoff: 2300 });
-    thunk(kit, there + 0.72, 0.28);
-    for (const step of [0.92, 1.12, 1.32, 1.52]) hiss(there + step, { peak: 0.15, decay: 0.04, cutoff: 1400 });
+  function throughTheTunnel(doors: number) {
+    const stopped = doors + 0.86;
+    for (const when of [0.26, 0.56, 0.82]) joint(doors + when);
+    hiss(stopped - 0.24, { peak: 0.2, attack: 0.12, decay: 0.2, cutoff: 3000 });
+    glide(rumble, stopped - 0.2, 0.0001, 0.2);
+    glide(motor.level, stopped - 0.2, 0.0001, 0.2);
+    glide(motor.pitch, stopped - 0.2, 60, 0.25);
+    thunk(kit, stopped, 0.3);
+    hiss(stopped + 0.2, { peak: 0.12, attack: 0.08, decay: 0.2, cutoff: 900 });
+    const again = stopped + 0.6;
+    glide(rumble, again, 0.95, 0.6);
+    glide(motor.level, again, 0.15, 0.3);
+    glide(motor.pitch, again, 230, 1.3);
+    joint(again + 0.3);
+  }
+
+  return {
+    depart: (doors) => {
+      glide(draught, doors - 0.05, 0.03, 0.2);
+      if (!hushed) doorChime(kit, doors - 0.5, 0.17, { every: 0.16 });
+      hiss(doors - 0.2, { peak: 0.18, attack: 0.13, decay: 0.09, cutoff: 1800 });
+      thunk(kit, doors, 0.5);
+      glide(lamps.level, doors, 0.05, 0.2);
+      glide(rumble, doors + 0.05, 0.95, 0.5);
+      glide(motor.level, doors + 0.05, 0.15, 0.3);
+      glide(motor.pitch, doors + 0.05, 210, 0.9);
+      if (!onFoot) return throughTheTunnel(doors);
+      let gap = 0.42;
+      kit.again(doors + 0.3, doors, (when) => {
+        joint(when);
+        const now = gap;
+        gap = Math.max(0.25, gap * 0.84);
+        return now;
+      });
+    },
+    arrive: (there) => {
+      glide(rumble, there, 0.0001, 0.5);
+      glide(motor.pitch, there, 84, 0.5);
+      glide(motor.level, there + 0.1, 0.0001, 0.4);
+      glide(lamps.level, there + 0.5, 0.0001, 0.4);
+      squeal(kit, there, 0.4, 0.034, 1960);
+      hiss(there + 0.42, { peak: 0.22, attack: 0.05, decay: 0.32, cutoff: 2300 });
+      thunk(kit, there + 0.72, 0.28);
+      if (onFoot) return;
+      for (const step of [0.92, 1.12, 1.32, 1.52]) hiss(there + step, { peak: 0.15, decay: 0.04, cutoff: 1400 });
+    },
   };
 };
 

@@ -3,6 +3,7 @@ import type { LandmarkScene } from '../core/map-data';
 import { LANDMARKS, type LandmarkStaging } from './landmarks';
 import { capitolPaint, capitolShowPaint, dreamPaint, torontoPaint, wizardingPaint } from './world-paints';
 import { type Hour, type Restyle, restyled, type World, type WorldStaging } from './world-set';
+import { worldVehicles } from './world-vehicles';
 
 type Sets = Record<LandmarkScene, Restyle>;
 
@@ -77,11 +78,11 @@ const sets = arrivals(
 );
 const known = new Map<string, WorldStaging>();
 
-/** False while a world's landmarks are still to be fetched. London's are always here. */
-export const hasWorld = sets.has;
+export const hasWorld = (theme: string): boolean => sets.has(theme) && worldVehicles.has(theme);
 
-/** A world's landmarks are a large download, so only its players fetch them. Always settles: without them, London's stand there. */
-export const loadWorld = sets.load;
+export async function loadWorld(theme: string): Promise<void> {
+  await Promise.all([sets.load(theme), worldVehicles.load(theme)]);
+}
 
 export function landmarkStaging(landmark: LandmarkScene, theme: string): LandmarkStaging {
   const world = WORLDS[theme];

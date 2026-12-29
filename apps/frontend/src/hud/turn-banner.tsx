@@ -8,7 +8,7 @@ import { characterPerson } from '../core/cast';
 import { getTheme } from '../core/theme-registry';
 import { wording } from '../i18n/wording';
 import { useGameStateStore } from '../stores/game-state-store';
-import { useRunnerStore } from '../stores/runner-store';
+import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { COLOR, centeredX, FONT, MOTION, RADIUS, SHADOW } from './tokens';
 import { useNarrowViewport } from './use-viewport';
 
@@ -24,8 +24,10 @@ export function TurnBanner() {
   const viewingAs = useRunnerStore((s) => s.viewingAs);
   const theme = getTheme(themeId);
   const narrow = useNarrowViewport();
+  const onStreet = useRunnerStore(selectActiveSurface) === 'fpv';
 
-  const [visible, setVisible] = useState(false);
+  const [called, setCalled] = useState(false);
+  const visible = called && status !== 'finished';
   const [message, setMessage] = useState(t.yours);
   const lastTurnRef = useRef<string | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -40,12 +42,12 @@ export function TurnBanner() {
 
     if (currentTurn === viewer) {
       setMessage(viewer === 'culprit' ? t.of(characterPerson(theme, 'culprit')) : t.yours);
-      setVisible(true);
+      setCalled(true);
       playSfx('turn-banner');
       if (hideTimer.current) clearTimeout(hideTimer.current);
-      hideTimer.current = setTimeout(() => setVisible(false), HOLD_MS);
+      hideTimer.current = setTimeout(() => setCalled(false), HOLD_MS);
     } else {
-      setVisible(false);
+      setCalled(false);
     }
   }, [currentTurn, myRole, viewingAs, status, theme]);
 
@@ -57,9 +59,11 @@ export function TurnBanner() {
 
   return (
     <div
+      className="turn-banner"
+      data-called={visible}
       style={{
         ...container,
-        top: narrow ? 196 : container.top,
+        top: narrow ? 196 : onStreet ? 104 : container.top,
         opacity: visible ? 1 : 0,
         transform: visible ? 'translate(-50%, 0)' : 'translate(-50%, -40px)',
         transition: `opacity 240ms ease, transform 320ms cubic-bezier(0.2, 0.9, 0.3, 1.4), left ${MOTION}`,

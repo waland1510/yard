@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { paintTexture } from '../canvas-textures';
 import { patchMaterial } from '../material-patch';
+import { roseBed, roseUrn } from '../panem-roses';
 import type { Ctx } from '../street-atlas';
 import type { Restyle } from '../world-set';
 import { emblem } from './emblem';
-import { banner, brazier, capitolArt, roseBed, roseUrn, sentryBox } from './pieces';
+import { banner, brazier, capitolArt, sentryBox } from './pieces';
 import { flames, hovercraft } from './sky';
 
 const PAVING = 0.073;
-const ENTABLATURE = { y: 15.2, z: -38.25 };
+const ENTABLATURE = { y: 15.2, z: -38.92 };
 const WHITE_ROSE = new THREE.Color(0xfbfaf6);
 const FUR = new THREE.Color(0xe9edf2);
 const INK = 0.06;
@@ -75,14 +76,14 @@ export const buckinghamPalace: Restyle = {
       if (map && part instanceof THREE.Mesh) part.material.map = map;
     });
 
-    for (const x of [-5.05, 0, 5.05]) banner(kit, cloth, [x, ENTABLATURE.y, ENTABLATURE.z], [3.1, 7.2]);
+    for (const x of [-5.05, 0, 5.05]) banner(kit, cloth, [x, ENTABLATURE.y, ENTABLATURE.z], [3.1, 7.2], 0.36);
 
     const fires: THREE.Vector3[] = [];
     for (const side of [-1, 1]) {
       roseBed(kit, [side * 12.4, PAVING, -10.1], [8, 1.3]);
-      roseUrn(kit, [side * 7.5, PAVING, -10.1], 1.25);
-      roseUrn(kit, [side * 17.3, PAVING, -10.1], 1.25);
-      sentryBox(kit, [side * 3.5, PAVING, -10.5], -side * 0.106);
+      roseUrn(kit, [side * 7.5, PAVING, -10.1], 1, { stone: 'solid' });
+      roseUrn(kit, [side * 17.3, PAVING, -10.1], 1, { stone: 'solid' });
+      sentryBox(kit, [side * 3.5, PAVING, -10.5], -side * 0.106, false);
       fires.push(brazier(kit, [side * 5.7, PAVING, -7.7], 1.15));
     }
 

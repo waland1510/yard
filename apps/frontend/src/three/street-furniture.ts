@@ -1,6 +1,8 @@
 import * as THREE from 'three';
-import { bushInStreet } from './foliage';
+import { bushInStreet, growBush, underLeaves } from './foliage';
+import { bushColours } from './foliage-season';
 import { lathed, type Profile } from './lathe';
+import { onApproach } from './near-front';
 import { pickFloat, pickFrom } from './rng';
 import { groundMark, markMaterial, signMark, wayRect } from './street-decals';
 import { type Layer, lit, type Point, type Shade, StreetKit, shade } from './street-kit';
@@ -241,15 +243,19 @@ const FAR_VENT: Profile = [
   [0.004, 0.3],
 ];
 
+const alongTheFish = () => {
+  const at = (t: number) => {
+    const angle = t * Math.PI * 2.6;
+    const out = 0.2 - 0.09 * t;
+    return new THREE.Vector3(Math.cos(angle) * out, 0.13 + 1.25 * t ** 0.9, Math.sin(angle) * out);
+  };
+  return new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => at(i / 23)));
+};
+
 const wound = () =>
   kept('wound fish', () => {
     const [rings, sides] = [44, 10];
-    const at = (t: number) => {
-      const angle = t * Math.PI * 2.6;
-      const out = 0.2 - 0.09 * t;
-      return new THREE.Vector3(Math.cos(angle) * out, 0.13 + 1.25 * t ** 0.9, Math.sin(angle) * out);
-    };
-    const path = new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => at(i / 23)));
+    const path = alongTheFish();
     const made = new THREE.TubeGeometry(path, rings, 1, sides, false);
     const { position } = made.attributes;
     const [spot, middle] = [new THREE.Vector3(), new THREE.Vector3()];
@@ -267,6 +273,39 @@ const wound = () =>
     return made;
   });
 
+const TAIL_FIN = [
+  [-0.012, -0.05],
+  [0.02, -0.05],
+  [0.05, 0.05],
+  [0.13, 0.13],
+  [0.17, 0.25],
+  [0.085, 0.195],
+  [0.006, 0.125],
+  [-0.07, 0.17],
+  [-0.15, 0.2],
+  [-0.115, 0.1],
+  [-0.045, 0.04],
+] as const;
+
+const tailFin = () =>
+  kept('fish tail', () => {
+    const outline = new THREE.Shape(TAIL_FIN.map(([x, y]) => new THREE.Vector2(x, y)));
+    const [depth, bevelThickness] = [0.008, 0.007];
+    const made = new THREE.ExtrudeGeometry(outline, {
+      depth,
+      bevelThickness,
+      bevelSize: 0.008,
+      bevelOffset: -0.008,
+      bevelSegments: 1,
+    }).translate(0, 0, -depth / 2);
+    const path = alongTheFish();
+    const [end, up] = [path.getPointAt(1), path.getTangentAt(1).normalize()];
+    const out = new THREE.Vector3(end.x, 0, end.z).normalize();
+    const across = out.clone().addScaledVector(up, -out.dot(up)).normalize();
+    const frame = new THREE.Matrix4().makeBasis(across, up, across.clone().cross(up)).setPosition(end);
+    return made.applyMatrix4(frame);
+  });
+
 const PLINTH: Profile = [
   [0.47, 0],
   [0.47, 0.1],
@@ -281,8 +320,7 @@ export function fishLamp(kit: StreetKit, iron: Shade) {
   kit.shape(turned('fish plinth', PLINTH, 4, true), 'solid', 0x9a968c, [0, 0, 0], WHOLE);
   kit.at(0, 0.43, 0, 0, () => {
     put(kit, wound(), iron, [0, 0, 0]);
-    for (const side of [-1, 1])
-      put(kit, bevelled(0.15, 0.2, 0.012, 0.005), iron, [-0.1 + side * 0.055, 1.42, 0.1], [0, 0.9, side * -0.55]);
+    put(kit, tailFin(), iron, [0, 0, 0]);
     put(kit, fluted(0.085, 0.06, 2.9, 8), iron, [0, 0, 0]);
   });
   put(kit, turned('collar', COLLAR, 10), iron, [0, 2.35, 0]);
@@ -361,19 +399,27 @@ export function belisha(kit: StreetKit) {
   kit.shape(beaconGlobe(), 'pulse', lit(0xff8f1c, 1.5), [0, 2.28, 0], WHOLE);
 }
 
-const BOX_BODY: Profile = [
+export const BOX_BODY: Profile = [
   [0.245, 0.2],
   [0.236, 0.23],
-  [0.236, 1.26],
-  [0.262, 1.28],
-  [0.285, 1.3],
-  [0.288, 1.355],
-  [0.268, 1.385],
-  [0.2, 1.46],
-  [0.1, 1.51],
-  [0.001, 1.525],
+  [0.236, 1.255],
+  [0.236, 1.255],
+  [0.25, 1.266],
+  [0.268, 1.284],
+  [0.268, 1.284],
+  [0.276, 1.29],
+  [0.276, 1.346],
+  [0.276, 1.346],
+  [0.27, 1.353],
+  [0.262, 1.353],
+  [0.262, 1.353],
+  [0.244, 1.392],
+  [0.2, 1.43],
+  [0.14, 1.455],
+  [0.07, 1.469],
+  [0.001, 1.473],
 ];
-const BOX_FOOT: Profile = [
+export const BOX_FOOT: Profile = [
   [0.275, 0],
   [0.275, 0.13],
   [0.262, 0.17],
@@ -398,7 +444,7 @@ export function castPillarBox(kit: StreetKit, x: number, z: number) {
   });
 }
 
-export function castPhoneBox(kit: StreetKit, x: number, z: number, shine: number) {
+export function castPhoneBox(kit: StreetKit, x: number, z: number, shine: number, hollow = false) {
   const red = 0xb3191b;
   const deep = 0x8a1416;
   const night = shine > 1;
@@ -429,12 +475,13 @@ export function castPhoneBox(kit: StreetKit, x: number, z: number, shine: number
       red,
       [0, 2.36, 0]
     );
-    kit.slab(
-      night ? 'glow' : 'solid',
-      night ? lit(0xffdf9e, shine * 0.55) : 0x44545a,
-      [0, 1.27, 0],
-      [half * 2 - 0.1, 1.6, half * 2 - 0.1]
-    );
+    if (!hollow)
+      kit.slab(
+        night ? 'glow' : 'solid',
+        night ? lit(0xffdf9e, shine * 0.55) : 0x44545a,
+        [0, 1.27, 0],
+        [half * 2 - 0.1, 1.6, half * 2 - 0.1]
+      );
     for (const dx of [-half, half])
       for (const dz of [-half, half]) put(kit, bevelled(0.1, 2, 0.1, 0.016), red, [dx, 1.08, dz]);
     for (let side = 0; side < 4; side++) {
@@ -442,10 +489,6 @@ export function castPhoneBox(kit: StreetKit, x: number, z: number, shine: number
         put(kit, bevelled(0.78, 0.36, 0.05, 0.01), red, [0, 0.27, half - 0.01]);
         put(kit, bevelled(0.6, 0.2, 0.03, 0.012), deep, [0, 0.27, half + 0.008]);
         put(kit, bevelled(0.78, 0.07, 0.05, 0.01), red, [0, 2.02, half - 0.01]);
-        for (const dx of [-0.35, 0.35]) put(kit, bevelled(0.07, 1.56, 0.05, 0.01), red, [dx, 1.23, half - 0.01]);
-        for (let i = 1; i < 8; i++)
-          put(kit, bevelled(0.66, 0.022, 0.03, 0.006), red, [0, 0.45 + (i * 1.54) / 8, half - 0.02]);
-        for (const dx of [-0.215, 0.215]) put(kit, bevelled(0.022, 1.56, 0.03, 0.006), red, [dx, 1.23, half - 0.02]);
         kit.slab(
           night ? 'glow' : 'solid',
           night ? lit(0xfff0cc, 1.15) : 0xe8e0cc,
@@ -453,11 +496,17 @@ export function castPhoneBox(kit: StreetKit, x: number, z: number, shine: number
           [0.66, 0.115, 0.012]
         );
         signMark(kit, 'telephone', [0, 2.21, 0.4865], [0.78, 0.1]);
-        if (side === 0) {
-          put(kit, bevelled(0.03, 0.16, 0.05, 0.008), 0xb8a060, [0.33, 1.1, half + 0.03]);
+        if (side === 2) {
+          put(kit, bevelled(0.78, 1.56, 0.04, 0.01), red, [0, 1.23, half - 0.012]);
+          put(kit, bevelled(0.62, 1.4, 0.03, 0.012), deep, [0, 1.23, half + 0.002]);
+          put(kit, bevelled(0.54, 1.32, 0.03, 0.012), red, [0, 1.23, half + 0.006]);
           return;
         }
-        if (side === 2) kit.slab('solid', 0x24262a, [0.02, 1.42, 0.386], [0.34, 0.52, 0.012]);
+        for (const dx of [-0.35, 0.35]) put(kit, bevelled(0.07, 1.56, 0.05, 0.01), red, [dx, 1.23, half - 0.01]);
+        for (let i = 1; i < 8; i++)
+          put(kit, bevelled(0.66, 0.022, 0.03, 0.006), red, [0, 0.45 + (i * 1.54) / 8, half - 0.02]);
+        for (const dx of [-0.215, 0.215]) put(kit, bevelled(0.022, 1.56, 0.03, 0.006), red, [dx, 1.23, half - 0.02]);
+        if (side === 0) put(kit, bevelled(0.03, 0.16, 0.05, 0.008), 0xb8a060, [0.33, 1.1, half + 0.03]);
       });
     }
   });
@@ -613,7 +662,31 @@ const HOOP: readonly Point[] = [
 
 const wheel = () => kept('bicycle tyre', () => new THREE.TorusGeometry(0.325, 0.017, 5, 22));
 
-function bicycle(kit: StreetKit, paint: Shade) {
+export function cycleWheel(kit: StreetKit, x: number, r = 0.34) {
+  put(kit, wheel(), 0x141416, [x, r, 0]);
+  kit.shape(wheel(), 'iron', 0xb9bdc0, [x, r, 0], [0.93, 0.93, 0.5]);
+  for (let i = 0; i < 7; i++) {
+    const angle = (i * Math.PI) / 7;
+    const [c, s] = [Math.cos(angle) * 0.31, Math.sin(angle) * 0.31];
+    kit.rod('iron', 0xc9ccd0, [x - c, r - s, 0], [x + c, r + s, 0], 0.0028);
+  }
+  put(
+    kit,
+    turned(
+      'hub',
+      [
+        [0.02, -0.04],
+        [0.02, 0.04],
+      ],
+      6
+    ),
+    STEEL,
+    [x, r, 0],
+    [Math.PI / 2, 0, 0]
+  );
+}
+
+export function bicycle(kit: StreetKit, paint: Shade) {
   const [rear, front, r] = [-0.51, 0.52, 0.34];
   const [crank, seat, head] = [
     [-0.08, 0.3, 0],
@@ -621,29 +694,7 @@ function bicycle(kit: StreetKit, paint: Shade) {
     [0.35, 0.82, 0],
   ] as const;
   const tube = (a: Point, b: Point, radius = 0.014, colour: Shade = paint) => kit.rod('iron', colour, a, b, radius);
-  for (const x of [rear, front]) {
-    put(kit, wheel(), 0x141416, [x, r, 0]);
-    kit.shape(wheel(), 'iron', 0xb9bdc0, [x, r, 0], [0.93, 0.93, 0.5]);
-    for (let i = 0; i < 7; i++) {
-      const angle = (i * Math.PI) / 7;
-      const [c, s] = [Math.cos(angle) * 0.31, Math.sin(angle) * 0.31];
-      tube([x - c, r - s, 0], [x + c, r + s, 0], 0.0028, 0xc9ccd0);
-    }
-    put(
-      kit,
-      turned(
-        'hub',
-        [
-          [0.02, -0.04],
-          [0.02, 0.04],
-        ],
-        6
-      ),
-      STEEL,
-      [x, r, 0],
-      [Math.PI / 2, 0, 0]
-    );
-  }
+  for (const x of [rear, front]) cycleWheel(kit, x, r);
   tube(crank, seat);
   tube(crank, [0.37, 0.76, 0]);
   tube([-0.22, 0.74, 0], head);
@@ -684,7 +735,7 @@ function bicycle(kit: StreetKit, paint: Shade) {
   tube([-0.08, 0.3, -0.06], [-0.14, 0.45, -0.09], 0.01, STEEL);
 }
 
-const PAINTS = [0x24566a, 0x7c2430, 0x2d5a3c, 0x1f2023, 0xb7a068, 0x4a6f8f] as const;
+export const CYCLE_PAINTS = [0x24566a, 0x7c2430, 0x2d5a3c, 0x1f2023, 0xb7a068, 0x4a6f8f] as const;
 
 export function cycleStands(kit: StreetKit, count = 2) {
   for (let i = 0; i < count; i++) {
@@ -693,7 +744,7 @@ export function cycleStands(kit: StreetKit, count = 2) {
     if (kit.extra() < 0.25) continue;
     const back = kit.extra() < 0.4;
     kit.at(x + pickFloat(kit.extra, -0.12, 0.12), 0.01, 0.1, back ? Math.PI : 0, () =>
-      bicycle(kit, pickFrom(kit.extra, PAINTS))
+      bicycle(kit, pickFrom(kit.extra, CYCLE_PAINTS))
     );
   }
 }
@@ -803,17 +854,43 @@ const TUB: Profile = [
 ];
 
 export function clipped(kit: StreetKit, x: number, y: number, z: number, tub: Shade, tiers: boolean) {
-  kit.shape(turned('tub', TUB, 4, true), 'solid', tub, [x, y, z], WHOLE);
-  kit.slab('solid', 0x2c241d, [x, y + 0.4, z], [0.4, 0.02, 0.4]);
-  kit.rod('solid', 0x4e3d2c, [x, y + 0.4, z], [x, y + (tiers ? 1.4 : 0.6), z], 0.022);
-  const balls = tiers ? [0.27, 0.21, 0.15] : [0.33];
-  let at = y + 0.5;
-  for (const r of balls) {
-    at += r;
-    kit.ball('solid', 0x1c2c18, [x, at, z], [r * 0.82, r * 0.82, r * 0.82]);
-    const bush = { size: [r, r, r], colours: [0x5c8a48, 0x6c9a50], cards: tiers ? 44 : 70, leaf: r * 0.62 } as const;
-    bushInStreet(kit, kit.extra, bush, [x, at, z]);
-    at += r * 0.86;
+  const greens = bushColours([0x5c8a48, 0x6c9a50, 0x4d7a3e]);
+  kit.at(x, 0, z, 0, () =>
+    onApproach(kit, (own, close) => {
+      own.shape(turned('tub', TUB, 4, true), 'solid', tub, [0, y, 0], WHOLE);
+      own.slab('solid', 0x2c241d, [0, y + 0.4, 0], [0.4, 0.02, 0.4]);
+      own.rod('solid', 0x4e3d2c, [0, y + 0.4, 0], [0, y + (tiers ? 1.4 : 0.6), 0], 0.022);
+      let at = y + 0.5;
+      for (const r of tiers ? [0.27, 0.21, 0.15] : [0.33]) {
+        at += r;
+        if (close) shorn(own, [0, at, 0], r, greens);
+        else {
+          own.ball('solid', underLeaves(greens[0]), [0, at, 0], [r * 0.82, r * 0.82, r * 0.82]);
+          const cards = tiers ? 44 : 70;
+          bushInStreet(own, own.extra, { size: [r, r, r], colours: [0x5c8a48, 0x6c9a50], cards, leaf: r * 0.62 }, [
+            0,
+            at,
+            0,
+          ]);
+        }
+        at += r * 0.86;
+      }
+    })
+  );
+}
+
+function shorn(kit: StreetKit, at: Point, r: number, colours: readonly number[]) {
+  kit.ball('solid', underLeaves(colours[0]), at, [r * 0.72, r * 0.72, r * 0.72]);
+  for (const [share, up] of [
+    [1, 0],
+    [0.72, 0.36],
+    [0.72, -0.34],
+  ]) {
+    const size = r * share;
+    const cards = Math.round(4200 * size * size) + 40;
+    const leaves = growBush(kit.extra, { size: [size, size * 0.9, size], colours, cards, leaf: 0.13 });
+    kit.shape(leaves, 'leaf', 0xffffff, [at[0], at[1] + up * r, at[2]], WHOLE);
+    leaves.dispose();
   }
 }
 

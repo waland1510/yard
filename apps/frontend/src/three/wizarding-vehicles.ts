@@ -1,26 +1,35 @@
-// Harry Potter theme stand-ins for the street transports, each matching its themed name:
-// an Apparition point (taxi), the purple triple-decker Knight Bus (bus), a Floo Network
-// fireplace (underground) and a Portkey (river). Same handle contract and footprints as
-// the London set, so placement, hover and rides work unchanged.
-
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { FRONT, REAR } from './bus-plan';
 import { makeTextTexture, paintTexture } from './canvas-textures';
 import { markLamp } from './lamp-light';
 import { lathed } from './lathe';
+import { BERTH, DECK, GATE } from './river-pier';
 import { makeRng } from './rng';
 import { brickMat, STATION_FOOTPRINT } from './station-house';
 import type { TunnelStyle } from './tunnel';
 import { dress, hitBox } from './vehicle-assembly';
 import { cell, partsMat, placeUv, type Rect } from './vehicle-atlas';
-import { BUS_CHASSIS, type BusDesign, buildBus } from './vehicle-bus';
+import { BUS_CHASSIS, BUS_ENTRANCE, type BusDesign, buildBus } from './vehicle-bus';
 import { type CoachKit, chamfered, coachwork, gridUv } from './vehicle-coach';
-import { cachedTexture, makeHandle, type VehicleHandle } from './vehicle-kit';
+import { block, cachedTexture, type Entrance, makeHandle, type VehicleHandle } from './vehicle-kit';
 import { every } from './vehicle-shell';
+import { GREEN_FIRE } from './wizarding/green-fire';
+import { libraryInterior } from './wizarding/room-library-bus';
+import { LIBRARY_ROOM } from './wizarding/room-library-plan';
+import { librarySeen } from './wizarding/room-library-windows';
+import { type Whirl, whirl } from './wizarding/whirl';
+import { bootLeather, buildBoot, landingStone, STONE } from './wizarding/whirl-boot';
+import { CHIMNEY_POST } from './wizarding/whirl-chimney';
+import { FOLDED_MAP } from './wizarding/whirl-fold';
+import { understudy } from './wizarding/whirl-shell';
+import { SEVEN_LEAGUES } from './wizarding/whirl-strides';
+import { bootUnderstudy, heldBoot, keep, striding } from './wizarding/whirl-strides-boot';
 
 const KNIGHT_PURPLE = 0x5a2a88;
 const BRICK = 0x855243;
 const FLOO_GREEN = 0x3dff72;
+const EYE = 1.7;
 
 export const FLOO_TUNNEL: TunnelStyle = {
   wall: 0x0e1a12,
@@ -31,9 +40,34 @@ export const FLOO_TUNNEL: TunnelStyle = {
   flue: true,
 };
 
-/** Runs `fn(seconds)` every frame the mesh is drawn — cheap idle animation without a ticker. */
-function animate(mesh: THREE.Mesh, fn: (t: number) => void) {
-  mesh.onBeforeRender = () => fn(performance.now() / 1000);
+function animate(mesh: THREE.Mesh, fn: (t: number, away: number) => void) {
+  const spot = new THREE.Vector3();
+  const eye = new THREE.Vector3();
+  mesh.onBeforeRender = (_renderer, _scene, camera) => {
+    spot.setFromMatrixPosition(mesh.matrixWorld);
+    fn(performance.now() / 1000, spot.distanceTo(eye.setFromMatrixPosition(camera.matrixWorld)));
+  };
+}
+
+/** Fades close to the eye, where the near plane would cut it off. */
+function hoop(emissive: number, strength: number): THREE.MeshStandardMaterial {
+  const light = new THREE.MeshStandardMaterial({
+    color: 0x0c1a28,
+    emissive,
+    emissiveIntensity: strength,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  light.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `#include <opaque_fragment>
+      gl_FragColor.a *= smoothstep(0.3, 1.1, vViewPosition.z);`
+    );
+  };
+  light.customProgramCacheKey = () => 'hoop';
+  return light;
 }
 
 const at = (x: number, y: number, z: number) => new THREE.Matrix4().makeTranslation(x, y, z);
@@ -118,10 +152,6 @@ function buildSignpost(kit: CoachKit) {
   kit.add('parts', cell(new THREE.DodecahedronGeometry(0.13, 0), 'stone'), at(1.78, 0.06, 0.1));
 }
 
-// ---------------------------------------------------------------------------
-// APPARITION POINT — a glowing rune circle on the road with rings of light spiralling up
-// out of it and a wooden "Apparate" signpost. Step in and you're gone.
-// ---------------------------------------------------------------------------
 export function createApparitionPoint(targetNodeId: number, fine = true): VehicleHandle {
   const RING_COUNT = 4;
   const COLUMN_HEIGHT = 2.8;
@@ -153,14 +183,7 @@ export function createApparitionPoint(targetNodeId: number, fine = true): Vehicl
   halo.position.y = 0.02;
   group.add(halo);
 
-  const ringMat = new THREE.MeshStandardMaterial({
-    color: 0x10202c,
-    emissive: 0x9fdcff,
-    emissiveIntensity: 2.2,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
+  const ringMat = hoop(0x9fdcff, 2.2);
   const rings: THREE.Mesh[] = [];
   for (let i = 0; i < RING_COUNT; i++) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.025, 8, 48), ringMat);
@@ -173,21 +196,23 @@ export function createApparitionPoint(targetNodeId: number, fine = true): Vehicl
   const sparkSeeds = Array.from({ length: SPARKS }, (_, i) => ({
     angle: (i / SPARKS) * Math.PI * 2 * 3.7,
     offset: (i * 0.618) % 1,
-    radius: 0.35 + ((i * 0.37) % 1) * 0.8,
+    radius: 0.55 + ((i * 0.37) % 1) * 0.75,
   }));
   const sparkGeo = new THREE.BufferGeometry();
   sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPositions, 3));
   const sparks = new THREE.Points(
     sparkGeo,
     new THREE.PointsMaterial({
+      map: glowDiscTexture(),
       color: 0xd6f4ff,
-      size: 0.07,
+      size: 0.085,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.95,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     })
   );
+  sparks.frustumCulled = false;
   group.add(sparks);
 
   markLamp(group, { colour: 0x8fd0ff, intensity: 0.2, reach: 6, size: 0.6 }, { x: 0, y: 1, z: 0 });
@@ -210,21 +235,27 @@ export function createApparitionPoint(targetNodeId: number, fine = true): Vehicl
     group.add(plaque);
   }
 
-  const phase = (targetNodeId % 5) * 0.37;
-  animate(disc, (t) => {
-    disc.rotation.z = t * 0.35;
+  const rush = { value: 0 };
+  let phase = (targetNodeId % 5) * 0.83;
+  let last = 0;
+  animate(disc, (t, away) => {
+    phase += Math.min(0.1, t - last) * (1 + 4 * rush.value);
+    last = t;
+    const thick = THREE.MathUtils.lerp(0.3, 1, THREE.MathUtils.smoothstep(away, 2, 9));
+    disc.rotation.z = phase * 0.35;
+    discMat.color.setHex(0x9fd8ff).multiplyScalar(1 + 1.2 * rush.value);
     rings.forEach((ring, i) => {
-      const u = (t * 0.45 + phase + i / RING_COUNT) % 1;
+      const u = (phase * 0.45 + i / RING_COUNT) % 1;
       ring.position.y = 0.05 + u * COLUMN_HEIGHT;
-      const r = 1.25 * (1 - u * 0.65);
-      ring.scale.set(r, r, r);
-      ring.rotation.z = t * 1.5 + i;
+      ring.scale.setScalar(1.25 * (1 - u * 0.4) * (1 - 0.5 * rush.value));
+      ring.scale.z = thick;
+      ring.rotation.z = phase * 1.5 + i;
     });
-    ringMat.opacity = 0.85;
+    ringMat.opacity = 0.85 * THREE.MathUtils.lerp(0.12, 1, THREE.MathUtils.smoothstep(away, 1.9, 3.4));
     sparkSeeds.forEach((seed, i) => {
-      const u = (t * 0.3 + seed.offset) % 1;
-      const a = seed.angle + t * 2.2;
-      const r = seed.radius * (1 - u * 0.5);
+      const u = (phase * 0.3 + seed.offset) % 1;
+      const a = seed.angle + phase * 2.2;
+      const r = seed.radius * (1 - u * 0.35) * (1 - 0.4 * rush.value);
       sparkPositions[i * 3] = Math.cos(a) * r;
       sparkPositions[i * 3 + 1] = u * COLUMN_HEIGHT;
       sparkPositions[i * 3 + 2] = Math.sin(a) * r;
@@ -232,12 +263,16 @@ export function createApparitionPoint(targetNodeId: number, fine = true): Vehicl
     sparkGeo.attributes.position.needsUpdate = true;
   });
 
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(3.0, 3.0, 3.0), new THREE.MeshBasicMaterial({ visible: false }));
+  // Any wider, it would hide the next circle from whoever has just stepped out of this one.
+  const hit = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.25, 1.25, 3, 12),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
   hit.position.y = 1.5;
   hit.userData.vehicleRoot = group;
   group.add(hit);
 
-  return makeHandle(
+  const handle = makeHandle(
     group,
     hit,
     'taxi',
@@ -252,6 +287,42 @@ export function createApparitionPoint(targetNodeId: number, fine = true): Vehicl
       rideForwardLocal: new THREE.Vector3(0, 0, 1),
     }
   );
+  group.add(understudy(FOLDED_MAP, fine));
+  handle.entrance = CIRCLE_ENTRANCE;
+  handle.travel = (stage) => whirl(stage, { ...FOLDED_MAP, join: stirring([0, 0.5], [0.1, 0.9]) });
+  stirs.set(handle, rush);
+  return handle;
+}
+
+/** Not through the signpost, which stands at +x. */
+const CIRCLE_ENTRANCE: Entrance = {
+  way: ({ x, z }) => {
+    const turn = Math.atan2(z, x);
+    const past = Math.abs(turn) < 0.35 ? Math.sign(z || 1) * 0.35 : turn;
+    return [new THREE.Vector3(Math.cos(past) * 1.8, EYE, Math.sin(past) * 1.8)];
+  },
+  inside: () => [new THREE.Vector3(0, EYE, 0)],
+  solids: [block(1.82, 0, -0.08, 1.98, 2.3, 0.08)],
+};
+
+type Span = readonly [from: number, to: number];
+
+const stirs = new WeakMap<VehicleHandle, { value: number }>();
+
+function stirring(rise: Span, fall: Span): NonNullable<Whirl['join']> {
+  return (vehicle, coming) => {
+    const stir = stirs.get(vehicle) ?? { value: 0 };
+    stir.value = coming ? 1 : 0;
+    return {
+      stir(part, t) {
+        if (part === 'leave') stir.value = THREE.MathUtils.smoothstep(t, ...rise);
+        if (part === 'arrive') stir.value = 1 - THREE.MathUtils.smoothstep(t, ...fall);
+      },
+      end() {
+        stir.value = 0;
+      },
+    };
+  };
 }
 
 const KNIGHT_BUS: BusDesign = {
@@ -267,10 +338,14 @@ const KNIGHT_BUS: BusDesign = {
   boardReach: 1.26,
   blind: { cell: 'knightName', height: 0.18 },
   grime: 0.6,
+  wooden: true,
+  cabin: { aisle: 1.02, rows: [1.51, 1.72], lining: 0xbfa468, ceiling: 0xa98d60, furniture: librarySeen },
+  saloon: { interior: libraryInterior, room: LIBRARY_ROOM },
 };
+const KNIGHT_ENTRANCE: Entrance = { ...BUS_ENTRANCE, roof: block(-1.25, 0, REAR, 1.25, 5.8, FRONT) };
 
 export function createKnightBus(targetNodeId: number, fine = true): VehicleHandle {
-  const { group, paint, lamps } = buildBus(targetNodeId, KNIGHT_BUS, fine);
+  const { group, paint, lamps, room } = buildBus(targetNodeId, KNIGHT_BUS, fine);
   const handle = makeHandle(
     group,
     hitBox(group, [2.8, 6.1, 8.3], 3.05),
@@ -280,23 +355,38 @@ export function createKnightBus(targetNodeId: number, fine = true): VehicleHandl
     { rideOffsetY: 2.95, rideForwardLocal: new THREE.Vector3(0, 0, 1) }
   );
   handle.chassis = BUS_CHASSIS;
+  handle.entrance = KNIGHT_ENTRANCE;
+  handle.room = room;
   return handle;
 }
 
 const HEARTH = { half: 1.4, spring: 2, floor: 0.25, depth: 2.6 };
 
+const LOGS: readonly (readonly [from: Triple, to: Triple, thick: number])[] = [
+  [[-0.95, 0.38, -2.62], [0.45, 0.44, -2.7], 0.11],
+  [[-0.3, 0.38, -2.86], [1.0, 0.36, -2.8], 0.12],
+  [[-0.75, 0.6, -2.78], [0.85, 0.66, -2.66], 0.1],
+  [[-1.18, 0.36, -2.15], [-1.22, 0.4, -0.85], 0.1],
+  [[1.2, 0.36, -2.2], [1.17, 0.38, -1.05], 0.11],
+  [[1.26, 0.56, -2.0], [1.22, 0.55, -1.0], 0.08],
+];
+
 const FLAME_VERTEX = /* glsl */ `
+  attribute vec4 blaze;
   varying vec2 spot;
+  varying vec4 sheet;
   void main() {
     spot = uv;
+    sheet = blaze;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
 const FLAME_FRAGMENT = /* glsl */ `
   uniform float time;
-  uniform float seed;
+  uniform float surge;
   varying vec2 spot;
+  varying vec4 sheet;
   float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
   }
@@ -306,17 +396,99 @@ const FLAME_FRAGMENT = /* glsl */ `
     vec2 u = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), u.x), u.y);
   }
+  ${GREEN_FIRE}
   void main() {
-    vec2 at = vec2(spot.x * 5.0 + seed, spot.y * 3.0 - time * 1.9);
-    float lick = noise(at) * 0.6 + noise(at * 2.3) * 0.3 + noise(at * 4.7) * 0.15;
-    float middle = 1.0 - pow(abs(spot.x * 2.0 - 1.0), 2.4);
-    float body = middle * (1.15 - spot.y * 1.15) - (1.0 - lick) * (0.35 + spot.y * 0.55);
-    float heat = smoothstep(0.0, 0.85, body) * (0.45 + lick * 0.8);
-    vec3 colour = mix(vec3(0.0, 0.2, 0.05), vec3(0.06, 0.85, 0.24), smoothstep(0.05, 0.5, heat));
-    colour += vec3(0.75, 0.9, 0.55) * pow(clamp(heat, 0.0, 1.0), 3.5);
-    gl_FragColor = vec4(colour * 1.5, smoothstep(0.0, 0.3, body));
+    vec2 at = vec2(spot.x * sheet.x * 2.5 + sheet.z, spot.y * sheet.y * 1.3 - time * 1.8);
+    at.x += (0.2 + 0.8 * spot.y) * (noise(at * vec2(0.45, 0.7) + 40.0) - 0.5);
+    float lick = noise(at) * 0.46 + noise(at * vec2(2.3, 1.9) + 7.0) * 0.3 + noise(at * vec2(5.9, 3.9)) * 0.24;
+    float middle = mix(1.0 - pow(abs(spot.x * 2.0 - 1.0), 2.6), 0.86, sheet.w);
+    float body = middle * (1.35 - spot.y * 1.35) - (1.0 - lick) * (0.62 + spot.y * 0.72) + surge * 0.34 * (1.0 - spot.y);
+    gl_FragColor = greenFire(body, lick) * vec4(1.0, 1.0, 1.0, 1.0 - 0.3 * sheet.w);
   }
 `;
+
+const GLOW_VERTEX = /* glsl */ `
+  varying vec3 spot;
+  varying vec3 facing;
+  void main() {
+    spot = position;
+    facing = normal;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+/** Blended with `DstColorFactor`, so the bricks are lit in their own colour. */
+const GLOW_FRAGMENT = /* glsl */ `
+  uniform float time;
+  uniform float surge;
+  varying vec3 spot;
+  varying vec3 facing;
+  float from(vec3 fire) {
+    vec3 way = fire - spot;
+    float away = dot(way, way);
+    return max(dot(facing, way) / sqrt(away), 0.0) / (away + 0.35);
+  }
+  void main() {
+    float light = 1.5 * from(vec3(0.0, 1.0, -2.2)) + from(vec3(0.0, 0.7, -1.1));
+    light += 0.2 * (1.0 - smoothstep(0.3, 3.2, spot.y));
+    light = 1.0 - exp(-0.8 * light);
+    // The slab underfoot is far paler than the bricks.
+    light *= 1.0 - 0.68 * max(facing.y, 0.0);
+    light *= 0.94 + 0.06 * sin(time * 9.7) * sin(time * 5.1) + 0.5 * surge;
+    gl_FragColor = vec4(light * vec3(0.2, 4.4, 1.7), 1.0);
+  }
+`;
+
+function hearthLining(): THREE.BufferGeometry {
+  const { half, spring, floor, depth } = HEARTH;
+  const [wide, tall, deep] = [half - 0.065, spring + half - 0.07, depth + 0.4];
+  const wall = (w: number, h: number) => new THREE.PlaneGeometry(w, h);
+  const middle = (floor + tall) / 2;
+  return mergeGeometries([
+    wall(wide * 2, tall - floor).translate(0, middle, -0.5 - depth + 0.065),
+    wall(deep, tall - floor)
+      .rotateY(Math.PI / 2)
+      .translate(-wide, middle, -deep / 2 - 0.02),
+    wall(deep, tall - floor)
+      .rotateY(-Math.PI / 2)
+      .translate(wide, middle, -deep / 2 - 0.02),
+    wall(wide * 2, deep)
+      .rotateX(-Math.PI / 2)
+      .translate(0, floor + 0.012, -deep / 2 - 0.02),
+    wall(wide * 2, deep)
+      .rotateX(Math.PI / 2)
+      .translate(0, tall, -deep / 2 - 0.02),
+  ]);
+}
+
+const AMID = -1.3;
+
+function flameSheets(): THREE.BufferGeometry {
+  const sheet = (geometry: THREE.BufferGeometry, wide: number, tall: number, seed: number, around = 0) => {
+    const { count } = geometry.attributes.position;
+    const blaze = new Float32Array(count * 4);
+    for (let i = 0; i < count; i++) blaze.set([wide, tall, seed, around], i * 4);
+    return geometry.setAttribute('blaze', new THREE.BufferAttribute(blaze, 4));
+  };
+  const upright = (wide: number, tall: number, seed: number, [x, z]: readonly [number, number], turn = 0) =>
+    sheet(
+      new THREE.PlaneGeometry(wide, tall)
+        .translate(0, tall / 2, 0)
+        .rotateY(turn)
+        .translate(x, HEARTH.floor, z),
+      wide,
+      tall,
+      seed
+    );
+  const ring = new THREE.CylinderGeometry(0.66, 0.58, 1, 28, 1, true).translate(0, HEARTH.floor + 0.5, AMID);
+  return mergeGeometries([
+    upright(2.7, 2.9, 3.7, [0, -2.42]),
+    upright(2, 2.3, 11.3, [-0.98, -1.75], 1.15),
+    upright(2, 2.2, 17.9, [0.98, -1.75], -1.15),
+    sheet(ring, 3.9, 1, 29, 1),
+    upright(2.6, 0.85, 0, [0, -0.62]),
+  ]);
+}
 
 type Triple = readonly [number, number, number];
 type Mason = (size: Triple, at: Triple, lean?: number) => void;
@@ -405,8 +577,9 @@ function buildHearthHouse(kit: CoachKit) {
   facade.lineTo(W / 2, H);
   facade.lineTo(-W / 2, H);
   const opening = new THREE.Path();
-  opening.moveTo(-half, floor);
-  opening.lineTo(half, floor);
+  const sill = floor - 0.06;
+  opening.moveTo(-half, sill);
+  opening.lineTo(half, sill);
   opening.lineTo(half, spring);
   opening.absarc(0, spring, half, 0, Math.PI, false);
   facade.holes.push(opening);
@@ -449,19 +622,14 @@ function buildHearthHouse(kit: CoachKit) {
   kit.box('underside', [half * 2, 0.1, depth], [0, spring + half, -0.5 - depth / 2]);
   stone([half * 2, floor, depth + 0.5], [0, floor / 2, -depth / 2 - 0.25]);
   stone([3.8, floor, 1.0], [0, floor / 2, 0.5]);
-  for (const [i, from, to] of [
-    [0, -0.95, 0.35],
-    [1, -0.25, 1.0],
-    [2, -0.7, 0.75],
-  ]) {
-    const [y, z] = [floor + (i === 2 ? 0.36 : 0.2), -1.12 - i * 0.12];
-    kit.rod('wood', new THREE.Vector3(from, y, z), new THREE.Vector3(to, y + 0.06 - i * 0.05, z - 0.1), 0.1);
+  for (const [from, to, thick] of LOGS) {
+    kit.rod('wood', new THREE.Vector3(...from), new THREE.Vector3(...to), thick);
   }
-  const grate = -0.92;
+  const grate = -2.34;
   for (const y of [0.12, 0.4]) {
-    kit.rod('gunmetal', new THREE.Vector3(-1.05, floor + y, grate), new THREE.Vector3(1.05, floor + y, grate), 0.022);
+    kit.rod('gunmetal', new THREE.Vector3(-0.95, floor + y, grate), new THREE.Vector3(0.95, floor + y, grate), 0.022);
   }
-  for (const x of every(-1.05, 1.05, 0.21)) {
+  for (const x of every(-0.95, 0.95, 0.19)) {
     kit.rod('gunmetal', new THREE.Vector3(x, floor, grate), new THREE.Vector3(x, floor + 0.46, grate), 0.016);
   }
   stone([4.0, 0.22, 0.55], [0, 3.78, 0.2]);
@@ -622,37 +790,103 @@ export function createFlooFireplace(targetNodeId: number, fine = true): VehicleH
   const fire = markLamp(group, { colour: FLOO_GREEN, intensity: 0.4, reach: 7, size: 0.8 }, { x: 0, y: 1.3, z: 0.4 });
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const time = { value: targetNodeId % 7 };
-  for (const [z, width, height, seed] of [
-    [-2.1, 2.75, 2.9, 3.7],
-    [-1.42, 2.6, 2.0, 0],
-  ]) {
-    const flame = new THREE.Mesh(
-      new THREE.PlaneGeometry(width, height).translate(0, HEARTH.floor + height / 2, z),
-      new THREE.ShaderMaterial({
-        uniforms: { time, seed: { value: seed } },
-        vertexShader: FLAME_VERTEX,
-        fragmentShader: FLAME_FRAGMENT,
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      })
-    );
-    if (!still) {
-      animate(flame, (t) => {
-        time.value = t + (targetNodeId % 7);
-        fire.intensity = 0.4 + Math.sin(t * 9.7) * 0.08 + Math.sin(t * 15.3) * 0.04;
-      });
-    }
-    group.add(flame);
+  const surge = { value: 0 };
+  const flames = new THREE.Mesh(
+    flameSheets(),
+    new THREE.ShaderMaterial({
+      uniforms: { time, surge },
+      vertexShader: FLAME_VERTEX,
+      fragmentShader: FLAME_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  );
+  const glow = new THREE.Mesh(
+    hearthLining(),
+    new THREE.ShaderMaterial({
+      uniforms: { time, surge },
+      vertexShader: GLOW_VERTEX,
+      fragmentShader: GLOW_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.DstColorFactor,
+      blendDst: THREE.OneFactor,
+    })
+  );
+  // Before the flames, or it would light them as it lights the bricks.
+  glow.renderOrder = -1;
+  group.add(glow);
+  if (!still) {
+    animate(flames, (t) => {
+      time.value = t + (targetNodeId % 7);
+      fire.intensity = 0.4 + Math.sin(t * 9.7) * 0.08 + Math.sin(t * 15.3) * 0.04;
+    });
   }
+  group.add(flames);
 
-  return makeHandle(
+  const handle = makeHandle(
     group,
     hitBox(group, [W + 0.4, H + 0.6, D + 1.6], H / 2, -D / 2 + 0.6),
     'underground',
     targetNodeId,
     { tint: [brick], tintColor: 0x7dff9e, glow: [signMat, lantern] },
     { rideOffsetY: 0.4, rideForwardLocal: new THREE.Vector3(0, 0, -1), tunnelStyle: FLOO_TUNNEL }
+  );
+  group.add(understudy(CHIMNEY_POST, fine));
+  handle.entrance = HEARTH_ENTRANCE;
+  handle.travel = (stage) => whirl(stage, { ...CHIMNEY_POST, join: stirring([0.15, 0.7], [0.4, 1.3]) });
+  stirs.set(handle, surge);
+  return handle;
+}
+
+const HEARTH_ENTRANCE: Entrance = {
+  way: ({ x, z }) => [
+    ...(Math.abs(x) > 2 && z < 1.4 ? [new THREE.Vector3(Math.sign(x) * 2.4, EYE, 1.9)] : []),
+    new THREE.Vector3(0, EYE, 1.5),
+  ],
+  inside: () => [new THREE.Vector3(0, HEARTH.floor + EYE, 0.3), new THREE.Vector3(0, HEARTH.floor + EYE, AMID)],
+  solids: [
+    block(-1.9, 0, 0, 1.9, HEARTH.floor, 1),
+    block(-HEARTH.half, 0, -3.1, HEARTH.half, HEARTH.floor, 0),
+    ...[-1, 1].flatMap((side) => [
+      block(side * HEARTH.half, 0, -STATION_FOOTPRINT.depth, (side * STATION_FOOTPRINT.width) / 2, 5.4, 0),
+      block(side * 1.05, HEARTH.floor, -2.3, side * HEARTH.half, 0.75, -0.8),
+    ]),
+    block(-HEARTH.half, 0, -STATION_FOOTPRINT.depth, HEARTH.half, 5.4, -3.05),
+    block(-1.1, HEARTH.floor, -3.05, 1.1, 0.85, -2.3),
+  ],
+  roof: block(-HEARTH.half, 0, -3.1, HEARTH.half, 3.4, 0.2),
+};
+
+const PLATE = { x: 0.9, y: 1.72, z: -0.52, tall: 0.24 };
+
+function plateTexture(): THREE.Texture {
+  return cachedTexture('portkey-plate', () =>
+    paintTexture(384, 256, (ctx) => {
+      const brass = ctx.createLinearGradient(0, 0, 384, 256);
+      for (const [share, ink] of [
+        [0, '#c79a45'],
+        [0.35, '#e9c877'],
+        [0.7, '#b98a38'],
+        [1, '#d8b060'],
+      ] as const)
+        brass.addColorStop(share, ink);
+      ctx.fillStyle = brass;
+      ctx.fillRect(0, 0, 384, 256);
+      ctx.strokeStyle = '#4a3412';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(14, 14, 356, 228);
+      ctx.fillStyle = '#2c1e08';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 58px Georgia, "Times New Roman", serif';
+      ctx.fillText('PORTKEY', 192, 78, 330);
+      ctx.font = 'italic 33px Georgia, "Times New Roman", serif';
+      ctx.fillText('Take hold of the boot', 192, 146, 330);
+      ctx.fillText('and do not let go', 192, 190, 330);
+    })
   );
 }
 
@@ -671,6 +905,10 @@ function buildPlinth(kit: CoachKit) {
   ] as const;
   const drum = lathed([...outline].reverse(), fine ? 40 : 14);
   kit.add('parts', cell(drum, 'stone'));
+  landingStone(kit);
+  const { x, y, z, tall } = PLATE;
+  kit.rod('brass', new THREE.Vector3(x, STONE.top, z), new THREE.Vector3(x, y, z), 0.018);
+  kit.add('parts', cell(chamfered(0.028, tall + 0.04, tall * 1.5 + 0.04, 0.01), 'planks'), at(x, y, z));
   if (!fine) return;
   for (const i of every(0, 7, 1)) {
     const block = chamfered(0.5, 0.3, 0.05, 0.02);
@@ -679,64 +917,9 @@ function buildPlinth(kit: CoachKit) {
   }
 }
 
-function buildBoot(kit: CoachKit) {
-  const { fine } = kit;
-  const around = fine ? 22 : 9;
-  const shaft = lathed(
-    [
-      [0.205, -0.2],
-      [0.19, -0.05],
-      [0.168, 0.04],
-      [0.182, 0.1],
-      [0.165, 0.17],
-      [0.186, 0.25],
-      [0.182, 0.36],
-      [0.205, 0.5],
-      [0.215, 0.52],
-      [0.2, 0.53],
-      [0.17, 0.4],
-      [0.02, 0.2],
-    ],
-    around
-  );
-  const { position } = shaft.attributes;
-  for (let i = 0; i < position.count; i++) {
-    const up = Math.max(0, position.getY(i));
-    const droop = position.getX(i) > 0 ? 0.1 : 0;
-    position.setZ(i, position.getZ(i) * 1.12 - 0.12 - up * up * 0.18);
-    position.setY(i, position.getY(i) - up * up * droop);
-  }
-  shaft.computeVertexNormals();
-  kit.trim('leather', shaft);
-
-  const foot = new THREE.SphereGeometry(1, fine ? 24 : 10, fine ? 14 : 6);
-  const toe = foot.attributes.position;
-  for (let i = 0; i < toe.count; i++) {
-    const z = toe.getZ(i);
-    const height = 0.15 - Math.max(0, z) * 0.035 + (z > 0.35 ? (z - 0.35) * 0.05 : 0);
-    toe.setXYZ(i, toe.getX(i) * (0.17 + z * 0.012), Math.max(-0.24, toe.getY(i) * height - 0.1), z * 0.36 + 0.08);
-  }
-  foot.computeVertexNormals();
-  kit.trim('leather', foot);
-  kit.box('rubber', [0.37, 0.05, 0.74], [0, -0.25, 0.08], { round: 0.02 });
-  kit.box('rubber', [0.3, 0.11, 0.2], [0, -0.32, -0.17], { round: 0.02 });
-  if (!fine) return;
-  for (const i of every(0, 4, 1)) {
-    const [y, z] = [-0.02 + i * 0.075, 0.19 - i * 0.045];
-    kit.rod('cream', new THREE.Vector3(-0.07, y, z), new THREE.Vector3(0.07, y + 0.04, z - 0.015), 0.009);
-    kit.rod('cream', new THREE.Vector3(0.07, y, z), new THREE.Vector3(-0.07, y + 0.04, z - 0.015), 0.009);
-    for (const x of [-0.075, 0.075]) kit.trim('brass', new THREE.SphereGeometry(0.014, 6, 4).translate(x, y, z));
-  }
-  kit.trim('leather', new THREE.TorusGeometry(0.05, 0.014, 5, 12).translate(0, 0.44, -0.34));
-}
-
-// ---------------------------------------------------------------------------
-// PORTKEY — a battered old boot hovering and turning above a stone plinth in the river,
-// ringed by blue light. Touch it and it whisks you away.
-// ---------------------------------------------------------------------------
 export function createPortkey(targetNodeId: number, fine = true): VehicleHandle {
-  const HOVER = 1.45;
-  const BOOT_SCALE = 1.8;
+  const HOVER = 1.9;
+  const BOOT_SCALE = 1.4;
 
   const group = new THREE.Group();
   group.name = `portkey-${targetNodeId}`;
@@ -744,24 +927,34 @@ export function createPortkey(targetNodeId: number, fine = true): VehicleHandle 
   const parts = partsMat(fine);
   dress(group, coachwork('portkey-plinth', fine, buildPlinth), { parts });
 
-  const boot = new THREE.Group();
+  // An LOD, because the outline of a vehicle leaves those out: it would not turn along with the boot.
+  const boot = new THREE.LOD();
   boot.position.y = HOVER;
   boot.scale.setScalar(BOOT_SCALE);
-  group.add(boot);
-  dress(boot, coachwork('portkey-boot', fine, buildBoot), { parts });
   boot.rotation.set(0.25, 0, 0.35);
+  const leather = new THREE.Group();
+  dress(leather, coachwork('old-boot', fine, buildBoot), { accent: bootLeather() });
+  boot.addLevel(leather);
+  group.add(boot);
 
-  const ringMat = new THREE.MeshStandardMaterial({
-    color: 0x0b1a2e,
-    emissive: 0x6fb8ff,
-    emissiveIntensity: 2.4,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.035, 8, 48), ringMat);
+  const ringMat = hoop(0x6fb8ff, 2.4);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.03, 8, 48), ringMat);
   ring.position.y = HOVER;
   group.add(ring);
+
+  const runes = new THREE.Mesh(
+    new THREE.CircleGeometry(0.93, 40),
+    new THREE.MeshBasicMaterial({
+      map: runeCircleTexture(),
+      color: 0x5f9fe0,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  runes.rotation.x = -Math.PI / 2;
+  runes.position.y = 0.772;
+  group.add(runes);
 
   const halo = new THREE.Mesh(
     new THREE.CircleGeometry(2.6, 40),
@@ -771,14 +964,35 @@ export function createPortkey(targetNodeId: number, fine = true): VehicleHandle 
   halo.position.y = 0.04;
   group.add(halo);
 
+  const plate = new THREE.Mesh(
+    new THREE.PlaneGeometry(PLATE.tall * 1.5, PLATE.tall),
+    new THREE.MeshStandardMaterial({
+      map: plateTexture(),
+      emissive: 0xffffff,
+      emissiveMap: plateTexture(),
+      emissiveIntensity: 0.35,
+      roughness: 0.35,
+      metalness: 0.4,
+    })
+  );
+  plate.rotation.y = Math.PI / 2;
+  plate.position.set(PLATE.x + 0.016, PLATE.y, PLATE.z);
+  group.add(plate);
+
   markLamp(group, { colour: 0x6fb8ff, intensity: 0.22, reach: 6, size: 0.6 }, { x: 0, y: HOVER, z: 0 });
 
+  const stirred = { value: 0 };
+  const held = heldBoot(fine, stirred);
+  group.add(held);
   const phase = (targetNodeId % 3) * 1.1;
   animate(ring, (t) => {
-    boot.position.y = HOVER + Math.sin(t * 1.4 + phase) * 0.1;
+    boot.position.y = HOVER + Math.sin(t * 1.4 + phase) * 0.07;
     boot.rotation.y = t * 0.6;
     ring.position.y = boot.position.y;
     ring.rotation.set(Math.PI / 2 + Math.sin(t * 0.9) * 0.4, Math.cos(t * 0.7) * 0.4, t * 0.8);
+    ring.scale.setScalar(1 + 1.3 * stirred.value);
+    ringMat.opacity = (1 - 0.85 * stirred.value) ** 2;
+    runes.rotation.z = t * 0.12;
   });
 
   const hit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.0, 2.6), new THREE.MeshBasicMaterial({ visible: false }));
@@ -786,7 +1000,7 @@ export function createPortkey(targetNodeId: number, fine = true): VehicleHandle 
   hit.userData.vehicleRoot = group;
   group.add(hit);
 
-  return makeHandle(
+  const handle = makeHandle(
     group,
     hit,
     'river',
@@ -798,7 +1012,36 @@ export function createPortkey(targetNodeId: number, fine = true): VehicleHandle 
     },
     {
       rideOffsetY: 1.8,
-      rideForwardLocal: new THREE.Vector3(0, 0, 1),
+      rideForwardLocal: new THREE.Vector3(-1, 0, 0),
     }
   );
+  group.add(understudy(SEVEN_LEAGUES, fine), bootUnderstudy(held));
+  handle.entrance = PLINTH_ENTRANCE;
+  handle.travel = (stage) => whirl(stage, { ...SEVEN_LEAGUES, join: striding });
+  keep(handle, { parked: boot, held, stirred });
+  return handle;
 }
+
+const PLINTH_ENTRANCE: Entrance = {
+  way: ({ x, z }) => {
+    const pier = -BERTH.x;
+    if (x < pier - 0.5 && Math.abs(z) < 0.8) return [new THREE.Vector3(1.9, 0.75 + EYE, 0)];
+    const shore = -(GATE.from + GATE.to) / 2;
+    const onPier = Math.abs(x - pier) < 1.3 && z > shore;
+    return [
+      ...(onPier ? [] : [new THREE.Vector3(pier, 1.8, shore)]),
+      // Not across the posts at the foot of the gangplank.
+      new THREE.Vector3(pier + 0.05, DECK + EYE, THREE.MathUtils.clamp(z, -0.25, 0.25)),
+      new THREE.Vector3(pier - 0.35, DECK + EYE, 0),
+    ];
+  },
+  inside: () => [new THREE.Vector3(1.6, 0.89 + EYE, 0), new THREE.Vector3(1.13, STONE.top + EYE, 0)],
+  solids: [
+    block(-1, -0.3, -0.45, 1, 0.76, 0.45),
+    block(-0.45, -0.3, -1, 0.45, 0.76, 1),
+    block(-0.76, -0.3, -0.76, 0.76, 0.76, 0.76),
+    block(STONE.x[0], -0.3, -STONE.half, STONE.x[1], STONE.top, STONE.half),
+    block(-0.42, 0.76, -0.42, 0.42, 2.7, 0.42),
+    block(PLATE.x - 0.03, STONE.top, PLATE.z - 0.1, PLATE.x + 0.03, 1.9, PLATE.z + 0.1),
+  ],
+};

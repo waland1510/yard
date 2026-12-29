@@ -218,6 +218,23 @@ export const plate = (words: string, field: string, ink: string): Painter => {
   };
 };
 
+export const plankSign = (words: string, planks = 2): Painter => {
+  return (ctx, _, w, h) => {
+    const rng = makeRng(words.length * 13 + 3);
+    for (let i = 0; i < planks; i++) {
+      const tone = 158 + rng() * 34;
+      ctx.fillStyle = `rgb(${tone + 14}, ${tone - 18}, ${tone - 62})`;
+      ctx.fillRect(0, (i * h) / planks, w, h / planks);
+      ctx.fillStyle = 'rgba(40, 22, 10, 0.12)';
+      for (let k = 0; k < 14; k++) ctx.fillRect(rng() * w * 0.7, (i + rng()) * (h / planks), w * 0.5 * rng(), 1.5);
+      ctx.fillStyle = 'rgba(30, 14, 6, 0.6)';
+      if (i) ctx.fillRect(0, (i * h) / planks - 1, w, 2);
+    }
+    ctx.fillStyle = 'rgba(28, 16, 10, 0.88)';
+    lettering(ctx, words, w / 2, h * 0.54, w * 0.9, h * 0.56, BLOCK);
+  };
+};
+
 /** The side of a crate, with its district stencilled on. */
 export const crateSide = (district: string, goods: string): Painter => {
   return (ctx, _, w, h) => {

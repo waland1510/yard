@@ -6,7 +6,7 @@ import { BOOT, unseenSteps } from '../stagecraft/baker-street-steps';
 import { raven } from '../wizard-props';
 import type { Restyle } from '../world-set';
 import { huntingLens } from './baker-street-lens';
-import { crystalBall, roofPipe, smokeRings } from './baker-street-smoke';
+import { crystalBall, pipeAhead, roofPipe, smokeRings } from './baker-street-smoke';
 
 const GILT = { face: '#f3cd7c', edge: '#3a1a10', font: '700 {} Georgia, "Times New Roman", serif' };
 
@@ -65,8 +65,9 @@ export const bakerStreet: Restyle = {
     station: cutLetters({ ...GILT, text: 'PORTKEYS', glow: 0.7 }),
     trains: cutLetters({ ...GILT, text: 'THIS WAY, PROBABLY', glow: 0.7 }),
   },
-  add: (stage) => {
-    const { kit, group, onTick } = stage;
+  *add(stage) {
+    yield* pipeAhead(stage.fine);
+    const { kit, group, fine, onTick } = stage;
     huntingLens(stage);
     smokeRings(stage, roofPipe(kit, [-3.35, 13.1, -21]));
     crystalBall(stage, [4.72, 3.92, -17.95], 0.62);
@@ -86,10 +87,14 @@ export const bakerStreet: Restyle = {
       faint: 0.3,
     });
     onTick(
-      owls(group, [
-        { centre: [-1, 15.4, -21], radius: 8.5, speed: 2.8, from: 0.9 },
-        { centre: [3, 12.8, -15], radius: 6, speed: -3.2, from: 3.6 },
-      ])
+      owls(
+        group,
+        [
+          { centre: [-1, 15.4, -21], radius: 8.5, speed: 2.8, from: 0.9 },
+          { centre: [3, 12.8, -15], radius: 6, speed: -3.2, from: 3.6 },
+        ],
+        fine
+      )
     );
   },
 };

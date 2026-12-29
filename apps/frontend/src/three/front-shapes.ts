@@ -208,7 +208,7 @@ export const SCROLL_RIM = made(
 
 export const GORE = new THREE.SphereGeometry(1, 3, 7, 0, Math.PI / 4, 0, Math.PI / 2);
 
-export const within = (kit: StreetKit, reach: number) => kit.world(0, 0, 0).length() < reach;
+export const within = (kit: StreetKit, reach: number) => kit.seenFrom() < reach;
 
 export type Skin = (x0: number, y0: number, x1: number, y1: number) => void;
 

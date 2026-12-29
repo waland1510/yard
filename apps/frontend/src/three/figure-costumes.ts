@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import { DYES, PELVIS, RIGHT } from './figure-bones';
-import { between, legPulls, type Pattern, SHOULDERS, trunkPulls } from './figure-pattern';
+import { between, forSitting, onLeg, type Pattern, SHOULDERS } from './figure-pattern';
 import { type Grain, hill, mix, type Station, smooth } from './figure-sculpt';
 import { Tailor } from './figure-tailor';
 
@@ -130,6 +130,7 @@ function epaulettes(tailor: Tailor, dye: number) {
 }
 
 function tails(tailor: Tailor) {
+  if (tailor.sits) return tailor;
   const rows = tailor.near ? 7 : 4;
   const low = 0.52;
   for (const side of [1, -1]) {
@@ -152,7 +153,7 @@ function tails(tailor: Tailor) {
             z: spot.z * sway,
             tone: lining ? 0.55 : 0.94 + 0.06 * Math.sin(round * 9),
             dye: DYES.coat,
-            pulls: trunkPulls(spot.x, y),
+            pulls: tailor.hold(spot.x, y),
           };
         },
         false
@@ -188,17 +189,41 @@ function tulle(tailor: Tailor) {
   return tailor;
 }
 
+const STRAP: Record<Grain, readonly (readonly [y: number, round: number])[]> = {
+  near: [
+    [1.285, 0.6],
+    [1.35, 0.7],
+    [1.4, 0.9],
+    [1.432, 1.3],
+    [1.436, 1.85],
+    [1.405, 2.25],
+    [1.35, 2.42],
+    [1.285, 2.5],
+  ],
+  far: [
+    [1.285, 0.6],
+    [1.395, 0.88],
+    [1.436, 1.55],
+    [1.395, 2.28],
+    [1.285, 2.5],
+  ],
+};
+
 function straps(tailor: Tailor, dye: number) {
+  const path = STRAP[tailor.near ? 'near' : 'far'];
+  const [half, round] = [0.0095, 0.12];
   for (const side of [1, -1]) {
-    tailor.lay(
-      [1.29, 1.36, 1.41, 1.445].map((y, i) => {
-        const middle = side * [0.62, 0.72, 0.95, 1.35][i];
-        return { y, from: middle - 0.09, to: middle + 0.09 };
-      }),
+    tailor.sculpt.sheet(
+      path.length,
       2,
-      0.002,
-      dye,
-      1
+      (r, c) => {
+        const [before, [y, angle], after] = [path[Math.max(0, r - 1)], path[r], path[Math.min(path.length - 1, r + 1)]];
+        const [climb, turn] = [after[0] - before[0], side * (after[1] - before[1]) * round];
+        const aside = ((c * 2 - 1) * half) / Math.hypot(climb, turn);
+        const spot = tailor.surface(side * angle + (climb * aside) / round, y - turn * aside, 0.003);
+        return { ...spot, tone: 1, dye, pulls: tailor.hold(spot.x, spot.y) };
+      },
+      false
     );
   }
   return tailor;
@@ -242,7 +267,7 @@ function flounces(tailor: Tailor) {
           z: Math.cos(angle) * wide * 1.06 - 0.004,
           tone: tone * (c % 2 ? 0.82 : 1.05),
           dye: tier % 2 ? DYES.trim : DYES.legs,
-          pulls: legPulls(y, i * RIGHT),
+          ...onLeg(y, i * RIGHT),
         };
       });
     }
@@ -264,11 +289,11 @@ const COSTUMERS: Record<Costume, (tailor: Tailor) => Tailor> = {
   tutu: (tailor) =>
     straps(tulle(tailor.trunk(1.3)), DYES.coat)
       .belt(1.04, 0.022, DYES.trim, 1)
-      .arms(1.418)
+      .arms()
       .hands()
-      .legs()
+      .legs(false)
       .shoes(false),
-  gown: (tailor) => straps(tailor.trunk(1.3), DYES.coat).belt(1.05, 0.03, DYES.trim, 1).arms(1.418).hands(),
+  gown: (tailor) => straps(tailor.trunk(1.3), DYES.coat).belt(1.05, 0.03, DYES.trim, 1).arms().hands(),
   tee: (tailor) => tailor.trunk().collar().sleeves(1.2).hands().legs().shoes(),
   waistcoat: (tailor) => apron(tailor.trunk().front()).collar().sleeves(undefined, DYES.shirt).hands().legs().shoes(),
   fringes: (tailor) => flounces(tailor.trunk().collar().sleeves(1.2).hands().legs()),
@@ -277,5 +302,7 @@ const COSTUMERS: Record<Costume, (tailor: Tailor) => Tailor> = {
 
 export const isCostume = (cut: string): cut is Costume => cut in COSTUMERS;
 
-export const costumeBody = (costume: Costume, grain: Grain): THREE.BufferGeometry =>
-  COSTUMERS[costume](new Tailor(PATTERNS[costume], grain)).neck().sculpt.finish(true);
+export function costumeBody(costume: Costume, grain: Grain, sits = false): THREE.BufferGeometry {
+  const pattern = sits ? forSitting(PATTERNS[costume]) : PATTERNS[costume];
+  return COSTUMERS[costume](new Tailor(pattern, grain)).neck().sculpt.finish(true);
+}

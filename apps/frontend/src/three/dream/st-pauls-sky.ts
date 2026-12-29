@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { bow } from '../confections';
 import { CONE } from '../front-shapes';
 import { lathed } from '../lathe';
 import { modelled } from '../modelled';
 import { makeRng, pickFloat } from '../rng';
+import { shyOfTheEye } from '../shy-scraps';
 import type { Stage } from '../world-set';
+import { bow } from './ribbon-bow';
 import { ROSE, ROSES } from './st-pauls-roses';
 import { GUESTS } from './st-pauls-wedding';
 
@@ -101,7 +102,9 @@ export function driftingPetals({ group, fine, onTick }: Stage) {
   const petal = new THREE.PlaneGeometry(0.2, 0.15, 2, 1);
   const { position } = petal.attributes;
   for (let i = 0; i < position.count; i++) position.setZ(i, Math.abs(position.getX(i)) * 0.5);
-  const silk = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, emissive: 0x7a3350 });
+  const silk = shyOfTheEye(
+    new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, emissive: 0x7a3350 })
+  );
   const rng = makeRng(604);
   const flight = Array.from({ length: fine ? 190 : 70 }, () => {
     const z = -13.5 - rng() * 16;

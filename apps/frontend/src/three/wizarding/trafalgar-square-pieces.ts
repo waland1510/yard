@@ -1,8 +1,11 @@
 import * as THREE from 'three';
+import { WHOLE } from '../court-kit';
 import { DRUM, RING } from '../front-shapes';
+import { BALL, PEA } from '../goods-shapes';
 import { lathed } from '../lathe';
 import { modelled } from '../modelled';
-import { clay, type Limb, type Lump, sculpt, span } from '../sculpture';
+import { type Cast, clay, type Limb, type Lump, sculpt, sculptAhead, span } from '../sculpture';
+import { bevelled } from '../street-furniture';
 import type { StreetKit } from '../street-kit';
 
 const BRASS = 0xc9973f;
@@ -36,6 +39,14 @@ const collar = (y: number, r: number): Line => [
 function turned(kit: StreetKit, { stone }: Army, line: Line, fine: boolean) {
   kit.shape(lathed(pairs(line), fine ? 28 : 12), 'solid', stone, [0, 0, 0], [1, 1, 1]);
 }
+
+const horseCast = ({ stone, shadow }: Army, fine: boolean): Cast => ({
+  low: [-0.56, 0.3, -0.66],
+  high: [0.56, 2.62, 0.92],
+  cell: fine ? 0.062 : 0.13,
+  colour: new THREE.Color(stone),
+  patina: new THREE.Color(shadow),
+});
 
 const band = (kit: StreetKit, y: number, r: number) =>
   kit.shape(RING, 'solid', BRASS, [0, y, 0], [r, r, 0.6], [Math.PI / 2, 0, 0]);
@@ -109,13 +120,7 @@ export const PIECES = {
   },
   knight: (kit, army, fine) => {
     turned(kit, army, [...FOOT, 0.4, 0.56, 0, 0.6], fine);
-    const cast = sculpt(horse, {
-      low: [-0.56, 0.3, -0.66],
-      high: [0.56, 2.62, 0.92],
-      cell: fine ? 0.062 : 0.13,
-      colour: new THREE.Color(army.stone),
-      patina: new THREE.Color(army.shadow),
-    });
+    const cast = sculpt(horse, horseCast(army, fine));
     kit.shape(cast, 'solid', 0xffffff, [0, 0.12, 0], [1, 1, 1]);
     band(kit, 0.5, 0.43);
     for (const side of [-1, 1]) {
@@ -160,8 +165,9 @@ export const PIECES = {
       ],
       fine
     );
-    around(8, 0.43, 3.14, (x, y, z) => kit.ball('solid', BRASS, [x, y, z], [0.085, 0.085, 0.085]));
-    kit.ball('solid', BRASS, [0, 3.34, 0], [0.12, 0.13, 0.12]);
+    const pearl = fine ? BALL : PEA;
+    around(8, 0.43, 3.14, (x, y, z) => kit.shape(pearl, 'solid', BRASS, [x, y, z], [0.085, 0.085, 0.085]));
+    kit.shape(pearl, 'solid', BRASS, [0, 3.34, 0], [0.12, 0.13, 0.12]);
     band(kit, 2.355, 0.42);
     band(kit, 2.95, 0.36);
   },
@@ -191,13 +197,17 @@ export const PIECES = {
       ],
       fine
     );
-    kit.box('solid', BRASS, [0, 3.48, 0], [0.12, 0.52, 0.12]);
-    kit.box('solid', BRASS, [0, 3.7, 0], [0.38, 0.12, 0.12]);
+    kit.shape(bevelled(0.13, 0.54, 0.13, 0.025), 'solid', BRASS, [0, 3.74, 0], WHOLE);
+    for (const side of [-1, 1])
+      kit.shape(bevelled(0.17, 0.13, 0.125, 0.025), 'solid', BRASS, [side * 0.125, 3.79, 0], WHOLE);
     band(kit, 2.575, 0.45);
     band(kit, 3.28, 0.44);
   },
 } satisfies Record<string, Draw>;
 
 export type Kind = keyof typeof PIECES;
+export const TALL: Record<Kind, number> = { pawn: 1.98, rook: 2.31, knight: 2.6, bishop: 2.95, queen: 3.47, king: 4 };
+
+export const knightAhead = (army: Army, fine: boolean) => sculptAhead(horse, horseCast(army, fine));
 
 export const chessPiece = (kind: Kind, army: Army, fine: boolean) => modelled((kit) => PIECES[kind](kit, army, fine));

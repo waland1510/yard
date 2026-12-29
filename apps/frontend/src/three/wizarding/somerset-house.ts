@@ -5,10 +5,12 @@ import { hareSleigh } from './somerset-house-sleigh';
 
 export const somersetHouse: Restyle = {
   without: ['rink-sign'],
-  add: (stage) => {
+  *add(stage) {
     icePalace(stage);
     snowLanterns(stage);
+    yield;
     hareSleigh(stage);
+    yield;
     winterBand(stage);
   },
 };

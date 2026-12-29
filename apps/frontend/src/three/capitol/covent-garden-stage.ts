@@ -157,6 +157,35 @@ function rim(kit: StreetKit) {
   }
 }
 
+function framework(kit: StreetKit, radius: number) {
+  const [spokes, hub, web] = [12, radius * 0.2, radius * 0.6];
+  kit.shape(DISC, 'trim', 0x26303a, [0, 0, 0], [radius, radius, 1]);
+  for (let i = 0; i < spokes; i++) {
+    const turn = (i / spokes) * TAU;
+    const [x, y] = [Math.cos(turn), Math.sin(turn)];
+    const middle = (hub + radius) / 2;
+    kit.slab('trim', GOLD, [x * middle, y * middle, 0.03], [radius - hub, 0.055, 0.06], [0, 0, turn]);
+    const [half, far] = [Math.PI / spokes, web / Math.cos(Math.PI / spokes)];
+    kit.rod(
+      'trim',
+      GOLD,
+      [Math.cos(turn - half) * far, Math.sin(turn - half) * far, 0.05],
+      [Math.cos(turn + half) * far, Math.sin(turn + half) * far, 0.05],
+      0.022
+    );
+  }
+  kit.shape(DISC, 'trim', GOLD, [0, 0, 0.07], [hub + 0.05, hub + 0.05, 1]);
+  kit.shape(DISC, 'trim', 0x7d1a1a, [0, 0, 0.075], [hub - 0.03, hub - 0.03, 1]);
+  kit.box('trim', 0x3a434d, [0, -radius * 0.92, 0.14], [0.9, 0.5, 0.26]);
+  for (let i = 0; i < 4; i++)
+    kit.box(
+      'glow',
+      lit(i % 2 ? 0xffb45a : 0x7fe0c0, 1.4),
+      [-0.3 + i * 0.2, -radius * 0.92 + 0.36, 0.272],
+      [0.05, 0.05, 0.01]
+    );
+}
+
 /** A hoop of light on a black glass walk that ends in a round. */
 export function catwalk({ kit, group, fine, onTick }: Stage, fire: Burning, size: number) {
   rim(kit);
@@ -169,7 +198,7 @@ export function catwalk({ kit, group, fine, onTick }: Stage, fire: Burning, size
   kit.shape(light, 'glow', lit(0xffb45a, 1.7), [0, y, z + 0.15], [radius - 0.34, radius - 0.34, radius * 0.5]);
   kit.shape(frame, 'trim', GOLD, [0, y, z], [radius + 0.1, radius + 0.1, radius]);
   kit.shape(pleats, 'trim', 0xffffff, [0, y, z + 0.02], [radius, radius, 1]);
-  kit.shape(DISC, 'trim', BLACK_GLASS, [0, y, z - 0.03], [radius, radius, 1], [0, Math.PI, 0]);
+  kit.at(0, y, z - 0.03, Math.PI, () => framework(kit, radius));
   for (const made of [light, frame, pleats]) made.dispose();
   for (const side of [-1, 1]) {
     kit.box('trim', BLACK_GLASS, [side * 2.1, GROUND, z], [0.7, 1.5, 0.5]);

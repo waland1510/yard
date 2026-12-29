@@ -57,7 +57,13 @@ export function cathedralTowers({ details, finish, art, fine, walls, opening }: 
       opening(x, 8.25, -29.87, 1.93, 2.6, glass);
       block(stone, x, 13.69, Z, 4.32, 3.29, 4.12);
     }
-    for (const level of [0.78, 1.2, 7.08, 7.62, 11.63, 12.11]) block(marble, x, level, Z, 6.47, 0.29, 6.4);
+    for (const [low, high, out] of [
+      [0, 0.32, 0.2],
+      [0.32, 1.19, 0.12],
+      [1.19, 1.35, 0.21],
+    ])
+      block(high > 1.2 ? marble : stone, x, (low + high) / 2, Z + 0.13, 5.97 + out * 2, high - low, 6.08 + out * 2);
+    for (const level of [7.08, 7.62, 11.63, 12.11]) block(marble, x, level, Z, 6.47, 0.29, 6.4);
     for (const dx of [-2.58, -1.96, 1.96, 2.58]) {
       block(marble, x + dx, 6.5, -29.86, 0.37, 10.37, 0.38);
       if (fine) for (const y of [6.62, 11.18]) block(marble, x + dx, y, -29.82, 0.5, 0.42, 0.46);

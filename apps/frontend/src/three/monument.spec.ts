@@ -3,6 +3,7 @@ import { installFakeCanvas } from '../test/fake-canvas';
 import { lampsUnder } from './lamp-light';
 import { type MonumentLook, raiseMonument } from './monument';
 import type { QualityTier } from './post-processing';
+import { signMark } from './street-decals';
 import { lit, StreetKit } from './street-kit';
 
 beforeEach(installFakeCanvas);
@@ -43,4 +44,13 @@ it('raiseMonument_onHigh_lightsTheStoneAndGivesItsWindowsARoom', () => {
 
 it.each(['high', 'low'] as const)('raiseMonument_on_%s_marksTheLampsOfTheKit', (quality) => {
   expect(lampsUnder(lodge(quality).group)).toHaveLength(1);
+});
+
+it.each(['high', 'low'] as const)('raiseMonument_withAPlateOn_%s_keepsWhatIsPaintedOnIt', (quality) => {
+  const kit = new StreetKit(quality === 'high');
+  signMark(kit, 'plate', [0, 1, 0], [0.3, 0.1]);
+  const group = new THREE.Group();
+  raiseMonument(kit, group, look(quality));
+  const [plate] = group.children as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[];
+  expect(plate.material.map).toBeInstanceOf(THREE.Texture);
 });

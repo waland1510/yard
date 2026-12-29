@@ -1,7 +1,7 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
+import { crowdRounds } from './crowd-rounds';
 import type { Cut } from './figure-bodies';
-import { stepLength } from './figure-gait';
-import { smooth } from './figure-sculpt';
+import { Manners } from './manners';
 import type { QualityTier } from './post-processing';
 import { makeRng, pickFrom } from './rng';
 import { setDress } from './set-dress';
@@ -19,47 +19,18 @@ interface CrowdOptions {
   luggage?: boolean;
   shopping?: boolean;
   reach?: number;
-  /** Metres that people may walk behind the line of their lane. */
   stray?: number;
-  /** Pavement depth and its derivative, used to turn walkers along the path. */
-  path: (x: number, lane: number) => { depth: number; slope: number };
+  room?: number;
+  /** The z of a lane at x, negated. Lane 1 must lie between the others, or the ways cross. */
+  path: (x: number, lane: number) => number;
 }
 
-const SAMPLES = 200;
+export const PAVEMENT_ROOM = 1;
+
 const PAVEMENT = 0.082;
-const FADE = 1.4;
+const SPEEDS = { city: [1.28, 1.26, 1.24], shopping: [1, 1.06, 0.98] } as const;
+const EASE = 0.35;
 const LUGGAGE = [0x5a2a28, 0x2b303a, 0x2f4a5a, 0x15171c];
-
-class Lane {
-  private readonly far = new Float32Array(SAMPLES + 1);
-  readonly length: number;
-
-  constructor(
-    private readonly depth: (x: number) => number,
-    private readonly reach: number
-  ) {
-    for (let i = 1; i <= SAMPLES; i++) {
-      const [a, b] = [this.across(i - 1), this.across(i)];
-      this.far[i] = this.far[i - 1] + Math.hypot(b - a, depth(b) - depth(a));
-    }
-    this.length = this.far[SAMPLES];
-  }
-
-  private across(i: number) {
-    return (i / SAMPLES) * this.reach * 2 - this.reach;
-  }
-
-  at(distance: number) {
-    let [low, high] = [0, SAMPLES];
-    while (high - low > 1) {
-      const middle = (low + high) >> 1;
-      if (this.far[middle] <= distance) low = middle;
-      else high = middle;
-    }
-    const x = this.across(low + (distance - this.far[low]) / (this.far[high] - this.far[low]));
-    return { x, depth: this.depth(x) };
-  }
-}
 
 const PARTS: readonly { woman: boolean; cut: Cut; hairstyle: Hairstyle }[] = [
   { woman: false, cut: 'coat', hairstyle: 'crop' },
@@ -73,8 +44,7 @@ const PARTS: readonly { woman: boolean; cut: Cut; hairstyle: Hairstyle }[] = [
 
 export function detour(x: number, at: number, by: number) {
   const off = (x - at) / 3;
-  const depth = by * Math.exp(-off * off);
-  return { depth, slope: (depth * off * -2) / 3 };
+  return by * Math.exp(-off * off);
 }
 
 export function streetCrowd(
@@ -86,6 +56,7 @@ export function streetCrowd(
     path,
     reach = 20,
     stray = 0.26,
+    room = 1.2,
     umbrellas = false,
     luggage = false,
     shopping = false,
@@ -97,10 +68,12 @@ export function streetCrowd(
   const wardrobe = WARDROBES[umbrellas || luggage ? 'city' : shopping ? 'kensington' : 'soho'];
   const dresser = createDresser(rng, wardrobe);
   const visiting = setDress().wardrobe !== undefined;
-  const lanes = [0, 1, 2].map((lane) => new Lane((x) => path(x, lane).depth, reach));
+  const visitor: Partial<Outfit> = fine ? { umbrella: undefined } : { umbrella: undefined, scarf: undefined };
+  const speeds = SPEEDS[shopping ? 'shopping' : 'city'];
+  const rounds = crowdRounds({ count, reach, speeds, path, stray, room, rng: makeRng(seed * 7) });
+  const loose = Math.min(EASE, Math.max(0, rounds[0].period / rounds.length - 1) * 0.3);
 
-  const people = Array.from({ length: count }, (_, i) => {
-    const lane = i % 3;
+  const people = rounds.map((outing, i) => {
     const { woman, cut, hairstyle } = PARTS[i % PARTS.length];
     const tows = luggage && i % 4 === 0;
     const londoner: Partial<Outfit> = {
@@ -121,18 +94,17 @@ export function streetCrowd(
           : undefined,
     };
     const carriage: Carriage = tows ? 'tow' : 'plain';
-    const outfit = dresser.dress(visiting ? { umbrella: undefined } : londoner, woman);
+    const outfit = dresser.dress(visiting ? visitor : londoner, woman);
     return {
-      lane,
+      outing,
       person: new Person(puppets, outfit, carriage, rng() * 6, LUGGAGE[(i >> 2) % 4]),
-      speed: (shopping ? [1.02, -1.1, 0.95] : [1.38, -1.26, 1.16])[lane],
-      from: (Math.floor(i / 3) + rng() * 0.53) / Math.ceil(count / 3),
+      manners: new Manners(puppets.throng),
       ease: rng() * Math.PI * 2,
-      drift: rng() * stray,
     };
   });
   puppets.raise(group, fine ? 'near' : 'far', {
     distant: true,
+    mixed: visiting,
     names: {
       coat: 'night-crowd',
       head: 'crowd-faces',
@@ -145,20 +117,9 @@ export function streetCrowd(
 
   const moment = newMoment();
   function tick(t: number) {
-    for (const { lane, person, speed, from, ease, drift } of people) {
-      const way = lanes[lane];
-      // One average pace per lane, or people walk through each other.
-      const gone = t * Math.abs(speed) + 0.45 * Math.sin(t * 0.23 + ease);
-      const distance = THREE.MathUtils.euclideanModulo(from * way.length + Math.sign(speed) * gone, way.length);
-      const { x, depth } = way.at(distance);
-      moment.x = x;
-      moment.z = -depth - drift;
-      moment.yaw = Math.PI / 2 + Math.atan(path(x, lane).slope) + (speed < 0 ? Math.PI : 0);
-      moment.pace = Math.abs(speed) + 0.1035 * Math.cos(t * 0.23 + ease);
-      moment.gone = gone;
-      moment.step = stepLength(Math.abs(speed));
-      moment.strides = gone / (moment.step * 2);
-      moment.size = smooth(0, FADE, Math.min(distance, way.length - distance));
+    for (const { outing, person, manners, ease } of people) {
+      outing.at(t + loose * Math.sin(t * 0.23 + ease), moment);
+      manners.mind(moment, t);
       person.pose(moment, t, PAVEMENT);
     }
     puppets.commit();

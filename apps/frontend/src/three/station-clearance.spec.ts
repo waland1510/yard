@@ -29,7 +29,7 @@ const streetWith = (
 
 describe.each(['high', 'low'] as const)('on %s', (quality) => {
   it('lamps_besideTheSecondStationOfARoad_standClearOfItsDoorsAndSign', () => {
-    const second = { x: -18.6, z: -7.8 };
+    const second = { x: -15.9, z: -7.8 };
     const { group, dispose } = streetWith(BAKER_STREET, [{ x: -7.8, z: -11.2 }, { x: -11.2, z: 7.8 }, second], quality);
     group.updateMatrixWorld(true);
     const along = lampsUnder(group.getObjectByName('district-baker-street') ?? group)
@@ -46,7 +46,7 @@ describe.each(['high', 'low'] as const)('on %s', (quality) => {
       OXFORD_CIRCUS,
       [
         { x: -11.2, z: 7.8 },
-        { x: -18.6, z: 7.8 },
+        { x: -17.9, z: 7.8 },
       ],
       quality
     );
@@ -84,7 +84,7 @@ describe.each(['high', 'low'] as const)('on %s', (quality) => {
   );
 
   it('court_besideAStation_growsNoTreesInsideIt', () => {
-    const station = new THREE.Box3(new THREE.Vector3(-14.3, 0.3, 7.9), new THREE.Vector3(-8.1, 5.6, 12.3));
+    const station = new THREE.Box3(new THREE.Vector3(-14.3, 0.3, 7.9), new THREE.Vector3(-8.1, 5.6, 12.2));
     const { group, dispose } = streetWith(NATURAL_HISTORY_MUSEUM, [{ x: -11.2, z: 7.8 }], quality);
     group.updateMatrixWorld(true);
     const inside: string[] = [];

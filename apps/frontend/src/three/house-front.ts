@@ -1,8 +1,18 @@
 import { flanks, type Hole, ledge, pierced, spandrels, wallSkin, within } from './front-shapes';
 import { bayFaces, bayRows, type Carve, type House, houseHeight, upperWindows } from './house-plan';
 import { bayRoof } from './house-roofs';
-import { bayLedges, type Casement, type Fitting, fitWindow, flatWindow, JOINERY_REACH, REVEAL } from './house-windows';
+import {
+  bayLedges,
+  type Casement,
+  type Fitting,
+  fitWindow,
+  flatWindow,
+  guestAt,
+  JOINERY_REACH,
+  REVEAL,
+} from './house-windows';
 import { balustrade, downpipe } from './ironwork';
+import type { Guest } from './room-guests';
 import { type Shade, type StreetKit, shade } from './street-kit';
 
 type Rng = () => number;
@@ -10,6 +20,8 @@ type Rng = () => number;
 /** Storeys overlap by this much, or light would show through the seams. */
 const SEAM = 0.03;
 const BALCONY = 0.8;
+/** Must lie just past `SIDE_STREET.from`, beyond which nobody walks under the balconies. */
+const WALKED_PAST = 45;
 /** A lining any closer to the sunlit face of its wall would shade it. */
 const GAP = 0.04;
 const BAY_REVEAL = 0.11;
@@ -56,15 +68,31 @@ function bay(kit: StreetKit, house: House, x: number, rng: Rng) {
   const { groundHeight, floorHeight, wall, trim, casement, home } = house;
   const tall = groundHeight + floorHeight;
   const { half, out, faces } = bayFaces(x);
+  const plain = { ...casement, head: 'none', reveal: BAY_REVEAL, sill: false, rise: undefined } as const;
+  const rooms: { lit: boolean; luck: number; room: object; guest?: Guest }[] = [];
   for (const { yaw, w, at, z, pane, windows: spots } of faces) {
+    const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
     kit.at(at, 0, z, yaw, () => {
       const holes: Hole[] = [];
-      for (const row of bayRows(house)) {
+      for (const [i, row] of bayRows(house).entries()) {
         for (const dx of spots) {
           const hole = { x: dx, y: row.y, w: pane, h: row.h };
           const [lit, luck] = [rng() < home, rng()];
-          const plain = { ...casement, head: 'none', reveal: BAY_REVEAL, sill: false, rise: undefined } as const;
-          fitWindow(kit, hole, { casement: plain, brick: wall, trim, lit, luck, room: [3.4, row.up, row.sill] });
+          rooms[i] ??= { lit, luck, room: {}, guest: guestAt(kit, casement.guests, lit) };
+          fitWindow(kit, hole, {
+            casement: plain,
+            brick: wall,
+            trim,
+            room: [3.4, row.up, row.sill],
+            lit: rooms[i].lit,
+            luck: rooms[i].luck,
+            bay: {
+              ...rooms[i],
+              x: at - x + dx * cos - BAY_REVEAL * sin,
+              back: out - z + dx * sin - BAY_REVEAL * (1 - cos),
+              yaw,
+            },
+          });
           holes.push(hole);
         }
         bayLedges(kit, trim, w, row);
@@ -90,7 +118,7 @@ function balcony(kit: StreetKit, { width, groundHeight, windows, trim, balcony: 
   ledge(kit, trim, [0, foot - 0.16, 0], [wide, 0.16, BALCONY]);
   ledge(kit, trim, [0, foot - 0.26, 0], [wide, 0.1, BALCONY - 0.12]);
   balustrade(kit, wide, foot, BALCONY - 0.04);
-  if (!within(kit, JOINERY_REACH)) return;
+  if (!within(kit, kit.fine ? WALKED_PAST : JOINERY_REACH)) return;
   const brackets = Math.round(width / 1.1);
   for (let i = 0; i < brackets; i++) {
     const x = ((i + 0.5) / brackets - 0.5) * wide;

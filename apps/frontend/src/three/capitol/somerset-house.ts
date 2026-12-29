@@ -7,6 +7,7 @@ import { RINK } from '../somerset-ice';
 import { flock } from '../stagecraft/camden-market-tools';
 import type { Ctx } from '../street-atlas';
 import { lit, type Point, type StreetKit } from '../street-kit';
+import { gather, Throng } from '../throng';
 import type { Restyle, Stage } from '../world-set';
 import { emblem } from './emblem';
 import { brazier, capitolArt, mastScreen, SOOT, STEEL, scoresPicture, standard, target, weaponRack } from './pieces';
@@ -66,7 +67,7 @@ function strawMan(kit: StreetKit, [x, y, z]: Point, yaw: number) {
   kit.at(x, y, z, yaw, () => {
     kit.post('solid', SOOT, [0, 0, 0], 0.28, 0.08);
     kit.post('solid', 0x6b4a2c, [0, 0.08, 0], 0.045, 1.5);
-    kit.shape(CONE, 'solid', 0xcaa45a, [0, 0.62, 0], [0.3, 0.86, 0.22], [Math.PI, 0, 0]);
+    kit.shape(CONE, 'solid', 0xcaa45a, [0, 1.48, 0], [0.3, 0.86, 0.22], [Math.PI, 0, 0]);
     kit.rod('solid', 0x6b4a2c, [-0.62, 1.38, 0], [0.62, 1.38, 0], 0.04);
     kit.ball('solid', 0xcaa45a, [0, 1.72, 0], [0.17, 0.2, 0.17]);
     kit.slab('solid', 0xa3231f, [0, 1.18, 0.2], [0.2, 0.2, 0.02]);
@@ -86,11 +87,15 @@ function sandbags({ kit, group, onTick }: Stage) {
     bag.ball('solid', 0x7a4e2e, [0, -2.55, 0], [0.26, 0.14, 0.26]);
     bag.post('solid', 0xa3231f, [0, -1.95, 0], 0.265, 0.1);
   });
+  const swung = new Throng();
+  gather(group, swung);
   onTick((t) => {
     bags.pose((bag, i) => {
       bag.position.set(x + (i - 1) * 1.9, FLOOR + high, z);
       bag.rotation.x = 0.3 * Math.sin(t * 1.7 + i * 2.1) * (i === 1 ? 1.3 : 0.7);
+      swung.stands(bag.position.x, FLOOR + high - 2.7, z - 2 * Math.sin(bag.rotation.x), 0.27, 1.4);
     });
+    swung.settle();
   });
 }
 

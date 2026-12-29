@@ -235,6 +235,13 @@
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
 }
 
+.settings-amount {
+  min-width: 48px;
+  color: #d6d9e0;
+  font: 600 14px var(--font-mono);
+  text-align: right;
+}
+
 .settings-muted {
   display: flex;
   align-items: center;
@@ -335,34 +342,11 @@
   color: #8c93a1;
 }
 
-.settings-keys {
-  display: grid;
-  grid-template-columns: minmax(46px, max-content) 1fr;
-  align-items: center;
-  gap: 8px 12px;
+.settings .key-list {
   margin: 8px 0 0;
   padding: 14px 16px;
   border-radius: 13px;
   background: #1c1f27;
-}
-
-.settings-keys div {
-  display: contents;
-}
-
-.settings-keys kbd {
-  display: block;
-  padding: 3px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 6px;
-  font: 600 12px var(--font-mono);
-  text-align: center;
-}
-
-.settings-keys dd {
-  margin: 0;
-  color: #d6d9e0;
-  font: 500 14px var(--font-ui);
 }
 
 .settings-leave,

@@ -23,7 +23,9 @@ import { installMatchMedia } from '../test/match-media';
 import { buildIntersection } from './intersection';
 import type { StopKind } from './london-stops';
 import type { QualityTier } from './post-processing';
+import { loadWorld } from './worlds';
 
+const WORLDS = ['classic', 'harry-potter', 'barbie', 'hunger-games', 'toronto'] as const;
 const CROWDED = [
   BANK,
   BOND_STREET,
@@ -43,10 +45,12 @@ const WHITECHAPEL = 72;
 
 const RANK: readonly StopKind[] = ['taxi', 'bus', 'river', 'underground'];
 const PEOPLE = /^(life-|night-crowd|crowd-|commuter|shopping-bags|suitcases)/;
+const AIRY = /^(loose-petals|heart-steam)$/;
 const CELL = 0.1;
 const SHOULDER = 2;
+const PASSING = 0.34;
 
-function arrive(id: number, quality: QualityTier) {
+function arrive(id: number, quality: QualityTier, theme = 'classic') {
   const connections = getConnections(id);
   const stops: Partial<Record<Direction, StopKind>> = {};
   for (const { direction, kind } of connections) {
@@ -61,7 +65,7 @@ function arrive(id: number, quality: QualityTier) {
     stops,
     [],
     landmarkScene(id),
-    { quality, life: true, parked: connections.length }
+    { quality, life: true, parked: connections.length, theme }
   );
   place.tick(0, 0);
   return place;
@@ -69,6 +73,7 @@ function arrive(id: number, quality: QualityTier) {
 
 const isSolid = ({ name, material }: THREE.Mesh) =>
   !PEOPLE.test(name) &&
+  !AIRY.test(name) &&
   [material].flat().every((each) => !(each instanceof THREE.ShaderMaterial) && each.blending === THREE.NormalBlending);
 
 function heads(group: THREE.Group, name: string) {
@@ -104,31 +109,40 @@ function footprint(group: THREE.Group, chosen: (part: THREE.Mesh) => boolean) {
   };
 }
 
+beforeAll(async () => {
+  await Promise.all(WORLDS.map(loadWorld));
+});
 beforeEach(() => {
   installFakeCanvas();
   installMatchMedia(false);
 });
 afterEach(() => vi.restoreAllMocks());
 
-describe.each(CROWDED)('%s', (_, id) => {
-  it.each(['high', 'low'] as const)('streetCrowd_on_%s_walksIntoNothingAndNobody', (quality) => {
-    const { group, tick, dispose } = arrive(id, quality);
-    const isTaken = footprint(group, isSolid);
-    const standing = heads(group, 'life-head');
-    expect(heads(group, 'crowd-faces')).not.toHaveLength(0);
-    const bumps = new Set<string>();
-    for (let t = 0; t < 150; t += 0.5) {
-      tick(t, t);
-      for (const [x, z] of heads(group, 'crowd-faces')) {
-        const at = `${x.toFixed(0)}, ${z.toFixed(0)}`;
-        if (isTaken([x, z])) bumps.add(`something at ${at}`);
-        if (standing.some(([px, pz]) => Math.hypot(x - px, z - pz) < 0.3)) bumps.add(`somebody at ${at}`);
+describe.each(WORLDS.flatMap((theme) => CROWDED.map((place) => [theme, ...place] as const)))(
+  '%s %s',
+  (theme, _, id) => {
+    it.each(['high', 'low'] as const)('streetCrowd_on_%s_walksIntoNothingAndNobody', (quality) => {
+      const { group, tick, dispose } = arrive(id, quality, theme);
+      const isTaken = footprint(group, isSolid);
+      const standing = heads(group, 'life-head');
+      expect(heads(group, 'crowd-faces')).not.toHaveLength(0);
+      const bumps = new Set<string>();
+      for (let t = 0; t < 150; t += 0.5) {
+        tick(t, t);
+        const walking = heads(group, 'crowd-faces');
+        for (const [i, [x, z]] of walking.entries()) {
+          const at = `${x.toFixed(0)}, ${z.toFixed(0)}`;
+          if (walking.slice(i + 1).some(([px, pz]) => Math.hypot(x - px, z - pz) < PASSING))
+            bumps.add(`each other at ${at}`);
+          if (isTaken([x, z])) bumps.add(`something at ${at}`);
+          if (standing.some(([px, pz]) => Math.hypot(x - px, z - pz) < 0.3)) bumps.add(`somebody at ${at}`);
+        }
       }
-    }
-    expect([...bumps]).toEqual([]);
-    dispose();
-  });
-});
+      expect([...bumps]).toEqual([]);
+      dispose();
+    });
+  }
+);
 
 it.each(['high', 'low'] as const)('passersBy_on_%s_walkClearOfBusStopsAndTaxiRanks', (quality) => {
   const { group, tick, dispose } = arrive(WHITECHAPEL, quality);

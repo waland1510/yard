@@ -2,10 +2,14 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Ashlar } from './ashlar';
 import { raiseFronts } from './carved-front';
+import { peg } from './court-kit';
 import { ledge } from './front-shapes';
 import { markLamp } from './lamp-light';
+import type { UvRect } from './mesh-batch';
+import { CASE, FLANK, FLANK_FINISH, premiereFlanks } from './premiere-flanks';
+import { FOYER, FOYER_BILLS, foyer } from './premiere-foyer';
 import { makeRng } from './rng';
-import { raiseDisplays, showcase } from './shop-window';
+import { raiseDisplays } from './shop-window';
 import { lit, type Point, type Shade, StreetKit } from './street-kit';
 
 const FRONT = 23;
@@ -16,7 +20,8 @@ const VELVET = 0x6d1024;
 const RUBY = lit(0xff1c3a, 2.6);
 const CREAM = lit(0xffd49a, 2.3);
 const BULB_GLOW = lit(0xffb45c, 5);
-const DOORS = 7.9;
+const HANDLE = 0xe2c283;
+const GLASS = -22.74;
 
 function neon(kit: StreetKit, colour: Shade, points: readonly Point[], radius = 0.03) {
   for (let i = 1; i < points.length; i++) kit.rod('glow', colour, points[i - 1], points[i], radius);
@@ -122,15 +127,28 @@ function tower(kit: StreetKit, granite: Ashlar, side: number) {
   for (let i = -1; i <= 1; i++) framed(kit, [x + i * 1.24, 1.12, face], 0.86, 1.29, 0.05, 0.12);
 }
 
+function bill(film: number, turn: number, [x, y, z]: Point) {
+  const card = new THREE.PlaneGeometry(0.86, 1.29).rotateY(turn).translate(x, y + 0.645, z);
+  const { uv } = card.attributes;
+  for (let k = 0; k < uv.count; k++) uv.setX(k, (uv.getX(k) + (film % 3)) / 3);
+  return card;
+}
+
+const SIDE_BILLS = [-1, 1].flatMap((side): { at: Point; turn: number }[] => [
+  { at: [side * (FOYER.wide / 2 - 0.02), FOYER_BILLS.foot, GLASS - FOYER_BILLS.out], turn: (-side * Math.PI) / 2 },
+  { at: [side * (FLANK.out + 0.02), CASE.foot, FLANK.front - CASE.along], turn: (side * Math.PI) / 2 },
+]);
+
+export function sideBills(kit: StreetKit, pictures: readonly UvRect[]) {
+  for (const [i, { at, turn }] of SIDE_BILLS.entries())
+    kit.at(...at, turn, () => kit.pane(pictures[i % pictures.length], 0, 0, 0, 0.86, 1.29));
+}
+
 function bills(group: THREE.Group, films: THREE.Texture) {
-  const cards = [-1, 1].flatMap((side) =>
-    [-1, 0, 1].map((i) => {
-      const card = new THREE.PlaneGeometry(0.86, 1.29).translate(side * 9.66 + i * 1.24, 1.765, -22.04);
-      const { uv } = card.attributes;
-      for (let k = 0; k < uv.count; k++) uv.setX(k, (uv.getX(k) + ((i + 4 + side) % 3)) / 3);
-      return card;
-    })
-  );
+  const cards = [
+    ...[-1, 1].flatMap((side) => [-1, 0, 1].map((i) => bill(i + 4 + side, 0, [side * 9.66 + i * 1.24, 1.12, -22.04]))),
+    ...SIDE_BILLS.map(({ at, turn }, i) => bill(i, turn, at)),
+  ];
   const sheets = new THREE.Mesh(mergeGeometries(cards), new THREE.MeshBasicMaterial({ map: films }));
   sheets.name = 'premiere-bills';
   group.add(sheets);
@@ -201,9 +219,9 @@ function drapesAndLanterns(kit: StreetKit) {
   }
 }
 
-function foyer(kit: StreetKit, goods: StreetKit) {
+function doors(kit: StreetKit) {
   const z = -22.7;
-  const leaf = DOORS / 8;
+  const leaf = FOYER.wide / 8;
   for (let i = 0; i < 8; i++) {
     const x = (i - 3.5) * leaf;
     for (const edge of [-1, 1]) kit.box('trim', BRASS, [x + edge * (leaf / 2 - 0.035), 0, z], [0.06, 2.72, 0.08]);
@@ -214,66 +232,26 @@ function foyer(kit: StreetKit, goods: StreetKit) {
     ]) {
       kit.box('trim', BRASS, [x, y, z], [leaf, h, 0.08]);
     }
-    const grip = x + (i % 2 ? -1 : 1) * leaf * 0.36;
-    kit.rod('trim', 0xe2c283, [grip, 0.95, z + 0.09], [grip, 1.65, z + 0.09], 0.02);
+    const inner = i % 2 ? -1 : 1;
+    const grip = x + inner * leaf * 0.36;
+    for (const face of [-1, 1]) {
+      const out = z + face * 0.1;
+      peg(kit, 'trim', HANDLE, [grip, 0.88, out], [grip, 1.62, out], 0.018);
+      for (const y of [0.98, 1.52])
+        peg(kit, 'trim', HANDLE, [grip, y, z], [grip + inner * leaf * 0.09, y, z + face * 0.03], 0.012);
+      for (const y of [0.98, 1.52]) peg(kit, 'trim', HANDLE, [grip, y, z], [grip, y, out], 0.012);
+    }
+    for (const y of [0.4, 1.3, 2.24])
+      peg(
+        kit,
+        'trim',
+        HANDLE,
+        [x - inner * (leaf / 2 - 0.02), y, z + 0.05],
+        [x - inner * (leaf / 2 - 0.02), y + 0.11, z + 0.05],
+        0.014
+      );
   }
   for (let i = 0; i <= 8; i++) kit.box('trim', BRASS, [(i - 4) * leaf, 2.78, z], [0.05, 1.2, 0.06]);
-  const depth = 6;
-  goods.at(0, 0, z - 0.04, 0, () => {
-    showcase(goods, { width: DOORS, height: 3.9, depth, sill: 0.06, back: 0x8d3a30, floor: 0x5d1420 });
-    for (let i = 0; i < 9; i++) {
-      for (let j = i % 2; j < 7; j += 2) {
-        goods.sheet('solid', 0xb08a55, [(i - 4.5) * 0.87, 0.07, -j * 0.84], [0.87, 0, 0], [0, 0, -0.84]);
-      }
-    }
-    for (let step = 0; step < 9; step++) {
-      const [y, back] = [0.06 + step * 0.17, -3.5 - step * 0.27];
-      goods.box('solid', 0xc9b48c, [0, 0.06, back - 0.14], [2.9, y - 0.06 + 0.17, 0.28]);
-      goods.box('solid', 0x8c1a2c, [0, y + 0.17, back - 0.13], [1.9, 0.015, 0.29]);
-    }
-    for (const side of [-1, 1]) {
-      const rail = side * 1.42;
-      goods.rod('solid', 0xc79a4e, [rail, 1.12, -3.3], [rail, 2.65, -5.75], 0.04);
-      for (let i = 0; i < 8; i++) {
-        const [y, back] = [0.2 + i * 0.19, -3.4 - i * 0.3];
-        goods.rod('solid', 0xc79a4e, [rail, y, back], [rail, y + 0.95, back], 0.018);
-      }
-      goods.rod('solid', 0xd7c49e, [side * 2.05, 0.06, -3.1], [side * 2.05, 3.96, -3.1], 0.17);
-      for (const y of [0.06, 3.7]) goods.box('solid', 0xc79a4e, [side * 2.05, y, -3.1], [0.46, 0.2, 0.46]);
-      neon(goods, CREAM, [
-        [side * 1.5, 3.6, -5.9],
-        [side * 1.5, 1.75, -5.9],
-      ]);
-      goods.box('solid', 0x5c2a1e, [side * 3.05, 0.06, -2.7], [1.5, 1.05, 0.7], 0xa9793f);
-      goods.box('solid', 0xc79a4e, [side * 3.05, 1.11, -2.7], [1.56, 0.05, 0.76]);
-    }
-    goods.sheet('solid', 0xe8b765, [-1.4, 1.7, -5.94], [2.8, 0, 0], [0, 2, 0], 0xf6dfa8);
-    goods.box('solid', 0x9c1d2c, [2.75, 1.16, -2.7], [0.66, 0.24, 0.5]);
-    goods.box('solid', 0xf0c766, [2.75, 1.4, -2.7], [0.58, 0.42, 0.42], 0xffe39a);
-    goods.box('solid', 0x9c1d2c, [2.75, 1.96, -2.7], [0.7, 0.16, 0.54]);
-    for (const dx of [-0.31, 0.31]) goods.box('solid', 0xc79a4e, [2.75 + dx, 1.4, -2.46], [0.03, 0.56, 0.03]);
-    for (let i = 0; i < 5; i++) {
-      goods.rod(
-        'solid',
-        i % 2 ? 0xd8d0c4 : 0xb42a3a,
-        [3.3 + i * 0.09, 1.16, -2.6],
-        [3.3 + i * 0.09, 1.34, -2.6],
-        0.035
-      );
-    }
-    goods.box('solid', 0xc79a4e, [-3.05, 1.16, -2.7], [1.3, 1.2, 0.05], 0xe7cf96);
-    goods.sheet('solid', 0x2b2230, [-3.6, 1.24, -2.66], [1.1, 0, 0], [0, 0.96, 0], 0x5a4650);
-    for (let ring = 0; ring < 3; ring++) {
-      for (let i = 0; i < 12; i++) {
-        const a = (i + ring * 0.5) * (Math.PI / 6);
-        const r = 0.62 - ring * 0.2;
-        const at: Point = [Math.sin(a) * r, 3.3 - ring * 0.18, -2.1 + Math.cos(a) * r];
-        goods.ball('glow', lit(0xffe0b0, 3.6), at, [0.045, 0.07, 0.045]);
-      }
-      goods.rod('solid', 0xc79a4e, [0, 3.35 - ring * 0.18, -2.1], [0, 3.38 - ring * 0.18, -2.1], 0.6 - ring * 0.2);
-    }
-    goods.rod('solid', 0xc79a4e, [0, 3.3, -2.1], [0, 3.96, -2.1], 0.02);
-  });
 }
 
 export function premiereFront(group: THREE.Group, films: THREE.Texture) {
@@ -295,12 +273,14 @@ export function premiereFront(group: THREE.Group, films: THREE.Texture) {
   for (const side of [-1, 1]) tower(kit, granite, side);
   marquee(kit);
   drapesAndLanterns(kit);
-  foyer(kit, goods);
+  doors(kit);
+  premiereFlanks(kit);
+  goods.at(0, 0, GLASS, 0, () => foyer(goods));
   granite.raise({ kind: 'panel', seed: 1937, wear: 0.4 }, group);
-  raiseFronts(kit, { recipe: { kind: 'panel', seed: 1937 }, shine: 1 }, group);
+  raiseFronts(kit, FLANK_FINISH, group);
   raiseDisplays(goods, new THREE.Color(1.5, 1.15, 0.72), group);
   for (const side of [-1, 1]) {
-    markLamp(group, { colour: 0xffd2a0, intensity: 1.7, reach: 13, size: 1.2 }, { x: side * 9.66, y: 1.1, z: -20.1 });
+    markLamp(group, { colour: 0xffd2a0, intensity: 1.7, reach: 13, size: 1.2 }, { x: side * 9.66, y: 2.9, z: -20.5 });
   }
   markLamp(group, { colour: 0xffc890, intensity: 1.4, reach: 9, size: 1.2 }, { x: 0, y: 7.3, z: -20 });
   bills(group, films);

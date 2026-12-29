@@ -1,8 +1,8 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { makeTextTexture, paintTexture } from './canvas-textures';
 import { HEART, STAR } from './confections';
 import { IRON_GREEN, PIER_NAMES, TAXI_BLACK } from './palette';
-import { LONDON_PIER, type PierPaint } from './river-pier';
+import { BERTH, GATE, LONDON_PIER, type PierPaint } from './river-pier';
 import type { Point, StreetKit } from './street-kit';
 import { raccoonStopSign } from './toronto/stop-sign';
 
@@ -39,6 +39,7 @@ export interface StopLivery {
     paint: PierPaint;
     /** The railings of the plain pier. */
     rails: number;
+    berth?: Readonly<THREE.Vector3>;
   };
 }
 
@@ -134,6 +135,7 @@ const WIZARDING: StopLivery = {
     westminster: 'MINISTRY PORTKEYS',
     paint: { iron: 0x3a2a52, plank: 0x5f5058, beam: 0x382c33, buoy: 0x5b2a86 },
     rails: 0x3a2a52,
+    berth: new THREE.Vector3(BERTH.x, 0, (GATE.from + GATE.to) / 2),
   },
 };
 

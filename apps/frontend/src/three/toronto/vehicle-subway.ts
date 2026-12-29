@@ -1,17 +1,21 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mount, type ShowKit, showPaints, showpiece } from '../panem-vehicles';
-import { glazedMat, STATION_FOOTPRINT } from '../station-house';
+import { glazedMat } from '../station-house';
+import type { StillLook } from '../still-figure';
 import type { Point } from '../street-kit';
+import { joinTheTube } from '../tube-ride';
 import type { TunnelStyle } from '../tunnel';
 import { hitBox } from '../vehicle-assembly';
 import { gridUv } from '../vehicle-coach';
-import { eveningLamp, makeHandle, nightLit, shadowed, type VehicleHandle } from '../vehicle-kit';
-import { STAIRWELL, stairwellArt } from './vehicle-art-stairs';
+import { eveningLamp, makeHandle, shadowed, type VehicleHandle } from '../vehicle-kit';
+import { STATION_ENTRANCE } from './room-station';
+import { subwayHall } from './room-station-hall';
+import { SUBWAY_LIVERY, subwayCarriage } from './room-subway';
 import { leaningRaccoon } from './vehicle-critters';
 import { Prints, placed } from './vehicle-prints';
+import { APRON, D, DOOR, FLOOR, HALL, ROOF, W } from './vehicle-subway-plan';
 
-const { width: W, depth: D } = STATION_FOOTPRINT;
 const CONCRETE = 0xb9b6ad;
 const WORN = 0x9b988f;
 const DARK = 0x23282d;
@@ -19,29 +23,24 @@ const STEEL = 0xa9b2b8;
 const TILE = 0xe9c873;
 const TEAL = 0x1b7f86;
 const RED = 0xa5222b;
-const SAFETY = 0xf58220;
 const SNOW = 0xf4f8fb;
 
-const FLOOR = 0.17;
-const DOOR = { half: 1.7, head: 2.78 };
-const ROOF = 3.46;
 const EAVE = 0.95;
-const PIT = -2.1;
+const SILL = -HALL.front;
 const NAME = { w: 4.3, h: 0.86, y: ROOF + 0.74 };
-const EASEL = { x: -0.98, z: 0.4, yaw: 0.12 };
 const TOTEM: Point = [W / 2 - 0.3, 0, 2];
 
 function pavilion(kit: ShowKit) {
   const { fine } = kit;
-  kit.box('satin', WORN, [W, FLOOR, 3.2], [0, FLOOR / 2, -0.75], undefined, 0.03);
+  kit.box('satin', WORN, [W, FLOOR, APRON - 0.02], [0, FLOOR / 2, (APRON + 0.02) / 2], undefined, 0.03);
   kit.box('satin', CONCRETE, [W, ROOF, 0.25], [0, ROOF / 2, 0.125 - D], undefined, 0);
   for (const side of [-1, 1]) {
     kit.box('satin', CONCRETE, [0.22, ROOF, D - 0.3], [side * (W / 2 - 0.11), ROOF / 2, -D / 2], undefined, 0);
     kit.box(
       'satin',
       CONCRETE,
-      [0.14, DOOR.head, 2.1],
-      [side * (DOOR.half + 0.07), DOOR.head / 2, PIT / 2],
+      [0.14, DOOR.head, SILL],
+      [side * (DOOR.half + 0.07), DOOR.head / 2, -SILL / 2],
       undefined,
       0
     );
@@ -49,7 +48,7 @@ function pavilion(kit: ShowKit) {
   }
   kit.box('satin', CONCRETE, [W + 0.2, 0.34, D + EAVE], [0, ROOF + 0.17, (EAVE - D) / 2], undefined, 0.04);
   kit.box('satin', DARK, [W + 0.02, 0.04, D + EAVE - 0.2], [0, ROOF - 0.01, (EAVE - D) / 2], undefined, 0);
-  kit.box('satin', DARK, [DOOR.half * 2, 0.08, 2.1], [0, DOOR.head + 0.04, PIT / 2], undefined, 0);
+  kit.box('satin', DARK, [DOOR.half * 2, 0.08, SILL], [0, DOOR.head + 0.04, -SILL / 2], undefined, 0);
   const panes = fine ? 7 : 4;
   for (let i = 0; i < panes; i++) {
     const wide = (W - 0.5) / panes;
@@ -80,59 +79,8 @@ function sign(kit: ShowKit) {
   kit.box('satin', DARK, [1.0, 1.46, 0.16], [x, 3.05, z], undefined, 0.04);
 }
 
-function wayDown(kit: ShowKit) {
-  const { fine } = kit;
-  kit.box('lacquer', 0xffcf4a, [DOOR.half * 2 - 0.1, 0.012, 0.32], [0, FLOOR + 0.004, PIT + 0.24], undefined, 0);
-  for (const x of [-1.6, -0.1, 0.1, 1.6]) {
-    if (!fine && Math.abs(x) < 1) continue;
-    kit.tube(
-      'satin',
-      DARK,
-      [
-        [x, FLOOR + 0.86, PIT + 0.02],
-        [x, FLOOR + 0.92, PIT + 0.5],
-        [x, FLOOR + 0.78, PIT + 0.62],
-        [x, FLOOR + 0.62, PIT + 0.52],
-      ],
-      0.034
-    );
-    kit.rod('metal', STEEL, [x, FLOOR, PIT + 0.45], [x, FLOOR + 0.88, PIT + 0.45], 0.022);
-  }
-  barrier(kit);
-}
-
-function barrier(kit: ShowKit) {
-  const { fine } = kit;
-  const [x, z] = [-0.86, PIT + 1.0];
-  for (const side of [-1, 1]) {
-    for (const dz of [-0.16, 0.16])
-      kit.rod('satin', DARK, [x + side * 0.6, FLOOR, z + dz], [x + side * 0.6, FLOOR + 0.92, z], 0.02);
-  }
-  const stripes = fine ? 8 : 4;
-  for (let i = 0; i < stripes; i++) {
-    const wide = 1.36 / stripes;
-    const spot: Point = [x + (i - (stripes - 1) / 2) * wide, FLOOR + 0.8, z + 0.02];
-    kit.box('satin', i % 2 ? 0xfaf6ea : SAFETY, [wide, 0.2, 0.04], spot, undefined, 0);
-  }
-  const [cx, cz] = [0.62, PIT + 1.1];
-  kit.put('satin', SAFETY, new THREE.ConeGeometry(0.15, 0.5, fine ? 14 : 6), [cx, FLOOR + 0.27, cz]);
-  kit.put('satin', 0xfaf6ea, new THREE.CylinderGeometry(0.075, 0.105, 0.11, fine ? 14 : 6), [cx, FLOOR + 0.31, cz]);
-  kit.box('satin', SAFETY, [0.38, 0.03, 0.38], [cx, FLOOR + 0.015, cz], undefined, 0);
-}
-
-function easel(kit: ShowKit) {
-  placed(kit, [EASEL.x, FLOOR, EASEL.z], [0, EASEL.yaw, 0], (own) => {
-    for (const side of [-1, 1]) {
-      own.rod('satin', DARK, [side * 0.5, 0, 0.09], [side * 0.5, 1.5, -0.13], 0.02);
-      own.rod('satin', DARK, [side * 0.5, 0, -0.36], [side * 0.5, 1.42, -0.13], 0.018);
-    }
-    own.box('satin', DARK, [1.24, 0.94, 0.035], [0, 0.98, 0.0], [-0.14, 0, 0]);
-  });
-}
-
 function posterFrames(kit: ShowKit) {
   for (const side of [-1, 1]) kit.box('metal', STEEL, [0.94, 1.24, 0.05], [side * 2.44, 1.62, 0.05], undefined, 0.015);
-  kit.box('satin', DARK, [1.62, 0.84, 0.1], [0, DOOR.head - 0.42, -0.75], undefined, 0.03);
 }
 
 function hangPrints() {
@@ -141,10 +89,8 @@ function hangPrints() {
     .hang('subway', 'lit', [NAME.w, NAME.h], [0, NAME.y, EAVE - 0.135])
     .hang('totem', 'lit', [0.9, 1.35], [x, 3.05, z + 0.085])
     .hang('totem', 'lit', [0.9, 1.35], [x, 3.05, z - 0.085], [0, Math.PI, 0])
-    .hang('board', 'lit', [1.52, 0.76], [0, DOOR.head - 0.42, -0.695])
     .hang('rush', 'paper', [0.84, 1.14], [-2.44, 1.62, 0.08])
-    .hang('commuters', 'paper', [0.84, 1.14], [2.44, 1.62, 0.08])
-    .hang('paper', 'paper', [1.18, 0.885], [EASEL.x + 0.005, FLOOR + 0.985, EASEL.z + 0.025], [-0.14, EASEL.yaw, 0]);
+    .hang('commuters', 'paper', [0.84, 1.14], [2.44, 1.62, 0.08]);
 }
 
 function tiled() {
@@ -155,7 +101,7 @@ function tiled() {
       DOOR.head / 2 + 0.05,
       -0.05
     ),
-    new THREE.BoxGeometry(0.03, DOOR.head, 2.05).translate(side * (DOOR.half - 0.012), DOOR.head / 2, PIT / 2),
+    new THREE.BoxGeometry(0.03, DOOR.head, SILL - 0.02).translate(side * (DOOR.half - 0.012), DOOR.head / 2, -SILL / 2),
     new THREE.BoxGeometry(0.04, 1.5, D - 0.2).translate(side * (W / 2 + 0.01), 1.4, -D / 2),
   ]);
   const made = mergeGeometries(walls.map(gridUv));
@@ -176,6 +122,66 @@ function stripes(kit: ShowKit) {
   }
 }
 
+export const ON_THE_PLATFORM: readonly StillLook[] = [
+  {
+    skin: 0xc98f6c,
+    hair: 0x3b231a,
+    hairstyle: 'long',
+    cut: 'coat',
+    coat: 0xb8612e,
+    legs: 0x2f2a33,
+    shoes: 0x2a1a14,
+    shirt: 0xefe5d2,
+    hat: { kind: 'brim', colour: 0x4a2f26 },
+    scarf: 0xd9d4c8,
+  },
+  {
+    skin: 0xe2b190,
+    hair: 0xb9b4aa,
+    hairstyle: 'crop',
+    cut: 'coat',
+    coat: 0x353a42,
+    legs: 0x23262d,
+    shoes: 0x14110f,
+    shirt: 0xe4e6e8,
+    beard: true,
+    scarf: 0xd7a32f,
+  },
+  {
+    skin: 0x7a4e36,
+    hair: 0x1a1411,
+    hairstyle: 'curls',
+    cut: 'jacket',
+    coat: 0x1f7f7b,
+    legs: 0x39496a,
+    shoes: 0xe6e1d6,
+    shirt: 0xf2ead9,
+  },
+  {
+    skin: 0xf0c7aa,
+    hair: 0xc99a55,
+    hairstyle: 'tail',
+    cut: 'coat',
+    coat: 0xc98196,
+    legs: 0x4b3a4e,
+    shoes: 0x3a2430,
+    shirt: 0xf4ece0,
+    hat: { kind: 'beanie', colour: 0x6f2f4c },
+  },
+  {
+    skin: 0xb77f5c,
+    hair: 0x7a3b22,
+    hairstyle: 'crop',
+    cut: 'jacket',
+    coat: 0x8f9aa3,
+    legs: 0x2b2d33,
+    shoes: 0x5a3a24,
+    shirt: 0x2f3c5c,
+    hat: { kind: 'cap', colour: 0x24365a },
+    scarf: 0x24365a,
+  },
+];
+
 const SUBWAY_TUNNEL: TunnelStyle = {
   wall: 0x30322f,
   floor: 0x2b2c2a,
@@ -183,6 +189,17 @@ const SUBWAY_TUNNEL: TunnelStyle = {
   light: 0xfff0c8,
   train: false,
   room: 1,
+  carriage: subwayCarriage,
+  livery: SUBWAY_LIVERY,
+  station: {
+    theme: 'toronto',
+    people: ON_THE_PLATFORM,
+    tile: 0xe3bd62,
+    foot: 0x17555b,
+    line: 0xa5222b,
+    dado: TEAL,
+    vault: 0xe6dfcd,
+  },
 };
 
 export function createSubway(targetNodeId: number, fine = true): VehicleHandle {
@@ -194,8 +211,6 @@ export function createSubway(targetNodeId: number, fine = true): VehicleHandle {
     showpiece('subway', fine, (kit) => {
       pavilion(kit);
       sign(kit);
-      wayDown(kit);
-      easel(kit);
       posterFrames(kit);
       stripes(kit);
     }),
@@ -205,24 +220,19 @@ export function createSubway(targetNodeId: number, fine = true): VehicleHandle {
   tiles.color.setHex(TILE);
   group.add(shadowed(new THREE.Mesh(tiled(), tiles), true));
 
-  const map = stairwellArt();
-  const depths = nightLit(
-    new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, roughness: 0.9 }),
-    { night: 0.62, day: 0.4 }
-  );
-  const picture = new THREE.PlaneGeometry(STAIRWELL.half * 2, STAIRWELL.tall);
-  const stairwell = new THREE.Mesh(picture.translate(0, FLOOR + STAIRWELL.tall / 2, PIT), depths);
-  stairwell.name = 'stairwell';
-  group.add(stairwell);
   const lit = hangPrints().mount(group);
+  group.add(...subwayHall(fine));
   eveningLamp(group, { colour: 0xffe2ac, intensity: 0.14, reach: 7, size: 0.8 }, { x: 0, y: 2.6, z: 0.6 });
 
-  return makeHandle(
+  const handle = makeHandle(
     group,
     hitBox(group, [W + 0.4, 6, D + 1.6], 3, -D / 2 + 0.6),
     'underground',
     targetNodeId,
-    { tint: [tiles], tintColor: 0xffc070, glow: [paints.glow, depths, ...lit] },
+    { tint: [tiles], tintColor: 0xffc070, glow: [paints.glow, ...lit] },
     { rideOffsetY: 0.4, rideForwardLocal: new THREE.Vector3(0, 0, -1), tunnelStyle: SUBWAY_TUNNEL }
   );
+  handle.entrance = STATION_ENTRANCE;
+  joinTheTube(handle, fine);
+  return handle;
 }

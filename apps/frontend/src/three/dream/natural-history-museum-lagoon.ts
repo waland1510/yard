@@ -3,6 +3,7 @@ import { modelled } from '../modelled';
 import { makeRng, pickFloat } from '../rng';
 import { swept } from '../stagecraft/natural-history-museum-bones';
 import { lit, type Point } from '../street-kit';
+import { openWater } from '../water-surface';
 import type { Stage } from '../world-set';
 import { jellyfish } from './natural-history-museum-jellyfish';
 
@@ -14,28 +15,65 @@ const GOLD = 0xe9b85a;
 
 export const POOL = { x: 0, z: -22.6, wide: 7.2, deep: 4.5 };
 
+const SCALLOPS = 14;
+
 const around = (angle: number, grow = 1): readonly [x: number, z: number] => {
-  const scallop = 1 + 0.045 * Math.abs(Math.sin(angle * 7));
+  const scallop = 1 + 0.045 * Math.abs(Math.sin((angle * SCALLOPS) / 2));
   return [POOL.x + Math.sin(angle) * POOL.wide * scallop * grow, POOL.z + Math.cos(angle) * POOL.deep * scallop * grow];
 };
 
-function basin({ kit, fine }: Stage) {
-  const sides = fine ? 56 : 28;
+function water({ group, onTick }: Stage, sides: number) {
+  const edge = Array.from({ length: sides + 1 }, (_, i) => around((i / sides) * Math.PI * 2, 0.95));
+  const surface = new THREE.BufferGeometry();
+  const spots = [[POOL.x, POOL.z] as const, ...edge].flatMap(([x, z]) => [x, 0.52, z]);
+  surface.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3));
+  surface.setAttribute(
+    'normal',
+    new THREE.Float32BufferAttribute(
+      spots.map((_, i) => (i % 3 === 1 ? 1 : 0)),
+      3
+    )
+  );
+  surface.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((spots.length / 3) * 2), 2));
+  surface.setIndex(edge.slice(1).flatMap((_, i) => [0, i + 1, i + 2]));
+  const time = { value: 0 };
+  group.add(
+    openWater('lagoon', surface, {
+      body: 0x2fb9bd,
+      glow: lit(0x3fc7cc, 0.42),
+      bank: 11,
+      chop: 0.035,
+      flow: [0.05, 0.03],
+      time,
+    })
+  );
+  onTick((t) => {
+    time.value = t;
+  });
+}
+
+function basin(stage: Stage) {
+  const { kit, fine } = stage;
+  const each = fine ? 8 : 3;
+  const sides = SCALLOPS * each;
+  if (fine) water(stage, sides);
   for (let i = 0; i < sides; i++) {
     const [a, b] = [i, i + 1].map((n) => (n / sides) * Math.PI * 2);
     const [[x0, z0], [x1, z1]] = [around(a), around(b)];
     const [[u0, w0], [u1, w1]] = [around(a, 0.93), around(b, 0.93)];
-    kit.sheet('solid', i % 2 ? PINK : 0xff9cc8, [x0, 0.07, z0], [x1 - x0, 0, z1 - z0], [0, 0.62, 0]);
+    kit.sheet('solid', Math.floor(i / each) % 2 ? PINK : 0xff9cc8, [x0, 0.07, z0], [x1 - x0, 0, z1 - z0], [0, 0.62, 0]);
     kit.sheet('trim', CREAM, [x0, 0.69, z0], [x1 - x0, 0, z1 - z0], [u0 - x0, 0.02, w0 - z0]);
-    kit.sheet(
-      'glow',
-      lit(0x4fd0d6, 0.95),
-      [u0, 0.5, w0],
-      [u1 - u0, 0, w1 - w0],
-      [POOL.x - u0, 0, POOL.z - w0],
-      lit(0xa6f2ea, 1.05)
-    );
-    if (i % 4 === 0) kit.ball('trim', 0xfffaf4, [x0, 0.78, z0], [0.17, 0.17, 0.17]);
+    if (fine) kit.sheet('solid', PINK, [u1, 0.4, w1], [u0 - u1, 0, w0 - w1], [0, 0.31, 0]);
+    else
+      kit.sheet(
+        'glow',
+        lit(0x4fd0d6, 0.95),
+        [u0, 0.5, w0],
+        [u1 - u0, 0, w1 - w0],
+        [POOL.x - u0, 0, POOL.z - w0],
+        lit(0xa6f2ea, 1.05)
+      );
+    if (i % (fine ? each : each * 2) === 0) kit.ball('trim', 0xfffaf4, [x0, 0.78, z0], [0.17, 0.17, 0.17]);
   }
 }
 

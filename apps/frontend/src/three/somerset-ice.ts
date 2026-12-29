@@ -120,10 +120,11 @@ const FRAGMENT = `
     light+=vec3(.16,.12,.09);
     float gloss=(1.-.85*powder)*(1.-.4*cut)*(1.-.25*cloud);
     float glance=pow(max(0.,1.-toEye.y),3.4);
-    float path=max(1.,-court.y);
-    float across=court.x*28.42/path+(cloud-.5)*1.2;
-    float high=eye.y*(28.42-path)/path;
-    float fir=1.-smoothstep(.3,1.5,abs(across)/max(.7,4.4-high*.32));
+    vec3 from=vec3(eye.x-court.x,eye.y-${ICE_LEVEL.toFixed(3)},eye.z-court.y);
+    float tree=(court.y+28.42)/max(.4,from.z);
+    float across=court.x-from.x*tree+(cloud-.5)*1.2;
+    float high=from.y*tree;
+    float fir=(1.-smoothstep(.3,1.5,abs(across)/max(.7,4.4-high*.32)))*smoothstep(.4,2.,from.z);
     vec3 seen;
     #ifdef SEES_STREET
       vec2 pit=vec2(noiseAt(court*31.),noiseAt(court*31.+19.7))-.5;
@@ -146,9 +147,15 @@ const FRAGMENT = `
       seen*=mirrorReady/weights;
       seen+=vec3(.85,.52,.25)*fir*(.3+.7*noiseAt(vec2(court.x*7.,court.y*2.3)));
     #else
-      float bay=(mod(across+1.71,3.42)-1.71)*1.1;
-      float arch=.35+.65*exp(-bay*bay);
-      seen=vec3(.95,.6,.34)*arch*(1. - smoothstep(1., 7., high))+vec3(.24,.17,.36);
+      float wing=(21.2-court.x*sign(-from.x))/max(.01,abs(from.x));
+      float rear=(court.y+34.5)/max(.01,from.z);
+      float wall=min(wing,rear);
+      float run=(wing<rear?court.y-from.z*wing+21.22:court.x-from.x*rear)+(cloud-.5)*.8;
+      float bay=(mod(run+1.71,3.42)-1.71)*1.1;
+      float arch=.35+.65*exp(-bay*bay)*(1.-smoothstep(14.,40.,away));
+      float facade=1.-smoothstep(1.,7.,from.y*wall);
+      facade*=1.-step(-3.,court.y-from.z*wall);
+      seen=vec3(.95,.6,.34)*arch*facade+vec3(.24,.17,.36);
       seen=mix(seen,vec3(.62,.42,.2),fir*.8);
     #endif
     vec3 c=body*light+seen*(.03+.97*glance)*gloss;

@@ -49,6 +49,8 @@ export interface Moment {
   still: number;
   act: Act;
   size: number;
+  glance: number;
+  regard: number;
 }
 
 export const newMoment = (): Moment => ({
@@ -62,6 +64,8 @@ export const newMoment = (): Moment => ({
   still: 0,
   act: 'wait',
   size: 0,
+  glance: 0,
+  regard: 0,
 });
 
 interface Leg {

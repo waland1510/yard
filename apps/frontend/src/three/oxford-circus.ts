@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
+import { atOnce } from './in-turns';
 import { markLamp } from './lamp-light';
+import { MARQUEE } from './oxford-bills';
 import { oxfordCorner } from './oxford-front';
 import { addOxfordLights, CENTRE, RADIUS } from './oxford-lights';
+import { plainEntrance } from './oxford-plain';
 import { oxfordRoads } from './oxford-roads';
 import { marquee, oxfordFront, oxfordRibbon } from './oxford-textures';
 import type { QualityTier } from './post-processing';
-import { streetCrowd } from './street-crowd';
+import { PAVEMENT_ROOM, streetCrowd } from './street-crowd';
 
 export const OXFORD_YAW = (-3 * Math.PI) / 4;
 
@@ -68,39 +71,57 @@ function plainCorner(group: THREE.Group) {
   }
   band(3.68, 16.6, 1.14, slate, 0.46);
   for (const y of [3.16, 4.2]) band(y, 16.7, 0.068, gold, 0.46);
-  for (let i = -10; i <= 10; i++) trim(gold, i * 0.021, 16.46, 3.05, 0.13, 0.08, 0.14);
+  for (let i = -14; i <= 14; i++) trim(gold, i * 0.0152, 16.46, 3.07, 0.075, 0.06, 0.075);
+  for (const side of [-1, 1]) {
+    trim(slate, side * 0.2325, 15.85, 3.68, 0.07, 1.2, 1.78);
+    for (const y of [3.16, 4.2]) trim(gold, side * 0.2345, 15.9, y, 0.05, 0.068, 1.66);
+    for (const [y, h] of [
+      [4.2, 8.4],
+      [10.75, 4.7],
+    ])
+      trim(slate, side * (Math.PI / 4 - 0.008), 15.16, y, 0.3, h, 0.44);
+  }
   for (const [mat, matrices] of blocks) {
     const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), mat, matrices.length);
     matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
     group.add(mesh);
   }
+  return plainEntrance(group);
 }
 
-export function buildOxfordCircus(quality: QualityTier = 'high') {
+export const buildOxfordCircus = (quality?: QualityTier) => atOnce(raiseOxfordCircus(quality));
+
+export function* raiseOxfordCircus(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'oxford-circus';
   group.rotation.y = OXFORD_YAW;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = quality === 'high';
   const front = fine ? oxfordRibbon() : oxfordFront();
+  yield;
   const lettering = marquee(fine);
+  yield;
   const animate = addOxfordLights(group, front, fine);
 
   const paving = new THREE.PlaneGeometry(24, 24);
   const uv = paving.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * 6);
   const square = new THREE.Mesh(paving, new THREE.MeshStandardMaterial({ map: makePavingTexture(), roughness: 0.38 }));
+  yield;
   square.rotation.set(-Math.PI / 2, 0, Math.PI / 4, 'YXZ');
   square.position.set(0, 0.055, -19.5 * Math.SQRT2);
   square.receiveShadow = true;
   group.add(square);
 
+  const painted = [front, lettering];
   if (fine) oxfordCorner(group, lettering);
-  else plainCorner(group);
+  else painted.push(plainCorner(group));
+  yield;
   const canopy = new THREE.CylinderGeometry(16.66, 16.66, 0.95, 36, 1, true, -0.224, 0.448);
   if (fine) {
     const at = canopy.getAttribute('uv');
-    for (let i = 0; i < at.count; i++) at.setY(i, 0.5 + at.getY(i) * 0.5);
+    const [, low, , high] = MARQUEE;
+    for (let i = 0; i < at.count; i++) at.setY(i, low + at.getY(i) * (high - low));
   }
   const sign = new THREE.Mesh(
     canopy,
@@ -132,12 +153,13 @@ export function buildOxfordCircus(quality: QualityTier = 'high') {
     seed: 670,
     count: 60,
     stray: 0.1,
-    path(x, lane) {
-      const bend = Math.hypot(x, 3.9 + lane * 0.5);
-      return { depth: 7.9 + lane * 0.55 + bend, slope: x / bend };
-    },
+    reach: 15.6,
+    room: PAVEMENT_ROOM,
+    path: (x, lane) => 7.5 + lane * 0.85 + Math.hypot(x, 4.3),
   });
+  yield;
   const traffic = oxfordRoads(group, fine);
+  yield;
   return {
     group,
     tick(t: number) {
@@ -147,7 +169,7 @@ export function buildOxfordCircus(quality: QualityTier = 'high') {
       animate(t);
     },
     dispose() {
-      disposeLandmark(group, [front, lettering]);
+      disposeLandmark(group, painted);
     },
   };
 }

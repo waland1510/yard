@@ -1,14 +1,18 @@
-import { DISC, DRUM } from '../front-shapes';
+import { DISC } from '../front-shapes';
 import { nameBoard } from '../name-board';
 import { parachutes, songbirds } from '../panem-air';
 import { flames, GOLD, torch } from '../panem-fire';
-import { capitolBanner, hangBanner, peacekeeper, publicScreen, rebelBadge, roseUrn, seal } from '../panem-regalia';
+import { capitolBanner, hangBanner, MARBLE, peacekeeper, publicScreen, rebelBadge, seal } from '../panem-regalia';
+import { roseUrn } from '../panem-roses';
 import { HALL, TRACK, WALL } from '../stagecraft/kings-cross-engine';
 import type { Painter } from '../street-atlas';
-import { type StreetKit, tinted } from '../street-kit';
+import type { StreetKit } from '../street-kit';
 import { clockDial } from '../wall-clock';
 import type { Restyle } from '../world-set';
+import { fans } from './kings-cross-fans';
+import { lobby } from './kings-cross-lobby';
 import { tributeTrain } from './kings-cross-train';
+import { type Course, redCarpet, velvetRope } from './red-carpet';
 
 const dial: Painter = (ctx, glow, w, h) => {
   clockDial(ctx, glow, w, h);
@@ -64,43 +68,37 @@ const welcome: Painter = (ctx, glow, w, h) => {
   }
 };
 
-const placard =
-  (text: string, field: string, ink: string): Painter =>
-  (ctx, _glow, w, h) => {
-    ctx.fillStyle = field;
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = ink;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = `800 ${h * 0.34}px "Trebuchet MS", sans-serif`;
-    const lines = text.split('|');
-    lines.forEach((line, i) => {
-      ctx.fillText(line, w / 2, h * (0.5 + (i - (lines.length - 1) / 2) * 0.38), w * 0.88);
-    });
-  };
+const END_PIER = 15.85;
+const [NEAR, FAR] = [-12.6, -26.9];
+const COURSE: Course = [
+  [NEAR, 0.056],
+  [FAR, 0.056],
+];
+/** The gaps must match `LANES` in ../kings-cross.ts, or people walk through the ropes. */
+const ROPES: readonly (readonly number[])[] = [
+  [-13.2, -15, -16.8],
+  [-19.6, -20.9],
+  [-22.5, -24.4],
+];
+const ROPED = 1.75;
 
-const PLACARDS = [
-  ['CATCH HIM,|KATNISS', '#f6c7d8', '#6a1f4a', -10.4, -18.2, 0.5],
-  ['SIGN MY|WIG', '#ffe08a', '#3a2650', -5.2, -16.6, 0.2],
-  ['12 IS THE|NEW 1', '#1c1b1e', '#ff9a3c', 6.4, -16.8, -0.25],
-  ['PEETA, BAKE|ME A CAKE', '#fff6e6', '#b23a2c', 10.3, -18.3, -0.5],
-] as const;
-
-function carpet(kit: StreetKit) {
-  const [near, far] = [-12.6, -26.9];
-  kit.floor('trim', GOLD, -1.42, far, 1.42, near, 0.072);
-  kit.floor('trim', tinted(0xb3261f, 1.05), -1.3, far, 1.3, near + 0.12, 0.08);
-  for (const side of [-1, 1])
-    for (let i = 0; i < 6; i++) {
-      const z = -13.4 - i * 2.3;
-      kit.post('trim', GOLD, [side * 1.75, 0.06, z], 0.035, 0.95);
-      kit.shape(DRUM, 'trim', GOLD, [side * 1.75, 0.06, z], [0.15, 0.04, 0.15]);
-      kit.bud('trim', GOLD, [side * 1.75, 1.05, z], 0.07, 0);
-      if (i === 5) continue;
-      const sag = [side * 1.75, 0.72, z - 1.15] as const;
-      kit.rod('trim', 0x8c1f2b, [side * 1.75, 0.95, z], sag, 0.03);
-      kit.rod('trim', 0x8c1f2b, sag, [side * 1.75, 0.95, z - 2.3], 0.03);
+function pylon(kit: StreetKit) {
+  const ground = 0.055;
+  const under = TRACK - 0.47 - ground;
+  kit.at(HALL.x, ground, WALL + 5.4, 0, () => {
+    kit.box('trim', 0x4a4d55, [0, 0, 0], [0.74, 0.14, 0.74]);
+    kit.box('trim', MARBLE, [0, 0.14, 0], [0.52, 0.42, 0.52]);
+    kit.box('trim', GOLD, [0, 0.56, 0], [0.58, 0.06, 0.58]);
+    kit.box('trim', MARBLE, [0, 0.62, 0], [0.3, under - 1.06, 0.3]);
+    for (const side of [-1, 1]) {
+      kit.box('trim', GOLD, [side * 0.16, 0.62, 0], [0.04, under - 1.06, 0.12]);
+      kit.slab('trim', GOLD, [side * 0.45, under - 0.72, 0], [1.02, 0.09, 0.14], [0, 0, side * 0.76]);
+      kit.slab('trim', 0x8d939c, [side * 0.8, under + 0.05, -1.4], [0.2, 0.1, 8]);
     }
+    kit.box('trim', GOLD, [0, under - 0.44, 0], [0.4, 0.08, 0.4]);
+    kit.box('trim', MARBLE, [0, under - 0.36, 0], [2.02, 0.31, 0.34]);
+    kit.box('trim', GOLD, [0, under - 0.05, 0], [2.1, 0.05, 0.4]);
+  });
 }
 
 function tunnel(kit: StreetKit) {
@@ -117,6 +115,7 @@ function tunnel(kit: StreetKit) {
     );
   }
   for (const side of [-1, 1]) kit.slab('trim', 0xb9bfc2, [HALL.x + side * 0.8, TRACK - 0.32, WALL + 4], [0.12, 0.1, 8]);
+  pylon(kit);
 }
 
 export const kingsCross: Restyle = {
@@ -133,35 +132,35 @@ export const kingsCross: Restyle = {
     dial,
     departures,
   },
-  add: ({ kit, atlas, group, fine, onTick }) => {
+  add: (stage) => {
+    const { kit, atlas, group, fine, onTick } = stage;
     onTick(tributeTrain(group, fine));
     tunnel(kit);
-    carpet(kit);
+    redCarpet(stage, COURSE, 1.42, 'trim');
+    for (const side of [-1, 1])
+      for (const run of ROPES)
+        velvetRope(
+          kit,
+          'trim',
+          run.map((z) => [side * ROPED, 0.055, z] as const)
+        );
 
     const red = atlas.cell('banner', 200, 460, capitolBanner());
     const black = atlas.cell('banner-dark', 200, 460, capitolBanner('#17181d', '#f0c667'));
-    for (const [x, cloth] of [
-      [-15.7, red],
-      [-2.35, black],
-      [2.35, black],
-      [15.7, red],
-    ] as const)
-      hangBanner(kit, cloth, [x, 12.6, WALL + 1.35], 1.7, 4);
+    for (const side of [-1, 1]) {
+      hangBanner(kit, black, [side * 2.35, 12.6, WALL + 1.35], 1.7, 4, 1.16);
+      hangBanner(kit, red, [side * END_PIER, 12.6, WALL + 0.86], 1.3, 3.05, 0.32);
+    }
     publicScreen(kit, atlas.cell('welcome', 512, 288, welcome), [8.2, 5.6, WALL + 1.1], 6.4, 3.6);
 
-    PLACARDS.forEach(([text, field, ink, x, z, yaw], i) => {
-      const rect = atlas.cell(`placard-${i}`, 240, 150, placard(text, field, ink));
-      kit.at(x, 0, z, yaw, () => {
-        kit.rod('trim', 0x8a6a44, [0, 0.9, -0.03], [0, 2.4, -0.03], 0.025);
-        kit.pane(rect, 0, 2.05, 0, 1.15, 0.72);
-      });
-    });
+    fans(kit, atlas);
+    if (fine) lobby(kit, atlas);
     if (fine) {
       const chalk = atlas.cell('chalk', 128, 128, (ctx, _glow, w, h) => {
         ctx.clearRect(0, 0, w, h);
-        rebelBadge(ctx, w / 2, h / 2, w * 0.44, '#f7f3ea');
+        rebelBadge(ctx, w / 2, h / 2, w * 0.44, '#9c2a1e');
       });
-      kit.sheet('cutout', 0xffffff, [16.62, 1.1, WALL + 1.32], [0.8, 0, 0], [0, 0.8, 0], 0xffffff, chalk);
+      kit.sheet('cutout', 0xffffff, [15.48, 1.05, WALL + 0.57], [0.8, 0, 0], [0, 0.8, 0], 0xffffff, chalk);
     }
 
     onTick(
@@ -169,13 +168,13 @@ export const kingsCross: Restyle = {
         group,
         [-1, 1].flatMap((side) => [
           torch(kit, [side * 3, 0.05, -25.6], 2.5, 1.1),
-          torch(kit, [side * 15.7, 13.7, WALL + 0.6], 1.1, 1.5),
+          torch(kit, [side * END_PIER, 13.9, WALL + 0.24], 1.1, 1.5),
         ]),
         fine
       )
     );
     for (const side of [-1, 1]) {
-      roseUrn(kit, [side * 2.7, 0.05, -23.4], 0.9);
+      roseUrn(kit, [side * 2.7, 0.05, -23.4], 0.8);
       peacekeeper(kit, [side * 2.6, 0.05, -20.6], side * -0.3, side > 0 ? { nod: 0.42, glance: 0.3 } : {});
     }
     onTick(

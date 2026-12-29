@@ -3,7 +3,10 @@ import type { Piece, Puppets } from './street-puppets';
 import { newMoment, type Outing, RIDING, SIGNAL } from './street-walks';
 
 const FLIGHT = 6.5;
+/** Must exceed FLIGHT by more than the greatest `late`, or the last birds snap down. */
+const LANDED = FLIGHT + 0.5;
 const NERVOUS = 2.6;
+const WARY = 1.7;
 
 interface Bird {
   body: Piece;
@@ -22,6 +25,7 @@ export class Flock {
   private readonly birds: Bird[];
   private readonly alarms: number[] = [];
   private readonly loop: number;
+  private startled = Number.NEGATIVE_INFINITY;
 
   constructor(
     private readonly puppets: Puppets,
@@ -60,7 +64,15 @@ export class Flock {
 
   private since(t: number) {
     const now = t % this.loop;
-    return Math.min(...this.alarms.map((alarm) => (now - alarm + this.loop) % this.loop));
+    const planned = Math.min(...this.alarms.map((alarm) => (now - alarm + this.loop) % this.loop));
+    const own = t - this.startled;
+    if (own >= 0 && own < LANDED) return own;
+    const since = t - planned < this.startled + LANDED ? LANDED : planned;
+    const { stranger } = this.puppets.throng;
+    const [x, z] = [this.corner.sx * 4.1, this.corner.sz * 4.1];
+    if (since < LANDED || !stranger || Math.hypot(stranger.x - x, stranger.z - z) > WARY) return since;
+    this.startled = t;
+    return 0;
   }
 
   tick(t: number) {
@@ -87,8 +99,8 @@ export class Flock {
       const beat = flying ? 1.05 * Math.sin(t * 21 + bird.quirk) : 0;
       bird.wings.forEach((wing, i) => {
         const side = i ? -1 : 1;
-        if (!flying) puppets.put(wing, side * 0.058, 0.145, 0.02, [side * 0.3, 1, 1.25], peck, 0, -side * 1.25);
-        else puppets.put(wing, side * 0.045, height + 0.16, 0.02, [side * 1.35, 1, 1.25], -0.3, 0, side * beat);
+        if (flying) puppets.put(wing, side * 0.045, height + 0.17, 0.02, [side * 1.35, 1, 1.25], -0.3, 0, side * beat);
+        else puppets.hide(wing);
       });
     }
   }

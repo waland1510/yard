@@ -6,7 +6,6 @@ import { cachedTexture } from './vehicle-kit';
 export const PRINT_SHEET = [1024, 512] as const;
 export const PRINTS = {
   name: [0, 0, 768, 112],
-  engine: [768, 0, 256, 80],
   late: [0, 128, 256, 384],
   hats: [256, 128, 256, 384],
   board: [512, 128, 512, 256],
@@ -74,13 +73,6 @@ export function stationPrints(): THREE.Texture {
       ctx.fillStyle = '#ffe3a6';
       ctx.font = `600 72px ${DECO}`;
       ctx.fillText('T R I B U T E   T R A I N', 384, 60, 700);
-
-      const [ex, ey, ew, eh] = PRINTS.engine;
-      ctx.fillStyle = '#7a2f1c';
-      ctx.fillRect(ex, ey, ew, eh);
-      ctx.fillStyle = '#ffe3a6';
-      ctx.font = `700 46px ${DECO}`;
-      ctx.fillText('EARLY BIRD', ex + ew / 2, ey + eh / 2 + 3, ew - 24);
 
       poster(ctx, PRINTS.late, ['ALWAYS ON', 'SHOW TIME'], 'Never on time');
       poster(ctx, PRINTS.hats, ['TALL HATS', 'TRAVEL FREE'], 'Their owners pay double');

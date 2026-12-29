@@ -3,6 +3,7 @@ import type { Season } from '../core/seasons';
 import { AIR_UNIFORMS, HAZE } from './air';
 import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
+import { openAir, SHELTERED } from './shelter';
 
 export type RainStyle = 'none' | 'drops' | 'streaks';
 
@@ -13,8 +14,22 @@ export interface Weather {
   /** What comes down on the season's streets. Snow falls instead of rain, the rest beside it. */
   setSeason: (season: Season | null) => void;
   setQuality: (tier: QualityTier) => void;
+  setRoofs: (roofs: readonly THREE.Box3[]) => void;
   dispose: () => void;
 }
+
+const ROOFS = 6;
+const NOWHERE = new THREE.Vector3();
+const SHELTER = `
+  ${SHELTERED}
+  uniform vec3 roofLow[${ROOFS}];
+  uniform vec3 roofHigh[${ROOFS}];
+  float inTheOpen(vec3 at) {
+    if (sheltered(at)) return 0.0;
+    for (int i = 0; i < ${ROOFS}; i++)
+      if (all(greaterThan(at, roofLow[i])) && all(lessThan(at, roofHigh[i]))) return 0.0;
+    return 1.0;
+  }`;
 
 const DROPS = 5200;
 const CLOSE = 0.24;
@@ -26,6 +41,7 @@ const VERTEX = `
   uniform float time;
   varying vec3 vRay;
   varying float vStrength;
+  ${SHELTER}
   void main() {
     float near = step(position.y, 1.0);
     vec3 room = mix(vec3(64.0, 34.0, 64.0), vec3(15.0, 11.0, 15.0), near);
@@ -35,7 +51,7 @@ const VERTEX = `
     offset -= fall * tail * mix(0.034, 0.02, near);
     float away = length(offset);
     float edge = 1.0 - smoothstep(0.36, 0.5, max(abs(offset.x / room.x), abs(offset.z / room.z)));
-    vStrength = edge * smoothstep(0.7, 2.0, away) * clamp(6.0 / away, 0.32, 1.0) * (1.0 - tail);
+    vStrength = edge * smoothstep(0.7, 2.0, away) * clamp(6.0 / away, 0.32, 1.0) * (1.0 - tail) * inTheOpen(cameraPosition + offset);
     vRay = offset;
     gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * offset, 1.0);
   }`;
@@ -80,6 +96,7 @@ const DRIFT_VERTEX = `
   varying float vStrength;
   varying float vLuck;
   varying vec2 vTumble;
+  ${SHELTER}
   void main() {
     float near = step(position.y, 1.0);
     vec3 room = mix(vec3(52.0, 22.0, 52.0), vec3(16.0, 10.0, 16.0), near);
@@ -92,7 +109,7 @@ const DRIFT_VERTEX = `
     float away = length(offset);
     float edge = 1.0 - smoothstep(0.36, 0.5, max(abs(offset.x / room.x), abs(offset.z / room.z)));
     float under = smoothstep(-0.02, 0.12, cameraPosition.y + offset.y);
-    vStrength = edge * under * smoothstep(0.9, 2.2, away);
+    vStrength = edge * under * smoothstep(0.9, 2.2, away) * inTheOpen(cameraPosition + offset);
     vRay = offset;
     vLuck = luck;
     vTumble = vec2(beat * 0.9, 0.35 + 0.65 * abs(cos(beat * 1.3)));
@@ -173,11 +190,13 @@ function rainfall(): THREE.BufferGeometry {
   return geometry;
 }
 
-export function createWeather(scene: THREE.Scene): Weather {
+export function createWeather(scene: THREE.Scene, shelter = openAir()): Weather {
   const time = { value: 0 };
+  const nowhere = () => Array.from({ length: ROOFS }, () => new THREE.Vector3());
+  const roofs = { roofLow: { value: nowhere() }, roofHigh: { value: nowhere() }, ...shelter };
   const geometry = rainfall();
   const material = new THREE.ShaderMaterial({
-    uniforms: { ...AIR_UNIFORMS, time },
+    uniforms: { ...AIR_UNIFORMS, time, ...roofs },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
     transparent: true,
@@ -199,7 +218,7 @@ export function createWeather(scene: THREE.Scene): Weather {
     other: { value: new THREE.Color() },
   };
   const paper = new THREE.ShaderMaterial({
-    uniforms: { ...AIR_UNIFORMS, time, screen, ...air },
+    uniforms: { ...AIR_UNIFORMS, time, screen, ...air, ...roofs },
     vertexShader: DRIFT_VERTEX,
     fragmentShader: DRIFT_FRAGMENT,
     transparent: true,
@@ -210,8 +229,23 @@ export function createWeather(scene: THREE.Scene): Weather {
   drift.frustumCulled = false;
   drift.visible = false;
   const buffer = new THREE.Vector2();
-  drift.onBeforeRender = (renderer) => {
+  let rooms: readonly THREE.Box3[] = [];
+  const eye = new THREE.Vector3();
+  const cover = (chosen: readonly THREE.Box3[]) => {
+    for (let i = 0; i < ROOFS; i++) {
+      roofs.roofLow.value[i].copy(chosen[i]?.min ?? NOWHERE);
+      roofs.roofHigh.value[i].copy(chosen[i]?.max ?? NOWHERE);
+    }
+  };
+  const coverNearest = (camera: THREE.Camera) => {
+    if (rooms.length <= ROOFS) return;
+    eye.setFromMatrixPosition(camera.matrixWorld);
+    cover([...rooms].sort((a, b) => a.distanceToPoint(eye) - b.distanceToPoint(eye)));
+  };
+  rain.onBeforeRender = (_, __, camera) => coverNearest(camera);
+  drift.onBeforeRender = (renderer, _, camera) => {
     screen.value = (renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(buffer).y) / 2;
+    coverNearest(camera);
   };
   scene.add(rain, drift);
 
@@ -254,6 +288,10 @@ export function createWeather(scene: THREE.Scene): Weather {
     setQuality: (v) => {
       tier = v;
       show();
+    },
+    setRoofs: (all) => {
+      rooms = all;
+      cover(all);
     },
     dispose: () => {
       scene.remove(rain, drift);

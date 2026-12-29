@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { bushInStreet, growTree, treeThisSeason } from './foliage';
 import { isTimeFor } from './foliage-season';
+import type { Steps } from './in-turns';
 import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
 import { treePit } from './street-furniture';
@@ -29,7 +30,7 @@ function cherry(kit: StreetKit, rng: () => number, height: number) {
   leaves.dispose();
 }
 
-export function cherryTrees(kit: StreetKit) {
+export function* cherryTrees(kit: StreetKit): Steps<void> {
   const rng = makeRng(2059);
   const upright = window.innerHeight > window.innerWidth;
   for (const { x, height } of TREES) {
@@ -49,6 +50,7 @@ export function cherryTrees(kit: StreetKit) {
         bushInStreet(kit, kit.extra, tuft, at);
       }
     });
+    yield;
   }
   const petals = isTimeFor('spring') ? (kit.fine ? 2400 : 380) : 0;
   for (let i = 0; i < petals; i++) {

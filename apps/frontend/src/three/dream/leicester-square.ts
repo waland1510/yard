@@ -1,12 +1,14 @@
 import * as THREE from 'three';
-import { bow, heart, SWEETS } from '../confections';
+import { heart, SWEETS } from '../confections';
 import { DRUM } from '../front-shapes';
 import type { UvRect } from '../mesh-batch';
+import { sideBills } from '../premiere-front';
 import { relit } from '../stagecraft/piccadilly-circus-plan';
 import type { Point, StreetKit } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { filmPoster, nameInLights, pinkCarpet, premiereBoard, slate, treatCard } from './leicester-square-art';
 import { clapper, heartBeams, popcorn, SLATE, towerStars } from './leicester-square-show';
+import { bow } from './ribbon-bow';
 
 const [CREAM, PINK, HOT, GOLD] = [0xfff3e6, 0xff9fc8, 0xe8267f, 0xf6c65a];
 const TUBS: readonly Point[] = [
@@ -133,7 +135,10 @@ export const leicesterSquare: Restyle = {
       pedestal(kit, side * 9.66, fine ? 12.35 : 11.6);
       tub(kit, TUBS[i]);
     }
-    if (fine) balloons(kit);
+    if (fine) {
+      sideBills(kit, treats);
+      balloons(kit);
+    }
     const clap = clapper(group);
     onTick(heartBeams(group, beams, clap));
     onTick(towerStars(group, fine ? 15.35 : 14.6));

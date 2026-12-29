@@ -1,12 +1,14 @@
 import { distantFront, isDistant } from './distant-front';
 import { within } from './front-shapes';
 import type { House } from './house-plan';
+import { onApproach } from './near-front';
 import { bow, colossus, type Facade, loggia, temple } from './panem-houses-classic';
 import { CROWNS, type Crown } from './panem-houses-crowns';
 import { type Ground, groundFloor } from './panem-houses-ground';
 import { glassbox, imperial, piers, streamline } from './panem-houses-moderne';
 import { CREAM, GOLD, type PanemArt, type PanemShop, type Site } from './panem-houses-parts';
 import { makeRng, pickFloat, pickFrom, pickInt } from './rng';
+import type { StreetKit } from './street-kit';
 
 type Upper = 'colossus' | 'loggia' | 'bow' | 'temple' | 'piers' | 'glassbox' | 'streamline' | 'imperial';
 
@@ -91,10 +93,16 @@ export function mansion(art: PanemArt, plan: Mansion, shop: PanemShop, rng: () =
         return;
       }
       const side = own() < 0.5 ? 1 : -1;
-      groundFloor({ ...site, rng: makeRng(seed + 1) }, ground, { w, h: GROUND_HEIGHT, depth, side, setback: !corner });
+      const part = (salt: number, draw: (site: Site) => void) => {
+        const drawn = (own: StreetKit, full: boolean) =>
+          draw({ ...site, kit: own, fine: full, rng: makeRng(seed + salt) });
+        if (site.fine || !close) drawn(kit, site.fine);
+        else onApproach(kit, drawn, { parts: 2, rooms: true });
+      };
+      part(1, (own) => groundFloor(own, ground, { w, h: GROUND_HEIGHT, depth, side, setback: !corner }));
       const h = floors * FLOOR_HEIGHT;
       kit.at(0, GROUND_HEIGHT, 0, 0, () =>
-        FRONTS[front]({ ...site, rng: makeRng(seed + 2) }, { w, h, storey: FLOOR_HEIGHT, floors, depth })
+        part(2, (own) => FRONTS[front](own, { w, h, storey: FLOOR_HEIGHT, floors, depth }))
       );
       kit.at(0, GROUND_HEIGHT + h, 0, 0, () => CROWNS[crown]({ ...site, rng: makeRng(seed + 9) }, w, depth));
     },

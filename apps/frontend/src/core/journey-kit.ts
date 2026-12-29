@@ -8,12 +8,15 @@ export interface Engine {
 export interface Kit extends Pick<Synth, 'tone' | 'hiss'> {
   /** Loud bells and horns stay silent on a hidden ticket. */
   hushed: boolean;
+  onFoot: boolean;
+  again: (from: number, until: number, play: (at: number) => number) => void;
   engine: (type: OscillatorType, pitch: number, cutoff: number, throb: number) => Engine;
   bed: (cutoff: number) => AudioParam;
 }
 
-/** Plays from `at` and returns what to play on arrival. */
-export type Piece = (kit: Kit, at: number) => (at: number) => void;
+export type Cue = (at: number) => void;
+
+export type Piece = (kit: Kit, at: number) => Cue | { depart: Cue; arrive: Cue };
 
 export const glide = (param: AudioParam, at: number, value: number, seconds: number) =>
   param.setTargetAtTime(value, at, seconds / 3);

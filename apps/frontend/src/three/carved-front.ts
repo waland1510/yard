@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { beam, type Hole, ledge, pierced, reveal, type Skin, spandrels, TRIANGLE, within } from './front-shapes';
+import { underRoof } from './ground-cover';
 import { markLamp } from './lamp-light';
 import { paintedParts } from './painted-parts';
 import type { Outlook, RoomKind } from './room-glass';
+import { markMaterial } from './street-decals';
 import { ironMaterial } from './street-furniture';
 import { type Layer, LIT_LAYERS, type Shade, type StreetKit, shade, wallUv } from './street-kit';
 import { carvedWall, type WallRecipe } from './wall-relief';
@@ -183,7 +185,7 @@ export function carvedFront(kit: StreetKit, front: CarvedFront, rng: Rng): void 
   if (front.cornice !== 'dentils' || !near) return;
   const teeth = Math.round(width / 0.3);
   for (let i = 0; i < teeth; i++) {
-    kit.box('trim', trim, [((i + 0.5) / teeth - 0.5) * width, total - 0.36, 0.08], [0.15, 0.16, 0.16]);
+    kit.tooth('trim', trim, [((i + 0.5) / teeth - 0.5) * width, total - 0.36, 0.08], [0.15, 0.16, 0.16]);
   }
 }
 
@@ -195,8 +197,10 @@ export function raiseFronts(
   const finish = (layer: Layer): THREE.Material => {
     if (layer === 'wall') return carvedWall(recipe);
     if (layer === 'iron') return ironMaterial();
+    if (layer === 'mark') return markMaterial();
     if (LIT_LAYERS.has(layer)) return new THREE.MeshBasicMaterial({ vertexColors: true });
-    return paintedParts(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }));
+    const parts = paintedParts(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }));
+    return layer === 'ware' ? underRoof(parts) : parts;
   };
   const meshes = [...kit.layers].map(([layer, batch]) => {
     const mesh = new THREE.Mesh(batch.geometry(), finish(layer));

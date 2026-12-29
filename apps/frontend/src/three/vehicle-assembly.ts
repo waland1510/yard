@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { CloseUp } from './close-up';
 import { letters } from './vehicle-atlas';
-import type { Coachwork, Layer } from './vehicle-coach';
+import { type CoachKit, type Coachwork, coachwork, type Layer } from './vehicle-coach';
 import type { VehicleHandle } from './vehicle-kit';
 import { eveningLamp } from './vehicle-kit';
 
@@ -14,21 +15,36 @@ export interface Chassis {
 }
 
 const CASTS = new Set<Layer>(['paint', 'accent', 'parts']);
+const SHADED = new Set<Layer>([...CASTS, 'saloon']);
 const ROAD_TOP = 0.082;
 const SHADOW_MARGIN = 0.7;
 /** Must fit the narrowest plate frame, the taxi's. */
 const PLATE_ROOM = 0.56;
 
-export function dress(group: THREE.Group, coachwork: Coachwork, materials: Partial<Record<Layer, THREE.Material>>) {
-  for (const [layer, geometry] of Object.entries(coachwork) as [Layer, THREE.BufferGeometry][]) {
+export function dress(group: THREE.Object3D, work: Coachwork, materials: Partial<Record<Layer, THREE.Material>>) {
+  for (const [layer, geometry] of Object.entries(work) as [Layer, THREE.BufferGeometry][]) {
     const material = materials[layer];
     if (!material) throw new Error(`Nothing to draw the ${layer} of ${group.name} with`);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = layer;
     mesh.castShadow = CASTS.has(layer);
-    mesh.receiveShadow = mesh.castShadow;
+    mesh.receiveShadow = SHADED.has(layer);
     group.add(mesh);
   }
+}
+
+/** `key` must name all that varies, as for `coachwork`. */
+export function nearby(
+  reach: number,
+  key: string,
+  draw: (kit: CoachKit) => void,
+  materials: Partial<Record<Layer, THREE.Material>>
+): CloseUp {
+  return new CloseUp(reach, () => {
+    const parts = new THREE.Group();
+    dress(parts, coachwork(key, true, draw), materials);
+    return [parts];
+  });
 }
 
 export function hitBox(group: THREE.Group, size: readonly [number, number, number], y: number, z = 0): THREE.Mesh {

@@ -1,3 +1,4 @@
+import { FULL_GAME } from '@yard/shared-utils';
 import { CASE_REVIEW_DEMO_CHANNEL } from '../core/case-review-demo';
 import { DETECTIVES, personOf } from '../core/cast';
 import { culpritMoveCount } from '../core/move-validator';
@@ -55,6 +56,54 @@ it.each([
   initializeMockSession(role, 'Val');
   const { players } = useGameStateStore.getState();
   expect(DETECTIVES.map((seat) => personOf(seat, players, THEMES.classic).name)).toEqual(names);
+});
+
+describe('a demo that nobody else plays', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  const demo = () => {
+    useRunnerStore.getState().setIdentity('culprit', 'Val');
+    initializeMockSession('culprit', 'Val', 'mock-walk');
+  };
+  const { setCurrentTurn } = useGameStateStore.getState();
+  const turn = () => useGameStateStore.getState().currentTurn;
+
+  it('mockSession_afterYourMove_givesYouTheTurnBack', () => {
+    demo();
+    for (let round = 0; round < 3; round++) {
+      setCurrentTurn('detective1');
+      vi.advanceTimersByTime(5000);
+      expect(turn()).toBe('culprit');
+    }
+  });
+
+  it('mockSession_whileYouPlayADetective_leavesTheTurnWithThem', () => {
+    demo();
+    useRunnerStore.setState({ viewingAs: 'detective1' });
+    setCurrentTurn('detective1');
+    vi.advanceTimersByTime(5000);
+    expect(turn()).toBe('detective1');
+    useRunnerStore.setState({ viewingAs: 'culprit' });
+    vi.advanceTimersByTime(5000);
+    expect(turn()).toBe('culprit');
+  });
+
+  it('mockSession_onceYouHaveLeft_touchesNoOtherGame', () => {
+    demo();
+    setCurrentTurn('detective1');
+    useGameStateStore.getState().reset();
+    useGameStateStore.setState({ channel: 'abc123', currentTurn: 'detective2' });
+    vi.advanceTimersByTime(5000);
+    expect(turn()).toBe('detective2');
+  });
+
+  it('mockSession_opened_hasTheTicketsOfARealGame', () => {
+    demo();
+    const { players } = useGameStateStore.getState();
+    expect(players[0]).toMatchObject(FULL_GAME.tickets.culprit);
+    expect(players[1]).toMatchObject(FULL_GAME.tickets.detective);
+  });
 });
 
 it('mockSession_regularDemo_keepsItsUsualStart', () => {

@@ -1,9 +1,29 @@
 import * as THREE from 'three';
 import { makeTextTexture } from './canvas-textures';
+import { slideInterior } from './dream/room-slide';
+import {
+  BOARDS,
+  course,
+  DEEP,
+  DOORWAY,
+  girth,
+  MAT,
+  overDoor,
+  POSTS,
+  SLIDE_ENTRANCE,
+  SLIDE_ROOM,
+  TOWER,
+  WIDE,
+  YARD_WALL,
+} from './dream/room-slide-plan';
+import { slideMouth } from './dream/room-slide-wall';
+import { slideYard } from './dream/room-slide-yard';
+import { slideRide } from './dream/slide-ride';
+import { furnished } from './interior';
 import { markLamp } from './lamp-light';
 import type { Profile } from './lathe';
-import { glazedMat, STATION_FOOTPRINT } from './station-house';
-import { type Point, StreetKit } from './street-kit';
+import { glazedMat } from './station-house';
+import { BULB, type Point, StreetKit } from './street-kit';
 import type { TunnelStyle } from './tunnel';
 import { gridUv } from './vehicle-coach';
 import { cachedTexture, makeHandle, shadowed, type VehicleHandle } from './vehicle-kit';
@@ -13,7 +33,6 @@ const ROSE = 0xe0468f;
 const CREAM = 0xfbf1e4;
 const PEARL = 0xfdf6f9;
 const AQUA = 0x55c3b8;
-const HONEY = 0xe8bd73;
 const GOLD = 0xd9a94a;
 const WHOLE: Point = [1, 1, 1];
 
@@ -26,26 +45,27 @@ const DREAM_SLIDE_TUNNEL: TunnelStyle = {
   room: 1,
 };
 
-const { width: W, depth: D } = STATION_FOOTPRINT;
-const TOWER = { z: -2.4, foot: 1.26, head: 0.82, top: 6.1 };
-const RUN = { turns: 2.5, from: 5.8, to: 0.46, out: 1.55, beside: 0.33 };
-const WALL = 2.1;
+const weather = (stave: number) => 0.94 + 0.06 * Math.sin(stave * 12.9);
 
-const girth = (y: number) => THREE.MathUtils.lerp(TOWER.foot, TOWER.head, y / TOWER.top);
-
-function staves(profile: Profile, sides: number, colours: readonly number[]) {
+function staves(profile: Profile, sides: number, colours: readonly number[], door = 0) {
   const positions: number[] = [];
   const tones: number[] = [];
   const index: number[] = [];
   const paint = colours.map((colour) => new THREE.Color(colour));
+  const beside = (turn: number) => THREE.MathUtils.clamp(turn, DOORWAY.cut, Math.PI * 2 - DOORWAY.cut);
   for (let k = 0; k < sides; k++) {
     const { r, g, b } = paint[k % paint.length];
-    const wear = 0.94 + 0.06 * Math.sin(k * 12.9);
+    const wear = weather(k);
     for (let i = 0; i < profile.length - 1; i++) {
+      const low = profile[i + 1][1] <= door;
+      const [from, to] = [k, k + 1].map((edge) => {
+        const turn = (edge / sides) * Math.PI * 2;
+        return low ? beside(turn) : turn;
+      });
+      if (to - from < 1e-6) continue;
       const base = positions.length / 3;
       for (const [radius, y] of [profile[i], profile[i + 1]]) {
-        for (const edge of [k, k + 1]) {
-          const turn = (edge / sides) * Math.PI * 2;
+        for (const turn of [from, to]) {
           positions.push(Math.sin(turn) * radius, y, Math.cos(turn) * radius);
           tones.push(r * wear, g * wear, b * wear);
         }
@@ -61,25 +81,13 @@ function staves(profile: Profile, sides: number, colours: readonly number[]) {
   return made;
 }
 
-function course(u: number) {
-  const bend = 0.93;
-  if (u < bend) {
-    const share = u / bend;
-    const turn = (share - 1) * RUN.turns * Math.PI * 2;
-    const y = THREE.MathUtils.lerp(RUN.from, RUN.to, share);
-    const reach = girth(y) + RUN.beside;
-    const out = new THREE.Vector3(Math.cos(turn), 0, Math.sin(turn));
-    return { at: new THREE.Vector3(out.x * reach, y, TOWER.z + out.z * reach), out };
-  }
-  const share = (u - bend) / (1 - bend);
-  const reach = girth(RUN.to) + RUN.beside;
-  const y = THREE.MathUtils.lerp(RUN.to, 0.2, 1 - (1 - share) ** 2);
-  return { at: new THREE.Vector3(reach, y, TOWER.z + share * RUN.out), out: new THREE.Vector3(1, 0, 0) };
-}
-
 const TROUGH: readonly { from: readonly [number, number]; to: readonly [number, number]; colour: number }[] = [
   { from: [-0.26, 0.17], to: [-0.23, 0], colour: CREAM },
-  { from: [-0.23, 0], to: [0.23, 0], colour: HONEY },
+  { from: [-0.23, 0], to: [-0.17, 0], colour: ROSE },
+  { from: [-0.17, 0], to: [-0.055, 0], colour: PEARL },
+  { from: [-0.055, 0], to: [0.055, 0], colour: 0xffa3cd },
+  { from: [0.055, 0], to: [0.17, 0], colour: PEARL },
+  { from: [0.17, 0], to: [0.23, 0], colour: ROSE },
   { from: [0.23, 0], to: [0.27, 0.25], colour: CREAM },
   { from: [0.27, 0.25], to: [0.33, 0.25], colour: ROSE },
   { from: [0.33, 0.25], to: [0.31, -0.09], colour: AQUA },
@@ -168,6 +176,28 @@ function doorArch(half: number, spring: number, rim: number, depth: number, curv
   return new THREE.ExtrudeGeometry(frame, { depth, bevelEnabled: false, curveSegments: curve });
 }
 
+function overTheDoor(kit: StreetKit, sides: number, colours: readonly number[]) {
+  const wide = (Math.PI * 2) / sides;
+  const bits = kit.fine ? 3 : 2;
+  const spot = (turn: number, y: number) => new THREE.Vector3(Math.sin(turn) * girth(y), y, Math.cos(turn) * girth(y));
+  for (let k = -Math.ceil(DOORWAY.cut / wide); k * wide < DOORWAY.cut; k++) {
+    const [from, to] = [Math.max(k * wide, -DOORWAY.cut), Math.min((k + 1) * wide, DOORWAY.cut)];
+    const edge = (y: number, i: number) => spot(from, y).lerp(spot(to, y), i / bits);
+    const corners = Array.from({ length: bits + 1 }, (_, i) => {
+      const low = overDoor(edge(2, i).x);
+      return [edge(low, i), edge(DOORWAY.top, i)];
+    });
+    const panel = new THREE.BufferGeometry().setFromPoints(
+      corners.slice(1).flatMap(([low, high], i) => [corners[i][0], low, corners[i][1], low, high, corners[i][1]])
+    );
+    panel.computeVertexNormals();
+    const stave = (k + sides) % sides;
+    const colour = new THREE.Color(colours[stave % colours.length]).multiplyScalar(weather(stave));
+    kit.shape(panel, 'solid', colour, [0, 0, TOWER.z], WHOLE);
+    panel.dispose();
+  }
+}
+
 function tower(kit: StreetKit) {
   const { fine } = kit;
   const sides = fine ? 32 : 16;
@@ -178,10 +208,12 @@ function tower(kit: StreetKit) {
     staves(
       [
         [foot, 0],
+        [girth(DOORWAY.top), DOORWAY.top],
         [head, top],
       ],
       sides,
-      boards
+      boards,
+      DOORWAY.top
     ),
     'solid',
     0xffffff,
@@ -251,15 +283,31 @@ function tower(kit: StreetKit) {
     kit.rod('solid', CREAM, spot(i, cabin), spot(i, rail), 0.02);
     if (i < posts) kit.rod('solid', ROSE, spot(i, rail), spot(i + 1, rail), 0.032);
   }
-  own(kit, doorArch(0.5, 1.62, 0.13, 0.34, fine ? 14 : 5), 'solid', PEARL, [0, 0.1, z + foot - 0.16]);
-  for (const [i, colour] of [0x4a1533, 0x8f2b63, 0xd84c93, null].entries()) {
-    const near = 1 - i * 0.23;
-    const face = new THREE.ShapeGeometry(doorway(0.5 * near, 1.62 * (0.4 + 0.6 * near)), fine ? 14 : 5);
-    own(kit, face, colour === null ? 'glow' : 'solid', colour ?? 0xffffff, [0, 0.1, z + foot + i * 0.006]);
-  }
+  overTheDoor(kit, sides, boards);
+  const { half, spring, rim, front, back } = DOORWAY;
+  own(kit, doorArch(half, spring, rim, front - back, fine ? 14 : 5), 'solid', PEARL, [0, BOARDS, back]);
+  const { out } = course(0);
+  kit.at(0.68 * out.x, cabin, z, Math.PI / 2, () => {
+    own(kit, doorArch(0.3, 0.68, 0.06, 0.08, fine ? 9 : 4), 'solid', PEARL, [0, 0, -0.02]);
+    for (const [i, colour] of [0x4a1533, 0xd84c93].entries())
+      own(kit, new THREE.ShapeGeometry(doorway(0.3 - i * 0.1, 0.68 - i * 0.18), fine ? 9 : 4), 'solid', colour, [
+        0,
+        0,
+        0.03 + i * 0.005,
+      ]);
+  });
   if (!fine) return;
-  for (const y of [0.3, 2.2, 4.1]) {
+  for (const y of [2.42, 4.1]) {
     own(kit, new THREE.TorusGeometry(girth(y) + 0.01, 0.035, 6, 40).rotateX(Math.PI / 2), 'solid', PEARL, [0, y, z]);
+  }
+  const hoop = new THREE.TorusGeometry(girth(0.3) + 0.01, 0.035, 6, 36, Math.PI * 2 - 2 * DOORWAY.cut);
+  own(kit, hoop.rotateX(Math.PI / 2).rotateY(-DOORWAY.cut - Math.PI / 2), 'solid', PEARL, [0, 0.3, z]);
+  for (let i = 0; i <= 18; i++) {
+    const [turn, reach] = [((i - 4) / 10) * Math.PI, half + rim / 2];
+    const down = i < 4 ? (4 - i) / 4 : i > 14 ? (i - 14) / 4 : 0;
+    const x = down ? (i < 4 ? reach : -reach) : Math.cos(turn) * reach;
+    const y = BOARDS + spring + (down ? -down * 1.45 : Math.sin(turn) * reach);
+    kit.shape(BULB, 'glow', 0xffffff, [x, y, front + 0.012], [0.028, 0.028, 0.028]);
   }
   for (let i = 0; i < 16; i++) {
     const turn = (i / 16) * Math.PI * 2;
@@ -283,24 +331,37 @@ function tower(kit: StreetKit) {
 }
 
 function slide(kit: StreetKit) {
-  own(kit, trough(kit.fine ? 190 : 56), 'solid', 0xffffff, [0, 0, 0]);
-  if (!kit.fine) return;
-  for (let i = 2; i < 40; i++) {
-    const { at, out } = course((i / 40) * 0.93);
-    const overDoor = out.z > 0.7 && at.y < 3;
-    if (i % 2 === 0 && !overDoor) {
-      const wall = girth(at.y - 0.42);
-      kit.rod(
-        'solid',
-        CREAM,
-        [out.x * wall, at.y - 0.42, TOWER.z + out.z * wall],
-        [at.x + out.x * 0.2, at.y - 0.1, at.z + out.z * 0.2],
-        0.026
-      );
-    }
+  const { fine } = kit;
+  own(kit, trough(fine ? 170 : 50), 'solid', 0xffffff, [0, 0, 0]);
+  const { x, y, z } = course(0).at;
+  kit.slab('solid', PEARL, [x - 0.02, y - 0.02, z - 0.26], [0.72, 0.06, 0.5]);
+  kit.slab('solid', PEARL, [x - 0.33, y + 0.16, z - 0.26], [0.1, 0.36, 0.5]);
+  kit.rod('solid', CREAM, [x + 0.28, y - 0.04, z - 0.4], [0.8, y - 0.95, z - 0.2], 0.035);
+  if (!fine) return;
+  const rail: Point[] = [
+    [x - 0.3, y + 0.62, z - 0.48],
+    [x + 0.32, y + 0.62, z - 0.48],
+    [x + 0.32, y + 0.62, z - 0.04],
+  ];
+  for (const [i, corner] of rail.entries()) {
+    kit.rod('solid', CREAM, [corner[0], y, corner[2]], corner, 0.02);
+    if (i) kit.rod('solid', ROSE, rail[i - 1], corner, 0.03);
   }
-  for (let i = 0; i <= 58; i++) {
-    const { at, out } = course(i / 58);
+  for (let i = 1; i < 38; i++) {
+    const { at, out } = course((i / 38) * 0.93);
+    const overDoor = out.z > 0.7 && at.y < 3;
+    if (i % 2 || overDoor) continue;
+    const wall = girth(at.y - 0.42);
+    kit.rod(
+      'solid',
+      CREAM,
+      [out.x * wall, at.y - 0.42, TOWER.z + out.z * wall],
+      [at.x + out.x * 0.2, at.y - 0.1, at.z + out.z * 0.2],
+      0.026
+    );
+  }
+  for (let i = 0; i <= 54; i++) {
+    const { at, out } = course(i / 54);
     kit.ball('glow', 0xffffff, [at.x + out.x * 0.335, at.y + 0.2, at.z + out.z * 0.335], [0.032, 0.032, 0.032]);
   }
 }
@@ -308,36 +369,35 @@ function slide(kit: StreetKit) {
 function yard(kit: StreetKit) {
   const { fine } = kit;
   const boards = fine ? 26 : 1;
+  const within = 0.015;
   for (let i = 0; i < boards; i++) {
-    const deep = (D + 0.3) / boards;
+    const deep = (DEEP + 0.3 - within) / boards;
     const wear = 0.9 + 0.16 * Math.abs(Math.sin(i * 7.7));
     kit.box(
       'solid',
       new THREE.Color(0xd8b48e).multiplyScalar(wear),
       [0, 0, 0.3 - (i + 0.5) * deep],
-      [W, 0.1, deep - (fine ? 0.012 : 0)]
+      [WIDE - within * 2, BOARDS, deep - (fine ? 0.012 : 0)]
     );
   }
-  kit.box('solid', ROSE, [girth(RUN.to) + RUN.beside, 0.1, TOWER.z + RUN.out + 0.48], [0.84, 0.13, 0.94]);
-  for (const x of [-1.02, 1.02]) {
-    kit.rod('solid', AQUA, [x, 0.1, -0.12], [x, 3.55, -0.12], 0.06);
-    kit.ball('solid', GOLD, [x, 3.62, -0.12], [0.1, 0.1, 0.1]);
+  kit.box('solid', ROSE, [MAT.x, BOARDS, MAT.z], [MAT.wide, MAT.top - BOARDS, MAT.deep]);
+  for (const x of [-POSTS.x, POSTS.x]) {
+    kit.rod('solid', AQUA, [x, BOARDS, POSTS.z], [x, 3.55, POSTS.z], 0.06);
+    kit.ball('solid', GOLD, [x, 3.62, POSTS.z], [0.1, 0.1, 0.1]);
   }
   kit.box('solid', PEARL, [0, 2.84, -0.12], [2.34, 0.52, 0.09]);
   kit.rod('solid', GOLD, [0, 3.34, -0.12], [0, 3.62, -0.12], 0.03);
   if (!fine) return;
   for (const y of [2.82, 3.34]) kit.box('solid', AQUA, [0, y, -0.12], [2.42, 0.05, 0.13]);
-  for (let i = 0; i < 4; i++)
-    kit.box('solid', i % 2 ? 0xc79a66 : 0xb98755, [-1.75, 0.1 + i * 0.05, -1 + (i % 2) * 0.02], [0.5, 0.045, 0.75]);
   for (let i = 0; i <= 16; i++) kit.ball('glow', 0xffffff, [-1.12 + i * 0.14, 3.43, -0.1], [0.03, 0.03, 0.03]);
   for (const [x, z] of [
-    [-W / 2 + 0.17, -0.15],
-    [W / 2 - 0.17, -0.15],
-    [-W / 2 + 0.17, -D + 0.17],
-    [W / 2 - 0.17, -D + 0.17],
+    [-WIDE / 2 + 0.17, -0.15],
+    [WIDE / 2 - 0.17, -0.15],
+    [-WIDE / 2 + 0.17, -DEEP + 0.17],
+    [WIDE / 2 - 0.17, -DEEP + 0.17],
   ]) {
-    kit.box('solid', PEARL, [x, WALL + 0.12, z], [0.42, 0.1, 0.42]);
-    kit.ball('solid', PEARL, [x, WALL + 0.42, z], [0.2, 0.2, 0.2]);
+    kit.box('solid', PEARL, [x, YARD_WALL.high + 0.12, z], [0.42, 0.1, 0.42]);
+    kit.ball('solid', PEARL, [x, YARD_WALL.high + 0.42, z], [0.2, 0.2, 0.2]);
   }
 }
 
@@ -348,26 +408,38 @@ function sign() {
   return new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.6 });
 }
 
+function paintedRoom(fine: boolean, paint: THREE.Material) {
+  const kit = new StreetKit(fine);
+  for (const [i, colour] of [0x4a1533, 0x8f2b63, 0xd84c93, 0xffd9ec].entries()) {
+    const near = 1 - i * 0.23;
+    const face = new THREE.ShapeGeometry(doorway(0.52 * near, DOORWAY.spring * (0.4 + 0.6 * near)), fine ? 12 : 5);
+    own(kit, face, 'solid', colour, [0, BOARDS, -1.3 + i * 0.006]);
+  }
+  return new THREE.Mesh(kit.layer('solid').geometry(), paint);
+}
+
 export function createDreamSlide(targetNodeId: number, fine = true): VehicleHandle {
   const group = new THREE.Group();
   group.name = `dream-slide-${targetNodeId}`;
 
   const tiles = glazedMat(fine);
   tiles.color.setHex(0xffb3d9);
+  const { high, thick } = YARD_WALL;
+  const [side, back] = [WIDE / 2 - thick / 2, -DEEP + thick / 2];
   const walls = [
-    new THREE.BoxGeometry(W, WALL, 0.34).translate(0, WALL / 2, -D + 0.17),
-    new THREE.BoxGeometry(0.34, WALL, D - 0.34).translate(-W / 2 + 0.17, WALL / 2, -D / 2 + 0.17),
-    new THREE.BoxGeometry(0.34, WALL, D - 0.34).translate(W / 2 - 0.17, WALL / 2, -D / 2 + 0.17),
+    new THREE.BoxGeometry(WIDE, high, thick).translate(0, high / 2, back),
+    new THREE.BoxGeometry(thick, high, DEEP - thick).translate(-side, high / 2, back + DEEP / 2),
+    new THREE.BoxGeometry(thick, high, DEEP - thick).translate(side, high / 2, back + DEEP / 2),
   ];
   for (const wall of walls) group.add(shadowed(new THREE.Mesh(gridUv(wall), tiles), true));
 
   const kit = new StreetKit(fine);
   for (const [x, z, wide, deep] of [
-    [0, -D + 0.17, W + 0.1, 0.46],
-    [-W / 2 + 0.17, -D / 2 + 0.2, 0.46, D - 0.4],
-    [W / 2 - 0.17, -D / 2 + 0.2, 0.46, D - 0.4],
+    [0, back, WIDE + 0.1, 0.46],
+    [-side, -DEEP / 2 + 0.2, 0.46, DEEP - 0.4],
+    [side, -DEEP / 2 + 0.2, 0.46, DEEP - 0.4],
   ]) {
-    kit.box('solid', PEARL, [x, WALL, z], [wide, 0.12, deep]);
+    kit.box('solid', PEARL, [x, high, z], [wide, 0.12, deep]);
   }
   yard(kit);
   tower(kit);
@@ -384,16 +456,19 @@ export function createDreamSlide(targetNodeId: number, fine = true): VehicleHand
   name.position.set(0, 3.1, -0.07);
   group.add(name);
   markLamp(group, { colour: 0xff8ad0, intensity: 0.12, reach: 6, size: 0.9 }, { x: 0, y: 1.4, z: 0.2 });
+  const { inside } = furnished(slideInterior, fine, paintedRoom(fine, paint));
+  inside.add(slideMouth(fine));
+  group.add(inside, slideYard(fine));
 
+  // Must end at the boards: whoever is within it counts as inside.
   const hit = new THREE.Mesh(
-    new THREE.BoxGeometry(W + 0.4, 9.4, D + 1.6),
+    new THREE.BoxGeometry(WIDE + 0.4, 9.4, DEEP + 0.5).translate(0, 4.7, 0.05 - DEEP / 2),
     new THREE.MeshBasicMaterial({ visible: false })
   );
-  hit.position.set(0, 4.7, -D / 2 + 0.6);
   hit.userData.vehicleRoot = group;
   group.add(hit);
 
-  return makeHandle(
+  const handle = makeHandle(
     group,
     hit,
     'underground',
@@ -401,4 +476,8 @@ export function createDreamSlide(targetNodeId: number, fine = true): VehicleHand
     { tint: [tiles, paint], tintColor: 0xff8cc8, glow: [bulbs, board] },
     { rideOffsetY: 0.4, rideForwardLocal: new THREE.Vector3(0, 0, -1), tunnelStyle: DREAM_SLIDE_TUNNEL }
   );
+  handle.entrance = SLIDE_ENTRANCE;
+  handle.room = SLIDE_ROOM;
+  handle.travel = slideRide(fine);
+  return handle;
 }

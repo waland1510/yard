@@ -4,6 +4,7 @@ import { paintTexture } from './canvas-textures';
 import { landmarkDetails } from './landmark-details';
 import { markRestless } from './mesh-flags';
 import { gateLeaf, type MetalFinishes, raiseMetal } from './palace-ironwork';
+import { solidly } from './throng';
 
 // Gilded acanthus scrolls surround a crowned, quartered shield.
 function royalBadge() {
@@ -108,6 +109,7 @@ function royalBadge() {
 
 const SPAN = 4.66;
 const DEPTH = 14.69;
+const BAR = 0.5;
 
 export function palaceGates(group: THREE.Group, textures: THREE.Texture[], finishes: MetalFinishes | null) {
   const badge = royalBadge();
@@ -133,11 +135,21 @@ export function palaceGates(group: THREE.Group, textures: THREE.Texture[], finis
     gate.add(shield);
     return gate;
   });
+  const shut = solidly(
+    group,
+    gates.map((of) => ({
+      of,
+      at: Array.from({ length: Math.floor(SPAN / BAR) }, (_, i) => [-Math.sign(of.position.x) * (i + 0.5) * BAR, 0, 0]),
+      wide: BAR * 0.56,
+      tall: 5,
+    }))
+  );
   return (seconds: number) => {
     const t = seconds % PARADE_LENGTH;
     const openness = THREE.MathUtils.smoothstep(t, 3, 7) - THREE.MathUtils.smoothstep(t, 15, 18.5);
     gates[0].rotation.y = openness * 1.294;
     gates[1].rotation.y = -openness * 1.294;
+    shut();
   };
 }
 

@@ -62,12 +62,14 @@ function recordCrates(kit: StreetKit) {
 
 /** `x` must be the middle of a bay between piers, clear of the shop's door. */
 export function trade(kit: StreetKit, goods: Goods, x: number): void {
-  if (!within(kit, REACH)) return;
-  const rng = kit.extra;
   kit.at(x, 0, 0.92, 0, () => {
-    if (goods === 'books') bookTable(kit);
-    else if (goods === 'records') recordCrates(kit);
-    else for (const dx of [-0.95, 0.95]) table(kit, dx, 0, 0xf1ece0, pickFrom(rng, CHAIRS));
+    const set = (own: StreetKit) => {
+      if (goods === 'books') bookTable(own);
+      else if (goods === 'records') recordCrates(own);
+      else for (const dx of [-0.95, 0.95]) table(own, dx, 0, 0xf1ece0, pickFrom(own.extra, CHAIRS));
+      aBoard(own, x > 0 ? -1.75 : 1.75, 1.03);
+    };
+    if (within(kit, REACH)) set(kit);
+    else if (kit.fine) kit.stall(set, { plain: true });
   });
-  aBoard(kit, x + (x > 0 ? -1.75 : 1.75), 1.95);
 }

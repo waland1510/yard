@@ -15,7 +15,7 @@ import { RUNWAY, SEATS } from './covent-garden-runway';
 const GROUND = 0.066;
 const PACE = 1.2;
 const STEP = stepLength(PACE);
-const [START, END] = [RUNWAY.back - 0.05, RUNWAY.front + 0.55];
+const [START, END] = [RUNWAY.back + 0.2, RUNWAY.front + 0.55];
 const WAY = END - START;
 const WALK = WAY / PACE;
 const POSE = 2.6;
@@ -192,7 +192,7 @@ export function fashionShow({ london, fine, onTick }: Stage) {
       const poise = smooth(WALK - 0.35, WALK + 0.25, u) * (1 - smooth(WALK + POSE - 0.55, WALK + POSE + 0.1, u));
       const round = smooth(WALK + POSE - 0.7, WALK + POSE + 0.35, u);
       const x = mix(-0.42, 0.42, smooth(WALK - 1.2, WALK + POSE + 1.4, u));
-      if (u > WALK * 2 + POSE) figure.stand(x, RUNWAY.top, START - 0.1, 0);
+      if (u > WALK * 2 + POSE) figure.stand(x, RUNWAY.top, START - 0.05, 0);
       else figure.stand(x, RUNWAY.top + 0.004, START + (out - back) * WAY, round * Math.PI);
       strike(figure, strut(walked, poise, t));
       figure.darken(0, 0, 0.36, 0.36);

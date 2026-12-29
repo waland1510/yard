@@ -18,14 +18,19 @@ import {
   wallSkin,
   within,
 } from './front-shapes';
+import { conjured } from './goods-to-conjure';
 import type { House } from './house-plan';
 import type { UvRect } from './mesh-batch';
+import { onApproach } from './near-front';
+import { type Inside, openShop } from './open-shop';
 import { makeRng, pickFloat, pickFrom, pickInt } from './rng';
 import type { Guest } from './room-guests';
+import type { Stock } from './stock-art';
 import { BULB, type Shade, type StreetKit, shade, tinted, wallUv } from './street-kit';
-import { crown, hangingSign } from './street-props';
+import { hangingSign } from './street-props';
 import { endWalls } from './theme-houses';
 import type { Trade } from './wizard-art';
+import { ivy } from './wizard-ivy';
 import { IRON, pavementGoods, raven, wallLantern } from './wizard-props';
 
 type Rng = () => number;
@@ -142,7 +147,22 @@ interface Site {
   end?: 1 | -1;
 }
 
-const down = (colour: Shade, by: number) => shade(colour).clone().multiplyScalar(by);
+export const down = (colour: Shade, by: number) => shade(colour).clone().multiplyScalar(by);
+
+function archInside(steps: number) {
+  const [spots, index]: number[][] = [[], []];
+  for (let i = 0; i <= steps; i++) {
+    const turn = (i / steps) * Math.PI;
+    for (const z of [0, 1]) spots.push(Math.cos(turn) / 2, Math.sin(turn) / 2, z);
+    if (i < steps) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  }
+  const made = new THREE.BufferGeometry();
+  made.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3));
+  made.setIndex(index);
+  made.computeVertexNormals();
+  return made;
+}
+const ARCH_INSIDE = archInside(10);
 
 function cladding(
   { kit, art, wash, brick, stone, plank, scale, fine }: Site,
@@ -210,7 +230,9 @@ function casement(site: Site, hole: Hole, masonry: boolean) {
   if (!near) return;
   const frame = masonry ? tinted(stone, 0.9) : oak;
   const [l, r, t] = [hole.x - hole.w / 2, hole.x + hole.w / 2, hole.y + hole.h];
-  beam(kit, 'trim', frame, [l - 0.12, hole.y - 0.12, r + 0.12, hole.y], 0, 0.16);
+  if (kit.fine && kit.world(0, hole.y, 0).y < 2.2)
+    kit.relief('trim', frame, [hole.x, hole.y - 0.12, 0.08], [hole.w + 0.24, 0.12, 0.16]);
+  else beam(kit, 'trim', frame, [l - 0.12, hole.y - 0.12, r + 0.12, hole.y], 0, 0.16);
   if (!fine) return;
   reveal(kit, hole, 0.15, frame);
   if (hole.arched) {
@@ -376,15 +398,11 @@ function storey(
     }
   if (framed) oakFrame(site, kind, w, h, holes);
   if (jetty > 0.05) {
-    for (let x = -w / 2 + 0.28; x < w / 2 - 0.2; x += 0.44)
-      beam(
-        kit,
-        'trim',
-        tinted(0xffffff, 0.7 + kit.extra() * 0.4).multiply(oak),
-        [x, -0.17, x + 0.15, 0.001],
-        -jetty,
-        jetty + 0.05
-      );
+    for (let x = -w / 2 + 0.28; x < w / 2 - 0.2; x += 0.44) {
+      const tone = tinted(0xffffff, 0.7 + kit.extra() * 0.4).multiply(oak);
+      beam(kit, 'trim', tone, [x, -0.17, x + 0.15, 0.001], -jetty, jetty + 0.05);
+      kit.sheet('trim', down(tone, 0.5), [x, -0.17, -jetty], [0.15, 0, 0], [0, 0, jetty + 0.05]);
+    }
     for (const side of [-1, 1])
       kit.slab(
         'trim',
@@ -546,6 +564,8 @@ function dormer(site: Site, x: number, y: number, z: number) {
   });
 }
 
+const COURSE = 0.19;
+
 function chimney(site: Site, x: number, y: number, z: number) {
   const { kit, brick, near, fine, stone, rng } = site;
   const tall = pickFloat(rng, 1.7, 2.5);
@@ -557,18 +577,18 @@ function chimney(site: Site, x: number, y: number, z: number) {
     return;
   }
   for (const side of [-1, 1]) {
-    const courses = Math.round(tall / 0.13);
+    const courses = Math.round(tall / COURSE);
     for (let i = 0; i < courses; i++) {
-      const twist = side * (i * 0.19);
+      const twist = side * (i * 0.27);
       kit.slab(
         'solid',
         tinted(brick, 0.62 + (i % 2) * 0.16 + kit.extra() * 0.12),
-        [x + side * 0.25, y + 1.88 + i * 0.13, z],
-        [0.33, 0.13, 0.33],
+        [x + side * 0.25, y + 1.82 + (i + 0.5) * COURSE, z],
+        [0.33, COURSE, 0.33],
         [0, twist, 0]
       );
     }
-    const head = y + 1.82 + courses * 0.13;
+    const head = y + 1.82 + courses * COURSE;
     kit.slab('solid', down(brick, 0.6), [x + side * 0.25, head + 0.045, z], [0.46, 0.09, 0.46]);
     kit.slab('solid', down(brick, 0.8), [x + side * 0.25, head + 0.13, z], [0.54, 0.08, 0.54]);
     kit.rod('solid', 0x9a5a40, [x + side * 0.25, head + 0.16, z], [x + side * 0.25, head + 0.55, z], 0.11);
@@ -669,7 +689,8 @@ function doorway(site: Site, x: number, w: number, depth: number, arched = false
   reveal(kit, hole, depth, arched ? tinted(stone, 0.8) : down(site.shop.paint, 0.9), tinted(stone, 0.7));
   if (near) {
     kit.box('trim', tinted(stone, 0.8), [x, 0, 0.12], [w + 0.2, 0.12, 0.34]);
-    if (!arched) beam(kit, 'trim', oak, [x - w / 2 - 0.12, 2.4, x + w / 2 + 0.12, 2.54], 0, 0.12);
+    if (!arched && fine) kit.relief('trim', oak, [x, 2.4, 0.06], [w + 0.24, 0.14, 0.12]);
+    else if (!arched) beam(kit, 'trim', oak, [x - w / 2 - 0.12, 2.4, x + w / 2 + 0.12, 2.54], 0, 0.12);
   }
   if (fine && !arched)
     for (const side of [-1, 1])
@@ -677,20 +698,38 @@ function doorway(site: Site, x: number, w: number, depth: number, arched = false
   return hole;
 }
 
-function bowWindow(
-  { kit, near, fine, shop }: Site,
-  x: number,
-  w: number,
-  out: number,
-  slice: readonly [number, number]
-) {
+const INSIDE: Record<Trade, Stock> = {
+  cauldrons: 'sundries',
+  brooms: 'sundries',
+  books: 'books',
+  bottles: 'pub',
+  cages: 'sundries',
+  hats: 'hats',
+  sweets: 'tea',
+  candles: 'sundries',
+  globes: 'clocks',
+  herbs: 'flowers',
+};
+
+const inside = ({ shop: { trade } }: Site): Inside => ({
+  goods: conjured(trade),
+  busy: trade === 'sweets',
+  back: { stock: INSIDE[trade], light: 0.9 },
+  lining: 0x6a4c36,
+});
+
+/** Less than `cut` in `groundFloor`: behind that the house is a solid block. */
+const RECESS = 0.84;
+
+function bowWindow(site: Site, x: number, w: number, out: number, slice: readonly [number, number]): Hole | undefined {
+  const { kit, near, fine, shop } = site;
   const [sill, head] = [0.72, 2.32];
   const facets = fine ? 8 : near ? 5 : 3;
   const at = (i: number) => {
     const angle = Math.PI * (i / facets - 0.5);
     return [x + (Math.sin(angle) * w) / 2, Math.cos(angle) * out] as const;
   };
-  const { paint, inside } = shop;
+  const { paint, inside: picture } = shop;
   const lengths = Array.from({ length: facets }, (_, i) =>
     Math.hypot(at(i + 1)[0] - at(i)[0], at(i + 1)[1] - at(i)[1])
   );
@@ -703,7 +742,9 @@ function bowWindow(
     gone += lengths[i];
     const to = slice[0] + ((slice[1] - slice[0]) * gone) / total;
     kit.sheet('trim', down(paint, 0.45), [x0, 0, z0], across, [0, sill, 0], paint);
-    kit.sheet('pane', 0xffffff, [x0, sill, z0], across, [0, head - sill, 0], 0xffffff, part(inside, from, 0, to, 1));
+    if (fine) kit.sheet('glass', 0xffffff, [x0, sill, z0], across, [0, head - sill, 0]);
+    else
+      kit.sheet('pane', 0xffffff, [x0, sill, z0], across, [0, head - sill, 0], 0xffffff, part(picture, from, 0, to, 1));
     kit.sheet('trim', paint, [x0, head, z0], across, [0, 0.16, 0], down(paint, 1.2));
     if (!fine) continue;
     if (i > 0) {
@@ -716,14 +757,26 @@ function bowWindow(
       [head + 0.02, 0.035],
     ])
       kit.rod('trim', down(paint, 1.15), [x0, y, z0], [x1, y, z1], r);
+    for (const t of [0.36, 0.7]) {
+      const y = sill + (head - sill) * t;
+      kit.rod('trim', down(paint, 1.2), [x0, y, z0], [x1, y, z1], 0.013);
+    }
   }
   kit.shape(CONE, 'trim', 0x4d4c5c, [x, head + 0.16, 0], [w / 2 + 0.1, 0.32, out + 0.1]);
   kit.shape(DISC, 'trim', 0x17131c, [x, head + 0.159, 0], [w / 2 + 0.1, out + 0.1, 1], [Math.PI / 2, 0, 0]);
+  if (!fine) return undefined;
+  const hole = { x, y: sill, w: w - 0.24, h: head - sill };
+  kit.shape(DISC, 'ware', 0x6a4c36, [x, sill, 0], [w / 2 - 0.02, out - 0.02, 1], [-Math.PI / 2, 0, 0]);
+  kit.shape(DISC, 'ware', 0x5a4030, [x, head, 0], [w / 2 - 0.02, out - 0.02, 1], [Math.PI / 2, 0, 0]);
+  openShop(kit, hole, inside(site), { glass: 0, deep: RECESS, standsAt: out * 0.45, pane: false });
+  return hole;
 }
 
-function shopWindow({ kit, fine, shop, oak }: Site, hole: Hole, depth: number, slice: readonly [number, number]) {
+function shopWindow(site: Site, hole: Hole, depth: number, slice: readonly [number, number]) {
+  const { kit, fine, shop, oak } = site;
   const z = -depth + 0.02;
-  kit.pane(part(shop.inside, slice[0], 0, slice[1], 1), hole.x, hole.y, z, hole.w, hole.h);
+  if (fine) openShop(kit, hole, inside(site), { glass: z, deep: RECESS + z });
+  else kit.pane(part(shop.inside, slice[0], 0, slice[1], 1), hole.x, hole.y, z, hole.w, hole.h);
   reveal(kit, hole, depth, down(shop.paint, 0.9), oak);
   if (!fine) return;
   const bars = Math.round(hole.w / 0.42);
@@ -766,12 +819,16 @@ function groundFloor(site: Site, kind: Ground, first: Cladding, w: number, h: nu
       holes.push(hole);
     } else holes.push(doorway(site, doorX, 1.12, 0.6));
     const middle = -side * (w / 2 - wide / 2 - 0.35);
-    bowWindow(site, middle, wide, 0.5, [0, Math.min(1, wide / 3)]);
+    const way = bowWindow(site, middle, wide, 0.5, [0, Math.min(1, wide / 3)]);
+    if (way) holes.push(way);
     goodsAt = side * (w / 2 - 1.95);
   } else if (kind === 'twin-bows') {
     const wide = Math.min(2, (w - 1.9) / 2);
     holes.push(doorway(site, 0, 1.2, 0.6));
-    for (const at of [-1, 1]) bowWindow(site, at * (0.72 + wide / 2), wide, 0.42, at < 0 ? [0, 0.5] : [0.5, 1]);
+    for (const at of [-1, 1]) {
+      const way = bowWindow(site, at * (0.72 + wide / 2), wide, 0.42, at < 0 ? [0, 0.5] : [0.5, 1]);
+      if (way) holes.push(way);
+    }
     goodsAt = side * (w / 2 - 0.4);
   } else if (kind === 'stall') {
     const doorX = side * (w / 2 - 0.95);
@@ -810,7 +867,12 @@ function groundFloor(site: Site, kind: Ground, first: Cladding, w: number, h: nu
     if (skinKind === 'stone')
       kit.shape(SPANDREL, 'cutout', stone, at, [hole.w, hole.w, 1], [0, 0, 0], part(art.rubble, 0, 0, 0.7, 0.35));
     else kit.shape(SPANDREL, 'wall', brick, at, [hole.w, hole.w, 1], [0, 0, 0], wallUv(0, 0, hole.w, hole.w / 2));
-    if (near) kit.shape(ARCHIVOLT, 'trim', tinted(stone, 1), at, [hole.w, hole.w, 0.12]);
+    if (!near) continue;
+    kit.shape(ARCHIVOLT, 'trim', tinted(stone, 1), at, [hole.w, hole.w, 0.12]);
+    if (fine) kit.shape(ARCH_INSIDE, 'trim', down(stone, 0.7), at, [hole.w, hole.w, 0.12]);
+    for (const way of [-1, 1])
+      kit.relief('trim', down(stone, 0.86), [hole.x + way * hole.w * 0.562, foot - 0.1, 0], [hole.w * 0.16, 0.1, 0.15]);
+    kit.relief('trim', down(stone, 1.12), [hole.x, foot + hole.w * 0.47, 0], [0.17, hole.w * 0.19, 0.16]);
   }
   const boardW = Math.min(w - 0.7, 4);
   if (kind !== 'home') {
@@ -825,11 +887,9 @@ function groundFloor(site: Site, kind: Ground, first: Cladding, w: number, h: nu
     kit.light({ colour: 0xffb260, intensity: 0.55, reach: 7.5, size: 1.4 }, [-side * 0.7, 1.7, 0.1]);
   }
   wallLantern(kit, -side * (w / 2 - 0.2), 2.75);
-  if (fine) pavementGoods(kit, rng, shop.trade, goodsAt, art.boards);
+  if (fine) kit.stall((own) => pavementGoods(own, own.extra, shop.trade, goodsAt, art.boards), { plain: true });
   if (fine && kind !== 'bow') kit.pane(pickFrom(rng, art.notices), side * (w / 2 - 0.2), 1.35, 0.02, 0.26, 0.36);
 }
-
-const IVY = [0x5a7a3e, 0x486b3a, 0x7a8a44, 0x8c5a3a];
 
 export function crookedHouse(
   art: WizardArt,
@@ -904,15 +964,18 @@ export function crookedHouse(
       }
       const side = own() < 0.5 ? 1 : -1;
       const sway = fixed ? 0 : (own() < 0.5 ? 1 : -1) * front.lean * pickFloat(own, 0.6, 1);
-      groundFloor(
-        { ...site, rng: makeRng(seed + 1) },
-        front.ground,
-        front.storeys[0],
-        width,
-        groundHeight,
-        depth,
-        side
-      );
+      const street = (own: StreetKit, full: boolean) =>
+        groundFloor(
+          { ...site, kit: own, fine: full, rng: makeRng(seed + 1) },
+          front.ground,
+          front.storeys[0],
+          width,
+          groundHeight,
+          depth,
+          side
+        );
+      if (fine || !near) street(kit, fine);
+      else onApproach(kit, street, { parts: 2, rooms: true });
       const foot = new THREE.Vector3(0, groundHeight, front.jetty);
       for (let i = 0; i < floors; i++) {
         const kind = front.storeys[i % front.storeys.length];
@@ -942,8 +1005,10 @@ export function crookedHouse(
         roofOver({ ...site, rng: makeRng(seed + 9) }, front, width, depth)
       );
       if (!fine || own() > 0.3) return;
-      const climb = side * (width / 2 - 0.7);
-      crown(kit, kit.extra, art.ivy, [climb, 2.9, front.jetty * 0.6 + 0.06], [0.7, 2.4, 0.18], 22, 0.75, IVY);
+      kit.stall(
+        (own) => ivy(own, art.ivy, { edge: (-side * width) / 2, way: side, height: groundHeight, jetty: front.jetty }),
+        { plain: true }
+      );
     },
   };
 }

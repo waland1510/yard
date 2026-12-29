@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { markWater } from '../mesh-flags';
 import { noise, vertexShader } from '../night-shaders';
 import { WATER_LEVEL } from '../serpentine';
 
@@ -53,6 +54,7 @@ export function plainLake(group: THREE.Group, london: THREE.Group, hour: 'moonli
     })
   );
   lake.name = 'plain-lake';
+  markWater(lake);
   group.add(lake);
   return (t: number) => {
     time.value = t;

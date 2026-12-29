@@ -4,13 +4,20 @@ import type { Ctx } from '../street-atlas';
 import type { Restyle } from '../world-set';
 import { emblem } from './emblem';
 import { linedNotice } from './notting-hill-notice';
-import { brazier, CRIMSON, GILT, victorStatue } from './pieces';
+import { brazier } from './pieces';
+import { type Course, redCarpet } from './red-carpet';
 import { flames } from './sky';
+import { type Arms, victorStatue } from './victors';
 
 const FLOOR = 0.074;
 const CHAMPION = { z: -21.6, size: 2.6 };
+const COURSE: Course = [
+  [-10.7, FLOOR],
+  [CHAMPION.z + 2.2, FLOOR],
+];
 const AISLE = 8.4;
 const ROWS = [-12, -19.1, -25.2];
+const ARMS: readonly Arms[] = ['spear', 'trident', 'bow'];
 
 function banner(ctx: Ctx) {
   const [w, h] = [512, 1152];
@@ -44,11 +51,14 @@ export const naturalHistoryMuseum: Restyle = {
     const { kit, atlas, group, onTick } = stage;
     hangBanners(stage, banner, 0.22);
 
-    kit.floor('solid', CRIMSON, -1.5, CHAMPION.z + 2.2, 1.5, -10.7, FLOOR + 0.012);
-    for (const side of [-1, 1])
-      kit.floor('solid', GILT, side * 1.5 - 0.07, CHAMPION.z + 2.2, side * 1.5 + 0.07, -10.7, FLOOR + 0.016);
-    victorStatue(kit, [0, FLOOR, CHAMPION.z], CHAMPION.size);
-    for (const side of [-1, 1]) for (const z of ROWS) victorStatue(kit, [side * AISLE, FLOOR, z], 1.3, -side * 0.55);
+    redCarpet(stage, COURSE, 1.5);
+    victorStatue(kit, [0, FLOOR, CHAMPION.z], CHAMPION.size, 0, { arms: 'bow' });
+    for (const [i, z] of ROWS.entries())
+      for (const side of [-1, 1])
+        victorStatue(kit, [side * AISLE, FLOOR, z], 1.3, -side * 0.55, {
+          arms: ARMS[(i + (side > 0 ? 1 : 0)) % ARMS.length],
+          leftHanded: side < 0,
+        });
 
     const fires: THREE.Vector3[] = [];
     for (const side of [-1, 1]) {

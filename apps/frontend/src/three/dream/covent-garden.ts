@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { makeRng } from '../rng';
+import { shyOfTheEye } from '../shy-scraps';
 import { sendHome } from '../stagecraft/camden-market-tools';
 import type { Restyle, Stage } from '../world-set';
 import { archBouquet } from './covent-garden-flowers';
@@ -7,11 +8,12 @@ import { runway } from './covent-garden-runway';
 import { fashionShow } from './covent-garden-show';
 import { SIGNS } from './covent-garden-signs';
 
+const hsl = { h: 0, s: 0, l: 0 };
 const PETALS = [0xff5fa8, 0xffc4dc, 0xffffff, 0xffe27a];
 
 function confetti({ group, fine, onTick }: Stage) {
   const count = fine ? 90 : 34;
-  const paper = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const paper = shyOfTheEye(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
   paper.userData.surface = 'none';
   const mesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.06, 5).scale(1, 0.7, 1), paper, count);
   mesh.name = 'runway-petals';
@@ -40,15 +42,22 @@ function confetti({ group, fine, onTick }: Stage) {
 
 export const coventGarden: Restyle = {
   signs: SIGNS,
-  paint: (colour, { name }) => {
+  paint: (colour, { name, glows, pictured }) => {
     if (name === 'piazza-setts') colour.lerp(new THREE.Color(4.6, 3.3, 3.9), 0.6);
+    if (!glows || pictured) return;
+    colour.getHSL(hsl, THREE.SRGBColorSpace);
+    const greyOnce = Math.abs(hsl.h - 0.08) < 0.012 && Math.abs(hsl.s - 0.5) < 0.02 && hsl.l < 0.4;
+    if (greyOnce) colour.setHSL(0.92, 0.5, 0.2 + hsl.l * 1.7, THREE.SRGBColorSpace);
   },
-  add: (stage) => {
+  *add(stage) {
     const { kit, london } = stage;
     sendHome(london, (part) => part instanceof THREE.Group && part.getObjectByName('juggling-orb') !== undefined);
     archBouquet(kit);
+    yield;
     runway(stage);
+    yield;
     fashionShow(stage);
+    yield;
     confetti(stage);
   },
 };

@@ -1,4 +1,5 @@
 import { mix, Sculpt, smooth, type Tone } from './figure-sculpt';
+import { Manners } from './manners';
 import { Mannequin, type Outfit } from './street-mannequin';
 import { type Axis, aim, newAxis, newHeading, spell, wrapped } from './street-pose';
 import type { Procession } from './street-procession';
@@ -129,6 +130,7 @@ interface Usher {
   figure: Mannequin;
   boots: Piece[];
   gloves: Piece[];
+  manners: Manners;
 }
 
 /** The city's own guard of honour. One of them has never once been on the beat for long. */
@@ -148,6 +150,7 @@ export class Ushers {
       figure: new Mannequin(puppets, uniform(i)),
       boots: [0, 1].map(() => puppets.piece(BOOT, 0xffffff)),
       gloves: [0, 1].map(() => puppets.piece(GLOVE, 0xfbf3e2)),
+      manners: new Manners(puppets.throng),
     }));
     this.baton = puppets.piece(BATON, 0xffffff);
   }
@@ -156,6 +159,7 @@ export class Ushers {
     const { crew, line, m, pace } = this;
     for (let i = 0; i < crew.length; i++) {
       line.at(t, i * USHERS.apart, m);
+      crew[i].manners.mind(m, t);
       if (m.size < 0.02) {
         crew[i].figure.hide();
         for (const piece of [...crew[i].boots, ...crew[i].gloves]) this.puppets.hide(piece);

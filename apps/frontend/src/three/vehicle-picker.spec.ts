@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeHandle, type VehicleHandle } from './vehicle-kit';
+import { block, makeHandle, type VehicleHandle } from './vehicle-kit';
 import { createVehiclePicker } from './vehicle-picker';
 
 function park(x: number, z: number): VehicleHandle {
@@ -63,6 +63,45 @@ describe('vehiclePicker', () => {
     expect(picker.ahead()).toBeNull();
     look(0.06, 0.4);
     expect(picker.ahead(0.24)).toBe(taxi);
+  });
+});
+
+describe('vehicle one stands in', () => {
+  const enterable = (x: number, z: number) => {
+    const bus = park(x, z);
+    bus.entrance = { way: () => [], inside: () => [] };
+    return bus;
+  };
+
+  it('vehiclePicker_insideAVehicle_findsItUnlessAnotherIsInTheMiddle', () => {
+    const [bus, taxi] = [enterable(0, 0), park(0, -40)];
+    const { look, picker } = street(bus, taxi);
+    expect(picker.ahead()).toBe(taxi);
+    for (const yaw of [1, Math.PI]) {
+      look(yaw);
+      expect(picker.ahead()).toBe(bus);
+    }
+  });
+
+  it.each([
+    ['room', { bounds: block(-1, 0, -2, 1, 2, 2), solids: [block(-1, -0.2, -2, 1, 0, 2)] }, undefined],
+    ['hall', undefined, block(-1, 0, -2, 1, 2, 2)],
+  ])('vehiclePicker_insideThe_%s_meansItWhateverIsBehindTheWalls', (_, room, roof) => {
+    const [bus, taxi] = [enterable(0, 0), park(0, -10)];
+    Object.assign(bus, { room, entrance: { ...bus.entrance, roof } });
+    const { picker } = street(bus, taxi);
+    expect(picker.at(new THREE.Vector2(0, 0))).toBe(bus);
+    expect(picker.ahead()).toBe(bus);
+  });
+
+  it('setHover_fromInside_answersWithoutLightingItUp', () => {
+    const bus = enterable(0, 0);
+    const parts = bus.group.children.length;
+    bus.setHover(true, true);
+    expect(bus.hovered).toBe(true);
+    expect(bus.group.children).toHaveLength(parts);
+    bus.setHover(true, false);
+    expect(bus.group.children.length).toBeGreaterThan(parts);
   });
 });
 

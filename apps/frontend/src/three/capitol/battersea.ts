@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { dyeChimneys, dyeRiver } from '../stagecraft/battersea-river';
 import type { Point } from '../street-kit';
 import type { Restyle } from '../world-set';
-import { banner, broadcastPicture, capitolArt, lampCarriage, noticePicture, screen } from './pieces';
+import { banner, broadcastPicture, capitolArt, lampCarriage, noticePicture, SOOT, screen } from './pieces';
 import { flames, hovercraft, searchlights } from './sky';
 
 const FRONT = 43;
@@ -15,8 +15,8 @@ const STACKS = [
   [14, -43],
 ] as const;
 const LAMPS: readonly Point[] = [
-  [-19.16, 11.4, -46],
-  [19.16, 11.4, -46],
+  [-19.16, 11.2, -46],
+  [19.16, 11.2, -46],
   [-33, 1.1, -42.6],
   [33, 1.1, -42.6],
 ];
@@ -38,13 +38,15 @@ export const battersea: Restyle = {
       72,
       noticePicture('DISTRICT 5  ·  POWER FOR THE CAPITOL', { size: 0.6 })
     );
-    kit.pane(name, 0, 2.95, WALL, 19.4, 1.4);
+    kit.pane(name, 0, 2.95, WALL - 0.07, 19.4, 1.4);
     screen(kit, show, [0, 5.3, WALL + 0.12], [14.4, 7.6]);
+    for (const x of [-6.8, 6.8])
+      for (const y of [5.6, 12.6]) kit.rod('solid', SOOT, [x, y, WALL - 1.1], [x, y, WALL], 0.07);
 
     for (const side of [-1, 1]) {
-      banner(kit, cloth, [side * 14, 14.6, -41.6], [3.6, 8.2]);
-      banner(kit, cloth, [side * 14, 27.4, -41.85], [1.7, 3.9]);
-      banner(kit, cloth, [side * 19.16, 9.9, -41.6], [2.9, 6.5]);
+      banner(kit, cloth, [side * 14, 14.6, -41.6], [3.6, 8.2], 0.48);
+      banner(kit, cloth, [side * 14, 27.4, -41.95], [1.7, 3.9], 0.85);
+      banner(kit, cloth, [side * 19.16, 9.9, -41.6], [2.9, 6.5], 0.42);
     }
     for (const lamp of LAMPS) lampCarriage(kit, lamp);
 

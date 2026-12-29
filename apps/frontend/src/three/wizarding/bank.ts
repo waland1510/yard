@@ -1,5 +1,6 @@
 import type { Restyle } from '../world-set';
 import { crookedBank } from './bank-crooked';
+import { countingDesk } from './bank-desk';
 import { goblinStaff } from './bank-goblins';
 import { goldSlide, hoard } from './bank-gold';
 import { fetters, guardDragon } from './bank-guard';
@@ -17,13 +18,18 @@ export const bank: Restyle = {
     'bank-sign',
     'bank-dial',
   ],
-  add: ({ kit, atlas, group, london, fine, onTick }) => {
+  *add(stage) {
+    const { kit, atlas, group, london, fine, onTick } = stage;
     crookedBank(london, kit);
+    yield;
     bankSigns(kit, atlas);
     fetters(kit);
-    hoard(kit);
+    hoard(stage);
+    yield;
     goblinStaff(kit);
+    countingDesk(kit, 12.5, -24.95, -0.3);
     rooftopRailway(kit);
+    yield;
     for (const tick of [guardDragon, goldSlide, vaultCarts, dialHand]) onTick(tick(group, fine));
   },
 };

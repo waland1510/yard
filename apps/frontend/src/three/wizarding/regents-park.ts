@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { bushInStreet } from '../foliage';
-import { CONE, DISC } from '../front-shapes';
-import { lathed } from '../lathe';
-import { noise, vertexShader } from '../night-shaders';
+import { pointedHat } from '../goods-to-conjure';
 import { makeRng } from '../rng';
 import { gateName } from '../stagecraft/regents-park-gate';
 import type { Painter } from '../street-atlas';
-import { lit, type Point, type StreetKit } from '../street-kit';
+import { lit, type Point } from '../street-kit';
 import type { Restyle, Stage } from '../world-set';
-import { wingedHerd } from './regents-park-herd';
+import { herdAhead, wingedHerd } from './regents-park-herd';
+import { mooredMoon, polishing } from './regents-park-moon';
+import { toadstool } from './regents-park-toadstools';
 
 const HEDGE: Point = [-6.9, 0, -11.6];
 
@@ -51,79 +51,6 @@ const notice: Painter = (ctx, glow, w, h) => {
     ctx.fillText(text, w / 2, h * y, w * 0.9);
   }
 };
-
-const CAP = lathed(
-  [
-    [0.3, 0.14],
-    [0.92, -0.04],
-    [1, 0.06],
-    [0.94, 0.3],
-    [0.72, 0.62],
-    [0.38, 0.86],
-    [0, 0.94],
-  ],
-  14
-);
-const STALK = lathed(
-  [
-    [0.3, 0],
-    [0.17, 0.22],
-    [0.14, 0.7],
-    [0.2, 1],
-  ],
-  8
-);
-
-function toadstool(kit: StreetKit, [x, y, z]: Point, tall: number, wide: number, cap: number, shine: number) {
-  kit.shape(STALK, 'solid', 0xe9dcc6, [x, y, z], [wide, tall, wide]);
-  kit.shape(CAP, 'solid', cap, [x, y + tall * 0.94, z], [wide, wide * 0.8, wide]);
-  kit.shape(DISC, 'glow', lit(shine, 0.9), [x, y + tall * 0.94, z], [wide * 0.86, wide * 0.86, 1], [Math.PI / 2, 0, 0]);
-  const spots = kit.fine ? 9 : 4;
-  for (let i = 0; i < spots; i++) {
-    const [around, up] = [i * 2.4 + 0.9, 0.2 + (i % 3) * 0.26];
-    const out = Math.cos(up * 1.25) * 0.97;
-    const size = wide * (0.13 - (i % 3) * 0.02);
-    const at: Point = [
-      x + Math.sin(around) * out * wide,
-      y + tall * 0.94 + (0.06 + up * 0.98) * wide * 0.8,
-      z + Math.cos(around) * out * wide,
-    ];
-    kit.ball('glow', lit(shine, 1.15), at, [size, size * 0.8, size]);
-  }
-}
-
-function moonrise({ group, onTick }: Stage) {
-  const time = { value: 0 };
-  const light = new THREE.Mesh(
-    new THREE.PlaneGeometry(22, 15),
-    new THREE.ShaderMaterial({
-      uniforms: { time },
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      vertexShader,
-      fragmentShader: `
-      varying vec2 vUv;
-      uniform float time;
-      ${noise}
-      void main(){
-        vec2 p=(vUv-vec2(.5,.36))*vec2(22.,15.);
-        float r=length(p);
-        float mist=noiseAt(p*.5+vec2(time*.12,0.))+.5*noiseAt(p*1.3-vec2(time*.17,0.));
-        float disc=1.-smoothstep(3.1,3.18,r);
-        float seas=.8+.25*noiseAt(p*1.1+4.);
-        vec3 c=vec3(.78,.84,1.)*disc*seas*.75+vec3(.32,.38,.8)*exp(-r*.33)*(.55+.4*mist);
-        gl_FragColor=vec4(c,1.-smoothstep(5.,7.2,r));
-      }`,
-    })
-  );
-  light.name = 'moonrise';
-  light.position.set(0.4, 5.2, -24);
-  group.add(light);
-  onTick((t) => {
-    time.value = t;
-  });
-}
 
 function fireflies({ group, rng, fine, onTick }: Stage) {
   const count = 90;
@@ -177,15 +104,24 @@ function fireflies({ group, rng, fine, onTick }: Stage) {
 
 function hungryHedge({ kit, group, onTick }: Stage) {
   const [x, , z] = HEDGE;
-  kit.ball('solid', 0x141f16, [x, 1.5, z], [1.5, 1.75, 0.55]);
+  kit.ball('solid', 0x141f16, [x, 1.4, z], [1.2, 1.5, 0.34]);
   const leaves = { colours: [0x7fae5c, 0x5f9456, 0x9cc070], spray: 'box' } as const;
   bushInStreet(kit, makeRng(411), { ...leaves, size: [1.75, 1.95, 0.8], cards: kit.fine ? 420 : 90, leaf: 0.5 }, [
     x,
     1.55,
     z,
   ]);
-  kit.shape(CONE, 'solid', 0x5b469c, [x + 0.95, 3.12, z + 0.1], [0.3, 0.75, 0.3], [0.1, 0, -0.42]);
-  kit.shape(CONE, 'solid', 0x5b469c, [x + 0.93, 3.08, z + 0.1], [0.55, 0.1, 0.55], [0.1, 0, -0.42]);
+  if (kit.fine)
+    for (const [i, side] of [-1, 1].entries())
+      bushInStreet(kit, makeRng(97 + i), { ...leaves, size: [0.95, 1.75, 0.42], cards: 170, leaf: 0.46 }, [
+        x + side * 0.72,
+        1.45,
+        z - 0.32,
+      ]);
+  const tilted = new THREE.Matrix4()
+    .makeRotationFromEuler(new THREE.Euler(0.14, 0, -0.36))
+    .setPosition(x + 0.86, 3.12, z + 0.16);
+  kit.within(tilted, () => pointedHat(kit, [0, 0, 0], 0.52, 0x5b469c, 0xc9a253, 0, true, 'solid'));
   kit.light({ colour: 0xffcf7a, intensity: 0.32, reach: 5 }, [x + 0.3, 2.9, z + 2.6]);
   const eye = new THREE.SphereGeometry(1, 12, 8);
   const eyes = new THREE.InstancedMesh(eye, new THREE.MeshBasicMaterial({ vertexColors: false }), 4);
@@ -228,24 +164,33 @@ const GILLS = [0xffc98a, 0xb59cff, 0x8affd9];
 export const regentsPark: Restyle = {
   without: ['park-name', 'park-sunrise', 'park-dapples'],
   atlas: [1024, 512],
-  add: (stage) => {
+  *add(stage) {
+    yield* herdAhead(stage.fine);
     const { kit, atlas, breeze, onTick } = stage;
     gateName(kit, atlas.cell('name', 1010, 124, name));
     const board = atlas.cell('notice', 480, 250, notice);
     kit.slab('solid', 0x4a2f1c, [-6.55, 1.72, -9.86], [2.36, 1.24, 0.06]);
     kit.pane(board, -6.55, 1.14, -9.82, 2.24, 1.16);
     for (const side of [-1, 1]) kit.box('solid', 0x4a2f1c, [-6.55 + side * 1.22, 0.06, -9.86], [0.12, 2.5, 0.12]);
-    for (const [x, z, tall, wide, kind] of PATCH) toadstool(kit, [x, 0.06, z], tall, wide, CAPS[kind], GILLS[kind]);
+    for (const [x, z, tall, wide, kind] of PATCH)
+      toadstool(kit, [x, 0.06, z], {
+        tall,
+        wide,
+        colour: CAPS[kind],
+        shine: GILLS[kind],
+        lean: Math.sin(x * 5) * 0.09,
+      });
     kit.light({ colour: 0xb59cff, intensity: 0.22, reach: 5 }, [6.6, 1.3, -8.6]);
     kit.light({ colour: 0x9fc0ff, intensity: 0.7, reach: 12, size: 1 }, [-1.6, 4.4, -11.4]);
     for (const [x, z, size] of [
       [-2.95, -11.6, 0.42],
       [3.0, -12.4, 0.5],
     ])
-      toadstool(kit, [x, 0.06, z], size * 1.7, size, CAPS[1], GILLS[2]);
-    moonrise(stage);
+      toadstool(kit, [x, 0.06, z], { tall: size * 1.7, wide: size, colour: CAPS[1], shine: GILLS[2] });
+    mooredMoon(stage, atlas.cell('polishing', 480, 250, polishing));
     hungryHedge(stage);
     fireflies(stage);
+    yield;
     wingedHerd(stage, [
       { at: [0.75, 0.08, -14.6], yaw: -0.62, size: 2, beat: 0.17, lift: [0.62, 0.3] },
       { at: [-3, 6.7, -9.3], yaw: 0.8, size: 0.8, beat: 1.5, lift: [0.25, 0.75], hovers: true },

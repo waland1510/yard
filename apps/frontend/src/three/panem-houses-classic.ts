@@ -65,7 +65,7 @@ export const colossus: Facade = (site, extent) => {
     reveal(kit, slot, back, down(wall, 0.86), CREAM);
     ledge(kit, CREAM, [slot.x, slot.y - 0.14, 0], [slot.w + 0.16, 0.14, 0.14]);
   }
-  for (let i = 0; i <= bays; i++) pilaster(site, (i / bays - 0.5) * pitch * bays, 0, wide, tall, 0.32);
+  for (let i = 0; i <= bays; i++) pilaster(site, (i / bays - 0.5) * pitch * bays, 0.01, wide, tall - 0.01, 0.32);
   if (near) beam(kit, 'trim', CREAM, [-w / 2, 0, w / 2, 0.2], 0, 0.36);
   entablature(site, w, tall, 0.4);
 };

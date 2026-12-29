@@ -167,6 +167,9 @@
   padding: 0;
   list-style: none;
   font-size: clamp(13px, 1.2vw, 17px);
+  text-shadow:
+    0 1px 3px #000,
+    0 0 10px #000;
 }
 
 .reveal-map {

@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { bow } from '../confections';
 import { tiledDome } from '../dream-props';
 import { made, type Quad } from '../front-shapes';
 import type { UvRect } from '../mesh-batch';
 import type { Painter } from '../street-atlas';
 import type { Point, StreetKit } from '../street-kit';
+import { bow } from './ribbon-bow';
 
 const [ROUND, TALL] = [3.7, 4.6];
 const [PINK, DEEP, CREAM, FLAPS] = [0xff7ab8, 0xe23f8f, 0xfff0e2, 0xff4f9e];

@@ -3,6 +3,7 @@ import type { LandmarkScene } from '../core/map-data';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
 import { survey } from '../test/set-contract';
+import { atOnce } from './in-turns';
 import { lampsUnder } from './lamp-light';
 import { LANDMARKS } from './landmarks';
 import type { QualityTier } from './post-processing';
@@ -69,7 +70,7 @@ beforeAll(() => {
 afterAll(() => vi.restoreAllMocks());
 
 function visit(name: LandmarkScene, tier: QualityTier) {
-  const set = LANDMARKS[name].build(tier);
+  const set = atOnce(LANDMARKS[name].raise(tier));
   const names: string[] = [];
   set.group.traverse((part) => names.push(part.name));
   return { names, lamps: lampsUnder(set.group).length, ...survey(set) };

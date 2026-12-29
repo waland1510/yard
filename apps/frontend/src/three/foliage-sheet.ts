@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import type { Steps } from './in-turns';
 import type { UvRect } from './mesh-batch';
-import { later } from './paint-later';
+import { laterInTurns } from './paint-later';
 import { type Ink, PixelSheet, type Region } from './pixel-sheet';
 import { makeRng, pickFloat } from './rng';
 
@@ -56,6 +57,7 @@ interface Pen {
 }
 
 const BARK: Ink = [86, 76, 66];
+const LEAVES_AT_ONCE = 24;
 
 const oval: Edge = (along, across) => 0.33 * Math.sin(Math.PI * Math.min(1, along ** 0.78)) - Math.abs(across);
 const blade: Edge = (along, across) => 0.105 * Math.sin(Math.PI * along ** 0.7) - Math.abs(across);
@@ -107,7 +109,7 @@ interface Sprig {
   each: number;
 }
 
-function sprig(pen: Pen, { edge, size, twigs, each }: Sprig) {
+function* sprig(pen: Pen, { edge, size, twigs, each }: Sprig): Steps<void> {
   const { sheet, region, rng } = pen;
   const middle: Spot = [region.x + CELL / 2, region.y + CELL / 2];
   const spots: { at: Spot; angle: number }[] = [];
@@ -131,17 +133,18 @@ function sprig(pen: Pen, { edge, size, twigs, each }: Sprig) {
     [spots[i], spots[j]] = [spots[j], spots[i]];
   }
   const room = CELL / 2 - 4;
-  spots.forEach(({ at, angle }, i) => {
+  for (const [i, { at, angle }] of spots.entries()) {
+    if (i % LEAVES_AT_ONCE === 0) yield;
     const length = pickFloat(rng, size[0], size[1]);
     const tip = Math.hypot(at[0] + Math.cos(angle) * length - middle[0], at[1] + Math.sin(angle) * length - middle[1]);
-    if (tip > room) return;
+    if (tip > room) continue;
     stamp(pen, edge, at, angle, length, leafInk(rng, i / spots.length));
-  });
+  }
 }
 
 const GOLDEN = 2.39996;
 
-function blossomSprig(pen: Pen) {
+function* blossomSprig(pen: Pen): Steps<void> {
   const { sheet, region, rng } = pen;
   const middle: Spot = [region.x + CELL / 2, region.y + CELL / 2];
   const bunches = Array.from({ length: 27 }, (_, i) => {
@@ -152,6 +155,7 @@ function blossomSprig(pen: Pen) {
   for (const { at } of bunches) sheet.stroke(region, middle, at, 1.1, BARK);
   bunches.sort((a, b) => a.order - b.order);
   for (const { at, half, light } of bunches) {
+    yield;
     for (let i = 13; i >= 0; i--) {
       const [turn, out] = [i * GOLDEN + rng(), half * Math.sqrt(i / 14)];
       const size = pickFloat(rng, 11, 16);
@@ -166,7 +170,7 @@ function blossomSprig(pen: Pen) {
   }
 }
 
-function bough({ sheet, region, rng }: Pen) {
+function* bough({ sheet, region, rng }: Pen): Steps<void> {
   const needles = (from: Spot, to: Spot, length: number, tone: number) => {
     const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
     const span = Math.hypot(dx, dy);
@@ -197,12 +201,13 @@ function bough({ sheet, region, rng }: Pen) {
       const y = foot + (top - foot) * (t * 0.9 + rng() * 0.03);
       const reach = (1 - t * 0.78) * pickFloat(rng, 84, 108);
       needles([x, y], [x + side * reach * 0.86, y + reach * pickFloat(rng, 0.5, 0.7)], 15, 130 + 60 * rng());
+      yield;
     }
   }
   needles([x, foot], [x, top], 17, 205);
 }
 
-function bareTwigs({ sheet, region, rng }: Pen) {
+function* bareTwigs({ sheet, region, rng }: Pen): Steps<void> {
   const fork = (from: Spot, angle: number, length: number, half: number, order: number) => {
     const bend = angle + (rng() - 0.5) * 0.4;
     const to: Spot = [from[0] + Math.cos(bend) * length, from[1] + Math.sin(bend) * length];
@@ -213,12 +218,14 @@ function bareTwigs({ sheet, region, rng }: Pen) {
     for (let i = 0; i < shoots; i++)
       fork(to, bend + (i - (shoots - 1) / 2) * pickFloat(rng, 0.5, 0.85), length * 0.76, half * 0.72, order - 1);
   };
+  yield;
   fork([region.x + CELL / 2, region.y + 2], Math.PI / 2, 62, 2.6, 4);
 }
 
-function hangingStrands(pen: Pen) {
+function* hangingStrands(pen: Pen): Steps<void> {
   const { sheet, region, rng } = pen;
   for (let i = 0; i < 12; i++) {
+    yield;
     let at: Spot = [region.x + 20 + i * 19.6 + (rng() - 0.5) * 11, region.y + CELL - 2];
     const steps = Math.round(pickFloat(rng, 15, 30));
     const lean = (rng() - 0.5) * 0.12;
@@ -240,18 +247,19 @@ function hangingStrands(pen: Pen) {
   }
 }
 
-const PAINT: Record<Spray, (pen: Pen, variant: number) => void> = {
+const PAINT: Record<Spray, (pen: Pen, variant: number) => Steps<void>> = {
   plane: (pen) => sprig(pen, { edge: lobed, size: [17, 28], twigs: 18, each: 8 }),
   broad: (pen) => sprig(pen, { edge: oval, size: [12, 18], twigs: 25, each: 10 }),
   blossom: blossomSprig,
-  box: (pen) => {
-    sprig(pen, { edge: oval, size: [11, 16], twigs: 24, each: 11 });
-    sprig(pen, { edge: oval, size: [10, 15], twigs: 24, each: 11 });
+  *box(pen) {
+    yield* sprig(pen, { edge: oval, size: [11, 16], twigs: 24, each: 11 });
+    yield* sprig(pen, { edge: oval, size: [10, 15], twigs: 24, each: 11 });
   },
   fir: bough,
   twig: bareTwigs,
   willow: hangingStrands,
-  leaf: (pen, variant) => {
+  *leaf(pen, variant) {
+    yield;
     const { region } = pen;
     stamp(pen, variant ? oval : lobed, [region.x + 10, region.y + CELL / 2], 0, CELL - 20, [226, 226, 214]);
   },
@@ -272,7 +280,7 @@ export function foliageSheet(): FoliageSheet {
     PLACES[name].map(([column, row], variant) => {
       const region = { x: column * CELL, y: row * CELL, w: CELL, h: CELL };
       const rng = makeRng(name.length * 7001 + column * 31 + row * 977);
-      pieces.push(() => PAINT[name]({ sheet: picture, region, rng }, variant));
+      pieces.push(laterInTurns(() => PAINT[name]({ sheet: picture, region, rng }, variant)));
       return picture.rect(region);
     });
   const rects = {
@@ -290,6 +298,7 @@ export function foliageSheet(): FoliageSheet {
 }
 
 const BARK_SIDE = 256;
+const ROWS_AT_ONCE = 32;
 const PLATES = { across: 20, up: 6 } as const;
 
 interface BarkMaps {
@@ -299,11 +308,12 @@ interface BarkMaps {
 
 let bark: BarkMaps | null = null;
 
-function paintBark(colour: PixelSheet, relief: PixelSheet) {
+function* paintBark(colour: PixelSheet, relief: PixelSheet): Steps<void> {
   const rng = makeRng(4409);
   const plates = Array.from({ length: PLATES.across * PLATES.up }, () => [rng(), rng(), rng()] as const);
   const height = new Float32Array(BARK_SIDE * BARK_SIDE);
   for (let y = 0; y < BARK_SIDE; y++) {
+    if (y % ROWS_AT_ONCE === 0) yield;
     for (let x = 0; x < BARK_SIDE; x++) {
       const [u, v] = [x / BARK_SIDE, y / BARK_SIDE];
       const drift = 0.02 * Math.sin(v * Math.PI * 4) + 0.012 * Math.sin(v * Math.PI * 10 + u * Math.PI * 2);
@@ -327,6 +337,7 @@ function paintBark(colour: PixelSheet, relief: PixelSheet) {
     height[((y + BARK_SIDE) % BARK_SIDE) * BARK_SIDE + ((x + BARK_SIDE) % BARK_SIDE)];
   const slope = new THREE.Vector3();
   for (let y = 0; y < BARK_SIDE; y++) {
+    if (y % ROWS_AT_ONCE === 0) yield;
     for (let x = 0; x < BARK_SIDE; x++) {
       const h = at(x, y);
       const tone = 128 + 84 * h + (rng() - 0.5) * 22;
@@ -341,7 +352,7 @@ export function barkMaps(): BarkMaps {
   if (bark) return bark;
   const colour = new PixelSheet(BARK_SIDE, BARK_SIDE, [0, 0, 0]);
   const relief = new PixelSheet(BARK_SIDE, BARK_SIDE, [0, 0, 0]);
-  const paint = later(() => paintBark(colour, relief));
+  const paint = laterInTurns(() => paintBark(colour, relief));
   const tiled = (picture: PixelSheet, space: THREE.ColorSpace) => {
     const texture = picture.texture([paint]);
     texture.colorSpace = space;

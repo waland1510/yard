@@ -5,7 +5,9 @@ import { FINE_RING } from '../front-shapes';
 import { CENTRE_POSE, ICE_LEVEL } from '../ice-skaters';
 import { markRestless } from '../mesh-flags';
 import { modelled } from '../modelled';
+import { gather, Throng } from '../throng';
 import type { Stage } from '../world-set';
+import { bead } from './blooms';
 import { roomToDance } from './somerset-house-globe';
 
 const REACH = 0.7;
@@ -107,7 +109,7 @@ const penguin = (fine: boolean) =>
     kit.shape(round, 'solid', suit, [0, 0.82, 0.01], [0.175, 0.165, 0.165]);
     for (const side of [-1, 1]) {
       kit.ball('solid', shirt, [side * 0.065, 0.81, 0.105], [0.075, 0.09, 0.07]);
-      kit.bud('solid', 0x1c1626, [side * 0.06, 0.835, 0.175], 0.022, 0);
+      bead(kit, 'solid', 0x1c1626, [side * 0.06, 0.835, 0.175], 0.022);
       kit.slab('solid', suit, [side * 0.3, 0.52, -0.01], [0.06, 0.34, 0.15], [0, 0, side * 0.62]);
       kit.ball('solid', orange, [side * 0.1, 0.04, 0.08], [0.085, 0.035, 0.13]);
     }
@@ -144,6 +146,8 @@ export function penguins({ group, fine, onTick }: Stage) {
   line.frustumCulled = false;
   line.castShadow = fine;
   group.add(line);
+  const waddlers = new Throng();
+  gather(group, waddlers);
   const bird = new THREE.Object3D();
   bird.rotation.order = 'YXZ';
   onTick((t) => {
@@ -157,7 +161,9 @@ export function penguins({ group, fine, onTick }: Stage) {
       bird.scale.setScalar(i === PARADE - 1 ? 0.72 : 1);
       bird.updateMatrix();
       line.setMatrixAt(i, bird.matrix);
+      waddlers.stands(x, ICE_LEVEL, z, 0.26, 1.1);
     }
+    waddlers.settle();
     line.instanceMatrix.needsUpdate = true;
   });
 }

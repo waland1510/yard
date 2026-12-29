@@ -178,6 +178,22 @@ describe.each(DISTRICTS)('houses of %s', (_, look) => {
     }
   });
 
+  it('buildHouse_bay_showsOneRoomThroughAllWindowsOfAFloor', () => {
+    const [kit, rng] = [kitFor(true), makeRng(21)];
+    buildHouse(kit, { ...dress().house(rng), bay: true }, rng, true);
+    const [meshes, floors] = [kit.glazing.meshes(1), new Map<number, Set<string>>()];
+    for (const { attributes } of meshes.map(({ geometry }) => geometry)) {
+      const { roomPlace: place, roomMood: mood, position } = attributes;
+      for (let i = 0; i < position.count; i += 4) {
+        if (place.getX(i) === 0) continue;
+        const floor = Math.round(position.getY(i));
+        const room = [mood.getX(i), mood.getZ(i), mood.getW(i)].join(' ');
+        floors.set(floor, (floors.get(floor) ?? new Set()).add(room));
+      }
+    }
+    expect([...floors.values()].map(({ size }) => size)).toEqual([1, 1]);
+  });
+
   it('buildHouse_onLow_hasNoRoomsNorGoods', () => {
     const { kit } = houseOn(false);
     expect(kit.glazing.meshes(1)).toEqual([]);
@@ -219,9 +235,28 @@ it('turnCorners_besideASet_facesTheJunctionBehindIt', () => {
   const kit = kitFor(true);
   const dressing = LOOKS.bloomsbury.dress(new StreetAtlas(), makeRng(3));
   const site = { roads: ['north'], rivers: new Set<never>(), stations: [], scene: new Set(['NE'] as const) } as const;
-  kit.at(0, 0, 0, Math.PI, () => turnCorners(kit, dressing, site, 'north', 8.2, { along: 40, out: 45 }));
+  kit.at(0, 0, 0, Math.PI, () =>
+    turnCorners(kit, dressing, site, { dir: 'north', row: 8.2, rng: makeRng(7) }, { along: 40, out: 45 })
+  );
   const { min, max } = boundsOf(kit, 'wall');
   expect(min.x).toBeCloseTo(16.3, 1);
   expect(max.x).toBeCloseTo(45, 1);
   expect(max.z).toBeLessThanOrEqual(-39.9);
+});
+
+it('turnCorners_shutStreet_letsNobodyLookPastItsHouses', () => {
+  const kit = kitFor(true);
+  const dressing = LOOKS.bloomsbury.dress(new StreetAtlas(), makeRng(3));
+  const site = { roads: ['north'], rivers: new Set<never>(), stations: [], scene: new Set(['NE'] as const) } as const;
+  const shut = { across: { north: 33 }, from: 20, tall: 3 };
+  const arm = { dir: 'north', row: 8.2, rng: makeRng(7) } as const;
+  kit.at(0, 0, 0, Math.PI, () => turnCorners(kit, dressing, site, arm, { along: 40, out: 45, shut }));
+  const solid = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const walls = [...kit.layers.values()].map((layer) => new THREE.Mesh(layer.geometry(), solid));
+  const ray = new THREE.Raycaster();
+  const past = Array.from({ length: 41 }, (_, i) => (i / 20 - 1) * 1.2).filter((turn) => {
+    ray.set(new THREE.Vector3(20.2, 1.7, -36.5), new THREE.Vector3(Math.cos(turn), 0, Math.sin(turn)));
+    return ray.intersectObjects(walls).length === 0;
+  });
+  expect(past).toEqual([]);
 });

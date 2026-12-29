@@ -3,7 +3,7 @@ import { paintTexture } from '../canvas-textures';
 import type { Ctx, Painter } from '../street-atlas';
 import type { Rect } from '../vehicle-atlas';
 import { cachedTexture } from '../vehicle-kit';
-import { ledBoard, notice, roadworks, shopBoard } from './signs';
+import { ledBoard, roadworks, shopBoard } from './signs';
 import { riders, saloon } from './vehicle-art-riders';
 
 export const ART_SHEET = [1024, 1024] as const;
@@ -11,8 +11,6 @@ export const ART = {
   subway: [0, 0, 640, 128],
   dock: [640, 0, 192, 288],
   totem: [832, 0, 192, 288],
-  board: [0, 128, 384, 192],
-  paper: [384, 128, 256, 192],
   sorry: [0, 320, 704, 112],
   bikes: [704, 320, 320, 112],
   mitten: [0, 432, 704, 112],
@@ -114,12 +112,6 @@ const PICTURES: Record<ArtName, Painter> = {
     ['Good luck.', 28, '#8ff0dc', 600],
   ]),
   totem,
-  board: ledBoard([
-    ['NEXT TRAIN', '2 MIN'],
-    ['ONE AFTER', '2 MIN'],
-    ['HONESTLY', '2 MIN'],
-  ]),
-  paper: notice({ title: 'IMPROVED!', lines: ['ESCALATOR', 'IS NOW', 'STAIRS'] }),
   sorry: lines('#f3c53c', [
     ['SORRY!  THE MUSICAL', 58, '#7a1f2a'],
     ['Now in its ninth detour', 30, '#2b2320', 600],

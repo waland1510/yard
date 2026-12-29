@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { atOnce, type Steps } from './in-turns';
+import { isClearGlass } from './mesh-flags';
 
 export interface Part {
   /** The mesh's name. The batches of a StreetKit set are called `set-` and the layer: `set-wall`, `set-trim`. */
@@ -16,7 +18,8 @@ export type Paint = (colour: THREE.Color, part: Part) => void;
 
 type Coloured = THREE.Material & { color: THREE.Color };
 
-const STEPS = 2048;
+const TONES = 2048;
+const AT_A_TIME = 60_000;
 
 const isColoured = (material: THREE.Material): material is Coloured =>
   'color' in material && material.color instanceof THREE.Color;
@@ -34,7 +37,7 @@ function painted(colours: THREE.BufferAttribute | THREE.InterleavedBufferAttribu
   const known = new Map<number, THREE.Color>();
   for (let i = 0; i < count; i++) {
     const [r, g, b] = [colours.getX(i), colours.getY(i), colours.getZ(i)];
-    const key = (Math.round(r * STEPS) * 65536 + Math.round(g * STEPS)) * 65536 + Math.round(b * STEPS);
+    const key = (Math.round(r * TONES) * 65536 + Math.round(g * TONES)) * 65536 + Math.round(b * TONES);
     let next = known.get(key);
     if (!next) {
       next = new THREE.Color(r, g, b);
@@ -72,12 +75,23 @@ function liesFlat(mesh: THREE.Mesh) {
   return extent.y < 0.3 && extent.x * extent.z > 30;
 }
 
-export function repaint(group: THREE.Object3D, paint: Paint) {
+const cornersOf = ({ geometry: { attributes } }: THREE.Mesh) => attributes.color?.count ?? 0;
+
+export function* repaintInTurns(group: THREE.Object3D, paint: Paint): Steps<void> {
   const shapes = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
   const done = new Set<THREE.Material>();
   group.updateMatrixWorld(true);
+  const meshes: THREE.Mesh[] = [];
   group.traverse((mesh) => {
-    if (!(mesh instanceof THREE.Mesh) || isAlive(mesh)) return;
+    if (mesh instanceof THREE.Mesh && !isAlive(mesh)) meshes.push(mesh);
+  });
+  let corners = 0;
+  for (const mesh of meshes) {
+    corners += cornersOf(mesh);
+    if (corners > AT_A_TIME) {
+      corners = cornersOf(mesh);
+      yield;
+    }
     const materials: THREE.Material[] = [mesh.material].flat();
     const [first] = materials;
     const part: Part = {
@@ -91,19 +105,21 @@ export function repaint(group: THREE.Object3D, paint: Paint) {
         new THREE.InstancedBufferAttribute(painted(mesh.instanceColor, (c) => paint(c, part)).array, 3),
         { usage: mesh.instanceColor.usage }
       );
-      return;
+      continue;
     }
     const { geometry }: { geometry: THREE.BufferGeometry } = mesh;
     if (first.vertexColors && geometry.hasAttribute('color')) {
       const known = shapes.get(geometry) ?? recoloured(geometry, (colour) => paint(colour, part));
       shapes.set(geometry, known);
       mesh.geometry = known;
-      return;
+      continue;
     }
     for (const material of materials) {
-      if (done.has(material) || !isColoured(material)) continue;
+      if (done.has(material) || !isColoured(material) || isClearGlass(material)) continue;
       done.add(material);
       paint(material.color, part);
     }
-  });
+  }
 }
+
+export const repaint = (group: THREE.Object3D, paint: Paint) => atOnce(repaintInTurns(group, paint));

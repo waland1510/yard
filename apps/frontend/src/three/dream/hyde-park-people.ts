@@ -1,5 +1,6 @@
 import { CONE } from '../front-shapes';
-import { type StillLook, type StillPose, seated, stillFigure } from '../still-figure';
+import { neighbour } from '../neighbour';
+import { type StillLook, type StillPose, seated } from '../still-figure';
 import type { Point, StreetKit } from '../street-kit';
 
 const LOOKS: readonly StillLook[] = [
@@ -47,7 +48,7 @@ const LOOKS: readonly StillLook[] = [
   {
     skin: 0x6b432c,
     hair: 0x1d1519,
-    hairstyle: 'bun',
+    hairstyle: 'bob',
     cut: 'dress',
     coat: 0xc9a8ff,
     legs: 0x6b432c,
@@ -55,6 +56,8 @@ const LOOKS: readonly StillLook[] = [
     shirt: 0xffffff,
   },
 ];
+
+const ON_THE_GROUND = 0.1;
 
 /** Sits on a seat of the height given above the point. */
 export function sitter(
@@ -73,8 +76,7 @@ export function sitter(
       kit.ball('solid', look.skin, [0, seat + 0.74, 0.04], [0.12, 0.14, 0.11]);
       return;
     }
-    const { body, head } = stillFigure(look, seated(seat, pose), 'far');
-    for (const part of [body, ...head]) {
+    for (const part of neighbour(look, seated(seat, pose), seat < ON_THE_GROUND ? 'near' : 'far')) {
       kit.shape(part, 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
       part.dispose();
     }

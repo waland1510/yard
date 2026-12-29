@@ -5,6 +5,7 @@ import { CONE, RING } from '../front-shapes';
 import { lathed } from '../lathe';
 import { modelled } from '../modelled';
 import { BULB, lit, type StreetKit } from '../street-kit';
+import { cloak, harness, plume } from './buckingham-palace-harness';
 
 const STEEL = 0x9aa2b6;
 const SHADE = 0x6a7186;
@@ -99,9 +100,8 @@ function plates(sides: number, near: boolean) {
   return { ball, turned, shell, trim, along, hoop };
 }
 
-/** Far suits march behind the railings, so they go without the trimmings. */
-export function suitOfArmour(near: boolean) {
-  const sides = near ? 18 : 7;
+export function suitOfArmour(near: boolean, dressed = near) {
+  const sides = near ? 18 : dressed ? 10 : 7;
   const { ball, turned, shell, trim, along, hoop } = plates(sides, near);
   const rows = near ? 2 : 1;
 
@@ -144,8 +144,12 @@ export function suitOfArmour(near: boolean) {
       kit.ball('solid', BRASS, chest(1.33, 0), [0.036, 0.046, 0.016]);
       kit.ball('solid', 0x7b2bd0, [0, 1.33, chest(1.33, 0)[2] + 0.012], [0.018, 0.025, 0.012]);
     }
-    const cloak = new THREE.CylinderGeometry(0.2, 0.47, 1.22, sides, 1, true, Math.PI * 0.56, Math.PI * 0.88);
-    kit.shape(cloak, 'solid', CLOAK, [0, 0.83, -0.03], [1.12, 1, 0.8]);
+    if (dressed) cloak(kit, near);
+    else {
+      const cloth = new THREE.CylinderGeometry(0.2, 0.47, 1.22, sides, 1, true, Math.PI * 0.56, Math.PI * 0.88);
+      kit.shape(cloth, 'solid', CLOAK, [0, 0.83, -0.03], [1.12, 1, 0.8]);
+      cloth.dispose();
+    }
   });
 
   const helm = modelled((kit) => {
@@ -156,7 +160,8 @@ export function suitOfArmour(near: boolean) {
       along(8, (s) => skull(0.006)(0.228, (s - 0.5) * 1.9)),
       0.006
     );
-    for (let i = 0; i < 9; i++) {
+    if (dressed) plume(kit, near);
+    for (let i = 0; !dressed && i < 9; i++) {
       const [far, size] = [i * 0.3, 0.034 + 0.022 * Math.sin(0.5 + i * 0.3)];
       kit.bud(
         'solid',
@@ -205,6 +210,10 @@ export function suitOfArmour(near: boolean) {
       kit.ball('solid', STEEL, [0.018, -BONE - 0.02, -0.034 + i * 0.024], [0.036, 0.042, 0.013]);
   });
   const leg = modelled((kit) => {
+    if (dressed) {
+      harness(kit, near);
+      return;
+    }
     turned(kit, SHADE, [0.062, -0.42, 0.09, -0.12, 0.08, 0.05]);
     turned(kit, STEEL, [0.046, -0.86, 0.073, -0.62, 0.058, -0.45]);
     ball(kit, BRASS, [0, -0.44, 0.015], [0.066, 0.07, 0.07]);

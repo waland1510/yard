@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CabinInside, CabinTrip } from './cabin-inside';
 import { CabinKit, cabinLight, type Spot } from './cabin-kit';
-import { CAR, HORSES, REACH, shell, shellWall } from './panem-chariot';
+import { CAR, HORSES, REACH, shell, shellWall } from './capitol/room-sunwheel-plan';
 import { DOCK, horseBody, horseHead, horseTail, NECK } from './panem-chariot-horse';
 import { makeRng } from './rng';
 

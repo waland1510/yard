@@ -7,7 +7,7 @@ import type { Journey } from '../stores/journey-store';
 import { Cabin } from './journey-cabin';
 
 function wordsInside(theme: Journey['theme'], ride: TransportKind, hushed = false) {
-  const trip = { ride, theme, hushed, role: 'detective1', destination: 101 } as const;
+  const trip = { ride, theme, hushed, onFoot: false, role: 'detective1', destination: 101 } as const;
   const line = journeyLine(trip, '', []);
   const journey: Journey = { ...trip, id: 1, controller: new AbortController(), line, place: 'Toque Gardens' };
   return render(<Cabin journey={journey} built={false} />).container.textContent;

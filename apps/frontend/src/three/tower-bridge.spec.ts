@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { LIFT_PERIOD, STEAMER_CROSSING } from '../core/bridge-timing';
 import { landmarkScene, TOWER_BRIDGE } from '../core/map-data';
 import { installMatchMedia } from '../test/match-media';
+import { CORDON } from './street-cordon';
 import { buildTowerBridge } from './tower-bridge';
 import { BRIDGE_DEPTH, HALF_GAP, liftAngle, OPEN_ANGLE, shipCourse } from './tower-bridge-ships';
 
@@ -26,6 +27,17 @@ afterEach(() => vi.restoreAllMocks());
 
 it('landmarkScene_towerBridge_isFoundAtItsStop', () => {
   expect(landmarkScene(TOWER_BRIDGE)).toBe('tower-bridge');
+});
+
+it.each(['low', 'high'] as const)('towerBridge_railingAt_%s_guardsTheQuayUpToTheClosedRoad', (quality) => {
+  installMatchMedia(true);
+  const { group, dispose } = buildTowerBridge(quality);
+  group.updateMatrixWorld(true);
+  const west = new THREE.Vector3(-1, 0, 0);
+  const guarded = (along: number) =>
+    new THREE.Raycaster(new THREE.Vector3(-12.5, 1.25, along), west, 0, 2).intersectObject(group).length > 0;
+  for (const along of [-CORDON, -36.5, -2.5, 8.5, CORDON]) expect(guarded(along)).toBe(true);
+  dispose();
 });
 
 it('towerBridge_fullCycle_keepsTheShippingChannelClear', () => {

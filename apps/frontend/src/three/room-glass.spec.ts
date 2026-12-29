@@ -51,6 +51,19 @@ it('glazing_onePane_standsOnTheMiddleOfItsSill', () => {
   expect(geometry.boundingBox?.max.toArray()).toEqual([2.5, 3, 0]);
 });
 
+it('glazing_windowsOneCanLookInto_haveRealRoomsWaitingBehindThem', () => {
+  const real = (outlook: Outlook, size: readonly [number, number] = [1, 2]) => {
+    const glazing = new Glazing();
+    glazing.pane(HERE, outlook, [0, 1, 0], size, 0.5);
+    return glazing.meshes(1)[0].children.length > 0;
+  };
+  const shop: Outlook = { ...PARLOUR, kind: 'shop' };
+  const overADoor: Outlook = { ...PARLOUR, room: [3, 4, 4, 2.3] };
+  expect([PARLOUR, { ...PARLOUR, kind: 'office' } as const].map((outlook) => real(outlook))).toEqual([true, true]);
+  expect([shop, { ...shop, guest: 'drinkers' } as const].map((outlook) => real(outlook))).toEqual([false, true]);
+  expect([real(overADoor), real(PARLOUR, [0.5, 1])]).toEqual([false, false]);
+});
+
 it('glazing_warmthLeftToLuck_asksForNone', () => {
   expect(roomNumber(PARLOUR) % 1).toBe(0);
 });

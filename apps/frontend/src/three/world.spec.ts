@@ -255,6 +255,7 @@ it('prepare_graphicsContextLostMeanwhile_letsTheStreetBeSeenAnyway', async () =>
 
 it('prepareHidden_whileTheSetsGetReady_keepsThePictureGoingUntilTheWorldEnds', async () => {
   const sets = [new THREE.Group()];
+  rehearseHidden.mockReturnValueOnce(new Promise(() => undefined));
   void world.prepareHidden(sets);
   render.mockClear();
   await frames(5);
@@ -265,6 +266,37 @@ it('prepareHidden_whileTheSetsGetReady_keepsThePictureGoingUntilTheWorldEnds', a
   world.destroy();
   expect(signal.aborted).toBe(true);
   expect(release).toHaveBeenCalledOnce();
+});
+
+it('prepareHidden_nobodyNeedsTheSetsAnyMore_stops', async () => {
+  const ride = new AbortController();
+  rehearseHidden.mockReturnValueOnce(new Promise(() => undefined));
+  void world.prepareHidden([new THREE.Group()], ride.signal);
+  const [, signal] = rehearseHidden.mock.lastCall ?? [];
+  expect(signal.aborted).toBe(false);
+  ride.abort();
+  expect(signal.aborted).toBe(true);
+});
+
+it('world_aStreetTakenDown_keepsOnlyTheTexturesThatAreStillSeen', async () => {
+  const plate = (map: THREE.Texture) => new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial({ map }));
+  const released: string[] = [];
+  const texture = (name: string) => {
+    const made = new THREE.Texture();
+    made.addEventListener('dispose', () => released.push(name));
+    return made;
+  };
+  const [own, shared, bus] = ['own', 'shared', 'bus'].map(texture);
+  const street = new THREE.Group();
+  const kept = plate(bus);
+  street.add(plate(own), plate(shared), kept);
+  world.scene.add(street, plate(shared));
+
+  world.scene.attach(kept);
+  world.scene.remove(street);
+  street.clear();
+  await frames(1);
+  expect(released).toEqual(['own']);
 });
 
 it('world_resizedBeforeItsFirstFrame_waitsUntilItMayDraw', async () => {
@@ -298,4 +330,18 @@ it.each([
   world.setQuality(tier);
   vi.advanceTimersByTime(100);
   expect(world.scene.getObjectByName('stars')?.visible).toBe(drawn);
+});
+
+it('world_inSlowMotion_holdsUpTheStreetButNotThePlayer', async () => {
+  const passed = { street: 0, player: 0 };
+  world.addTick((dt, _, own) => {
+    passed.street += dt;
+    passed.player += own;
+  });
+  await frames(10);
+  expect(passed.street).toBeCloseTo(passed.player, 5);
+  const before = { ...passed };
+  world.setPace(0.2);
+  await frames(50);
+  expect((passed.street - before.street) / (passed.player - before.player)).toBeCloseTo(0.2, 2);
 });

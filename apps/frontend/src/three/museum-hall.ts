@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ARCHIVOLT, type Hole, pierced, reveal, SPANDREL } from './front-shapes';
+import type { Steps } from './in-turns';
 import type { StreetKit } from './street-kit';
 import { shade, tinted } from './street-kit';
 import { BLUE, BUFF, colonnette, PALE, PLINTH, RUST, stripedRing, stripedSkin } from './terracotta';
@@ -15,6 +16,8 @@ export const WALL = 11.32;
 const PIER = 1.44;
 const FLOOR_ABOVE = 7.1;
 export const EAVES = 13.2;
+export const ALCOVE = { deep: 3.5, tall: 6.6 } as const;
+const LOFT = 2.6;
 const RISE = 7.33;
 const HALF_SPAN = 12.33;
 
@@ -51,14 +54,29 @@ function alcove(kit: StreetKit, side: number, rng: Rng) {
     for (const [k, z] of [-0.2, -0.48].entries())
       colonnette(kit, [side * (LOW.w / 2 - 0.1 - k * 0.2), 0.5, z], spring - 0.5, 0.082, k ? RUST : PALE);
     kit.box('solid', PLINTH, [side * (LOW.w / 2 - 0.1), 0, -0.4], [0.66, 0.5, 0.86]);
-    kit.at((side * BAY) / 2, 0, -2.2, -side * (Math.PI / 2), () => stripedSkin(kit, 0.72)(-1.6, 0, 1.6, 6.6));
+    kit.at((side * BAY) / 2, 0, -2.2, -side * (Math.PI / 2), () => stripedSkin(kit, 0.72)(-1.6, 0, 1.6, ALCOVE.tall));
   }
-  kit.sheet('solid', 0x4a3428, [-BAY / 2, 6.6, -3.5], [BAY, 0, 0], [0, 0, 2.9]);
-  kit.at(0, 0, -3.5, 0, () => stripedSkin(kit, 0, 0, tinted(BUFF, 0.8))(-BAY / 2, 0, BAY / 2, 6.6));
+  kit.sheet('solid', 0x4a3428, [-BAY / 2, ALCOVE.tall, -ALCOVE.deep], [BAY, 0, 0], [0, 0, 2.9]);
+  kit.at(0, 0, -ALCOVE.deep, 0, () => stripedSkin(kit, 0, 0, tinted(BUFF, 0.8))(-BAY / 2, 0, BAY / 2, ALCOVE.tall));
+  kit.sheet(
+    'solid',
+    PLINTH,
+    [BAY / 2, ALCOVE.tall - 0.15, -ALCOVE.deep - 0.1],
+    [-BAY, 0, 0],
+    [0, FLOOR_ABOVE + 0.25 - ALCOVE.tall, ALCOVE.deep + 0.1 - LOFT]
+  );
   kit.at(side * (0.74 - BAY / 2), 0, -1.98, side * (Math.PI / 2), () => {
     const niche: Hole = { x: 0, y: 0.6, w: 2.1, h: 3.7, arched: true };
     const top = niche.y + niche.h - niche.w / 2;
-    const cases = { kind: 'shop', room: [2.1, 3.9, 1.5, 0.1], panes: [2, 4], light: 1, warmth: 1, drapes: 0 } as const;
+    const cases = {
+      kind: 'shop',
+      room: [2.1, 3.9, 1.5, 0.1],
+      panes: [2, 4],
+      light: 1,
+      warmth: 1,
+      drapes: 0,
+      stock: 'finds',
+    } as const;
     kit.room({ ...cases, bars: { colour: shade(IRON), width: 0.06 } }, [0, niche.y, 0.02], [niche.w, niche.h], rng());
     kit.shape(SPANDREL, 'wall', tinted(BUFF, 0.8), [0, top, 0.04], [niche.w + 0.04, niche.w + 0.04, 1]);
     stripedRing(kit, { x: 0, spring: top, radius: niche.w / 2 + 0.24, thick: 0.26, z: 0.02, out: 0.12, stones: 17 });
@@ -92,8 +110,8 @@ function gallery(kit: StreetKit) {
       reveal(kit, hole, 0.3, BUFF, PALE, 'solid');
       for (const side of [-1, 1]) colonnette(kit, [hole.x + side * 0.88, hole.y, -0.18], spring - hole.y, 0.07);
     }
-    kit.sheet('solid', tinted(BUFF, 0.45), [-BAY / 2, height, -2.6], [BAY, 0, 0], [0, 0, 2.6], tinted(BUFF, 0.6));
-    kit.at(0, 0, -2.6, 0, () => {
+    kit.sheet('solid', tinted(BUFF, 0.45), [-BAY / 2, height, -LOFT], [BAY, 0, 0], [0, 0, LOFT], tinted(BUFF, 0.6));
+    kit.at(0, 0, -LOFT, 0, () => {
       kit.sheet('solid', tinted(BUFF, 0.5), [-BAY / 2, 0, 0], [BAY, 0, 0], [0, height, 0], tinted(BUFF, 0.72));
       for (const x of [-1.5, 1.5]) {
         kit.sheet('glow', daylight[0], [x - 0.85, 1.5, 0.03], [1.7, 0, 0], [0, 3, 0], daylight[1]);
@@ -204,7 +222,7 @@ function truss(kit: StreetKit) {
   }
 }
 
-export function museumHall(kit: StreetKit, rng: Rng): void {
+export function* museumHall(kit: StreetKit, rng: Rng): Steps<void> {
   for (const side of [-1, 1]) {
     kit.at(side * WALL, 0, FIRST, (-side * Math.PI) / 2, () => {
       for (let i = 0; i <= BAYS; i++) {
@@ -216,6 +234,7 @@ export function museumHall(kit: StreetKit, rng: Rng): void {
         });
       }
     });
+    yield;
   }
   for (let i = 0; i <= BAYS; i++) kit.at(0, 0, FIRST - i * BAY, 0, () => truss(kit));
   for (let i = 0; i < BAYS; i++) {

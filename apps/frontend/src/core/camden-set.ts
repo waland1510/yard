@@ -2,10 +2,8 @@
 export const BEAT = 0.5;
 export const SET_LENGTH = 32 * BEAT;
 const roots = [40, 43, 45, 48, 40, 43, 50, 45];
-let recording: AudioBuffer | null = null;
 
-export function camdenSet(audio: AudioContext) {
-  if (recording) return recording;
+export function* camdenSet(audio: AudioContext) {
   const rate = Math.min(audio.sampleRate, 22050);
   const buffer = audio.createBuffer(1, rate * SET_LENGTH, rate);
   const samples = buffer.getChannelData(0);
@@ -51,8 +49,8 @@ export function camdenSet(audio: AudioContext) {
           samples[start + i] += hat + (offbeat ? 0 : drum);
         }
       }
+      yield;
     }
   }
-  recording = buffer;
-  return recording;
+  return buffer;
 }

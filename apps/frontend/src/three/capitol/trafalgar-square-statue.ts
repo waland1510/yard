@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { CONE, DRUM, FINE_RING, flatUv, made, type Quad } from '../front-shapes';
+import type { Steps } from '../in-turns';
 import { lathed } from '../lathe';
 import { markRestless } from '../mesh-flags';
 import { modelled } from '../modelled';
-import { clay, type Limb, type Lump, sculpt } from '../sculpture';
+import { type Cast, clay, type Field, type Limb, type Lump, sculpt, sculptAhead } from '../sculpture';
 import { lit, type Point, type StreetKit } from '../street-kit';
 import { TIN } from './trafalgar-square-tin';
 
@@ -111,20 +112,31 @@ const TURNTABLE = [
   [0, 0.88],
 ] as const;
 
+const FIELDS = CASTS.map(({ parts, soft }) => clay(parts, soft));
+
+const castsAt = (fine: boolean) =>
+  CASTS.map(({ low, high, colour, rough }, i): [Field, Cast] => [
+    FIELDS[i],
+    {
+      low,
+      high,
+      cell: (fine ? 0.042 : 0.07) * rough,
+      colour: new THREE.Color(colour),
+      patina: new THREE.Color(colour).multiplyScalar(0.45),
+    },
+  ]);
+
+export function* gentlemanAhead(fine: boolean): Steps<void> {
+  for (const [field, cast] of castsAt(fine)) yield* sculptAhead(field, cast);
+}
+
 function gentleman(fine: boolean) {
-  const cell = fine ? 0.042 : 0.07;
   return modelled((plain) => {
     const kit = Object.assign(plain, { fine });
-    for (const { parts, soft, low, high, colour, rough } of CASTS) {
-      const cast = sculpt(clay(parts, soft), {
-        low,
-        high,
-        cell: cell * rough,
-        colour: new THREE.Color(colour),
-        patina: new THREE.Color(colour).multiplyScalar(0.45),
-      });
-      kit.shape(cast, 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
-      cast.dispose();
+    for (const [field, cast] of castsAt(fine)) {
+      const limb = sculpt(field, cast);
+      kit.shape(limb, 'solid', 0xffffff, [0, 0, 0], [1, 1, 1]);
+      limb.dispose();
     }
     coat(kit);
     for (const side of [-1, 1]) {

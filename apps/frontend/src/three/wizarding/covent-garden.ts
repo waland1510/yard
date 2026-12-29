@@ -20,13 +20,16 @@ function gone(x: number, y: number, z: number) {
 
 export const coventGarden: Restyle = {
   signs: SIGNS,
-  add: (stage) => {
+  *add(stage) {
     const { london } = stage;
     clearOut(london, gone);
+    yield;
     sendHome(london, (part) => part instanceof THREE.Group && part.getObjectByName('juggling-orb') !== undefined);
     floatingCandles(stage);
     flyingCarpets(stage);
+    yield;
     candleConcert(stage);
+    yield;
     restlessPots(stage);
   },
 };

@@ -137,6 +137,45 @@ const chart: Painter = (ctx, glow, w, h) => {
   draw(glow);
 };
 
+const TRAINS = [
+  ['9.05', 'The seaside'],
+  ['9.20', 'The seaside, slowly'],
+  ['9.45', 'Somewhere else'],
+  ['10.10', 'Back again'],
+] as const;
+
+const departures: Painter = (ctx, glow, w, h) => {
+  for (const layer of [ctx, glow]) {
+    layer.globalAlpha = layer === glow ? 0.35 : 1;
+    layer.fillStyle = '#d9cba4';
+    layer.fillRect(0, 0, w, h);
+    layer.fillStyle = '#5a1a1c';
+    layer.fillRect(0, 0, w, h * 0.2);
+    layer.textBaseline = 'middle';
+    layer.textAlign = 'center';
+    layer.fillStyle = '#ecdfba';
+    layer.font = `700 ${h * 0.13}px "Gill Sans", "Trebuchet MS", sans-serif`;
+    layer.fillText('DEPARTURES', w / 2, h * 0.108, w * 0.9);
+    layer.textAlign = 'left';
+    for (const [i, [at, where]] of TRAINS.entries()) {
+      const y = h * (0.3 + i * 0.148);
+      layer.fillStyle = i % 2 ? 'rgba(90, 26, 28, 0.1)' : 'rgba(0, 0, 0, 0)';
+      layer.fillRect(w * 0.04, y - h * 0.074, w * 0.92, h * 0.148);
+      layer.fillStyle = '#5a1a1c';
+      layer.font = `700 ${h * 0.095}px "Gill Sans", "Trebuchet MS", sans-serif`;
+      layer.fillText(at, w * 0.07, y, w * 0.18);
+      layer.fillStyle = '#2a1a14';
+      layer.font = `400 ${h * 0.095}px "Gill Sans", "Trebuchet MS", sans-serif`;
+      layer.fillText(where, w * 0.29, y, w * 0.65);
+    }
+    layer.fillStyle = '#5a1a1c';
+    layer.fillRect(w * 0.04, h * 0.845, w * 0.92, h * 0.008);
+    layer.textAlign = 'center';
+    layer.font = `italic 400 ${h * 0.072}px Georgia, serif`;
+    layer.fillText('Late trains leave later.', w / 2, h * 0.922, w * 0.9);
+  }
+};
+
 const faience: Painter = (ctx, _glow, w, h) => {
   const random = makeRng(1906);
   ctx.fillStyle = '#1e0b0c';
@@ -164,9 +203,11 @@ export interface BakerArt {
   number: UvRect;
   station: UvRect;
   trains: UvRect;
+  tickets: UvRect;
+  departures?: UvRect;
 }
 
-export function bakerArt(atlas: StreetAtlas): BakerArt {
+export function bakerArt(atlas: StreetAtlas, fine: boolean): BakerArt {
   const serif = '700 {} Georgia, "Times New Roman", serif';
   const gilt = { face: '#e0b46a', edge: '#4a2c12', font: serif };
   const cream = { face: '#e6d9b8', edge: '#2a1410', font: '700 {} "Gill Sans", "Trebuchet MS", sans-serif' };
@@ -179,5 +220,7 @@ export function bakerArt(atlas: StreetAtlas): BakerArt {
     number: atlas.cell('number', 230, 96, cutLetters({ ...gilt, text: '221B', glow: 0.22 })),
     station: atlas.cell('station', 380, 80, cutLetters({ ...cream, text: 'STATION', glow: 0.5 })),
     trains: atlas.cell('trains', 460, 80, cutLetters({ ...cream, text: 'TO TRAINS', glow: 0.5 })),
+    tickets: atlas.cell('tickets', 116, 30, cutLetters({ ...cream, text: 'TICKETS', glow: 0.5 })),
+    departures: fine ? atlas.cell('departures', 330, 240, departures) : undefined,
   };
 }

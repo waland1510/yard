@@ -1,4 +1,5 @@
 import { coloured, type Skin } from './ground-skins';
+import type { Steps } from './in-turns';
 import { makeRng } from './rng';
 import { clouds, courses, eachTexel, packRelief } from './surface-noise';
 
@@ -29,7 +30,7 @@ interface Blockwork {
   tile: number;
 }
 
-function blockwork(size: number, recipe: Blockwork): Skin {
+function* blockwork(size: number, recipe: Blockwork): Steps<Skin> {
   const { seed, rows, lengths, uneven, joint, arris, depth, riven, lean, tones, tile } = recipe;
   const rng = makeRng(seed);
   const texel = tile / size;
@@ -37,12 +38,13 @@ function blockwork(size: number, recipe: Blockwork): Skin {
   const tone = new Float32Array(size * size);
   const rough = new Float32Array(size * size);
   const dry = new Float32Array(size * size);
-  const face = clouds(size, 12, 6, rng, 0.62);
-  const stains = clouds(size, 3, 5, rng, 0.6);
+  const face = yield* clouds(size, 12, 6, rng, 0.62);
+  const stains = yield* clouds(size, 3, 5, rng, 0.6);
   const paint = new Float32Array(size * size * 3);
-  const wobble = clouds(size, 32, 3, rng);
+  const wobble = yield* clouds(size, 32, 3, rng);
   const blocks = courses(size, rows, [lengths[0] * size, lengths[1] * size], uneven, rng);
   for (const block of blocks) {
+    yield;
     const colour = tones[Math.floor(rng() * tones.length)];
     const light = 0.93 + rng() * 0.13;
     const [leanX, leanY] = [(rng() - 0.5) * lean, (rng() - 0.5) * lean];
@@ -75,13 +77,15 @@ function blockwork(size: number, recipe: Blockwork): Skin {
   for (let i = 0; i < height.length; i++) height[i] /= texel;
   return {
     size,
-    colour: coloured(size, (i, put) => put(paint[i * 3], paint[i * 3 + 1], paint[i * 3 + 2], dry[i])),
-    carve: () => ({ size, data: packRelief(height, size, rough, tone) }),
+    colour: yield* coloured(size, (i, put) => put(paint[i * 3], paint[i * 3 + 1], paint[i * 3 + 2], dry[i])),
+    *carve() {
+      return { size, data: yield* packRelief(height, size, rough, tone) };
+    },
   };
 }
 
-export function flagstones(size: number, tile: number): Skin {
-  const skin = blockwork(size, {
+export function* flagstones(size: number, tile: number): Steps<Skin> {
+  const skin = yield* blockwork(size, {
     seed: 777,
     rows: 7,
     lengths: [0.13, 0.25],
@@ -110,13 +114,14 @@ export function flagstones(size: number, tile: number): Skin {
       }
     }
   };
+  yield;
   spot(70, 0.014, -0.3);
   spot(24, 0.012, 0.18);
   spot(9, 0.1, -0.12);
   return skin;
 }
 
-export const setts = (size: number, tile: number): Skin =>
+export const setts = (size: number, tile: number): Steps<Skin> =>
   blockwork(size, {
     seed: 4111,
     rows: 24,
@@ -148,12 +153,12 @@ const CHIPS: readonly Rgb[] = [
   [168, 196, 216],
 ];
 
-export function terrazzo(size: number, tile: number): Skin {
+export function* terrazzo(size: number, tile: number): Steps<Skin> {
   const rng = makeRng(66);
   const across = 6;
   const slab = size / across;
   const joint = 0.004 / (tile / size);
-  const cloud = clouds(size, 4, 6, rng, 0.6);
+  const cloud = yield* clouds(size, 4, 6, rng, 0.6);
   const tint = Array.from({ length: across * across }, () => 0.95 + rng() * 0.09);
   const paint = new Float32Array(size * size * 3);
   const rough = new Float32Array(size * size).fill(0.8);
@@ -167,6 +172,7 @@ export function terrazzo(size: number, tile: number): Skin {
   }
   const chips = Math.round(7600 * (tile / 4) ** 2);
   for (let n = 0; n < chips; n++) {
+    if (n % 700 === 0) yield;
     const [cx, cy] = [rng() * size, rng() * size];
     const reach = ((0.004 + rng() ** 2.6 * 0.026) / tile) * size;
     const colour = CHIPS[Math.floor(rng() * CHIPS.length)];
@@ -188,6 +194,7 @@ export function terrazzo(size: number, tile: number): Skin {
     }
   }
   for (let y = 0, i = 0; y < size; y++) {
+    if (y % 64 === 0) yield;
     const row = Math.floor(y / slab);
     const dy = Math.min(y % slab, slab - (y % slab));
     for (let x = 0; x < size; x++, i++) {
@@ -203,7 +210,9 @@ export function terrazzo(size: number, tile: number): Skin {
   const tone = new Float32Array(size * size).fill(0.5);
   return {
     size,
-    colour: coloured(size, (i, put) => put(paint[i * 3], paint[i * 3 + 1], paint[i * 3 + 2])),
-    carve: () => ({ size, data: packRelief(height, size, rough, tone) }),
+    colour: yield* coloured(size, (i, put) => put(paint[i * 3], paint[i * 3 + 1], paint[i * 3 + 2])),
+    *carve() {
+      return { size, data: yield* packRelief(height, size, rough, tone) };
+    },
   };
 }

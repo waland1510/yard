@@ -4,15 +4,17 @@ import { nameBoard } from '../name-board';
 import { lit } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { emblem } from './emblem';
-import { banner, barrier, brazier, broadcastPicture, capitolArt, lampCarriage, screen, sentryBox } from './pieces';
+import { banner, barrier, brazier, broadcastPicture, capitolArt, lampCarriage, mastScreen, sentryBox } from './pieces';
 import { flames, hovercraft, searchlights } from './sky';
 import { ordersPicture, postedNotice } from './tower-hill-orders';
 
 const PAVEMENT = 0.054;
 const CAUSEWAY = 0.17;
-const BASTION = { x: 7.67, top: 10.75, z: -21.7 };
+const BASTION = { x: 7.67, top: 8.99, z: -21.7 };
+const GATEHOUSE = 6.5;
 const YARD_LAMP = { x: 8.6, z: -6.2 };
-const WALL_BANNERS = [12.75, 17.05, 25.65];
+/** Must miss the buttresses and arrow loops in tower-walls.ts, which differ from side to side. */
+const WALL_BANNERS = [-24.9, -15.6, -13.1, 13.4, 15.95, 24.9];
 
 const garrisonSilk = () =>
   paintTexture(256, 512, (ctx) => {
@@ -59,15 +61,15 @@ export const towerHill: Restyle = {
       })
     );
     kit.pane(name, 0, 5.245, -20.82, 6.33, 0.79);
-    screen(kit, watch, [0, 7.3, -22.1], [4.4, 2.4]);
+    mastScreen(kit, watch, [0, GATEHOUSE, -22.1], [4.4, 2.4], 1.8);
 
     const silk = keep(garrisonSilk());
     london.traverse((part) => {
       if (!(part instanceof THREE.InstancedMesh) || !(part.material instanceof THREE.MeshStandardMaterial)) return;
       if (part.material.emissiveMap) Object.assign(part.material, { map: silk, emissiveMap: silk });
     });
+    for (const x of WALL_BANNERS) banner(kit, cloth, [x, 5.5, -21.84], [1.25, 2.9], 0.18);
     for (const side of [-1, 1]) {
-      for (const x of WALL_BANNERS) banner(kit, cloth, [side * x, 5.75, -21.86], [1.25, 2.9]);
       sentryBox(kit, [side * 3.5, PAVEMENT, -6.2]);
       barrier(kit, [side * 8.4, PAVEMENT, -7.3], 7.4);
       lampCarriage(kit, [side * YARD_LAMP.x, PAVEMENT, YARD_LAMP.z]);
@@ -77,7 +79,7 @@ export const towerHill: Restyle = {
     barrier(kit, [0, CAUSEWAY, -9.5], 3.3);
     postedNotice(kit, curfew, [-5.7, PAVEMENT, -6.5], [1.2, 1.5], 0.35, 0.9);
 
-    onTick(flames(group, [brazier(kit, [-4.1, 6.5, -22.3]), brazier(kit, [4.1, 6.5, -22.3])], 1.2));
+    onTick(flames(group, [brazier(kit, [-4.1, GATEHOUSE, -22.3]), brazier(kit, [4.1, GATEHOUSE, -22.3])], 1.2));
     onTick(
       searchlights(group, [
         { at: [-YARD_LAMP.x, PAVEMENT + 0.92, YARD_LAMP.z], reach: 70, speed: 0.21 },

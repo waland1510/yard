@@ -1,4 +1,5 @@
 import { type GothicTier, gothicFront } from './gothic-front';
+import type { Steps } from './in-turns';
 import {
   block,
   course,
@@ -190,7 +191,7 @@ export function riverTerrace(kit: StreetKit) {
     kit.box('solid', 0x1c2022, [0, TERRACE + y, -40.95], [150, 0.05, 0.05]);
 }
 
-export function parliament(kit: StreetKit): void {
+export function* parliament(kit: StreetKit): Steps<void> {
   const rng = makeRng(115);
   kit.at(-15, 0, -46.5, 0, () => {
     gothicFront(kit, { width: 60, columns: 20, tiers: RANGE, stone: STONE, trim: TRIM, home: 0.4 }, rng);
@@ -216,6 +217,7 @@ export function parliament(kit: StreetKit): void {
       if (i % 4 === 1) ventTurret(kit, x + 1.5, -3.6, 13, 17.4, 0.48);
     }
   });
+  yield;
   const tall: readonly GothicTier[] = [
     { from: 0, to: 6.2, window: { width: 2.5, sill: 2.4, head: 5.5 }, ribs: 2 },
     { from: 6.2, to: 13.4, window: { width: 2.5, sill: 7.4, head: 12.8 }, lights: [3, 3], ribs: 2 },
@@ -223,6 +225,7 @@ export function parliament(kit: StreetKit): void {
     { from: 21, to: 24.4, window: { width: 2.5, sill: 21.8, head: 23.8 }, lights: [4, 1] },
   ];
   riverTower(kit, { x: -34, size: [7.7, 7.7, 24.4], columns: 2, turret: 0.86, tiers: tall }, rng);
+  yield;
   const low: readonly GothicTier[] = [
     { from: 0, to: 4.5, window: { width: 2.4, sill: 2.1, head: 3.95 }, ribs: 2 },
     { from: 4.5, to: 9.4, window: { width: 2.4, sill: 5.45, head: 8.8 }, lights: [3, 2], ribs: 2 },

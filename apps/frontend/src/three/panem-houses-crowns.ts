@@ -24,7 +24,7 @@ function railing(site: Site, from: number, to: number, z = 0.16) {
   else kit.sheet('cutout', 0xffffff, [from, 0.1, z], [w, 0, 0], [0, 0.8, 0], 0xffffff, site.art.rail);
   if (!near) return;
   const posts = Math.max(1, Math.round(w / 1.8));
-  for (let i = 0; i <= posts; i++) kit.box('trim', CREAM, [from + (i / posts) * w, 0.1, z], [0.22, 0.88, 0.22]);
+  for (let i = 0; i <= posts; i++) kit.relief('trim', CREAM, [from + (i / posts) * w, 0.1, z], [0.22, 0.88, 0.22]);
 }
 
 const attic: Top = (site, w) => {
@@ -95,7 +95,7 @@ const pediment: Top = (site, w) => {
   for (const side of [-1, 1]) {
     kit.slab('trim', CREAM, [(side * w) / 4, rise / 2 + 0.06, 0.2], [long, 0.2, 1.7], [0, 0, -side * slope]);
     if (near)
-      kit.slab(METAL, GOLD, [(side * w) / 4, rise / 2 - 0.05, 0.94], [long - 0.2, 0.07, 0.08], [0, 0, -side * slope]);
+      kit.slab(METAL, GOLD, [(side * w) / 4, rise / 2 - 0.05, 0.95], [long - 0.2, 0.07, 0.08], [0, 0, -side * slope]);
     kit.sheet(
       'wall',
       down(wall, 0.8),

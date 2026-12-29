@@ -17,6 +17,7 @@ import { characterFor, getTheme, type Theme } from '../core/theme-registry';
 import type { Person } from '../i18n/facts';
 import { wording } from '../i18n/wording';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
+import { selectTravelling, useJourneyStore } from '../stores/journey-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { Icon, type TicketIconKind, ticketIcon } from './icons';
 import { canRename } from './rename-seat';
@@ -73,7 +74,7 @@ function savePrefs(prefs: DockPrefs) {
   }
 }
 
-function publishShift(open: boolean | null) {
+function publishShift(open: boolean | null, travelling = false) {
   const root = document.documentElement.style;
   if (open === null) {
     root.setProperty('--hud-shift', '0px');
@@ -82,7 +83,7 @@ function publishShift(open: boolean | null) {
   }
   const width = open ? DOCK_WIDTH : DOCK_RAIL_WIDTH;
   root.setProperty('--dock-w', `${width}px`);
-  root.setProperty('--hud-shift', `${(width + SCREEN_MARGIN) / 2}px`);
+  root.setProperty('--hud-shift', travelling ? '0px' : `${(width + SCREEN_MARGIN) / 2}px`);
 }
 
 export function Dock() {
@@ -99,6 +100,7 @@ export function Dock() {
   const myRole = useRunnerStore((s) => s.myRole);
   const viewingAs = useRunnerStore((s) => s.viewingAs);
   const theme = getTheme(themeId);
+  const travelling = useJourneyStore(selectTravelling);
   const viewerRole = viewingAs ?? myRole;
   const viewer = players.find((p) => p.role === viewerRole);
 
@@ -107,9 +109,9 @@ export function Dock() {
   const { round, soon } = clock;
 
   useEffect(() => {
-    publishShift(open);
+    publishShift(open, travelling);
     return () => publishShift(null);
-  }, [open]);
+  }, [open, travelling]);
 
   const update = (patch: Partial<DockPrefs>) => {
     setPrefs((prev) => {
@@ -123,7 +125,7 @@ export function Dock() {
     channel === 'mock' || channel.startsWith('mock-')
       ? 'Mock game'
       : channel
-        ? t.dock.caseName(channel.toUpperCase())
+        ? t.dock.caseName(channel.slice(channel.lastIndexOf('-') + 1).toUpperCase())
         : theme.name;
 
   return (

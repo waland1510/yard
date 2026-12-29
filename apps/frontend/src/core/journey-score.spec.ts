@@ -34,6 +34,45 @@ describe('journey score', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it.each(['classic', 'hunger-games', 'toronto'] as const)(
+    'journeyScore_%sTrainOnFoot_waitsForThePassengerAndRattlesUntilItArrives',
+    (theme) => {
+      const score = createJourneyScore({ ride: 'underground', theme, hushed: false, onFoot: true });
+      const audio = FakeAudio.last;
+      const sounds = () => audio.sources.length;
+      const waiting = sounds();
+      audio.currentTime = 9;
+      vi.advanceTimersByTime(9000);
+      expect(sounds()).toBe(waiting);
+
+      score?.depart();
+      const leaving = sounds();
+      expect(leaving).toBeGreaterThan(waiting);
+      for (let second = 10; second < 18; second++) {
+        audio.currentTime = second;
+        vi.advanceTimersByTime(1000);
+      }
+      const farther = sounds();
+      expect(farther).toBeGreaterThan(leaving + 20);
+      expect(Math.max(...times(audio, 'start'))).toBeLessThan(19);
+
+      score?.arrive();
+      const braking = sounds();
+      vi.advanceTimersByTime(5000);
+      expect(sounds()).toBe(braking);
+      score?.stop();
+      vi.advanceTimersByTime(1000);
+      expect(vi.getTimerCount()).toBe(0);
+    }
+  );
+
+  it('journeyScore_trainForASeatedPassenger_leavesByTheClock', () => {
+    const score = createJourneyScore({ ride: 'underground', theme: 'classic', hushed: false });
+    const { length } = FakeAudio.last.sources;
+    score?.depart();
+    expect(FakeAudio.last.sources).toHaveLength(length);
+  });
+
   it('journeyScore_arrivingTwice_brakesOnce', () => {
     const score = createJourneyScore({ ride: 'bus', theme: 'classic', hushed: false });
     score?.arrive();

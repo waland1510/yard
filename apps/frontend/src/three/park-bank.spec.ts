@@ -9,6 +9,7 @@ import { bankHeight, parkBanks, plantBanks } from './park-bank';
 import { pathEdge } from './park-ground';
 import { makeRng } from './rng';
 import { WATER_LEVEL } from './serpentine';
+import { CORDON } from './street-cordon';
 import { StreetKit } from './street-kit';
 
 afterEach(() => {
@@ -39,6 +40,16 @@ it('bankHeight_underTheBoardwalk_staysBelowItsBoards', () => {
   for (let x = -23; x <= 23; x += 0.5) {
     for (const z of [-5.5, -6, -6.5]) expect(bankHeight(x, z)).toBeLessThan(0.15);
   }
+});
+
+it('bankHeight_pastTheBoardwalk_meetsTheKerbAndRisesFromThere', () => {
+  const kerb = 0.058;
+  for (let x = 24; x < 70; x += 1.5)
+    for (const side of [-1, 1]) {
+      const rise = [5.36, 6, 7, 8, 9].map((depth) => bankHeight(side * x, -depth));
+      expect(Math.abs(rise[0] - kerb)).toBeLessThan(0.02);
+      for (let i = 1; i < rise.length; i++) expect(rise[i]).toBeGreaterThan(rise[i - 1]);
+    }
 });
 
 it('plantBanks_everyTree_standsOnTheLawnAboveTheWater', () => {
@@ -85,4 +96,13 @@ it('bandstand_onTheLawn_standsDryAndClearOfTheRoad', () => {
   const middle = reach.getCenter(new THREE.Vector3());
   expect(crowdsBandstand(middle.x, middle.z)).toBe(true);
   expect(crowdsBandstand(0, 0)).toBe(false);
+});
+
+it('bandstand_atTheEndOfThePark_staysClearOfTheHedge', () => {
+  const kit = new StreetKit(true);
+  bandstand(kit);
+  for (const batch of kit.layers.values()) {
+    const at = batch.geometry().attributes.position as THREE.BufferAttribute;
+    expect(new THREE.Box3().setFromBufferAttribute(at).max.x).toBeLessThan(CORDON - 0.8);
+  }
 });

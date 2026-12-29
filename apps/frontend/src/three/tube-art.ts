@@ -9,7 +9,9 @@ const W = 480;
 const H = 696;
 const ROOM = 420;
 
-type Paint = (ctx: CanvasRenderingContext2D) => void;
+export const PICTURE = { width: W, height: H } as const;
+export type PicturePainter = (ctx: CanvasRenderingContext2D) => void;
+type Paint = PicturePainter;
 
 function type(ctx: CanvasRenderingContext2D, text: string, y: number, size: number, colour: string, face: string) {
   ctx.fillStyle = colour;
@@ -30,7 +32,7 @@ function fall(ctx: CanvasRenderingContext2D, y0: number, y1: number, ...stops: r
   ctx.fillRect(0, y0, W, y1 - y0);
 }
 
-const wanted: Paint = (ctx) => {
+export const wanted: Paint = (ctx) => {
   fall(ctx, 0, H, '#dccba0', '#d2bd8c');
   type(ctx, 'WANTED', 104, 96, '#2b1c12', 'Georgia, serif');
   ctx.fillStyle = '#2b1c12';
@@ -129,7 +131,7 @@ const seeLondon: Paint = (ctx) => {
   type(ctx, 'before it sees you', 654, 34, '#f0c27a', LETTERING);
 };
 
-const teaFirst: Paint = (ctx) => {
+export const teaFirst: Paint = (ctx) => {
   fall(ctx, 0, H, '#a03226', '#7e2119');
   ctx.save();
   ctx.translate(240, 330);
@@ -188,7 +190,7 @@ const teaFirst: Paint = (ctx) => {
   type(ctx, "Pemberton's Leaf, 4d the packet", 668, 22, '#f0c9a0', 'Georgia, serif');
 };
 
-const theatre: Paint = (ctx) => {
+export const theatre: Paint = (ctx) => {
   fall(ctx, 0, H, '#10142a', '#262046');
   const beam = ctx.createLinearGradient(0, 60, 0, 560);
   beam.addColorStop(0, 'rgba(255, 224, 160, 0.62)');
@@ -273,10 +275,12 @@ const POSTERS: readonly Paint[] = [wanted, seeLondon, teaFirst, theatre, seaside
 
 export const POSTER_COUNT = POSTERS.length;
 
-export function posterSheet() {
-  return paintTexture(W * POSTERS.length, H, (ctx) => {
+export const posterSheet = () => pictureSheet(POSTERS);
+
+export function pictureSheet(pictures: readonly PicturePainter[]) {
+  return paintTexture(W * pictures.length, H, (ctx) => {
     const rng = makeRng(0x905);
-    POSTERS.forEach((paint, i) => {
+    pictures.forEach((paint, i) => {
       ctx.save();
       ctx.beginPath();
       ctx.rect(i * W, 0, W, H);
@@ -295,11 +299,21 @@ export function posterSheet() {
   });
 }
 
-export function nameSheet(words: string) {
+interface NamePaint {
+  ground: string;
+  ink: string;
+  line?: string;
+}
+
+export function nameSheet(words: string, { ground, ink, line }: NamePaint = { ground: '#16235f', ink: '#f7f4ea' }) {
   return paintTexture(1024, 176, (ctx) => {
-    ctx.fillStyle = '#16235f';
+    ctx.fillStyle = ground;
     ctx.fillRect(0, 0, 1024, 176);
-    ctx.fillStyle = '#f7f4ea';
+    if (line) {
+      ctx.fillStyle = line;
+      for (const y of [10, 160]) ctx.fillRect(14, y, 996, 6);
+    }
+    ctx.fillStyle = ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const text = words.toUpperCase();
@@ -310,10 +324,10 @@ export function nameSheet(words: string) {
   });
 }
 
-function paintDirection(ctx: CanvasRenderingContext2D) {
-  ctx.fillStyle = '#16235f';
+function paintDirection(ctx: CanvasRenderingContext2D, ground = '#16235f', ink = '#f7f4ea') {
+  ctx.fillStyle = ground;
   ctx.fillRect(0, 0, 1024, 176);
-  ctx.fillStyle = '#f7f4ea';
+  ctx.fillStyle = ink;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = `600 104px ${LETTERING}`;
@@ -329,8 +343,8 @@ function paintDirection(ctx: CanvasRenderingContext2D) {
   ctx.fill();
 }
 
-export function directionSheet() {
-  return paintTexture(1024, 176, paintDirection);
+export function directionSheet(ground?: string, ink?: string) {
+  return paintTexture(1024, 176, (ctx) => paintDirection(ctx, ground, ink));
 }
 
 export function hallSheet() {

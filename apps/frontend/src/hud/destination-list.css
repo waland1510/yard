@@ -64,3 +64,9 @@
     --moves-bottom-clearance: 64px;
   }
 }
+
+@media (orientation: landscape) and (max-width: 600px) and (max-height: 420px) {
+  .hud-destinations[data-surface="fpv"][data-open="false"] {
+    --moves-top: 12px;
+  }
+}

@@ -5,15 +5,14 @@ const LOOK_PX = 18;
 const REST_MS = 650;
 const RIDE_REST_MS = 1800;
 
-const isLooking = (event: PointerEvent) =>
-  document.pointerLockElement !== null ||
-  (event.pointerType === 'touch' && event.target instanceof HTMLCanvasElement && event.type === 'pointermove');
+const isTouching = ({ pointerType, target }: PointerEvent) =>
+  pointerType === 'touch' && target instanceof Element && target.closest('canvas, .thumb-pad') !== null;
 
 /**
  * Lets everything marked `hud-quiet` step back while the player looks around the street or rides through it.
  * It comes back when they stop, or as soon as they reach for the pointer.
  */
-export function useCalmStreet(onStreet: boolean, riding: boolean): void {
+export function useCalmStreet(onStreet: boolean, riding: boolean, onFoot = false): void {
   useEffect(() => {
     if (!onStreet && !riding) return;
     const root = document.documentElement;
@@ -36,17 +35,18 @@ export function useCalmStreet(onStreet: boolean, riding: boolean): void {
     };
 
     const onPointer = (event: PointerEvent) => {
+      const locked = document.pointerLockElement !== null;
       if (riding) {
+        if (locked || (onFoot && isTouching(event))) return;
         step(null);
         later('riding', RIDE_REST_MS);
         return;
       }
-      if (still || !isLooking(event)) {
+      if (still || !(locked || isTouching(event))) {
         turned = 0;
         window.clearTimeout(timer);
         step(null);
-      } else {
-        const locked = document.pointerLockElement !== null;
+      } else if (locked || event.type === 'pointermove') {
         turned += locked
           ? Math.hypot(event.movementX, event.movementY)
           : Math.hypot(event.clientX - lastX, event.clientY - lastY);
@@ -66,7 +66,7 @@ export function useCalmStreet(onStreet: boolean, riding: boolean): void {
       window.removeEventListener('pointerdown', onPointer);
       step(null);
     };
-  }, [onStreet, riding]);
+  }, [onStreet, riding, onFoot]);
 }
 
 function subscribeLock(onChange: () => void): () => void {

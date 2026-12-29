@@ -1,4 +1,5 @@
 import { paintTexture } from './canvas-textures';
+import { paintBills, SHEET } from './oxford-bills';
 import { makeRng, pickFrom } from './rng';
 
 type Painter = CanvasRenderingContext2D;
@@ -205,7 +206,7 @@ export function oxfordFront() {
 }
 
 export function marquee(shops: boolean) {
-  return paintTexture(1024, shops ? 264 : 132, (c) => {
+  return paintTexture(SHEET.width, shops ? SHEET.height : SHEET.row, (c) => {
     c.fillStyle = '#340829';
     c.fillRect(0, 0, 1024, 132);
     neon(c, '#ff8811', 512, 70, '★    MIDNIGHT   LIVE    ★', '900 78px Arial', 910);
@@ -222,5 +223,6 @@ export function marquee(shops: boolean) {
     c.fillRect(0, 132, 1024, 132);
     neon(c, '#ff0059', 256, 200, 'V I N Y L', 'bold 92px Arial', 480);
     neon(c, '#00ccff', 768, 200, 'M O D E', 'italic 900 96px Arial', 480);
+    paintBills(c);
   });
 }

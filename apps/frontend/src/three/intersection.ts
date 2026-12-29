@@ -1,27 +1,36 @@
 import * as THREE from 'three';
 import type { LandmarkScene } from '../core/map-data';
 import type { TimeOfYear } from '../core/seasons';
+import { showBacks } from './both-sides';
+import { cordonStyle } from './cordon-styles';
 import { DIRECTION_FORWARD, type Direction } from './directions';
 import type { DistrictLook } from './district-look';
 import { LOOKS } from './district-looks';
-import { buildDistrictStreet } from './district-street';
+import { raiseDistrictStreet } from './district-street';
 import { districtFor } from './districts';
-import { growIn } from './foliage-season';
+import { growInTurns } from './foliage-season';
+import { atOnce, type Steps } from './in-turns';
 import { finishLandmark } from './landmark-finish';
 import { buildStop, type StopKind } from './london-stops';
 import { mergeStatic } from './merge-static';
 import type { QualityTier } from './post-processing';
-import { buildStreetLife, isThemedScene } from './street-life';
+import { BERTH } from './river-pier';
+import { liveryFor } from './stop-liveries';
+import type { Cordon } from './street-cordon';
+import { isThemedScene, raiseStreetLife } from './street-life';
 import { neighbourhoodLook, SOAKED } from './street-look';
 import { reflectsStreet } from './street-mirror';
 import { ALL_DIRS, quadrantAt, ROAD_HALF } from './street-plan';
 import { landmarkLook, THEME_LOOKS } from './theme-looks';
-import { wetLandmark, wetUniforms } from './wet-ground';
+import { companyOf } from './throng';
+import { hidePaintedReflections, wetLandmark, wetUniforms } from './wet-ground';
 import { landmarkStaging, worldSky } from './worlds';
 
 export interface IntersectionBuild {
   group: THREE.Group;
   exitAnchors: Record<Direction, THREE.Vector3>;
+  berths: Partial<Record<Direction, THREE.Vector3>>;
+  cordon: Cordon | null;
   tick: (t: number, visitSeconds?: number) => void;
   dispose: () => void;
 }
@@ -54,8 +63,12 @@ function lookAt(
   return { name: theme, look: THEME_LOOKS[theme] ?? LOOKS.bloomsbury };
 }
 
-export function buildIntersection(
-  scene: THREE.Scene,
+export function buildIntersection(...order: Parameters<typeof raiseIntersection>): IntersectionBuild {
+  return atOnce(raiseIntersection(...order));
+}
+
+export function* raiseIntersection(
+  scene: THREE.Object3D,
   nodeId: number,
   activeDirections: ReadonlySet<Direction> = new Set(ALL_DIRS),
   riverDirections: ReadonlySet<Direction> = new Set(),
@@ -63,28 +76,34 @@ export function buildIntersection(
   stations: readonly { x: number; z: number }[] = [],
   landmark: LandmarkScene | null = null,
   { theme = 'classic', quality = 'high', life = false, parked = 0, wet: soaked, time = null }: StreetOptions = {}
-): IntersectionBuild {
+): Steps<IntersectionBuild> {
   const group = new THREE.Group();
   group.name = `intersection-${nodeId}`;
 
   const staging = landmark ? landmarkStaging(landmark, theme) : null;
   const rained = time?.season !== 'winter' && (soaked ?? staging?.wetRoads ?? false);
-  const scenery = growIn(time, () => staging?.build(quality));
+  const scenery = staging ? yield* growInTurns(time, staging.raise(quality)) : null;
   if (scenery) {
+    yield;
     finishLandmark(scenery.group, quality);
     group.add(scenery.group);
+    yield;
     if (rained && quality === 'high') {
       const wet = wetUniforms(nodeId);
       wetLandmark(scenery.group, wet, SOAKED);
       reflectsStreet(scenery.group, wet);
     }
+    if (!rained || quality === 'high') hidePaintedReflections(scenery.group);
   }
+
+  yield;
 
   const roads = ALL_DIRS.filter((dir) => activeDirections.has(dir) && !riverDirections.has(dir));
   const rivers = new Set(ALL_DIRS.filter((dir) => activeDirections.has(dir) && riverDirections.has(dir)));
   const { name, look } = lookAt(nodeId, theme, landmark, rained);
-  const street = growIn(time, () =>
-    buildDistrictStreet({
+  const street = yield* growInTurns(
+    time,
+    raiseDistrictStreet({
       nodeId,
       look,
       name,
@@ -93,27 +112,34 @@ export function buildIntersection(
       stations,
       quality,
       set: staging ?? undefined,
+      cordon: life ? cordonStyle(theme) : undefined,
     })
   );
   group.add(street.group);
+  yield;
 
   const crowd =
     life && !landmark
-      ? buildStreetLife({
-          nodeId,
-          scene: districtFor(nodeId, theme) ?? (isThemedScene(theme) ? theme : 'harry-potter'),
-          plan: {
-            roads,
-            rivers,
-            stations: new Set(stations.map(({ x, z }) => quadrantAt(x, z))),
-            stops: stopsByDirection,
-            sideStreets: true,
-          },
-          quality,
-          parked,
-        })
+      ? yield* growInTurns(
+          time,
+          raiseStreetLife({
+            nodeId,
+            scene: districtFor(nodeId, theme) ?? (isThemedScene(theme) ? theme : 'harry-potter'),
+            plan: {
+              roads,
+              rivers,
+              stations: new Set(stations.map(({ x, z }) => quadrantAt(x, z))),
+              stops: stopsByDirection,
+              sideStreets: true,
+            },
+            quality,
+            parked,
+          })
+        )
       : null;
   if (crowd) group.add(crowd.group);
+  const passers = crowd && companyOf(crowd.group);
+  yield;
 
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
@@ -126,6 +152,7 @@ export function buildIntersection(
     materials.push(material);
     return material;
   };
+  const berths: IntersectionBuild['berths'] = {};
   for (const dir of ALL_DIRS) {
     const kind = stopsByDirection[dir];
     // The station house placed by game.tsx is the underground stop.
@@ -133,6 +160,8 @@ export function buildIntersection(
     const stop = buildStop(kind, nodeId, dir, addGeo, addMat, textures, quality === 'high', theme);
     stop.position.addScaledVector(DIRECTION_FORWARD[dir], staging?.stopShift?.[dir] ?? 0);
     group.add(stop);
+    if (kind === 'river') berths[dir] = stop.localToWorld((liveryFor(theme).pier.berth ?? BERTH).clone());
+    yield;
   }
 
   const exitAnchors: Record<Direction, THREE.Vector3> = {
@@ -144,16 +173,20 @@ export function buildIntersection(
 
   const kept: ReadonlySet<THREE.Object3D | undefined> = new Set([scenery?.group, street.group, crowd?.group]);
   const merged = mergeStatic(group, (part) => kept.has(part));
+  if (life) showBacks(group);
   geometries.push(...merged.map(({ geometry }) => geometry));
   scene.add(group);
 
   return {
     group,
     exitAnchors,
+    berths,
+    cordon: street.cordon,
     tick: (t, visitSeconds) => {
       scenery?.tick(t, visitSeconds);
       street.tick(t);
       crowd?.tick(t);
+      street.cordon?.tick(t, passers);
     },
     dispose: () => {
       scene.remove(group);

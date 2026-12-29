@@ -4,6 +4,7 @@ import { travertine } from './panem-art-stone';
 import { court } from './panem-court';
 import { MANSIONS, mansion } from './panem-houses';
 import { CORNERS, cornerFace } from './panem-houses-corners';
+import { marketSigns } from './panem-market';
 import { capitolSkyline } from './panem-skyline';
 import {
   bettingKiosk,
@@ -23,6 +24,7 @@ import { wallOf } from './wall-relief';
 
 function dress(atlas: StreetAtlas, rng: Rng): Dressing {
   const art = paintPanem(atlas, rng);
+  const signs = marketSigns(atlas);
   const { shops } = art;
   let count = pickInt(rng, 0, MANSIONS.length);
   const house = (random: Rng) => {
@@ -54,7 +56,7 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
         face: (kit, width, height) => cornerFace(kit, { art, shop, wall: base.wall, turn }, random, [width, height]),
       };
     },
-    court: (kit, random) => court(kit, random, art, house),
+    court: (kit, random, reach) => court(kit, random, art, signs, house, reach),
     lamp: (kit, near) => torchLamp(kit, art, near),
     globes: true,
     furniture,

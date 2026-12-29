@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import type { Point, Shade, StreetKit } from '../street-kit';
+import { type Point, type Shade, type StreetKit, tinted } from '../street-kit';
+import { STANDING, standingBandit } from './bandit';
 
-const ROUND = new THREE.SphereGeometry(1, 14, 10);
 const SIDES = [-1, 1] as const;
 const TAIL: readonly Point[] = [
   [0.14, 0.12, -0.16],
@@ -17,28 +17,36 @@ interface Coat {
   fur: Shade;
   dark: Shade;
   pale: Shade;
+  dye?: THREE.Color;
 }
 
 interface Stance {
   size: number;
   coat: Coat;
   yaw?: number;
+  look?: number;
   /** Where the paws are, as parts of the size: his right one first. */
   paws: readonly [Point, Point];
 }
 
 export const FURRY: Coat = { fur: 0x7c7a78, dark: 0x1d1b1d, pale: 0xe7e2da };
+export const GILT: Coat = { fur: 0xe0a64a, dark: 0x33200c, pale: 0xffe6ae, dye: tinted(0xe9ae4c, 3.1) };
 
 /** A raccoon on his hind legs, facing +z, `size` metres tall. */
-export function uprightRaccoon(kit: StreetKit, [x, y, z]: Point, { size: s, coat, yaw = 0, paws }: Stance) {
-  const { fur, dark, pale } = coat;
+export function uprightRaccoon(kit: StreetKit, at: Point, { size: s, coat, yaw = 0, look, paws }: Stance) {
+  const [x, y, z] = at;
+  const { fur, dark, pale, dye } = coat;
+  if (kit.fine) {
+    const by = s / STANDING;
+    const place = new THREE.Matrix4().makeRotationY(yaw).setPosition(...at);
+    const [right, left] = paws.map((paw) => paw.map((part) => part * STANDING) as [number, number, number]);
+    kit.within(place.scale(new THREE.Vector3(by, by, by)), () =>
+      standingBandit(kit, { look, paws: [right, left], dye, eyes: 'solid', glint: 'solid' })
+    );
+    return;
+  }
   const ball = (tone: Shade, [bx, by, bz]: Point, [w, h, d]: Point) => {
-    const [at, reach]: [Point, Point] = [
-      [bx * s, by * s, bz * s],
-      [w * s, h * s, d * s],
-    ];
-    if (kit.fine) kit.shape(ROUND, 'solid', tone, at, reach);
-    else kit.ball('solid', tone, at, reach);
+    kit.ball('solid', tone, [bx * s, by * s, bz * s], [w * s, h * s, d * s]);
   };
   kit.at(x, y, z, yaw, () => {
     ball(fur, [0, 0.36, 0], [0.21, 0.28, 0.17]);

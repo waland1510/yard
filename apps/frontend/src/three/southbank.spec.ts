@@ -130,6 +130,21 @@ it.each([true, false])('iceCreamVan_fine%s_isClosedBehindItsWindscreen', (fine) 
   expect(across.intersectObjects(van).length).toBeGreaterThan(0);
 });
 
+it('iceCreamVan_fromTheRiver_showsNoHoleThroughItsBody', () => {
+  const kit = kitFor(true);
+  iceCreamVan(kit, pictures().van);
+  const van = shapes(kit).map((shape) => new THREE.Mesh(shape));
+  const towardsTheHatch = new THREE.Vector3(0, 0, 1);
+  for (const x of [-1.3, -0.6, 0.2])
+    for (const y of [1.4, 1.7, 1.95]) {
+      const [first] = new THREE.Raycaster(new THREE.Vector3(x, y, -3), towardsTheHatch).intersectObjects(van);
+      expect(first.point.z).toBeLessThan(-0.9);
+    }
+  const inside = new THREE.Raycaster(new THREE.Vector3(-0.1, 1.6, 3), new THREE.Vector3(0, 0, -1));
+  const [behindTheHatch] = inside.intersectObjects(van);
+  expect(behindTheHatch.point.z).toBeLessThan(-0.4);
+});
+
 it.each([7.1, 10.1, 16.1])('cornerTower_ofAHouse%fMetresHigh_hasARoomOnEveryFloor', (height) => {
   const kit = kitFor(true);
   const casement = { panes: [4, 1], frame: 0, head: 'none' } as const;

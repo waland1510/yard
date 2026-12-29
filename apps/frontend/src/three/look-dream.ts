@@ -18,8 +18,10 @@ import {
 } from './dream-art';
 import { BLOSSOM, bunting, plaza, seaside } from './dream-court';
 import { type DreamArt, dreamHouse, VILLAS, type Villa } from './dream-houses';
-import { CREAM, gelatoCart, globeLamp, palm, planter, tiledDome, vase } from './dream-props';
-import { ARCHIVOLT, BENT_PANE, CONE, DISC, DRUM, reveal, spandrels } from './front-shapes';
+import { LID } from './dream-lids';
+import { CREAM, globeLamp, palm, planter, tiledDome, vase } from './dream-props';
+import { ARCHIVOLT, BENT_PANE, CONE, DRUM, reveal, spandrels } from './front-shapes';
+import { gelatoCart } from './gelato-cart';
 import { pickFloat, pickFrom, pickInt } from './rng';
 import type { StreetAtlas } from './street-atlas';
 import { BULB, type Shade, type StreetKit, tinted, wallUv } from './street-kit';
@@ -44,6 +46,8 @@ const CORNERS: readonly Villa[] = [
   { storeys: ['loggia', 'arched'], top: 'balustrade', ground: 'arcade', width: [7, 7] },
   { storeys: ['glazed', 'glazed'], top: 'balustrade', ground: 'cafe', width: [7, 7] },
 ];
+
+const ROTUNDA_FOOT = 4;
 
 function dress(atlas: StreetAtlas, rng: Rng): Dressing {
   const first = pickInt(rng, 0, TREATS.length);
@@ -81,7 +85,9 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
     glass,
     arched,
     doors,
-    shops: chosen.map(([, , , back, , stripe], i) => ({
+    shops: chosen.map(([treat, , , back, room, stripe], i) => ({
+      treat,
+      room: Number.parseInt(room.slice(1), 16),
       window: windows[i],
       sign: signs[i],
       paint: Number.parseInt(back.slice(1), 16),
@@ -90,6 +96,8 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
   };
   const flag = atlas.cell('pennant', 64, 96, pennant);
   const jet = atlas.cell('spray', 256, 256, spray);
+  const [[, gelateria, tube, back]] = TREATS;
+  const ices = atlas.cell('sign-gelato', 480, 84, neonScript(gelateria, tube, back));
   const { shops } = art;
 
   let count = pickInt(rng, 0, VILLAS.length);
@@ -111,23 +119,26 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
           kit.at(0, 0, 0.5, 0, () => {
             const portal = { x: 0, y: 0, w: 1.5, h: 2.8, arched: true };
             reveal(kit, portal, 0.5, 0xf0dcd0);
-            kit.shape(ARCHIVOLT, 'trim', CREAM, [0, 2.05, -0.5], [1.5, 1.5, 0.52]);
+            kit.shape(ARCHIVOLT, 'trim', CREAM, [0, 2.05, -0.5], [1.506, 1.506, 0.51]);
             for (const side of [-1, 1]) kit.box('trim', CREAM, [side * 0.86, 0, -0.25], [0.24, 2.05, 0.52]);
           });
           kit.box('trim', 0xe6d6c8, [0, 0, 0.62], [2.1, 0.12, 0.9]);
-          for (const side of [-1, 1]) vase(kit, random, art.leaf, [side * (width / 2 - 0.42), 0.05, 0.42], 0.95, CREAM);
+          for (const side of [-1, 1]) {
+            vase(kit, random, art.leaf, [side * (width / 2 - 0.42), 0.05, 0.42], 0.95, CREAM);
+            kit.at((side * width) / 2, 0, -0.03, (side * Math.PI) / 8, () => quoin(kit));
+          }
           kit.slab('trim', shop.paint, [0, 3.36, 0.2], [width - 0.3, 0.74, 0.3]);
           kit.pane(shop.sign, 0, 3.05, 0.36, width - 0.42, 0.62);
-          rotunda(kit, art, random, 4, height, tile, base.wall);
+          rotunda(kit, art, random, ROTUNDA_FOOT, height, tile, base.wall);
         },
       };
     },
-    court: (kit, random) => plaza(kit, random, art, jet, house),
+    court: (kit, random, reach) => plaza(kit, random, art, jet, house, reach),
     lamp: globeLamp,
     furniture: (kit, random, spot) => {
       if (spot === 0) return planter(kit, random, art.leaf, 0, -0.05, 1.3, 0xf0b8c0);
       if (spot === 1) {
-        if (random() < 0.5) kit.at(1.9, 0, 0, 0, () => gelatoCart(kit, shops[0].sign));
+        if (random() < 0.5) kit.at(1.9, 0, -0.05, Math.PI, () => gelatoCart(kit, ices));
         else bench(kit, 1.9, 0, 0xf4e6da);
         tree(kit, random, art.blossom, 0, 0.1, 0.9, BLOSSOM, 0x8c6e66, 'cherry');
         return;
@@ -138,6 +149,12 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
     overhead: (kit, _, z) => bunting(kit, flag, FRONTAGE + 1.2, 7.2, z),
     skyline: seaside,
   };
+}
+
+function quoin(kit: StreetKit) {
+  kit.box('trim', CREAM, [0, 0, 0], [0.34, 0.36, 0.34]);
+  kit.post('trim', CREAM, [0, 0.34, 0], 0.11, ROTUNDA_FOOT - 0.5);
+  kit.box('trim', CREAM, [0, ROTUNDA_FOOT - 0.24, 0], [0.32, 0.18, 0.32]);
 }
 
 function rotunda(kit: StreetKit, art: DreamArt, rng: Rng, foot: number, height: number, tile: number, wall: Shade) {
@@ -167,8 +184,8 @@ function rotunda(kit: StreetKit, art: DreamArt, rng: Rng, foot: number, height: 
         [y + 1.92, 0.08, 0.13],
       ]) {
         kit.shape(DRUM, 'trim', CREAM, [0, at, 0], [radius + grow, tall, radius + grow]);
-        kit.shape(DISC, 'trim', CREAM, [0, at + tall, 0], [radius + grow, radius + grow, 1], [-Math.PI / 2, 0, 0]);
-        kit.shape(DISC, 'trim', tinted(CREAM, 0.6), [0, at, 0], [radius + grow, radius + grow, 1], [Math.PI / 2, 0, 0]);
+        kit.shape(LID, 'trim', CREAM, [0, at + tall, 0], [radius + grow, radius + grow, 1], [-Math.PI / 2, 0, 0]);
+        kit.shape(LID, 'trim', tinted(CREAM, 0.6), [0, at, 0], [radius + grow, radius + grow, 1], [Math.PI / 2, 0, 0]);
       }
     }
     for (const [at, grow, tall] of [
@@ -176,8 +193,8 @@ function rotunda(kit: StreetKit, art: DreamArt, rng: Rng, foot: number, height: 
       [top - 0.1, 0.32, 0.24],
     ]) {
       kit.shape(DRUM, 'trim', CREAM, [0, at, 0], [radius + grow, tall, radius + grow]);
-      kit.shape(DISC, 'trim', tinted(CREAM, 0.6), [0, at, 0], [radius + grow, radius + grow, 1], [Math.PI / 2, 0, 0]);
-      kit.shape(DISC, 'trim', CREAM, [0, at + tall, 0], [radius + grow, radius + grow, 1], [-Math.PI / 2, 0, 0]);
+      kit.shape(LID, 'trim', tinted(CREAM, 0.6), [0, at, 0], [radius + grow, radius + grow, 1], [Math.PI / 2, 0, 0]);
+      kit.shape(LID, 'trim', CREAM, [0, at + tall, 0], [radius + grow, radius + grow, 1], [-Math.PI / 2, 0, 0]);
     }
     tiledDome(kit, art.scallops, [0, top + 0.14, 0], radius + 0.1, 2.3, tile);
     kit.shape(DRUM, 'solid', CREAM, [0, top + 2.34, 0], [0.42, 0.62, 0.42]);
@@ -198,5 +215,6 @@ export const DREAM: DistrictLook = {
   shine: 0.85,
   lamps: { colour: 0xfff0dc, intensity: 0, reach: 9 },
   setback: 1.4,
+  water: { body: 0x6686cb, silt: 0x4f7fb4 },
   dress,
 };

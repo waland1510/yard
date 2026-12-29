@@ -106,12 +106,13 @@ export const liverpoolStreet: Restyle = {
     if (l < 0.62 && (h < 0.17 || h > 0.85))
       colour.setHSL(h > 0.05 && h < 0.17 ? 0.95 : h, Math.min(s, 0.62), 0.24 + l * 0.72);
   },
-  add: (stage) => {
+  *add(stage) {
     const { kit, atlas } = stage;
     suitcaseMountain(stage);
     if (stage.fine) eagerCase(stage);
     sunHat(stage);
     shoreline(stage);
+    yield;
     sunbather(stage);
     postcardPlane(stage);
     const face = atlas.cell('face', 256, 256, happyFace);

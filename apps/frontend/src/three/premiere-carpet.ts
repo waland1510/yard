@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { underRoof } from './ground-cover';
 import { markLamp } from './lamp-light';
 import type { landmarkDetails } from './landmark-details';
 
@@ -30,7 +31,9 @@ export function premiereCarpet(
 ) {
   const carpet = new THREE.Mesh(
     carpetRun(fine),
-    fine ? new THREE.MeshStandardMaterial({ map: pile, roughness: 0.95 }) : new THREE.MeshBasicMaterial({ map: pile })
+    fine
+      ? underRoof(new THREE.MeshStandardMaterial({ map: pile, roughness: 0.95 }))
+      : new THREE.MeshBasicMaterial({ map: pile })
   );
   carpet.material.userData.surface = 'none';
   carpet.name = 'red-carpet';

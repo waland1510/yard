@@ -68,9 +68,10 @@ export const camdenMarket: Restyle = {
     'slate 0': notice({ title: 'PATTIES', lines: ['BEEF', 'VEGGIE', 'BEEF AGAIN'], field: '#1e2226', ink: '#eee6d2' }),
     'slate 1': notice({ title: 'TODAY', lines: ['EMPANADAS', 'YADA', 'YADA'], field: '#1e2226', ink: '#eee6d2' }),
   },
-  add: ({ kit, atlas, group, london, rng, quality, fine, breeze, onTick }) => {
+  *add({ kit, atlas, group, london, rng, quality, fine, breeze, onTick }) {
     clearOut(london, oldName);
     sendHome(london, (part) => part instanceof THREE.Group && part.getObjectByName('camden-stick') !== undefined);
+    yield;
     const name = atlas.cell('kensington', 1000, 206, market);
     kit.box('solid', 0x1c1430, [0, 7.36, -16.1], [9.9, 2.2, 0.2]);
     kit.pane(name, 0, 7.46, -15.98, 9.7, 2);
@@ -85,6 +86,7 @@ export const camdenMarket: Restyle = {
     onTick((t) => {
       breeze.value = t;
     });
+    yield;
     if (!fine) return;
     onTick(
       bystanders(group, {

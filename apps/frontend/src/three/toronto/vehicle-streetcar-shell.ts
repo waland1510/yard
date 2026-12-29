@@ -56,6 +56,59 @@ export function onBody(along: number, y: number, lift = 0): THREE.Vector3 {
 export const cuts = (from: number, to: number, count: number) =>
   Array.from({ length: count + 1 }, (_, i) => from + ((to - from) * i) / count);
 
+export function roundTrip(fine: boolean): number[] {
+  const quarter = cuts(0, AROUND / 4 - STRAIGHT_Z / 2, fine ? 10 : 4);
+  const rest = quarter.slice(1);
+  return [
+    ...quarter,
+    ...quarter.map((s) => AROUND / 2 - s).reverse(),
+    ...rest.map((s) => AROUND / 2 + s),
+    ...rest.map((s) => AROUND - s).reverse(),
+  ];
+}
+
+/** Must not cross the middle of the nose, where the way round starts again at 0. */
+export interface Hole {
+  from: number;
+  to: number;
+  low: number;
+  high: number;
+  curved?: boolean;
+}
+
+const home = (along: number) => ((along % AROUND) + AROUND) % AROUND;
+const sorted = (values: readonly number[]) =>
+  [...values].sort((a, b) => a - b).filter((value, i, all) => i === 0 || value - all[i - 1] > 1e-4);
+
+export function skin(heights: readonly number[], holes: readonly Hole[], stops: readonly number[], lift = 0) {
+  const [low, high] = [heights[0], heights[heights.length - 1]];
+  const open = holes
+    .filter((hole) => hole.high > low + 1e-4 && hole.low < high - 1e-4)
+    .map((hole) => ({ ...hole, from: home(hole.from), to: home(hole.to) }));
+  const round = sorted([...stops, ...open.flatMap(({ from, to }) => [from, to])]);
+  const edges = open.flatMap((hole) => [hole.low, hole.high]).filter((y) => y > low && y < high);
+  const up = sorted([...heights, ...edges]);
+
+  const position: number[] = [];
+  const index: number[] = [];
+  const count = round.length;
+  for (const y of up) for (const s of round) position.push(...onBody(s, y, lift).toArray());
+  for (let i = 0; i < up.length - 1; i++) {
+    const y = (up[i] + up[i + 1]) / 2;
+    for (let k = 0; k < count; k++) {
+      const s = k + 1 < count ? (round[k] + round[k + 1]) / 2 : home((round[k] + round[0] + AROUND) / 2);
+      if (open.some((hole) => s > hole.from && s < hole.to && y > hole.low && y < hole.high)) continue;
+      const [a, b] = [i * count + k, i * count + ((k + 1) % count)];
+      index.push(a, b, a + count, b, b + count, a + count);
+    }
+  }
+  const made = new THREE.BufferGeometry();
+  made.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  made.setIndex(index);
+  made.computeVertexNormals();
+  return made;
+}
+
 /** A sheet over the body between two distances round it and two heights; uv runs from 0 to 1, read from outside. */
 export function sheet(
   [from, to]: readonly [number, number],
@@ -75,7 +128,9 @@ export function sheet(
   return made;
 }
 
-const ROOF: readonly (readonly [y: number, side: number, end: number])[] = [
+export type Ring = readonly [y: number, side: number, end: number];
+
+export const ROOF: readonly Ring[] = [
   [CAR.eaves, 0, 0],
   [2.68, 0.05, 0.05],
   [2.8, 0.2, 0.18],
@@ -84,21 +139,17 @@ const ROOF: readonly (readonly [y: number, side: number, end: number])[] = [
   [2.97, 1.05, 1.7],
 ];
 
-/** The roof between two of its rings. */
-export function roofBand(from: number, to: number, stops: readonly number[]): THREE.BufferGeometry {
-  const rings = ROOF.slice(from, to + 1);
-  const position: number[] = [];
+export const onRoof = ([y, side, end]: Ring, along: number, lift = 0): readonly [number, number, number] => {
+  const { nx, nz } = edgeAt(along);
+  const eave = onBody(along, CAR.eaves, lift);
+  const x = Math.sign(eave.x) * Math.max(0, Math.abs(eave.x) - Math.abs(nx) * side);
+  return [x, y, Math.sign(eave.z) * Math.max(0, Math.abs(eave.z) - Math.abs(nz) * end)];
+};
+
+export function dome(rings: readonly Ring[], stops: readonly number[], lift = 0): THREE.BufferGeometry {
+  const position = rings.flatMap((ring) => stops.flatMap((along) => onRoof(ring, along, lift)));
   const index: number[] = [];
   const count = stops.length;
-  for (const [y, side, end] of rings) {
-    for (const s of stops) {
-      const { nx, nz } = edgeAt(s);
-      const eave = onBody(s, CAR.eaves);
-      const x = Math.sign(eave.x) * Math.max(0, Math.abs(eave.x) - Math.abs(nx) * side);
-      const z = Math.sign(eave.z) * Math.max(0, Math.abs(eave.z) - Math.abs(nz) * end);
-      position.push(x, y, z);
-    }
-  }
   for (let i = 0; i < rings.length - 1; i++) {
     for (let k = 0; k < count; k++) {
       const [a, b] = [i * count + k, i * count + ((k + 1) % count)];
@@ -112,7 +163,47 @@ export function roofBand(from: number, to: number, stops: readonly number[]): TH
   return made;
 }
 
-export const ROOF_RINGS = ROOF.length - 1;
 /** Where the middle of the +x flank, the tail and the -x flank lie on the way round. */
 export const FLANK = { near: AROUND / 4, tail: AROUND / 2, far: (AROUND * 3) / 4 } as const;
 export const FLAT = STRAIGHT_Z;
+
+export const alongAt = (side: number, z: number) => (side > 0 ? FLANK.near - z : FLANK.far + z);
+
+export const inFlank = (side: number, [z0, z1]: readonly [number, number], low: number, high: number): Hole => {
+  const [from, to] = [alongAt(side, z0), alongAt(side, z1)];
+  return { from: Math.min(from, to), to: Math.max(from, to), low, high };
+};
+
+/** An upright in one piece would not follow the lean of the body. */
+export const pieces = (low: number, high: number) => Math.ceil((high - low) / 0.18);
+
+export function rim({ from, to, low, high, curved }: Hole, wide: number, lift: number, fine: boolean) {
+  const across = curved ? (fine ? 6 : 2) : 1;
+  const up = pieces(low, high);
+  return [
+    sheet([from - wide, to + wide], [low - wide, low], lift, [across, 1]),
+    sheet([from - wide, to + wide], [high, high + wide], lift, [across, 1]),
+    sheet([from - wide, from], [low, high], lift, [1, up]),
+    sheet([to, to + wide], [low, high], lift, [1, up]),
+  ];
+}
+
+export function reveal({ from, to, low, high, curved }: Hole, [out, inner]: readonly [number, number], fine: boolean) {
+  const across = cuts(from, to, curved ? (fine ? 6 : 2) : 1);
+  const [back, forth] = [[...across].reverse(), cuts(low, high, pieces(low, high)).slice(1, -1)];
+  const round = [
+    ...across.map((s) => [s, low]),
+    ...forth.map((y) => [to, y]),
+    ...back.map((s) => [s, high]),
+    ...forth.reverse().map((y) => [from, y]),
+    [from, low],
+  ];
+  const position = round.flatMap(([s, y]) => [...onBody(s, y, out).toArray(), ...onBody(s, y, inner).toArray()]);
+  const made = new THREE.BufferGeometry();
+  made.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  made.setIndex(round.slice(1).flatMap((_, i) => [2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2]));
+  const flat = made.toNonIndexed();
+  made.dispose();
+  flat.computeVertexNormals();
+  return flat;
+}

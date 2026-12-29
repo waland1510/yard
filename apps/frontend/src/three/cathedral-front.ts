@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Ashlar } from './ashlar';
+import { cathedralDoors } from './cathedral-doors';
 import { balustrade, type CathedralFinish, cathedralColumn, type Details } from './cathedral-finish';
 import { archFrame, cutWall, stoneHorse } from './classical-parts';
 import type { Hole } from './front-shapes';
@@ -39,6 +40,7 @@ export function flatOpening({ block }: Details, { marble, stone, recess }: Cathe
 }
 
 const PORCH = [-6.4, -3.2, 0, 3.2, 6.4] as const;
+const DOORS = [-6.4, 0, 6.4] as const;
 const LOWER = [1.26, 2.15, 4.38, 5.27, 7.5, 8.39] as const;
 const UPPER = [1.26, 2.15, 4.38, 5.27] as const;
 const [HALF, PEDIMENT] = [6.35, 11.62];
@@ -60,22 +62,6 @@ export function dressing(
   };
 }
 
-function doorway({ block, cube }: Details, { bronze, recess, gold, marble }: CathedralFinish, x: number, z: number) {
-  block(bronze, x, 3.11, z, 1.98, 2.98, 0.16);
-  block(marble, x, 4.68, z + 0.05, 2.02, 0.17, 0.3);
-  for (const dx of [-0.48, 0.48]) {
-    for (const [y, h] of [
-      [2.12, 0.72],
-      [3.02, 0.78],
-      [4, 0.86],
-    ]) {
-      block(recess, x + dx, y, z + 0.075, 0.68, h, 0.05, 0, cube);
-      block(bronze, x + dx, y, z + 0.1, 0.5, h - 0.2, 0.06, 0, cube);
-    }
-    block(gold, x + dx * 0.2, 2.95, z + 0.14, 0.05, 0.34, 0.09);
-  }
-}
-
 function porch({ details, finish, art, fine, walls, opening }: Masonry) {
   const { glass } = art;
   const { block } = details;
@@ -92,7 +78,7 @@ function porch({ details, finish, art, fine, walls, opening }: Masonry) {
       block(stone, x, 2.25, -32.7, 2.05, 1.16, 0.6);
       block(marble, x, 2.86, -32.56, 2.4, 0.16, 0.6);
     }
-    for (const x of [-6.4, 0, 6.4]) doorway(details, finish, x, -32.78);
+    for (const x of DOORS) block(marble, x, 4.68, -32.73, 2.02, 0.17, 0.3);
     for (const side of [-1, 1]) {
       for (const x of [1.7, 4.82, 7.94]) {
         block(marble, side * x, 4.25, -32.36, 0.62, 5.2, 0.16);
@@ -128,8 +114,9 @@ function tympanum({ block }: Details, { marble, stone, figures }: CathedralFinis
     block(stone, Math.sin(a) * 0.62, 13.42 - Math.cos(a) * 0.62, z - 0.05, 0.05, 0.72, 0.07, 0, undefined, a);
   }
   for (const side of [-1, 1] as const) {
-    block(marble, side * 1.72, 11.74, z, -side * 1.75, 1.42, 0.8, 0, horse);
-    block(marble, side * 3.7, 11.74, z, -side * 1.15, 0.86, 0.7, 0, horse);
+    const inwards = side > 0 ? Math.PI : 0;
+    block(marble, side * 1.72, 11.74, z, 1.75, 1.42, 0.8, inwards, horse);
+    block(marble, side * 3.7, 11.74, z, 1.15, 0.86, 0.7, inwards, horse);
     for (const [x, tall, lean, turn] of [
       [0.5, 1.36, 0.1, side * 0.6],
       [0.95, 1.7, -0.12, 0.4],
@@ -185,6 +172,11 @@ export function westFront(group: THREE.Group, masonry: Masonry) {
     if (fine) block(marble, 0, 0.147 + i * 0.145, z + depth / 2 + 0.012, width + 0.03, 0.045, 0.05);
   }
   porch(masonry);
+  if (fine)
+    cathedralDoors(
+      group,
+      DOORS.map((x) => [x, 1.62, -32.76])
+    );
   for (const side of [-1, 1]) {
     for (const x of LOWER) cathedralColumn(details, finish, [x * side, 1.6, -29.9], 0.353, 5.44, fine);
     for (const x of UPPER) cathedralColumn(details, finish, [x * side, 7.81, -30.09], 0.276, 3.32, fine);
@@ -196,7 +188,8 @@ export function westFront(group: THREE.Group, masonry: Masonry) {
       for (const side of [-1, 1]) block(stone, side * x, y - 0.2, z, 0.21, 0.21, 0.36);
     }
   };
-  for (const y of [7.06, 7.77]) block(marble, 0, y, -31.22, 19.62, 0.24, 4.12);
+  block(marble, 0, 7.06, -31.315, 19.42, 0.24, 3.93);
+  block(marble, 0, 7.77, -31.22, 19.62, 0.24, 4.12);
   block(stone, 0, 7.42, -31.28, 19.2, 0.68, 3.7);
   block(art.lettering, 0, 7.42, -29.41, 11.6, 0.62, 1, 0, new THREE.PlaneGeometry());
   teeth(7.77, -29.35, 9.7, 6);

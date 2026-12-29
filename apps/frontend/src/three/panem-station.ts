@@ -1,14 +1,21 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ARCH, COMET_BLUE, HALL } from './capitol/room-comet-plan';
+import { DINING_CAR } from './capitol/room-dining-car';
+import { GUESTS } from './capitol/room-guests';
+import { HALL_FITTINGS, HALL_SOLIDS, hallInterior, marbleHall } from './capitol/room-hall';
+import { furnished } from './interior';
 import { PRINT_SHEET, PRINTS, stationPrints } from './panem-station-art';
-import { loft, mount, type ShowKit, showPaints, showpiece } from './panem-vehicles';
+import { mount, type ShowKit, showPaints, showpiece } from './panem-vehicles';
+import { METAL, WOOD } from './saloon-kit';
 import { glazedMat, STATION_FOOTPRINT } from './station-house';
 import type { Point } from './street-kit';
+import { joinTheTube } from './tube-ride';
 import type { TunnelStyle } from './tunnel';
 import { hitBox } from './vehicle-assembly';
 import { placeUv } from './vehicle-atlas';
 import { gridUv } from './vehicle-coach';
-import { eveningLamp, makeHandle, nightLit, shadowed, type VehicleHandle } from './vehicle-kit';
+import { block, type Entrance, eveningLamp, makeHandle, nightLit, shadowed, type VehicleHandle } from './vehicle-kit';
 
 export const COMET_TUNNEL: TunnelStyle = {
   wall: 0x14463e,
@@ -16,13 +23,25 @@ export const COMET_TUNNEL: TunnelStyle = {
   stripe: 0xd98b2b,
   light: 0xffe2ae,
   train: false,
-  room: 1,
+  room: 2.4,
+  carriage: DINING_CAR,
+  livery: {
+    body: COMET_BLUE,
+    roof: 0xe6dfcd,
+    trim: 0xd8a243,
+    doors: {
+      inside: { colour: 0x5f3820, ...WOOD },
+      outside: { colour: COMET_BLUE, gloss: 0.78 },
+      frame: { colour: 0xd8a243, ...METAL },
+      light: [0.98, 1.9],
+    },
+  },
+  station: { theme: 'hunger-games', level: true, people: Object.values(GUESTS) },
 };
 
 const { width: W, depth: D } = STATION_FOOTPRINT;
 const STONE = 0xeadbbd;
 const PALE = 0xf6ecd6;
-const BOTTLE = 0x1d5a48;
 const COPPER = 0xd98a52;
 const GOLD = 0xe2b04c;
 const CORAL = 0xd9573a;
@@ -30,8 +49,6 @@ const SAFFRON = 0xf0a32e;
 const TILE = 0x2a7a66;
 
 const WALL = 4.5;
-const ARCH = { half: 1.45, spring: 1.95, floor: 0.24 };
-const HEAD = ARCH.spring + ARCH.half;
 
 function facade(curve: number) {
   const front = new THREE.Shape();
@@ -45,12 +62,12 @@ function facade(curve: number) {
   mouth.lineTo(ARCH.half, ARCH.spring);
   mouth.absarc(0, ARCH.spring, ARCH.half, 0, Math.PI, false);
   front.holes.push(mouth);
-  return new THREE.ExtrudeGeometry(front, { depth: 0.42, bevelEnabled: false, curveSegments: curve });
+  return new THREE.ExtrudeGeometry(front, { depth: ARCH.deep, bevelEnabled: false, curveSegments: curve });
 }
 
 function masonry(kit: ShowKit) {
   const { fine } = kit;
-  kit.put('satin', STONE, facade(fine ? 18 : 7), [0, 0, -0.42]);
+  kit.put('satin', STONE, facade(fine ? 18 : 7), [0, 0, -ARCH.deep]);
   kit.box('satin', STONE, [W, WALL, 0.3], [0, WALL / 2, -D + 0.15], undefined, 0);
   for (const side of [-1, 1]) {
     kit.box('satin', STONE, [0.3, WALL, D - 0.4], [side * (W / 2 - 0.15), WALL / 2, -D / 2 - 0.1], undefined, 0);
@@ -120,9 +137,7 @@ function stairs(kit: ShowKit) {
     for (const x of [-0.6, 0.6])
       kit.box('satin', SAFFRON, [0.06, 0.02, 0.62], [x, floor / 2 + (i * floor) / 2 + 0.007, z], undefined, 0);
   }
-  kit.box('satin', 0xcdb98f, [half * 2 + 0.1, floor, 3.6], [0, floor / 2 - 0.004, -1.7], undefined, 0);
-  kit.box('satin', TILE, [1.2, 0.016, 1.7], [0, floor + 0.004, -0.8], undefined, 0);
-  for (const x of [-0.6, 0.6]) kit.box('satin', SAFFRON, [0.06, 0.02, 1.7], [x, floor + 0.005, -0.8], undefined, 0);
+  kit.box('satin', 0xcdb98f, [half * 2 + 0.1, floor, 0.56], [0, floor / 2 - 0.004, -0.16], undefined, 0);
   for (const side of [-1, 1]) {
     kit.rod('metal', GOLD, [side * 1.72, 0.12, 0.8], [side * 1.72, 1.02, 0.8], 0.035);
     kit.rod('metal', GOLD, [side * 1.72, 1.02, 0.8], [side * 1.62, 1.16, 0.1], 0.03);
@@ -135,46 +150,6 @@ function stairs(kit: ShowKit) {
   }
 }
 
-/** Round, copper-banded and very sure of itself. It waits at the far end of the hall. */
-function engine(kit: ShowKit) {
-  const { fine } = kit;
-  const y = 1.42;
-  const sides = fine ? 26 : 12;
-  const nose = (grow: number, from: number, to: number) =>
-    loft(
-      [
-        { at: [0, y, -3.95] as const, w: 1.1, h: 1.12 },
-        { at: [0, y, -2.7] as const, w: 1.1, h: 1.12 },
-        { at: [0, y - 0.02, -2.35] as const, w: 1.05, h: 1.06 },
-        { at: [0, y - 0.05, -2.02] as const, w: 0.9, h: 0.9 },
-        { at: [0, y - 0.08, -1.8] as const, w: 0.66, h: 0.66 },
-        { at: [0, y - 0.1, -1.68] as const, w: 0.36, h: 0.36 },
-        { at: [0, y - 0.1, -1.65] as const, w: 0.02, h: 0.02 },
-      ]
-        .slice(from, to)
-        .map(({ at, w, h }) => ({ at, w: w + grow, h: h + grow })),
-      sides
-    );
-  kit.put('lacquer', BOTTLE, nose(0, 0, 7));
-  for (const [z, r] of [
-    [-2.72, 1.11],
-    [-2.36, 1.06],
-    [-2.02, 0.9],
-  ]) {
-    kit.hoop('metal', COPPER, r, 0.035, [0, y - (z > -2.4 ? 0.04 : 0), z]);
-  }
-  kit.hoop('metal', GOLD, 0.24, 0.045, [0, y - 0.1, -1.62]);
-  const lens = new THREE.SphereGeometry(0.22, fine ? 18 : 8, fine ? 8 : 4, 0, Math.PI * 2, 0, Math.PI / 2);
-  kit.put('glow', 0xffffff, lens.rotateX(Math.PI / 2).scale(1, 1, 0.5), [0, y - 0.1, -1.64]);
-  for (const side of [-1, 1]) {
-    const pane = new THREE.SphereGeometry(1, fine ? 12 : 6, fine ? 8 : 4);
-    kit.put('lacquer', 0x101c1f, pane, [side * 0.42, y + 0.72, -2.03], [-0.75, side * 0.42, 0], [0.3, 0.17, 0.05]);
-    kit.hoop('metal', COPPER, 0.27, 0.02, [side * 0.42, y + 0.73, -2.02], [-0.75, side * 0.42, 0]);
-    kit.ball('glow', 0xffffff, [side * 0.6, y - 0.42, -1.82], 0.075);
-  }
-  kit.box('metal', COPPER, [1.7, 0.14, 0.5], [0, ARCH.floor + 0.14, -2.0]);
-}
-
 function hangPrints() {
   const print = (w: number, h: number, name: keyof typeof PRINTS, place: THREE.Matrix4) =>
     placeUv(new THREE.PlaneGeometry(w, h), PRINTS[name], ...PRINT_SHEET).applyMatrix4(place);
@@ -183,16 +158,20 @@ function hangPrints() {
       .makeRotationY((side * Math.PI) / 2)
       .setPosition((side * W) / 2, 0, -D / 2)
       .multiply(new THREE.Matrix4().makeTranslation(x, y, 0.03));
-  const made = [
-    print(3.3, 0.48, 'name', new THREE.Matrix4().makeTranslation(0, 4.06, 0.09)),
-    print(0.84, 0.24, 'engine', new THREE.Matrix4().makeRotationX(-0.62).setPosition(0, 1.79, -1.64)),
-  ];
+  const made = [print(3.3, 0.48, 'name', new THREE.Matrix4().makeTranslation(0, 4.06, 0.09))];
   for (const side of [-1, 1]) {
     made.push(print(1.1, 1.65, side < 0 ? 'late' : 'hats', flank(side, -0.95, 1.8)));
     made.push(print(1.7, 0.85, 'board', flank(side, 0.85, 2.2)));
   }
   return mergeGeometries(made);
 }
+
+const EYE = 1.7 + ARCH.floor;
+const WAY_IN: Pick<Entrance, 'way' | 'inside' | 'roof'> = {
+  way: () => [new THREE.Vector3(0, 1.7, 1.85)],
+  inside: () => [new THREE.Vector3(0, EYE, -0.5), new THREE.Vector3(0, EYE, HALL.edge + 0.7)],
+  roof: block(-HALL.half, 0, -D, HALL.half, WALL, 0),
+};
 
 export function createCometStation(targetNodeId: number, fine = true): VehicleHandle {
   const group = new THREE.Group();
@@ -204,7 +183,6 @@ export function createCometStation(targetNodeId: number, fine = true): VehicleHa
       masonry(kit);
       canopy(kit);
       stairs(kit);
-      engine(kit);
     }),
     paints
   );
@@ -218,12 +196,9 @@ export function createCometStation(targetNodeId: number, fine = true): VehicleHa
       0.5,
       0.02
     ),
-    new THREE.BoxGeometry(0.06, HEAD, 3.7).translate(side * (ARCH.half + 0.03), HEAD / 2, -2.25),
   ]);
-  const back = new THREE.BoxGeometry(ARCH.half * 2, HEAD, 0.06).translate(0, HEAD / 2, -4.1);
-  const roof = new THREE.BoxGeometry(ARCH.half * 2 + 0.1, 0.06, 3.7).translate(0, HEAD + 0.03, -2.25);
-  const lined = mergeGeometries([...wainscot, back, roof].map(gridUv));
-  for (const piece of [...wainscot, back, roof]) piece.dispose();
+  const lined = mergeGeometries(wainscot.map(gridUv));
+  for (const piece of wainscot) piece.dispose();
   group.add(shadowed(new THREE.Mesh(lined, tiles), true));
 
   const map = stationPrints();
@@ -233,10 +208,11 @@ export function createCometStation(targetNodeId: number, fine = true): VehicleHa
   );
   const signs = new THREE.Mesh(hangPrints(), print);
   signs.name = 'signs';
-  group.add(signs);
+  group.add(signs, ...marbleHall(fine));
+  if (fine) group.add(furnished(hallInterior, fine).inside);
   eveningLamp(group, { colour: 0xffc070, intensity: 0.14, reach: 7, size: 0.8 }, { x: 0, y: 2.4, z: 0.5 });
 
-  return makeHandle(
+  const handle = makeHandle(
     group,
     hitBox(group, [W + 0.4, 6, D + 1.6], 3, -D / 2 + 0.6),
     'underground',
@@ -244,4 +220,7 @@ export function createCometStation(targetNodeId: number, fine = true): VehicleHa
     { tint: [tiles], tintColor: 0xffc070, glow: [paints.glow, print] },
     { rideOffsetY: 0.4, rideForwardLocal: new THREE.Vector3(0, 0, -1), tunnelStyle: COMET_TUNNEL }
   );
+  handle.entrance = { ...WAY_IN, solids: fine ? [...HALL_SOLIDS, ...HALL_FITTINGS] : HALL_SOLIDS };
+  joinTheTube(handle, fine);
+  return handle;
 }

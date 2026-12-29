@@ -1,10 +1,12 @@
 import type { CamdenArt } from './camden-art';
-import { rack, rail } from './camden-goods';
 import { NEON, neonTube } from './camden-signs';
+import { peg } from './court-kit';
 import { CONE, DRUM } from './front-shapes';
+import type { Profile } from './lathe';
 import { produceCrate } from './market-goods';
 import { raisedWord } from './raised-word';
 import type { SetKit } from './set-kit';
+import { turned } from './street-furniture';
 import { DOME, lit, type Point, type StreetKit, tinted } from './street-kit';
 
 const STEEL = 0x9da2a6;
@@ -20,7 +22,7 @@ interface Kitchen {
   steam: (x: number, y: number, z: number, w: number, h: number) => void;
 }
 
-function pendant(kit: StreetKit, [x, y, z]: Point, drop: number, shadeColour: number) {
+export function pendant(kit: StreetKit, [x, y, z]: Point, drop: number, shadeColour: number) {
   kit.rod('iron', IRON, [x, y, z], [x, y + drop, z], 0.008);
   if (kit.fine) {
     kit.shape(CONE, 'solid', shadeColour, [x, y - 0.06, z], [0.19, 0.19, 0.19]);
@@ -52,6 +54,17 @@ function canvas(kit: StreetKit, [cloth, stripe]: readonly [number, number], widt
   }
 }
 
+const BOTTLE = [
+  [0.12, 0],
+  [0.12, 0.05],
+  [0.155, 0.06],
+  [0.165, 0.09],
+  [0.165, 0.55],
+  [0.145, 0.62],
+  [0.09, 0.67],
+  [0.02, 0.69],
+] as const;
+
 const JARS = [0xb86a24, 0x8c2a20, 0x5d7a34, 0xc79a3a, 0x3f3a34, 0xa9421f, 0xd0c09a];
 
 function larder(kit: StreetKit) {
@@ -75,22 +88,33 @@ function larder(kit: StreetKit) {
   }
 }
 
+const PAN: Profile = [
+  [0, 0],
+  [0.46, 0.06],
+  [0.86, 0.5],
+  [1, 1],
+  [0.95, 1],
+  [0.8, 0.54],
+  [0.42, 0.14],
+  [0, 0.1],
+];
+
 function wok(kit: StreetKit, x: number, side: -1 | 1) {
   const z = KITCHEN.wok;
-  const top = 1.34;
-  kit.shape(DOME, 'iron', 0x2a2a2e, [x, top, z], [0.42, 0.24, 0.36], [Math.PI, 0, 0]);
+  const top = 1.36;
+  kit.shape(turned('pan', PAN, kit.fine ? 20 : 9), 'iron', 0x2a2a2e, [x, top - 0.17, z], [0.42, 0.17, 0.36]);
   const food = side < 0 ? [0xd9a85c, 0xc98f3f, 0x6a8a3a, 0xb0432a] : [0x7a3416, 0x9a4a1e, 0x5a2410, 0x86903a];
   kit.ball('solid', food[0], [x, top - 0.01, z], [0.37, 0.06, 0.31]);
   if (!kit.fine) return;
-  kit.shape(DRUM, 'iron', 0x3a3a40, [x, 1.1, z], [0.2, 0.09, 0.2]);
+  kit.shape(DRUM, 'iron', 0x3a3a40, [x, 1.1, z], [0.2, 0.05, 0.2]);
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2;
     kit.shape(
       CONE,
       'glow',
       lit(i % 3 ? 0x3f7dff : 0xffa040, 1.2),
-      [x + Math.cos(a) * 0.15, 1.17, z + Math.sin(a) * 0.15],
-      [0.022, 0.06, 0.022]
+      [x + Math.cos(a) * 0.17, 1.15, z + Math.sin(a) * 0.17],
+      [0.022, 0.045, 0.022]
     );
   }
   kit.rod('trim', 0x6a452c, [x + side * 0.4, top - 0.02, z + 0.1], [x + side * 0.78, top + 0.12, z + 0.2], 0.022);
@@ -134,11 +158,36 @@ function clutter(kit: StreetKit, side: -1 | 1) {
   kit.post('solid', 0x9a7434, [at(-1.86), top + 0.005, -9.98], 0.052, 0.07);
 }
 
-export function kitchen(set: SetKit, art: CamdenArt, { side, paint, canvas: stripes, steam }: Kitchen) {
-  const { kit } = set;
+function gasBottle(kit: StreetKit, x: number, z: number) {
+  kit.shape(turned('gas bottle', BOTTLE, 14), 'iron', 0x9a4a22, [x, 0, z], [1, 1, 1]);
+  kit.shape(DRUM, 'iron', 0x7c3a1c, [x, 0.66, z], [0.095, 0.15, 0.095]);
+  peg(kit, 'iron', 0xa98a4a, [x, 0.68, z], [x, 0.78, z], 0.022);
+  peg(kit, 'iron', 0x2b2c31, [x - 0.04, 0.77, z], [x + 0.04, 0.77, z], 0.02);
+}
+
+export function kitchen(
+  { kit: roof }: SetKit,
+  kit: StreetKit,
+  art: CamdenArt,
+  { side, paint, canvas: stripes, steam }: Kitchen
+) {
   const x = side * KITCHEN.x;
   const { board, word } = art.kitchens[side < 0 ? 0 : 1];
   const neon = side < 0 ? NEON.pink : NEON.teal;
+  roof.at(x, 0, 0, 0, () => {
+    canvas(roof, stripes, 4.9, [2.86, -9.7, -8.86]);
+    roof.sheet(
+      'solid',
+      tinted(stripes[0], 0.34),
+      [-2.4, 2.7, -12.4],
+      [4.8, 0, 0],
+      [0, 0.1, 2.7],
+      tinted(stripes[0], 0.6)
+    );
+    roof.box('iron', IRON, [0, 2.8, -9.76], [4.7, 1.08, 0.14]);
+    roof.pane(board, 0, 2.84, -9.68, 4.61, 1);
+    raisedWord(roof, word, [0, 2.97, -9.66], [3.5, 0.74], 0.12, side < 0 ? 0x6a1526 : 0x0e4a48);
+  });
   kit.at(x, 0, 0, 0, () => {
     const boards = kit.fine ? 19 : 1;
     for (let i = 0; i < boards; i++) {
@@ -146,6 +195,7 @@ export function kitchen(set: SetKit, art: CamdenArt, { side, paint, canvas: stri
       const tone = tinted(PLANK, 0.72 + (kit.fine ? kit.extra() * 0.4 : 0.2));
       kit.box('trim', tone, [-2.25 + (i + 0.5) * w, 0, KITCHEN.back], [w - (kit.fine ? 0.012 : 0), 2.6, 0.06]);
     }
+    if (kit.fine) kit.sheet('trim', 0x2a1a12, [-2.25, 0, KITCHEN.back], [4.5, 0, 0], [0, 2.6, 0]);
     larder(kit);
     for (const end of [-1, 1]) {
       kit.pane(art.slates[side < 0 ? 0 : 1], end * 1.35, 1.2, KITCHEN.back + 0.1, 0.94, 1.12);
@@ -172,72 +222,12 @@ export function kitchen(set: SetKit, art: CamdenArt, { side, paint, canvas: stri
       steam(x + u + 0.08, 1.382, -9.73, 1, 1.4);
     }
     clutter(kit, side);
-    canvas(kit, stripes, 4.9, [2.86, -9.7, -8.86]);
-    kit.sheet(
-      'solid',
-      tinted(stripes[0], 0.34),
-      [-2.4, 2.7, -12.4],
-      [4.8, 0, 0],
-      [0, 0.1, 2.7],
-      tinted(stripes[0], 0.6)
-    );
-    kit.box('iron', IRON, [0, 2.8, -9.76], [4.7, 1.08, 0.14]);
-    kit.pane(board, 0, 2.84, -9.68, 4.61, 1);
-    raisedWord(kit, word, [0, 2.97, -9.66], [3.5, 0.74], 0.12, side < 0 ? 0x6a1526 : 0x0e4a48);
     kit.light({ colour: side < 0 ? 0xff4a78 : 0x4ce0d0, intensity: 0.34, reach: 7, size: 1.8 }, [0, 3, -8.8]);
     kit.light({ colour: 0xffbd7a, intensity: 0.5, reach: 6, size: 1, key: true }, [0, 2.2, -10.05]);
     if (!kit.fine) return;
     produceCrate(kit, -1.6 * side, -9.4, side < 0 ? 0x5d7f35 : 0xc7802a);
     produceCrate(kit, 1.5 * side, -9.42, side < 0 ? 0xb5402a : 0x4f7a30);
-    kit.post('iron', 0x4a5a4a, [side * 2.62, 0, -11.2], 0.17, 0.72);
-    kit.post('iron', 0x4a5a4a, [side * 2.62, 0.72, -11.2], 0.07, 0.16);
+    gasBottle(kit, side * 2.62, -11.2);
+    gasBottle(kit, side * 2.62, -11.58);
   });
-}
-
-export function clothesStall({ kit }: SetKit, art: CamdenArt, stripes: readonly [number, number]) {
-  const [half, high] = [1.75, 2.5];
-  for (const x of [-half, half]) {
-    for (const z of [0, -2]) kit.rod('iron', STEEL, [x, 0, z], [x, high + (z ? 0.25 : 0), z], 0.024);
-    kit.rod('iron', STEEL, [x, high, 0], [x, high + 0.25, -2], 0.024);
-  }
-  for (const z of [0, -2])
-    kit.rod('iron', STEEL, [-half, high + (z ? 0.25 : 0), z], [half, high + (z ? 0.25 : 0), z], 0.024);
-  kit.at(0, 0, 0, 0, () => canvas(kit, stripes, half * 2 + 0.3, [high + 0.36, -0.05, 0.42]));
-  kit.sheet(
-    'solid',
-    tinted(stripes[0], 0.4),
-    [-half, high + 0.27, -2.05],
-    [half * 2, 0, 0],
-    [0, -0.22, 2.05],
-    tinted(stripes[0], 0.7)
-  );
-  kit.sheet(
-    'solid',
-    tinted(stripes[0], 0.5),
-    [-half, 0.1, -2.02],
-    [half * 2, 0, 0],
-    [0, high, 0],
-    tinted(stripes[0], 0.8)
-  );
-  kit.box('trim', 0x7a5a3c, [0.3, 0.72, -0.5], [2.3, 0.05, 0.8]);
-  kit.sheet('solid', stripes[0], [-0.85, 0.04, -0.09], [2.3, 0, 0], [0, 0.7, 0]);
-  kit.light({ colour: 0xffc283, intensity: 0.5, reach: 6, size: 1 }, [0, 2.1, 0.2]);
-  for (const x of [-1.1, 0.2, 1.3]) pendant(kit, [x, 2.16, -0.25], 0.36, 0x2f4a44);
-  if (!kit.fine) return;
-  const folded = [0x35557c, 0x2b2f3a, 0x8c2f3a, 0xc79a3a, 0x5c7a46, 0xb8b0a0];
-  for (let i = 0; i < 6; i++) {
-    const tall = 2 + Math.floor(kit.extra() * 4);
-    for (let k = 0; k < tall; k++) {
-      const tone = tinted(folded[(i + k * 2) % folded.length], 0.8 + kit.extra() * 0.4);
-      kit.box('solid', tone, [-0.66 + i * 0.39, 0.77 + k * 0.05, -0.42], [0.31, 0.047, 0.36]);
-    }
-  }
-  rail(kit, art, ['shirt', 'jacket', 'shirt', 'frock'], [0, 2.36, -1.7], 3.2, 0.25, 0.4);
-  rail(kit, art, ['jacket', 'shirt', 'frock'], [0, 2.42, 0.02], 3.3, 0.5, 0.62);
-  for (const side of [-1, 1]) {
-    kit.at(side * half, 0, -1, (side * Math.PI) / 2, () =>
-      rail(kit, art, ['shirt', 'frock'], [0, 2.3, 0.05], 1.6, 0.4, 0.3)
-    );
-  }
-  rack(kit, art, ['jacket', 'frock', 'shirt'], -1.05, 0.72, 1.5);
 }

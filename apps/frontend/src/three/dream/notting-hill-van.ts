@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { bow, heart } from '../confections';
+import { heart } from '../confections';
+import { LID } from '../dream-lids';
 import { CONE, DISC, DRUM, FINE_RING } from '../front-shapes';
 import { puppet } from '../stagecraft/camden-market-tools';
 import { isUpright } from '../stagecraft/notting-hill-boards';
@@ -7,6 +8,7 @@ import type { Point, StreetKit } from '../street-kit';
 import { lit, tinted } from '../street-kit';
 import type { Stage } from '../world-set';
 import { gelatoSign } from './notting-hill-signs';
+import { bow } from './ribbon-bow';
 
 const FLOOR = 0.079;
 /** Nearer the middle in an upright picture, which is narrower than the street. */
@@ -40,7 +42,7 @@ function loaf(long: number, y0: number, y1: number, deep: number, round: number)
 function wheel(kit: StreetKit, x: number, z: number) {
   const flat: Point = [Math.PI / 2, 0, 0];
   kit.shape(DRUM, 'solid', 0x5a4a5e, [x, 0.36, z - 0.22], [0.36, 0.24, 0.36], flat);
-  kit.shape(DISC, 'trim', 0x6a5870, [x, 0.36, z + 0.02], [0.36, 0.36, 1]);
+  kit.shape(LID, 'trim', 0x6a5870, [x, 0.36, z + 0.02], [0.36, 0.36, 1]);
   kit.shape(DISC, 'trim', 0xffffff, [x, 0.36, z + 0.025], [0.27, 0.27, 1]);
   kit.shape(DISC, 'trim', STRAWBERRY, [x, 0.36, z + 0.03], [0.18, 0.18, 1]);
   kit.shape(FINE_RING, 'trim', CHROME, [x, 0.36, z + 0.03], [0.18, 0.18, 0.5]);

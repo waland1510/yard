@@ -57,7 +57,7 @@ export const waterloo: Restyle = {
     onTick(
       flames(
         group,
-        [-2.5, 2.5].map((side) => brazier(kit, [side, 0.1, -11.2], 1.3)),
+        [-2.5, 2.5].map((side) => brazier(kit, [side, 0.05, -11.2], 1.3)),
         1.2
       )
     );

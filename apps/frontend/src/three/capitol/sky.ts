@@ -1,8 +1,11 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { smooth } from '../figure-sculpt';
 import { CONE } from '../front-shapes';
+import { patchMaterial } from '../material-patch';
 import { modelled } from '../modelled';
-import { DOME, lit, type Point, tinted } from '../street-kit';
+import { flames as panemFire } from '../panem-fire';
+import { DOME, lit, type Point } from '../street-kit';
+import { hoverShip } from './hover-ship';
 
 /** A round trip through the air, seen from above. A negative speed flies the other way. */
 export interface Patrol {
@@ -16,26 +19,27 @@ export interface Patrol {
 
 const HULL = 0x8c9aa6;
 
-const craft = () =>
-  modelled((kit) => {
-    kit.ball('solid', HULL, [0, 0, 0], [1.5, 0.62, 3.4]);
-    kit.ball('solid', 0x1c2430, [0, 0.26, 2.2], [0.9, 0.36, 0.9]);
-    kit.slab('solid', tinted(HULL, 0.86), [0, 0.02, -0.5], [7.6, 0.16, 2.1]);
-    for (const side of [-1, 1]) {
-      kit.slab('solid', tinted(HULL, 0.8), [side * 3.9, 0.3, -0.9], [0.14, 0.75, 1.5], [0, 0, side * 0.3]);
-      kit.ball('solid', 0x4a525c, [side * 2.4, -0.2, -0.5], [0.52, 0.32, 0.9]);
-      kit.ball('solid', lit(0x9fd8ff, 2.4), [side * 2.4, -0.5, -0.5], [0.3, 0.07, 0.5]);
-      kit.ball('solid', lit(side < 0 ? 0xff4a3a : 0x6aff8a, 2.2), [side * 3.8, 0.02, -0.4], [0.08, 0.08, 0.08]);
-    }
-    kit.slab('solid', tinted(HULL, 0.8), [0, 0.6, -2.7], [0.14, 1, 1.1], [-0.3, 0, 0]);
-    kit.ball('solid', lit(0xfff2d0, 2.2), [0, -0.5, 1.6], [0.2, 0.08, 0.2]);
+const craft = () => modelled((kit) => hoverShip(Object.assign(kit, { fine: false }), HULL));
+
+function overTheCity(paint: THREE.MeshStandardMaterial) {
+  return patchMaterial(paint, 'over-the-city', (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+      float shining = step(1.02, max(vColor.r, max(vColor.g, vColor.b)));
+      float downward = max(0., -inverseTransformDirection(normal, viewMatrix).y);
+      totalEmissiveRadiance += mix(diffuseColor.rgb * vec3(.3, .21, .15) * downward, vColor.rgb, shining);`
+    );
   });
+}
 
 /** Capitol hovercraft circling overhead, in one drawing call. Keep them above the rooftops. */
 export function hovercraft(
   group: THREE.Group,
   patrols: readonly Patrol[],
-  paint: THREE.Material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.35 })
+  paint: THREE.Material = overTheCity(
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.35 })
+  )
 ) {
   const fleet = new THREE.InstancedMesh(craft(), paint, patrols.length);
   fleet.name = 'capitol-hovercraft';
@@ -106,64 +110,13 @@ export function sponsorGifts(group: THREE.Group, drops: readonly Drop[]) {
   };
 }
 
-const TONGUE = [
-  [0, 0],
-  [0.3, 0.05],
-  [0.42, 0.2],
-  [0.4, 0.38],
-  [0.28, 0.6],
-  [0.14, 0.8],
-  [0.04, 0.95],
-  [0, 1],
-] as const;
-const HEAT = [new THREE.Color(0xfff0b0), new THREE.Color(0xffa530), new THREE.Color(0xff4a12)];
-
-/** Pale at the wick and red at the tip, which is what tells a flame from a traffic cone. */
-function tongue(wide: number, tall: number, lean: number, strength: number): THREE.BufferGeometry {
-  const shape = new THREE.LatheGeometry(
-    TONGUE.map(([r, y]) => new THREE.Vector2(r * wide, y * tall)),
-    8
-  );
-  const { position } = shape.attributes;
-  const colours = new Float32Array(position.count * 3);
-  const tone = new THREE.Color();
-  for (let i = 0; i < position.count; i++) {
-    const up = position.getY(i) / tall;
-    position.setX(i, position.getX(i) + lean * up * up);
-    if (up < 0.4) tone.lerpColors(HEAT[0], HEAT[1], up / 0.4);
-    else tone.lerpColors(HEAT[1], HEAT[2], (up - 0.4) / 0.6);
-    tone.multiplyScalar(strength).toArray(colours, i * 3);
-  }
-  shape.setAttribute('color', new THREE.BufferAttribute(colours, 3));
-  return shape;
-}
-
-function fire(): THREE.BufferGeometry {
-  const tongues = [tongue(1, 1.25, 0.1, 1.5), tongue(0.6, 0.85, -0.22, 1.7).translate(0.12, 0, 0.1)];
-  const whole = mergeGeometries(tongues);
-  for (const each of tongues) each.dispose();
-  return whole;
-}
-
 /** Fire for braziers and torches, at the spots those return. One drawing call. */
 export function flames(group: THREE.Group, spots: readonly THREE.Vector3[], size = 1) {
-  const fires = new THREE.InstancedMesh(fire(), new THREE.MeshBasicMaterial({ vertexColors: true }), spots.length);
-  fires.name = 'capitol-flames';
-  fires.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  fires.frustumCulled = false;
-  group.add(fires);
-  const one = new THREE.Object3D();
-  return (t: number) => {
-    spots.forEach((spot, i) => {
-      const lick = 0.85 + 0.2 * Math.sin(t * 9 + i * 1.7) + 0.12 * Math.sin(t * 15.3 + i * 4.1);
-      one.position.copy(spot);
-      one.rotation.set(0.06 * Math.sin(t * 6 + i), t * 1.4 + i * 2, 0.07 * Math.sin(t * 7.3 + i * 3));
-      one.scale.set(size * (1.08 - lick * 0.1), size * lick, size * (1.08 - lick * 0.1));
-      one.updateMatrix();
-      fires.setMatrixAt(i, one.matrix);
-    });
-    fires.instanceMatrix.needsUpdate = true;
-  };
+  return panemFire(
+    group,
+    spots.map((spot) => ({ at: [spot.x, spot.y - 0.06 * size, spot.z], size: size * 1.4 })),
+    true
+  );
 }
 
 export interface Beam {
@@ -174,22 +127,57 @@ export interface Beam {
   from?: number;
 }
 
+function soften(light: THREE.MeshBasicMaterial) {
+  return patchMaterial(light, 'soft-beam', (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 outOf;\nvarying vec3 along;\nvarying vec3 beamView;'
+      )
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+        mat3 aim = mat3(modelViewMatrix) * mat3(instanceMatrix);
+        outOf = normalize(aim * vec3(normal.x, 0., normal.z));
+        along = normalize(aim[1]);
+        beamView = mvPosition.xyz;`
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 outOf;\nvarying vec3 along;\nvarying vec3 beamView;'
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        vec3 through = beamView - along * dot(beamView, along);
+        float thick = abs(dot(normalize(outOf), through)) / max(length(through), 1e-4);
+        diffuseColor.rgb *= thick * thick * thick * 1.6;`
+      );
+  });
+}
+
 /** Searchlights sweeping the sky from the spots given. One drawing call. */
 export function searchlights(group: THREE.Group, beams: readonly Beam[], strength = 0.16) {
-  const cone = new THREE.ConeGeometry(1, 1, 12, 1, true).rotateX(Math.PI).translate(0, 0.5, 0);
+  const cone = new THREE.CylinderGeometry(1, 0.07, 1, 24, 12, true).translate(0, 0.5, 0);
   const { position } = cone.attributes;
   // Additive, so a beam that darkens to black along its length simply runs out.
-  const fade = Float32Array.from({ length: position.count * 3 }, (_, i) => 1 - position.getY(Math.floor(i / 3)));
-  cone.setAttribute('color', new THREE.BufferAttribute(fade, 3));
-  const light = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(0xfff2d0).multiplyScalar(strength),
-    vertexColors: true,
-    transparent: true,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    fog: false,
+  const fade = Float32Array.from({ length: position.count * 3 }, (_, i) => {
+    const up = position.getY(Math.floor(i / 3));
+    return (0.24 + 0.76 * Math.exp(-4.5 * up)) * (1 - smooth(0.2, 1, up));
   });
+  cone.setAttribute('color', new THREE.BufferAttribute(fade, 3));
+  const light = soften(
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0xfff2d0).multiplyScalar(strength),
+      vertexColors: true,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      fog: false,
+    })
+  );
   const shafts = new THREE.InstancedMesh(cone, light, beams.length);
   shafts.name = 'capitol-searchlights';
   shafts.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

@@ -1,13 +1,18 @@
 import { clearOut } from '../stagecraft/camden-market-tools';
 import { lit, type StreetKit } from '../street-kit';
 import type { Restyle } from '../world-set';
-import { barricade, CONCRETE, postedSign, raccoon, streetcar } from './pieces';
+import { hangBlinds, type Parked, park } from './parked';
+import { barricade, CONCRETE, postedSign, streetcar } from './pieces';
+import { rocco } from './rocco';
 import { lamplit, ledBoard, roadworks } from './signs';
 import { cityHall, officePicture } from './trafalgar-square-hall';
 import { bigLetters, letterAt, reflections } from './trafalgar-square-letters';
+import { saloon } from './vehicle-art-riders';
 
 const WATER = 0x12384e;
 const POOL = { half: 19, near: -11.6, far: -20.2, rim: 0.42 };
+const ON_THE_PAVING = 2.3;
+const LOST: Parked = { kind: 'streetcar', at: [17, 0.05, -25.6], yaw: -0.95 };
 const WORD = { at: [-14.4, 0.5, -21.8], wide: 2.45, tall: 3.5, gap: 0.42 } as const;
 
 function pool(kit: StreetKit) {
@@ -37,23 +42,28 @@ function arches(kit: StreetKit) {
 
 export const trafalgarSquare: Restyle = {
   without: ['trafalgar-fountain', 'landseer-lions'],
-  add: ({ kit, atlas, london }) => {
+  *add({ kit, atlas, london, fine, group }) {
     clearOut(london, (x, y, z) => {
       const column = Math.abs(x) < 7.2 && z < -13 && z > -37 && y > 0.12;
       return column || (z < -44.2 && y > 2.68);
     });
+    yield;
     cityHall(kit, atlas.cell('offices', 128, 244, officePicture));
     const blind = atlas.cell('blind', 256, 48, ledBoard(['TORONTO?']));
     const closed = atlas.cell('closed', 300, 180, lamplit(roadworks('TORONTO', 'IS CLOSED', 'THIS WEEKEND')));
 
+    london.getObjectByName('resting-pigeons')?.position.setZ(ON_THE_PAVING);
     pool(kit);
     arches(kit);
     kit.box('trim', CONCRETE, [-4.6, 0.05, WORD.at[2]], [21.4, 0.45, 1.6]);
     bigLetters(kit, 'TORONTO', WORD);
     reflections(kit, 7, WORD, WATER, [0.31, -14.2, POOL.far + 0.25]);
-    raccoon(kit, [letterAt(WORD, 3), 1.2, WORD.at[2] + 0.1], { size: 1.75 });
+    rocco(kit, [letterAt(WORD, 3), 1.2, WORD.at[2] + 0.1], { size: 1.75 });
 
-    streetcar(kit, [17, 0.05, -25.6], -0.95, blind, 11);
+    if (fine) {
+      yield* park(group, [LOST]);
+      hangBlinds(kit, blind, LOST);
+    } else streetcar(kit, LOST.at, LOST.yaw, { blind, aboard: atlas.cell('saloon', 380, 50, saloon) }, 11);
     barricade(kit, [3.95, 0.06, -10], 2.1, -0.2);
     postedSign(kit, closed, [3.95, 0.06, -10.3], [2.2, 1.32], 1.35, -0.2);
   },

@@ -5,6 +5,7 @@ import { installMatchMedia } from '../test/match-media';
 import { buildBuckinghamPalace } from './buckingham-palace';
 import { LANDMARKS } from './landmarks';
 import { isRestless } from './mesh-flags';
+import { companyOf } from './throng';
 
 beforeEach(() => {
   const draw = () => undefined;
@@ -99,5 +100,22 @@ it('buckinghamPalace_march_keepsTheSupportingFootPlantedBetweenBeats', () => {
   expect(bootAt(4, 12.25).distanceTo(planted)).toBeCloseTo(0);
   expect(raised.y).toBeGreaterThan(planted.y);
   expect(bootAt(5, 12.5).y).toBeCloseTo(planted.y);
+  scene.dispose();
+});
+
+it('palaceGates_whileTheyStandOpen_letOneInAndAreInTheWayOtherwise', () => {
+  installMatchMedia(false);
+  const scene = buildBuckinghamPalace();
+  const company = companyOf(scene.group);
+  const pushed = (across: number, deep: number) => {
+    const { x, z } = scene.group.localToWorld(new THREE.Vector3(across, 0, deep));
+    const way = company.clear(x, z, 0);
+    return Math.hypot(way.x, way.z);
+  };
+  scene.tick(0, 0.5);
+  for (const across of [-4, -2.6, -1.1, 0.8, 2.2, 4.4]) expect(pushed(across, -14.5)).toBeGreaterThan(0.2);
+  scene.tick(0, 11);
+  for (const across of [-2.6, -1.1, 0.8, 2.2]) expect(pushed(across, -14.5)).toBe(0);
+  expect(pushed(-3.9, -17.3)).toBeGreaterThan(0.2);
   scene.dispose();
 });

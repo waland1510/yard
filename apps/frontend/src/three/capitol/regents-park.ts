@@ -1,8 +1,10 @@
+import * as THREE from 'three';
 import { gateName } from '../stagecraft/regents-park-gate';
 import type { Painter } from '../street-atlas';
 import type { Restyle } from '../world-set';
+import { landedGift, supplies } from './arena-gear';
 import { emblem } from './emblem';
-import { landedGift, SOOT, supplies, target, tributePlate } from './pieces';
+import { SOOT, target, tributePlate } from './pieces';
 import { hovercraft, songbirds, sponsorGifts } from './sky';
 import { ordersPicture } from './tower-hill-orders';
 
@@ -27,10 +29,40 @@ const name: Painter = (ctx, glow, w, h) => {
   }
 };
 
+const CROWNS = [0x3f5a34, 0x587038, 0x748243, 0x8a7a3c, 0x9c6b33].map((colour) => new THREE.Color(colour));
+const HEDGES = [0x2f4a31, 0x3f5c37, 0x566a39].map((colour) => new THREE.Color(colour));
+const BARK = [0x5e4a3b, 0x6d5746, 0x4f3d31].map((colour) => new THREE.Color(colour));
+
+/** The paint of the city takes the plain garden's faceted crowns for stone. */
+function regrow(london: THREE.Group) {
+  const [at, tone] = [new THREE.Matrix4(), new THREE.Color()];
+  const [spot, turn, size] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()];
+  const cell = (x: number) => Math.floor(Math.abs(x) / 5);
+  london.traverse((part) => {
+    if (!(part instanceof THREE.InstancedMesh)) return;
+    const { geometry } = part;
+    if (geometry instanceof THREE.CylinderGeometry && geometry.parameters.radialSegments === 7) {
+      for (let i = 0; i < part.count; i++) part.setColorAt(i, BARK[i % BARK.length]);
+      if (part.instanceColor) part.instanceColor.needsUpdate = true;
+    }
+    if (geometry.type !== 'DodecahedronGeometry') return;
+    for (let i = 0; i < part.count; i++) {
+      part.getMatrixAt(i, at);
+      at.decompose(spot, turn, size);
+      if (size.x < 0.2) continue;
+      const colours = spot.y > 2 ? CROWNS : HEDGES;
+      const own = colours[(cell(spot.x) * 3 + cell(spot.z)) % colours.length];
+      part.setColorAt(i, tone.copy(own).multiplyScalar(0.8 + ((i * 7) % 6) * 0.08));
+    }
+    if (part.instanceColor) part.instanceColor.needsUpdate = true;
+  });
+}
+
 export const regentsPark: Restyle = {
   without: ['park-name', 'park-sunrise', 'park-dapples'],
   atlas: [1024, 512],
-  add: ({ kit, atlas, group, onTick }) => {
+  add: ({ kit, atlas, group, london, fine, onTick }) => {
+    if (!fine) regrow(london);
     gateName(kit, atlas.cell('name', 1010, 124, name));
     const rules = atlas.cell(
       'arena-rules',
@@ -50,8 +82,8 @@ export const regentsPark: Restyle = {
     for (const side of [-1, 1]) tributePlate(kit, [side * 3.3, PAVEMENT, -7.3]);
     tributePlate(kit, [0, PATH, -13.6]);
     landedGift(kit, [-1.2, PATH, -11.9], 0.6);
-    supplies(kit, [3.1, PAVEMENT, -12.2], 1.3, -0.3);
-    target(kit, [6.4, PAVEMENT, -8.9], -0.25);
+    supplies(kit, [0.75, PATH, -15.1], 1, 0.15);
+    target(kit, [5, PAVEMENT, -9.2], -0.25);
 
     onTick(
       sponsorGifts(group, [

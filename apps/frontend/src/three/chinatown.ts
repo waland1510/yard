@@ -4,6 +4,8 @@ import { chinatownArt } from './chinatown-art';
 import { chinatownGate } from './chinatown-gate';
 import { gerrardStreet } from './chinatown-street';
 import { disposeLandmark } from './dispose-landmark';
+import { lamplight } from './hall-light';
+import { atOnce } from './in-turns';
 import { lampAuras } from './lamp-auras';
 import { markLamp } from './lamp-light';
 import { lionDance } from './lion-dance';
@@ -11,6 +13,8 @@ import { noise, vertexShader } from './night-shaders';
 import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
 import { setKit } from './set-kit';
+import { shyOfTheEye } from './shy-scraps';
+import { indoors } from './station-indoors';
 import { lampHalo } from './station-textures';
 import { streetCrowd } from './street-crowd';
 import { lit } from './street-kit';
@@ -64,7 +68,7 @@ function festivalPaper(group: THREE.Group) {
   const count = 168;
   const paper = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+    shyOfTheEye(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })),
     count
   );
   paper.name = 'festival-paper';
@@ -110,39 +114,46 @@ function festivalPaper(group: THREE.Group) {
   };
 }
 
-export function buildChinatown(quality: QualityTier = 'high') {
+export const buildChinatown = (quality?: QualityTier) => atOnce(raiseChinatown(quality));
+
+export function* raiseChinatown(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'chinatown';
   group.rotation.y = Math.PI / 2;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   wetStreet(group, quality);
-  const set = setKit({
-    seed: 70,
-    quality,
-    wall: { kind: 'brick', seed: 70, mortar: '#57483f', wear: 1.3 },
-    shine: 1.3,
-    rooms: 0.75,
-  });
-  const art = chinatownArt(set.atlas);
+  const fine = quality === 'high';
+  const wall = { kind: 'brick', seed: 70, mortar: '#57483f', wear: 1.3 } as const;
+  const set = setKit({ seed: 70, quality, wall, shine: 1.3, rooms: 0.75 });
+  const inside = fine ? indoors(set, wall) : null;
+  const diners = lamplight();
+  yield;
+  const art = yield* chinatownArt(set.atlas, fine);
+  yield;
   chinatownGate(set, art);
-  const lanterns = gerrardStreet(set, art);
-  const { textures } = set.raise(group);
+  yield;
+  const lanterns = yield* gerrardStreet({ set, dry: inside ?? set, lamplight: diners, art });
+  yield;
+  const raised = set.raise(group);
+  const { textures } = raised;
+  inside?.settle(raised, group);
+  diners.room.come(group);
+  diners.people.come(group);
   if (quality === 'low') {
     const halo = lampHalo();
     textures.push(halo);
     lampAuras(group, halo, lanterns, 3.7, lit(0xff1a08, 0.78));
   }
-  const dance = lionDance(group, quality);
+  const dance = yield* lionDance(group, quality);
   const confetti = festivalPaper(group);
+  yield;
   const crowd = streetCrowd(group, {
     quality,
     seed: 70,
     count: 57,
-    path: (x, lane) => ({
-      depth: 10.12 + lane * 1.008 + 0.519 * Math.cos(x * 0.34),
-      slope: -0.17646 * Math.sin(x * 0.34),
-    }),
+    path: (x, lane) => 10.12 + lane * 1.008 + 0.519 * Math.cos(x * 0.34),
   });
+  yield;
   markLamp(group, { colour: 0xffcb81, intensity: 0.2, reach: 6 }, { x: -1.42, y: 3.48, z: -5.366 });
   function pose(t: number) {
     dance(t);

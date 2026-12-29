@@ -1,20 +1,24 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { CloseUp } from './close-up';
+import { furnish, hallSolids } from './hall-fittings';
+import { hallPrints } from './hall-prints';
+import { atOnce, type Steps } from './in-turns';
+import { BEFORE_THE_STREET } from './mesh-flags';
 import { type StillLook, stillFigure } from './still-figure';
-import { hallSheet } from './tube-art';
+import { hallSheet, posterSheet } from './tube-art';
 import { type Spot, TubeKit, tubeLight, tubeMesh, tubePrints } from './tube-light';
 import { cachedTexture } from './vehicle-kit';
 
-const FLOOR = 0.17;
-const CEILING = 3.03;
-const BACK = -3.1;
-const FRONT = -0.3;
-const HALF = 1.52;
+export const HALL = { floor: 0.17, ceiling: 3.03, back: -3.1, front: -0.3, half: 1.52 } as const;
+const { floor: FLOOR, ceiling: CEILING, back: BACK, front: FRONT, half: HALF } = HALL;
+export const FITTINGS = hallSolids(HALF);
+const FURNISHED = 16;
 const WAY = { half: 0.66, spring: 1.75 };
 const BOOTH = { x: 1.09, half: 0.27, low: 1.08, high: 1.98 };
 
 const CREAM = 0xe9dfc4;
-const BOTTLE = 0x1b4a37;
+const BOTTLE = 0x2a6a50;
 const INK = 0x14120f;
 const BRASS = 0xb08f4e;
 const OAK = 0x6e4526;
@@ -83,6 +87,16 @@ function vault() {
   return made;
 }
 
+function arched<P extends THREE.Path>(way: P): P {
+  way.moveTo(-WAY.half, FLOOR);
+  way.lineTo(WAY.half, FLOOR);
+  way.lineTo(WAY.half, WAY.spring);
+  way.absarc(0, WAY.spring, WAY.half, 0, Math.PI, false);
+  return way;
+}
+
+const mouth = () => new THREE.ShapeGeometry(arched(new THREE.Shape()), 18).translate(0, 0, BACK - 0.002);
+
 function shell(kit: TubeKit) {
   const long = FRONT - BACK;
   const middle = (FRONT + BACK) / 2;
@@ -92,7 +106,10 @@ function shell(kit: TubeKit) {
       kit.shape(new THREE.PlaneGeometry(long, high - low), colour, [side * HALF, (low + high) / 2, middle], look, turn);
     strip(FLOOR, 1.33, BOTTLE, GLAZE);
     strip(1.33, 1.4, INK, GLAZE);
-    strip(1.4, 2.72, CREAM, GLAZE);
+    strip(1.4, 2.62, CREAM, GLAZE);
+    strip(2.62, 2.695, BOTTLE, GLAZE);
+    strip(2.695, 2.72, INK, GLAZE);
+    kit.block([0.034, 0.05, long], INK, [side * (HALF - 0.012), 1.4, middle], { gloss: 0.75 }, [0, 0, 0], 0.014);
     strip(2.72, CEILING, 0xdacfb4, { ground: 'render' });
     kit.box([0.05, 0.05, long], 0xe6dcc4, [side * (HALF - 0.025), 2.73, middle], { gloss: 0.2 });
     kit.box([0.03, 0.14, long], 0x2b1d14, [side * (HALF - 0.015), FLOOR + 0.07, middle], WOOD);
@@ -103,6 +120,7 @@ function shell(kit: TubeKit) {
   for (const z of [-0.55, -1.5, -2.45])
     kit.box([HALF * 2, 0.13, 0.16], 0xe2d8c0, [0, CEILING - 0.06, z], { ground: 'render' });
 
+  kit.shape(new THREE.PlaneGeometry(HALF * 2, long).rotateX(-Math.PI / 2), 0x15120f, [0, FLOOR + 0.003, middle]);
   const slab = 0.304;
   for (let i = 0; i < 10; i++) {
     for (let k = 0; k * slab < long; k++) {
@@ -119,12 +137,7 @@ function shell(kit: TubeKit) {
     new THREE.Vector2(HALF, CEILING),
     new THREE.Vector2(-HALF, CEILING),
   ]);
-  const way = new THREE.Path();
-  way.moveTo(-WAY.half, FLOOR);
-  way.lineTo(WAY.half, FLOOR);
-  way.lineTo(WAY.half, WAY.spring);
-  way.absarc(0, WAY.spring, WAY.half, 0, Math.PI, false);
-  wall.holes.push(way);
+  wall.holes.push(arched(new THREE.Path()));
   for (const side of [-1, 1]) {
     const [l, r] = [side * BOOTH.x - BOOTH.half, side * BOOTH.x + BOOTH.half];
     wall.holes.push(
@@ -156,9 +169,9 @@ function shell(kit: TubeKit) {
     );
 }
 
-function wayDown(kit: TubeKit) {
+function wayDown(kit: TubeKit, fine: boolean) {
   kit.painted(vault(), GLAZE);
-  for (const t of [0.24, 0.5, 0.78]) {
+  for (const t of fine ? [0.24, 0.5, 0.78] : []) {
     const { z, half, spring } = shaft(t);
     kit.shape(new THREE.TorusGeometry(half - 0.012, 0.03 * (1 - t * 0.4), 6, 24, Math.PI), 0xc9bea2, [0, spring, z], {
       gloss: 0.3,
@@ -196,7 +209,7 @@ function wayDown(kit: TubeKit) {
     ];
     kit.pipe(rubber, 0.036, 0x101011, { gloss: 0.6 }, 6, 3);
     if (!x) continue;
-    for (const t of [0.05, 0.3, 0.55, 0.8]) {
+    for (const t of fine ? [0.05, 0.3, 0.55, 0.8] : [0.3]) {
       const { z } = shaft(t);
       const [at, y] = [lane(x, t) * 0.97, mix(rail, -0.95, t)];
       const size = mix(1, 0.5, t);
@@ -208,7 +221,7 @@ function wayDown(kit: TubeKit) {
         [0, 0, 0],
         [size, size, size]
       );
-      kit.glow(new THREE.SphereGeometry(0.058 * size, 12, 8), 0xffd9a0, 1.7, [at, y + 0.24 * size, z]);
+      kit.glow(new THREE.SphereGeometry(0.058 * size, 10, 6), 0xffd9a0, 1.7, [at, y + 0.24 * size, z]);
     }
   }
   for (const x of [-0.31, 0.31]) {
@@ -223,7 +236,7 @@ function wayDown(kit: TubeKit) {
   }
 }
 
-function booth(kit: TubeKit, side: number) {
+function booth(kit: TubeKit, side: number, fine: boolean) {
   const { half, low, high } = BOOTH;
   const x = side * BOOTH.x;
   const [middle, tall, deep] = [(low + high) / 2, high - low, 0.72];
@@ -242,7 +255,7 @@ function booth(kit: TubeKit, side: number) {
     [1.72, 0.02],
   ]) {
     kit.box([half * 2 + 0.2, high, 0.12], OAK, [x, y, far + 0.07], WOOD);
-    for (let i = 0; i < 6; i++)
+    for (let i = 0; i < (fine ? 6 : 0); i++)
       kit.box(
         [0.055, 0.11 + ((i * 7) % 3) * 0.02, 0.08],
         [0x7e2e26, 0x2c4a3a, 0xc9b98f][(i + (side > 0 ? 1 : 0)) % 3],
@@ -261,7 +274,7 @@ function booth(kit: TubeKit, side: number) {
   }
   for (const y of [low + 0.25, high - 0.1]) kit.box([half * 2, 0.012, 0.012], BRASS, [x, y, BACK + 0.02], METAL);
   kit.glow(new THREE.SphereGeometry(0.05, 12, 8), 0xffdca4, 1.8, [x - side * 0.12, high - 0.1, BACK - 0.3]);
-  if (side < 0) return;
+  if (side < 0 || !fine) return;
   const { body, head } = stillFigure(
     CLERK,
     {
@@ -283,16 +296,16 @@ function booth(kit: TubeKit, side: number) {
 
 function lamps(kit: TubeKit) {
   for (const z of [-0.98, -1.98]) {
-    kit.shape(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 8), BRASS, [0, CEILING - 0.15, z], METAL);
-    kit.shape(new THREE.CylinderGeometry(0.05, 0.085, 0.05, 16), BRASS, [0, CEILING - 0.3, z], METAL);
-    kit.glow(new THREE.SphereGeometry(0.125, 14, 9), 0xffe6bd, 1.7, [0, CEILING - 0.42, z]);
+    kit.shape(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 8), BRASS, [0, CEILING - 0.06, z], METAL);
+    kit.shape(new THREE.CylinderGeometry(0.05, 0.085, 0.05, 16), BRASS, [0, CEILING - 0.12, z], METAL);
+    kit.glow(new THREE.SphereGeometry(0.125, 14, 9), 0xffe6bd, 1.7, [0, CEILING - 0.24, z]);
   }
 }
 
 function hallLight() {
   const light = tubeLight(
     [
-      { at: [0, 2.6], gap: 1, first: -0.98, span: [-1.98, -0.98], colour: 0xffd7a0, power: 0.95, reach: 1.5 },
+      { at: [0, 2.6], gap: 1, first: -0.98, span: [-1.98, -0.98], colour: 0xffd7a0, power: 1.05, reach: 1.75 },
       {
         at: [BOOTH.x - 0.12, BOOTH.high - 0.1],
         gap: 0.001,
@@ -313,7 +326,7 @@ function hallLight() {
       },
       { at: [0, 0.9], gap: 0.36, first: -3.3, span: [-4.1, -3.3], colour: 0xffd59a, power: 0.8, reach: 0.6 },
     ],
-    0x2e2820,
+    0x40382c,
     [0, 100, 1]
   );
   light.eye.value.set(0, 1.7, 5);
@@ -334,23 +347,98 @@ function signs() {
   return made;
 }
 
-let built: Record<'walls' | 'shining' | 'signs', THREE.BufferGeometry> | null = null;
+type Part =
+  'walls' | 'fittings' | 'shining' | 'signs' | 'prints' | 'posters' | 'wayOut' | 'shaftWalls' | 'shaftLamps' | 'mouth';
+const built = new Map<boolean, Record<Part, THREE.BufferGeometry>>();
 
-export function bookingHall(): THREE.Object3D[] {
+export function* hallShapes(fine: boolean): Steps<Record<Part, THREE.BufferGeometry>> {
+  const known = built.get(fine);
+  if (known) return known;
+  const kit = new TubeKit(fine);
+  shell(kit);
+  yield;
+  const deep = new TubeKit(fine);
+  wayDown(deep, fine);
+  yield;
+  for (const side of [-1, 1]) booth(kit, side, fine);
+  lamps(kit);
+  yield;
+  kit.box([1.32, 0.26, 0.03], BRASS, [0, 2.68, BACK + 0.03], METAL);
+  const furniture = new TubeKit(fine);
+  const { prints, posters, wayOut } = furnish(furniture, {
+    half: HALF,
+    floor: FLOOR,
+    ceiling: CEILING,
+    front: FRONT,
+    back: BACK,
+  });
+  yield;
+  const [fittings] = furniture.geometries();
+  const [walls, shining] = kit.geometries();
+  const [shaftWalls, shaftLamps] = deep.geometries();
+  const made = {
+    walls,
+    fittings,
+    shining,
+    signs: signs(),
+    prints,
+    posters,
+    wayOut,
+    shaftWalls,
+    shaftLamps,
+    mouth: mouth(),
+  };
+  built.set(fine, made);
+  return made;
+}
+
+const lampGlass = () => new THREE.MeshBasicMaterial({ vertexColors: true });
+
+export function hallBelow(parts: Record<Part, THREE.BufferGeometry>, fine: boolean): THREE.Mesh[] {
   const light = hallLight();
-  if (!built) {
-    const kit = new TubeKit();
-    shell(kit);
-    wayDown(kit);
-    for (const side of [-1, 1]) booth(kit, side);
-    lamps(kit);
-    kit.box([1.32, 0.26, 0.03], BRASS, [0, 2.68, BACK + 0.03], METAL);
-    const [walls, shining] = kit.geometries();
-    built = { walls, shining, signs: signs() };
-  }
-  return [
-    tubeMesh(built.walls.clone(), light),
-    new THREE.Mesh(built.shining.clone(), new THREE.MeshBasicMaterial({ vertexColors: true })),
-    tubePrints(cachedTexture('booking-hall-signs', hallSheet), built.signs.clone(), light, 0.4),
+  const walls = tubeMesh(parts.walls, light);
+  const hall = [
+    walls,
+    new THREE.Mesh(parts.shining, lampGlass()),
+    tubePrints(cachedTexture('booking-hall-signs', hallSheet), parts.signs, light, 0.4),
+    new THREE.Mesh(parts.wayOut, new THREE.MeshBasicMaterial({ map: hallPrints.picture() })),
+    tubePrints(cachedTexture('booking-hall-posters', posterSheet), parts.posters, light, 0.3),
   ];
+  if (!fine) return hall;
+  return [
+    ...hall,
+    new THREE.Mesh(parts.fittings, walls.material),
+    tubePrints(hallPrints.picture(), parts.prints, light, 0.25),
+  ];
+}
+
+export interface BookingHall {
+  parts: THREE.Object3D[];
+  painted: THREE.Mesh[];
+}
+
+export function bookingHall(fine: boolean): BookingHall {
+  const light = hallLight();
+  const parts = atOnce(hallShapes(fine));
+  const { fittings, prints } = parts;
+  const walls = tubeMesh(parts.walls.clone(), light);
+  // Shaft first, then its unseen lid, then the street: in any other order the street covers the shaft.
+  const painted = [tubeMesh(parts.shaftWalls.clone(), light), new THREE.Mesh(parts.shaftLamps.clone(), lampGlass())];
+  const lid = new THREE.Mesh(parts.mouth.clone(), new THREE.MeshBasicMaterial({ colorWrite: false }));
+  for (const part of painted) part.renderOrder = BEFORE_THE_STREET.wayDown;
+  lid.renderOrder = BEFORE_THE_STREET.wayDown + 1;
+  const hall = [
+    lid,
+    walls,
+    new THREE.Mesh(parts.shining.clone(), lampGlass()),
+    tubePrints(cachedTexture('booking-hall-signs', hallSheet), parts.signs.clone(), light, 0.4),
+    new THREE.Mesh(parts.wayOut.clone(), new THREE.MeshBasicMaterial({ map: hallPrints.picture() })),
+    tubePrints(cachedTexture('booking-hall-posters', posterSheet), parts.posters.clone(), light, 0.3),
+  ];
+  if (!fine) return { parts: hall, painted };
+  const furniture = new CloseUp(FURNISHED, () => [
+    new THREE.Mesh(fittings.clone(), walls.material),
+    tubePrints(hallPrints.picture(), prints.clone(), light, 0.25),
+  ]);
+  return { parts: [...hall, furniture], painted };
 }

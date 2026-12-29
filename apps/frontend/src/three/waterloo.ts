@@ -5,6 +5,7 @@ import { disposeLandmark } from './dispose-landmark';
 import { farBank, TERRACE } from './far-bank';
 import { Grove } from './foliage';
 import { crownTone, seasonNow } from './foliage-season';
+import { atOnce } from './in-turns';
 import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
 import { eveningClouds } from './liverpool-art';
@@ -55,7 +56,9 @@ function riverside(group: THREE.Group, clock: THREE.Texture) {
   return grove.addTo(group);
 }
 
-export function buildWaterloo(quality: QualityTier = 'high') {
+export const buildWaterloo = (quality?: QualityTier) => atOnce(raiseWaterloo(quality));
+
+export function* raiseWaterloo(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'waterloo';
   group.rotation.y = WATERLOO_YAW;
@@ -65,8 +68,10 @@ export function buildWaterloo(quality: QualityTier = 'high') {
   const eye = londonEye(quality);
   const river = thames(quality);
   const clouds = eveningClouds();
+  yield;
   group.add(eye.frame, river.group, clouds);
   const stir = quality === 'high' ? riverside(group, clock) : plainRiverside(group, clock, textures);
+  yield;
   return {
     group,
     tick(t: number) {

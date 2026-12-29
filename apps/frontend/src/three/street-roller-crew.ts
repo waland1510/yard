@@ -3,6 +3,7 @@ import { afro, mane } from './big-hair';
 import type { Direction } from './directions';
 import { bearing, type Vec } from './figure-maths';
 import { Sculpt, smooth, type Tone } from './figure-sculpt';
+import { Manners } from './manners';
 import { pickFrom } from './rng';
 import { Mannequin, type Outfit } from './street-mannequin';
 import { armSideQuadrant, type Quadrant } from './street-plan';
@@ -207,6 +208,7 @@ interface Member {
   figure: Mannequin;
   boots: readonly Piece[];
   ahead: number;
+  manners: Manners;
 }
 
 const NOTES = [0x5b2fd0, 0xff2f8f, 0x0f9fb8, 0xffffff];
@@ -230,6 +232,7 @@ export class RollerCrew {
       figure: new Mannequin(puppets, outfit),
       boots: skates(puppets),
       ahead,
+      manners: new Manners(puppets.throng, 'skates'),
     });
     this.leader = member(LEADER, 0.5);
     this.trio = TRIO.slice(0, fine ? 3 : 2).map((outfit, i) => member(outfit, -0.03 - i * 0.36));
@@ -250,8 +253,9 @@ export class RollerCrew {
   tick(t: number, footing: (x: number, z: number) => number) {
     const { outing, m } = this;
     const beat = t / STROKE;
-    for (const { figure, boots, ahead } of this.trio) {
+    for (const { figure, boots, ahead, manners } of this.trio) {
       outing.at(t, m, ahead);
+      manners.mind(m, t);
       figure.stand(m.x, footing(m.x, m.z), m.z, m.yaw);
       const k = this.round(m);
       const cheer = smooth(0.3, 0.38, k) * (1 - smooth(0.62, 0.7, k));
@@ -262,8 +266,9 @@ export class RollerCrew {
 
   private lead(t: number, beat: number, footing: (x: number, z: number) => number) {
     const { outing, m, puppets, boombox, notes } = this;
-    const { figure, boots, ahead } = this.leader;
+    const { figure, boots, ahead, manners } = this.leader;
     outing.at(t, m, ahead);
+    manners.mind(m, t);
     const ground = footing(m.x, m.z);
     const bank = 0.2 * leaning(this.round(m));
     figure.stand(m.x, ground, m.z, m.yaw + Math.PI);

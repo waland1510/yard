@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { RING } from '../front-shapes';
+import { DISC, RING } from '../front-shapes';
 import type { UvRect } from '../mesh-batch';
+import { modelled } from '../modelled';
 import { nameBoard } from '../name-board';
 import type { StreetAtlas } from '../street-atlas';
 import { BULB, lit, type StreetKit, tinted } from '../street-kit';
@@ -92,11 +93,43 @@ export function crookedRoofs(kit: StreetKit) {
   }
 }
 
+/** The nine bays of `canalTrain` are 1.18 apart. */
+const travellers = () =>
+  modelled((kit) => {
+    const coats = [0x4a2a3c, 0x25403f, 0x5c3a24, 0x2b2c46, 0x5a2222];
+    for (const [i, bay] of [-4, -2, -1, 0, 1, 2, 4].entries()) {
+      const x = bay * 1.18;
+      for (const y of [8.47, 9.5]) kit.sheet('solid', 0x23272f, [x - 0.47, y, -36.085], [0.94, 0, 0], [0, 0.04, 0]);
+      kit.sheet('solid', 0x23272f, [x - 0.46, 9.27, -36.085], [0.92, 0, 0], [0, 0.03, 0]);
+      for (const [k, side] of [-0.2, 0.22].entries()) {
+        if ((i * 3 + k) % 4 === 2) continue;
+        const tall = 0.92 + ((i * 5 + k * 3) % 4) * 0.05;
+        const coat = coats[(i * 2 + k) % coats.length];
+        kit.shape(HALF_ROUND, 'solid', coat, [x + side, 8.5, -36.08], [0.2, 0.32 * tall, 1]);
+        kit.shape(
+          DISC,
+          'solid',
+          tinted(0x6d4632, 0.8 + k * 0.4),
+          [x + side, 8.5 + 0.43 * tall, -36.075],
+          [0.085, 0.11, 1]
+        );
+        kit.shape(HALF_ROUND, 'solid', 0x1d1512, [x + side, 8.5 + 0.45 * tall, -36.07], [0.092, 0.1, 1]);
+      }
+    }
+  });
+
+const HALF_ROUND = new THREE.CircleGeometry(1, 8, 0, Math.PI);
+
 /** The Underground that crosses here is a wizards' train: maroon, with lamps lit inside. */
 export function expressTrain(london: THREE.Group, livery: { body: number; stripe: number; lamps: THREE.Color }) {
   const done = new Set<THREE.Material>();
-  london.traverse((car) => {
-    if (car.name !== 'canal-carriage') return;
+  const cars = london.getObjectsByProperty('name', 'canal-carriage');
+  const isFine = cars.some((car) =>
+    car.children.some((part) => part instanceof THREE.Mesh && part.material instanceof THREE.MeshStandardMaterial)
+  );
+  const people = isFine ? travellers() : null;
+  const look = new THREE.MeshBasicMaterial({ vertexColors: true });
+  cars.forEach((car) => {
     for (const part of car.children) {
       if (!(part instanceof THREE.Mesh)) continue;
       const material: unknown = part.material;
@@ -109,6 +142,7 @@ export function expressTrain(london: THREE.Group, livery: { body: number; stripe
         if (l > 0.33) material.color.set(s > 0.3 ? livery.stripe : livery.body);
       }
     }
+    if (people) car.add(new THREE.Mesh(people, look));
   });
 }
 

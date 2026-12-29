@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { darker } from '../court-kit';
 import type { UvRect } from '../mesh-batch';
 import { CENTRE, RADIUS } from '../oxford-lights';
 import type { StreetKit } from '../street-kit';
@@ -55,6 +56,11 @@ export function awning(kit: StreetKit, { from, to, y, drop, out, stripes, colour
     const wall = spot(a, 0.3, y);
     const across = [right[0] - left[0], 0, right[2] - left[2]] as const;
     kit.sheet('trim', colour, left, across, [wall[0] - left[0], drop, wall[2] - left[2]]);
+    const [near, far] = [spot(b, out - 0.01, y - drop), spot(b, 0.3, y - 0.01)];
+    const back = [-across[0], 0, -across[2]] as const;
+    const shaded = darker(colour, 0.72);
+    kit.sheet('trim', shaded, near, back, [far[0] - near[0], drop - 0.01, far[2] - near[2]]);
+    kit.sheet('trim', shaded, [near[0], near[1] - 0.2, near[2]], back, [0, 0.2, 0]);
     around(kit, (a + b) / 2, out, () => {
       const wide = Math.hypot(across[0], across[2]);
       kit.box('trim', colour, [0, y - drop - 0.2, 0], [wide, 0.2, 0.03]);

@@ -6,6 +6,8 @@ import { makeRng } from './rng';
 // Two pairs of lanterns frame the entrance and illuminate the stonework.
 export const LAMPS = [new THREE.Vector2(5.72, 8.65), new THREE.Vector2(3.78, 16.65)];
 
+const COURT = 28.4;
+
 export function holbornNight(group: THREE.Group) {
   const time = { value: 0 };
   function layer(name: string, w: number, h: number, y: number, z: number, fragment: string) {
@@ -76,19 +78,21 @@ export function holbornNight(group: THREE.Group) {
   }
   for (const depth of [32, 18, 11, 6]) {
     const h = depth * 0.2;
+    // Any wider, and it would come out on the far side of the houses.
+    const wide = Math.min(depth * 2.9, COURT);
     layer(
       'court-mist',
-      depth * 2.9,
+      wide,
       h,
       h / 2,
       -depth,
       `
       void main(){
-        vec2 p=vec2(vUv.x*13.-time*${(0.049 + depth * 0.003).toFixed(3)},vUv.y*2.2+${depth}.);
+        vec2 p=vec2(vUv.x*${((13 * wide) / (depth * 2.9)).toFixed(2)}-time*${(0.049 + depth * 0.003).toFixed(3)},vUv.y*2.2+${depth}.);
         p.y+=.38*noiseAt(p*.93);
         float curls=noiseAt(p)+.56*noiseAt(p*2.14-time*.06)+.25*noiseAt(p*4.5);
         float w=smoothstep(.29,1.48,curls)*(1.-smoothstep(.0,.97,vUv.y))*smoothstep(.0,.3,vUv.y);
-        w*=smoothstep(0.,.12,min(vUv.x,1.-vUv.x));
+        w*=smoothstep(0.,.12,min(vUv.x,1.-vUv.x))*smoothstep(2.,11.,1./gl_FragCoord.w);
         gl_FragColor=vec4(.24,.43,.49,w*${(0.18 + depth * 0.012).toFixed(3)});
       }`
     );

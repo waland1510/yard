@@ -1,11 +1,25 @@
-import * as THREE from 'three';
-import { ring } from './arch-work';
-import { DISC } from './front-shapes';
-import { GABLE } from './liverpool-front';
-import { liverpoolTracks } from './liverpool-trains';
+import { ledge, made } from './front-shapes';
+import type { LiverpoolArt } from './liverpool-art';
+import { trackBeds } from './liverpool-beds';
+import {
+  aisleWall,
+  concourse,
+  farWindow,
+  GALLERY,
+  HAZE,
+  IRON,
+  plainConcourse,
+  seen,
+  waitingRoom,
+} from './liverpool-concourse';
+import { BRICK, CREAM, GABLE } from './liverpool-front';
+import { liverpoolTracks, TRACK } from './liverpool-trains';
 import { INDOORS, type SetKit } from './set-kit';
-import { slattedBench } from './street-furniture';
-import { lit, type Shade, type StreetKit, tinted } from './street-kit';
+import { stationFlank } from './station-flank';
+import { castColumn, FLAGS, luggage, platformLamp } from './station-platform';
+import { framedPrint } from './station-posters';
+import { castBin, slattedBench } from './street-furniture';
+import { type Layer, lit, type Point, type Shade, type StreetKit, tinted } from './street-kit';
 import { shedRoof } from './train-shed';
 
 export const DECK = { y: 0.92, front: -23.4, back: -47.9 };
@@ -13,11 +27,10 @@ const HALL = -28;
 const PAVILION = -26.6;
 const HALF = 9.92;
 const AISLE = 17.4;
-const IRON = 0x1c433e;
-const HAZE = new THREE.Color(0.05, 0.036, 0.036);
-
-const seen = (r: number, g: number, b: number, far: number) =>
-  new THREE.Color(r * 0.62, g * 0.6, b * 0.56).lerp(HAZE, Math.min(1, far * 0.7));
+/** The last houses of two streets reach this far in through the outer walls. */
+const INNER = 15.85;
+const WALL = DECK.back + 0.3;
+const LODGE = -35.5;
 
 function deckEdge(kit: StreetKit, side: number) {
   const [from, to] = [DECK.front, PAVILION];
@@ -44,148 +57,219 @@ function steps(kit: StreetKit) {
     kit.box('trim', tinted(stone, 0.86 + i * 0.03), [0, 0.02 + i * 0.15, front - depth / 2], [wide, 0.15, depth]);
     if (kit.fine) kit.box('trim', 0xb59a3c, [0, 0.171 + i * 0.15, front - 0.05], [wide, 0.004, 0.05]);
   }
+}
+
+function deck(kit: StreetKit) {
   const deep = DECK.front - DECK.back;
   kit.box('trim', 0x75695c, [0, 0, DECK.front - deep / 2], [HALF * 2, DECK.y - 0.01, deep]);
   for (const side of [-1, 1]) deckEdge(kit, side);
   kit.floor('trim', 0x8f8577, -HALF, HALL, HALF, DECK.front, DECK.y);
-  kit.sheet(
-    INDOORS,
-    seen(0.36, 0.25, 0.16, 0),
-    [-AISLE, DECK.y, HALL],
-    [AISLE * 2, 0, 0],
-    [0, 0, DECK.back - HALL],
-    HAZE
-  );
-}
-
-const FASCIAS = [
-  [0.03, 0.09, 0.07],
-  [0.2, 0.03, 0.03],
-  [0.04, 0.05, 0.13],
-  [0.24, 0.17, 0.08],
-] as const;
-
-function kiosk(kit: StreetKit, x: number, z: number, n: number) {
-  const [w, foot, head] = [2.9, DECK.y + 0.42, 3.55];
-  const strength = [0.95, 0.6, 1.1, 0.45, 0.8][n % 5];
-  const [low, high] = [
-    seen(0.95 * strength, 0.5 * strength, 0.19 * strength, 0),
-    seen(1.5 * strength, 0.93 * strength, 0.45 * strength, 0),
-  ];
-  kit.sheet(INDOORS, low, [x - w / 2, foot, z], [w, 0, 0], [0, head - foot, 0], high);
-  const dark = seen(0.045, 0.032, 0.026, 0);
-  for (let i = 0; i < 4; i++) {
-    const shelf = foot + 0.5 + i * 0.42;
-    kit.sheet(INDOORS, dark, [x - w / 2 + 0.2, shelf, z + 0.02], [w * 0.36, 0, 0], [0, 0.05, 0]);
-  }
-  const people = 1 + Math.floor(kit.extra() * 3);
-  for (let i = 0; i < people; i++) {
-    const at = x + (kit.extra() - 0.35) * w * 0.55;
-    const tall = 1.55 + kit.extra() * 0.25;
-    kit.sheet(INDOORS, dark, [at - 0.2, DECK.y, z + 0.04], [0.4, 0, 0], [0, tall - 0.16, 0]);
-    kit.shape(DISC, INDOORS, dark, [at, DECK.y + tall, z + 0.04], [0.13, 0.15, 1]);
-  }
-  const [r, g, b] = FASCIAS[n % FASCIAS.length];
-  kit.sheet(
-    INDOORS,
-    seen(r, g, b, 0),
-    [x - w / 2 - 0.12, head, z + 0.06],
-    [w + 0.24, 0, 0],
-    [0, 0.52, 0],
-    seen(r * 1.8, g * 1.8, b * 1.8, 0)
-  );
-  kit.sheet(INDOORS, seen(1.3, 0.92, 0.5, 0), [x - w * 0.27, head + 0.2, z + 0.07], [w * 0.54, 0, 0], [0, 0.11, 0]);
-  for (const edge of [-1, 1]) {
-    kit.sheet(INDOORS, dark, [x + edge * (w / 2 + 0.06) - 0.09, DECK.y, z + 0.08], [0.18, 0, 0], [0, head - DECK.y, 0]);
-  }
-}
-
-function farEnd(kit: StreetKit) {
-  const z = DECK.back + 0.3;
-  const { radius, spring } = GABLE;
-  const [low, high] = [seen(0.26, 0.13, 0.08, 0.2), seen(0.1, 0.06, 0.05, 0.3)];
-  kit.sheet(INDOORS, low, [-AISLE, DECK.y, z], [AISLE * 2, 0, 0], [0, spring - DECK.y, 0], high);
-  const sky = seen(0.12, 0.1, 0.17, 0.1);
-  ring(kit, INDOORS, sky, [0, spring, z - 0.1], [0, radius], { steps: 24, under: seen(0.4, 0.23, 0.2, 0.1) });
-  const iron = seen(0.035, 0.045, 0.045, 0);
-  for (const r of [3.4, 6.6, radius - 0.3])
-    ring(kit, INDOORS, iron, [0, spring, z + 0.05], [r - 0.13, r + 0.13], { steps: 24 });
-  for (let i = 0; i <= 12; i++) {
-    const a = (Math.PI * i) / 12;
-    kit.rod(
+  if (kit.fine) flags(kit);
+  else
+    kit.sheet(
       INDOORS,
-      iron,
-      [0, spring, z + 0.05],
-      [Math.cos(a) * radius, spring + Math.sin(a) * radius, z + 0.05],
-      0.07
+      seen(0.36, 0.25, 0.16, 0),
+      [-INNER, DECK.y, HALL],
+      [INNER * 2, 0, 0],
+      [0, 0, DECK.back - HALL],
+      HAZE
     );
-  }
-  kit.sheet(INDOORS, seen(0.22, 0.17, 0.12, 0), [-AISLE, spring - 0.3, z + 0.1], [AISLE * 2, 0, 0], [0, 0.5, 0]);
-  for (let i = -4; i <= 4; i++) {
-    const [x, r, sill, head] = [i * 3.5, 0.95, 5.75, 7.35];
-    const [dusk, dim] = [seen(0.36, 0.21, 0.19, 0.1), seen(0.15, 0.12, 0.2, 0.1)];
-    kit.sheet(INDOORS, dusk, [x - r, sill, z + 0.03], [r * 2, 0, 0], [0, head - sill, 0], dim);
-    ring(kit, INDOORS, dim, [x, head, z + 0.03], [0, r], { steps: 10 });
-    ring(kit, INDOORS, seen(0.36, 0.24, 0.15, 0), [x, head, z + 0.05], [r, r + 0.2], { steps: 10 });
-    for (const dx of [-0.32, 0.32])
-      kit.sheet(INDOORS, iron, [x + dx - 0.03, sill, z + 0.06], [0.06, 0, 0], [0, head + 0.88 - sill, 0]);
-    for (const y of [6.3, 6.85, 7.4]) kit.sheet(INDOORS, iron, [x - r, y, z + 0.06], [r * 2, 0, 0], [0, 0.05, 0]);
-    kit.ball(INDOORS, lit(0xffd49a, 3.4), [x + 1.75, 6.2, z + 0.3], [0.15, 0.18, 0.15]);
-    kiosk(kit, x, z + 0.12, i + 4);
-  }
-  const walk = z + 1.6;
-  kit.sheet(
-    INDOORS,
-    seen(0.1, 0.1, 0.09, 0),
-    [-AISLE, 4.42, walk],
-    [AISLE * 2, 0, 0],
-    [0, 0.34, 0],
-    seen(0.16, 0.14, 0.11, 0)
-  );
-  kit.sheet(INDOORS, seen(0.5, 0.34, 0.18, 0), [-AISLE, 5.72, walk], [AISLE * 2, 0, 0], [0, 0.06, 0]);
-  const rails = kit.fine ? 116 : 40;
-  for (let i = 0; i <= rails; i++) {
-    kit.sheet(INDOORS, iron, [(i / rails - 0.5) * AISLE * 2, 4.76, walk], [0.04, 0, 0], [0, 0.96, 0]);
-  }
-  for (let i = 0; i < 9; i++) {
-    const [x, coat] = [(kit.extra() - 0.5) * 24, 0.03 + kit.extra() * 0.08];
-    kit.sheet(INDOORS, seen(coat * 1.6, coat, coat, 0), [x - 0.2, 4.76, walk - 0.2], [0.4, 0, 0], [0, 1.42, 0]);
-    kit.shape(DISC, INDOORS, seen(0.24, 0.13, 0.08, 0), [x, 6.32, walk - 0.2], [0.12, 0.14, 1]);
-  }
 }
 
-function aisles(kit: StreetKit) {
+function flags(kit: StreetKit) {
+  const lay = (x0: number, x1: number, near: number, columns: number, rows: number) => {
+    const [wide, deep] = [(x1 - x0) / columns, (near - WALL) / rows];
+    for (let i = 0; i < columns * rows; i++) {
+      const [column, row] = [i % columns, Math.floor(i / columns)];
+      const tone = 0.86 + ((column * 5 + row * 3) % 7) * 0.035 - ((column + row) % 2) * 0.1;
+      const [x, z] = [x0 + column * wide, near - row * deep];
+      kit.floor('trim', tinted(FLAGS, tone), x, z - deep, x + wide, z, DECK.y);
+    }
+  };
+  lay(-9.8, 9.8, HALL, 12, 12);
+  for (const side of [-1, 1]) lay(side < 0 ? -INNER : 9.8, side < 0 ? -9.8 : INNER, LODGE, 5, 8);
+}
+
+function plainAisles(kit: StreetKit, { fronts, posters, waiting }: LiverpoolArt) {
   const iron: Shade = seen(0.035, 0.055, 0.05, 0.1);
   for (const side of [-1, 1]) {
     const run = 28.3 + DECK.back;
     const from = side < 0 ? -28.3 : DECK.back;
     const wall = (x: number, y: number, h: number, low: Shade, high: Shade) =>
       kit.sheet(INDOORS, low, [side * x, y, from], [0, 0, side < 0 ? run : -run], [0, h, 0], high);
-    wall(AISLE, DECK.y, 7.9, seen(0.26, 0.13, 0.08, 0.2), seen(0.1, 0.06, 0.05, 0.3));
+    wall(INNER, DECK.y, 7.9, seen(0.26, 0.13, 0.08, 0.2), seen(0.1, 0.06, 0.05, 0.3));
     wall(9.62, 8.2, 1.2, seen(0.1, 0.09, 0.07, 0.1), seen(0.05, 0.05, 0.045, 0.1));
     kit.sheet(
       INDOORS,
       HAZE,
-      [side < 0 ? -AISLE : 9.6, 8.8, DECK.back],
-      [AISLE - 9.6, 0, 0],
+      [side < 0 ? -INNER : 9.6, 8.8, DECK.back],
+      [INNER - 9.6, 0, 0],
       [0, 0, -run],
       seen(0.12, 0.09, 0.08, 0.3)
+    );
+    kit.sheet(
+      INDOORS,
+      seen(0.2, 0.1, 0.065, 0.1),
+      [side < 0 ? -9.8 : INNER, DECK.y, LODGE],
+      [9.8 - INNER, 0, 0],
+      [0, 7.9, 0],
+      seen(0.1, 0.06, 0.05, 0.3)
     );
     // The trains cross this row between the second column and the last.
     for (const z of [-29.4, -33.4, -45.9]) {
       const x = side * 9.6;
       kit.rod(INDOORS, iron, [x, DECK.y, z], [x, 8.3, z], 0.15);
-      kit.rod(INDOORS, seen(0.5, 0.38, 0.2, 0.2), [x, 7.1, z], [x, 7.25, z], 0.24);
+      kit.post(INDOORS, seen(0.5, 0.38, 0.2, 0.2), [x, 7.1, z], 0.24, 0.15);
       for (const end of [-1, 1]) kit.rod(INDOORS, iron, [x, 7, z], [x, 8.35, z + end * 1.35], 0.045);
-      kit.ball(INDOORS, lit(0xffd49a, 4.2), [side * 13.2, 7.7, z], [0.5, 0.06, 0.12]);
+    }
+    kit.ball(INDOORS, lit(0xffd49a, 4.2), [side * 13.2, 7.7, -45.9], [0.5, 0.06, 0.12]);
+    kit.at((side * (9.8 + INNER)) / 2, DECK.y, LODGE - 0.03, Math.PI, () => {
+      kit.pane(fronts[0], 0, 0, 0, 3.2, 3.14);
+      kit.pane(waiting, 0, 3.5, 0, 3.9, 0.53);
+      for (const end of [-1, 1]) kit.pane(posters[end + 1], end * 2.3, 1, 0, 1, 1.45);
+    });
+    for (const [i, z] of [-30.1, -32.3, -38, -40.5, -43].entries()) {
+      const [x, high] = [i < 2 ? 9.86 : INNER - 0.04, 1.65];
+      kit.at(side * x, DECK.y, z, (-side * Math.PI) / 2, () => kit.pane(posters[i % 3], 0, 1.3, 0, 1.14, high));
     }
   }
 }
 
-function platform(kit: StreetKit) {
-  const [half, near, top] = [2.62, -33.1, DECK.y + 0.4];
-  const run = DECK.back - near;
-  kit.sheet(INDOORS, seen(0.5, 0.42, 0.34, 0), [-half, DECK.y, near], [half * 2, 0, 0], [0, 0.4, 0]);
+function aisles(set: SetKit, art: LiverpoolArt) {
+  const { kit } = set;
+  const [height, long, middle] = [7.9, LODGE - WALL, (LODGE + WALL) / 2];
+  const [near, far] = [9.72, INNER];
+  const lamp = (near + far) / 2;
+  for (const side of [-1, 1]) {
+    kit.at(side * INNER, DECK.y, middle, (-side * Math.PI) / 2, () => aisleWall(kit, art.posters, long, height));
+    kit.at(side * lamp, DECK.y, LODGE, Math.PI, () => waitingRoom(set, art, far - near, height, side));
+    kit.sheet(
+      INDOORS,
+      seen(0.17, 0.12, 0.1, 0.2),
+      [side < 0 ? -far : near, DECK.y + height, WALL],
+      [far - near, 0, 0],
+      [0, 0, long],
+      seen(0.22, 0.16, 0.12, 0.1)
+    );
+    const x = side * 9.62;
+    kit.box('iron', IRON, [x, 8.24, middle], [0.16, 1.1, long]);
+    for (const y of [8.18, 9.28]) kit.box('iron', IRON, [x, y, middle], [0.42, 0.08, long]);
+    for (let i = 1; i < 12; i++) kit.box('iron', IRON, [x, 8.26, WALL + (i / 12) * long], [0.3, 1.02, 0.06]);
+    for (let i = 1; i <= 3; i++) {
+      const z = WALL + (i / 4) * long;
+      kit.box('iron', IRON, [side * lamp, 8.52, z], [far - near, 0.28, 0.16]);
+      kit.rod('iron', IRON, [side * lamp, 6.9, z], [side * lamp, 8.52, z], 0.02);
+      kit.box('iron', IRON, [side * lamp, 6.84, z], [0.5, 0.1, 0.5]);
+      kit.ball('glow', lit(0xffd49a, 3.4), [side * lamp, 6.76, z], [0.17, 0.12, 0.17]);
+    }
+    kit.light({ colour: 0xffc27a, intensity: 1.1, reach: 11, size: 0.5 }, [side * lamp, 6.4, middle]);
+    castColumn(kit, IRON, [x, DECK.y, -45.9], 7.32);
+    kit.at(side * 9.86, DECK.y, -31.2, (-side * Math.PI) / 2, () => lodgeSide(kit, art));
+  }
+}
+
+function lodgeSide(kit: StreetKit, { posters }: LiverpoolArt) {
+  const long = 6.6;
+  kit.relief('trim', 0x857662, [0, 0, 0.03], [long, 0.42, 0.06]);
+  for (const y of [1.18, 3.3]) ledge(kit, CREAM, [0, y, 0], [long, 0.1, 0.08]);
+  for (const [i, x] of [-2.2, 0, 2.2].entries()) framedPrint(kit, posters[i], x, 1.48, 1.14, 0x4a3324);
+  for (const x of [-1.1, 1.1]) {
+    kit.rod('iron', IRON, [x, 3.05, 0], [x, 3.05, 0.3], 0.02);
+    kit.ball('glow', lit(0xffd49a, 3.4), [x, 2.9, 0.3], [0.1, 0.12, 0.1]);
+  }
+  kit.light({ colour: 0xffc27a, intensity: 0.45, reach: 6, size: 0.4 }, [0, 2.9, 0.8]);
+}
+
+function outside(kit: StreetKit) {
+  const [x, z, height] = [AISLE + 0.2, HALL + 0.1, 9.9];
+  for (const side of [-1, 1] as const) {
+    kit.box('wall', BRICK, [side * (x - 0.9), 0, z - 0.2], [1.8, height, 0.4]);
+    stationFlank(kit, { from: [side * x, z], side, length: 14.4, height, brick: BRICK, stone: CREAM, iron: IRON });
+  }
+}
+
+export const ISLAND = { ramp: -31.1, nose: -32.6, tail: -42.6, foot: -43.9, high: 0.4, top: DECK.y + 0.4 };
+export const LANDING = DECK.y + GALLERY.y + 0.2;
+
+const reachAt = (z: number) => TRACK.x + (TRACK.z - z) * Math.tan(TRACK.turn) - (1.775 + 0.24) / Math.cos(TRACK.turn);
+
+function island(kit: StreetKit, art: LiverpoolArt) {
+  const { ramp, nose, tail, foot, high, top } = ISLAND;
+  const heightAt = (z: number) => (z > nose || z < tail ? DECK.y + 0.005 : top);
+  const strip = (
+    colour: Shade,
+    near: number,
+    far: number,
+    from: (z: number) => number,
+    to: (z: number) => number,
+    lift = 0
+  ) =>
+    kit.ground('trim', colour, [
+      [from(near), heightAt(near) + lift, near],
+      [to(near), heightAt(near) + lift, near],
+      [to(far), heightAt(far) + lift, far],
+      [from(far), heightAt(far) + lift, far],
+    ]);
+  const rows = 9;
+  for (let i = 0; i < rows; i++) {
+    const [near, far] = [i, i + 1].map((k) => nose + (k / rows) * (tail - nose));
+    strip(tinted(FLAGS, 0.92 + ((i * 3) % 5) * 0.04), near, far, (z) => -reachAt(z), reachAt);
+  }
+  for (const [near, far] of [
+    [ramp, nose],
+    [tail, foot],
+  ])
+    strip(tinted(FLAGS, 0.82), near, far, (z) => -reachAt(z), reachAt);
+  for (const side of [-1, 1]) {
+    const line = (colour: number, inner: number, outer: number, lift: number) => {
+      const [a, b] = side < 0 ? [outer, inner] : [inner, outer];
+      const at = (off: number) => (z: number) => side * (reachAt(z) - off);
+      for (const [near, far] of [
+        [ramp, nose],
+        [nose, tail],
+        [tail, foot],
+      ])
+        strip(colour, near, far, at(a), at(b), lift);
+    };
+    line(0xd8d0bf, 0.34, 0, 0.006);
+    line(0xd9a12a, 0.62, 0.5, 0.008);
+    const run = side < 0 ? [nose, tail] : [tail, nose];
+    const [x0, x1] = run.map((z) => side * reachAt(z));
+    kit.sheet('trim', 0x5d554b, [x0, DECK.y, run[0]], [x1 - x0, 0, run[1] - run[0]], [0, high, 0], 0x8b8172);
+    for (const [low, up] of [
+      [ramp, nose],
+      [foot, tail],
+    ])
+      wedge(kit, [side * reachAt(low), DECK.y, low], [side * reachAt(up), DECK.y, up], high);
+  }
+  for (const [i, z] of [-34.2, -37.6, -41].entries())
+    platformLamp(kit, IRON, [0, top, z], i ? undefined : art.platforms);
+  for (const [x, z, yaw] of [
+    [-1.3, -35.9, -Math.PI / 2],
+    [1.3, -35.9, Math.PI / 2],
+    [-2.6, -39.3, -Math.PI / 2],
+    [2.6, -39.3, Math.PI / 2],
+  ])
+    kit.at(x, top, z, yaw, () => slattedBench(kit, 0, 0, 0x6d4a30));
+  kit.at(0, top, 0, 0, () => castBin(kit, 0, -39.3));
+  luggage(kit, IRON, [-4.3, top, -40.9], 0.5);
+}
+
+function wedge(kit: StreetKit, low: Point, foot: Point, high: number, layer: Layer = 'trim', colour: Shade = 0x5d554b) {
+  const tip: Point = [foot[0], foot[1] + high, foot[2]];
+  const facesOut = (low[2] - foot[2]) * low[0] > 0;
+  const side = made([facesOut ? [low, foot, tip, tip] : [foot, low, tip, tip]], ([, y, z]) => [z, y]);
+  kit.shape(side, layer, colour, [0, 0, 0], [1, 1, 1]);
+  side.dispose();
+}
+
+function plainPlatform(kit: StreetKit) {
+  const { ramp, nose: near, tail: far, foot, high, top } = ISLAND;
+  const half = 2.62;
+  const run = far - near;
+  const slope = seen(0.5, 0.42, 0.34, 0);
+  kit.sheet(INDOORS, slope, [-half, DECK.y, ramp], [half * 2, 0, 0], [0, high, near - ramp]);
+  kit.sheet(INDOORS, slope, [-half, top, far], [half * 2, 0, 0], [0, -high, foot - far]);
   kit.sheet(INDOORS, seen(0.44, 0.33, 0.22, 0), [-half, top, near], [half * 2, 0, 0], [0, 0, run], HAZE);
   for (const side of [-1, 1]) {
     kit.sheet(
@@ -196,32 +280,47 @@ function platform(kit: StreetKit) {
       [0, 0, run],
       HAZE
     );
+    const from = side < 0 ? near : far;
     kit.sheet(
       INDOORS,
-      seen(1, 0.66, 0.1, 0),
-      [side * (half - 0.36) - 0.06, top + 0.012, near],
-      [0.12, 0, 0],
-      [0, 0, run],
-      HAZE
+      seen(0.3, 0.24, 0.18, 0),
+      [side * half, DECK.y, from],
+      [0, 0, side < 0 ? run : -run],
+      [0, high, 0]
     );
+    for (const [low, up] of [
+      [ramp, near],
+      [foot, far],
+    ])
+      wedge(kit, [side * half, DECK.y, low], [side * half, DECK.y, up], high, INDOORS, seen(0.3, 0.24, 0.18, 0));
   }
   const iron = seen(0.035, 0.055, 0.05, 0);
-  for (const z of [-34.6, -38.6, -42.6]) {
+  for (const z of [-34.2, -37.6, -41]) {
     kit.rod(INDOORS, iron, [0, top, z], [0, 7.6, z], 0.1);
     for (const side of [-1, 1]) {
       kit.rod(INDOORS, iron, [0, 5.2, z], [side * 0.8, 5.6, z], 0.04);
       kit.ball(INDOORS, lit(0xffd49a, 4), [side * 0.8, 5.4, z], [0.17, 0.2, 0.17]);
     }
-    if (kit.fine) kit.at(1.1, top, z + 1.6, 0, () => slattedBench(kit, 0, 0, 0x6d4a30));
   }
 }
 
-export function liverpoolHall({ kit }: SetKit) {
+export function liverpoolHall({ kit }: SetKit, inside: SetKit, art: LiverpoolArt) {
   const { radius, spring } = GABLE;
-  shedRoof(kit, { x: 0, spring, radius: radius - 0.24, length: 20, from: -28.1, dim: 0.42 });
+  const { kit: hall } = inside;
+  shedRoof(hall, { x: 0, spring, radius: radius - 0.24, length: 20, from: -28.1, dim: 0.42 });
   steps(kit);
-  aisles(kit);
-  farEnd(kit);
-  platform(kit);
-  liverpoolTracks(kit);
+  deck(hall);
+  farWindow(hall, WALL);
+  liverpoolTracks(hall);
+  trackBeds(hall, kit.fine ? ISLAND : null);
+  if (!kit.fine) {
+    plainAisles(hall, art);
+    hall.at(0, DECK.y, WALL, 0, () => plainConcourse(hall, art, INNER));
+    plainPlatform(hall);
+    return;
+  }
+  aisles(inside, art);
+  outside(kit);
+  hall.at(0, DECK.y, WALL, 0, () => concourse(inside, art, INNER));
+  island(hall, art);
 }

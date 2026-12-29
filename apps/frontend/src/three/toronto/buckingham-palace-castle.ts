@@ -3,6 +3,7 @@ import type { UvRect } from '../mesh-batch';
 import type { StreetAtlas } from '../street-atlas';
 import { type StreetKit, tinted } from '../street-kit';
 import { castleWall } from './buckingham-palace-art';
+import { castlePorch } from './castle-porch';
 
 const STONE = 0xcbb692;
 const TILE = 0xa8432f;
@@ -48,7 +49,6 @@ export function castleCells(atlas: StreetAtlas) {
       128,
       320,
       castleWall(8, 20, [
-        [4, 0, 3.6, 6.4, 'door'],
         [4, 8.4, 4.4, 5.6],
         [2.4, 15.6, 1, 2.6],
         [5.6, 15.6, 1, 2.6],
@@ -124,7 +124,11 @@ function roundTower(
 
 function squareTower(kit: StreetKit, { square, drum }: Cells, [x, z]: readonly [number, number], tall: number) {
   kit.pane(square, x, 0, z, 10, tall);
-  kit.sheet('pane', tinted(0xffffff, 0.72), [x - 5, 0, z - 10], [0, 0, 10], [0, tall, 0], undefined, square);
+  for (const [side, from, run] of [
+    [-5, z - 10, 10],
+    [5, z, -10],
+  ])
+    kit.sheet('pane', tinted(0xffffff, 0.72), [x + side, 0, from], [0, 0, run], [0, tall, 0], undefined, square);
   battlements(kit, x - 5, x + 5, tall, z, 1.1);
   for (const side of SIDES) {
     const at = [x + side * 4.9, z] as const;
@@ -139,7 +143,7 @@ export function castle(kit: StreetKit, cells: Cells) {
   const { hall, porch, wing, drum } = cells;
   kit.pane(hall, 0, 0, -42, 24, 17);
   battlements(kit, -12, 12, 17, -42);
-  kit.pane(porch, 0, 0, -39.4, 8, 20);
+  castlePorch(kit, porch);
   battlements(kit, -4, 4, 20, -39.5);
   for (const side of SIDES) {
     kit.sheet(
@@ -156,6 +160,12 @@ export function castle(kit: StreetKit, cells: Cells) {
     battlements(kit, side * 35.5 - 10.5, side * 35.5 + 10.5, 12.5, -43);
     roundTower(kit, drum, [side * 45, -43], 3, 15.5, 6);
   }
+  for (const [x, z, wide, tall] of [
+    [-12.2, -42.5, 1.2, 17],
+    [12.7, -42.5, 1.8, 17],
+    [24.3, -43.3, 1.8, 12.5],
+  ])
+    kit.box('solid', tinted(STONE, 0.9), [x, 0, z], [wide, tall, 0.9]);
   roundTower(kit, drum, [-18.6, -43], 6.2, 24.5, 10);
   squareTower(kit, cells, [18.5, -40.5], 29);
   kit.post('solid', 0xe6e2d8, [0, 17, -42], 0.09, 3);

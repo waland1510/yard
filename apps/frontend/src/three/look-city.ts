@@ -131,7 +131,7 @@ const HALL: Casement = {
   head: 'none',
   kind: 'office',
   drapes: 0,
-  guests: ['lookout', 'drinkers'],
+  guests: ['lookout', 'coffee'],
   reveal: 0.36,
 };
 
@@ -323,7 +323,7 @@ function dress(atlas: StreetAtlas, rng: Rng): Dressing {
     lamp: (kit, near) => lantern(kit, 0x11151d, lit(0xffd58e, 3), near),
     furniture: (kit, _, spot) => {
       if (spot === 0) nearKerb(kit, [() => newsStand(kit, 0, 0), () => cycleStands(kit, 2), () => castBin(kit, 0, 0)]);
-      else if (spot === 2) pillarBox(kit, 0, 0);
+      else if (spot === 2) kit.at(0, 0, 0, Math.PI, () => pillarBox(kit, 0, 0));
       else for (const x of [-1.5, 0, 1.5]) bollard(kit, x, 0, 0xd23b32);
     },
     skyline: (kit, random, arm) => {

@@ -58,6 +58,6 @@ it('aimSunShadow_withAViewer_coversTheGroundBeforeAndBesideThem', () => {
 it('sunShadow_shaderText_filtersEvenlyOnceThePenumbraIsWide', () => {
   const text = THREE.ShaderChunk.shadowmap_pars_fragment;
   expect(text.split('float evenShadow(')).toHaveLength(2);
-  expect(text).toContain('if ( shadowRadius > 2. ) return mix( 1., evenShadow(');
+  expect(text).toMatch(/if \( shadowRadius > 2\. \) \{[^}]*return mix\( 1\., evenShadow\([^}]*fades \);/);
   expect(SOFT_RADIUS).toBeGreaterThan(2);
 });

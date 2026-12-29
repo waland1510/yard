@@ -20,7 +20,7 @@ const candy = (colour: THREE.Color, { x, y }: THREE.Vector3, glows: boolean) => 
 
 export const waterloo: Restyle = {
   without: [...CABINS, 'river-clipper', 'evening-launch'],
-  add: ({ kit, atlas, group, london, fine, onTick }) => {
+  *add({ kit, atlas, group, london, fine, onTick }) {
     if (!fine) daylight(london, 'thames', SEASIDE);
     regild(london, candy, 0x2a0a18);
     onTick(calmRiver(london));
@@ -37,7 +37,9 @@ export const waterloo: Restyle = {
         glow: 0.5,
       })
     );
+    yield;
     seasidePier(kit, name, PLAN);
+    yield;
     const [x, z] = PLAN.carousel;
     onTick(carousel(group, [x, DECK, z], fine));
     onTick(sweetWheel(group, fine));

@@ -1,19 +1,24 @@
 import * as THREE from 'three';
 import { makePavingTexture } from './canvas-textures';
 import { disposeLandmark } from './dispose-landmark';
+import { underRoof } from './ground-cover';
+import { atOnce } from './in-turns';
 import { markLamp } from './lamp-light';
 import { landmarkDetails } from './landmark-details';
 import type { QualityTier } from './post-processing';
 import { alibiPoster, cinemaName, lobby, oneSheets, premiereSign, redCarpet } from './premiere-art';
 import { premiereCarpet } from './premiere-carpet';
 import { premiereCrowd } from './premiere-crowd';
+import { plainFlanks } from './premiere-flanks';
 import { premiereFront } from './premiere-front';
 import { marqueeReflections, searchlights } from './premiere-lights';
 import { plainPremiere } from './premiere-plain';
 
 export const LEICESTER_YAW = (3 * Math.PI) / 4;
 
-export function buildLeicesterSquare(quality: QualityTier = 'high') {
+export const buildLeicesterSquare = (quality?: QualityTier) => atOnce(raiseLeicesterSquare(quality));
+
+export function* raiseLeicesterSquare(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'leicester-square';
   group.rotation.y = LEICESTER_YAW;
@@ -32,6 +37,7 @@ export function buildLeicesterSquare(quality: QualityTier = 'high') {
   });
   const wine = new THREE.MeshStandardMaterial({ color: 0x7c0921, roughness: 0.73 });
   for (const finish of [brass, wine]) finish.userData.surface = 'none';
+  for (const swept of fine ? [brass, wine] : [wine]) underRoof(swept);
   const details = landmarkDetails();
   function art(name: string, map: THREE.Texture, x: number, y: number, z: number, w: number, h: number) {
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: owned(map) }));
@@ -59,12 +65,14 @@ export function buildLeicesterSquare(quality: QualityTier = 'high') {
   if (!fine) {
     art('premiere-lobby', lobby(), 0, 2.06, -22.95, 8.12, 3.78);
     plainPremiere(group, details, brass, wine);
+    plainFlanks(group);
   }
+  yield;
   premiereCarpet(group, details, { brass, wine, pile: owned(redCarpet()) }, fine);
   details.addTo(group);
   group.add(marqueeReflections());
   const lights = searchlights(group, fine);
-  const animate = premiereCrowd(group, reduced, quality);
+  const animate = yield* premiereCrowd(group, reduced, quality);
   return {
     group,
     tick(t: number) {

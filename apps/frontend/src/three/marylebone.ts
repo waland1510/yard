@@ -5,6 +5,7 @@ import { disposeLandmark } from './dispose-landmark';
 import { growTree, treeThisSeason } from './foliage';
 import { globeLamp } from './globe-lamp';
 import { GROUND_TILE, groundMaterial } from './ground-surfaces';
+import { atOnce, type Steps } from './in-turns';
 import { landmarkDetails } from './landmark-details';
 import { cafeAir, chalkboard } from './marylebone-art';
 import { maryleboneHouses, SMOKING } from './marylebone-houses';
@@ -53,7 +54,9 @@ function planes(kit: StreetKit) {
   }
 }
 
-export function buildMarylebone(quality: QualityTier = 'high') {
+export const buildMarylebone = (quality?: QualityTier) => atOnce(raiseMarylebone(quality));
+
+export function* raiseMarylebone(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'marylebone';
   group.rotation.y = Math.PI / 2;
@@ -86,9 +89,10 @@ export function buildMarylebone(quality: QualityTier = 'high') {
   const breeze = { value: 0 };
   const kit = new StreetKit(fine, makeRng(3031));
   let signs: THREE.Texture | undefined;
-  kit.at(0, PAVEMENT, 0, 0, () => {
+  function* street(): Steps<void> {
     planes(kit);
     kit.at(4.3, 0, -8.6, 0, () => cycleStands(kit, 2));
+    yield;
     if (!fine) return;
     for (const side of [-1, 1]) {
       kit.at(side * 5.49, 0, -8.4, 0, () => globeLamp(kit));
@@ -97,8 +101,9 @@ export function buildMarylebone(quality: QualityTier = 'high') {
     const painted = maryleboneSigns();
     signs = painted.texture;
     textures.push(signs);
-    kit.at(0, 0, FACE, 0, () => maryleboneHouses(kit, painted.boards, painted.book, makeRng(33)));
-  });
+    yield* kit.atInTurns(0, 0, FACE, 0, maryleboneHouses(kit, painted.boards, painted.book, makeRng(33)));
+  }
+  yield* kit.atInTurns(0, PAVEMENT, 0, 0, street());
   if (fine) for (const [x, y, z] of SMOKING) air.steam(x, y, FACE + z, 2.4, 3.6);
   else {
     const finishes = { iron, jade, wine, brass, cream, ivory, wood, warm, glow };
@@ -114,6 +119,7 @@ export function buildMarylebone(quality: QualityTier = 'high') {
       ? groundMaterial('paving', { quality, wet: true })
       : new THREE.MeshStandardMaterial({ map: makePavingTexture(), color: 0x867576, roughness: 0.46 })
   );
+  yield;
   path.rotation.x = -Math.PI / 2;
   path.position.set(0, 0.062, -21.33);
   path.receiveShadow = true;
@@ -128,7 +134,9 @@ export function buildMarylebone(quality: QualityTier = 'high') {
     glow,
     menu: paint(chalkboard(), 1.4),
   };
+  yield;
   const terrace = cafeTerrace(group, details, air, finishes, quality);
+  yield;
   details.addTo(group);
   raiseSet(kit, { recipe: { kind: 'brick', seed: 303 }, shine: 0.85, breeze, signs }, group);
   const wait = fine

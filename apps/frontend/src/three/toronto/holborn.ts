@@ -7,7 +7,8 @@ import { tinted } from '../street-kit';
 import type { Restyle } from '../world-set';
 import { cow, cowFence, GAP } from './holborn-cows';
 import { carvedName, osgoodeHall, sash } from './holborn-hall';
-import { condo, condoPicture, DARK, postedSign, raccoon } from './pieces';
+import { condo, condoPicture, DARK, postedSign } from './pieces';
+import { rocco } from './rocco';
 import { notice } from './signs';
 import { raze } from './tower-hill-raze';
 
@@ -40,7 +41,7 @@ export const holborn: Restyle = {
     'grove-wood',
     'grove-leaves',
   ],
-  add: ({ kit, atlas, group, london, fine, quality, onTick }) => {
+  *add({ kit, atlas, group, london, fine, quality, onTick }) {
     raze(london, court);
     const windows = [atlas.cell('lit', 90, 200, sash(true)), atlas.cell('dark', 90, 200, sash(false))] as const;
     const name = atlas.cell('osgoode', 760, 64, carvedName);
@@ -52,6 +53,7 @@ export const holborn: Restyle = {
       notice({ lines: ['NO COWS', 'SINCE 1867'], field: '#17402c', ink: '#fff3cf' })
     );
     const trees = makeRng(1867);
+    yield;
     osgoodeHall(kit, WALL, windows, name);
     for (const side of [-1, 1]) {
       const [near, far] = [2.5, 30];
@@ -73,12 +75,13 @@ export const holborn: Restyle = {
           GROUND,
           z,
         ]);
+      yield;
     }
     cowFence(kit, FENCE, 26);
     cow(kit, [0.05, GROUND, FENCE - 0.25], { size: 1.12, yaw: Math.PI - 0.75, look: -1.55 });
     cow(kit, [3.9, GROUND, -14.2], { size: 1.2, yaw: -0.55, look: 0.25, counsel: true });
     postedSign(kit, board, [-3.45, GROUND, FENCE + 0.34], [2.3, 1.38], 1.05);
-    raccoon(kit, [GAP, GROUND + 2.3, FENCE], { size: 0.85, yaw: -0.2 });
+    rocco(kit, [GAP, GROUND + 2.3, FENCE], { size: 0.85, yaw: -0.2 });
     kit.box('solid', DARK, [GAP, GROUND + 2.93, FENCE + 0.02], [0.26, 0.09, 0.26]);
     const skyline = [
       [-22, 29, 8],
@@ -89,6 +92,7 @@ export const holborn: Restyle = {
     ];
     for (const [x, h, w] of fine ? skyline : skyline.slice(0, 4))
       condo(kit, towers, [x, 0, -46], [w, h, w], tinted(0xffffff, 0.7));
+    yield;
     onTick(bystanders(group, { seed: 1867, quality, wardrobe: 'toronto', ground: GROUND, people: COUNSEL }));
   },
 };

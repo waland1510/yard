@@ -1,7 +1,10 @@
 import * as THREE from 'three';
+import { WHOLE } from '../court-kit';
 import { clearOut, sendHome } from '../stagecraft/camden-market-tools';
 import { clearBoxes } from '../stagecraft/notting-hill-boards';
-import { lit, type Point, type StreetKit } from '../street-kit';
+import { bevelled } from '../street-furniture';
+import type { Point, StreetKit } from '../street-kit';
+import { glassLantern } from '../wizard-props';
 import type { Restyle, Stage } from '../world-set';
 import { learner, tetheredBrooms } from './notting-hill-brooms';
 import { nameBoardPlace, sleepingOwls } from './notting-hill-owls';
@@ -25,7 +28,7 @@ export const plainWares = (x: number, y: number, z: number) => {
 
 function hangingSign({ kit, atlas }: Stage) {
   const { y, z, wide, high } = nameBoardPlace();
-  kit.box('solid', 0x4a2a1c, [0, y - 0.05, z - 0.05], [wide + 0.12, high + 0.1, 0.08]);
+  kit.shape(bevelled(wide + 0.12, high + 0.1, 0.08, 0.02), 'solid', 0x4a2a1c, [0, y + high / 2, z - 0.045], WHOLE);
   kit.pane(atlas.cell('notting hill', 800, 128, nameBoard), 0, y, z, wide, high);
   for (const side of [-1, 1]) {
     const eye: Point = [side * wide * 0.44, y + high + 0.03, z - 0.04];
@@ -37,10 +40,7 @@ function hangingSign({ kit, atlas }: Stage) {
 
 function lantern(kit: StreetKit, [x, y, z]: Point, drop: number) {
   kit.rod('trim', IRON, [x, y, z], [x, y + drop, z], 0.011);
-  kit.ball('glow', lit(0xffb85c, 2.4), [x, y - 0.14, z], [0.1, 0.13, 0.1]);
-  for (const dy of [-0.29, 0]) kit.box('trim', IRON, [x, y + dy - 0.015, z], [0.24, 0.035, 0.24]);
-  for (const dx of [-0.105, 0.105])
-    for (const dz of [-0.105, 0.105]) kit.rod('trim', IRON, [x + dx, y - 0.28, z + dz], [x + dx, y, z + dz], 0.011);
+  glassLantern(kit, [x, y + 0.1, z], 0xffb85c, 1.5, kit.fine);
   kit.light({ colour: 0xffb866, intensity: 0.26, reach: 5, size: 0.5 }, [x, y - 0.1, z + 0.3]);
 }
 
@@ -49,7 +49,7 @@ function stallSigns({ kit, atlas }: Stage) {
     [-5.205, atlas.cell('pumpkins', 420, 110, stallBoard('PUMPKINS', 'some of them bite', '#5a2a12'))],
     [5.205, atlas.cell('brooms', 420, 110, stallBoard('BROOMSTICKS', 'tied up for a reason', '#1f2f52'))],
   ] as const) {
-    kit.box('solid', 0x4a2a1c, [x, 2.62, -11.6], [2.2, 0.6, 0.06]);
+    kit.shape(bevelled(2.2, 0.6, 0.06, 0.015), 'solid', 0x4a2a1c, [x, 2.92, -11.6], WHOLE);
     kit.pane(cell, x, 2.65, -11.565, 2.12, 0.54);
   }
 }
@@ -65,10 +65,11 @@ export const nottingHill: Restyle = {
     const light = colour.r * 0.35 + colour.g * 0.5 + colour.b * 0.15;
     colour.setRGB(0.55, 0.76, 1.12).multiplyScalar(0.35 + light * 0.9);
   },
-  add: (stage) => {
+  *add(stage) {
     const { kit, london, fine } = stage;
     if (fine) clearOut(london, wares);
     else clearBoxes(london, plainWares);
+    yield;
     sendHome(london, (part) => part.name === 'market-cycle');
     const petals = london.getObjectByName('cherry-petals');
     if (petals instanceof THREE.InstancedMesh && petals.instanceColor) {
@@ -82,6 +83,7 @@ export const nottingHill: Restyle = {
     sleepingOwls(stage);
     pumpkinStall(stage);
     tetheredBrooms(stage);
+    yield;
     learner(stage);
     const { y, z, wide } = nameBoardPlace();
     for (const side of [-1, 1]) {

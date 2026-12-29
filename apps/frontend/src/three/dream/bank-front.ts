@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { balloonArch, heart, SWEETS } from '../confections';
-import { DISC, DRUM, made, type Quad } from '../front-shapes';
+import { LID } from '../dream-lids';
+import { DRUM, made, type Quad } from '../front-shapes';
 import { cutAway } from '../stagecraft/bank-reshape';
 import { type Point, type StreetKit, tinted } from '../street-kit';
 import { giftBow } from './westminster-clock';
@@ -38,7 +39,7 @@ function candyColumns(kit: StreetKit) {
       kit.shape(post, 'trim', i ? CREAM : ROSE, [x, FOOT + 0.3, OUT], [0.42, HEAD - FOOT - 0.6, 0.42]);
     kit.box('trim', CREAM, [x, FOOT, OUT], [1.2, 0.18, 1.2]);
     kit.shape(DRUM, 'trim', GOLD, [x, FOOT + 0.18, OUT], [0.54, 0.16, 0.54]);
-    kit.shape(DISC, 'trim', GOLD, [x, FOOT + 0.34, OUT], [0.54, 0.54, 1], [-Math.PI / 2, 0, 0]);
+    kit.shape(LID, 'trim', GOLD, [x, FOOT + 0.34, OUT], [0.54, 0.54, 1], [-Math.PI / 2, 0, 0]);
     kit.box('trim', CREAM, [x, HEAD - 0.16, OUT], [1.16, 0.2, 1.16]);
     kit.shape(DRUM, 'trim', GOLD, [x, HEAD - 0.6, OUT], [0.47, 0.1, 0.47]);
     const count = kit.fine ? 9 : 5;
@@ -81,7 +82,7 @@ function coinStack(kit: StreetKit, [x, y, z]: Point, count: number, radius: numb
     kit.shape(DRUM, 'trim', colour, [x + dx, y + i * tall, z + dz], [radius, tall * 0.92, radius]);
     if (i < count - 1 && !kit.fine) continue;
     kit.shape(
-      DISC,
+      LID,
       'trim',
       tinted(GOLD, 1.12),
       [x + dx, y + (i + 0.92) * tall, z + dz],
@@ -95,7 +96,7 @@ function coinStack(kit: StreetKit, [x, y, z]: Point, count: number, radius: numb
 function bigCoin(kit: StreetKit, [x, y, z]: Point, radius: number, yaw: number) {
   kit.at(x, y + radius, z, yaw, () => {
     kit.shape(DRUM, 'trim', GOLD, [0, 0, -radius * 0.12], [radius, radius * 0.24, radius], [Math.PI / 2, 0, 0]);
-    kit.shape(DISC, 'trim', tinted(GOLD, 1.1), [0, 0, radius * 0.12], [radius, radius, 1]);
+    kit.shape(LID, 'trim', tinted(GOLD, 1.1), [0, 0, radius * 0.12], [radius, radius, 1]);
     heart(kit, [0, -radius * 0.62, radius * 0.12], radius * 1.2, ROSE);
   });
 }

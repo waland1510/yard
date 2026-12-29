@@ -45,10 +45,7 @@ it('acrossSquare_roundTheCornersOfTheStation_keepsItsLanesApartOnThePavement', (
   const kerb = ROAD_HALF * Math.SQRT2;
   for (const lane of [0, 1, 2]) {
     for (let x = -20; x <= 20; x += 0.5) {
-      const { depth, slope } = acrossSquare(x, lane);
-      expect(depth).toBeGreaterThan(lane ? acrossSquare(x, lane - 1).depth + 0.8 : Math.abs(x) + kerb + 0.6);
-      const step = (acrossSquare(x + 0.01, lane).depth - acrossSquare(x - 0.01, lane).depth) / 0.02;
-      if (x !== 0) expect(slope).toBeCloseTo(step, 1);
+      expect(acrossSquare(x, lane)).toBeGreaterThan(lane ? acrossSquare(x, lane - 1) + 0.8 : Math.abs(x) + kerb + 0.6);
     }
   }
 });

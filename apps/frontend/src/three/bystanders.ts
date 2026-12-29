@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { Manners } from './manners';
 import type { QualityTier } from './post-processing';
 import { makeRng } from './rng';
 import { createDresser, WARDROBES } from './street-cast';
@@ -37,10 +38,14 @@ export function bystanders(
     person: new Person(puppets, dresser.dress({ umbrella: undefined, ...wears }, woman), 'plain', rng() * 6),
     moment: { ...newMoment(), x, z, yaw, act, still: 1, size: 1 },
     y,
+    manners: new Manners(puppets.throng),
   }));
   puppets.raise(group, quality === 'high' ? 'near' : 'far', { mixed: true, distant });
   const tick = (time: number) => {
-    for (const { person, moment, y } of standing) person.pose(moment, time, y);
+    for (const { person, moment, y, manners } of standing) {
+      manners.mind(moment, time);
+      person.pose(moment, time, y);
+    }
     puppets.commit();
   };
   tick(0);

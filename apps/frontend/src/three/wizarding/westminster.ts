@@ -87,8 +87,9 @@ function postRoute() {
 
 export const westminster: Restyle = {
   atlas: [512, 512],
-  add: ({ kit, atlas, group, london, rng, fine, onTick }) => {
+  *add({ kit, atlas, group, london, rng, fine, onTick }) {
     cutAway(london, UNION_FLAG);
+    yield;
     const sign = atlas.cell('visitors', 190, 42, visitorsSign);
     const cloth = atlas.cell('banner', 140, 380, banner);
     const ensign = atlas.cell('ensign', 140, 78, flag);
@@ -108,11 +109,15 @@ export const westminster: Restyle = {
     onTick(memos(group, makeRng(1156), { way: postRoute(), count: fine ? 270 : 120, lasts: 60 }));
     onTick(politeSquid(group, [-7.5, 0.05, -23], fine));
     onTick(
-      owls(group, [
-        { centre: [-6, 12, -26], radius: 8, speed: 3.2 },
-        { centre: [-16, 19, -34], radius: 11, speed: -3.6, from: 2 },
-      ])
+      owls(
+        group,
+        [
+          { centre: [-6, 12, -26], radius: 8, speed: 3.2 },
+          { centre: [-16, 19, -34], radius: 11, speed: -3.6, from: 2 },
+        ],
+        fine
+      )
     );
-    onTick(broomRider(group, { centre: [-10, 21, -34], radius: 15, speed: 6.4, from: 2.4 }, 0x2b1d4a, 0xc79a48));
+    onTick(broomRider(group, { centre: [-10, 21, -34], radius: 15, speed: 6.4, from: 2.4 }, 0x2b1d4a, 0xc79a48, fine));
   },
 };

@@ -1,7 +1,10 @@
 import * as THREE from 'three';
+import { isLine, sketched } from './goods-sketch';
 import { GROUND_TILE } from './ground-surfaces';
+import type { Steps } from './in-turns';
 import type { LampSpec, LampSpot } from './lamp-light';
 import { MeshBatch, type UvRect } from './mesh-batch';
+import { makeRng } from './rng';
 import { Glazing, type Outlook } from './room-glass';
 import { WALL_TILE } from './wall-relief';
 
@@ -74,6 +77,25 @@ export function tinted(colour: number, by: number): THREE.Color {
   return new THREE.Color(colour).multiplyScalar(by);
 }
 
+export interface Stall {
+  middle: THREE.Vector3;
+  sketch: ReadonlyMap<Layer, readonly [from: number, to: number]>;
+  build: () => ReadonlyMap<Layer, MeshBatch>;
+}
+
+/** Must stay below a crouched eye (`TALL.low` in stroll.ts), or open bottoms are seen. */
+const OVERHEAD = 0.9;
+const PORCH = { deep: 1.2, high: 2.6 };
+const COVERED = {
+  none: { back: false, top: false, bottom: false },
+  byAWall: { back: true, top: false, bottom: false },
+  underALedge: { back: true, top: true, bottom: false },
+  onAShelf: { back: true, top: false, bottom: true },
+} as const;
+/** Nobody may get farther from the crossing than this: beyond it, blocks lack a side. */
+const REACH = 60;
+const HAIR = 0.001;
+
 /**
  * Builds a street out of a few drawing layers. Coordinates are local to the current frame: x runs
  * along a frontage, y up, and z out of the wall towards the road.
@@ -82,7 +104,10 @@ export class StreetKit {
   readonly layers = new Map<Layer, MeshBatch>();
   readonly lamps: LampSpot[] = [];
   readonly glazing = new Glazing();
+  readonly stalls: Stall[] = [];
+  private stallAway: number | null = null;
   private frame = new THREE.Matrix4();
+  private house: THREE.Matrix4 | null = null;
   private readonly local = new THREE.Matrix4();
   private readonly spot = new THREE.Vector3();
   private readonly size = new THREE.Vector3();
@@ -92,15 +117,21 @@ export class StreetKit {
   /** `extra` feeds the detail that only the fine tier draws, so that both tiers lay out the same street. */
   constructor(
     readonly fine = false,
-    readonly extra: () => number = () => 0.5
+    readonly extra: () => number = () => 0.5,
+    private readonly sketchesStalls = false
   ) {}
 
   layer(name: Layer): MeshBatch {
-    const known = this.layers.get(name);
+    const kept = this.keptAs(name);
+    const known = this.layers.get(kept);
     if (known) return known;
     const made = new MeshBatch();
-    this.layers.set(name, made);
+    this.layers.set(kept, made);
     return made;
+  }
+
+  private keptAs(name: Layer): Layer {
+    return name === 'offbeat' && this.sketchesStalls && !this.fine ? 'beat' : name;
   }
 
   at(x: number, y: number, z: number, yaw: number, draw: () => void) {
@@ -110,11 +141,79 @@ export class StreetKit {
     this.frame = outer;
   }
 
+  /** While `steps` pause, nobody else may draw with this kit: its frame stays set. */
+  *atInTurns(x: number, y: number, z: number, yaw: number, steps: Steps<void>): Steps<void> {
+    const outer = this.frame;
+    this.frame = outer.clone().multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z));
+    yield* steps;
+    this.frame = outer;
+  }
+
+  /** Leaves out backs and bottoms behind z = 0: not for anything that is seen from behind. */
+  frontage(draw: () => void) {
+    const outer = this.house;
+    this.house = this.frame.clone().invert();
+    draw();
+    this.house = outer;
+  }
+
+  private isTurnedAway(axis: 'x' | 'z', side: 1 | -1, at: number): boolean {
+    const e = this.frame.elements;
+    const [x, y, z] = axis === 'x' ? [e[0], e[1], e[2]] : [e[8], e[9], e[10]];
+    if (Math.abs(y) > 0.01) return false;
+    return side * (e[12] * x + e[14] * z + at * (x * x + z * z)) > REACH * Math.hypot(x, z);
+  }
+
+  private behindFront(x: number, y: number, z: number): number | null {
+    if (!this.house) return null;
+    const [turn, own] = [this.house.elements, this.frame.elements];
+    if (turn[2] * own[8] + turn[10] * own[10] < 0.7) return null;
+    return -this.spot.set(x, y, z).applyMatrix4(this.frame).applyMatrix4(this.house).z;
+  }
+
   within(local: THREE.Matrix4, draw: () => void) {
     const outer = this.frame;
     this.frame = outer.clone().multiply(local);
     draw();
     this.frame = outer;
+  }
+
+  start(frame: THREE.Matrix4) {
+    this.frame = frame;
+  }
+
+  /** `draw` runs again later, so it may depend on nothing but its kit. `afar` has to be empty. */
+  stall(draw: (kit: StreetKit) => void, { plain = false, afar }: { plain?: boolean; afar?: StreetKit } = {}) {
+    if (!this.sketchesStalls || !(this.fine || afar)) {
+      draw(this);
+      return;
+    }
+    const frame = this.frame.clone();
+    const middle = this.world(0, 0, 0);
+    const seed = Math.abs(Math.round(middle.x * 1009) * 7919 + Math.round(middle.z * 1013) * 104729);
+    const drawn = (away: number) => {
+      const kit = (away > 0 && afar) || new StreetKit(this.fine && (away === 0 || !plain), makeRng(seed));
+      kit.start(frame);
+      kit.stallAway = kit === afar ? null : away;
+      draw(kit);
+      return kit;
+    };
+    const { layers, lamps } = drawn(Math.max(1, Math.hypot(middle.x, middle.z)));
+    this.lamps.push(...lamps);
+    const sketch = new Map<Layer, readonly [number, number]>();
+    for (const [layer, batch] of layers) {
+      const kept = this.keptAs(layer);
+      const whole = this.layer(kept);
+      const [from] = sketch.get(kept) ?? [whole.size];
+      whole.join(batch);
+      sketch.set(kept, [from, whole.size]);
+    }
+    this.stalls.push({ middle, sketch, build: () => drawn(0).layers });
+  }
+
+  seenFrom(x = 0, y = 0, z = 0): number {
+    if (this.stallAway === null) return this.world(x, y, z).length();
+    return this.stallAway === 0 ? 0 : Number.POSITIVE_INFINITY;
   }
 
   world(x: number, y: number, z: number): THREE.Vector3 {
@@ -126,22 +225,67 @@ export class StreetKit {
   }
 
   private put(source: THREE.BufferGeometry, layer: Layer, colour: Shade, rect?: UvRect) {
-    this.local.compose(this.spot, this.turn, this.size).premultiply(this.frame);
-    this.layer(layer).add(source, this.local, shade(colour), rect);
+    const form = this.stallAway ? sketched(source, this.size, this.stallAway, layer === 'glow') : source;
+    if (!form) return;
+    this.place(form, layer, colour, this.local.compose(this.spot, this.turn, this.size).premultiply(this.frame), rect);
   }
 
-  /** An upright block standing on `y`, without the bottom and back nobody sees. */
-  box(layer: Layer, colour: Shade, [x, y, z]: Point, [w, h, d]: Point, top: Shade = colour) {
+  protected place(
+    source: THREE.BufferGeometry,
+    layer: Layer,
+    colour: Shade,
+    matrix: THREE.Matrix4,
+    rect?: UvRect
+  ): void {
+    this.layer(layer).add(source, matrix, shade(colour), rect);
+  }
+
+  box(layer: Layer, colour: Shade, at: Point, size: Point, top?: Shade) {
+    this.block(layer, colour, at, size, top, 'none');
+  }
+
+  relief(layer: Layer, colour: Shade, at: Point, size: Point, top?: Shade) {
+    this.block(layer, colour, at, size, top, 'byAWall');
+  }
+
+  tooth(layer: Layer, colour: Shade, at: Point, size: Point) {
+    this.block(layer, colour, at, size, colour, 'underALedge');
+  }
+
+  shelved(layer: Layer, colour: Shade, at: Point, size: Point) {
+    this.block(layer, colour, at, size, colour, 'onAShelf');
+  }
+
+  private block(
+    layer: Layer,
+    colour: Shade,
+    [x, y, z]: Point,
+    [w, h, d]: Point,
+    top: Shade = colour,
+    covered: keyof typeof COVERED
+  ) {
+    if (this.stallAway && isLine(w, h, d, this.stallAway)) return;
+    const hidden = COVERED[covered];
     const [a, b] = [shade(colour), shade(top)];
     const [l, r, n, f] = [x - w / 2, x + w / 2, z + d / 2, z - d / 2];
     const tile = TILE[layer];
     const uv = (s: number, t: number, from = 0): UvRect =>
       tile ? [from / tile, y / tile, (from + s) / tile, (y + t) / tile] : [0, 0, 1, 1];
     const batch = this.layer(layer);
-    batch.face(this.frame, [l, y, n], [w, 0, 0], [0, h, 0], a, b, uv(w, h, l));
-    batch.face(this.frame, [l, y, f], [0, 0, d], [0, h, 0], a, b, uv(d, h, l));
-    batch.face(this.frame, [r, y, n], [0, 0, -d], [0, h, 0], a, b, uv(d, h, r));
-    batch.face(this.frame, [l, y + h, n], [w, 0, 0], [0, 0, -d], b, b, uv(w, d));
+    if (!this.isTurnedAway('z', 1, n)) batch.face(this.frame, [l, y, n], [w, 0, 0], [0, h, 0], a, b, uv(w, h, l));
+    if (!this.isTurnedAway('x', -1, l)) batch.face(this.frame, [l, y, f], [0, 0, d], [0, h, 0], a, b, uv(d, h, l));
+    if (!this.isTurnedAway('x', 1, r)) batch.face(this.frame, [r, y, n], [0, 0, -d], [0, h, 0], a, b, uv(d, h, r));
+    if (!hidden.top) batch.face(this.frame, [l, y + h, n], [w, 0, 0], [0, 0, -d], b, b, uv(w, d));
+    const base = this.frame.elements[13] + y;
+    const inside = base > PORCH.high ? -0.02 : PORCH.deep;
+    const [front, back] = [this.behindFront(x, y, n), this.behindFront(x, y, f)];
+    if (!hidden.back && !(back !== null && back > inside) && !this.isTurnedAway('z', -1, f))
+      batch.face(this.frame, [r, y, f], [-w, 0, 0], [0, h, 0], a, b, uv(w, h, x));
+    const isPost = h > 2.5 * Math.max(w, d);
+    const away = Math.max(1, this.world(x, 0, z).setY(0).length() - REACH / 2);
+    const isSeen = !hidden.bottom && !isPost && base > OVERHEAD && (d * base) / away ** 2 > HAIR;
+    if (isSeen && !(front !== null && front > inside))
+      batch.face(this.frame, [l, y, f], [w, 0, 0], [0, 0, d], a, a, uv(w, d, x));
   }
 
   slab(layer: Layer, colour: Shade, [x, y, z]: Point, size: Point, tilt: Point = [0, 0, 0]) {

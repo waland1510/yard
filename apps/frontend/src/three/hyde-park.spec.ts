@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import * as THREE from 'three';
 import { HYDE_PARK, landmarkScene } from '../core/map-data';
+import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
+import { growIn } from './foliage-season';
 import { buildHydePark } from './hyde-park';
 import type { WaterMaterial } from './water-surface';
 
@@ -47,6 +49,26 @@ it('hydePark_onLow_paintsTheFlockIntoTheLake', () => {
   const { flock, boat: reflection } = lake.material.uniforms;
   expect(flock.value[0]).toEqual(new THREE.Vector2(swan.position.x, -swan.position.z));
   expect(reflection.value).toEqual(new THREE.Vector2(boat.position.x, -boat.position.z));
+  scene.dispose();
+});
+
+it.each([
+  ['winter', 0],
+  ['summer', 1],
+] as const)('hydePark_onLowIn_%s_hasLeavesOnlyInTheirSeason', (season, least) => {
+  installFakeCanvas();
+  installMatchMedia(false);
+  const scene = growIn({ season, world: 'classic' }, () => buildHydePark('low'));
+  const [place, size] = [new THREE.Matrix4(), new THREE.Vector3()];
+  let crowns = 0;
+  scene.group.traverse((part) => {
+    if (!(part instanceof THREE.InstancedMesh) || part.geometry.type !== 'IcosahedronGeometry') return;
+    for (let i = 0; i < part.count; i++) {
+      part.getMatrixAt(i, place);
+      if (size.setFromMatrixScale(place).y > 1.5) crowns++;
+    }
+  });
+  expect(crowns > 0).toBe(least > 0);
   scene.dispose();
 });
 

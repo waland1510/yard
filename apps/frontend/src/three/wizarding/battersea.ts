@@ -37,8 +37,9 @@ type Bargain = THREE.Material & { uniforms?: Record<string, THREE.IUniform> };
 export const battersea: Restyle = {
   without: ['turbine-projection', 'power-spotlights', 'station-name'],
   atlas: [2048, 512],
-  add: ({ kit, atlas, group, london, fine, rng, onTick }) => {
+  *add({ kit, atlas, group, london, fine, rng, onTick }) {
     prune(london, (x, _, z) => Math.abs(x) > 25 && z < -60);
+    yield;
     if (!fine) lamplight(london, 0.045, 0.4);
     spires(kit, rng, CASTLE);
 
@@ -69,6 +70,7 @@ export const battersea: Restyle = {
     const pointer = craft('brew-needle', fine, 0.2, needle);
     pointer.position.set(DIAL.x, DIAL.y, DIAL.z + 0.42);
     group.add(pointer);
+    yield;
 
     const simmer = cauldron(group, fine);
     const float = bubbles(

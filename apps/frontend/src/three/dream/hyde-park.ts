@@ -20,14 +20,16 @@ export const hydePark: Restyle = {
       else if (hsl.h > 0.14 && hsl.h < 0.162) colour.setHSL(0.27, 0.42, 0.6);
     }
   },
-  add: ({ kit, rng, atlas, group, london, fine, onTick }) => {
+  *add({ kit, rng, atlas, group, london, fine, onTick }) {
     blossomTime(london);
     reflectionsOf(london, 0xffffff, 0xffe6f0);
     if (!fine) onTick(plainLake(group, london, 'sunny'));
     heartIsland(kit, rng);
+    yield;
     dressBridge(kit, rng);
     picnic(kit, atlas.cell('gingham', 128, 128, gingham));
     signpost(kit, atlas.cell('sign', 500, 250, parkSign));
+    yield;
     const moving = [swanFleet(group, fine), heartBalloons(group, fine), tune(group)];
     onTick((t, visitSeconds = t) => {
       for (const move of moving) move(visitSeconds);

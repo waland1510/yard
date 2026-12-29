@@ -79,13 +79,13 @@ const harryPotter: Record<TransportKind, JourneyScript> = {
     hushed: ['La cape d’abord, on disparaît ensuite. {Place}, sans bruit.'],
   },
   bus: {
-    speaker: 'Contrôleur',
+    speaker: 'Bibliothécaire',
     lines: [
-      'Attention aux lits, ils se baladent dans les virages.',
-      'Prochain arrêt, {place} ! Tenez bien votre chocolat chaud.',
+      'Attention aux chariots, ils se baladent dans les virages.',
+      'Prochain arrêt, {place} ! Gardez bien votre page.',
       'Londres en quatre secondes. Les freins sont en supplément.',
     ],
-    hushed: ['Sous la cape, le lit du fond. {Place}, et sans ronfler.'],
+    hushed: ['Sous la cape, derrière le dernier rayon. {Place}, et sans un mot.'],
   },
   underground: {
     speaker: 'Réseau de Cheminette',

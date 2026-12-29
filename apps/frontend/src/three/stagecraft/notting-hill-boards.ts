@@ -37,14 +37,24 @@ export function beforeTheBoughs(board: Hung): Hung {
 const isSheet = (map: THREE.Texture | null, w: number, h: number) =>
   map?.image instanceof HTMLCanvasElement && map.image.width === w && map.image.height === h;
 
+/** The clocks and paintings of the antiques stall lie on the foot of London's sheet of shop names. */
+const stallPictures = (sheet: THREE.Texture | null): Board => ({
+  tall: 192,
+  paint: (ctx, w, h) => {
+    if (sheet?.image instanceof HTMLCanvasElement)
+      ctx.drawImage(sheet.image, 0, sheet.image.height - h, w, h, 0, 0, w, h);
+  },
+});
+
 /** London paints its shop names on pictures of its own; these are the same pictures with other names on them. */
 export function hangBoards({ london, keep, fine }: Stage, boards: Boards) {
   if (fine) {
     const pane = london.getObjectByName('set-pane');
     if (!(pane instanceof THREE.Mesh && pane.material instanceof THREE.MeshStandardMaterial)) return;
     const { books, records, bakery, street } = boards;
-    const blank = { tall: 192, paint: () => undefined };
-    pane.material.map = keep(boardSheet({ books, records, bakery, street, bits: blank }).texture);
+    pane.material.map = keep(
+      boardSheet({ books, records, bakery, street, bits: stallPictures(pane.material.map) }).texture
+    );
     return;
   }
   const at = new THREE.Matrix4();

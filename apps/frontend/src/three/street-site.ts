@@ -83,6 +83,11 @@ export function terraceFrom(site: StreetSite, dir: Direction, side: 1 | -1): num
   return stationIn(site, q) ? pastStations(site, dir, side) : FRONTAGE + CORNER;
 }
 
+export function courtReach(site: StreetSite, dir: Direction, side: 1 | -1): number {
+  const q = armSideQuadrant(dir, side);
+  return stationIn(site, q) ? pastStations(site, dir, side) - PARTY_GAP * 1.5 : FRONTAGE + CORNER;
+}
+
 export function hasSideStreet(from: number | null): from is number {
   return from !== null && from < SIDE_STREET.from - 8;
 }

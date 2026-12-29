@@ -1,39 +1,14 @@
-import * as THREE from 'three';
 import { CONE } from '../front-shapes';
 import { pickFloat, pickFrom } from '../rng';
 import type { Point, StreetKit } from '../street-kit';
+import { rose } from './blooms';
 
 const ROSES = [0xff5fa8, 0xffa9cf, 0xfff1f6, 0xf0388c, 0xffc9dc];
 const LEAF = 0x7cc796;
 
-/** A full rose looking up along y: petals that wind round a tight middle. */
-const ROSE = (() => {
-  const bloom = new THREE.SphereGeometry(1, 20, 9, 0, Math.PI * 2, 0, Math.PI * 0.62);
-  const { position } = bloom.attributes;
-  const petal = new THREE.Vector3();
-  for (let i = 0; i < position.count; i++) {
-    petal.fromBufferAttribute(position, i);
-    const [around, out] = [Math.atan2(petal.z, petal.x), Math.hypot(petal.x, petal.z)];
-    const turn = (around / (Math.PI * 2)) * 2 + out * 2.6;
-    const fold = turn - Math.floor(turn);
-    petal.multiplyScalar(0.74 + 0.3 * fold);
-    petal.y -= Math.max(0, 0.32 - out) * 0.7;
-    position.setXYZ(i, petal.x, petal.y, petal.z);
-  }
-  bloom.computeVertexNormals();
-  return bloom;
-})();
-
-const UP = new THREE.Vector3(0, 1, 0);
-const aim = new THREE.Quaternion();
-const tilt = new THREE.Euler();
-
-/** `way` is where the flower looks. */
-export function rose(kit: StreetKit, rng: () => number, [x, y, z]: Point, way: Point, size: number) {
+function bloom(kit: StreetKit, rng: () => number, at: Point, way: Point, size: number) {
   const [colour, spin] = [pickFrom(rng, ROSES), rng() * 6];
-  if (!kit.fine) return kit.bud('trim', colour, [x, y, z], size, spin);
-  tilt.setFromQuaternion(aim.setFromUnitVectors(UP, new THREE.Vector3(...way).normalize()));
-  kit.shape(ROSE, 'trim', colour, [x, y, z], [size, size, size], [tilt.x, tilt.y, tilt.z]);
+  rose(kit, colour, at, way, kit.fine ? size : size * 1.2, { spin });
 }
 
 /** Over the gate, from one foot of the arch to the other. */
@@ -42,7 +17,7 @@ export function roseArch(kit: StreetKit, rng: () => number, middle: number, reac
     const angle = Math.PI * (i / 26);
     const [jitter, size] = [pickFloat(rng, -0.12, 0.12), pickFloat(rng, 0.2, 0.31)];
     const [x, y] = [Math.cos(angle), Math.sin(angle)];
-    rose(kit, rng, [x * (reach + 0.2 + jitter), middle + y * (reach + jitter), z], [x * 0.5, y * 0.4, 1], size);
+    bloom(kit, rng, [x * (reach + 0.2 + jitter), middle + y * (reach + jitter), z], [x * 0.5, y * 0.4, 1], size);
     if (i % 2) kit.ball('trim', LEAF, [x * (reach + 0.44), middle + y * (reach + 0.2), z - 0.08], [0.2, 0.2, 0.06]);
   }
 }
@@ -52,7 +27,7 @@ export function bouquet(kit: StreetKit, rng: () => number, [x, y, z]: Point) {
     const [turn, up] = [i * 2.4, i / 12];
     const out = Math.cos(up * 1.4);
     const way: Point = [Math.cos(turn) * out, 0.35 + up, Math.sin(turn) * out];
-    rose(kit, rng, [x + way[0] * 0.36, y + 0.12 + up * 0.5, z + way[2] * 0.36], way, pickFloat(rng, 0.17, 0.24));
+    bloom(kit, rng, [x + way[0] * 0.36, y + 0.12 + up * 0.5, z + way[2] * 0.36], way, pickFloat(rng, 0.17, 0.24));
   }
   for (let i = 0; i < 9; i++) {
     const turn = i * 0.7;

@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { paintTexture } from '../canvas-textures';
-import { CONE, DRUM } from '../front-shapes';
+import { CONE } from '../front-shapes';
+import type { Profile } from '../lathe';
 import { modelled } from '../modelled';
 import type { StillLook, StillPose } from '../still-figure';
 import type { Ctx } from '../street-atlas';
-import { BULB, lit, type Point, type StreetKit } from '../street-kit';
+import type { Point, StreetKit } from '../street-kit';
+import { solidly } from '../throng';
+import { glazed, spun } from '../wizard-lathe';
+import { LEATHERS, trunk } from '../wizard-luggage';
 import { birdCage } from '../wizard-props';
 import type { Stage } from '../world-set';
-import { LEATHERS, trunk } from './liverpool-street-luggage';
 import { statuette } from './st-pauls-astronomers';
 
 const LONG = 7.6;
@@ -27,19 +30,25 @@ const DYES: readonly [Dyes, Dyes] = [
 
 const weave = (dyes: Dyes) => (ctx: Ctx) => {
   const [w, h] = [512, 896];
-  const fringe = 34;
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = '#f3dba2';
-  for (let x = 6; x < w; x += 11) {
-    for (const [from, to] of [
-      [0, fringe + 4],
-      [h - fringe - 4, h],
+  const fringe = 26;
+  ctx.scale(2, 2);
+  for (let i = 0; i < 48; i++) {
+    const x = 2 + i * 5.4;
+    ctx.strokeStyle = ['#c9a56a', '#b88f55', '#d6b880'][i % 3];
+    ctx.lineWidth = 1.5;
+    for (const [out, long] of [
+      [-1.3, 0.86],
+      [0.1, 1],
+      [1.4, 0.9],
     ]) {
       ctx.beginPath();
-      ctx.moveTo(x, from);
-      ctx.lineTo(x + Math.sin(x) * 2, to);
+      ctx.moveTo(x, fringe + 3);
+      ctx.lineTo(x, fringe * 0.7);
+      ctx.quadraticCurveTo(x + out, fringe * 0.5, x + out * 1.5 + Math.sin(i * 1.7) * 1.4, fringe * (1 - long) + 1);
       ctx.stroke();
     }
+    ctx.fillStyle = '#8a5a34';
+    ctx.fillRect(x - 1.7, fringe * 0.62, 3.4, 3);
   }
   const field = (inset: number, colour: string) => {
     ctx.fillStyle = colour;
@@ -94,6 +103,10 @@ const weave = (dyes: Dyes) => (ctx: Ctx) => {
       diamond(middle + side * 78, y, 30, 30, dyes.star);
       diamond(middle + side * 78, y, 14, 14, '#fff0c8');
     }
+  for (let y = fringe; y < h / 2; y += 2) {
+    ctx.fillStyle = `rgba(${y % 14 < 4 ? '20, 6, 10' : '255, 226, 180'}, ${0.05 + 0.05 * Math.sin(y * 1.9)})`;
+    ctx.fillRect(0, y, w / 2, 1);
+  }
 };
 
 const { sin, cos, PI } = Math;
@@ -160,10 +173,37 @@ function poppet(kit: StreetKit, coat: number, [x, y, z]: Point, yaw: number) {
   });
 }
 
-function lanternPost(kit: StreetKit, [x, y, z]: Point, tall: number) {
-  kit.rod('solid', BRASS, [x, y, z], [x, y + tall, z], 0.035);
-  kit.shape(CONE, 'solid', BRASS, [x, y + tall + 0.02, z], [0.2, 0.16, 0.2]);
-  kit.shape(DRUM, 'solid', BRASS, [x, y + tall - 0.42, z], [0.15, 0.06, 0.15]);
+const POLE: Profile = [
+  [0, -0.01],
+  [0.1, -0.01],
+  [0.045, 0.09],
+  [0.022, 0.74],
+  [0.14, 0.83],
+  [0, 0.86],
+];
+const HOOD: Profile = [
+  [0, 0],
+  [0.175, 0],
+  [0.06, 0.12],
+  [0, 0.21],
+];
+const GLASS: Profile = [
+  [0, 0],
+  [0.1, 0.005],
+  [0.125, 0.14],
+  [0.1, 0.32],
+  [0, 0.33],
+];
+
+function lanternPost(kit: StreetKit, [x, y, z]: Point, tall: number, sides: number) {
+  const [pole, hood] = [spun(POLE, sides), spun(HOOD, sides)];
+  kit.shape(pole, 'solid', BRASS, [x, y, z], [1, (tall - 0.36) / 0.86, 1]);
+  kit.shape(hood, 'solid', BRASS, [x, y + tall - 0.03, z], [1, 1, 1]);
+  for (const spent of [pole, hood]) spent.dispose();
+  for (let k = 0; k < 3; k++) {
+    const [dx, dz] = [Math.sin(k * 2.094) * 0.125, Math.cos(k * 2.094) * 0.125];
+    kit.rod('solid', BRASS, [x + dx, y + tall - 0.38, z + dz], [x + dx, y + tall - 0.02, z + dz], 0.011);
+  }
 }
 
 const LAMPS: readonly Point[] = [
@@ -173,17 +213,19 @@ const LAMPS: readonly Point[] = [
   [1.7, 1.2, -3],
 ];
 
-const load = (fine: boolean, coach: 0 | 1) =>
+const load = (fine: boolean, coach: 0 | 1, docked: boolean) =>
   modelled((kit) => {
-    for (const [x, y, z] of LAMPS) lanternPost(kit, [x, 0, z], y + 0.2);
+    for (const [x, y, z] of LAMPS) lanternPost(kit, [x, 0, z], y + 0.2, fine ? 6 : 4);
     const [front, rear] = coach
       ? [witch(0x23563f, 0x1c3a2c, 0x2a2020, 0x8a5a3c), witch(0x7a2430, 0x5a1a24, 0xc8703a)]
       : [witch(0x3a2a6e, 0x2c2056, 0xd8d2c8), witch(0x8a6428, 0x4a3418, 0x3a2418, 0xb98058)];
     if (fine) {
       statuette(kit, front, WAVING, [1.95, 0.02, 1.2], PI / 2);
       statuette(kit, rear, PERCHED, [-1.95, 0.02, 0.7], -PI / 2);
-      statuette(kit, rear, coach ? PERCHED : WAVING, [1.95, 0.02, -1.1], PI / 2 + 0.2);
-      statuette(kit, front, coach ? WAVING : PERCHED, [-1.95, 0.02, -1.3], -PI / 2 - 0.1);
+      if (docked) {
+        statuette(kit, rear, coach ? PERCHED : WAVING, [1.95, 0.02, -1.1], PI / 2 + 0.2);
+        statuette(kit, front, coach ? WAVING : PERCHED, [-1.95, 0.02, -1.3], -PI / 2 - 0.1);
+      }
       statuette(kit, coach ? rear : front, DRIVING, [0, 0.04, 2.3], 0);
     } else {
       poppet(kit, front.coat, [1.95, 0.02, 1.2], PI / 2);
@@ -206,9 +248,11 @@ const LOOP = { x: 0, y: 21, z: -30, wide: 19, deep: 11.5, rise: 4.6 };
 const COACHES = 5;
 const GAP = 8.7 / 15.6;
 const DOCKS = [
-  { x: -2.9, y: 3.25, z: -25.8, yaw: 0.42, at: 0.7 },
-  { x: 2.9, y: 3.25, z: -25.8, yaw: -0.42, at: 2.9 },
+  { x: -4.2, y: 3.25, z: -25.8, yaw: 0.42, at: 0.7 },
+  { x: 4.2, y: 3.25, z: -25.8, yaw: -0.42, at: 2.9 },
 ];
+
+const LOW_EDGE = [-1.7, -0.85, 0, 0.85, 1.7].flatMap((x) => [1.5, 2.3, 3.1, 3.7].map((z) => [x, -0.25, z] as const));
 
 const on = (u: number) =>
   new THREE.Vector3(LOOP.x + cos(u) * LOOP.wide, LOOP.y - sin(u) * LOOP.rise, LOOP.z + sin(u) * LOOP.deep);
@@ -230,6 +274,9 @@ function seat(u: number, t: number, place: THREE.Matrix4) {
 export function carpets({ group, fine, keep, onTick }: Stage) {
   const wool = DYES.map((dyes) => {
     const map = keep(paintTexture(512, 896, weave(dyes)));
+    map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
+    map.repeat.set(2, 2);
+    map.offset.set(0, 1);
     const finish = new THREE.MeshStandardMaterial({
       map,
       emissiveMap: map,
@@ -247,9 +294,15 @@ export function carpets({ group, fine, keep, onTick }: Stage) {
   const count = COACHES + DOCKS.length;
   const cloths = wool.map((finish, coach) => new THREE.InstancedMesh(pile, finish, coach ? 3 : 4));
   const painted = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, emissive: 0x1e1610 });
-  const loads = ([0, 1] as const).map((coach) => new THREE.InstancedMesh(load(fine, coach), painted, coach ? 3 : 4));
+  const flying = ([0, 1] as const).map(
+    (coach) => new THREE.InstancedMesh(load(fine, coach, false), painted, coach ? 2 : 3)
+  );
+  const docked = ([1, 0] as const).map((coach) => new THREE.InstancedMesh(load(fine, coach, true), painted, 1));
+  const loads = [...flying, ...docked];
   const flames = modelled((kit) => {
-    for (const [x, y, z] of LAMPS) kit.shape(BULB, 'solid', lit(0xffb450, 3), [x, y, z], [0.12, 0.17, 0.12]);
+    const lit = glazed(GLASS, fine ? 8 : 5, (up) => new THREE.Color(0xffb450).multiplyScalar(up < 0.5 ? 3.4 : 1.7));
+    for (const [x, y, z] of LAMPS) kit.shape(lit, 'solid', 0xffffff, [x, y - 0.17, z], [1, 1, 1]);
+    lit.dispose();
   });
   const lamps = new THREE.InstancedMesh(flames, new THREE.MeshBasicMaterial({ vertexColors: true }), count);
   lamps.name = 'carpet-lanterns';
@@ -260,6 +313,12 @@ export function carpets({ group, fine, keep, onTick }: Stage) {
   }
   for (const flock of loads) flock.name = 'carpet-passengers';
   for (const flock of cloths) flock.name = 'flying-carpets';
+  const berths = DOCKS.map(() => new THREE.Object3D());
+  group.add(...berths);
+  const inTheWay = solidly(
+    group,
+    berths.map((of) => ({ of, at: LOW_EDGE, wide: 0.45, tall: 0.6 }))
+  );
   const place = new THREE.Matrix4();
   const tilt = new THREE.Euler(0, 0, 0, 'YXZ');
   onTick((t, visit = t) => {
@@ -272,11 +331,16 @@ export function carpets({ group, fine, keep, onTick }: Stage) {
         const { x, y, z, yaw, at } = DOCKS[i - COACHES];
         tilt.set(0.3 + sin(t * 0.8 + at) * 0.03, yaw, sin(t * 0.6 + at) * 0.04);
         place.makeRotationFromEuler(tilt).setPosition(x, y + sin(t * 1.1 + at) * 0.14, z);
+        const berth = berths[i - COACHES];
+        berth.position.setFromMatrixPosition(place);
+        berth.quaternion.setFromEuler(tilt);
       }
       cloths[i % 2].setMatrixAt(i >> 1, place);
       lamps.setMatrixAt(i, place);
-      loads[i % 2].setMatrixAt(i >> 1, place);
+      if (i < COACHES) flying[i % 2].setMatrixAt(i >> 1, place);
+      else docked[i - COACHES].setMatrixAt(0, place);
     }
     for (const flock of [...cloths, ...loads, lamps]) flock.instanceMatrix.needsUpdate = true;
+    inTheWay();
   });
 }

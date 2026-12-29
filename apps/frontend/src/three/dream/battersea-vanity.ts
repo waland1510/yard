@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HEART } from '../confections';
+import { LID } from '../dream-lids';
 import { DISC, DRUM, FINE_RING } from '../front-shapes';
 import { lathed } from '../lathe';
 import { DOME, lit, type Point, type Shade, type StreetKit, tinted } from '../street-kit';
@@ -13,7 +14,7 @@ export function vanityMirror(kit: StreetKit, [x, y, z]: Point, radius: number) {
     kit.shape(DRUM, 'trim', GOLD, [0, 0.6, 0], [radius * 0.98, 0.22, radius * 0.62]);
     const middle = radius * 1.3 + 0.7;
     kit.shape(DRUM, 'trim', 0xff8fbf, [0, middle, -0.5], [radius * 1.2, 0.5, radius * 1.2], [Math.PI / 2, 0, 0]);
-    kit.shape(DISC, 'trim', 0xffa9cf, [0, middle, 0], [radius * 1.2, radius * 1.2, 1]);
+    kit.shape(LID, 'trim', 0xffa9cf, [0, middle, 0], [radius * 1.2, radius * 1.2, 1]);
     kit.shape(FINE_RING, 'trim', GOLD, [0, middle, 0.02], [radius * 1.2, radius * 1.2, 2]);
     kit.shape(FINE_RING, 'trim', GOLD, [0, middle, 0.05], [radius * 0.92, radius * 0.92, 1.6]);
     kit.shape(DISC, 'glow', lit(0xbfe6f4, 0.95), [0, middle, 0.06], [radius * 0.9, radius * 0.9, 1]);

@@ -116,6 +116,14 @@ export class ShowKit {
     return this.put(finish, colour, ball, at, STILL, typeof size === 'number' ? [size, size, size] : size);
   }
 
+  leaf(finish: Finish, colour: number, a: Point, b: Point, c: Point): this {
+    const scrap = new THREE.BufferGeometry();
+    scrap.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c], 3));
+    scrap.setIndex([0, 1, 2]);
+    scrap.computeVertexNormals();
+    return this.put(finish, colour, scrap);
+  }
+
   hoop(finish: Finish, colour: number, radius: number, tube: number, at: Point, turn = STILL): this {
     const around = this.fine ? (radius < 0.12 ? 12 : radius < 0.4 ? 18 : 36) : 10;
     const hoop = new THREE.TorusGeometry(radius, tube, this.fine ? (tube < 0.02 ? 4 : 7) : 3, around);

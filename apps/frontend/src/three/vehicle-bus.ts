@@ -1,12 +1,43 @@
 import * as THREE from 'three';
 import { nodeDisplayName } from '../core/map-data';
-import { addLettering, type Chassis, dress, hitBox } from './vehicle-assembly';
-import { type Cell, cell, lampsMat, letters, partsMat, type Swatch, saloonMat } from './vehicle-atlas';
+import {
+  CAB_PANE,
+  DOORWAY,
+  END_PANES,
+  FRONT,
+  LOWER_LIGHT,
+  LOWER_PANES,
+  POLES,
+  REAR,
+  SILL,
+  STAIR,
+  STOREY,
+  TREADS,
+  UPPER_LIGHT,
+  UPPER_PANES,
+} from './bus-plan';
+import { BUS_BODY, busShell, endLining, sheetOver } from './bus-shell';
+import { furnished, type Interior } from './interior';
+import { BUS_ROOM, busInterior } from './room-bus';
+import { addLettering, type Chassis, dress, hitBox, nearby } from './vehicle-assembly';
+import { type Cell, cell, lampsMat, letters, partsMat, type Swatch, saloonMat, swatch } from './vehicle-atlas';
 import { type CoachKit, chamfered, coachwork } from './vehicle-coach';
-import { eveningLamp, makeHandle, type VehicleHandle } from './vehicle-kit';
+import { block, type Entrance, eveningLamp, makeHandle, type Room, type VehicleHandle } from './vehicle-kit';
 import { coachPaint, type PaintPlan, paintPlace } from './vehicle-paint';
-import { every, type Outline, rectangle, rounded, Shell, type ShellFace, wheelCuts, wheelHem } from './vehicle-shell';
+import { type Print, printed, printsMat } from './vehicle-prints';
+import {
+  every,
+  type Outline,
+  rectangle,
+  rounded,
+  type Shell,
+  type ShellFace,
+  wheelCuts,
+  wheelHem,
+} from './vehicle-shell';
 import { type CabinPlan, cabinGlass, Glazier } from './vehicle-windows';
+
+export { BUS_BODY };
 
 interface BusPaint {
   body?: number;
@@ -16,13 +47,8 @@ interface BusPaint {
 const BUS_RED = 0xc02f2f;
 const SIDES = [1, -1] as const;
 const FLANKS: readonly ShellFace[] = ['left', 'right'];
-const STOREY = 1.56;
-const SILL = 0.36;
-const REAR = -3.98;
-const FRONT = 4.06;
 const WHEEL = { radius: 0.5, width: 0.3, x: 1.04 };
 const ARCHES = [2.62, -2.08].map((z) => ({ z, y: WHEEL.radius, radius: 0.6 }));
-const DOORWAY = { inner: 0.16, front: -2.98, step: 0.42, head: 2.14 };
 const { clamp } = THREE.MathUtils;
 
 const flank = (side: 1 | -1) => (side === 1 ? 'left' : 'right');
@@ -40,36 +66,10 @@ export interface BusDesign {
   boardReach: number;
   blind?: { cell: Cell; height: number };
   grime: number;
+  wooden?: boolean;
+  cabin?: Partial<CabinPlan>;
+  saloon?: { interior: Interior; room: Room };
 }
-
-function busShell(decks: 2 | 3): Shell {
-  const top = 4.2 + (decks - 2) * STOREY;
-  const waist = 2.2;
-  return new Shell({
-    width: 2.44,
-    bottom: SILL,
-    top,
-    rear: REAR,
-    front: FRONT,
-    round: [0.34, 0.36, 0.34],
-    shape: (p) => {
-      const upper = clamp((p.y - waist) / (top - waist), 0, 1);
-      const skirt = clamp((0.9 - p.y) / 0.54, 0, 1);
-      p.x *= 1 - 0.045 * upper ** 2 - 0.02 * skirt ** 2;
-      const across = (p.x / 1.22) ** 2;
-      p.z -= (0.26 * upper ** 1.4 + 0.05 * across) * clamp((p.z - 2.9) / 0.8, 0, 1);
-      p.z += (0.2 * upper ** 2 + 0.04 * across) * clamp((-p.z - 2.9) / 0.8, 0, 1);
-      p.y += 0.06 * (1 - across) * clamp((p.y - top + 0.5) / 0.5, 0, 1);
-    },
-  });
-}
-
-export const BUS_BODY = busShell(2);
-
-const LOWER_PANES = every(-2.74, 1.5, 1.06).map((z) => [z, z + 0.96] as const);
-const UPPER_PANES = every(-3.58, 2.78, 1.06).map((z) => [z, z + 0.96] as const);
-const LOWER_LIGHT = [1.36, 2.04] as const;
-const UPPER_LIGHT = [2.92, 3.56] as const;
 
 export const BUS_FLANK_PANES: readonly Outline[] = [
   ...LOWER_PANES.map(([from, to]) => rectangle(from, LOWER_LIGHT[0], to, LOWER_LIGHT[1])),
@@ -138,7 +138,7 @@ function planOf({ key, decks, grime }: BusDesign): PaintPlan {
   };
 }
 
-function cabinOf({ key, decks }: BusDesign): CabinPlan {
+function cabinOf({ key, decks, cabin }: BusDesign): CabinPlan {
   return {
     key,
     halfWidth: 1.14,
@@ -152,6 +152,7 @@ function cabinOf({ key, decks }: BusDesign): CabinPlan {
     upholstery: '#7d2a30',
     lit: true,
     riders: 0.42,
+    ...cabin,
   };
 }
 
@@ -172,8 +173,8 @@ function bodywork(kit: CoachKit, shell: Shell, design: BusDesign) {
       sheet: paintPlace(planOf(design)),
     })
   );
-  kit.box('underside', [1.3, 0.14, 6.7], [0, 0.42, 0.5]);
-  kit.box('underside', [2.3, 0.1, 3.2], [0, 0.42, 0.27]);
+  kit.box('underside', [1.3, 0.1, 6.7], [0, 0.35, 0.5]);
+  kit.box('underside', [2.3, 0.06, 3.2], [0, 0.37, 0.27]);
 }
 
 function runningGear(kit: CoachKit, shell: Shell, { rim }: BusDesign, steer: number) {
@@ -257,7 +258,7 @@ function glazing(kit: CoachKit, shell: Shell, design: BusDesign) {
     glazier.pane(shell, face, cut(rectangle(a0, b0, a1, b1)), seal, 1);
   for (const face of FLANKS) {
     LOWER_PANES.forEach(([from, to]) => pane(face, from, LOWER_LIGHT[0], to, LOWER_LIGHT[1]));
-    pane(face, 2.62, 1.36, 3.5, 2.04);
+    pane(face, CAB_PANE[0], LOWER_LIGHT[0], CAB_PANE[1], LOWER_LIGHT[1]);
     for (let deck = 1; deck < design.decks; deck++) {
       const up = (deck - 1) * STOREY;
       UPPER_PANES.forEach(([from, to], i) => {
@@ -280,10 +281,7 @@ function glazing(kit: CoachKit, shell: Shell, design: BusDesign) {
       });
     }
   }
-  for (const [from, to] of [
-    [-0.86, -0.035],
-    [0.035, 0.86],
-  ]) {
+  for (const [from, to] of END_PANES) {
     pane('front', from, 1.34, to, 2.06);
     for (let deck = 1; deck < design.decks; deck++) {
       const up = (deck - 1) * STOREY;
@@ -291,59 +289,293 @@ function glazing(kit: CoachKit, shell: Shell, design: BusDesign) {
       pane('rear', from * 0.95, 2.94 + up, to * 0.95, 3.54 + up);
     }
   }
+}
+
+function painted(kit: CoachKit, design: BusDesign) {
   const { inner, front, step } = DOORWAY;
+  const glazier = new Glazier(kit, cabinOf(design));
+  const facing = new THREE.Matrix4().makeRotationY(Math.PI);
   glazier.sheet(
     new THREE.PlaneGeometry(1.16 - inner, 1.5),
     false,
-    new THREE.Matrix4().makeRotationY(Math.PI).setPosition((1.16 + inner) / 2, step + 0.2 + 0.75, front + 0.01)
+    facing.clone().setPosition((1.16 + inner) / 2, step + 0.2 + 0.75, front + 0.01)
+  );
+  kit.box('floor', [1.0, 0.24, 0.04], [0.66, step + 0.1, front - 0.01], { layer: 'saloon' });
+  if (!kit.fine) return;
+  const riser = printed(new THREE.PlaneGeometry(1, 0.2), 'riser');
+  kit.add('prints', riser.rotateY(Math.PI).translate(0.66, step + 0.1, front - 0.033));
+  kit.box(design.bright, [1.0, 0.03, 0.05], [0.66, step + 0.215, front - 0.03]);
+  const { count, rise, top } = STAIR;
+  const landing = step + count * rise + 0.19;
+  kit.box('floor', [0.92, 0.2, 0.03], [-0.65, landing - 0.09, front - 0.025], { layer: 'saloon' });
+  glazier.sheet(
+    new THREE.PlaneGeometry(0.9, top - landing),
+    false,
+    facing.clone().setPosition(-0.65, (top + landing) / 2, front - 0.005)
   );
 }
 
-function platform(kit: CoachKit, { bright }: BusDesign) {
+/** A hair over the ceiling of the platform, so that no slit is left above it. */
+const STAIR_FOOT = DOORWAY.head + 0.082;
+
+const liningOf = ({ wooden }: BusDesign) =>
+  wooden ? ({ sides: 'leather', above: 'wood' } as const) : ({ sides: 'lining', above: 'ceiling' } as const);
+
+const BACK = { turn: 0.98, side: 1.08, until: -3.6, inner: DOORWAY.inner - 0.01 };
+const BACK_TURN = [1, 2 / 3, 1 / 3, 0].map((share) => -(BACK.turn + share));
+
+const backOf = (shell: Shell) =>
+  endLining({
+    shell,
+    face: 'rear',
+    side: () => BACK.side,
+    until: BACK.until,
+    turn: BACK.turn,
+    thick: (y) => THREE.MathUtils.mapLinear(clamp(y, STAIR_FOOT, STAIR.top), STAIR_FOOT, STAIR.top, 0.135, 0.05),
+  });
+
+function platform(kit: CoachKit, shell: Shell, design: BusDesign) {
   const { fine } = kit;
+  const { bright, wooden } = design;
+  const { sides, above } = liningOf(design);
   const { inner, front, step, head } = DOORWAY;
   const layer = 'saloon' as const;
   const depth = front - REAR;
   const middle = (front + REAR) / 2;
+  kit.box('rubber', [1.0, 0.09, depth - 0.1], [0.66, step - 0.05, middle + 0.06], { round: 0.03 });
+  kit.box(bright, [0.96, 0.035, 0.02], [0.66, step - 0.01, REAR + 0.105]);
+  const [foot, floorAbove] = [step - 0.05, step + STAIR.count * STAIR.rise + 0.195];
+  kit.box(sides, [1.3, floorAbove - foot, 0.04], [-0.5, (floorAbove + foot) / 2, front - 0.02], { layer });
+  const back = backOf(shell);
+  const low = [foot, STAIR_FOOT];
+  kit.add(
+    layer,
+    swatch(sheetOver([...BACK_TURN, STAIR.well, BACK.inner].map((column) => low.map((y) => back(column, y))))(), sides)
+  );
+  const flank = front - BACK.until;
+  kit.box(sides, [0.04, low[1] - low[0], flank], [-BACK.side - 0.02, (low[0] + low[1]) / 2, front - flank / 2], {
+    layer,
+  });
+  canopy(kit, shell, above);
+  const roof = head + 0.08;
+  for (const [x, wide] of [
+    [inner + 0.012, 0.05],
+    [1.155, 0.085],
+  ])
+    kit.box('wood', [wide, roof - step, 0.07], [x, (roof + step) / 2, front - 0.02], { round: 0.012, layer });
+  kit.box('wood', [1.0, 0.11, 0.06], [0.65, roof - 0.05, front - 0.015], { round: 0.012, layer });
+  if (fine) {
+    platformTrim(kit, shell, design);
+    return;
+  }
   kit.add(
     'parts',
     cell(new THREE.PlaneGeometry(1.0, depth - 0.1).rotateX(-Math.PI / 2), 'treadPlate'),
     new THREE.Matrix4().setPosition(0.66, step, middle + 0.06)
   );
-  kit.box('rubber', [1.0, 0.09, depth - 0.1], [0.66, step - 0.05, middle + 0.06], { round: 0.03 });
-  kit.box(bright, [0.96, 0.035, 0.02], [0.66, step - 0.01, REAR + 0.105]);
-  kit.box('floor', [1.0, 0.24, 0.04], [0.66, step + 0.1, front - 0.01], { layer });
-  kit.box(bright, [1.0, 0.03, 0.05], [0.66, step + 0.215, front - 0.03]);
-  kit.box('ceiling', [2.2, 0.04, depth - 0.1], [0.06, head + 0.1, middle + 0.03], { layer });
-  kit.box('lining', [1.3, 1.9, 0.04], [-0.5, step + 0.9, front - 0.02], { layer });
-  kit.box('lining', [0.04, 1.9, depth - 0.45], [-1.1, step + 0.9, middle + 0.17], { layer });
-  kit.box('lining', [1.02, 1.9, 0.03], [-0.38, step + 0.9, REAR + 0.13], { layer });
-  const rise = 0.27;
-  for (let i = 0; i < 6; i++) {
-    const [x, y] = [inner - 0.02 - i * 0.2, step + (i + 1) * rise];
-    kit.box('floor', [0.03, rise, 0.62], [x, y - rise / 2, -3.42], { layer });
-    kit.box('seat', [0.21, 0.03, 0.62], [x - 0.1, y - 0.015, -3.42], { layer });
-    kit.box(bright, [0.03, 0.032, 0.62], [x + 0.008, y - 0.014, -3.42], { layer });
+  const { rise, z, wide } = STAIR;
+  for (const { x, y, deep } of TREADS) {
+    kit.box('floor', [0.03, rise, wide], [x, y - rise / 2, z], { layer });
+    kit.box('seat', [deep + 0.01, 0.03, wide], [x - deep / 2, y - 0.015, z], { layer });
+    kit.box(bright, [0.03, 0.032, wide], [x + 0.008, y - 0.014, z], { layer });
   }
-  kit.box('red', [0.05, 0.85, 0.3], [inner - 0.02, step + 0.42, front - 0.16], { layer });
-  const post = (x: number, z: number, from: number, to: number) =>
-    kit.rod(bright, new THREE.Vector3(x, from, z), new THREE.Vector3(x, to, z), 0.02, layer);
-  post(1.0, -3.8, step, head + 0.1);
-  if (!fine) return;
-  post(0.62, front - 0.05, step + 0.2, head + 0.1);
-  kit.rod(
-    bright,
-    new THREE.Vector3(inner + 0.03, step + 0.95, -3.76),
-    new THREE.Vector3(inner - 0.9, step + 2.0, -3.76),
-    0.018,
-    layer
-  );
+  // The plain interior of the wooden bus draws its own: `shaft` in room-library-decks.ts.
+  if (!wooden) stairwell(kit, shell, design);
+  for (const [x, along] of POLES)
+    kit.rod(bright, new THREE.Vector3(x, step, along), new THREE.Vector3(x, head + 0.1, along), 0.02, layer);
+}
+
+function canopy(kit: CoachKit, shell: Shell, above: Swatch) {
+  const { front, inner, head } = DOORWAY;
+  const roof = head + 0.08;
+  const corner = kit.fine ? 3 : 2;
+  const steps = every(0, corner, 1).map((i) => (0.34 * i) / corner);
+  const edge: [ShellFace, number][] = [
+    ['left', front],
+    ...steps.map((by): [ShellFace, number] => ['left', REAR + 0.34 - by]),
+    ...steps.map((by): [ShellFace, number] => ['rear', 1.22 - by]),
+    ['rear', inner],
+    ['rear', STAIR.well],
+  ];
+  const rim = edge.reverse().map(([face, a]) => {
+    const { x, z } = shell.at(face, a, roof, -0.03);
+    return { cut: shell.at(face, a, head, -0.004).toArray(), top: [x, roof, z] as const };
+  });
+  const middle = [STAIR.well, roof, front] as const;
+  const down = rim.map(({ cut, top }) => [cut, top]);
+  const flat = rim.map(({ top }) => [top, middle] as const);
+  for (const sheet of [down, flat]) kit.add('saloon', swatch(sheetOver(sheet)(), above));
+}
+
+function stairwell(kit: CoachKit, shell: Shell, design: BusDesign) {
+  const { sides, above } = liningOf(design);
+  const layer = 'saloon' as const;
+  const { well, top } = STAIR;
+  const { front } = DOORWAY;
+  const back = backOf(shell);
+  const heights = kit.fine ? [STAIR_FOOT, 2.7, 3.2, 3.55, top] : [STAIR_FOOT, 3.2, top];
   kit.add(
     layer,
-    cell(new THREE.PlaneGeometry(0.24, 0.25), 'notice'),
-    new THREE.Matrix4().makeRotationY(Math.PI).setPosition(-0.1, step + 1.5, front - 0.045)
+    swatch(sheetOver([...BACK_TURN, -0.5, well].map((column) => heights.map((y) => back(column, y))))(), sides)
+  );
+  const flank = front - BACK.until;
+  kit.box(
+    sides,
+    [0.04, top + 0.02 - STAIR_FOOT, flank],
+    [-BACK.side - 0.02, (top + 0.02 + STAIR_FOOT) / 2, front - flank / 2],
+    { layer }
+  );
+  const wall = [back(well, top)[2], BACK.until, front].map((z, column) =>
+    [DOORWAY.head + 0.06, 3.2, top].map((y) => [well - 0.006, y, column === 0 ? back(well, y)[2] : z] as const)
+  );
+  kit.add(layer, swatch(sheetOver(wall)(), sides));
+  const roof = [...BACK_TURN, -0.5, well].map((column) => {
+    const [x, , z] = back(column, top);
+    return [
+      [x, top, z],
+      [x, top, front],
+    ] as const;
+  });
+  kit.add(layer, swatch(sheetOver(roof)(), above));
+}
+
+const handrail = () =>
+  [
+    new THREE.Vector3(DOORWAY.inner + 0.06, DOORWAY.step + 1.08, -3.76),
+    new THREE.Vector3(-0.64, DOORWAY.step + 2.48, -3.74),
+  ] as const;
+
+function platformTrim(kit: CoachKit, shell: Shell, design: BusDesign) {
+  const { bright, wooden } = design;
+  const { front, step, head } = DOORWAY;
+  const layer = 'saloon' as const;
+  const [toRear, toSide] = [Math.PI, Math.PI / 2];
+  const [roof, wall, tail] = [head + 0.08, front - 0.044, REAR + 0.149];
+  const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const flat = (name: Print, w: number, d: number) =>
+    printed(new THREE.PlaneGeometry(w, d), name).rotateX(-Math.PI / 2);
+  const upright = (name: Print, w: number, h: number, [x, y, z]: readonly [number, number, number], turn: number) =>
+    kit.add('prints', printed(new THREE.PlaneGeometry(w, h), name).rotateY(turn).translate(x, y, z));
+
+  kit.add('prints', flat('slats', 1, 0.9).translate(0.66, step + 0.002, -3.44));
+  if (!wooden) {
+    kit.print('panelling', [-0.5, step + 0.93, wall], toRear);
+    upright('panelling', 1.02, 1.9, [-0.38, step + 0.93, tail], 0);
+  }
+
+  const { rise, run, z, wide, well, top } = STAIR;
+  for (const { x, y, deep } of TREADS) {
+    if (wooden) kit.box('wood', [0.012, rise, wide], [x - 0.006, y - rise / 2, z], { layer });
+    else upright('riser', wide, rise, [x, y - rise / 2, z], toSide);
+    const parts = Math.round(deep / run);
+    for (let i = 0; i < parts; i++) {
+      const tread = printed(new THREE.PlaneGeometry(wide, deep / parts + 0.02), 'tread')
+        .rotateX(-Math.PI / 2)
+        .rotateY(toSide);
+      kit.add('prints', tread.translate(x - (deep * (i + 0.5)) / parts + 0.01, y, z));
+    }
+    kit.box(bright, [0.022, 0.026, wide], [x + 0.012, y - 0.012, z], { layer });
+  }
+
+  const [shaft, centre] = [front - REAR - 0.18, (front + REAR) / 2 + 0.05];
+  stairwell(kit, shell, design);
+  upright('umbrella', 0.46, 0.34, [-1.078, 2.78, -3.35], toSide);
+
+  kit.print('holdTight', [0.65, roof - 0.05, front - 0.047], toRear);
+  kit.box('wood', [0.04, 0.1, shaft], [well + 0.02, roof - 0.05, centre], { round: 0.01, layer });
+  kit.print('upstairs', [well + 0.042, roof - 0.05, z], toSide);
+  kit.print('busNotice', [-0.085, 1.74, wall - 0.004], toRear);
+  kit.print('fares', [-0.47, 1.94, wall - 0.004], toRear);
+  kit.print('jam', [-0.12, 1.78, tail + 0.004]);
+  upright('route', 0.82, 0.123, [-0.4, 2.07, tail + 0.004], 0);
+
+  for (const [x, along] of POLES) kit.rod(bright, at(x, step, along), at(x, roof, along), 0.018, layer);
+  kit.rod(bright, ...handrail(), 0.018, layer);
+
+  const down = new THREE.Matrix4().makeRotationX(Math.PI / 2);
+  kit.lamp(
+    { layer: 'lamps', lens: 'headlamp', bezel: bright, radius: 0.085 },
+    down.clone().setPosition(0.62, roof - 0.004, -3.45)
+  );
+  kit.lamp(
+    { layer: 'lamps', lens: 'headlamp', bezel: bright, radius: 0.075 },
+    down.clone().setPosition(-0.62, top - 0.024, -3.4)
   );
 }
+
+function platformBits(kit: CoachKit, { bright, wooden }: BusDesign) {
+  const { front, step, head } = DOORWAY;
+  const layer = 'saloon' as const;
+  const [toRear, roof, tail] = [Math.PI, head + 0.08, REAR + 0.149];
+  const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const { well } = STAIR;
+
+  const dressed = (x: number, along: number, from: number, to: number) => {
+    for (const y of every(from + 0.12, to - 0.08, 0.085)) {
+      const band = new THREE.CylinderGeometry(0.0202, 0.0202, 0.07, 12, 1, true);
+      kit.add(layer, swatch(band.translate(x, y, along), 'white'));
+    }
+    for (const y of [from + 0.008, to - 0.008]) {
+      const foot = new THREE.CylinderGeometry(0.036, 0.046, 0.016, 12);
+      kit.add(
+        layer,
+        swatch(y > 1 ? foot.rotateX(Math.PI).translate(x, y, along) : foot.translate(x, y, along), bright)
+      );
+    }
+  };
+  if (!wooden) for (const [x, along] of POLES) dressed(x, along, step, roof);
+
+  const rail = handrail();
+  for (const share of [0.02, 0.36, 0.7]) {
+    const held = rail[0].clone().lerp(rail[1], share);
+    kit.rod(bright, held, at(held.x, held.y - 0.03, tail), 0.009, layer);
+    kit.add(
+      layer,
+      swatch(new THREE.CylinderGeometry(0.026, 0.026, 0.01, 10).rotateX(Math.PI / 2), bright),
+      new THREE.Matrix4().setPosition(held.x, held.y - 0.03, tail + 0.005)
+    );
+  }
+  for (const end of rail)
+    kit.add(layer, swatch(new THREE.SphereGeometry(0.026, 10, 7), bright), new THREE.Matrix4().setPosition(end));
+
+  kit.rod('rubber', at(0.9, roof - 0.035, -3.82), at(0.9, roof - 0.035, front - 0.05), 0.006, layer);
+  for (const along of [-3.76, -3.42, -3.1])
+    kit.box(bright, [0.012, 0.045, 0.012], [0.9, roof - 0.02, along], { layer });
+  for (const along of [-3.72, -3.18])
+    kit.box(wooden ? 'leather' : 'cream', [1.16 - well, 0.02, 0.035], [(1.16 + well) / 2, roof - 0.006, along], {
+      layer,
+    });
+  kit.box('brass', [0.055, 0.09, 0.012], [1.14, 1.62, front - 0.06], { round: 0.005, layer });
+  kit.add(
+    layer,
+    swatch(new THREE.SphereGeometry(0.018, 10, 6), 'red'),
+    new THREE.Matrix4().setPosition(1.14, 1.63, front - 0.068)
+  );
+
+  kit.box(bright, [0.15, 0.17, 0.09], [0.25, 1.36, front - 0.145], { round: 0.012, layer });
+  kit.box('gloss', [0.1, 0.012, 0.03], [0.25, 1.444, front - 0.145], { layer });
+  kit.print('ticketBox', [0.25, 1.365, front - 0.1915], toRear);
+
+  const bottle = turnedPart([
+    [0.052, 0],
+    [0.056, 0.02],
+    [0.056, 0.27],
+    [0.04, 0.31],
+    [0.016, 0.33],
+    [0.016, 0.37],
+    [0, 0.37],
+  ]);
+  kit.add(layer, swatch(bottle, 'red'), new THREE.Matrix4().setPosition(0.04, 1.02, tail + 0.07));
+  kit.box('gloss', [0.02, 0.03, 0.09], [0.04, 1.39, tail + 0.08], { round: 0.006, layer });
+  kit.rod('rubber', at(0.04, 1.38, tail + 0.11), at(-0.035, 1.16, tail + 0.12), 0.008, layer);
+  for (const y of [1.08, 1.25]) kit.box(bright, [0.122, 0.018, 0.12], [0.04, y, tail + 0.062], { layer });
+}
+
+const turnedPart = (profile: readonly (readonly [number, number])[]) =>
+  new THREE.LatheGeometry(
+    profile.map(([radius, y]) => new THREE.Vector2(radius, y)),
+    14
+  );
 
 function lampCluster(kit: CoachKit, shell: Shell, x: number) {
   const on = (y: number, lift: number) => shell.seat('rear', x, y, lift);
@@ -416,19 +648,11 @@ function nose(kit: CoachKit, shell: Shell, { trim, bright, blind }: BusDesign) {
       new THREE.PlaneGeometry(0.11, 0.21).rotateY(Math.PI).translate(mirror.x, mirror.y, mirror.z - 0.022)
     );
   }
-  kit.trim(
-    trim,
-    shell.bead(
-      'front',
-      [
-        [-0.95, 0.46],
-        [0, 0.46],
-        [0.95, 0.46],
-      ],
-      0.05,
-      { sides: 5, lift: 0.03 }
-    )
-  );
+  const bumper = fine ? [-1.08, -0.8, 0, 0.8, 1.08] : [-1.02, 0, 1.02];
+  const line = bumper.map((x): [number, number] => [x, 0.46]);
+  kit.trim(trim, shell.bead('front', line, 0.05, { sides: 6, lift: 0.03 }));
+  for (const [x, y] of [line[0], line[line.length - 1]])
+    kit.trim(trim, new THREE.SphereGeometry(0.05, 6, 3), shell.seat('front', x, y, 0.03));
   kit.trim('gloss', shell.patch('front', rounded(rectangle(-0.92, 2.36, 0.92, 2.8), 0.04, 2, 0.5), 0.014, 1));
   if (blind) kit.add('lamps', cell(shell.patch('front', blindRow(-0.22, 0.84, blind.height), 0.02, 1), blind.cell));
 }
@@ -449,6 +673,14 @@ export function buildBus(targetNodeId: number, design: BusDesign, fine: boolean)
   const lamps = lampsMat(fine, 1.5, 0.35);
   const glass = cabinGlass(cabinOf(design), fine);
   const steer = targetNodeId % 3 === 0 ? 0.2 : 0;
+  const materials = {
+    paint,
+    parts: partsMat(fine),
+    lamps,
+    saloon: saloonMat(fine),
+    glass,
+    prints: printsMat({ night: 0.55, day: 0.14 }),
+  };
   dress(
     group,
     coachwork(`${design.key}${steer}`, fine, (kit) => {
@@ -456,12 +688,22 @@ export function buildBus(targetNodeId: number, design: BusDesign, fine: boolean)
       runningGear(kit, shell, design, steer);
       mouldings(kit, shell, design);
       glazing(kit, shell, design);
-      platform(kit, design);
+      platform(kit, shell, design);
       tail(kit, shell, design);
       nose(kit, shell, design);
     }),
-    { paint, parts: partsMat(fine), lamps, saloon: saloonMat(fine), glass }
+    materials
   );
+  if (fine) group.add(nearby(NOTICED, `${design.key}-platform`, (kit) => platformBits(kit, design), materials));
+  const closed = new THREE.Group();
+  dress(
+    closed,
+    coachwork(`${design.key}-closed`, fine, (kit) => painted(kit, design)),
+    materials
+  );
+  const { saloon } = design;
+  const furniture = saloon && furnished(saloon.interior, fine, closed);
+  group.add(furniture?.inside ?? closed);
   const board = group.getObjectByName('lamps');
   if (board instanceof THREE.Mesh) {
     for (const [face, side] of [
@@ -477,8 +719,10 @@ export function buildBus(targetNodeId: number, design: BusDesign, fine: boolean)
     }
   }
   eveningLamp(group, { colour: 0xffc27a, intensity: 0.05, reach: 3.4, size: 0.5 }, { x: 0.8, y: 1.9, z: REAR - 0.1 });
-  return { group, paint, lamps };
+  return { group, paint, lamps, room: furniture && { ...saloon.room, roll: furniture.roll } };
 }
+
+const NOTICED = 16;
 
 const LONDON: BusDesign = {
   key: 'bus',
@@ -492,6 +736,27 @@ const LONDON: BusDesign = {
   boards: ['sideAdvert', 'sideAdvertTwo'],
   boardReach: 2.3,
   grime: 0.75,
+  saloon: { interior: busInterior, room: BUS_ROOM },
+};
+
+/** An unseen step halfway up: the platform is too high to walk onto in one. */
+const STOOP = { height: 0.22, reach: 0.6 };
+const HALF_WIDTH = 1.25;
+
+export const BUS_ENTRANCE: Entrance = {
+  way: ({ x, z }) => {
+    if (z < REAR - 0.5) return [new THREE.Vector3(0.66, 1.7, REAR - 0.9)];
+    if (x > 0) return [new THREE.Vector3(2.1, 1.7, -3.45)];
+    return [new THREE.Vector3(-1.8, 1.7, REAR - 0.8), new THREE.Vector3(0.66, 1.7, REAR - 0.9)];
+  },
+  inside: () => [new THREE.Vector3(0.66, DOORWAY.step + 1.6, -3.5)],
+  solids: [
+    block(-HALF_WIDTH, 0, DOORWAY.front, HALF_WIDTH, 3, FRONT),
+    block(-HALF_WIDTH, 0, REAR, DOORWAY.inner, 3, DOORWAY.front),
+    block(DOORWAY.inner, 0, REAR, HALF_WIDTH, DOORWAY.step, DOORWAY.front),
+    block(DOORWAY.inner, 0, REAR - STOOP.reach, HALF_WIDTH + STOOP.reach, STOOP.height, DOORWAY.front),
+  ],
+  roof: block(-HALF_WIDTH, 0, REAR, HALF_WIDTH, 4.2, FRONT),
 };
 
 export function createBus(
@@ -499,7 +764,7 @@ export function createBus(
   { body = LONDON.colour, hover = LONDON.tint }: BusPaint = {},
   fine = true
 ): VehicleHandle {
-  const { group, paint, lamps } = buildBus(targetNodeId, { ...LONDON, colour: body }, fine);
+  const { group, paint, lamps, room } = buildBus(targetNodeId, { ...LONDON, colour: body }, fine);
   const handle = makeHandle(
     group,
     hitBox(group, [2.8, 4.5, 8.3], 2.25),
@@ -509,5 +774,7 @@ export function createBus(
     { rideOffsetY: 1.7, rideForwardLocal: new THREE.Vector3(0, 0, 1) }
   );
   handle.chassis = BUS_CHASSIS;
+  handle.entrance = BUS_ENTRANCE;
+  handle.room = room;
   return handle;
 }

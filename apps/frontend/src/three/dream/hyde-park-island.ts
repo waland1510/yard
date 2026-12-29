@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { heart } from '../confections';
+import { LID } from '../dream-lids';
 import { DISC, DRUM, flatUv, made, type Quad } from '../front-shapes';
 import { modelled } from '../modelled';
 import { WATER_LEVEL } from '../serpentine';
 import { BULB, type Point, type StreetKit, tinted } from '../street-kit';
+import { bead, rose } from './blooms';
 import { heartLine } from './hyde-park-loft';
 import { sitter } from './hyde-park-people';
 
@@ -73,14 +75,16 @@ function flowers(kit: StreetKit, rng: Rng) {
       if (!kit.fine && (i % 2 || row === 1)) continue;
       const z = -up * HALF * reach;
       const colour = [HOT, 0xffa9cf, WHITE][row === 1 ? 2 : i % 7 ? 0 : 1];
-      kit.bud('trim', colour, [x * HALF * reach, lift(z) + 0.17, z], kit.fine ? size : size * 1.7, spin);
+      const at: Point = [x * HALF * reach, lift(z) + 0.17, z];
+      if (kit.fine) rose(kit, colour, at, [0, 1, 0.5], size * 1.1, { spin, light: true });
+      else bead(kit, 'trim', colour, at, size * 1.7, spin);
     }
 }
 
 function bandstand(kit: StreetKit) {
   kit.shape(DRUM, 'trim', 0xffe1ec, [0, 0.4, 0], [RADIUS + 0.35, FLOOR - 0.52, RADIUS + 0.35]);
   kit.shape(DRUM, 'trim', WHITE, [0, FLOOR - 0.13, 0], [RADIUS + 0.45, 0.13, RADIUS + 0.45]);
-  kit.shape(DISC, 'trim', 0xfff4ee, [0, FLOOR, 0], [RADIUS + 0.45, RADIUS + 0.45, 1], [-Math.PI / 2, 0, 0]);
+  kit.shape(LID, 'trim', 0xfff4ee, [0, FLOOR, 0], [RADIUS + 0.45, RADIUS + 0.45, 1], [-Math.PI / 2, 0, 0]);
   for (let i = 0; i < 4; i++)
     kit.box(
       'trim',
@@ -158,7 +162,7 @@ function band(kit: StreetKit) {
   kit.at(-0.35, FLOOR, 0.25, -0.5, () => {
     kit.shape(DRUM, 'trim', pink, [0, 0.62, 0], [0.62, 0.3, 0.9]);
     kit.slab('trim', pink, [0.02, 0.77, 0.75], [1.2, 0.3, 0.5]);
-    kit.shape(DISC, 'trim', 0xffa9cf, [0, 0.921, 0], [0.62, 0.9, 1], [-Math.PI / 2, 0, 0]);
+    kit.shape(LID, 'trim', 0xffa9cf, [0, 0.92, 0], [0.62, 0.9, 1], [-Math.PI / 2, 0, 0]);
     kit.slab('trim', 0xff8fc0, [-0.28, 1.4, -0.1], [0.05, 1.05, 1.5], [0, 0, 0.5]);
     kit.slab('trim', WHITE, [0, 0.8, 1.04], [1.05, 0.05, 0.2]);
     for (const [x, z] of [

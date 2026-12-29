@@ -3,11 +3,12 @@ import { paintTexture } from '../canvas-textures';
 import { ICE_LEVEL } from '../ice-skaters';
 import { cutAway } from '../stagecraft/bank-reshape';
 import { tinted } from '../street-kit';
+import { through } from '../street-limits';
 import type { Restyle } from '../world-set';
 import { cnTower, condo, condoPicture, crane, postedSign } from './pieces';
 import { lamplit, notice, shopBoard } from './signs';
 import { onItsRounds, resurfacer } from './somerset-house-machine';
-import { buoy, canoeRack, hut, lake, lampPoles, schooner } from './somerset-house-water';
+import { buoy, canoeRack, hut, lake, lampPoles, quayRail, schooner } from './somerset-house-water';
 
 const block = (x0: number, z0: number, x1: number, z1: number) =>
   new THREE.Box3(new THREE.Vector3(x0, -2, z0), new THREE.Vector3(x1, 40, z1));
@@ -24,11 +25,14 @@ const TOWERS = [
   [-74, 27, 9.5, 0xf1e6d8],
 ] as const;
 const SHORE = -62;
+/** Has to be the line of `limits` below, in the frame of the set, whose x points north. */
+const RAIL = [-34.2, -16.4, -34.2, -35.6, 34.2, -35.6, 34.2, -16.4];
 
 export const somersetHouse: Restyle = {
   without: ['rink-sign'],
+  staging: { limits: [{ line: through(-16.4, 34.2, -35.6, 34.2, -35.6, -34.2, -16.4, -34.2), of: 'scenery' }] },
   atlas: [1024, 512],
-  add: ({ kit, atlas, group, london, keep, fine, onTick }) => {
+  *add({ kit, atlas, group, london, keep, fine, onTick }) {
     const name = atlas.cell('name', 480, 72, shopBoard('HARBOURFRONT', '#14305a', '#ffffff', 0.85));
     const claim = atlas.cell('claim', 480, 72, shopBoard('NO DELAYS ON ICE', '#8c1f2a', '#fff3d6', 0.85));
     const cocoa = atlas.cell('cocoa', 384, 84, shopBoard('HOT CHOCOLATE', '#5a2418', '#ffe6b0', 0.9));
@@ -39,8 +43,10 @@ export const somersetHouse: Restyle = {
       lamplit(notice({ lines: ['CANOES', 'BACK IN MAY'], field: '#f2c33c', ink: '#1d2a36' }))
     );
     const glass = atlas.cell('condo', 128, 256, condoPicture);
+    yield;
 
     for (const box of PALACE) cutAway(london, box);
+    yield;
     lampPoles(kit);
     kit.pane(name, -8.6, ICE_LEVEL + 0.06, -24.38, 7.6, 1.14);
     kit.pane(claim, 8.6, ICE_LEVEL + 0.06, -24.38, 7.6, 1.14);
@@ -59,6 +65,7 @@ export const somersetHouse: Restyle = {
     cnTower(kit, [15.7, 1.2, -56], 43);
     if (fine) crane(kit, [38, 1.2, SHORE - 6], 39, 2.8);
 
+    quayRail(kit, RAIL);
     schooner(kit, [-18.5, 0, -46], 0.12);
     buoy(kit, [8.5, 0, -50]);
     canoeRack(kit, [23.4, 0.11, -26.4], -0.35);
@@ -77,7 +84,7 @@ export const somersetHouse: Restyle = {
         ctx.fillText('ON TIME', 256, 142, 470);
       })
     );
-    const drive = onItsRounds(resurfacer(group, picture), [7.3, ICE_LEVEL, -10.4]);
+    const drive = onItsRounds(group, resurfacer(group, picture, fine), [7.3, ICE_LEVEL, -10.4]);
     drive(0);
     onTick(drive);
   },

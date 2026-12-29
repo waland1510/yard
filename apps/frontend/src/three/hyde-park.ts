@@ -6,6 +6,9 @@ import { disposeLandmark } from './dispose-landmark';
 import { fallenLeaf, Grove, LEAF_CUTOUT } from './foliage';
 import { crownTone, isTimeFor, seasonNow } from './foliage-season';
 import { foliageSheet } from './foliage-sheet';
+import { underRoof } from './ground-cover';
+import { winterTrees } from './hyde-park-winter';
+import { atOnce } from './in-turns';
 import { landmarkDetails } from './landmark-details';
 import { parkBanks, plantBanks } from './park-bank';
 import { parkBoat } from './park-boat';
@@ -70,16 +73,18 @@ function bridge(group: THREE.Group) {
   addTo(group);
 }
 
-function woodland(group: THREE.Group) {
+function* woodland(group: THREE.Group) {
   const rng = makeRng(77);
   const grove = new Grove(rng);
   plantBanks(grove, rng, crowdsBandstand);
+  yield;
   const kit = new StreetKit(true, makeRng(6));
   boardwalk(kit);
   bandstand(kit);
   raiseFronts(kit, { recipe: { kind: 'stone', seed: 1 }, shine: 0 }, group);
   waterLilies(group, makeRng(1899));
   const sway = grove.addTo(group, false);
+  yield;
   const stir = parkBanks(group);
   return (t: number) => {
     sway?.(t);
@@ -87,8 +92,11 @@ function woodland(group: THREE.Group) {
   };
 }
 
-function shore(group: THREE.Group): undefined {
-  const { block, cube, round, addTo } = landmarkDetails();
+function shore(group: THREE.Group, pictures: THREE.Texture[]): undefined {
+  const details = landmarkDetails();
+  const { block, cube, round, addTo } = details;
+  const bare = seasonNow()?.season === 'winter' ? winterTrees(details) : null;
+  if (bare) pictures.push(bare.twigs);
   const rng = makeRng(62);
   const timber = surface(0x623726, 0x221720);
   const rim = surface(0xbd8456, 0x492c24);
@@ -96,19 +104,23 @@ function shore(group: THREE.Group): undefined {
   const leaves = [0x325840, 0x738536, 0xd18d26, 0xa8401c, 0xffbd33].map((c, i) =>
     surface(crownTone(c, 0.1 + i / 5), 0x28191a)
   );
-  const willow = [0x526126, 0x989834, 0xedb53d].map((c) => surface(crownTone(c, 0.9), 0x301e11));
+  const willow = bare?.withies ?? [0x526126, 0x989834, 0xedb53d].map((c) => surface(crownTone(c, 0.9), 0x301e11));
   const foliage = new THREE.IcosahedronGeometry(1, 1);
   const frond = new THREE.OctahedronGeometry(1);
   const trunk = new THREE.CylinderGeometry(0.35, 1, 1, 8);
   const grass = surface(0x858136, 0x281c12);
   const flower = surface(0xff8d81, 0x902832);
-  const pad = surface(0x42815b, 0x153728);
+  const pad = underRoof(surface(0x42815b, 0x153728));
 
   // Separate tree lines fade into the haze on the far shore.
   for (let i = 0; i < 104; i++) {
     const x = (rng() - 0.5) * 144;
     const z = -56 - rng() * 19;
     const r = 2.09 + rng() * 3.41;
+    if (bare) {
+      if (i % 2) bare.tree(x, z, 6 + r * 1.3, r, 0);
+      continue;
+    }
     block(timber, x, 3, z, 0.36, 7, 0.36);
     block(leaves[i % 5], x, r + 0.77 + rng() * 3, z, r, r * 1.052, r, 0, foliage);
   }
@@ -121,6 +133,12 @@ function shore(group: THREE.Group): undefined {
       const x = s * (14 + 0.282 * i + rng() * 4.3);
       const r = 2 + rng() * 3.84;
       block(shade, x, 0.014, z, 5.3, 1.12, 4.7, 0, foliage);
+      if (bare) {
+        bare.tree(x, z, 7.6 + r * 1.1, r, 6);
+        for (let k = 0; k < 3; k++)
+          bare.bush(x - (1.1 + k * 1.3) * s, 1, z + ((k * 1.7) % 3) - 1, 0.5 + r * 0.09, r + k);
+        continue;
+      }
       block(timber, x, 3, z, 0.42, 6, 0.46, 0, round);
       block(leaves[i % 5], x, 5 + rng() * 4, z, r, 1.18 * r, r, 0, foliage);
       block(leaves[(i + 1) % 5], x - 2 * s, 1.63, z, 3.12, 2.43, 2.74, 0, foliage);
@@ -134,8 +152,13 @@ function shore(group: THREE.Group): undefined {
       const x = tree + (rng() - 0.5) * 6;
       const depth = z + (rng() - 0.5) * 4.7;
       const size = 0.32 + rng() * 0.58;
+      if (bare) {
+        if (i % 3 === 0) bare.bush(x, 0.72, depth, size * 0.8, rng() * 6);
+        continue;
+      }
       block(leaves[i % 3], x, 0.64, depth, size, 0.38 + rng() * 0.55, size, 0, foliage);
     }
+    bare?.crown(tree - s * 0.9, 3.9, z, 7, s, 3);
     for (let i = 0; i < 8; i++) {
       const reach = 1.153 + rng() * (s > 0 ? 1.74 : 2.63);
       const start = tree - s * 0.61;
@@ -155,23 +178,24 @@ function shore(group: THREE.Group): undefined {
         s * Math.atan2(reach, height - 4.6)
       );
       const x = start - s * reach;
-      block(willow[i % 3], x, height, depth, 2.155, 1.31, 1.86, 0, foliage);
+      if (!bare) block(willow[i % 3], x, height, depth, 2.155, 1.31, 1.86, 0, foliage);
       for (let j = 0; j < 17; j++) {
-        const u = x + (rng() - 0.5) * 3.78;
+        const u = x + (rng() - 0.5) * (bare ? 2.6 : 3.78);
         const h = 1.44 + rng() * 3.74;
         const shadeIndex = Math.floor(rng() * 3);
         const lean = (rng() - 0.5) * 0.54;
-        block(
-          willow[shadeIndex],
-          u,
-          height - h * 0.152,
-          depth + 0.714 + lean,
-          0.51,
-          0.42 + h * 0.084,
-          0.72,
-          0,
-          foliage
-        );
+        if (!bare)
+          block(
+            willow[shadeIndex],
+            u,
+            height - h * 0.152,
+            depth + 0.714 + lean,
+            0.51,
+            0.42 + h * 0.084,
+            0.72,
+            0,
+            foliage
+          );
         for (let k = 0; k < 13; k++) {
           const v = (k + 0.5) / 13;
           const w = 0.114 - 0.061 * v;
@@ -262,14 +286,19 @@ function fallingLeaves(group: THREE.Group, planted: boolean) {
   };
 }
 
-export function buildHydePark(quality: QualityTier = 'high') {
+export const buildHydePark = (quality?: QualityTier) => atOnce(raiseHydePark(quality));
+
+export function* raiseHydePark(quality: QualityTier = 'high') {
   const group = new THREE.Group();
   group.name = 'hyde-park';
   group.rotation.y = -Math.PI / 2;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   bridge(group);
+  yield;
   const planted = quality === 'high';
-  const sway = planted ? woodland(group) : shore(group);
+  const pictures: THREE.Texture[] = [];
+  const sway = planted ? yield* woodland(group) : shore(group, pictures);
+  yield;
   const { boat, row } = parkBoat(group);
   const { birds, glide } = parkSwans(group, quality);
   const drift = isTimeFor('autumn') ? fallingLeaves(group, planted) : null;
@@ -288,7 +317,7 @@ export function buildHydePark(quality: QualityTier = 'high') {
       if (!reduced) pose(visitSeconds);
     },
     dispose() {
-      disposeLandmark(group, []);
+      disposeLandmark(group, pictures);
     },
   };
 }

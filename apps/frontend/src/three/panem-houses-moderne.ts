@@ -37,12 +37,12 @@ export const piers: Facade = (site, extent) => {
     const x = (i / bays - 0.5) * pitch * bays;
     const middling = 1 - Math.abs(i - bays / 2) / (bays / 2);
     const top = h + 0.5 + middling * 2.1;
-    kit.box('trim', CREAM, [x, 0, 0.13], [0.42, top - 0.5, 0.26]);
+    kit.relief('trim', CREAM, [x, 0, 0.13], [0.42, top - 0.5, 0.26]);
     if (!near) continue;
-    kit.box('trim', CREAM, [x, 0, 0.22], [0.24, top, 0.36]);
-    kit.box(METAL, GOLD, [x, top - 0.5, 0.13], [0.46, 0.07, 0.31]);
-    kit.box(METAL, GOLD, [x, top, 0.22], [0.28, 0.14, 0.4]);
-    if (fine) kit.box(METAL, GOLD, [x, 0.4, 0.41], [0.06, top - 1.4, 0.03]);
+    kit.relief('trim', CREAM, [x, 0, 0.22], [0.24, top, 0.36]);
+    kit.relief(METAL, GOLD, [x, top - 0.5, 0.13], [0.46, 0.07, 0.31]);
+    kit.relief(METAL, GOLD, [x, top, 0.22], [0.28, 0.14, 0.4]);
+    if (fine) kit.relief(METAL, GOLD, [x, 0.4, 0.41], [0.06, top - 1.4, 0.03]);
   }
   if (near) {
     ledge(kit, CREAM, [0, -0.05, 0], [w, 0.3, 0.46]);
@@ -84,7 +84,7 @@ export const glassbox: Facade = (site, extent) => {
   for (let k = near ? 0 : 1; k <= lights; k += near ? 1 : 2) {
     const x = (k / lights - 0.5) * hole.w;
     const proud = k % 3 === 0;
-    kit.box(
+    kit.relief(
       METAL,
       proud ? GOLD : BRONZE,
       [x, hole.y, z + 0.1],
@@ -173,7 +173,7 @@ export const imperial: Facade = (site, extent) => {
       const x = side * (w / 4 + 0.13);
       const drop = h - 1.35;
       const wide = Math.min(1.25, w / 2 - 1.5);
-      kit.box('trim', GRANITE, [x, 0.3, 0.02], [wide + 0.36, drop + 0.2, 0.08]);
+      kit.relief('trim', GRANITE, [x, 0.3, 0.02], [wide + 0.36, drop + 0.2, 0.08]);
       kit.rod(METAL, GOLD, [x - wide * 0.6, h - 0.95, 0.42], [x + wide * 0.6, h - 0.95, 0.42], 0.05);
       for (const end of [-0.45, 0.45])
         kit.rod(METAL, GOLD, [x + end * wide, h - 0.95, 0], [x + end * wide, h - 0.95, 0.42], 0.03);
