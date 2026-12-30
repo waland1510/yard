@@ -3,10 +3,13 @@ import * as THREE from 'three';
 import { installFakeCanvas } from '../test/fake-canvas';
 import { installMatchMedia } from '../test/match-media';
 import { Gaze } from './controls';
+import type { Footing } from './footing';
 import type { Carriage } from './interior';
 import type { NextStop, RideStage } from './ride-stage';
 import { HALL } from './station-hall';
 import { createUnderground } from './station-house';
+import { createStroll } from './stroll';
+import { besideTheRail, onwardsFrom, wayOut } from './tube-course';
 import { joinTheTube } from './tube-ride';
 import { WayDown } from './tube-way-down';
 import { TUBE_TUNNEL } from './tunnel';
@@ -61,9 +64,16 @@ interface Case {
   station?: (target: number) => VehicleHandle;
   wayBack?: boolean;
   buildingMs?: number;
+  /** Whether they walk out of the train by themselves instead of waiting to be led. */
+  walksOut?: boolean;
 }
 
-function trip({ station = (to) => createUnderground(to, {}, false), wayBack = true, buildingMs = 300 }: Case = {}) {
+function trip({
+  station = (to) => createUnderground(to, {}, false),
+  wayBack = true,
+  buildingMs = 300,
+  walksOut = false,
+}: Case = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(66, 1.6, 0.05, 400);
   const mine = station(THERE);
@@ -81,6 +91,26 @@ function trip({ station = (to) => createUnderground(to, {}, false), wayBack = tr
   const gaze = new Gaze(camera);
   const [{ x, y, z }] = [...(mine.entrance?.inside(new THREE.Vector3(0, UPRIGHT, 5)) ?? [])].slice(-1);
   gaze.standAt({ position: mine.group.localToWorld(new THREE.Vector3(x, y, z)), yaw: -Math.PI / 2, pitch: 0 });
+
+  const seat: { carrier?: THREE.Object3D; footing: Footing | null } = { footing: null };
+  const stroll = createStroll({
+    eye: gaze.eye,
+    getFooting: () => seat.footing,
+    getState: () => 'aboard',
+    turnBy: (angle) => gaze.turnBy(angle),
+    isSteady: () => true,
+  });
+  onTestFinished(() => {
+    stroll.detach();
+  });
+  function stride() {
+    if (!walksOut || !seat.carrier || phases.at(-1) !== 'alighting') return;
+    const at = seat.carrier.position.clone().add(gaze.eye);
+    const to = onwardsFrom([at.x, at.z], wayOut(0)) ?? [at.x, at.z];
+    const [x, z] = besideTheRail([at.x, at.z], to);
+    stroll.steer(1, 0);
+    stroll.tick(FRAME / 1000, Math.atan2(at.x - x, at.z - z));
+  }
 
   const phases: string[] = [];
   const times: number[] = [];
@@ -114,8 +144,10 @@ function trip({ station = (to) => createUnderground(to, {}, false), wayBack = tr
       times.push(performance.now());
     },
     turnBy: (yaw, pitch) => gaze.turnBy(yaw, pitch),
-    walkIn: (carrier) => {
+    walkIn: (carrier, footing) => {
+      Object.assign(seat, { carrier, footing });
       gaze.goAboard(carrier);
+      stroll.restart();
     },
     changeStreets,
   };
@@ -129,7 +161,8 @@ function trip({ station = (to) => createUnderground(to, {}, false), wayBack = tr
   async function pass(enough: () => boolean = () => false, limit = 2500) {
     for (let i = 0; i < limit && !over; i++) {
       await vi.advanceTimersByTimeAsync(FRAME);
-      gaze.settle();
+      stride();
+      gaze.settle(stroll.sway);
       if (enough()) return;
     }
   }
@@ -285,6 +318,21 @@ describe.each([false, true])('joinTheTube, level %s', (level) => {
     expect(looksOut()).toBeGreaterThan(0.95);
     expect(rigsIn(scene)).toBe(1);
   });
+});
+
+it('joinTheTube_whoeverWalksUpTheEscalators_standsOnTheFloorOfTheNextStation', async () => {
+  const { pass, isOver, inBack, gaze, reveal } = trip({ station: (to) => elsewhere(to, false), walksOut: true });
+  const spot = new THREE.Vector3(0, UPRIGHT + 0.2, -1);
+  let climbed = 0;
+  let astray = 0;
+  await pass(() => {
+    climbed = Math.max(climbed, gaze.eye.y - UPRIGHT);
+    if (reveal.mock.calls.length > 0) astray = Math.max(astray, inBack().distanceTo(spot));
+    return false;
+  });
+  expect(isOver()).toBe(true);
+  expect(climbed).toBeGreaterThan(1);
+  expect(astray).toBeLessThan(0.05);
 });
 
 describe('WayDown', () => {

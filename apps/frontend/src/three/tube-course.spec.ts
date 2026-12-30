@@ -2,9 +2,21 @@ import * as THREE from 'three';
 import { walkOver } from '../test/walk-through';
 import type { Carriage } from './interior';
 import { HALL } from './station-hall';
-import { ABOARD, ARCH, doorNearest, heightAt, onwardsFrom, tubeGround, WAY_IN, wayOut } from './tube-course';
+import {
+  ABOARD,
+  ARCH,
+  besideTheRail,
+  doorNearest,
+  heightAt,
+  onwardsFrom,
+  type Spot,
+  tubeGround,
+  WAY_IN,
+  wayOut,
+} from './tube-course';
 import { PLATFORM } from './tube-platform';
 import { WELL } from './tube-rig';
+import { BELT_SPEED, beltAt } from './tube-shaft';
 import { trainOf } from './tube-train';
 import { TUBE_TUNNEL } from './tunnel';
 import { block } from './vehicle-kit';
@@ -83,6 +95,39 @@ it('heightAt_fromThePlatformToTheHall_risesByTheWell', () => {
 it('doorNearest_alongTheCar_isTheOneBesideIt', () => {
   const plan = trainOf(TUBE_TUNNEL);
   expect([-9, -1, 0.4, 3].map((z) => doorNearest(plan, z))).toEqual([-4.2, 0, 0, 4.2]);
+});
+
+describe.each([
+  ['in', WAY_IN, 1],
+  ['out', wayOut(0), -1],
+] as const)('the way %s', (_, way, against) => {
+  const ground = tubeGround(trainOf(TUBE_TUNNEL), { crowd: 0 });
+  const [FOOT, TOP] = [PLATFORM.lobby + 0.3, ARCH - 0.6];
+  const from = [0, 0.25, 0.5, 0.75, 1].flatMap((share) =>
+    [-0.95, -0.72, -0.5, -0.1, 0.1, 0.5, 0.72, 0.95].map((z): Spot => [FOOT + (TOP - FOOT) * share, z])
+  );
+  const free = from.filter(([x, z]) => ground.crowding(x, z, heightAt(x) + 0.02) === 0);
+
+  it('besideTheRail_fromAnywhereOnTheEscalators_leadsPastItsRails', () => {
+    expect(free.length).toBeGreaterThan(20);
+    for (const start of free) {
+      let at = start;
+      let [deepest, steps] = [0, 0];
+      const isThere = () => (against > 0 ? at[0] < FOOT - 0.2 : at[0] > TOP + 0.2);
+      for (; steps < 900 && !isThere(); steps++) {
+        const next = onwardsFrom(at, way);
+        if (!next) break;
+        const to = besideTheRail(at, next);
+        const far = Math.hypot(to[0] - at[0], to[1] - at[1]);
+        const step = Math.min(2.9, far * 5) / 60 / far;
+        const belt = (beltAt(-at[1], at[0] - WELL.x) * BELT_SPEED) / 60;
+        at = [at[0] + (to[0] - at[0]) * step + belt, at[1] + (to[1] - at[1]) * step];
+        deepest = Math.max(deepest, ground.crowding(at[0], at[1], heightAt(at[0]) + 0.02));
+      }
+      expect({ start, there: isThere() }).toEqual({ start, there: true });
+      expect(deepest).toBeLessThan(0.17);
+    }
+  });
 });
 
 describe('onwardsFrom', () => {

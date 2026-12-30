@@ -14,6 +14,8 @@ const LANE = 1.85;
 const AISLE = 0.05;
 const { combs: COMBS, lanes: LANES } = SHAFT;
 const ONTO_THE_RAMP = 0.3;
+const BODY = 0.2;
+const RAIL = { foot: WELL.x + SHAFT.rails.to - BODY, top: WELL.x + SHAFT.rails.from + BODY };
 /** From the middle of the car: within this, the doors can shut behind one. */
 export const ABOARD = 0.78;
 export const ARCH = WELL.x + HALL.back;
@@ -106,6 +108,16 @@ export function wayOut(door: number): readonly Spot[] {
 export function doorNearest({ doors }: TrainPlan, z: number): number {
   const middles = doors.map(([from, to]) => (from + to) / 2);
   return middles.reduce((best, door) => (Math.abs(door - z) < Math.abs(best - z) ? door : best), middles[0] ?? 0);
+}
+
+/** Whoever is led there walks through solids, so the way itself must not cross the rail between the escalators. */
+export function besideTheRail([x, z]: Spot, to: Spot): Spot {
+  if (Math.max(x, to[0]) < RAIL.foot || Math.min(x, to[0]) > RAIL.top) return to;
+  const between = x > RAIL.foot && x < RAIL.top;
+  const lane = Math.sign((between && z) || to[1] || 1) * LANES.down;
+  // Any nearer, and a belt that runs the other way would hold them where they are.
+  if (between) return [x + Math.sign(to[0] - x) * 0.9, lane];
+  return Math.abs(z - lane) < 0.3 ? to : [x < RAIL.foot ? RAIL.foot - 0.1 : RAIL.top + 0.1, lane];
 }
 
 export function onwardsFrom(at: Spot, way: readonly Spot[], ahead = 0.9): Spot | null {

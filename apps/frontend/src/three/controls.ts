@@ -116,7 +116,8 @@ export class Gaze {
     const inTheWorld = (point: THREE.Vector3) => this.carrier?.localToWorld(point) ?? point;
     const head = inTheWorld(this.eye.clone().add(this.lean));
     // ride.ts and boarding.ts move the camera without `eye`, so the two may be apart here.
-    const walked = Math.hypot(camera.position.x - head.x, camera.position.z - head.z) < 0.05;
+    const { x, y, z } = head.sub(camera.position);
+    const walked = Math.hypot(x, z) < 0.05 && Math.abs(y) < 0.1;
     this.eye.copy(walked ? inTheWorld(this.eye.clone()) : camera.position);
     this.turn.copy(camera.quaternion);
     if (carrier) {

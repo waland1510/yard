@@ -4,7 +4,18 @@ import { eachFrame, inTurns } from './in-turns';
 import type { NextStop, RideStage } from './ride-stage';
 import { HALL } from './station-hall';
 import { SIGHT } from './tube-bore';
-import { ABOARD, ARCH, doorNearest, heightAt, onwardsFrom, type Spot, tubeGround, WAY_IN, wayOut } from './tube-course';
+import {
+  ABOARD,
+  ARCH,
+  besideTheRail,
+  doorNearest,
+  heightAt,
+  onwardsFrom,
+  type Spot,
+  tubeGround,
+  WAY_IN,
+  wayOut,
+} from './tube-course';
 import { PLATFORM } from './tube-platform';
 import { raiseTubeRig, type TubeRig, WELL } from './tube-rig';
 import { createWalker, type Lead, type Walker } from './tube-walker';
@@ -244,7 +255,8 @@ export function joinTheTube(station: VehicleHandle, fine: boolean): void {
 function leadAlong(walker: Walker, way: readonly Spot[], calm: boolean, late: boolean): Lead | null {
   if (!late && walker.idle < (calm ? WAITS.calm : WAITS.still)) return null;
   const at: Spot = [walker.eye.x, walker.eye.z];
-  const to = onwardsFrom(at, way);
+  const next = onwardsFrom(at, way);
+  const to = next && besideTheRail(at, next);
   const view = onwardsFrom(at, way, 2.6);
   const pace = late ? PACE.late : calm ? PACE.calm : PACE.led;
   if (!view) return { to, pace };

@@ -182,6 +182,32 @@ it('controls_goAboardInMidStride_neitherSwayNorSoleIsLost', () => {
   expect(camera.position.y).toBeCloseTo(1.7, 3);
 });
 
+it('controls_goAboardOnceSetDownLower_standWhereThePictureIs', () => {
+  const level = (height: number): Footing => ({
+    ...FLAT,
+    floorAt: (_x, _z, feet, drop = 0.4) => (feet - height > drop ? null : height),
+    isIndoors: () => true,
+  });
+  const ground = { now: level(1.7) };
+  const { controls, camera, pass } = onTheStreet(ground);
+  const step = () => {
+    fireEvent.keyDown(window, { code: 'KeyW' });
+    pass(0.5);
+    fireEvent.keyUp(window, { code: 'KeyW' });
+    pass(1);
+  };
+  controls.standAt({ position: new THREE.Vector3(2, 3.4, 1), yaw: 0, pitch: 0 });
+  step();
+  expect(camera.position.y).toBeCloseTo(3.4, 2);
+  const { z } = camera.position;
+  camera.position.y = 1.7;
+  ground.now = level(0);
+  controls.goAboard(new THREE.Group());
+  step();
+  expect(camera.position.y).toBeCloseTo(1.7, 2);
+  expect(camera.position.z).toBeLessThan(z - 0.5);
+});
+
 const turned = () => {
   const bus = new THREE.Group();
   bus.position.set(4, 0.4, -2);

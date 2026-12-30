@@ -112,6 +112,35 @@ describe('createWalker', () => {
     expect(ahead.dot(new THREE.Vector3(0, 0, 1).applyQuaternion(house.quaternion))).toBeGreaterThan(0.999);
   });
 
+  it.each([
+    ['WalkedDown', 12.4, 6.5, SHAFT.lanes.up],
+    ['WalkedUp', 6.5, 12.4, SHAFT.lanes.down],
+  ])('walker_whoever%sTheEscalators_standsOnTheFloorOfAnotherHouse', (_, from, to, lane) => {
+    const { gaze, walker, pass, seen } = setOut({ x: from, z: lane, yaw: 0 }, heightAt(from));
+    pass(0.1);
+    const start = seen();
+    const pace = (to - from) * FRAME;
+    pass(1, null, () => {
+      gaze.eye.x += pace;
+      gaze.eye.y += heightAt(walker.eye.x + pace) - heightAt(walker.eye.x);
+    });
+    expect(Math.abs(seen().y - start.y)).toBeGreaterThan(1);
+    const house = new THREE.Group();
+    walker.move(house, new THREE.Vector3(0.5, 1.9, -2), 0);
+    gaze.settle();
+    expect(seen().y - UPRIGHT).not.toBeCloseTo(0.2, 1);
+    expect(house.children[0].localToWorld(gaze.eye.clone()).y).toBeCloseTo(1.9, 1);
+  });
+
+  it('walker_setDownInAnotherHouse_pushesNobodyAbout', () => {
+    const { walker, pass } = setOut({ x: 12.4, z: 0.72, yaw: 0 }, heightAt(12.4));
+    pass(0.1);
+    walker.move(new THREE.Group(), new THREE.Vector3(0.5, 1.9, -2), 0);
+    const head = new THREE.Vector3(0.1, UPRIGHT, 0.2);
+    walker.footing.clear?.(head, 0.11);
+    expect(head.toArray()).toEqual([0.1, UPRIGHT, 0.2]);
+  });
+
   it('walker_inASwayingTrain_keepsTheEyesWhereTheyAre', () => {
     const { walker, pass, seen, camera } = setOut({ x: 0, z: 0, yaw: Math.PI });
     pass(0.2);

@@ -25,7 +25,7 @@ export interface Walker {
   walkOn: (ground: Footing) => void;
   seize: (on: boolean) => void;
   stand: (at: Spot, floor: number, facing: number) => void;
-  /** `eyes` and `facing` are in the frame of `owner`. */
+  /** `eyes`, of somebody upright, and `facing` are in the frame of `owner`. */
   move: (owner: THREE.Object3D, eyes: THREE.Vector3, facing: number) => void;
   /** Once for every picture, before anything moves them, or their own steps cannot be told from the rest. */
   look: (dt: number) => void;
@@ -112,7 +112,8 @@ export function createWalker(
       ground?.headroom(base.x + x, base.z + z, base.y + feet, sits) ?? Number.POSITIVE_INFINITY,
     isIndoors: () => true,
     clear(point, girth) {
-      ground?.clear?.(point.add(base), girth);
+      if (!ground?.clear) return;
+      ground.clear(point.add(base), girth);
       point.sub(base);
     },
   };
@@ -158,7 +159,8 @@ export function createWalker(
     move(owner, eyes, facing) {
       read();
       owner.add(carrier);
-      carrier.position.set(eyes.x - own.at.x, eyes.y - EYES, eyes.z - own.at.z);
+      // Whoever walked the escalators has their feet far from the origin of the carrier.
+      carrier.position.set(eyes.x - own.at.x, eyes.y - EYES - (floor - base.y), eyes.z - own.at.z);
       carrier.quaternion.identity();
       turn(wrapped(facing - own.yaw), -own.pitch);
       ground = null;
