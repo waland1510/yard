@@ -58,8 +58,8 @@ describe.each([FULL_GAME, QUICK_GAME])('what the detectives learn in a $length g
 
   it('mrX_onEveryRound_isShownOnSightingRoundsAlone', () => {
     expect(rules.reveals.length).toBeGreaterThan(3);
-    const drawn = roundsWhere((_, round) =>
-      visiblePlayers(players, 'detective1', round, rules).some(({ role }) => role === 'culprit')
+    const drawn = roundsWhere((log) =>
+      visiblePlayers(players, 'detective1', log, rules).some(({ role }) => role === 'culprit')
     );
     expect(drawn).toEqual(rules.reveals);
     expect(roundsWhere((log) => lastSeen(log, rules)?.roundsAgo === 0)).toEqual(rules.reveals);

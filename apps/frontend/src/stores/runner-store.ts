@@ -327,6 +327,8 @@ export const useRunnerStore = create<RunnerStore>((set, get) => ({
   },
 
   setViewingAs(role) {
+    // A paired device may change which detective we follow, never grant a fugitive view.
+    if (role === 'culprit' && get().myRole !== 'culprit') return;
     set({ viewingAs: role });
   },
 

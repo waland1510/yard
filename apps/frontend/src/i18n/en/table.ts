@@ -142,6 +142,7 @@ const seats = {
   turn: 'TURN',
   backToYours: 'Return to your seat',
   viewAs: (who: Person) => `View the board as ${who.name}`,
+  lastTicket: 'Last ticket',
   tickets: (theme: ThemeName, kind: Ticket, count: number) => `${ticket(theme, kind)}: ${count}`,
 };
 

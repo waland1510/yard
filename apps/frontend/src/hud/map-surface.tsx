@@ -85,6 +85,7 @@ export function MapSurface({
         secretArmed={secretArmed}
         isReplay={isReplay}
         onConnectionClick={onConnectionClick}
+        hidden={hidden}
         onUnavailable={setGoogleFailed}
       />
     </div>

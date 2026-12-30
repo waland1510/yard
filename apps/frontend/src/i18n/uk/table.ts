@@ -114,6 +114,7 @@ const seats: Table['seats'] = {
   turn: 'ХІД',
   backToYours: 'Повернутися на своє місце',
   viewAs: (who) => `Глянути на мапу очима ${casesOf(who).gen}`,
+  lastTicket: 'Останній квиток',
   tickets: (theme, kind, amount) => `${label(theme, kind)}: ${amount}`,
 };
 

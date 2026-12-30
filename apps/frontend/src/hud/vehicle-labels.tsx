@@ -72,7 +72,8 @@ const TOP_GAP = 8;
 const STRIP_ROOM = 80;
 const STRIP_ROOM_NARROW = 108;
 const SPECIALS_GAP = 5;
-const IN_THE_WAY = '.thumb-stick, .thumb-buttons, .hud-destinations[data-surface="fpv"][data-open="true"]';
+const IN_THE_WAY =
+  '.street-minimap, .mini-report, .thumb-stick, .thumb-buttons, .hud-destinations[data-surface="fpv"][data-open="true"]';
 
 const boxOf = ({ left, right, bottom, width, height }: DOMRect): LabelBox => ({
   x: (left + right) / 2,

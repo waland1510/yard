@@ -27,6 +27,7 @@ function board({
   guards = [] as [number, RoleType][],
   viewerRole = 'detective1' as RoleType,
   standing = 13,
+  detective = player('detective1', 13),
 } = {}) {
   return (
     <NightMap
@@ -34,7 +35,7 @@ function board({
       connections={CONNECTIONS}
       interactive
       viewerRole={viewerRole}
-      players={[player('culprit', hiding), player('detective1', 13)]}
+      players={[player('culprit', hiding), detective]}
       culpritMoveCount={moveCount}
       tickets={tickets}
       blocked={new Map(guards)}
@@ -83,6 +84,53 @@ describe('NightMap', () => {
     expect(screen.queryByText('round 4')).toBeNull();
   });
 
+  it('nightMap_hoverAndTapInspectTheSeatWithoutMovingAndKeepTicketCountsLive', () => {
+    const detective = { ...player('detective1', 13), username: 'Ada', taxiTickets: 1, busTickets: 0 };
+    useGameStateStore.setState({
+      currentTurn: 'detective1',
+      moves: [{ role: 'detective1', type: 'bus', position: 13 }],
+    });
+    const view = render(board({ detective }));
+    const face = screen.getByRole('button', { name: /Ada, Baker Street/ });
+    fireEvent.pointerEnter(face, { pointerType: 'mouse' });
+    expect(document.querySelector('.player-card')?.textContent).toContain('Baker Street #13');
+    expect(screen.getByText('TURN')).toBeTruthy();
+    expect(screen.getByText('Last ticket')).toBeTruthy();
+    expect(document.querySelector('.player-fares [data-low=true]')?.textContent).toBe('1');
+    expect(document.querySelector('.player-fares [data-empty=true]')?.textContent).toBe('0');
+    fireEvent.pointerLeave(face);
+    expect(document.querySelector('.player-card')).toBeNull();
+    const finger = { pointerType: 'touch', pointerId: 1, clientX: 100, clientY: 100 };
+    fireEvent.pointerDown(face, finger);
+    fireEvent.pointerUp(document.querySelector('.night-map') as Element, finger);
+    fireEvent.pointerLeave(face);
+    expect(document.querySelector('.player-card[data-pinned=true]')).toBeTruthy();
+    view.rerender(board({ detective: { ...detective, taxiTickets: 0 } }));
+    expect(document.querySelectorAll('.player-fares [data-empty=true]')).toHaveLength(2);
+    fireEvent.pointerDown(document.body);
+    expect(document.querySelector('.player-card')).toBeNull();
+    expect(onConnectionClick).not.toHaveBeenCalled();
+  });
+
+  it('nightMap_pinnedFugitiveUsesThePublicStopAndDisappearsOnTheNextHiddenMove', () => {
+    const moves = culpritMoves([67, 52, 86]);
+    moves[2].secret = true;
+    useGameStateStore.setState({ moves });
+    const view = render(board({ moveCount: 3, hiding: 150 }));
+    const face = document.querySelector('.night-player button') as Element;
+    fireEvent.click(face);
+    const card = document.querySelector('.player-card');
+    expect(card?.textContent).toContain('#86');
+    expect(card?.textContent).not.toContain('#150');
+    expect(card?.querySelector('footer')?.textContent).toMatch(/secret/i);
+    expect(card?.querySelectorAll('.player-fares span')).toHaveLength(5);
+    act(() => useGameStateStore.setState({ moves: culpritMoves([67, 52, 86, 150]) }));
+    view.rerender(board());
+    expect(document.querySelector('.player-card')).toBeNull();
+    act(() => useGameStateStore.setState({ moves }));
+    expect(document.querySelector('.player-card')).toBeNull();
+  });
+
   it('nightMap_pointingAtAStopInReach_bringsItsRoadToLife', () => {
     render(board());
     expect(document.querySelectorAll('.route-spark')).toHaveLength(1);
@@ -116,7 +164,7 @@ describe('NightMap', () => {
   const neighbours = (node: number, ferries = false) =>
     [...new Set(getConnections(node, ferries).map(({ targetNodeId }) => targetNodeId))].sort();
   const press = (node: number, pointerType: 'touch' | 'mouse', ms: number) => {
-    const svg = screen.getByRole('img', { name: 'Map of London at night' });
+    const svg = screen.getByLabelText('Map of London at night');
     vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 600, height: 450 } as DOMRect);
     const [left, top, width] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
     const { x, y } = at(node);
@@ -231,7 +279,7 @@ describe('NightMap', () => {
   it('nightMap_tappedRightAfterADrag_stillFindsTheStopUnderTheFinger', () => {
     render(board());
     const surface = document.querySelector('.night-map') as Element;
-    const svg = screen.getByRole('img', { name: 'Map of London at night' });
+    const svg = screen.getByLabelText('Map of London at night');
     let slid = 0;
     vi.spyOn(svg, 'getBoundingClientRect').mockImplementation(
       () => ({ left: slid, top: 0, width: 600, height: 450 }) as DOMRect
@@ -255,7 +303,7 @@ describe('NightMap', () => {
     expect(stop.getAttribute('data-blocked')).toBe('true');
     expect(stop.getAttribute('data-open')).toBe('false');
 
-    const svg = screen.getByRole('img', { name: 'Map of London at night' });
+    const svg = screen.getByLabelText('Map of London at night');
     vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 600, height: 450 } as DOMRect);
     const [left, top, width] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
     const { x, y } = at(23);

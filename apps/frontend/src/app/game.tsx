@@ -32,6 +32,7 @@ import { MapSurface } from '../hud/map-surface';
 import { hearName } from '../hud/rename-seat';
 import { ServerWait } from '../hud/server-wait';
 import { SquadLobby } from '../hud/squad-lobby';
+import { type MinimapHandle, StreetMinimap } from '../hud/street-minimap';
 import { StreetWait } from '../hud/street-wait';
 import { type Legs, TouchStick } from '../hud/touch-stick';
 import { guardHalfTypedWords } from '../hud/typing-target';
@@ -220,6 +221,7 @@ export function Game() {
   // The location mute disconnects any ringing step. Keep the walking controls alive
   // during a call, then give them a fresh output when it is safe to be heard.
   const protectLocation = useProtectLocation();
+  const minimap = useRef<MinimapHandle>(null);
   const footsteps = useRef<Footsteps | null>(null);
   useLayoutEffect(() => {
     if (protectLocation) return;
@@ -1116,7 +1118,10 @@ export function Game() {
         if (seen) void onVehicleClick(seen);
       },
       onTorch: () => torchRef.current(),
-      onFootfall: (kind: Footfall, force: number) => footsteps.current?.fall(groundUnderfoot(), force, kind === 'land'),
+      onFootfall: (kind: Footfall, force: number) => {
+        if (kind === 'step') minimap.current?.footstep();
+        footsteps.current?.fall(groundUnderfoot(), force, kind === 'land');
+      },
       getFeel: () => useRunnerStore.getState().feel,
       onHoverChange: (v: VehicleHandle | null) => {
         aimedRef.current = v;
@@ -1339,6 +1344,26 @@ export function Game() {
               showLookHint={!touchMode && !pointerLocked && !showIntro && !riding}
             />
           )}
+          {outside &&
+            streetReady &&
+            !tourStep &&
+            !revealing &&
+            !replayView.isActive &&
+            !needsJoin &&
+            !awaitingPhonePair &&
+            viewerRole &&
+            myPosition !== null && (
+              <StreetMinimap
+                ref={minimap}
+                currentNodeId={myPosition}
+                viewerRole={viewerRole}
+                players={players}
+                connections={mapConnections}
+                tickets={tickets}
+                blocked={blocked}
+                secretArmed={secretArmed}
+              />
+            )}
           <Crosshair pointerLocked={pointerLocked} hoveredKind={hoveredKind} hidden={riding || !pointerLocked} />
           <VehicleLabels
             world={worldRef.current}

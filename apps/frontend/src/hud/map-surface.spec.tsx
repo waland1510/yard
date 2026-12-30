@@ -32,7 +32,7 @@ const player = (role: RoleType, position: number): Player => ({
 });
 const PLAYERS = [player('culprit', 67), player('detective1', 13)];
 const runner = async () => (await import('../stores/runner-store')).useRunnerStore.getState();
-const night = () => screen.queryByRole('img', { name: 'Map of London at night' });
+const night = () => screen.queryByLabelText('Map of London at night');
 
 async function renderMap(viewerRole: RoleType, culpritMoveCount = 1) {
   const { MapSurface } = await import('./map-surface');
@@ -179,6 +179,12 @@ describe('MapSurface', () => {
     const showing = () => drawn.filter(({ map }) => map);
     expect(showing().filter(({ title }) => title?.includes('thinks Mr. X is at King’s Cross'))).toHaveLength(1);
 
+    const portrait = showing().find(({ title }) => title?.endsWith(', Baker Street'));
+    act(() => portrait?.tap?.());
+    expect(document.querySelectorAll('.player-card .player-fares span')).toHaveLength(3);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.querySelector('.player-card')).toBeNull();
+
     fireEvent.click(screen.getByRole('button', { name: /Pin a stop/ }));
     const targets = showing().filter(({ cursor }) => cursor === 'crosshair');
     expect(targets).toHaveLength(ALL_NODE_IDS.length);
@@ -216,6 +222,10 @@ describe('MapSurface', () => {
     ['culprit', 1, true],
   ] as const)('nightMap_seenBy%s_afterMove%i_showsMrX: %s', async (viewer, moves, shown) => {
     vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', '');
+    const { useGameStateStore } = await import('../stores/game-state-store');
+    useGameStateStore.setState({
+      moves: Array.from({ length: moves }, () => ({ role: 'culprit', type: 'taxi', position: 67 })),
+    });
     await renderMap(viewer, moves);
     expect(screen.queryByText(/^Mr\. X, /) !== null).toBe(shown);
     expect(document.body.innerHTML.includes(getTheme('classic').characters.culprit.image)).toBe(shown);

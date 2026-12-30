@@ -226,3 +226,19 @@
 .night-no-entry rect {
   fill: #fff;
 }
+
+.night-player button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: transparent;
+  padding: 0;
+  border: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.night-player:has(button:is(:hover, :focus-visible)) circle {
+  stroke: #ffe7a0;
+  stroke-width: 3;
+}

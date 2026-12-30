@@ -1,0 +1,153 @@
+.street-minimap {
+  --mini-road: #10232b;
+  --mini-light: #234744de;
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  z-index: 12;
+  width: clamp(132px, 13vw, 182px);
+  aspect-ratio: 1;
+  display: grid;
+  padding: 2px;
+  border: 2px solid;
+  border-radius: 50%;
+  cursor: pointer;
+  color: #b4e6c4;
+  font-family: var(--font-ui);
+  background: radial-gradient(circle, var(--mini-light), var(--mini-road));
+  box-shadow:
+    0 5px 20px #0006,
+    inset 0 0 0 3px #0005;
+  transition: opacity 0.3s ease;
+  touch-action: manipulation;
+  &:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 4px;
+  }
+  & > svg:first-child {
+    border-radius: 50%;
+    width: 100%;
+    display: block;
+    overflow: hidden;
+  }
+  .mini-expand {
+    width: 22%;
+    position: absolute;
+    bottom: 1%;
+    right: 1%;
+    background: var(--mini-road);
+    border-radius: 50%;
+    border: 1px solid;
+  }
+  .mini-ring,
+  .mini-streets {
+    stroke: currentColor;
+    fill: none;
+    opacity: 0.3;
+  }
+  .mini-streets {
+    stroke-width: 2.5;
+  }
+  .mini-possible {
+    fill: #ff56596e;
+    stroke: #ffb1a6;
+    stroke-width: 1.5;
+  }
+  &[data-theme="harry-potter"] {
+    --mini-road: #322336;
+    --mini-light: #6b493ade;
+    color: #ffdb90;
+    border: 4px double;
+    .mini-streets {
+      stroke-dasharray: 5 4;
+    }
+  }
+  &[data-theme="barbie"] {
+    --mini-road: #631953;
+    --mini-light: #bc3a85e8;
+    color: #ffdbf2;
+    box-shadow:
+      0 0 14px #ff79d595,
+      inset 0 0 16px #ff98da88;
+    .mini-ring {
+      stroke-width: 3;
+    }
+    .mini-beacon {
+      fill: #ffd3fd;
+      opacity: 0.5;
+    }
+  }
+  &[data-theme="hunger-games"] {
+    --mini-road: #16161b;
+    --mini-light: #4f2520e0;
+    color: #ffab72;
+    .mini-ring {
+      opacity: 0.7;
+      stroke-dasharray: 6 3;
+    }
+    .mini-streets {
+      stroke-width: 1.5;
+    }
+  }
+  &[data-theme="toronto"] {
+    --mini-road: #0b213d;
+    --mini-light: #16607adb;
+    color: #aff3ff;
+    .mini-streets {
+      stroke-width: 4;
+      opacity: 0.2;
+    }
+    .mini-route path {
+      stroke-width: 5;
+    }
+  }
+}
+.street-minimap[data-walking="true"]:not(:focus-visible, :hover),
+:root[data-calm="looking"] .street-minimap:not(:focus-visible) {
+  opacity: 0.38;
+}
+@media (max-width: 850px) {
+  .street-minimap {
+    width: 108px;
+    right: 12px;
+  }
+}
+@media (max-width: 680px) {
+  .street-minimap {
+    top: 124px;
+    width: clamp(84px, 26vw, 112px);
+  }
+}
+@media (orientation: landscape) and (max-height: 510px) {
+  .street-minimap {
+    width: clamp(62px, 19dvh, 96px);
+    top: 10px;
+    right: 88px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .street-minimap {
+    transition: none;
+  }
+}
+
+.mini-report {
+  position: absolute;
+  width: max-content;
+  max-width: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: -20px;
+  color: #fff;
+  background: #281923ed;
+  padding: 3px 6px;
+  border: 1px solid #ff7167;
+  border-radius: 9px;
+  font: 600 11px / 1.1 var(--font-ui);
+}
+@media (orientation: landscape) and (max-height: 510px) {
+  .mini-report {
+    font-size: 10px;
+    bottom: -26px;
+  }
+}

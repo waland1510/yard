@@ -39,6 +39,7 @@ import { type EffectHandle, spawnPulse, spawnSpotlight, spawnTrailDot } from './
 import { MapLegend } from './map-legend';
 import { MapCorner, mapPill } from './map-switch';
 import { NetCaption, useNetClosing } from './net-closing';
+import { usePlayerCard } from './player-card';
 import { SearchForecast } from './search-forecast';
 import { PinButton, useSquadPins } from './squad-pins';
 import { SuspectSearch } from './suspect-lamps';
@@ -64,6 +65,7 @@ export interface MapViewProps {
   secretArmed: boolean;
   /** Post-game replay (#11). */
   isReplay?: boolean;
+  hidden?: boolean;
   onConnectionClick: (conn: Connection) => void;
   /** Google Maps is missing, refused us, or never arrived. */
   onUnavailable: () => void;
@@ -103,6 +105,30 @@ const pieceTitle = (themeId: string, { role, position }: Player, players: readon
   const theme = getTheme(themeId);
   return t.piece(personOnBoard(role, players, theme), { node: position, theme: theme.id });
 };
+
+// Each marker lives across many turns. Its listeners live and retire with that marker.
+function inspectPortrait(
+  marker: google.maps.Marker,
+  role: RoleType,
+  { preview, leave, pin }: Pick<ReturnType<typeof usePlayerCard>, 'preview' | 'leave' | 'pin'>
+) {
+  const enter = marker.addListener('mouseover', (event: google.maps.MapMouseEvent) => {
+    if (event.domEvent instanceof MouseEvent) preview(role, event.domEvent);
+  });
+  const exit = marker.addListener('mouseout', leave);
+  const click = marker.addListener('click', (event: google.maps.MapMouseEvent) => {
+    pin(
+      role,
+      event?.domEvent instanceof MouseEvent ? event.domEvent : { clientX: innerWidth / 2, clientY: innerHeight / 2 }
+    );
+  });
+  return () => {
+    enter.remove();
+    exit.remove();
+    click.remove();
+    marker.setMap(null);
+  };
+}
 
 const LOAD_PATIENCE_MS = 8000;
 const TOP_HUD_CLEARANCE = 96;
@@ -293,6 +319,7 @@ export function MapView({
   blocked,
   secretArmed,
   isReplay = false,
+  hidden = false,
   onConnectionClick,
   onUnavailable,
 }: MapViewProps) {
@@ -318,6 +345,7 @@ export function MapView({
       string,
       {
         marker: google.maps.Marker;
+        release: () => void;
         fromLat: number;
         fromLng: number;
         toLat: number;
@@ -398,6 +426,11 @@ export function MapView({
   const onPhone = useRunnerStore((s) => s.deviceType === 'phone');
   const closeUp = narrow || onPhone;
   const playing = useGameStateStore(selectPlaying);
+  const shown = useMemo(
+    () => visiblePlayers(players, viewerRole, moves, rules, over),
+    [players, viewerRole, moves, rules, over]
+  );
+  const { preview, pin, leave, card } = usePlayerCard(shown, !isReplay && !hidden && !streetViewLocation);
   const inTheChase = playing && !isReplay && viewerRole !== null;
   const reader = viewerRole === 'culprit' ? 'fugitive' : 'squad';
   const possible = useMemo(
@@ -605,7 +638,7 @@ export function MapView({
     if (!map || !mapReady) return;
     const seen = new Set<string>();
 
-    for (const p of visiblePlayers(players, viewerRole, culpritMoveCount, rules, over)) {
+    for (const p of shown) {
       seen.add(p.role);
       const { lat: toLat, lng: toLng } = portraitAt(p.position);
 
@@ -620,6 +653,7 @@ export function MapView({
           title: pieceTitle(themeId, p, players),
         });
         playerMarkersRef.current.set(p.role, {
+          release: inspectPortrait(marker, p.role, { preview, leave, pin }),
           marker,
           fromLat: toLat,
           fromLng: toLng,
@@ -661,11 +695,11 @@ export function MapView({
     // Tear down markers for players no longer visible (e.g. Mr. X gone non-reveal)
     for (const [role, slot] of playerMarkersRef.current) {
       if (!seen.has(role)) {
-        slot.marker.setMap(null);
+        slot.release();
         playerMarkersRef.current.delete(role);
       }
     }
-  }, [mapReady, players, viewerRole, culpritMoveCount, rules, themeId, over]);
+  }, [mapReady, players, shown, themeId, preview, pin, leave]);
 
   // Animation tick — runs every frame while the map is mounted. Lerps each
   // marker from its `from` to its `to` lat/lng over `animDuration` ms with a
@@ -698,7 +732,9 @@ export function MapView({
   useEffect(() => {
     const ref = playerMarkersRef.current;
     return () => {
-      for (const slot of ref.values()) slot.marker?.setMap(null);
+      for (const slot of ref.values()) {
+        slot.release();
+      }
       ref.clear();
       for (const h of pulseHandlesRef.current) h?.cancel();
       pulseHandlesRef.current = [];
@@ -713,12 +749,12 @@ export function MapView({
       lastSpotlightPosRef.current = null;
       return;
     }
-    const culprit = players.find((p) => p.role === 'culprit');
+    const culprit = shown.find((p) => p.role === 'culprit');
     if (!culprit) return;
     if (lastSpotlightPosRef.current === culprit.position) return;
     lastSpotlightPosRef.current = culprit.position;
     spawnSpotlight(map, coordsForNode(culprit.position), '#ff3b30', 380);
-  }, [mapReady, isCulpritOnRevealRound, players]);
+  }, [mapReady, isCulpritOnRevealRound, shown]);
 
   // Turn camera (#4): reframe the whole board on your turn and on the culprit's turn so
   // every option and the whole chase stay readable.
@@ -876,6 +912,7 @@ export function MapView({
 
   return (
     <>
+      {card}
       <div
         ref={containerRef}
         style={{
@@ -894,7 +931,7 @@ export function MapView({
           mapRef={mapRef}
           sighting={seen}
           inReach={inReach}
-          standing={visiblePlayers(players, viewerRole, culpritMoveCount, rules, over)}
+          standing={shown}
           portraitAt={portraitAt}
           pins={pins}
           controlsRef={controlsRef}

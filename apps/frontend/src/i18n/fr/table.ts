@@ -111,6 +111,7 @@ const seats: Table['seats'] = {
   turn: 'JOUE',
   backToYours: 'Revenir à ta place',
   viewAs: (who) => `Voir le plateau par les yeux ${called(who).de}`,
+  lastTicket: 'Dernier ticket',
   tickets: (theme, kind, count) => `${label(theme, kind)} : ${count}`,
 };
 

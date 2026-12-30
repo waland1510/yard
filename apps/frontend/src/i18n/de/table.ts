@@ -104,6 +104,7 @@ export const table: Table = {
     turn: 'DRAN',
     backToYours: 'Zurück auf deinen Platz',
     viewAs: (who) => `Das Brett mit den Augen von ${who.name} sehen`,
+    lastTicket: 'Letztes Ticket',
     tickets: (theme, kind, count) => `${nameOfRide(theme, kind)}: ${count}`,
   },
   trail: {

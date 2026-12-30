@@ -7599,5 +7599,59 @@
       "timestamp": "2026-12-29T22:15:19Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/hud/player-card.tsx",
+        "action": "created",
+        "summary": "Inspect visible map portraits on hover, click, keyboard or tap across both map renderers."
+      },
+      {
+        "file": "apps/frontend/src/hud/street-minimap.tsx",
+        "action": "created",
+        "summary": "Display available routes, nearby detectives, pins and public sightings in all five worlds. Open the strategic map from the street."
+      },
+      {
+        "file": "apps/frontend/src/hud/visible-players.ts",
+        "action": "modified",
+        "summary": "Use the public move log for the fugitive marker and its card during an active chase."
+      },
+      {
+        "file": "apps/frontend/src/stores/runner-store.ts",
+        "action": "modified",
+        "summary": "Prevent detective views from following the fugitive through a paired device."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Hidden moves stay hidden",
+        "method": "Compare rendered markup with different hidden positions, test both game lengths and advance a pinned card past a reveal",
+        "passed": true,
+        "evidence": "Identical minimap output in all five worlds. The pinned card closes when the next hidden move arrives."
+      },
+      {
+        "check": "Player cards and the street minimap",
+        "method": "Chrome production build on desktop and emulated phones, plus a Google Maps marker test with a stand-in API",
+        "passed": true,
+        "evidence": "All five worlds opened the board and inspected portraits. Checked the walking fade, two squad pins and a journey from Westminster to Tower Bridge."
+      },
+      {
+        "check": "Frontend validation",
+        "method": "Nx tests, typecheck and production build, plus React Doctor on changed files",
+        "passed": true,
+        "evidence": "8,904 frontend tests passed, followed by 334 focused tests after the walking fade. Typecheck and build passed. React Doctor reported no issues."
+      }
+    ],
+    "audit": {
+      "intent_ref": "Interactive map cards and a street minimap in all five worlds while protecting hidden positions",
+      "timestamp": "2026-12-30T03:25:25Z",
+      "agent_version": "1.0"
+    }
   }
 ]

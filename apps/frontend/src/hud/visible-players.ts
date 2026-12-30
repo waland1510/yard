@@ -1,15 +1,18 @@
-import type { GameRules, Player, RoleType } from '@yard/shared-utils';
-import { isRevealRound } from '../core/map-data';
+import type { GameRules, Move, Player, RoleType } from '@yard/shared-utils';
+import { lastSeen } from '../core/last-seen';
 
-/** Who may be drawn on the map: Mr. X only for himself, or for everyone on a round he surfaces and once it is over. */
+/** Markers and their cards share this projection. A live position can advance ahead of the public log. */
 export function visiblePlayers(
   players: readonly Player[],
   viewerRole: RoleType | null,
-  culpritMoveCount: number,
+  moves: readonly Move[],
   rules: GameRules,
   over = false
-): Player[] {
-  return players.filter(
-    ({ role }) => over || role !== 'culprit' || viewerRole === 'culprit' || isRevealRound(culpritMoveCount, rules)
-  );
+): readonly Player[] {
+  if (over || viewerRole === 'culprit') return players;
+  const sighting = lastSeen(moves, rules);
+  return players.flatMap((player) => {
+    if (player.role !== 'culprit') return [player];
+    return sighting?.roundsAgo === 0 ? [{ ...player, position: sighting.node }] : [];
+  });
 }

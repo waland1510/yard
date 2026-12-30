@@ -191,3 +191,11 @@ describe('runnerStore names', () => {
     expect(state()).toMatchObject({ myName: 'Ace', squadNames: { classic: { detective1: 'Biscuit' } } });
   });
 });
+
+it('runnerStore_pairedViewMayFollowAnotherDetectiveButCannotSwitchToTheFugitive', async () => {
+  const { state } = await load();
+  state().setIdentity('detective1', 'Ada');
+  state().setViewingAs('detective2');
+  state().setViewingAs('culprit');
+  expect(state().viewingAs).toBe('detective2');
+});

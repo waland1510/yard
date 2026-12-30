@@ -104,6 +104,7 @@ const seats: Table['seats'] = {
   turn: 'RUCH',
   backToYours: 'Wróć na swoje miejsce',
   viewAs: (who) => `Zobacz planszę oczami ${declined(who).gen}`,
+  lastTicket: 'Ostatni bilet',
   tickets: (theme, kind, count) => `${ticketName(theme, kind)}: ${count}`,
 };
 

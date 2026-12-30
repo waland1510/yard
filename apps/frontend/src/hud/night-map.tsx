@@ -26,6 +26,7 @@ import { MapLegend } from './map-legend';
 import { MapCorner } from './map-switch';
 import { EscapeTrails, LastSeenMarker, NetCaption, NetRing, useNetClosing } from './net-closing';
 import { NightRoad, OnwardRoads, OnwardStops, SPOT_RADIUS, StopSpots } from './onward-roads';
+import { usePlayerCard } from './player-card';
 import { SearchForecast } from './search-forecast';
 import { NightPins, PinButton, pinStop, useSquadPins } from './squad-pins';
 import { SuspectLamps, SuspectSearch } from './suspect-lamps';
@@ -170,10 +171,18 @@ export function NightMap({
   const street = named !== null && !LANDMARK_NAMES[named] ? named : null;
   const pointed = aimedAt ? { kind: aimedAt.kind, to: aimedAt.targetNodeId } : null;
 
+  const shown = visiblePlayers(players, viewerRole, moves, rules, over);
+  const { preview, pin, leave, card } = usePlayerCard(shown, !placing && !isReplay && !hidden);
+  // The panning surface captures the pointer. Wait for its tap verdict so drags still pan.
+  const portrait = useRef<{ role: RoleType; clientX: number; clientY: number } | null>(null);
   const tapRef = useRef<(x: number, y: number, unitsPerPixel: number) => void>(() => undefined);
   const holdRef = useRef<(x: number, y: number, unitsPerPixel: number) => boolean>(() => false);
   useEffect(() => {
     tapRef.current = (x, y, unitsPerPixel) => {
+      if (portrait.current && !placing) {
+        pin(portrait.current.role, portrait.current);
+        return;
+      }
       const node = stopNear(x, y, TAP_REACH_PX * unitsPerPixel);
       if (placing) {
         if (node !== null) pinStop(node);
@@ -185,19 +194,21 @@ export function NightMap({
       else setKept((now) => (now === node ? null : node));
     };
     holdRef.current = (x, y, unitsPerPixel) => {
-      const node = placing ? null : stopNear(x, y, TAP_REACH_PX * unitsPerPixel);
+      const node = placing || portrait.current ? null : stopNear(x, y, TAP_REACH_PX * unitsPerPixel);
       if (node !== null) setKept(node);
       return node !== null;
     };
   });
   useMapView(svgRef, frame, tapRef, surfaceRef, stageRef, holdRef);
 
-  const shown = visiblePlayers(players, viewerRole, culpritMoveCount, rules, over);
   const culprit = shown.find(({ role }) => role === 'culprit');
   return (
     <>
       <div
         ref={surfaceRef}
+        onPointerDownCapture={() => {
+          portrait.current = null;
+        }}
         className="night-map"
         data-theme={theme.id}
         data-searching={lit !== null}
@@ -231,7 +242,7 @@ export function NightMap({
               <Traffic view={frame} small={closeUp} />
               <RouteLights from={currentNodeId} open={openRoutes} pointed={pointed} />
             </div>
-            <svg ref={svgRef} className="lamp-map" role="img" aria-label={t.label(theme.id)}>
+            <svg ref={svgRef} className="lamp-map" aria-label={t.label(theme.id)}>
               <defs>
                 <radialGradient id="night-glow">
                   <stop offset="0" stopColor="#ffd894" stopOpacity="0.95" />
@@ -309,7 +320,6 @@ export function NightMap({
               )}
               {shown.map(({ role, position }) => (
                 <g key={role} className="night-player" style={place(position)}>
-                  <title>{t.piece(personOnBoard(role, players, theme), { node: position, theme: theme.id })}</title>
                   <g transform="translate(15 -17)">
                     <circle r={16} fill={PLAYER_COLOR[role]} />
                     <image
@@ -321,6 +331,29 @@ export function NightMap({
                       clipPath="url(#night-face)"
                       preserveAspectRatio="xMidYMid slice"
                     />
+                    {!isReplay && !placing && (
+                      <foreignObject x={-16} y={-16} width={32} height={32}>
+                        <button
+                          type="button"
+                          onPointerDownCapture={({ clientX, clientY }) => {
+                            portrait.current = { role, clientX, clientY };
+                          }}
+                          onPointerEnter={(event) => {
+                            if (event.pointerType !== 'touch' && !event.buttons) preview(role, event);
+                          }}
+                          onPointerLeave={leave}
+                          onBlur={leave}
+                          onClick={(event) => {
+                            const box = event.currentTarget.getBoundingClientRect();
+                            pin(role, { clientX: box.right, clientY: box.top });
+                          }}
+                        >
+                          <span className="visually-hidden">
+                            {t.piece(personOnBoard(role, shown, theme), { node: position, theme: theme.id })}
+                          </span>
+                        </button>
+                      </foreignObject>
+                    )}
                   </g>
                 </g>
               ))}
@@ -329,6 +362,7 @@ export function NightMap({
           </div>
         </div>
       </div>
+      {card}
       <NetCaption closing={closing} lit={lit} reader={reader} />
       <MapCorner>
         {possible && possible.size > 0 && <SuspectSearch possible={possible} reader={reader} />}
