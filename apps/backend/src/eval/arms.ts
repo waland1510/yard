@@ -1,14 +1,18 @@
-import type { DeductionOptions, GameState, Move, Player } from '@yard/shared-utils';
+import type { DeductionOptions, Difficulty, GameState, Move, Player } from '@yard/shared-utils';
 import { deductionFor } from '../app/helpers/ai-decision-arbiter';
 import { AIPlayerService, calculateDetectiveMove } from '../app/helpers/ai-player';
-import { decideCraftyMove } from '../app/helpers/crafty-culprit';
+import { CarelessDetectivePolicy } from '../app/helpers/careless-detective-policy';
+import { CUNNING, decideCraftyMove } from '../app/helpers/crafty-culprit';
+import type { DetectivePolicy } from '../app/helpers/detective-policy';
 import { HeuristicDetectivePolicy } from '../app/helpers/heuristic-detective-policy';
 import { jevEnabled } from '../app/helpers/jev-client';
 import { JevDetectivePolicy } from '../app/helpers/jev-detective-policy';
 import { buildTacticalPicture } from '../app/helpers/move-candidates';
+import { SharpDetectivePolicy } from '../app/helpers/sharp-detective-policy';
 import { type CulpritDecider, type DetectiveDecider, makeRng } from './simulate-game';
 
-export type ArmName = 'legacy' | 'heuristic' | 'jev';
+export type ArmName = 'legacy' | 'heuristic' | 'jev' | 'easy' | 'hard';
+/** Those that run unless others are asked for. */
 export const ALL_ARMS: ArmName[] = ['legacy', 'heuristic', 'jev'];
 
 export interface JevStats {
@@ -29,14 +33,18 @@ export interface Arm {
 
 const culpritService = new AIPlayerService();
 
+const seedOf = ({ channel, moves }: GameState) =>
+  [...channel].reduce((h, c) => Math.imul(h, 31) + c.charCodeAt(0), moves.length);
+
 /** Mr. X always plays the same way, so arms differ only in detective play. His whims are seeded
  *  by the position, which keeps every run repeatable. */
-export const decideCulprit: CulpritDecider = async (gameState, culprit) => {
-  const seed = [...gameState.channel].reduce((h, c) => Math.imul(h, 31) + c.charCodeAt(0), gameState.moves.length);
-  return (
-    decideCraftyMove(gameState, culprit, makeRng(seed)) ?? (await culpritService.calculateMove(gameState, culprit))
-  );
-};
+export const culpritOf =
+  (difficulty: Difficulty): CulpritDecider =>
+  async (gameState, culprit) =>
+    decideCraftyMove(gameState, culprit, makeRng(seedOf(gameState)), CUNNING[difficulty]) ??
+    (await culpritService.calculateMove(gameState, culprit));
+
+export const decideCulprit = culpritOf('normal');
 
 function pictureFor(gameState: GameState, detective: Player, options: DeductionOptions) {
   const { possible, weights } = deductionFor(gameState, options);
@@ -56,15 +64,32 @@ export function legacyArm(): Arm {
   };
 }
 
-export function heuristicArm(options: DeductionOptions = {}): Arm {
-  const policy = new HeuristicDetectivePolicy();
+function policyArm(
+  name: ArmName,
+  policyFor: (gameState: GameState) => DetectivePolicy,
+  options: DeductionOptions
+): Arm {
   return {
-    name: 'heuristic',
+    name,
     decideDetective: async (gameState, detective) => {
-      const result = await policy.decide(gameState, detective, pictureFor(gameState, detective, options));
-      return result?.move ?? null;
+      const picture = pictureFor(gameState, detective, options);
+      return (await policyFor(gameState).decide(gameState, detective, picture))?.move ?? null;
     },
   };
+}
+
+export function heuristicArm(options: DeductionOptions = {}): Arm {
+  const policy = new HeuristicDetectivePolicy();
+  return policyArm('heuristic', () => policy, options);
+}
+
+function easyArm(options: DeductionOptions): Arm {
+  return policyArm('easy', (gameState) => new CarelessDetectivePolicy(makeRng(seedOf(gameState))), options);
+}
+
+function hardArm(options: DeductionOptions): Arm {
+  const policy = new SharpDetectivePolicy();
+  return policyArm('hard', () => policy, options);
 }
 
 export function jevArm(options: DeductionOptions = {}): Arm {
@@ -120,6 +145,8 @@ export function jevArm(options: DeductionOptions = {}): Arm {
 export function buildArm(name: ArmName, options: DeductionOptions = {}): Arm {
   if (name === 'legacy') return legacyArm();
   if (name === 'heuristic') return heuristicArm(options);
+  if (name === 'easy') return easyArm(options);
+  if (name === 'hard') return hardArm(options);
   return jevArm(options);
 }
 

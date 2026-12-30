@@ -16,6 +16,8 @@ export interface TacticalPicture {
   round: number;
   nextRevealInRounds: number | null;
   possibleCount: number;
+  /** Where Mr. X could be right now. */
+  odds: ReadonlyMap<number, number>;
   topSuspects: Array<{ node: number; probability: number }>;
   lastRevealed: { node: number; roundsAgo: number } | null;
   otherDetectives: Array<{ role: string; position: number }>;

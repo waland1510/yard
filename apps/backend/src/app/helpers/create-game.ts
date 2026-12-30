@@ -1,8 +1,10 @@
 import {
   channelFor,
+  type Difficulty,
   FULL_GAME,
   type GameState,
   initialPlayers,
+  QUICK_GAME,
   type RoleType,
   themes,
   VALID_STARTING_NODES,
@@ -25,11 +27,11 @@ export function createGameState(
   themeName = 'classic',
   startingPositions = getStartingPositions(),
   rules = FULL_GAME,
-  rookie = false
+  difficulty: Difficulty | 'rookie' = 'normal'
 ): GameState {
-  // Like the length, the first-game setting survives reconnects and server restarts in the code.
-  const prefix = rookie && rules.length === 'quick' ? 'rookie-' : '';
-  const channel = channelFor(prefix + Math.random().toString(36).substring(7), rules);
+  const code = Math.random().toString(36).substring(7);
+  const channel =
+    difficulty === 'rookie' ? channelFor(`rookie-${code}`, QUICK_GAME) : channelFor(code, rules, difficulty);
   const theme = themes[themeName] ?? themes.classic;
 
   return {

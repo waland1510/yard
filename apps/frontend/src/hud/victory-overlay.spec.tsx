@@ -206,7 +206,18 @@ describe('VictoryOverlay challenge', () => {
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Challenge a friend' })));
     expect(writeText.mock.calls[0][0]).toMatch(/clean away.*rounds=12&at=13-26-29-34-50-53&length=quick$/);
     fireEvent.click(screen.getByRole('button', { name: 'New game' }));
-    expect(navigate).toHaveBeenCalledWith('/', { state: { length: 'quick' } });
+    expect(navigate).toHaveBeenCalledWith('/', { state: { length: 'quick', difficulty: 'normal' } });
+  });
+
+  it('victoryOverlay_afterAHardGame_offersTheSameDifficultyNext', () => {
+    act(() => {
+      useGameStateStore.getState().reset();
+      useGameStateStore.getState().applyServerState({ ...getawayDemoState(), channel: 'hard-abc12' });
+      useRunnerStore.setState({ myRole: 'culprit', myName: 'Val' });
+    });
+    renderFrontPage();
+    fireEvent.click(screen.getByRole('button', { name: 'New game' }));
+    expect(navigate).toHaveBeenCalledWith('/', { state: { length: 'full', difficulty: 'hard' } });
   });
 
   it('victoryOverlay_afterAChallenge_comparesBothEscapes', () => {
@@ -695,7 +706,7 @@ describe('VictoryOverlay reconstruction', () => {
     );
     expect(screen.getByRole('status').textContent).toContain('copied');
     fireEvent.click(screen.getByRole('button', { name: 'New game' }));
-    expect(navigate).toHaveBeenCalledWith('/', { state: { length: 'full' } });
+    expect(navigate).toHaveBeenCalledWith('/', { state: { length: 'full', difficulty: 'normal' } });
   });
 });
 

@@ -49,6 +49,7 @@ A multiplayer implementation of the Scotland Yard board game with AI player supp
 - **/src/core/**, **/src/game/** - Game logic
 - **/src/stores/** - State management using Zustand
 - **/src/net/** - WebSocket and REST clients
+- **/src/i18n/** - Every word the player reads, in five languages
 - **/public/** - Game assets and data
 
 #### Backend (/apps/backend)
@@ -56,10 +57,11 @@ A multiplayer implementation of the Scotland Yard board game with AI player supp
 - **/src/app/routes/** - API endpoints
 - **/src/app/migrations/** - Database migrations
 - **/src/app/plugins/** - Fastify plugins
+- **/src/eval/** - Simulated games for comparing how well the AI plays
 
 #### Shared Utils (/shared-utils)
 - **/src/lib/grid-map.ts** - Game board data structure
-  - Defines the complete game map with 200 numbered nodes
+  - Defines the complete game map with 199 numbered stops
   - Each node contains:
     - Unique ID
     - X/Y coordinates for positioning
@@ -67,6 +69,8 @@ A multiplayer implementation of the Scotland Yard board game with AI player supp
     - Special connections (river nodes)
     - Optional flags for secret/double move locations
   - Used by both frontend and backend for move validation
+- **/src/lib/deduction-engine.ts** - Every stop where Mr. X could be
+- **/src/lib/game-rules.ts** - Rounds, sightings and tickets of quick and full games, and the difficulty
 - **/src/lib/shared-utils.ts** - Shared types and utilities
 
 ## Key Features
@@ -74,7 +78,7 @@ A multiplayer implementation of the Scotland Yard board game with AI player supp
 ### Game Mechanics
 - Turn-based gameplay
 - Board Navigation:
-  - 200 interconnected nodes representing locations in London
+  - 199 interconnected stops across London
   - Three transportation methods:
     - Taxi (yellow connections, common, short distances)
     - Bus (green connections, medium distances)
@@ -85,15 +89,9 @@ A multiplayer implementation of the Scotland Yard board game with AI player supp
 - Real-time updates via WebSocket
 
 ### AI Player Support
-1. **Jev Integration**
-   - Optional remote policy for detective moves, enabled by `TYPESAFE_API_KEY`
-   - A local heuristic always runs and plays when Jev is unavailable
-
-2. **Move Calculation**
-   - Distance-based evaluation
-   - Strategic ticket usage
-   - Escape route analysis for culprit
-   - Pursuit optimization for detectives
+- The AI plays any seat nobody takes, at an easy, normal or hard level
+- Optionally, the remote Jev model chooses the detectives' moves in normal games. The local AI plays
+  whenever Jev is off or unavailable
 
 ### Multiplayer
 - Real-time game state synchronization
@@ -104,10 +102,12 @@ A multiplayer implementation of the Scotland Yard board game with AI player supp
 ### Internationalization
 Supports multiple languages:
 - English (en)
-- French (fr)
-- Japanese (ja)
+- Ukrainian (uk)
 - Polish (pl)
-- Ukrainian (ua)
+- French (fr)
+- German (de)
+
+The words live in `apps/frontend/src/i18n/`. See `docs/instructions/languages.md`.
 
 ## Database Schema
 
@@ -120,6 +120,7 @@ Supports multiple languages:
    - moves (jsonb)
    - status
    - isDoubleMove
+   - theme
    - timestamps
 
 2. **players**
@@ -150,46 +151,22 @@ Supports multiple languages:
 
 ## WebSocket Events
 
-### Event Types
-- joinGame
-- nameSeat
-- makeMove
-- updateGameState
-- endGame
+The messages are typed in `shared-utils`, and every one a page can send is handled in
+`apps/backend/src/main.ts`.
 
 ## AI Player Implementation
 
-### Decision Making Process
-1. Detectives: the heuristic policy decides, alongside Jev when it is enabled
-2. Local logic, used for Mr. X and as the fallback:
-   - Position evaluation
-   - Distance calculations
-   - Available moves analysis
-   - Ticket optimization
-   - Special move consideration
-
-### AI Strategies
-- **Culprit**:
-  - Maximize distance from detectives
-  - Prioritize positions with more escape routes
-  - Strategic use of special tickets when cornered
-
-- **Detective**:
-  - Minimize distance to culprit
-  - Coordinate with other detectives
-  - Efficient ticket usage
-  - Double move optimization
+- **Mr. X** (`crafty-culprit.ts`) asks what the detectives would believe after each move he could make, and
+  whether one of them could land on him. He uses nothing a human Mr. X wouldn't know.
+- **Detectives** work out every stop where he could be from what is public, then rank their moves
+  (`heuristic-detective-policy.ts`). Easy and hard games have policies of their own.
+- How well each level plays is measured in simulated games: see
+  `docs/decisions/2026-12-30-difficulty.md` and `docs/instructions/backend.md`.
 
 ## Environment Configuration
 
-Required environment variables:
-```
-TYPESAFE_API_KEY=   (optional, enables Jev)
-DATABASE_URL=
-FRONTEND_URL=
-HOST=
-PORT=
-```
+The backend needs `DATABASE_URL`. Everything else is optional and listed in
+`docs/instructions/backend.md`.
 
 ## Development Workflow
 

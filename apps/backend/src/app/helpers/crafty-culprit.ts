@@ -1,4 +1,5 @@
 import {
+  type Difficulty,
   distanceToNearest,
   GAME_GRAPH,
   type GameState,
@@ -37,6 +38,12 @@ export const DEFAULT_CUNNING: Cunning = {
   secretPrice: 5,
   doublePrice: 14,
   whim: 7,
+};
+
+export const CUNNING: Record<Difficulty, Cunning> = {
+  easy: { ...DEFAULT_CUNNING, whim: 20 },
+  normal: DEFAULT_CUNNING,
+  hard: { ...DEFAULT_CUNNING, whim: 1.5 },
 };
 
 interface Plan {

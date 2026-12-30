@@ -3,6 +3,8 @@ import {
   buildDetectivesByTurn,
   computePossiblePositions,
   type DeductionOptions,
+  type Difficulty,
+  difficultyOf,
   GAME_GRAPH,
   type GameState,
   knownDetectiveStarts,
@@ -12,12 +14,14 @@ import {
   rulesFor,
   VALID_STARTING_NODES,
 } from '@yard/shared-utils';
-import type { PolicyResult, TacticalPicture } from './detective-policy';
+import { CarelessDetectivePolicy } from './careless-detective-policy';
+import type { DetectivePolicy, PolicyResult, TacticalPicture } from './detective-policy';
 import { ENV } from './env';
 import { HeuristicDetectivePolicy } from './heuristic-detective-policy';
 import { jevEnabled } from './jev-client';
 import { JevDetectivePolicy, type JevPolicyResult } from './jev-detective-policy';
 import { buildTacticalPicture } from './move-candidates';
+import { SharpDetectivePolicy } from './sharp-detective-policy';
 
 export interface DetectiveDecision {
   move: Move;
@@ -56,11 +60,20 @@ export function deductionFor(gameState: GameState, options: DeductionOptions = {
   }
 }
 
+/** Detectives who chase the computer's Mr. X are on a person's side, and always do their usual best. */
+export function squadDifficulty({ channel, players }: GameState): Difficulty {
+  return players.find(({ role }) => role === 'culprit')?.isAI ? 'normal' : difficultyOf(channel);
+}
+
 export class DetectiveDecisionArbiter {
+  private readonly policies: Record<Difficulty, DetectivePolicy>;
+
   constructor(
-    private readonly heuristic = new HeuristicDetectivePolicy(),
+    heuristic: DetectivePolicy = new HeuristicDetectivePolicy(),
     private readonly jev = new JevDetectivePolicy()
-  ) {}
+  ) {
+    this.policies = { easy: new CarelessDetectivePolicy(), normal: heuristic, hard: new SharpDetectivePolicy() };
+  }
 
   async decide(gameState: GameState, detective: Player): Promise<DetectiveDecision | null> {
     const { possible, weights } = deductionFor(gameState);
@@ -71,10 +84,11 @@ export class DetectiveDecisionArbiter {
       weights,
     });
 
-    const enabled = jevEnabled();
+    const difficulty = squadDifficulty(gameState);
+    const enabled = difficulty === 'normal' && jevEnabled();
 
     const [heuristicResult, jevOutcome] = await Promise.all([
-      this.heuristic.decide(gameState, detective, picture),
+      this.policies[difficulty].decide(gameState, detective, picture),
       enabled
         ? this.jev
             .decide(gameState, detective, picture)

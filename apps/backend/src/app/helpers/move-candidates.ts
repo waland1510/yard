@@ -23,13 +23,14 @@ function neighbors(node: Node | undefined, type: MoveType): number[] {
   if (type === 'taxi') return node.taxi ?? [];
   if (type === 'bus') return node.bus ?? [];
   if (type === 'underground') return node.underground ?? [];
+  if (type === 'river') return node.river ?? [];
   return [];
 }
 
 /** Neighbours reachable using only the given transports. A detective's onward reach is
  *  bounded by the tickets it will still hold, so features must never count a tube line it
  *  cannot ride. */
-function neighborsVia(nodeId: number, types: readonly MoveType[]): number[] {
+export function neighborsVia(nodeId: number, types: readonly MoveType[]): number[] {
   const node = GAME_GRAPH.get(nodeId);
   if (!node) return [];
   const out: number[] = [];
@@ -88,7 +89,7 @@ function massWithin(origin: number, radius: number, weights: Map<number, number>
 }
 
 /** Transports the detective can still use after spending one `spent` ticket. */
-function usableAfter(detective: Player, spent: MoveType): MoveType[] {
+export function usableAfter(detective: Player, spent: MoveType | null): MoveType[] {
   return TRANSPORTS.filter((t) => ticketsFor(detective, t) - (t === spent ? 1 : 0) > 0);
 }
 
@@ -179,6 +180,7 @@ export function buildTacticalPicture({ gameState, detective, possible, weights }
     round,
     nextRevealInRounds: upcomingReveal === undefined ? null : upcomingReveal - round,
     possibleCount: possible.size,
+    odds: weights,
     topSuspects: [...weights.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)

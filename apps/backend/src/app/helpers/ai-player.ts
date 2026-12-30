@@ -2,6 +2,7 @@
 import {
   buildDetectivesByTurn,
   computePossiblePositions,
+  difficultyOf,
   GAME_GRAPH,
   type GameState,
   knownDetectiveStarts,
@@ -13,7 +14,7 @@ import {
   VALID_STARTING_NODES,
 } from '@yard/shared-utils';
 import { type DetectiveDecision, DetectiveDecisionArbiter } from './ai-decision-arbiter';
-import { DEFAULT_CUNNING, decideCraftyMove } from './crafty-culprit';
+import { CUNNING, DEFAULT_CUNNING, decideCraftyMove } from './crafty-culprit';
 import { decideLocalMove } from './local-move-decision';
 
 type NodeConnections = {
@@ -217,7 +218,8 @@ function calculateCulpritMove(gameState: GameState, culprit: Player): Move {
     if (move) return move;
   }
   const surrender = () => ({ ...decideLocalMove(gameState, culprit), role: culprit.role });
-  return decideCraftyMove(gameState, culprit) ?? surrender();
+  const cunning = CUNNING[difficultyOf(gameState.channel)];
+  return decideCraftyMove(gameState, culprit, Math.random, cunning) ?? surrender();
 }
 
 export class AIPlayerService {

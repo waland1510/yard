@@ -4,6 +4,11 @@ type Tickets = Pick<Player, 'taxiTickets' | 'busTickets' | 'undergroundTickets' 
 
 export type GameLength = 'full' | 'quick';
 
+/** How well the computer plays against people. */
+export type Difficulty = 'easy' | 'normal' | 'hard';
+
+export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
+
 export interface GameRules {
   length: GameLength;
   /** Mr. X escapes once he has made this many moves. */
@@ -49,6 +54,13 @@ export function knowsTheRules(channel: string, rounds: number | undefined): bool
   return rules.length === 'full' || rounds === rules.rounds;
 }
 
-export function channelFor(code: string, { length }: GameRules): string {
-  return length === 'quick' ? `${QUICK_MARK}${code}` : code;
+/** The code says this too, so a game keeps its difficulty when the server restarts. */
+export function difficultyOf(channel: string): Difficulty {
+  const code = channel.startsWith(QUICK_MARK) ? channel.slice(QUICK_MARK.length) : channel;
+  return DIFFICULTIES.find((difficulty) => code.startsWith(`${difficulty}-`)) ?? 'normal';
+}
+
+export function channelFor(code: string, { length }: GameRules, difficulty: Difficulty = 'normal'): string {
+  const marked = difficulty === 'normal' ? code : `${difficulty}-${code}`;
+  return length === 'quick' ? `${QUICK_MARK}${marked}` : marked;
 }

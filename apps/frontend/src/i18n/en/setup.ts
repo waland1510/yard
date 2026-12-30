@@ -1,4 +1,4 @@
-import type { GameLength } from '@yard/shared-utils';
+import type { Difficulty, GameLength } from '@yard/shared-utils';
 import type { MedalSide } from '../../core/medals';
 import type { Person } from '../facts';
 import { names } from './names';
@@ -61,6 +61,26 @@ const squad = {
   },
   length: 'How long have you got?',
   start: 'Start game',
+};
+
+/** How well the AI plays against the player. */
+const difficulty = {
+  title: 'How good should the AI be?',
+  /** Three small buttons side by side, up to 10 letters each. */
+  names: { easy: 'Easy', normal: 'Normal', hard: 'Hard' } satisfies Record<Difficulty, string>,
+  /** For whoever plays Mr. X. One line, like the next ones: up to 75 letters. */
+  detectives: {
+    easy: 'The detectives stop to look in shop windows.',
+    normal: 'The detectives know what they’re doing.',
+    hard: 'The detectives work together and cut off every way out.',
+  } satisfies Record<Difficulty, string>,
+  /** For the detectives. */
+  fugitive: (level: Difficulty, { name: who }: Person): string =>
+    ({
+      easy: `${who} gets careless and leaves a trail.`,
+      normal: `${who} knows the city and thinks ahead.`,
+      hard: `${who} hardly ever makes a mistake.`,
+    })[level],
 };
 
 const launch = {
@@ -144,6 +164,7 @@ export const setup = {
   name,
   role,
   squad,
+  difficulty,
   launch,
   challenge,
   file,

@@ -8,7 +8,7 @@
 //   GET  /api/geo          — IP-based geolocation (best-effort)
 //   POST /api/geo          — record the player's visit location under their name
 
-import { type GameLength, type GameState, rulesFor } from '@yard/shared-utils';
+import { type Difficulty, type GameLength, type GameState, rulesFor } from '@yard/shared-utils';
 import type { ThemeName } from '../core/theme-registry';
 
 const DEFAULT_BASE = 'http://localhost:3000';
@@ -27,6 +27,8 @@ export interface CreateGameRequest {
   starts?: readonly number[];
   /** A server too old to know about quick games deals a full one, and its code says so. */
   length: GameLength;
+  /** Normal when left out. */
+  difficulty?: Difficulty;
 }
 
 export interface CreateGameResponse {

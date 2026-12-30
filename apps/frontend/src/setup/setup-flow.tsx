@@ -1,7 +1,7 @@
 // Pre-game lobby: the title page, then one page with everything to choose.
 // Drives the rest-client + url-params-router. Hands off to the game route once started.
 
-import { cleanName, type GameLength, type RoleType, RULES } from '@yard/shared-utils';
+import { cleanName, type Difficulty, type GameLength, type RoleType, RULES } from '@yard/shared-utils';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { characterPerson } from '../core/cast';
@@ -42,14 +42,16 @@ interface SetupFlowProps {
 export function SetupFlow({ onStart }: SetupFlowProps) {
   const [step, setStep] = useState<Step>('welcome');
   const lastUsername = useRunnerStore((s) => s.lastUsername);
-  // The game just finished says how long the next one should be.
-  const lastLength = (useLocation().state as { length?: GameLength } | null)?.length;
+  // The game just finished says how long and how hard the next one should be.
+  const last = useLocation().state as { length?: GameLength; difficulty?: Difficulty } | null;
+  const lastLength = last?.length;
   const [choices, setChoices] = useState<GameChoices>({
     theme: 'classic',
     role: 'detective1',
     name: lastUsername,
     withAI: true,
     length: lastLength ?? 'full',
+    difficulty: last?.difficulty ?? 'normal',
   });
   const { theme, role, length } = choices;
   const [city, setCity] = useState<string | null>(null);
@@ -87,7 +89,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   const themeDef = THEMES[theme];
 
   const launch = async (chosen: GameChoices) => {
-    const { role, theme, withAI, length } = chosen;
+    const { role, theme, withAI, length, difficulty } = chosen;
     const name = cleanName(chosen.name) || t.newPlayer;
     setChoices(chosen);
     setStep('launching');
@@ -96,7 +98,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
     const attempt = new AbortController();
     launching.current = attempt;
     const nicknames = useRunnerStore.getState().squadNames[theme];
-    const game = await openGame({ theme, withAI, length }, role, attempt.signal, nicknames);
+    const game = await openGame({ theme, withAI, length, difficulty }, role, attempt.signal, nicknames);
     if (attempt.signal.aborted) return;
     if (!game) {
       setRefused(true);
@@ -116,7 +118,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
 
   const startLength = lastLength ?? 'quick';
   const playAs = (role: RoleType, theme: ThemeName = 'classic', length: GameLength = startLength) =>
-    void launch({ role, name: lastUsername, theme, withAI: true, length });
+    void launch({ role, name: lastUsername, theme, withAI: true, length, difficulty: 'normal' });
   const playNow = () => playAs(Math.random() < 0.5 ? 'culprit' : 'detective1');
 
   const { audible, toggle: toggleSound, playSound } = useTitleSound(step !== 'welcome');

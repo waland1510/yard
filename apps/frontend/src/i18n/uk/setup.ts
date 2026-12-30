@@ -60,6 +60,22 @@ const squad: Setup['squad'] = {
   start: 'Почати гру',
 };
 
+const difficulty: Setup['difficulty'] = {
+  title: 'Наскільки сильний ШІ?',
+  names: { easy: 'Легко', normal: 'Звичайно', hard: 'Важко' },
+  detectives: {
+    easy: 'Детективи ґавлять на вітрини.',
+    normal: 'Детективи знають свою справу.',
+    hard: 'Детективи діють разом і перекривають усі виходи.',
+  },
+  fugitive: (level, who) =>
+    ({
+      easy: `${casesOf(who).nom} часто втрачає пильність і лишає сліди.`,
+      normal: `${casesOf(who).nom} знає місто й думає наперед.`,
+      hard: `${casesOf(who).nom} майже не помиляється.`,
+    })[level],
+};
+
 const launch: Setup['launch'] = {
   you: (who) => `Ти — ${casesOf(who).nom}`,
   goal: (you, culprit, count) =>
@@ -128,6 +144,7 @@ export const setup: Setup = {
   name,
   role,
   squad,
+  difficulty,
   launch,
   challenge,
   file,

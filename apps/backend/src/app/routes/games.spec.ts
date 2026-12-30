@@ -1,4 +1,4 @@
-import { type Player, QUICK_GAME, rulesFor, themes } from '@yard/shared-utils';
+import { difficultyOf, type Player, QUICK_GAME, rulesFor, themes } from '@yard/shared-utils';
 import fastify from 'fastify';
 import { hasActiveGame, type StoredGame } from '../helpers/db-operations';
 import { updatePlayer } from '../helpers/db-transactions';
@@ -51,6 +51,21 @@ describe('POST /games', () => {
     const { channel } = response.json().createdGame;
     expect(channel.startsWith('quick-rookie-')).toBe(easier);
     expect(rulesFor(channel).length).toBe(payload.length);
+  });
+
+  it.each([
+    [{ length: 'quick', difficulty: 'hard' }, 'hard'],
+    [{ length: 'full', difficulty: 'easy' }, 'easy'],
+    [{ length: 'full' }, 'normal'],
+  ])('createGame_withADifficulty_marksTheCode %j', async (payload, difficulty) => {
+    const response = await app.inject({ method: 'POST', url: '/games', payload });
+    const { channel } = response.json().createdGame;
+    expect(difficultyOf(channel)).toBe(difficulty);
+    expect(rulesFor(channel).length).toBe(payload.length);
+  });
+
+  it('createGame_withADifficultyNobodyOffers_isRefused', async () => {
+    expect((await create({ difficulty: 'impossible' })).status).toBe(400);
   });
 
   it('createGame_quick_marksTheCodeAndDealsFewerTickets', async () => {

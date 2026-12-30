@@ -1,5 +1,12 @@
 import './new-game.css';
-import { cleanName, type GameLength, NAME_MAX_LENGTH, type RoleType } from '@yard/shared-utils';
+import {
+  cleanName,
+  DIFFICULTIES,
+  type Difficulty,
+  type GameLength,
+  NAME_MAX_LENGTH,
+  type RoleType,
+} from '@yard/shared-utils';
 import { type CSSProperties, type ReactNode, useId, useRef } from 'react';
 import { characterPerson, personNamed } from '../core/cast';
 import { describeLength, LENGTH_NAMES } from '../core/game-length';
@@ -26,6 +33,7 @@ export interface GameChoices {
   name: string;
   withAI: boolean;
   length: GameLength;
+  difficulty: Difficulty;
 }
 
 interface NewGameProps {
@@ -37,7 +45,7 @@ interface NewGameProps {
 
 /** Everything there is to choose, on one page and already chosen: a player in a hurry only presses Start. */
 export function NewGame({ choices, onChange, onStart, onBack }: NewGameProps) {
-  const { theme: themeId, role, name, withAI, length } = choices;
+  const { theme: themeId, role, name, withAI, length, difficulty } = choices;
   const theme = THEMES[themeId];
   const squadNames = useRunnerStore((s) => s.squadNames[themeId]);
   const me = cleanName(name) || t.newPlayer;
@@ -108,6 +116,22 @@ export function NewGame({ choices, onChange, onStart, onBack }: NewGameProps) {
               {LENGTHS.map((option) => (
                 <Either key={option} on={length === option} onPick={() => onChange({ length: option })}>
                   {LENGTH_NAMES[option]}
+                </Either>
+              ))}
+            </div>
+          </Choice>
+          <Choice
+            title={t.difficulty.title}
+            about={
+              role === 'culprit'
+                ? t.difficulty.detectives[difficulty]
+                : t.difficulty.fugitive(difficulty, characterPerson(theme, 'culprit'))
+            }
+          >
+            <div className="newGame-either">
+              {DIFFICULTIES.map((option) => (
+                <Either key={option} on={difficulty === option} onPick={() => onChange({ difficulty: option })}>
+                  {t.difficulty.names[option]}
                 </Either>
               ))}
             </div>

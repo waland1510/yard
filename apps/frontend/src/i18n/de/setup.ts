@@ -58,6 +58,22 @@ const squad: Setup['squad'] = {
   start: 'Spiel starten',
 };
 
+const difficulty: Setup['difficulty'] = {
+  title: 'Wie gut soll die KI spielen?',
+  names: { easy: 'Leicht', normal: 'Normal', hard: 'Schwer' },
+  detectives: {
+    easy: 'Die Detektive bleiben gern vor Schaufenstern stehen.',
+    normal: 'Die Detektive verstehen ihr Handwerk.',
+    hard: 'Die Detektive arbeiten zusammen und schneiden dir jeden Weg ab.',
+  },
+  fugitive: (level, { name: who }) =>
+    ({
+      easy: `${who} wird oft leichtsinnig und hinterlässt Spuren.`,
+      normal: `${who} kennt die Stadt und denkt voraus.`,
+      hard: `${who} macht fast nie einen Fehler.`,
+    })[level],
+};
+
 const launch: Setup['launch'] = {
   you: (who) => `Du bist ${who.name}`,
   goal: (you, culprit, count) =>
@@ -126,6 +142,7 @@ export const setup: Setup = {
   name,
   role,
   squad,
+  difficulty,
   launch,
   challenge,
   file,

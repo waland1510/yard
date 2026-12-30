@@ -42,6 +42,7 @@ function picture(candidates: MoveCandidate[]): TacticalPicture {
   return {
     round: 5,
     nextRevealInRounds: 3,
+    odds: new Map(),
     possibleCount: 12,
     topSuspects: [
       { node: 89, probability: 0.31 },

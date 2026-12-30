@@ -27,7 +27,7 @@ If an ADR is needed, generate a draft using `docs/decisions/adr-template.md`.
 Check if the change affects:
 - `docs/README.md` — team agreements, commands
 - `docs/instructions/*.md` — coding standards
-- `PRD_PIXI_FRONTEND.md` — product requirements
+- `PRD.md` — product requirements
 
 Flag any docs that are now stale.
 

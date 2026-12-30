@@ -7750,5 +7750,90 @@
       "timestamp": "2026-12-30T04:43:05Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.9,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "shared-utils/src/lib/game-rules.ts",
+        "action": "modified",
+        "summary": "difficultyOf reads the difficulty from the game's code, channelFor writes it"
+      },
+      {
+        "file": "apps/backend/src/app/helpers/{sharp,careless}-detective-policy.ts",
+        "action": "created",
+        "summary": "How the AI detectives play in hard and easy games"
+      },
+      {
+        "file": "apps/backend/src/app/helpers/{ai-decision-arbiter,ai-player,crafty-culprit,create-game,detective-policy,move-candidates}.ts",
+        "action": "modified",
+        "summary": "The AI plays at the game's difficulty against a person"
+      },
+      {
+        "file": "apps/backend/src/app/routes/games.ts",
+        "action": "modified",
+        "summary": "A new game may ask for a difficulty. Left out, it is normal"
+      },
+      {
+        "file": "apps/backend/src/eval/{arms,run-ai-eval,probe-jev-bias}.ts",
+        "action": "modified",
+        "summary": "Simulated games at every difficulty"
+      },
+      {
+        "file": "apps/frontend/src/setup/{new-game,setup-flow}.tsx, new-game.css, src/hud/victory-overlay.tsx, src/net/rest-client.ts, src/i18n/*/setup.ts",
+        "action": "modified",
+        "summary": "The choice on the new game screen, in five languages, kept for the next game"
+      },
+      {
+        "file": "docs/decisions/2026-12-30-difficulty.md",
+        "action": "created",
+        "summary": "The decision and the measured numbers"
+      },
+      {
+        "file": "PROJECT.md, README.md, docs/instructions/backend.md, docs/instructions/personas/documentation.md",
+        "action": "modified",
+        "summary": "The difficulty, and what was out of date"
+      },
+      {
+        "file": "PRD_PIXI_FRONTEND.md, AI_DETECTIVE_IMPROVEMENTS.md, ai_player_integration_workflow_{backend,frontend}.md",
+        "action": "deleted",
+        "summary": "Left over from earlier experiments"
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Each level is harder than the one before, on both sides",
+        "method": "300 to 400 simulated games per level and side",
+        "passed": true,
+        "evidence": "See the table in the decision record"
+      },
+      {
+        "check": "The server plays at the chosen level",
+        "method": "Seven games over the real connection against the production build and a throwaway database",
+        "passed": true,
+        "evidence": "All 36 AI detective moves of a hard game were the hard policy's, all 117 of two normal games the usual one's"
+      },
+      {
+        "check": "Teammates of a person play as before",
+        "method": "The same games",
+        "passed": true,
+        "evidence": "All 195 moves of AI detectives beside a person were the usual ones"
+      },
+      {
+        "check": "The new game screen fits",
+        "method": "Browser at 1440x900, 1280x720 and 390x844 in the five languages",
+        "passed": true,
+        "evidence": "No label is cut off"
+      }
+    ],
+    "audit": {
+      "intent_ref": "Easy, normal and hard for quick and full games on both sides, and a clean-up of old documents",
+      "timestamp": "2026-12-30T18:18:31Z",
+      "agent_version": "1.0"
+    }
   }
 ]

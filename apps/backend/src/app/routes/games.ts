@@ -1,4 +1,13 @@
-import { cleanUsername, type GameLength, knowsTheRules, type Player, RULES, themes } from '@yard/shared-utils';
+import {
+  cleanUsername,
+  DIFFICULTIES,
+  type Difficulty,
+  type GameLength,
+  knowsTheRules,
+  type Player,
+  RULES,
+  themes,
+} from '@yard/shared-utils';
 import type { FastifyInstance } from 'fastify';
 import { createGameState, readStarts } from '../helpers/create-game';
 import { hasActiveGame } from '../helpers/db-operations';
@@ -42,7 +51,16 @@ export default async function (fastify: FastifyInstance) {
 
   // Create New Game
   fastify.post<{
-    Body: { theme?: string; withAI?: boolean; starts?: number[]; length?: GameLength; rookie?: boolean } | undefined;
+    Body:
+      | {
+          theme?: string;
+          withAI?: boolean;
+          starts?: number[];
+          length?: GameLength;
+          difficulty?: Difficulty;
+          rookie?: boolean;
+        }
+      | undefined;
   }>(
     '/games',
     {
@@ -53,6 +71,7 @@ export default async function (fastify: FastifyInstance) {
             theme: { type: 'string', enum: Object.keys(themes) },
             withAI: { type: 'boolean' },
             rookie: { type: 'boolean' },
+            difficulty: { type: 'string', enum: DIFFICULTIES },
             starts: { type: 'array', items: NODE_ID, minItems: 6, maxItems: 6 },
             length: { type: 'string', enum: Object.keys(RULES) },
           },
@@ -60,7 +79,7 @@ export default async function (fastify: FastifyInstance) {
       },
     },
     async (request, reply) => {
-      const { theme, starts, length = 'full', rookie, withAI } = request.body ?? {};
+      const { theme, starts, length = 'full', difficulty, rookie, withAI } = request.body ?? {};
       const startingPositions = starts && readStarts(starts);
       if (startingPositions === null) {
         return reply.code(400).send({ success: false, error: 'Not a possible start' });
@@ -69,7 +88,7 @@ export default async function (fastify: FastifyInstance) {
         theme,
         startingPositions,
         RULES[length],
-        rookie && withAI
+        rookie && withAI && length === 'quick' ? 'rookie' : difficulty
       );
       try {
         const createdGame = await createGame(channel, players, currentTurn, theme);

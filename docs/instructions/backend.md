@@ -60,6 +60,11 @@ Every pull request gets a page on Vercel and a server on Render, and they find e
 - A branch pushed before its pull request exists is built for the live server. Redeploy it, or push again.
 - The free server falls asleep. The first request can take a minute.
 
+## Difficulty
+
+A game is easy, normal or hard, and its code says which: `difficultyOf(channel)`. The level is for whoever
+plays against a person. See `docs/decisions/2026-12-30-difficulty.md` before changing how the AI plays.
+
 ## Detective AI
 
 `AI_DETECTIVE_POLICY` decides who plays the AI detectives. Nobody is ever asked to
@@ -86,13 +91,13 @@ bun nx eval backend --args="--games 30 --arms legacy,heuristic,jev --out apps/ba
 bun --env-file=apps/backend/.env.development run apps/backend/src/eval/run-ai-eval.ts --games 30
 ```
 
-Arms: `legacy` (pre-policy greedy BFS), `heuristic` (candidate scoring), `jev`
+Arms: `legacy` (pre-policy greedy BFS), `heuristic` (candidate scoring, the normal level), `easy`, `hard`, `jev`
 (Jev with heuristic fallback; skipped without `TYPESAFE_API_KEY` and `AI_DETECTIVE_POLICY=jev`). `--prior a,b,c`
 overrides the deduction engine's flee prior for the heuristic and jev arms (see
 `docs/decisions/2026-09-20-flee-prior-in-deduction-weights.md`). Reports win
 rate, mean capture round, mean possible-set size after detective moves, and for
 Jev the fallback rate, agreement with the heuristic, latency, and token cost.
-`--length quick` plays quick games instead of full ones. Treat 30 games as a smoke test; differences under ~15 points need more seeds.
+`--length quick` plays quick games instead of full ones, and `--culprit easy|hard` changes Mr. X's level. Treat 30 games as a smoke test; differences under ~15 points need more seeds.
 
 ## Commands
 

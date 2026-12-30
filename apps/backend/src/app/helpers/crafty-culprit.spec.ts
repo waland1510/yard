@@ -1,5 +1,13 @@
-import { channelFor, FULL_GAME, GAME_GRAPH, type GameState, type Player, QUICK_GAME } from '@yard/shared-utils';
-import { decideCulprit, heuristicArm } from '../../eval/arms';
+import {
+  channelFor,
+  type Difficulty,
+  FULL_GAME,
+  GAME_GRAPH,
+  type GameState,
+  type Player,
+  QUICK_GAME,
+} from '@yard/shared-utils';
+import { culpritOf, decideCulprit, heuristicArm } from '../../eval/arms';
 import { initialGameState, simulateGame } from '../../eval/simulate-game';
 import { AIPlayerService } from './ai-player';
 import { decideCraftyMove } from './crafty-culprit';
@@ -82,6 +90,38 @@ describe('craftyCulprit', () => {
       if (ordinary) expect(move.double).toBe(false);
     }
   );
+
+  it('craftyCulprit_theHarderTheGame_escapesMoreOften', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const escapes = async (difficulty: Difficulty) => {
+      let count = 0;
+      for (let seed = 1; seed <= 60; seed++) {
+        const { decideDetective } = heuristicArm();
+        const game = { seed, rules: QUICK_GAME, decideDetective, decideCulprit: culpritOf(difficulty) };
+        count += Number((await simulateGame(game)).winner === 'culprit');
+      }
+      return count;
+    };
+    const [easy, normal, hard] = [await escapes('easy'), await escapes('normal'), await escapes('hard')];
+    expect(easy).toBeLessThan(normal);
+    expect(normal).toBeLessThan(hard);
+    vi.restoreAllMocks();
+  }, 60_000);
+
+  it('craftyCulprit_inAGameOfTheComputers_playsAtTheDifficultyInTheCode', async () => {
+    const culprit = seat('culprit', 105);
+    const movesIn = async (channel: string) => {
+      const game = { ...table(culprit, [seat('detective1', 89), seat('detective2', 72)]), channel };
+      const chosen = new Set<number>();
+      for (let i = 0; i < 40; i++) {
+        const roll = vi.spyOn(Math, 'random').mockReturnValue(i / 40);
+        chosen.add((await new AIPlayerService().calculateMove(game, culprit)).position);
+        roll.mockRestore();
+      }
+      return chosen.size;
+    };
+    expect(await movesIn('hard-abc12')).toBeLessThan(await movesIn('easy-abc12'));
+  });
 
   it('craftyCulprit_withEveryWayOutBlocked_givesHimselfUp', async () => {
     const exits = [...new Set(GAME_GRAPH.get(3)?.taxi), ...(GAME_GRAPH.get(3)?.bus ?? [])];

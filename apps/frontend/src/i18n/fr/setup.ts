@@ -61,6 +61,22 @@ const squad: Setup['squad'] = {
   start: 'Commencer la partie',
 };
 
+const difficulty: Setup['difficulty'] = {
+  title: 'Quel niveau pour l’IA ?',
+  names: { easy: 'Facile', normal: 'Normal', hard: 'Difficile' },
+  detectives: {
+    easy: 'Les détectives font du lèche-vitrine en route.',
+    normal: 'Les détectives connaissent leur métier.',
+    hard: 'Les détectives s’entendent pour te couper toutes les issues.',
+  },
+  fugitive: (level, { name: who }) =>
+    ({
+      easy: `${who} se relâche souvent et laisse des traces.`,
+      normal: `${who} connaît la ville et prévoit ses coups.`,
+      hard: `${who} ne se trompe presque jamais.`,
+    })[level],
+};
+
 const launch: Setup['launch'] = {
   you: (who) => `Tu es ${called(who).le}`,
   goal: (you, culprit, count) =>
@@ -132,6 +148,7 @@ export const setup: Setup = {
   name,
   role,
   squad,
+  difficulty,
   launch,
   challenge,
   file,

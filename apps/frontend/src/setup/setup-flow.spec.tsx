@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { GameState, Player } from '@yard/shared-utils';
 import { SEATS } from '../core/challenge';
 import { wording } from '../i18n/wording';
@@ -9,7 +9,7 @@ import { installDialog } from '../test/dialog';
 import { installMatchMedia } from '../test/match-media';
 import { SetupFlow } from './setup-flow';
 
-let arrivedWith: { length: 'quick' | 'full' } | null = null;
+let arrivedWith: { length: 'quick' | 'full'; difficulty?: 'hard' } | null = null;
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock('react-router-dom', () => ({ useNavigate: () => navigate, useLocation: () => ({ state: arrivedWith }) }));
 
@@ -53,7 +53,12 @@ describe('SetupFlow new game', () => {
     expect(heading()).toBe('New game');
     expect(document.activeElement).toBe(button('Start game'));
     await start();
-    expect(createGame).toHaveBeenLastCalledWith({ theme: 'classic', withAI: true, length: 'full' });
+    expect(createGame).toHaveBeenLastCalledWith({
+      theme: 'classic',
+      withAI: true,
+      length: 'full',
+      difficulty: 'normal',
+    });
     expect(onStart).toHaveBeenCalledWith({ channel: 'abc123', role: 'detective1', name: 'Rookie', theme: 'classic' });
   });
 
@@ -265,7 +270,12 @@ describe('SetupFlow quick play', () => {
     await act(async () => {
       fireEvent.click(button('Quick play'));
     });
-    expect(createGame).toHaveBeenLastCalledWith({ theme: 'classic', withAI: true, length: 'quick' });
+    expect(createGame).toHaveBeenLastCalledWith({
+      theme: 'classic',
+      withAI: true,
+      length: 'quick',
+      difficulty: 'normal',
+    });
     expect(onStart).toHaveBeenCalledWith({ channel: 'abc123', role, name: 'Rookie', theme: 'classic' });
   });
 
@@ -286,12 +296,44 @@ describe('SetupFlow quick play', () => {
     }
   });
 
+  it('setupFlow_afterAHardGame_offersAnotherOneButKeepsQuickPlayAsItIs', async () => {
+    arrivedWith = { length: 'quick', difficulty: 'hard' };
+    try {
+      await openNewGame();
+      expect(chosen('Hard')).toBe(true);
+      fireEvent.click(button('Back'));
+      await act(async () => void fireEvent.click(button('Quick play')));
+      expect(createGame).toHaveBeenLastCalledWith(expect.objectContaining({ difficulty: 'normal' }));
+    } finally {
+      arrivedWith = null;
+    }
+  });
+
+  it('setupFlow_choosingADifficulty_saysWhatItMeansForThatSideAndSendsIt', async () => {
+    await openNewGame();
+    const level = within(screen.getByRole('region', { name: 'How good should the AI be?' }));
+    expect(level.getAllByRole('button').map(({ textContent }) => textContent)).toEqual(['Easy', 'Normal', 'Hard']);
+    expect(chosen('Normal')).toBe(true);
+    fireEvent.click(button('Hard'));
+    expect(level.getByText(/^Mr\. X hardly ever/)).toBeTruthy();
+    fireEvent.click(button(/Mr\. X/));
+    expect(level.getByText(/^The detectives work together/)).toBeTruthy();
+    fireEvent.click(button('Easy'));
+    await start();
+    expect(createGame).toHaveBeenLastCalledWith(expect.objectContaining({ difficulty: 'easy' }));
+  });
+
   it('setupFlow_choosingAQuickGameWithFriends_opensOne', async () => {
     await openNewGame();
     fireEvent.click(button('Gather friends first'));
     fireEvent.click(button('Quick game'));
     await start();
-    expect(createGame).toHaveBeenLastCalledWith({ theme: 'classic', withAI: false, length: 'quick' });
+    expect(createGame).toHaveBeenLastCalledWith({
+      theme: 'classic',
+      withAI: false,
+      length: 'quick',
+      difficulty: 'normal',
+    });
   });
 
   it('setupFlow_whileTheServerSleeps_waitsThenOpensTheRealGame', async () => {

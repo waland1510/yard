@@ -1,4 +1,12 @@
-import { FULL_GAME, initialPlayers, knowsTheRules, QUICK_GAME, rulesFor } from '@yard/shared-utils';
+import {
+  DIFFICULTIES,
+  difficultyOf,
+  FULL_GAME,
+  initialPlayers,
+  knowsTheRules,
+  QUICK_GAME,
+  rulesFor,
+} from '@yard/shared-utils';
 import { createGameState } from './create-game';
 
 describe('game rules', () => {
@@ -17,6 +25,22 @@ describe('game rules', () => {
       expect(player).toMatchObject(rules.tickets[player.role === 'culprit' ? 'culprit' : 'detective']);
     }
   });
+
+  it.each([FULL_GAME, QUICK_GAME])('createGameState_$length_carriesItsDifficultyInTheCodeToo', (rules) => {
+    for (const difficulty of DIFFICULTIES) {
+      const { channel } = createGameState('classic', undefined, rules, difficulty);
+      expect(difficultyOf(channel)).toBe(difficulty);
+      expect(rulesFor(channel)).toBe(rules);
+      expect(channel.length).toBeLessThanOrEqual(50);
+    }
+  });
+
+  it.each(['', 'y6o8gi', 'quick-y6o8gi', 'hard', 'easy1', 'quick-rookie-ab12', 'mock-hard-1'])(
+    'difficultyOf_theCode "%s"_isNormal',
+    (code) => {
+      expect(difficultyOf(code)).toBe('normal');
+    }
+  );
 
   it.each([FULL_GAME, QUICK_GAME])('gameRules_$length_canAlwaysBePlayedToTheEnd', ({ rounds, reveals, tickets }) => {
     expect(reveals.at(-1)).toBe(rounds);

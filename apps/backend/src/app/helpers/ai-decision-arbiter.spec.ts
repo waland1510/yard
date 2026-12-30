@@ -22,7 +22,7 @@ vi.mock('./env', () => ({
 }));
 
 import { defined } from '../../test-utils/defined';
-import { DetectiveDecisionArbiter } from './ai-decision-arbiter';
+import { DetectiveDecisionArbiter, squadDifficulty } from './ai-decision-arbiter';
 import type { PolicyResult, TacticalPicture } from './detective-policy';
 import { HeuristicDetectivePolicy } from './heuristic-detective-policy';
 import { JevDetectivePolicy, type JevPolicyResult } from './jev-detective-policy';
@@ -187,5 +187,29 @@ describe('DetectiveDecisionArbiter', () => {
     );
 
     expect(await arbiter.decide(gameState, detective)).toBeNull();
+  });
+});
+
+describe('squadDifficulty', () => {
+  const culprit = (isAI: boolean) => makeDetective({ role: Role.culprit, position: 5, isAI });
+  const game = (channel: string, isAI: boolean) => ({ ...makeGameState([makeDetective(), culprit(isAI)]), channel });
+
+  it.each([
+    ['againstAPerson', 'quick-hard-ab12', false, 'hard'],
+    ['againstAPersonInAFullGame', 'easy-ab12', false, 'easy'],
+    ['againstTheComputer', 'quick-hard-ab12', true, 'normal'],
+    ['inAnOrdinaryGame', 'ab12', false, 'normal'],
+  ] as const)('squadDifficulty_%s_isWhatThePlayerChose', (_, channel, isAI, difficulty) => {
+    expect(squadDifficulty(game(channel, isAI))).toBe(difficulty);
+  });
+
+  it.each(['easy-ab12', 'hard-ab12'])('arbiter_in %s_decidesWithoutTheRemoteModel', async (channel) => {
+    mockEnabled = true;
+    const asked = vi.fn();
+    const arbiter = new DetectiveDecisionArbiter(new HeuristicDetectivePolicy(), stubJev(asked));
+    const state = game(channel, false);
+    const decision = defined(await arbiter.decide(state, state.players[0]), 'decision');
+    expect(asked).not.toHaveBeenCalled();
+    expect(decision.source).toBe('heuristic');
   });
 });
