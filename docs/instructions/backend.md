@@ -55,7 +55,7 @@ PORT                 Server port (default: 3000)
 
 Every pull request gets a page on Vercel and a server on Render, and they find each other without settings:
 
-- The page is built for `yard-1-pr-<number>.onrender.com` (`apps/frontend/src/net/preview-server.ts`).
+- The page is built for `yard-1-pr-<number>.onrender.com` (`apps/frontend/src/net/preview-server.mts`).
 - That server accepts any preview page of this project (`src/app/helpers/preview-page.ts`). The live server does not.
 - A branch pushed before its pull request exists is built for the live server. Redeploy it, or push again.
 - The free server falls asleep. The first request can take a minute.

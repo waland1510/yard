@@ -1,5 +1,5 @@
 import { FULL_GAME, QUICK_GAME } from '@yard/shared-utils';
-import type { Voice } from './chase-band';
+import type { Note, Voice } from './chase-band';
 import { BEATS_PER_BAR, beatSeconds, chapterAt, composeBar, cueAfter, type MusicCue } from './chase-music-composer';
 import { barsIn, PHRASE_BARS, type Tune, tuneFor } from './chase-tunes';
 import { THEME_NAMES } from './theme-registry';
@@ -31,6 +31,20 @@ const notesPerBar = (cue: MusicCue) => {
 };
 const voices = (round: number) => new Set(play({ round, holding: false, rules }).map((note) => note.voice));
 
+function playable({ voice, beat, beats, key, level }: Note): boolean {
+  return (
+    Number.isFinite(beat) &&
+    beat >= 0 &&
+    beat < BEATS_PER_BAR &&
+    Number.isFinite(beats) &&
+    beats > 0 &&
+    Number.isFinite(level) &&
+    level > 0 &&
+    level <= 1.5 &&
+    (voice !== 'bass' || (Number.isFinite(key) && key >= 31 && key <= 52))
+  );
+}
+
 describe('chase music composer', () => {
   it.each(GAMES)('cueAfter_everyRoundOfA $length Game_holdsItsBreathOnlyBeforeASighting', (rules) => {
     const held = ROUNDS.filter((round) => round < rules.rounds && cueAfter(round, rules).holding);
@@ -40,15 +54,8 @@ describe('chase music composer', () => {
   it('composeBar_everyRound_keepsEveryNotePlayable', () => {
     for (const round of ROUNDS) {
       for (const holding of [false, true]) {
-        for (const { voice, beat, beats, key, level } of play({ round, holding, rules })) {
-          expect(beat).toBeGreaterThanOrEqual(0);
-          expect(beat).toBeLessThan(BEATS_PER_BAR);
-          expect(beats).toBeGreaterThan(0);
-          expect(level).toBeGreaterThan(0);
-          expect(level).toBeLessThanOrEqual(1.5);
-          if (voice === 'bass') expect(key).toBeGreaterThanOrEqual(31);
-          if (voice === 'bass') expect(key).toBeLessThanOrEqual(52);
-        }
+        const invalid = play({ round, holding, rules }).find((note) => !playable(note));
+        expect(invalid, `round ${round}, holding=${holding}`).toBeUndefined();
       }
     }
   });

@@ -3,7 +3,7 @@
 import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import { previewServer } from './src/net/preview-server';
+import { previewServer } from './src/net/preview-server.mts';
 
 // Vite reads the VITE_ settings only after this file has run.
 Object.assign(process.env, previewServer(process.env));

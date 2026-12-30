@@ -1,4 +1,4 @@
-import { previewServer } from './preview-server';
+import { previewServer } from './preview-server.mts';
 
 const LIVE = { VITE_API_URL: 'https://yard-1.onrender.com', VITE_WS_URL: 'https://yard-1.onrender.com/ws' };
 
