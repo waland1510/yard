@@ -12,7 +12,7 @@ import { LanguagePicker } from '../hud/language-picker';
 import { RulesButton } from '../hud/rules-panel';
 import { wording } from '../i18n/wording';
 import { openGame } from '../net/open-game';
-import { getGame, getGeo, recordVisit } from '../net/rest-client';
+import { getGame, recordVisit } from '../net/rest-client';
 import { pause, waitForServer } from '../net/server-wait';
 import { useRunnerStore } from '../stores/runner-store';
 import { useWaitingRoom, WaitingRoom } from '../tour/waiting-room';
@@ -54,13 +54,6 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
     difficulty: last?.difficulty ?? 'normal',
   });
   const { theme, role, length } = choices;
-  const [city, setCity] = useState<string | null>(null);
-
-  useEffect(() => {
-    getGeo().then((g) => {
-      if (g?.city) setCity(g.city);
-    });
-  }, []);
 
   const navigate = useNavigate();
   const lastGamePath = useRunnerStore((s) => s.lastGamePath);
@@ -179,7 +172,6 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
         {step === 'welcome' && (
           <Welcome
             name={lastUsername}
-            city={city}
             length={startLength}
             onPlayNow={playNow}
             onPlayAs={playAs}
@@ -223,7 +215,6 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
 
 interface WelcomeProps {
   name: string;
-  city: string | null;
   length: GameLength;
   onPlayNow: () => void;
   onPlayAs: (role: RoleType, theme?: ThemeName, length?: GameLength) => void;
@@ -233,7 +224,7 @@ interface WelcomeProps {
   onTraining: () => void;
 }
 
-function Welcome({ name, city, length, onPlayNow, onPlayAs, onNewGame, onResume, onDaily, onTraining }: WelcomeProps) {
+function Welcome({ name, length, onPlayNow, onPlayAs, onNewGame, onResume, onDaily, onTraining }: WelcomeProps) {
   const { title } = t;
   const [newcomer] = useState(isNewcomer);
   const resumes = onResume !== undefined;
@@ -247,7 +238,7 @@ function Welcome({ name, city, length, onPlayNow, onPlayAs, onNewGame, onResume,
   };
   return (
     <div className="title">
-      <p className="title-welcome">{title.welcome(name || null, city)}</p>
+      <p className="title-welcome">{title.welcome(name || null)}</p>
       <div className="title-masthead">
         <h1 className="title-name">
           {title.name.first} <span>{title.name.second}</span>

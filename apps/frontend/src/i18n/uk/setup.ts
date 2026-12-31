@@ -8,15 +8,9 @@ type Setup = Wording['setup'];
 
 const play: Setup['title']['play'] = { quick: 'Швидка гра', full: 'Повна гра' };
 
-/** The city arrives in English and stays undeclined, so it is always the subject. */
-const welcome: Setup['title']['welcome'] = (name, city) => {
-  if (name) return city ? `З поверненням, ${name}. Як там ${city}?` : `З поверненням, ${name}`;
-  return city ? `Вітаємо, детективе. ${city} на зв’язку!` : 'Вітаємо, детективе';
-};
-
 const title: Setup['title'] = {
   name: { first: 'Скотленд-', second: 'Ярд' },
-  welcome,
+  welcome: (name) => (name ? `З поверненням, ${name}` : 'Вітаємо, детективе'),
   line: 'Один утікач. П’ятеро детективів. Увесь Лондон.',
   continue: 'Продовжити гру',
   play,

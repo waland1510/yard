@@ -5,7 +5,6 @@
 // Backend exposes:
 //   POST /api/games        — create a new game; returns { channel, ... }
 //   GET  /api/games/:id    — fetch full GameState by channel
-//   GET  /api/geo          — IP-based geolocation (best-effort)
 //   POST /api/geo          — record the player's visit location under their name
 
 import { type Difficulty, type GameLength, type GameState, rulesFor } from '@yard/shared-utils';
@@ -36,12 +35,6 @@ export interface CreateGameResponse {
   /** Players the backend created — needed so callers can flip non-human roles to
    *  isAI=true via updatePlayer. */
   players?: GameState['players'];
-}
-
-export interface GeoInfo {
-  city?: string;
-  region?: string;
-  country?: string;
 }
 
 /** A server that has just woken up can take its time. */
@@ -133,16 +126,6 @@ export async function getPresence(channel: string): Promise<PresenceInfo | null>
     });
     if (!res.ok) return null;
     return (await res.json()) as PresenceInfo;
-  } catch {
-    return null;
-  }
-}
-
-export async function getGeo(): Promise<GeoInfo | null> {
-  try {
-    const res = await fetch(`${baseUrl()}/api/geo`);
-    if (!res.ok) return null;
-    return (await res.json()) as GeoInfo;
   } catch {
     return null;
   }

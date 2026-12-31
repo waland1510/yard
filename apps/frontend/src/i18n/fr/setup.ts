@@ -9,15 +9,9 @@ type Setup = Wording['setup'];
 
 const play: Record<GameLength, string> = { quick: 'Partie rapide', full: 'Partie longue' };
 
-/** The city comes in English, so it stands where no à, au or aux is needed. */
-function welcome(name: string | null, city: string | null): string {
-  if (name) return city ? `Te revoilà, ${name}. Quoi de neuf côté ${city} ?` : `Te revoilà, ${name}`;
-  return city ? `Bienvenue, détective. ${city} dit grand bien de toi.` : 'Bienvenue, détective';
-}
-
 const title: Setup['title'] = {
   name: { first: 'Scotland', second: 'Yard' },
-  welcome,
+  welcome: (name) => (name ? `Te revoilà, ${name}` : 'Bienvenue, détective'),
   line: 'Un fugitif. Cinq détectives. Tout Londres.',
   continue: 'Reprendre la partie',
   play,

@@ -11,10 +11,7 @@ const refused = 'Der Yard kriegt deine Akte nicht auf';
 
 const title: Setup['title'] = {
   name: { first: 'Scotland', second: 'Yard' },
-  welcome: (name, city) => {
-    if (name) return city ? `Willkommen zurück, ${name}. Was macht ${city}?` : `Willkommen zurück, ${name}`;
-    return city ? `Willkommen beim Yard. ${city} hat dich wärmstens empfohlen.` : 'Willkommen beim Yard';
-  },
+  welcome: (name) => (name ? `Willkommen zurück, ${name}` : 'Willkommen beim Yard'),
   line: 'Eine Flucht. Fünf Detektive. Ganz London.',
   continue: 'Spiel fortsetzen',
   play,

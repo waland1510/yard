@@ -17,7 +17,6 @@ vi.mock('../net/rest-client', () => ({
   isServerAwake: vi.fn().mockResolvedValue(true),
   createGame: vi.fn().mockResolvedValue({ channel: 'abc123', players: [] }),
   getGame: vi.fn().mockResolvedValue(null),
-  getGeo: vi.fn().mockResolvedValue(null),
   makeMockChannel: () => 'mock-test',
   recordVisit: vi.fn(),
   updatePlayer: vi.fn().mockResolvedValue(true),
@@ -277,6 +276,13 @@ describe('SetupFlow quick play', () => {
       difficulty: 'normal',
     });
     expect(onStart).toHaveBeenCalledWith({ channel: 'abc123', role, name: 'Rookie', theme: 'classic' });
+  });
+
+  it('setupFlow_onTheTitle_greetsThePlayerByNameAlone', async () => {
+    useRunnerStore.setState({ lastUsername: 'Biscuit' });
+    await renderFlow();
+    expect(screen.getByText('Welcome back, Biscuit')).toBeTruthy();
+    useRunnerStore.setState({ lastUsername: '' });
   });
 
   it('setupFlow_onTheTitle_tellsHowLongItTakes', async () => {

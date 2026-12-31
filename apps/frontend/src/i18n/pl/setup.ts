@@ -8,12 +8,9 @@ type Setup = Wording['setup'];
 
 const play: Record<GameLength, string> = { quick: 'Szybka gra', full: 'Pełna gra' };
 
-/** "Miasto" takes the grammar, so the name of the city can stay as it is. */
-const praise = (city: string | null) => (city ? ` Miasto ${city} bardzo cię chwali.` : '');
-
 const title: Setup['title'] = {
   name: { first: 'Scotland', second: 'Yard' },
-  welcome: (name, city) => (name ? `Witaj znowu, ${name}.` : 'Witaj na służbie.') + praise(city),
+  welcome: (name) => (name ? `Witaj znowu, ${name}` : 'Witaj na służbie'),
   line: 'Jeden zbieg. Pięciu detektywów. Cały Londyn.',
   continue: 'Kontynuuj grę',
   play,

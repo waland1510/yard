@@ -8,11 +8,7 @@ import { cityOf } from './places';
 /** Buttons on the title screen: about 16 letters. */
 const play: Record<GameLength, string> = { quick: 'Quick play', full: 'Full game' };
 
-/** `city` is a guess from the player's address, in English and always as it stands. */
-function welcome(name: string | null, city: string | null): string {
-  if (name) return city ? `Welcome back, ${name}. How’s ${city}?` : `Welcome back, ${name}`;
-  return city ? `Welcome, detective. ${city} speaks highly of you.` : 'Welcome, detective';
-}
+const welcome = (name: string | null): string => (name ? `Welcome back, ${name}` : 'Welcome, detective');
 
 const title = {
   /** The name of the game on two lines, in enormous letters: about 9 on each. */
