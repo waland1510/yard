@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import * as THREE from 'three';
 import { TOUR_LEGS, type TourStep, tourState, VISITOR } from '../core/tour-walk';
@@ -39,7 +39,12 @@ const Address = () => <output>{useLocation().pathname}</output>;
 
 const onWander = vi.fn();
 
-function guide({ step = 'look' as TourStep, isOut = true, aimed = null as VehicleHandle | null } = {}) {
+function guide({
+  step = 'look' as TourStep,
+  isOut = true,
+  aimed = null as VehicleHandle | null,
+  touch = undefined as { board: (vehicle: VehicleHandle) => void; ride: AbortController | null } | undefined,
+} = {}) {
   const camera = new THREE.PerspectiveCamera(60, 16 / 9);
   camera.position.set(0, 1.7, 0);
   const ticks = new Set<Parameters<World['addTick']>[0]>();
@@ -66,6 +71,7 @@ function guide({ step = 'look' as TourStep, isOut = true, aimed = null as Vehicl
         getVehicles={() => [TAXI, BUS]}
         getAimed={() => aimed}
         isOut={isOut}
+        touch={touch}
         onWander={onWander}
       />
       <Address />
@@ -82,6 +88,7 @@ const press = (key: string, target: Element = document.body) => fireEvent.keyDow
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
+  cleanup();
   vi.useRealTimers();
   useTourStore.getState().leave();
   useRunnerStore.getState().stageSurface(null);
@@ -257,5 +264,75 @@ describe('TourWelcome', () => {
     fireEvent.click(screen.getByRole('button', { name: t.begin }));
     fireEvent.click(screen.getByRole('button', { name: t.pictures }));
     expect([onBegin, onPictures, onLeave].map((spy) => spy.mock.calls.length)).toEqual([1, 1, 0]);
+  });
+});
+
+describe('the touch tour', () => {
+  const touch = { board: vi.fn(), ride: null };
+
+  it('tourGuide_onTouch_showsTheGestureAndWaitsForIt', () => {
+    const { camera, frame } = guide({ touch });
+    expect(screen.getByText(t.touch.look)).toBeTruthy();
+    expect(document.querySelector('kbd')).toBeNull();
+    const gesture = () => document.querySelector<HTMLElement>('.tour-gesture')?.dataset.action;
+    expect(gesture()).toBe('look');
+    camera.rotation.y = 1;
+    frame();
+    expect(gesture()).toBe('done');
+    tick();
+    expect(gesture()).toBe('walk');
+    expect(screen.getByText(t.touch.walk)).toBeTruthy();
+    camera.position.z = -5;
+    frame();
+    tick();
+    expect(gesture()).toBe('tap');
+    expect(screen.getByText(t.touch.taxi)).toBeTruthy();
+  });
+
+  it('tourGuide_onTouch_keepsTheMarkerAndBoardsOnlyTheSignedTaxi', () => {
+    const { sign } = guide({ step: 'taxi', aimed: TAXI, touch });
+    expect(sign()?.dataset.shown).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: /Buckingham Palace/ }));
+    expect(touch.board).toHaveBeenCalledWith(TAXI);
+    expect(step()).toBe('taxi');
+  });
+
+  it.each(TOUR_LEGS)('tourGuide_duringTheTouchRideBy$ride_skipsOnlyToTheIntendedStop', ({ ride, to }) => {
+    const controller = new AbortController();
+    guide({ step: ride, touch });
+    act(() => useJourneyStore.getState().board({ ride, role: VISITOR, destination: to, secret: false }, controller));
+    expect(screen.queryByText(t.riding[ride].says)).toBeNull();
+    expect(document.querySelector('kbd')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: wording().table.pills.skipRide }));
+    expect(controller.signal.aborted).toBe(true);
+    expect(step()).toBe(ride);
+    act(() => {
+      useJourneyStore.getState().finish();
+      useGameStateStore.getState().setPosition(VISITOR, to);
+    });
+    expect(step()).toBe(TOUR_LEGS.find((leg) => leg.from === to)?.ride ?? 'map');
+  });
+
+  it('tourGuide_duringTheWalkToTheDoor_skipsTheRideWithoutSkippingTheNextStop', () => {
+    const controller = new AbortController();
+    guide({ step: 'taxi', touch: { ...touch, ride: controller } });
+    fireEvent.click(screen.getByRole('button', { name: wording().table.pills.skipRide }));
+    expect(controller.signal.aborted).toBe(true);
+    expect(step()).toBe('taxi');
+    expect(useGameStateStore.getState().players.find((p) => p.role === VISITOR)?.position).toBe(taxiLeg.from);
+  });
+
+  it('tourGuide_afterTheTube_opensTheMapAndFinishesOnTheLamps', () => {
+    guide({ step: 'map', touch });
+    fireEvent.click(screen.getByRole('button', { name: wording().table.pills.toMap }));
+    expect(selectActiveSurface(useRunnerStore.getState())).toBe('map');
+    tick();
+    expect(heading()).toBe(t.steps.lamps.title);
+    act(() => useRunnerStore.getState().setHeatmapEnabled(true));
+    tick();
+    expect(heading()).toBe(t.steps.end.title);
+    fireEvent.click(screen.getByRole('button', { name: t.wander }));
+    expect(step()).toBeNull();
+    expect(selectActiveSurface(useRunnerStore.getState())).toBe('fpv');
   });
 });

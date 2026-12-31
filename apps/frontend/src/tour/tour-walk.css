@@ -94,7 +94,7 @@
   left: calc(var(--dock-w, 0px) + 32px);
 }
 
-.tour-guide ol {
+:is(.tour-guide, .touch-guide) ol {
   display: flex;
   gap: 5px;
   margin: 0 0 14px;
@@ -102,7 +102,7 @@
   list-style: none;
 }
 
-.tour-guide li {
+:is(.tour-guide, .touch-guide) li {
   flex: 1;
   height: 4px;
   border-radius: 2px;
@@ -110,11 +110,11 @@
   transition: background 0.3s ease;
 }
 
-.tour-guide li[data-state="now"] {
+:is(.tour-guide, .touch-guide) li[data-state="now"] {
   background: rgba(232, 182, 76, 0.5);
 }
 
-.tour-guide li[data-state="done"] {
+:is(.tour-guide, .touch-guide) li[data-state="done"] {
   background: #e8b64c;
 }
 
@@ -180,14 +180,14 @@
   color: #fff;
 }
 
-.tour-guide nav {
+:is(.tour-guide, .touch-guide) nav {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin: 16px 0 6px;
 }
 
-.tour-guide nav button {
+:is(.tour-guide, .touch-guide) nav button {
   min-height: 44px;
   padding: 6px 12px;
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -198,13 +198,13 @@
   cursor: pointer;
 }
 
-.tour-guide nav button[data-primary] {
+:is(.tour-guide, .touch-guide) nav button[data-primary] {
   border-color: transparent;
   color: #231d0e;
   background: #e8b64c;
 }
 
-.tour-guide :focus-visible,
+:is(.tour-guide, .touch-guide) :focus-visible,
 .tour-welcome :focus-visible {
   outline: 3px solid #fff;
   outline-offset: 2px;
@@ -330,6 +330,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root[data-tour="map"] .hud-switch,
+  :root[data-tour="lamps"] .suspect-search {
+    animation: none;
+    outline: 3px solid #e8b64c;
+    outline-offset: 2px;
+  }
   .tour-guide [role="status"],
   .waypoint i {
     animation: none;

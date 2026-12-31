@@ -59,6 +59,15 @@ const walk: Wording['tour']['walk'] = {
   begin: 'C’est parti',
   pictures: 'Juste les images',
   guide: 'Ton guide',
+  touch: {
+    look: 'Glisse le doigt pour regarder autour de toi. Tu vois Big Ben ?',
+    walk: 'Pousse le joystick vers le haut pour avancer. Plus loin pour courir.',
+    taxi: 'Suis le repère doré ou touche le bouton du taxi.',
+    bus: 'Suis le repère ou touche le bouton du bus.',
+    underground: 'Suis le repère ou touche le bouton du métro.',
+    map: 'Ouvre le plan pour retrouver la trace de Mister X.',
+    out: 'Utilise le joystick pour sortir par la porte indiquée.',
+  },
   steps: {
     look: {
       title: 'Bienvenue à Westminster',

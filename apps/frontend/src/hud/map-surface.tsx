@@ -12,6 +12,7 @@ import { NightMap } from './night-map';
 
 interface MapSurfaceProps {
   currentNodeId: number;
+  touchTour?: boolean;
   connections: readonly Connection[];
   isMyTurn: boolean;
   currentTurnRole: string;
@@ -30,6 +31,7 @@ interface MapSurfaceProps {
 
 export function MapSurface({
   currentNodeId,
+  touchTour = false,
   connections,
   isMyTurn,
   currentTurnRole,
@@ -48,13 +50,14 @@ export function MapSurface({
   const setGoogleFailed = useRunnerStore((s) => s.setGoogleFailed);
   const nightMap = useRunnerStore(selectNightMap);
   const abroad = useGameStateStore((s) => !isInLondon(getTheme(s.theme).id));
-  if (failed || nightMap || abroad) {
+  if (touchTour || failed || nightMap || abroad) {
     return (
       <div style={hidden ? hostHidden : host}>
         <NightMap
           currentNodeId={currentNodeId}
           connections={connections}
-          interactive={isMyTurn}
+          interactive={!touchTour && isMyTurn}
+          touchTour={touchTour}
           viewerRole={viewerRole}
           players={players}
           culpritMoveCount={culpritMoveCount}

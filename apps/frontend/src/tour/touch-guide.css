@@ -1,0 +1,332 @@
+@media (pointer: coarse) {
+  .tour-welcome {
+    place-items: end start;
+    padding: max(20px, env(safe-area-inset-top)) 24px max(26px, env(safe-area-inset-bottom));
+    background: linear-gradient(transparent 8%, #060b1480 42%, #060b14f2 90%);
+  }
+  .tour-welcome h1 {
+    font-size: clamp(38px, 10vw, 64px);
+  }
+  .tour-welcome section > p:last-of-type {
+    margin: 12px 0 20px;
+  }
+  .tour-welcome section > div {
+    margin-top: 8px;
+  }
+}
+
+@media (pointer: coarse) and (max-height: 500px) {
+  .tour-welcome {
+    place-items: center start;
+    padding-block: 12px;
+    background: linear-gradient(90deg, #060b14eb, #060b1490 60%, transparent);
+  }
+  .tour-welcome h1 {
+    font-size: 36px;
+    margin-top: 6px;
+  }
+  .tour-welcome section > p:last-of-type {
+    margin: 8px 0 14px;
+    font-size: 16px;
+  }
+}
+
+.touch-guide {
+  --amber: #ffd380;
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 29;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 50px
+    max(14px, env(safe-area-inset-left));
+  color: #fff;
+  background: linear-gradient(#070c16eb, #070c16bf 65%, transparent);
+  font: 500 15px / 1.3 var(--font-ui);
+  text-align: left;
+  pointer-events: none;
+}
+.touch-guide button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid #ffffff40;
+  border-radius: 99px;
+  background: #0b101dbd;
+  color: inherit;
+  font: 600 14px var(--font-ui);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.touch-guide button:active {
+  scale: 0.96;
+}
+.touch-guide header,
+.tour-direction {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 620px;
+  margin: auto;
+}
+.touch-guide ol {
+  flex: 1;
+  min-width: 56px;
+  margin: 0 4px;
+  gap: 3px;
+}
+.touch-guide li[data-state="now"] {
+  background: var(--amber);
+  box-shadow: 0 0 10px #ffba39;
+}
+.touch-guide .tour-skip {
+  padding: 2px 8px 2px 12px;
+  text-wrap: balance;
+}
+.tour-direction {
+  margin-top: 14px;
+  gap: 14px;
+  text-shadow: 0 2px 6px #000;
+  text-wrap: pretty;
+}
+.tour-direction h2 {
+  font:
+    700 clamp(21px, 5.8vw, 28px) / 1.1 Georgia,
+    serif;
+}
+.tour-direction p {
+  margin-top: 4px;
+}
+.tour-gesture {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  color: var(--amber);
+  border: 1px solid #ffd38080;
+  border-radius: 50%;
+  background: #251908a8;
+}
+.tour-gesture svg {
+  overflow: visible;
+}
+.touch-guide .tour-action,
+.tour-en-route {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  padding: 10px 18px;
+  font: 700 16px / 1.2 var(--font-ui);
+  text-align: center;
+}
+.touch-guide .tour-action {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  min-height: 52px;
+  color: #221602;
+  background: linear-gradient(#ffe4a6, #f5bd51);
+  border-color: #ffe4a6;
+  box-shadow:
+    0 0 22px #edab3e55,
+    0 4px 18px #040609ab;
+}
+.tour-action svg {
+  flex: none;
+}
+.tour-en-route {
+  margin: 4px auto 0;
+  color: var(--amber);
+  text-shadow: 0 2px 5px #000;
+}
+.touch-guide[data-step="end"] {
+  inset: auto 0 0;
+  max-height: 100dvh;
+  overflow: auto;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #060b14dc 18%, #060b14 90%);
+  pointer-events: auto;
+}
+.touch-guide[data-step="end"] .tour-direction {
+  padding-top: 16px;
+}
+.touch-guide nav {
+  max-width: 620px;
+  margin-inline: auto;
+}
+:root:has(.touch-guide) .thumb-pad {
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+}
+:root:has(.touch-guide) .suspect-search {
+  min-height: 46px;
+}
+.touch-guide[data-step="lamps"] {
+  inset: auto 0 0;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #060b14db 30%, #060b14f0);
+}
+.waypoint[data-touch="true"] span {
+  padding: 4px 9px;
+  border-radius: 16px;
+  background: #0a101be0;
+}
+.waypoint[data-touch="true"][data-aside=""] i {
+  width: 24px;
+  height: 24px;
+  background: #402607bb;
+  box-shadow:
+    0 0 8px #ffd87b,
+    0 0 28px #ffb329,
+    inset 0 0 6px #ffd87b;
+}
+:root:has(.touch-guide[data-step="walk"]) .thumb-stick {
+  border-color: #ffd380;
+  box-shadow: 0 0 20px #ffbd4088;
+}
+
+@media (max-width: 360px) {
+  .touch-guide header {
+    gap: 6px;
+  }
+  .touch-guide .tour-skip {
+    font-size: 13px;
+  }
+  .touch-guide .tour-action {
+    font-size: 14px;
+    padding-inline: 12px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .touch-guide {
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-bottom: 26px;
+  }
+  .tour-direction {
+    margin-top: 6px;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .tour-direction h2 {
+    font-size: 21px;
+  }
+  .tour-gesture {
+    width: 44px;
+    height: 44px;
+  }
+  .touch-guide .tour-action {
+    max-width: calc(100vw - 300px);
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+  :root:has(.touch-guide) .thumb-pad {
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  :root:has(.touch-guide) .thumb-buttons {
+    gap: 6px;
+  }
+  :root:has(.touch-guide) .thumb-buttons button {
+    width: 44px;
+    height: 44px;
+  }
+  .touch-guide nav {
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tour-direction,
+  .tour-en-route {
+    animation: tour-hint 0.35s ease-out both;
+  }
+  .tour-gesture[data-action="look"] .tour-finger {
+    animation: tour-swipe 1.8s ease-in-out infinite;
+  }
+  .tour-gesture[data-action="walk"] .tour-finger {
+    animation: tour-push 1.8s ease-in-out infinite;
+  }
+  .tour-gesture[data-action="tap"] .tour-ripple {
+    transform-origin: center;
+    animation: tour-tap 1.4s ease-out infinite;
+  }
+  :root:has(.touch-guide[data-step="walk"]) .thumb-stick:not(:active) span {
+    animation: tour-push 1.8s ease-in-out infinite;
+  }
+}
+@keyframes tour-swipe {
+  0%,
+  100% {
+    transform: translateX(-13px);
+  }
+  50% {
+    transform: translateX(13px);
+  }
+}
+@keyframes tour-push {
+  0%,
+  100% {
+    translate: 0 9px;
+  }
+  45%,
+  75% {
+    translate: 0 -14px;
+  }
+}
+@keyframes tour-tap {
+  from {
+    scale: 0.45;
+  }
+  to {
+    scale: 1.4;
+    opacity: 0;
+  }
+}
+
+/* The map demonstration has just one task. Keep its button in reach, even on a short phone. */
+.tour-search {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100vw - 28px);
+}
+:root:has(.touch-guide) .night-frame {
+  inset: 62px 10px min(218px, 34dvh);
+}
+@media (orientation: landscape) {
+  :root:has(.touch-guide) .night-frame {
+    inset: 12px 8px min(156px, 40dvh) 40%;
+  }
+  .tour-search {
+    left: 12px;
+    translate: none;
+    max-width: 36vw;
+  }
+}
+:root:has(.touch-guide[data-riding="true"]) .journey[data-afoot="true"] .journey-caption {
+  top: auto;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  padding: 7px 12px;
+}
+:root:has(.touch-guide) .journey .journey-words {
+  font-size: 16px;
+}
+@media (orientation: portrait) {
+  :root:has(.touch-guide[data-riding="true"]) .thumb-pad {
+    bottom: calc(120px + env(safe-area-inset-bottom));
+  }
+}
+@media (orientation: landscape) {
+  :root:has(.touch-guide[data-riding="true"]) .journey-caption {
+    max-width: min(600px, calc(100vw - 300px));
+  }
+}

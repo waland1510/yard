@@ -14,6 +14,7 @@ import { selectLeg, useTourStore } from '../stores/tour-store';
 import { isInside } from '../three/vehicle-kit';
 import type { VehicleHandle } from '../three/vehicles';
 import type { World } from '../three/world';
+import { TouchGuide } from './touch-guide';
 import { type Goal, Waypoint } from './waypoint';
 
 const {
@@ -106,9 +107,10 @@ interface TourGuideProps {
   /** The visitor stands in the street, free to go. */
   isOut: boolean;
   onWander: () => void;
+  touch?: { board: (vehicle: VehicleHandle) => void; ride: AbortController | null };
 }
 
-export function TourGuide({ world, getVehicles, getAimed, isOut, onWander }: TourGuideProps) {
+export function TourGuide({ world, getVehicles, getAimed, isOut, onWander, touch }: TourGuideProps) {
   const navigate = useNavigate();
   const step = useTourStore((s) => s.step) ?? 'end';
   const leg = useTourStore(selectLeg);
@@ -116,18 +118,21 @@ export function TourGuide({ world, getVehicles, getAimed, isOut, onWander }: Tou
   const node = useGameStateStore(selectWhereabouts);
   const ride = useJourneyStore((s) => s.journey?.ride);
   const surface = useRunnerStore(selectActiveSurface);
-  const done = useDone(step, world, isOut && !ride);
-  const isWalking = isOut && !ride && surface === 'fpv';
+  const activeRide = touch?.ride;
+  const done = useDone(step, world, isOut && !ride && !activeRide);
+  const isWalking = isOut && !ride && !activeRide && surface === 'fpv';
   const [goal, isAboard] = useGoal(world, isWalking && leg?.ride === step ? leg : null, getVehicles);
 
   useEffect(() => {
     void isServerAwake();
+    const { heatmapEnabled, setHeatmapEnabled } = useRunnerStore.getState();
+    setHeatmapEnabled(false);
     const before = document.title;
     document.title = tab;
     return () => {
       document.title = before;
       delete document.documentElement.dataset.tour;
-      useRunnerStore.getState().setHeatmapEnabled(false);
+      setHeatmapEnabled(heatmapEnabled);
     };
   }, []);
 
@@ -149,12 +154,13 @@ export function TourGuide({ world, getVehicles, getAimed, isOut, onWander }: Tou
 
   const skip = useCallback(() => {
     const { journey } = useJourneyStore.getState();
-    if (journey) journey.controller.abort();
+    const controller = journey?.controller ?? activeRide;
+    if (controller) controller.abort();
     else if (leg?.ride === step) useGameStateStore.getState().setPosition(VISITOR, leg.to);
     else if (step === 'map') useRunnerStore.getState().stageSurface('map');
     else if (step === 'lamps') useRunnerStore.getState().setHeatmapEnabled(true);
     else finish(step);
-  }, [leg, step, finish]);
+  }, [leg, step, finish, activeRide]);
 
   useEffect(() => {
     if (step === 'end') return;
@@ -181,26 +187,67 @@ export function TourGuide({ world, getVehicles, getAimed, isOut, onWander }: Tou
   const hint = aside ?? t.steps[step];
   const press = aside ? undefined : PRESS[step];
 
+  const progress = (
+    <ol aria-hidden="true">
+      {LISTED.map((listed, index) => (
+        <li
+          key={listed}
+          data-state={
+            index < TOUR_STEPS.indexOf(step) || (done && listed === step) ? 'done' : listed === step ? 'now' : 'next'
+          }
+        />
+      ))}
+    </ol>
+  );
+  const finale = (
+    <nav>
+      <button type="button" data-primary onClick={() => navigate('/')}>
+        {startPlaying}
+      </button>
+      <button type="button" onClick={() => navigate('/training')}>
+        {firstCase}
+      </button>
+      <button type="button" onClick={() => navigate('/daily')}>
+        {today}
+      </button>
+      <button type="button" onClick={wander}>
+        {t.wander}
+      </button>
+    </nav>
+  );
+  const marker = world && isWalking && leg?.ride === step && (
+    <Waypoint world={world} goal={goal} getAimed={getAimed} touch={!!touch} />
+  );
+
+  if (touch) {
+    const board = () => {
+      const vehicle = leg && getVehicles().find((v) => isOnLeg(leg, v));
+      if (vehicle) touch.board(vehicle);
+    };
+    return (
+      <>
+        {marker}
+        <TouchGuide
+          step={step}
+          leg={leg}
+          early={isEarly}
+          aboard={isAboard}
+          riding={!!activeRide || isRiding}
+          done={done}
+          onBoard={board}
+          onSkip={skip}
+          onLeave={() => navigate('/')}
+        >
+          {step === 'end' ? finale : progress}
+        </TouchGuide>
+      </>
+    );
+  }
   return (
     <>
-      {world && isWalking && leg?.ride === step && <Waypoint world={world} goal={goal} getAimed={getAimed} />}
+      {marker}
       <aside className="tour-guide hud-glass" aria-label={t.guide} data-surface={surface} data-step={step}>
-        {step !== 'end' && (
-          <ol aria-hidden="true">
-            {LISTED.map((listed) => (
-              <li
-                key={listed}
-                data-state={
-                  LISTED.indexOf(listed) < LISTED.indexOf(step) || (done && listed === step)
-                    ? 'done'
-                    : listed === step
-                      ? 'now'
-                      : 'next'
-                }
-              />
-            ))}
-          </ol>
-        )}
+        {step !== 'end' && progress}
         <div role="status" key={hint.title}>
           <h2>{hint.title}</h2>
           <p>{hint.says}</p>
@@ -213,20 +260,7 @@ export function TourGuide({ world, getVehicles, getAimed, isOut, onWander }: Tou
           )}
         </div>
         {step === 'end' ? (
-          <nav>
-            <button type="button" data-primary onClick={() => navigate('/')}>
-              {startPlaying}
-            </button>
-            <button type="button" onClick={() => navigate('/training')}>
-              {firstCase}
-            </button>
-            <button type="button" onClick={() => navigate('/daily')}>
-              {today}
-            </button>
-            <button type="button" onClick={wander}>
-              {t.wander}
-            </button>
-          </nav>
+          finale
         ) : (
           <footer>
             <button type="button" aria-keyshortcuts="N" onClick={skip}>

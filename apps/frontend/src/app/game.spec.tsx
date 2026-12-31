@@ -1012,6 +1012,56 @@ describe('the tour on foot', () => {
     expect(useRunnerStore.getState().lastUsername).toBe('');
   });
 
+  it('game_theTourWhenWebGLFails_offersPictures', async () => {
+    const onNoWebGL = vi.fn();
+    vi.mocked(createWorld).mockImplementationOnce(() => {
+      throw new Error('WebGL context unavailable');
+    });
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValueOnce(null);
+    await act(async () => {
+      render(
+        <MemoryRouter initialEntries={['/tour']}>
+          <Game onNoWebGL={onNoWebGL} />
+        </MemoryRouter>
+      );
+    });
+    expect(onNoWebGL).toHaveBeenCalledOnce();
+  });
+
+  it('game_touchTour_canTakeTheNextRideImmediatelyWithoutWaitingForAnotherPlayer', async () => {
+    installMatchMedia(true);
+    vi.stubGlobal('ontouchstart', null);
+    onTestFinished(() => void vi.unstubAllGlobals());
+    const previous = useRunnerStore.getState().journeyMode;
+    useRunnerStore.setState({ journeyMode: 'instant' });
+    onTestFinished(() => useRunnerStore.setState({ journeyMode: previous }));
+    for (const _ of TOUR_LEGS) {
+      vi.mocked(playRide).mockImplementationOnce(async (_world, _vehicle, _overlay, _mode, swapScene) => {
+        swapScene();
+      });
+    }
+    await act(async () => {
+      visit();
+    });
+    const t = wording().tour.walk;
+    const tap = (name: string | RegExp) => act(async () => screen.getByRole('button', { name }).click());
+    await tap(t.begin);
+    expect(screen.getByText(t.touch.look)).toBeTruthy();
+    await tap(t.skip);
+    await tap(t.skip);
+    await tap(/Buckingham Palace/);
+    expect(useGameStateStore.getState().currentTurn).toBe('detective1');
+    await tap(/Oxford Circus/);
+    await tap(/Piccadilly Circus/);
+    expect(useTourStore.getState().step).toBe('map');
+    expect(
+      useGameStateStore
+        .getState()
+        .moves.slice(-3)
+        .map((move) => move.position)
+    ).toEqual(TOUR_LEGS.map((leg) => leg.to));
+  });
+
   it('game_theTour_boardsOnlyTheVehicleTheGuideMeans', async () => {
     const said = vi.spyOn(notifications, 'push').mockImplementation(() => undefined as never);
     visit();

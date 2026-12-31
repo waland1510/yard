@@ -15,10 +15,12 @@ The tour at `/tour` was a slideshow of eleven scenes, made before anybody could 
 - While the guide leads, only the vehicle of the next ride has a sign and can be boarded.
 - `tour/tour-guide.tsx` is the card with the hint, and `tour/waypoint.tsx` the gold marker. After a ride the marker first leads out of the vehicle, because one arrives inside it, and through the door on the pavement's side, because no other opens.
 - The street is shown by `stageSurface` in the runner store. It covers the player's own choice of map or street and is not saved.
-- The slideshow stays. It fills the wait for the server (`tour/waiting-room.tsx`), and `/tour` shows it where 3D or a keyboard is missing, or when the address ends with `#pictures`. It has a new scene about walking.
+- On phones and tablets, `tour/touch-guide.tsx` demonstrates swiping, walking and tapping. The visitor can tap the vehicle or its destination button. Skip ride works from the approach to the door and uses the same cancellation signal as the journey.
+- The touch tour opens the built-in night map at Piccadilly Circus. Tapping the search button frames the possible stops using public clues. The tour leaves the player's saved map and journey settings alone.
+- The slideshow stays available through `/tour#pictures` and the welcome screen. It also fills the wait for the server and opens automatically with Data Saver or when WebGL 2 is unavailable.
 
 ## Consequences
 
 - A change to the board, to the landmarks or to the rules can break the route. `core/tour-walk.spec.ts` checks that every ride exists, that the chase breaks no rule and that the lamps stay few.
 - Another round or another stop in the chase changes the lamps. Nobody of the squad may stand on the route.
-- Touchscreens keep the pictures, although they can walk: the guide's hints name keys.
+- The touch guide keeps the visitor's turn between rides. Visitors can board again immediately, including after skipping a ride.

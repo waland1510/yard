@@ -28,13 +28,22 @@ interface HudShellProps {
   introOpen?: boolean;
   /** A guide is talking, so nobody else should. */
   guided?: boolean;
+  touchTour?: boolean;
 }
 
-export function HudShell({ streetTune = false, introOpen = false, guided = false }: HudShellProps) {
+export function HudShell({ streetTune = false, introOpen = false, guided = false, touchTour = false }: HudShellProps) {
   // The squad roster + Mr. X trail belong on the strategic map (where you study the whole
   // picture), not over the immersive FPV. The dock renders only when the map surface is
   // active; while unmounted it resets `--hud-shift` so overlays centre on the window.
   const onMap = useRunnerStore(selectActiveSurface) === 'map';
+  // On phones the guide supplies the controls and the map needs the whole screen.
+  if (touchTour)
+    return (
+      <>
+        <ChaseMusic givingWay={streetTune} />
+        <Toasts />
+      </>
+    );
   return (
     <>
       {onMap && <Dock />}

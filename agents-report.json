@@ -7925,5 +7925,58 @@
       "timestamp": "2026-12-31T00:35:58Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/tour/touch-guide.tsx, apps/frontend/src/tour/touch-guide.css",
+        "action": "created",
+        "summary": "Guide visitors with animated gestures, touch actions for each destination, ride skips and reduced motion support"
+      },
+      {
+        "file": "apps/frontend/src/app/root.tsx, apps/frontend/src/app/game.tsx, apps/frontend/src/hud/hud-shell.tsx",
+        "action": "modified",
+        "summary": "Enable the walking tour on touchscreens, keep the street clear and fall back to pictures when WebGL cannot start"
+      },
+      {
+        "file": "apps/frontend/src/tour/tour-guide.tsx, apps/frontend/src/tour/tour-walk.css, apps/frontend/src/tour/waypoint.tsx, apps/frontend/src/i18n/*/tour.ts",
+        "action": "modified",
+        "summary": "Share progress, waypoints and the finale between input modes with touch instructions in all five languages"
+      },
+      {
+        "file": "apps/frontend/src/hud/map-surface.tsx, apps/frontend/src/hud/night-map.tsx",
+        "action": "modified",
+        "summary": "Show the local night map and frame the possible stops during the guided search"
+      },
+      {
+        "file": "apps/frontend/src/app/game.spec.tsx, apps/frontend/src/app/root.spec.tsx, apps/frontend/src/tour/tour-guide.spec.tsx, apps/frontend/src/hud/map-surface.spec.tsx, docs/decisions/2026-12-29-a-tour-on-foot.md",
+        "action": "modified",
+        "summary": "Document and test route selection, boarding, skipping and the public clues"
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Tour, input, map and adjacent game flows",
+        "method": "Nx frontend tests, typecheck and production build",
+        "passed": true,
+        "evidence": "504 tests passed in 18 files. Typecheck and build passed."
+      },
+      {
+        "check": "Touch tour through Piccadilly Circus",
+        "method": "Headless Chrome with touch emulation on the local production build",
+        "passed": true,
+        "evidence": "Swiped, walked, rode, skipped and lit nine lamps. Checked portrait, landscape, tablet, all five languages and a failed WebGL context."
+      }
+    ],
+    "audit": {
+      "intent_ref": "Interactive cinematic mobile tour with gesture instructions, glowing waypoints and skippable journeys",
+      "timestamp": "2026-12-31T01:37:01Z",
+      "agent_version": "1.0"
+    }
   }
 ]

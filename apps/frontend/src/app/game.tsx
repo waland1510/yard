@@ -1,5 +1,5 @@
 import { corneredBy, type Move, type MoveType, nextStep, rulesFor } from '@yard/shared-utils';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
 import { play as playSfx } from '../core/audio-bus';
@@ -99,11 +99,13 @@ const SETTLING_MS = 1500;
 const QUIET_AT = 6;
 const INDOOR_GROUND: Record<VehicleKind, Ground> = { taxi: 'metal', bus: 'metal', underground: 'tile', river: 'wood' };
 
-export function Game() {
+export function Game({ onNoWebGL }: { onNoWebGL?: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fadeRef = useRef<HTMLDivElement>(null);
   const [hoveredKind, setHoveredKind] = useState<VehicleKind | null>(null);
   const [riding, setRiding] = useState(false);
+  // The guide can skip from the first step towards the door, before the journey captions start.
+  const [tourRide, setTourRide] = useState<AbortController | null>(null);
   const [pointerLocked, setPointerLocked] = useState(false);
   // True when the FPV is driven by touch (phone) rather than pointer-lock mouse-look.
   // Decided once at scene init from the device profile.
@@ -628,6 +630,11 @@ export function Game() {
     };
   }, [needsJoin, urlSession, navigate]);
 
+  const handleWorldError = useEffectEvent((canvas: HTMLCanvasElement, error: unknown) => {
+    if (!onNoWebGL || canvas.getContext('webgl2')) throw error;
+    onNoWebGL();
+  });
+
   // Three.js setup — runs once
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -637,7 +644,13 @@ export function Game() {
     const fadeEl: HTMLDivElement = fade;
 
     let tier = chosenTier();
-    const world = createWorld(canvas, { quality: tier });
+    let world: World;
+    try {
+      world = createWorld(canvas, { quality: tier });
+    } catch (error) {
+      handleWorldError(canvas, error);
+      return;
+    }
     worldRef.current = world;
     let street: Street | null = null;
     let ahead = 0;
@@ -882,7 +895,9 @@ export function Game() {
         return;
       }
 
-      const leg = selectLeg(useTourStore.getState());
+      const tour = useTourStore.getState();
+      const leg = selectLeg(tour);
+      if (useTouch && tour.step && !leg) return;
       if (leg && !isOnLeg(leg, v)) {
         const to = { node: leg.to, theme: getTheme(useGameStateStore.getState().theme).id };
         notifications.push('info', wording().tour.walk.wrongRide(to));
@@ -929,6 +944,7 @@ export function Game() {
 
       const ride = new AbortController();
       activeRide.current = ride;
+      if (useTouch && leg) setTourRide(ride);
       const { journeyMode } = runner;
       const overlay = makeRideOverlay(fadeEl, ride.signal);
       const target = v.targetNodeId;
@@ -1047,7 +1063,8 @@ export function Game() {
         } else if (role === 'culprit' && culpritEscaped(movesNow, rules)) {
           store.setFinished('culprit');
           notifications.push('capture', t.toasts.escaped(suspect()));
-        } else if (!useDouble) {
+        } else if (!useDouble && !(useTouch && leg)) {
+          // Keep the visitor's turn between guided taps. Other demos simulate the wait.
           store.setCurrentTurn(pickNextTurn(role));
         }
 
@@ -1076,6 +1093,7 @@ export function Game() {
       } finally {
         if (activeRide.current === ride) {
           activeRide.current = null;
+          if (useTouch && leg) setTourRide(null);
           if (journeyMode === 'cinematic') {
             useJourneyStore.getState().finish();
             setRiding(false);
@@ -1112,7 +1130,8 @@ export function Game() {
       getVehicles: () => visible,
       onVehicleClick: (v: VehicleHandle) => {
         // Many click on arrival to catch the mouse, and would be off again at once.
-        if (performance.now() - arrivedAt > SETTLING_MS) void onVehicleClick(v);
+        if ((useTouch && selectLeg(useTourStore.getState())) || performance.now() - arrivedAt > SETTLING_MS)
+          void onVehicleClick(v);
       },
       onUse: (seen: VehicleHandle | null) => {
         if (seen) void onVehicleClick(seen);
@@ -1268,6 +1287,7 @@ export function Game() {
   const getVehicles = useCallback(() => vehiclesRef.current, []);
   const tourStep = useTourStore((s) => s.step);
   const leg = useTourStore(selectLeg);
+  const touchTour = touchMode && tourStep !== null;
   const getSigned = useCallback(
     () => (leg ? vehiclesRef.current.filter((vehicle) => isOnLeg(leg, vehicle)) : vehiclesRef.current),
     [leg]
@@ -1336,7 +1356,7 @@ export function Game() {
       {/* FPV-surface HUD — only while street view owns the viewport. */}
       {isFpv && (
         <>
-          {myPosition !== null && (
+          {!touchTour && myPosition !== null && (
             <Hud
               nodeId={myPosition}
               nodeName={nodeDisplayName(myPosition, theme)}
@@ -1365,23 +1385,25 @@ export function Game() {
               />
             )}
           <Crosshair pointerLocked={pointerLocked} hoveredKind={hoveredKind} hidden={riding || !pointerLocked} />
-          <VehicleLabels
-            world={worldRef.current}
-            sceneVersion={sceneVersion}
-            getVehicles={getSigned}
-            hidden={riding || !fpvEngaged}
-            tickets={tickets}
-            blocked={blocked}
-            secretArmed={secretArmed}
-            specials={myRole === 'culprit'}
-            prompt={touchMode ? 'tap' : pointerLocked ? 'keys' : null}
-            getMarked={getMarked}
-            onVehicleClick={
-              gameStatus === 'active' && isMyTurn && !awaitingPhonePair && !replayView.isActive
-                ? pickVehicle
-                : undefined
-            }
-          />
+          {!touchTour && (
+            <VehicleLabels
+              world={worldRef.current}
+              sceneVersion={sceneVersion}
+              getVehicles={getSigned}
+              hidden={riding || !fpvEngaged}
+              tickets={tickets}
+              blocked={blocked}
+              secretArmed={secretArmed}
+              specials={myRole === 'culprit'}
+              prompt={touchMode ? 'tap' : pointerLocked ? 'keys' : null}
+              getMarked={getMarked}
+              onVehicleClick={
+                gameStatus === 'active' && isMyTurn && !awaitingPhonePair && !replayView.isActive
+                  ? pickVehicle
+                  : undefined
+              }
+            />
+          )}
           {touchMode && streetReady && (outside || onFoot) && (
             <TouchStick getLegs={getLegs} torchLit={torchLit} onTorch={switchTorch} />
           )}
@@ -1403,6 +1425,7 @@ export function Game() {
       {!isFpv && mapCurrentNodeId != null && (
         <MapSurface
           currentNodeId={mapCurrentNodeId}
+          touchTour={touchTour}
           connections={replaySnap ? [] : mapConnections}
           isMyTurn={gameStatus === 'active' && !replayView.isActive && !riding && isMyTurn && !awaitingPhonePair}
           currentTurnRole={currentTurn}
@@ -1418,7 +1441,7 @@ export function Game() {
         />
       )}
       {unreachable && !needsJoin && !urlSession?.pairCode && <ServerWait floating onCancel={() => navigate('/')} />}
-      {gameStatus === 'active' && !replayView.isActive && !riding && !needsJoin && !introOpen && (
+      {!touchTour && gameStatus === 'active' && !replayView.isActive && !riding && !needsJoin && !introOpen && (
         <DestinationList
           key={activeSurface}
           connections={mapConnections}
@@ -1460,9 +1483,10 @@ export function Game() {
           getAimed={getAimed}
           isOut={streetReady && !showIntro}
           onWander={enterStreet}
+          touch={touchTour ? { board: pickVehicle, ride: tourRide } : undefined}
         />
       )}
-      <HudShell streetTune={streetTune} introOpen={introOpen} guided={tourStep !== null} />
+      <HudShell streetTune={streetTune} introOpen={introOpen} guided={tourStep !== null} touchTour={touchTour} />
       <StreetSounds node={outside && !landmark ? myPosition : null} />
       <JourneyView />
       <div

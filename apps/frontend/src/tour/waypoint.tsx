@@ -21,12 +21,13 @@ export interface Goal {
 interface WaypointProps {
   world: World;
   goal: RefObject<Goal | null>;
+  touch: boolean;
   /** The vehicle that E would board. It has a sign of its own. */
   getAimed: () => VehicleHandle | null;
 }
 
 /** A gold sign over a vehicle's door, or at the edge of the screen on the side to turn to. */
-export function Waypoint({ world, goal, getAimed }: WaypointProps) {
+export function Waypoint({ world, goal, getAimed, touch }: WaypointProps) {
   const markRef = useRef<HTMLDivElement>(null);
   const awayRef = useRef<HTMLSpanElement>(null);
 
@@ -46,7 +47,7 @@ export function Waypoint({ world, goal, getAimed }: WaypointProps) {
       camera.getWorldPosition(eyes);
       const door = way === 'in' ? entryOf(vehicle, eyes) : exitOf(vehicle);
       const gap = Math.hypot(door.x - eyes.x, door.z - eyes.z);
-      mark.dataset.shown = String(way === 'in' ? getAimed() !== vehicle : gap > OUTSIDE);
+      mark.dataset.shown = String(way === 'in' ? touch || getAimed() !== vehicle : gap > OUTSIDE);
 
       if (Math.round(gap) !== metres) {
         metres = Math.round(gap);
@@ -59,16 +60,18 @@ export function Waypoint({ world, goal, getAimed }: WaypointProps) {
       const aside = Math.abs(bearing) > half * IN_VIEW;
       mark.dataset.aside = aside ? (bearing < 0 ? 'left' : 'right') : '';
       seen.copy(door).project(camera);
-      const x = aside ? (bearing < 0 ? 0 : innerWidth) : (seen.x * 0.5 + 0.5) * innerWidth;
-      const y = aside
-        ? innerHeight / 2
-        : THREE.MathUtils.clamp((-seen.y * 0.5 + 0.5) * innerHeight, TOP_ROOM, innerHeight - BOTTOM_ROOM);
+      const projected = (seen.x * 0.5 + 0.5) * innerWidth;
+      const x = aside ? (bearing < 0 ? 0 : innerWidth) : THREE.MathUtils.clamp(projected, 28, innerWidth - 28);
+      // Keep the marker between the instructions and the thumb controls on a phone.
+      const top = touch ? Math.min(190, innerHeight * 0.5) : TOP_ROOM;
+      const bottom = touch ? Math.max(top, innerHeight - 240) : innerHeight - BOTTOM_ROOM;
+      const y = aside ? innerHeight / 2 : THREE.MathUtils.clamp((-seen.y * 0.5 + 0.5) * innerHeight, top, bottom);
       mark.style.transform = `translate(${x}px, ${y}px)`;
     });
-  }, [world, goal, getAimed]);
+  }, [world, goal, getAimed, touch]);
 
   return (
-    <div ref={markRef} className="waypoint" data-shown="false" aria-hidden="true">
+    <div ref={markRef} className="waypoint" data-touch={touch} data-shown="false" aria-hidden="true">
       <div className="waypoint-sign">
         <i />
         <span ref={awayRef} />

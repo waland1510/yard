@@ -61,6 +61,15 @@ const walk: Tour['walk'] = {
   begin: 'Los geht’s',
   pictures: 'Nur die Bilder, bitte',
   guide: 'Deine Stadtführung',
+  touch: {
+    look: 'Wische, um dich umzusehen. Siehst du Big Ben?',
+    walk: 'Schieb den Stick nach oben zum Gehen, noch weiter zum Rennen.',
+    taxi: 'Folge der goldenen Markierung oder tippe auf die Taxi-Taste.',
+    bus: 'Folge der Markierung oder tippe auf die Bus-Taste.',
+    underground: 'Folge der Markierung oder tippe auf die U-Bahn-Taste.',
+    map: 'Öffne die Karte und nimm die Spur von Mister X auf.',
+    out: 'Geh mit dem Stick durch die markierte Tür nach draußen.',
+  },
   steps: {
     look: {
       title: 'Willkommen in Westminster',

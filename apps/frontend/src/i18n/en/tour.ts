@@ -70,6 +70,15 @@ const walk = {
   pictures: 'Just show me pictures',
   guide: 'Your guide',
   /** The guide puts the keys to press under these. The marker is the gold sign over the next vehicle. */
+  touch: {
+    look: 'Swipe to look around. Can you spot Big Ben?',
+    walk: 'Push the stick up to walk. Push farther to run.',
+    taxi: 'Follow the gold marker or tap the taxi button.',
+    bus: 'Follow the marker or tap the bus button.',
+    underground: 'Follow the marker or tap the Tube button.',
+    map: 'Open the map to pick up Mr. X’s trail.',
+    out: 'Use the stick to walk out through the marked door.',
+  },
   steps: {
     look: { title: 'Welcome to Westminster', says: 'Move the mouse to look around. Big Ben enjoys being admired.' },
     walk: { title: 'Stretch your legs', says: 'Walk with the arrow keys or W A S D. Hold Shift to run.' },

@@ -34,11 +34,12 @@ const PLAYERS = [player('culprit', 67), player('detective1', 13)];
 const runner = async () => (await import('../stores/runner-store')).useRunnerStore.getState();
 const night = () => screen.queryByLabelText('Map of London at night');
 
-async function renderMap(viewerRole: RoleType, culpritMoveCount = 1) {
+async function renderMap(viewerRole: RoleType, culpritMoveCount = 1, touchTour = false) {
   const { MapSurface } = await import('./map-surface');
   return render(
     <MapSurface
       currentNodeId={13}
+      touchTour={touchTour}
       connections={[{ kind: 'taxi', targetNodeId: 23, direction: 'south', slotIndex: 0 }]}
       isMyTurn
       currentTurnRole={viewerRole}
@@ -79,6 +80,16 @@ describe('MapSurface', () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('mapSurface_onTheTouchTour_usesTheLocalMapWithoutChangingTheSavedChoice', async () => {
+    vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', 'key');
+    (await runner()).setMapChoice('google');
+    await renderMap('detective1', 1, true);
+    expect(night()).toBeTruthy();
+    expect(document.querySelector('.tour-search')).toBeTruthy();
+    expect((await runner()).mapChoice).toBe('google');
+    expect((await runner()).googleFailed).toBe(false);
   });
 
   it('mapSurface_withoutAGoogleKey_showsTheNightMap', async () => {

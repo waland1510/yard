@@ -1,6 +1,6 @@
-import { lazy, StrictMode, Suspense, useState } from 'react';
+import { lazy, StrictMode, Suspense, useCallback, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { detectDeviceProfile, isTouchPrimary, needsStillImages } from '../core/device-surface';
+import { needsStillImages } from '../core/device-surface';
 import { SetupFlow } from '../setup/setup-flow';
 import { PICTURES } from '../tour/pictures';
 import { ErrorBoundary } from './error-boundary';
@@ -24,11 +24,12 @@ function SetupRoute() {
   );
 }
 
-/** On foot where there is a keyboard and a 3D city to walk through, and in pictures elsewhere. */
+/** Keep pictures available even if a browser advertises WebGL but cannot open a context. */
 function TourRoute() {
   const { hash } = useLocation();
-  const [canWalk] = useState(() => !needsStillImages() && !isTouchPrimary(detectDeviceProfile()));
-  return canWalk && hash !== PICTURES ? <Game /> : <TourPage canWalk={canWalk} />;
+  const [canWalk, setCanWalk] = useState(() => !needsStillImages());
+  const showPictures = useCallback(() => setCanWalk(false), []);
+  return canWalk && hash !== PICTURES ? <Game onNoWebGL={showPictures} /> : <TourPage canWalk={canWalk} />;
 }
 
 export function Root() {

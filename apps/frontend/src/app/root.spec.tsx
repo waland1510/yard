@@ -11,9 +11,9 @@ vi.mock('../net/rest-client', async (load) => ({ ...(await load<object>()), isSe
 
 const PICTURES = SCENES[0].title;
 
-function visit(address: string, { touch = false, has3d = true } = {}) {
+function visit(address: string, { touch = false, has3d = true, saveData = false } = {}) {
   installMatchMedia(touch);
-  vi.stubGlobal('navigator', { maxTouchPoints: touch ? 5 : 0 });
+  vi.stubGlobal('navigator', { maxTouchPoints: touch ? 5 : 0, connection: { saveData } });
   if (has3d) vi.stubGlobal('WebGL2RenderingContext', class {});
   window.history.replaceState(null, '', address);
   render(<Root />);
@@ -34,7 +34,10 @@ describe('the tour', () => {
   it.each([
     ['atADesk', '/tour', {}, 'The street'],
     ['whereTheAddressAsksForPictures', '/tour#pictures', {}, PICTURES],
-    ['onAPhone', '/tour', { touch: true }, PICTURES],
+    ['onAPhone', '/tour', { touch: true }, 'The street'],
+    ['onAPhoneChoosingPictures', '/tour#pictures', { touch: true }, PICTURES],
+    ['onAPhoneWithout3d', '/tour', { touch: true, has3d: false }, PICTURES],
+    ['withDataSaver', '/tour', { touch: true, saveData: true }, PICTURES],
     ['without3d', '/tour', { has3d: false }, PICTURES],
   ])('tourRoute_%s_opens', async (_, address, device, heading) => {
     expect((await visit(address, device)).textContent).toBe(heading);

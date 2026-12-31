@@ -9,7 +9,7 @@ import { nameSpot } from '../board/stop-names';
 import { Traffic } from '../board/traffic';
 import { useMapView } from '../board/use-map-view';
 import { personOnBoard, typedNames } from '../core/cast';
-import { lastSeen } from '../core/last-seen';
+import { lastSeen, type Sighting } from '../core/last-seen';
 import { isRevealRound, LANDMARK_NAMES, landmarkNames, nodeDisplayName } from '../core/map-data';
 import { type BlockedStops, type MoveTicketInventory, moveTicketKind } from '../core/move-validator';
 import { rideOf } from '../core/ride';
@@ -39,6 +39,7 @@ interface NightMapProps {
   currentNodeId: number;
   connections: readonly Connection[];
   interactive: boolean;
+  touchTour?: boolean;
   viewerRole: RoleType | null;
   players: readonly Player[];
   culpritMoveCount: number;
@@ -85,11 +86,33 @@ const LandmarkNames = memo(function LandmarkNames({ theme }: { theme: ThemeName 
   });
 });
 
+/** During the tour the camera follows the clues. In play it stays close to the available routes. */
+function useNightFrame(
+  currentNodeId: number,
+  connections: readonly Connection[],
+  mode: 'tour' | 'near' | 'whole',
+  lit: ReadonlySet<number> | null,
+  seen: Sighting | null
+) {
+  const targets = connections.map(({ targetNodeId }) => targetNodeId).join();
+  return useMemo(() => {
+    // Glide from Piccadilly to the public clues, including the outermost lamps.
+    if (mode === 'tour') return frameOf(lit ?? [currentNodeId], PHONE_CLOSEST);
+    // The whole board is unreadable on a phone, so start with the stops in reach.
+    if (mode === 'whole') return WHOLE_BOARD;
+    const inReach = targets.split(',').filter(Boolean).map(Number);
+    const near = [currentNodeId, ...inReach];
+    const whole = frameOf([...near, ...(lit ?? []), ...(seen ? [seen.node] : [])], PHONE_CLOSEST);
+    return whole.width <= PHONE_WIDEST ? whole : frameOf(near, PHONE_CLOSEST);
+  }, [mode, currentNodeId, targets, lit, seen]);
+}
+
 /** The strategic map without Google, by choice or because it can't be had: the daily case's London, drawn for play. */
 export function NightMap({
   currentNodeId,
   connections,
   interactive,
+  touchTour = false,
   viewerRole,
   players,
   culpritMoveCount,
@@ -137,15 +160,8 @@ export function NightMap({
   const pins = useSquadPins(viewerRole, isReplay);
   const placing = useSquadPinStore((s) => s.placing) && pins !== null;
 
-  const targets = connections.map(({ targetNodeId }) => targetNodeId).join();
-  const frame = useMemo(() => {
-    // The whole board is unreadable on a phone, so start with the stops in reach.
-    if (!closeUp || isReplay) return WHOLE_BOARD;
-    const inReach = targets.split(',').filter(Boolean).map(Number);
-    const near = [currentNodeId, ...inReach];
-    const whole = frameOf([...near, ...(lit ?? []), ...(seen ? [seen.node] : [])], PHONE_CLOSEST);
-    return whole.width <= PHONE_WIDEST ? whole : frameOf(near, PHONE_CLOSEST);
-  }, [closeUp, isReplay, currentNodeId, targets, lit, seen]);
+  const framing = touchTour ? 'tour' : closeUp && !isReplay ? 'near' : 'whole';
+  const frame = useNightFrame(currentNodeId, connections, framing, lit, seen);
 
   const [pointedAt, setPointedAt] = useState<number | null>(null);
   const [kept, setKept] = useState<number | null>(null);
@@ -363,21 +379,29 @@ export function NightMap({
         </div>
       </div>
       {card}
-      <NetCaption closing={closing} lit={lit} reader={reader} />
-      <MapCorner>
-        {possible && possible.size > 0 && <SuspectSearch possible={possible} reader={reader} />}
-        {lit && reader === 'fugitive' && interactive && (
-          <SearchForecast
-            possible={lit}
-            players={players}
-            connections={connections}
-            tickets={tickets}
-            blocked={blocked}
-          />
-        )}
-        {pins && <PinButton />}
-      </MapCorner>
-      <MapLegend tip={touch ? t.roadsOnTouch : t.roadsOn} note={googleFailed ? t.googleFailed : undefined} />
+      {touchTour ? (
+        <div className="tour-search">
+          {possible && possible.size > 0 && <SuspectSearch possible={possible} reader={reader} />}
+        </div>
+      ) : (
+        <>
+          <NetCaption closing={closing} lit={lit} reader={reader} />
+          <MapCorner>
+            {possible && possible.size > 0 && <SuspectSearch possible={possible} reader={reader} />}
+            {lit && reader === 'fugitive' && interactive && (
+              <SearchForecast
+                possible={lit}
+                players={players}
+                connections={connections}
+                tickets={tickets}
+                blocked={blocked}
+              />
+            )}
+            {pins && <PinButton />}
+          </MapCorner>
+          <MapLegend tip={touch ? t.roadsOnTouch : t.roadsOn} note={googleFailed ? t.googleFailed : undefined} />
+        </>
+      )}
     </>
   );
 }
