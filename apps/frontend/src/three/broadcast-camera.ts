@@ -1,6 +1,7 @@
 import { Role } from '@yard/shared-utils';
 import * as THREE from 'three';
 import type { Shot } from '../broadcast/coverage';
+import { frameChase } from './broadcast-framing';
 import { cityLook, loadCity } from './film-cities';
 import { buildNightCity } from './night-city';
 import { cityPosition } from './night-scale';
@@ -31,7 +32,8 @@ export async function prepareCity(theme: string) {
 export function broadcastCamera(
   canvas: HTMLCanvasElement,
   look: ReturnType<typeof cityLook>,
-  colors: Record<string, string>
+  colors: Record<string, string>,
+  place: (key: string, x: number, y: number) => void
 ) {
   const world = createWorld(canvas, { quality: 'low', reflections: false });
   const { scene, camera } = world;
@@ -57,16 +59,21 @@ export function broadcastCamera(
   );
   scene.add(path);
 
-  let shot: Shot = { pins: [], focus: null, replay: false };
+  let shot: Shot = { pins: [], focus: null, replay: false, trail: null };
+  let frame = frameChase(shot, false);
   let overhead = false;
   let reduced = false;
   let elapsed = 0;
   let arc: THREE.QuadraticBezierCurve3 | null = null;
-  const target = new THREE.Vector3();
-  const aim = new THREE.Vector3();
-  const eye = new THREE.Vector3();
+  const projected = new THREE.Vector3();
+  const clue = new THREE.Vector3();
+  function project(key: string, position: THREE.Vector3) {
+    projected.copy(position).project(camera);
+    place(key, (1 + projected.x) / 2, (1 - projected.y) / 2);
+  }
 
   function show(next: Shot, top: boolean, still: boolean) {
+    frame = frameChase(next, top);
     overhead = top;
     reduced = still;
     if (shot === next) return;
@@ -81,6 +88,7 @@ export function broadcastCamera(
       pin.group.visible = true;
       pin.group.position.copy(cityPosition(node, 2));
     }
+    if (shot.trail) clue.copy(cityPosition(shot.trail.node, 2));
     const focus = shot.focus;
     if (!focus || focus.role === 'culprit' || focus.from === null || focus.from === focus.node) return;
     const a = cityPosition(focus.from, 2);
@@ -89,7 +97,8 @@ export function broadcastCamera(
     peak.y += Math.min(5, a.distanceTo(b) * 0.3);
     arc = new THREE.QuadraticBezierCurve3(a, peak, b);
     path.geometry.dispose();
-    path.geometry = new THREE.TubeGeometry(arc, 64, 0.085, 5, false);
+    const thickness = Math.max(0.08, (frame(camera, 1) * 1.8) / window.innerHeight);
+    path.geometry = new THREE.TubeGeometry(arc, 64, thickness, 5, false);
     path.visible = true;
   }
 
@@ -104,28 +113,17 @@ export function broadcastCamera(
       arc.getPoint(progress, active.group.position);
       path.geometry.setDrawRange(0, Math.floor(64 * progress) * 30);
     }
-    for (const pin of pins.values()) {
+    const distance = frame(camera, reduced || overhead ? 1 : THREE.MathUtils.smoothstep(time, 0, 3));
+    if (shot.trail) project('trail', clue);
+    if (arc) project('origin', arc.v0);
+    for (const [role, pin] of pins) {
+      if (!pin.group.visible) continue;
+      project(role, pin.group.position);
       const pulse = reduced ? 0 : (time * 0.66) % 1;
-      pin.group.scale.setScalar(overhead ? Math.min(7, 2.1 / Math.min(1, camera.aspect)) : 1);
+      pin.group.scale.setScalar(Math.max(0.6, distance / 70));
       pin.ring.scale.setScalar(pin === active ? 1 + pulse * 1.5 : 0.7);
       pin.ring.material.opacity = pin === active ? 1 - 0.85 * pulse : 0.75;
     }
-    // A hidden ticket always cuts to the same neutral city panorama.
-    const wide = overhead || !active;
-    if (wide) target.set(0, 0, 0);
-    else target.copy(active.group.position);
-    const angle = overhead || reduced ? 0 : (replay ? -0.86 : 0.44) + time * (wide ? 0.043 : 0.13);
-    const pull = 1 - THREE.MathUtils.smoothstep(time, 0, 2.8);
-    const radius = wide ? 54 : 13 + (reduced ? 0 : 9 * pull);
-    if (overhead) eye.set(0, Math.max(91, 95 / camera.aspect), 13.01);
-    else
-      eye.set(radius * Math.sin(angle), wide ? 32 : reduced ? 14 : 8 + 10 * pull, radius * Math.cos(angle)).add(target);
-    aim.copy(target);
-    // Leave room for the lower third.
-    aim.y -= wide ? 8 : 2;
-    if (overhead) aim.z = 13;
-    camera.position.copy(eye);
-    camera.lookAt(aim);
   });
   return {
     show,

@@ -1,7 +1,7 @@
 import type { GameLength } from '@yard/shared-utils';
 import type { Reader } from '../facts';
 import type { Wording } from '../wording';
-import { allOf, form, oneDecimal, rounds } from './numbers';
+import { allOf, form, oneDecimal, rounds, stops } from './numbers';
 import { agree, fugitiveOf } from './people';
 import { table } from './table';
 import { ticket, ticketName } from './tickets';
@@ -71,6 +71,7 @@ const walking: Settings['walking'] = {
 
 const atTheTable: Settings['atTheTable'] = {
   broadcast: {
+    gap: (n: number) => `${stops(n)} od ostatniego tropu`,
     lost: (name: string) => `Tajny bilet. ${name} znika bez śladu.`,
     create: 'Utwórz link dla widzów',
     about: 'Tylko podgląd · 24 godziny · Tajne ruchy pozostają ukryte',

@@ -1,7 +1,7 @@
 import type { Reader } from '../facts';
 import { capital } from '../grammar';
 import type { Wording } from '../wording';
-import { allOf, oneDecimal } from './numbers';
+import { allOf, oneDecimal, stops } from './numbers';
 import { cityOf } from './places';
 import { rideForms, ticketCount } from './rides';
 import { table } from './table';
@@ -148,6 +148,7 @@ export const settings: Settings = {
   },
   atTheTable: {
     broadcast: {
+      gap: (n: number) => `${stops(n)} vom letzten Sichtungsort entfernt`,
       lost: (name: string) => `Ein Geheimticket. Die Spur von ${name} verliert sich.`,
       create: 'Zuschauerlink erstellen',
       about: 'Nur zuschauen · 24 Stunden · Verdeckte Züge bleiben geheim',

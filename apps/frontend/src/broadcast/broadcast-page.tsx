@@ -2,12 +2,13 @@ import './broadcast.css';
 import { type Broadcast, RULES } from '@yard/shared-utils';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { nodeDisplayName } from '../core/map-data';
 import { hasCommentator, speakOnRadio } from '../core/radio-voice';
 import { characterFor, getTheme } from '../core/theme-registry';
 import { Icon, ticketIcon } from '../hud/icons';
 import { wording } from '../i18n/wording';
 import { City } from './city';
-import { coverage, highlightSince } from './coverage';
+import { coverage, highlightSince, openingPositions } from './coverage';
 import { useBroadcast } from './use-broadcast';
 
 const t = wording().settings.atTheTable.broadcast;
@@ -36,8 +37,9 @@ function Studio({ feed, retrying }: { feed: Broadcast; retrying: boolean }) {
   const [reduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [overhead, setOverhead] = useState(false);
   const [cut, setCut] = useState<Cut | null>(null);
-  const live = useMemo(() => coverage(feed, null), [feed]);
-  const recorded = useMemo(() => cut && coverage(cut.feed, cut.index), [cut]);
+  const [starts] = useState(() => openingPositions(feed));
+  const live = useMemo(() => coverage(feed, null, starts), [feed, starts]);
+  const recorded = useMemo(() => cut && coverage(cut.feed, cut.index, starts), [cut, starts]);
   const frame = recorded ?? live;
   const { shot, theme, move, commentary } = frame;
   const latest = feed.moves.length - 1;
@@ -67,6 +69,7 @@ function Studio({ feed, retrying }: { feed: Broadcast; retrying: boolean }) {
           </Link>
         </div>
       </header>
+      {(!feed.finished || cut) && <Clue frame={frame} />}
       <footer>
         <section aria-live="polite" aria-atomic="true">
           <Caption key={`${index}-${!!cut}`} frame={frame} rounds={RULES[feed.length].rounds} />
@@ -85,8 +88,35 @@ function AirStatus({ replay, finished, retrying }: { replay: boolean; finished: 
   );
 }
 
+function Clue({ frame }: { frame: ReturnType<typeof coverage> }) {
+  const { sighting, nextReveal, theme } = frame;
+  const { briefing, dock } = wording().table;
+  const suspect = theme.characters.culprit;
+  return (
+    <aside className="tv-clue">
+      <img src={suspect.image} alt={suspect.name} width={34} height={34} />
+      {sighting && (
+        <div>
+          <span>
+            {briefing.lastSeen} · {dock.trailRound(sighting.round)}
+          </span>
+          <b>{nodeDisplayName(sighting.node, theme.id)}</b>
+        </div>
+      )}
+      {nextReveal && (
+        <div>
+          <span>{briefing.nextReveal}</span>
+          <b>
+            {t.round} {nextReveal}
+          </b>
+        </div>
+      )}
+    </aside>
+  );
+}
+
 function Caption({ frame, rounds }: { frame: ReturnType<typeof coverage>; rounds: number }) {
-  const { move, theme, title, line, moment } = frame;
+  const { move, theme, title, line, context, origin } = frame;
   const character = move && characterFor(theme, move.role);
   return (
     <div className="lower-third">
@@ -94,9 +124,12 @@ function Caption({ frame, rounds }: { frame: ReturnType<typeof coverage>; rounds
       <div>
         <div className="round">
           {t.round} {move?.round ?? 1} / {rounds}
-          {moment && <b>{t[moment]}</b>}
+          {context && <b>{context}</b>}
         </div>
-        <h1>{title}</h1>
+        <h1>
+          {origin && <span>{origin} → </span>}
+          {title}
+        </h1>
         <p>{line}</p>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import type { Broadcast } from '@yard/shared-utils';
 import { nodeDisplayName } from '../core/map-data';
 import { THEME_NAMES } from '../core/theme-registry';
-import { coverage, highlightSince } from './coverage';
+import { coverage, highlightSince, openingPositions } from './coverage';
 
 const feed: Broadcast = {
   theme: 'classic',
@@ -26,7 +26,7 @@ const feed: Broadcast = {
 it.each(THEME_NAMES)('coverage_hiddenMoveIn%s_usesNeitherThePreviousSightingNorTheFuture', (theme) => {
   const current = { ...feed, theme };
   const frame = coverage(current, 3);
-  expect(frame.shot).toEqual({ focus: null, replay: true, pins: [{ role: 'detective1', node: 13 }] });
+  expect(frame.shot).toEqual({ focus: null, replay: true, trail: null, pins: [{ role: 'detective1', node: 13 }] });
   expect(frame.commentary).not.toContain(nodeDisplayName(46, theme));
   expect(frame.title).not.toBe(coverage(current, null).title);
   expect(frame).toEqual(
@@ -48,4 +48,25 @@ it('coverage_waitingForPlayers_hasNoSuspectOrFocus', () => {
   const { shot } = coverage({ ...feed, finished: false, moves: [] }, null);
   expect(shot.pins).toEqual(feed.detectives);
   expect(shot.focus).toBeNull();
+});
+
+it('coverage_firstLeg_usesOnlyStartsObservedBeforeTheDetectiveMoved', () => {
+  const starts = openingPositions({ ...feed, moves: [], detectives: [{ role: 'detective1', node: 5 }] });
+  expect(coverage(feed, 1, starts).shot.focus?.from).toBe(5);
+  expect(coverage(feed, 1, openingPositions(feed)).shot.focus?.from).toBeNull();
+  expect(coverage(feed, 4, starts).shot.focus?.from).toBe(13);
+  expect(coverage(feed, 1, starts).nextReveal).toBe(2);
+  expect(coverage(feed, 1, starts).sighting).toBeNull();
+});
+
+it('coverage_publicClue_isDatedAndChangesOnlyOnASighting', () => {
+  const hidden = coverage(feed, 3);
+  expect(hidden.sighting).toEqual({ round: 2, node: 46 });
+  expect(hidden.shot.trail).toBeNull();
+  const chase = coverage(feed, 4);
+  expect(chase.nextReveal).toBe(4);
+  expect(chase.shot.trail).toEqual(hidden.sighting);
+  expect(chase.shot.pins.some(({ role }) => role === 'culprit')).toBe(false);
+  expect(chase.origin).toBe(nodeDisplayName(13, 'classic'));
+  expect(coverage(feed, 5).sighting).toEqual({ round: 4, node: 87 });
 });

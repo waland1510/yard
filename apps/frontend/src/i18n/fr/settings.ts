@@ -2,7 +2,7 @@ import type { GameLength } from '@yard/shared-utils';
 import type { Reader } from '../facts';
 import { capital } from '../grammar';
 import type { Wording } from '../wording';
-import { allOf } from './numbers';
+import { allOf, stops } from './numbers';
 import { cityOf } from './places';
 import { table } from './table';
 import { themes } from './themes';
@@ -75,6 +75,7 @@ const walking: Settings['walking'] = {
 
 const atTheTable: Settings['atTheTable'] = {
   broadcast: {
+    gap: (n: number) => `À ${stops(n)} du dernier signalement`,
     lost: (name: string) => `Un ticket secret. On perd la trace de ${name}.`,
     create: 'Créer un lien spectateur',
     about: 'Spectateurs · 24 h · Les déplacements cachés restent secrets',

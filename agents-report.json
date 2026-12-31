@@ -8032,5 +8032,43 @@
       "timestamp": "2026-12-31T13:30:11Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/broadcast/, apps/frontend/src/three/broadcast-camera.ts, apps/frontend/src/i18n/",
+        "action": "modified",
+        "summary": "Identify the squad and show public journey endpoints, the last sighting round, distance to that clue and the next reveal."
+      },
+      {
+        "file": "apps/frontend/src/three/broadcast-framing.ts, apps/frontend/src/three/broadcast-framing.spec.ts",
+        "action": "created",
+        "summary": "Keep the route, squad and clue in view across screen sizes, with tighter shots during replays."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Replay context and camera framing",
+        "method": "Nx frontend tests, type check and production build",
+        "passed": true,
+        "evidence": "141 tests passed, including checks for dated sightings, unknown opening stops and portrait and landscape framing."
+      },
+      {
+        "check": "Visual context in the spectator view",
+        "method": "Headless Chrome with simulated public feeds",
+        "passed": true,
+        "evidence": "Inspected detective portraits, routes and sighting context in five worlds, including phone layouts and the Data Saver map."
+      }
+    ],
+    "audit": {
+      "intent_ref": "Make Yard TV tracking shots explain the detective’s move in the context of the chase",
+      "timestamp": "2026-12-31T15:50:51Z",
+      "agent_version": "1.0"
+    }
   }
 ]

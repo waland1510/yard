@@ -1,7 +1,7 @@
 import type { GameLength, GameRules } from '@yard/shared-utils';
 import type { ThemeName } from '../../core/theme-registry';
 import type { Reader } from '../facts';
-import { allOf, ticket } from './numbers';
+import { allOf, stops, ticket } from './numbers';
 import { cityOf } from './places';
 import { table } from './table';
 import { themes } from './themes';
@@ -81,6 +81,7 @@ const walking = {
 
 const atTheTable = {
   broadcast: {
+    gap: (n: number) => `${stops(n)} from the last sighting`,
     lost: (name: string) => `A secret ticket. The trail goes cold for ${name}.`,
     create: 'Create spectator link',
     about: 'Watch only · 24 hours · Hidden moves stay hidden',

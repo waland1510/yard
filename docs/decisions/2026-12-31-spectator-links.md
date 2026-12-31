@@ -16,7 +16,7 @@ A player requests a separate random token through `POST /api/games/:channel/broa
 
 The `/watch/:token` page reads only `GET /api/broadcasts/:token`. It never joins a player socket, opens a call or takes a seat. The server builds a new public record from an ordered snapshot, counting each half of a double move toward the table’s reveal schedule. A hidden stop is always null. A secret ticket hides the transport. Only the winning side is added at the finish.
 
-Cameras, captions, narration and replays use the same public record. A pursuit refers to the last official sighting. No route connects two sightings. During a replay, detective positions come from moves up to that point. A detective who has yet to move is omitted because the log lacks their starting stop.
+Cameras, captions, narration and replays use the same public record. A pursuit refers to the last official sighting. No route connects two sightings. During a replay, detective positions come from moves up to that point. The viewer remembers public starting stops for detectives who had yet to move when it joined. For anyone who had already moved, the first recorded destination is the earliest known stop. The tracking camera frames the squad, the route and the dated sighting. The distance in the caption measures stops to that sighting, which can be several rounds old.
 
 ## Trade-offs
 

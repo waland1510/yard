@@ -3,7 +3,7 @@ import type { Reader } from '../facts';
 import { capital } from '../grammar';
 import type { Wording } from '../wording';
 import { allOf } from './cases';
-import { count, roundsShort } from './numbers';
+import { count, roundsShort, stops } from './numbers';
 import { fugitiveOf } from './people';
 import { cityOf } from './places';
 import { rideOf } from './rides';
@@ -76,6 +76,7 @@ const walking: Settings['walking'] = {
 
 const atTheTable: Settings['atTheTable'] = {
   broadcast: {
+    gap: (n: number) => `${stops(n)} до останнього відомого місця`,
     lost: (name: string) => `Таємний квиток. ${name} зникає без сліду.`,
     create: 'Створити посилання для глядачів',
     about: 'Лише перегляд · 24 години · Приховані ходи залишаються таємними',
