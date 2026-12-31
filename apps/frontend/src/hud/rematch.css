@@ -1,0 +1,201 @@
+.rematch {
+  width: min(100%, 520px);
+  padding-top: 16px;
+  border-top: 1px solid #ffffff29;
+  color: #fff;
+  text-align: center;
+  container-type: inline-size;
+}
+
+.rematch p {
+  margin: 0 0 12px;
+  font: 700 12px / 1.45 var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #d5dbe4;
+  text-wrap: balance;
+}
+
+.rematch-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rematch-actions .endgame-button {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  text-align: left;
+  font-size: 16px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  background: #ffffff0c;
+}
+
+.rematch-actions .endgame-button:is(:hover, :focus-visible):enabled {
+  border-color: var(--rematch-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rematch-accent) 40%, transparent);
+}
+
+.rematch-actions img {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px #ffffff59;
+}
+.rematch-actions svg {
+  width: 36px;
+  flex: none;
+}
+.rematch-actions small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.84;
+}
+.rematch-actions .rematch-play {
+  background: color-mix(in srgb, var(--rematch-accent) 62%, white);
+  color: #16121a;
+  border-color: transparent;
+}
+.rematch-raise svg {
+  color: color-mix(in srgb, var(--rematch-accent) 62%, white);
+}
+.rematch-actions button:disabled {
+  cursor: default;
+  opacity: 0.64;
+}
+
+@container (max-width: 420px) {
+  .rematch-actions {
+    gap: 8px;
+  }
+  .rematch-actions .endgame-button {
+    gap: 7px;
+    padding: 9px 8px;
+    font-size: 14px;
+  }
+  .rematch-actions img {
+    width: 28px;
+    height: 28px;
+  }
+  .rematch-actions svg {
+    width: 28px;
+  }
+  .rematch-actions small {
+    font-size: 12px;
+  }
+}
+@container (max-width: 270px) {
+  .rematch-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 540px) {
+  .ending:has(.rematch) {
+    padding-inline: 16px;
+    padding-block: 20px max(20px, env(safe-area-inset-bottom));
+    gap: 14px;
+  }
+  .ending:has(.rematch) .ending-buttons {
+    margin-top: 0;
+    gap: 8px;
+    width: 100%;
+  }
+  .ending:has(.rematch) .ending-buttons > div {
+    max-width: none;
+    width: 100%;
+  }
+  .ending:has(.rematch) .ending-buttons button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 420px) {
+  .ending:has(.rematch) .ending-face {
+    max-width: 22vw;
+  }
+  .ending[data-ending="escaped"] .ending-hunters .ending-face {
+    max-width: 13vw;
+  }
+}
+
+@media (min-width: 530px) and (max-height: 520px) {
+  .ending:has(.rematch) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-content: center;
+    justify-items: center;
+    padding: 10px max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+      max(14px, env(safe-area-inset-left));
+    gap: 7px 16px;
+  }
+  .ending > .rematch {
+    grid-column: 2;
+    grid-row: 1 / 6;
+    border: 0;
+    padding: 0;
+  }
+}
+@media (max-width: 529px) and (max-height: 690px) {
+  .ending:has(.rematch) {
+    gap: 10px;
+    padding-block: 14px max(14px, env(safe-area-inset-bottom));
+  }
+  .ending > .rematch {
+    padding-top: 10px;
+  }
+}
+
+@media (max-height: 520px), (max-width: 529px) and (max-height: 690px) {
+  .ending > .rematch p {
+    font-size: 10px;
+    margin-bottom: 6px;
+  }
+  .ending:has(.rematch) .ending-result {
+    padding: 3px 12px;
+    font-size: 14px;
+  }
+  .ending:has(.rematch) .ending-face {
+    max-width: 50px;
+  }
+  .ending[data-ending="escaped"] .ending-hunters .ending-face {
+    max-width: 36px;
+  }
+  .ending:has(.rematch) h2 {
+    font-size: clamp(28px, 5vw, 36px);
+  }
+  .ending:has(.rematch) .ending-story {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .ending:has(.rematch) .ending-buttons {
+    width: 100%;
+    gap: 6px;
+    margin: 0;
+  }
+  .ending:has(.rematch) .ending-buttons > div {
+    width: 100%;
+    max-width: none;
+  }
+  .ending:has(.rematch) .ending-buttons button {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 6px;
+    font-size: 14px;
+  }
+  .ending:has(.rematch) .ending-buttons p {
+    margin-top: 7px;
+    font-size: 11px;
+  }
+}

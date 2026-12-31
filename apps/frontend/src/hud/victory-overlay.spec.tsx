@@ -206,7 +206,9 @@ describe('VictoryOverlay challenge', () => {
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Challenge a friend' })));
     expect(writeText.mock.calls[0][0]).toMatch(/clean away.*rounds=12&at=13-26-29-34-50-53&length=quick$/);
     fireEvent.click(screen.getByRole('button', { name: 'New game' }));
-    expect(navigate).toHaveBeenCalledWith('/', { state: { length: 'quick', difficulty: 'normal' } });
+    expect(navigate).toHaveBeenCalledWith('/', {
+      state: { action: 'setup', theme: 'classic', role: 'culprit', length: 'quick', difficulty: 'normal' },
+    });
   });
 
   it('victoryOverlay_afterAHardGame_offersTheSameDifficultyNext', () => {
@@ -217,7 +219,9 @@ describe('VictoryOverlay challenge', () => {
     });
     renderFrontPage();
     fireEvent.click(screen.getByRole('button', { name: 'New game' }));
-    expect(navigate).toHaveBeenCalledWith('/', { state: { length: 'full', difficulty: 'hard' } });
+    expect(navigate).toHaveBeenCalledWith('/', {
+      state: { action: 'setup', theme: 'classic', role: 'culprit', length: 'full', difficulty: 'hard' },
+    });
   });
 
   it('victoryOverlay_afterAChallenge_comparesBothEscapes', () => {
@@ -706,7 +710,9 @@ describe('VictoryOverlay reconstruction', () => {
     );
     expect(screen.getByRole('status').textContent).toContain('copied');
     fireEvent.click(screen.getByRole('button', { name: 'New game' }));
-    expect(navigate).toHaveBeenCalledWith('/', { state: { length: 'full', difficulty: 'normal' } });
+    expect(navigate).toHaveBeenCalledWith('/', {
+      state: { action: 'setup', theme: 'classic', role: 'culprit', length: 'full', difficulty: 'normal' },
+    });
   });
 });
 

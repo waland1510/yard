@@ -11,7 +11,11 @@ import { SetupFlow } from './setup-flow';
 
 let arrivedWith: { length: 'quick' | 'full'; difficulty?: 'hard' } | null = null;
 const navigate = vi.hoisted(() => vi.fn());
-vi.mock('react-router-dom', () => ({ useNavigate: () => navigate, useLocation: () => ({ state: arrivedWith }) }));
+vi.mock('react-router-dom', () => ({
+  useNavigate: () => navigate,
+  useLocation: () => ({ state: arrivedWith }),
+  useNavigationType: () => 'POP',
+}));
 
 vi.mock('../net/rest-client', () => ({
   isServerAwake: vi.fn().mockResolvedValue(true),

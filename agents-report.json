@@ -7872,5 +7872,58 @@
       "timestamp": "2026-12-31T00:07:57Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/core/rematch.ts, apps/frontend/src/hud/rematch.tsx, apps/frontend/src/hud/rematch.css",
+        "action": "created",
+        "summary": "Offer a fresh AI game, a change of sides, a higher difficulty or editable setup across all five worlds"
+      },
+      {
+        "file": "apps/frontend/src/hud/ending-card.tsx, apps/frontend/src/hud/victory-overlay.tsx, apps/frontend/src/hud/victory-overlay.css, apps/frontend/src/i18n/*/endgame.ts",
+        "action": "modified",
+        "summary": "Show the same localized choices on the result card and the front page"
+      },
+      {
+        "file": "apps/frontend/src/setup/setup-flow.tsx",
+        "action": "modified",
+        "summary": "Reuse game creation and retry handling while preventing a new table on history navigation"
+      },
+      {
+        "file": "apps/frontend/src/hud/rematch.spec.tsx",
+        "action": "created",
+        "summary": "Exercise rematch launches, side changes, difficulty limits, spectator setup, retries and history navigation"
+      },
+      {
+        "file": "apps/frontend/src/hud/victory-overlay.spec.tsx, apps/frontend/src/setup/setup-flow.spec.tsx",
+        "action": "modified",
+        "summary": "Verify setup defaults from the finished case"
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Rematch and surrounding game flows",
+        "method": "Nx frontend tests, typecheck and production build",
+        "passed": true,
+        "evidence": "402 tests passed in 20 files. Typecheck and build passed."
+      },
+      {
+        "check": "Responsive game endings and fresh launches",
+        "method": "Chrome against the production build with simulated game API responses",
+        "passed": true,
+        "evidence": "Seven scenarios across five worlds and five languages, including small portrait and landscape phones. Back did not create a second game."
+      }
+    ],
+    "audit": {
+      "intent_ref": "Instant rematch and switch sides across all five worlds",
+      "timestamp": "2026-12-31T00:35:58Z",
+      "agent_version": "1.0"
+    }
   }
 ]

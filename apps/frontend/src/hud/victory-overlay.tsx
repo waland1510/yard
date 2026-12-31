@@ -1,15 +1,7 @@
 import './victory-overlay.css';
 import './confetti-cuts.css';
-import {
-  type Difficulty,
-  difficultyOf,
-  type GameRules,
-  type Move,
-  type Player,
-  type RoleType,
-} from '@yard/shared-utils';
+import type { GameRules, Move, Player, RoleType } from '@yard/shared-utils';
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { appraise, type CaseOutcome, closeCase } from '../core/career';
 import { buildCaseReview } from '../core/case-review';
 import { REVIEW, writeReviewCopy } from '../core/case-review-copy';
@@ -51,6 +43,7 @@ import { KEEPSAKE_COPY, KeepsakeDialog } from './keepsake';
 import { LiveEnding } from './live-ending';
 import { MedalCard } from './medal-card';
 import { OrderComplete, type OrderNews, useOrderNews, useOrderWatch } from './order-complete';
+import { Rematch } from './rematch';
 import { savePicture } from './save-picture';
 import { SeasonDone, type SeasonNews, useSeasonNews, useSeasonWatch } from './season-mission';
 import { WardrobeNews } from './wardrobe-news';
@@ -185,6 +178,7 @@ function Endgame({ watched }: EndgameProps) {
 
   if (!story || !copy || showing === 'board') return null;
   const youWon = (winner === 'culprit') === (myRole === 'culprit');
+  const rematch = <Rematch channel={channel} theme={theme} role={myRole} />;
   const rounds = roundsSurvived(story.legs.length, story.captor !== null, rules);
 
   return (
@@ -198,6 +192,7 @@ function Endgame({ watched }: EndgameProps) {
           won={myRole && youWon}
           onFilm={filmable ? openFilm : undefined}
           onPage={openPage}
+          rematch={rematch}
         />
       ) : showing === 'film' ? (
         <GetawayFilm
@@ -220,7 +215,7 @@ function Endgame({ watched }: EndgameProps) {
             orders={orders}
             seasonal={seasonal}
             role={myRole}
-            difficulty={difficultyOf(channel)}
+            rematch={rematch}
             theme={themeId}
             broadcast={show && <LiveEnding story={story} theme={theme} show={show} />}
             duel={rival && { line: duelLine(rival, rounds, rules), outcome: settleDuel(rival, rounds) }}
@@ -265,7 +260,7 @@ interface FrontPageProps {
   orders: OrderNews | null;
   seasonal: SeasonNews | null;
   role: RoleType | null;
-  difficulty: Difficulty;
+  rematch: ReactNode;
   theme: ThemeName;
   verdict: string;
   /** The end of the show, in the world that is on television. */
@@ -290,7 +285,7 @@ function FrontPage({
   orders,
   seasonal,
   role,
-  difficulty,
+  rematch,
   theme,
   verdict,
   broadcast,
@@ -305,7 +300,6 @@ function FrontPage({
   const reviewHook = useId();
   const pageRef = useRef<HTMLCanvasElement>(null);
   const shareRef = useRef<HTMLButtonElement>(null);
-  const navigate = useNavigate();
   const [status, setStatus] = useState('');
 
   useEffect(() => {
@@ -417,20 +411,12 @@ function FrontPage({
             {KEEPSAKE_COPY[keepsake.kind].open}
           </button>
         )}
-        <div className="endgame-more">
-          {onReplay && (
-            <button type="button" className="endgame-button" onClick={onReplay}>
-              {t.watch}
-            </button>
-          )}
-          <button
-            type="button"
-            className="endgame-button"
-            onClick={() => navigate('/', { state: { length: story.rules.length, difficulty } })}
-          >
-            {t.again}
+        {onReplay && (
+          <button type="button" className="endgame-button" onClick={onReplay}>
+            {t.watch}
           </button>
-        </div>
+        )}
+        {rematch}
         <p className="endgame-status" role="status">
           {status}
         </p>

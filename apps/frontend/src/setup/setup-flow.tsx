@@ -1,11 +1,12 @@
 // Pre-game lobby: the title page, then one page with everything to choose.
 // Drives the rest-client + url-params-router. Hands off to the game route once started.
 
-import { cleanName, type Difficulty, type GameLength, type RoleType, RULES } from '@yard/shared-utils';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { cleanName, type GameLength, type RoleType, RULES } from '@yard/shared-utils';
+import { type CSSProperties, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { characterPerson } from '../core/cast';
 import { describeLength } from '../core/game-length';
+import type { NextGame } from '../core/rematch';
 import { THEMES, type ThemeName } from '../core/theme-registry';
 import { Icon } from '../hud/icons';
 import { LanguagePicker } from '../hud/language-picker';
@@ -28,6 +29,7 @@ import './setup-flow.css';
 import './title.css';
 
 type Step = 'welcome' | 'setup' | 'launching';
+type LaunchChoices = GameChoices & { rookie?: boolean };
 
 const { setup: t } = wording();
 
@@ -39,20 +41,30 @@ interface SetupFlowProps {
   onStart: (session: { channel: string; role: RoleType; name: string; theme: ThemeName }) => void;
 }
 
-export function SetupFlow({ onStart }: SetupFlowProps) {
-  const [step, setStep] = useState<Step>('welcome');
-  const lastUsername = useRunnerStore((s) => s.lastUsername);
-  // The game just finished says how long and how hard the next one should be.
-  const last = useLocation().state as { length?: GameLength; difficulty?: Difficulty } | null;
-  const lastLength = last?.length;
-  const [choices, setChoices] = useState<GameChoices>({
-    theme: 'classic',
-    role: 'detective1',
-    name: lastUsername,
+function initialSetup(last: NextGame | null, name: string, fromHistory: boolean) {
+  // Back, Forward and reload can restore choices, but only a fresh click starts a game.
+  const rematch = last?.action === 'play' && !fromHistory;
+  const step: Step = rematch ? 'launching' : last?.action ? 'setup' : 'welcome';
+  const choices: LaunchChoices = {
+    theme: last?.theme ?? 'classic',
+    role: last?.role ?? 'detective1',
+    name,
     withAI: true,
-    length: lastLength ?? 'full',
+    length: last?.length ?? 'full',
     difficulty: last?.difficulty ?? 'normal',
-  });
+    ...(rematch && last?.rookie && { rookie: true }),
+  };
+  return { step, choices, startLength: last?.length ?? 'quick' };
+}
+
+export function SetupFlow({ onStart }: SetupFlowProps) {
+  const lastUsername = useRunnerStore((s) => s.lastUsername);
+  const last = useLocation().state as NextGame | null;
+  const navigation = useNavigationType();
+  const [entry] = useState(() => initialSetup(last, lastUsername, navigation === 'POP'));
+  const [step, setStep] = useState(entry.step);
+  const [choices, setChoices] = useState(entry.choices);
+  const { startLength } = entry;
   const { theme, role, length } = choices;
 
   const navigate = useNavigate();
@@ -81,7 +93,7 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
 
   const themeDef = THEMES[theme];
 
-  const launch = async (chosen: GameChoices) => {
+  const launch = async (chosen: LaunchChoices) => {
     const { role, theme, withAI, length, difficulty } = chosen;
     const name = cleanName(chosen.name) || t.newPlayer;
     setChoices(chosen);
@@ -91,7 +103,12 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
     const attempt = new AbortController();
     launching.current = attempt;
     const nicknames = useRunnerStore.getState().squadNames[theme];
-    const game = await openGame({ theme, withAI, length, difficulty }, role, attempt.signal, nicknames);
+    const game = await openGame(
+      { theme, withAI, length, difficulty, ...(chosen.rookie && { rookie: true }) },
+      role,
+      attempt.signal,
+      nicknames
+    );
     if (attempt.signal.aborted) return;
     if (!game) {
       setRefused(true);
@@ -104,12 +121,19 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   const [refused, setRefused] = useState(false);
   const room = useWaitingRoom(step === 'launching' && !refused);
   useEffect(() => () => launching.current?.abort(), []);
+  const beginRematch = useEffectEvent(() => void launch(choices));
+  useEffect(() => {
+    if (entry.step !== 'launching') return;
+    // Defer the request until the mount survives Strict Mode's setup and cleanup pass.
+    const timer = window.setTimeout(beginRematch, 0);
+    return () => window.clearTimeout(timer);
+  }, [entry.step]);
   const cancelLaunch = () => {
+    setChoices((current) => ({ ...current, rookie: false }));
     launching.current?.abort();
     setStep('welcome');
   };
 
-  const startLength = lastLength ?? 'quick';
   const playAs = (role: RoleType, theme: ThemeName = 'classic', length: GameLength = startLength) =>
     void launch({ role, name: lastUsername, theme, withAI: true, length, difficulty: 'normal' });
   const playNow = () => playAs(Math.random() < 0.5 ? 'culprit' : 'detective1');

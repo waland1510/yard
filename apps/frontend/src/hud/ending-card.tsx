@@ -1,6 +1,6 @@
 import './ending-card.css';
 import type { Move, Player, RoleType } from '@yard/shared-utils';
-import { type CSSProperties, useEffect, useId, useRef } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef } from 'react';
 import { characterPerson, DETECTIVES } from '../core/cast';
 import { endingOf } from '../core/chase-ending';
 import type { ChaseStory } from '../core/chase-story';
@@ -21,10 +21,11 @@ interface EndingCardProps {
   /** Left out when the chase was too short to film. */
   onFilm?: () => void;
   onPage: () => void;
+  rematch: ReactNode;
 }
 
 /** Says how the game ended before anything else does, and leaves the film to whoever wants it. */
-export function EndingCard({ story, players, moves, theme, won, onFilm, onPage }: EndingCardProps) {
+export function EndingCard({ story, players, moves, theme, won, onFilm, onPage, rematch }: EndingCardProps) {
   const firstButton = useRef<HTMLButtonElement>(null);
   const storyId = useId();
   const filmId = useId();
@@ -82,6 +83,7 @@ export function EndingCard({ story, players, moves, theme, won, onFilm, onPage }
           {film.skip}
         </button>
       </div>
+      {rematch}
     </section>
   );
 }

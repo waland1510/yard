@@ -64,17 +64,6 @@
   cursor: pointer;
 }
 
-.endgame-more {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.endgame-more .endgame-button {
-  flex: 1 0 auto;
-  padding-inline: 12px;
-}
-
 .endgame-button--primary {
   border-color: transparent;
   background: #efe6d0;
