@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { sendInvite } from '../core/invite';
 import { culpritMoveCount } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
@@ -28,13 +28,16 @@ export const useInviteOpen = (): boolean =>
 export function useInvite() {
   const channel = useGameStateStore((s) => s.channel);
   const [copied, setCopied] = useState(false);
+  const resetTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(resetTimer.current), []);
   const invite = async () => {
     const outcome = await sendInvite(channel);
     if (outcome === 'failed') notifications.push('error', t.failed);
     if (outcome !== 'copied') return;
     setCopied(true);
     notifications.push('success', t.copied);
-    window.setTimeout(() => setCopied(false), COPIED_MS);
+    window.clearTimeout(resetTimer.current);
+    resetTimer.current = window.setTimeout(() => setCopied(false), COPIED_MS);
   };
   return { channel, copied, invite };
 }

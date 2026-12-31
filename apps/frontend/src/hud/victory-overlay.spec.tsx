@@ -482,6 +482,22 @@ describe('VictoryOverlay reconstruction', () => {
     expect(reconstruction()).toBeTruthy();
   });
 
+  it('victoryOverlay_unmountedWhileTheFilmScorePlaysOut_cancelsTheTailTimer', async () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = showTheFilm(caseReviewDemoState(), 'detective2');
+      openFrontPage();
+      expect(scores).toHaveLength(1);
+      expect(scores[0].stop).not.toHaveBeenCalled();
+      unmount();
+      expect(scores[0].stop).toHaveBeenCalledOnce();
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(scores[0].stop).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([
     ['itsBackButton', leaveByBack],
     ['theEscapeKey', leaveByEscape],

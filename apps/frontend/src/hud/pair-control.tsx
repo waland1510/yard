@@ -1,6 +1,6 @@
 import './pair-control.css';
 import QRCode from 'qrcode';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { notifications } from '../core/notification-service';
 import { wording } from '../i18n/wording';
 import { getCompanionSession } from '../net/companion-session';
@@ -52,7 +52,10 @@ export function PairPhone({ onPaired }: { onPaired: () => void }) {
   const offline = useGameStateStore(isOffline);
   const [code, setCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const resetTimer = useRef<number | undefined>(undefined);
   const qrCode = useQrCode(code);
+
+  useEffect(() => () => window.clearTimeout(resetTimer.current), []);
 
   useEffect(() => {
     if (peerConnected) onPaired();
@@ -93,8 +96,10 @@ export function PairPhone({ onPaired }: { onPaired: () => void }) {
     try {
       await navigator.clipboard.writeText(pairingLink(code));
       setCopied(true);
-      window.setTimeout(() => setCopied(false), COPIED_MS);
+      window.clearTimeout(resetTimer.current);
+      resetTimer.current = window.setTimeout(() => setCopied(false), COPIED_MS);
     } catch {
+      window.clearTimeout(resetTimer.current);
       setCopied(false);
     }
   };

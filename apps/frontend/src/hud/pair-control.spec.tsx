@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { CompanionSession, setCompanionSession } from '../net/companion-session';
 import { useGameStateStore } from '../stores/game-state-store';
 import { PairPhone } from './pair-control';
@@ -112,4 +112,36 @@ it('pairPhone_connectionLost_givesTheCodeUpAndAsksForAnotherOnceItIsBack', async
   expect(screen.queryByText('ABC234')).toBeNull();
   await issues('XYZ789');
   expect(screen.getByText('XYZ789')).toBeTruthy();
+});
+
+it('pairPhone_copyingLinkTwiceQuickly_keepsCopiedStateAndClearsTimerOnUnmount', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator', { ...window.navigator, clipboard: { writeText } });
+  const clearTimeout = vi.spyOn(window, 'clearTimeout');
+  try {
+    const { unmount } = render(<PairPhone onPaired={vi.fn()} />);
+    await issues('ABC234');
+    const copy = screen.getByRole('button', { name: 'Copy' });
+
+    await act(async () => {
+      fireEvent.click(copy);
+      await Promise.resolve();
+    });
+    expect(copy.textContent).toBe('Copied');
+
+    await passes(1000);
+    await act(async () => {
+      fireEvent.click(copy);
+      await Promise.resolve();
+    });
+    await passes(800);
+    expect(copy.textContent).toBe('Copied');
+
+    const callsBefore = clearTimeout.mock.calls.length;
+    unmount();
+    expect(clearTimeout.mock.calls.length).toBeGreaterThan(callsBefore);
+  } finally {
+    clearTimeout.mockRestore();
+    vi.unstubAllGlobals();
+  }
 });

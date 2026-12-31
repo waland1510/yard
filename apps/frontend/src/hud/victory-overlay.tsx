@@ -138,23 +138,36 @@ function Endgame({ watched }: EndgameProps) {
   const [onPageYet, setOnPageYet] = useState(false);
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
   const scoreRef = useRef<ChaseScore | null>(null);
+  const scoreTailRef = useRef<number | undefined>(undefined);
+
+  const stopScore = useCallback(() => {
+    window.clearTimeout(scoreTailRef.current);
+    scoreTailRef.current = undefined;
+    scoreRef.current?.stop();
+  }, []);
 
   useEffect(() => {
     if (document.pointerLockElement) document.exitPointerLock();
     notifications.clear();
-    return () => scoreRef.current?.stop();
-  }, []);
+    return stopScore;
+  }, [stopScore]);
 
-  const endFilm = useCallback((still: HTMLCanvasElement | null, score: ChaseScore | null) => {
-    scoreRef.current?.stop();
-    scoreRef.current = score;
-    score?.setMood('finale');
-    score?.slam();
-    window.setTimeout(() => score?.stop(), SCORE_TAIL_MS);
-    setPhoto((previous) => still ?? previous);
-    setShowing('page');
-    setOnPageYet(true);
-  }, []);
+  const endFilm = useCallback(
+    (still: HTMLCanvasElement | null, score: ChaseScore | null) => {
+      stopScore();
+      scoreRef.current = score;
+      score?.setMood('finale');
+      score?.slam();
+      scoreTailRef.current = window.setTimeout(() => {
+        scoreTailRef.current = undefined;
+        score?.stop();
+      }, SCORE_TAIL_MS);
+      setPhoto((previous) => still ?? previous);
+      setShowing('page');
+      setOnPageYet(true);
+    },
+    [stopScore]
+  );
 
   const openPage = useCallback(() => {
     setShowing('page');
@@ -168,9 +181,9 @@ function Endgame({ watched }: EndgameProps) {
   );
   const [reviewing, setReviewing] = useState(false);
   const openReview = useCallback(() => {
-    scoreRef.current?.stop();
+    stopScore();
     setReviewing(true);
-  }, []);
+  }, [stopScore]);
   const closeReview = useCallback(() => setReviewing(false), []);
   const keepsake = keepsakeFor(theme.id);
   const [admiring, setAdmiring] = useState(false);
@@ -224,7 +237,7 @@ function Endgame({ watched }: EndgameProps) {
             onReplay={
               filmable
                 ? () => {
-                    scoreRef.current?.stop();
+                    stopScore();
                     setShowing('film');
                   }
                 : undefined
