@@ -48,4 +48,19 @@ describe('CompanionResumeRegistry', () => {
     expect(registry.find(token, link.channel, link.phoneClientId, 1)).toBeUndefined();
     expect(registry.find(newToken, link.channel, replacement.phoneClientId, 1)).toMatchObject(replacement);
   });
+
+  it('companionResumeRegistry_snapshotAndRestore_keepsOnlyUnexpiredTokens', () => {
+    const before = new CompanionResumeRegistry();
+    const { token, expiresAt } = before.issue(link, 100);
+    const records = before.snapshot(link.channel, 100);
+    expect(records).toEqual([{ token, ...link, expiresAt }]);
+
+    const after = new CompanionResumeRegistry();
+    after.restore(records, 101);
+    expect(after.find(token, link.channel, link.phoneClientId, 101)).toMatchObject(link);
+
+    const expired = new CompanionResumeRegistry();
+    expired.restore(records, expiresAt);
+    expect(expired.find(token, link.channel, link.phoneClientId, expiresAt)).toBeUndefined();
+  });
 });

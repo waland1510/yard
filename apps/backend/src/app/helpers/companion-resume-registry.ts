@@ -3,15 +3,39 @@ import type { CompanionResumeCredential, RoleType } from '@yard/shared-utils';
 
 const RESUME_LIFETIME_MS = 24 * 60 * 60_000;
 
-interface CompanionLink {
+export interface CompanionLink {
   channel: string;
   role: RoleType;
   hostClientId: string;
   phoneClientId: string;
 }
 
+export interface CompanionResumeRecord extends CompanionLink {
+  token: string;
+  expiresAt: number;
+}
+
 export class CompanionResumeRegistry {
   private readonly links = new Map<string, CompanionLink & { expiresAt: number }>();
+
+  snapshot(channel: string, now = Date.now()): CompanionResumeRecord[] {
+    const records: CompanionResumeRecord[] = [];
+    for (const [token, record] of this.links) {
+      if (record.expiresAt <= now) {
+        this.links.delete(token);
+        continue;
+      }
+      if (record.channel === channel) records.push({ token, ...record });
+    }
+    return records;
+  }
+
+  restore(records: readonly CompanionResumeRecord[], now = Date.now()): void {
+    for (const { token, expiresAt, ...link } of records) {
+      if (expiresAt <= now) continue;
+      this.links.set(token, { ...link, expiresAt });
+    }
+  }
 
   issue(link: CompanionLink, now: number): CompanionResumeCredential {
     this.revoke(link.channel, link.hostClientId);

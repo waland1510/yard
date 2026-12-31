@@ -33,6 +33,7 @@ import { ENV } from './app/helpers/env';
 import { isPreviewPage } from './app/helpers/preview-page';
 import { readMessage, readMove } from './app/helpers/read-message';
 import { SquadPinRegistry } from './app/helpers/squad-pin-registry';
+import { tableStateStore } from './app/helpers/table-state-store';
 
 const host = ENV.HOST;
 const port = ENV.PORT;
@@ -108,6 +109,16 @@ const gameRevisions = new Map<string, number>();
 const callingCards = new CallingCardRegistry();
 const squadPins = new SquadPinRegistry();
 const AI_TAUNT_CHANCE = 0.25;
+
+const persistCards = (channel: string) => {
+  void tableStateStore.save(channel, 'calling_cards', callingCards.snapshot(channel) ?? null);
+};
+const persistPins = (channel: string) => {
+  void tableStateStore.save(channel, 'squad_pins', squadPins.snapshot(channel) ?? null);
+};
+const persistResumes = (channel: string) => {
+  void tableStateStore.save(channel, 'companion_resumes', companionResumes.snapshot(channel));
+};
 
 function findByClientId(channel: string, clientId: string): WebSocket | null {
   const members = channelMembers[channel];
@@ -192,12 +203,16 @@ function leaveCard(channel: string, before: Pick<GameState, 'players' | 'moves'>
   if (node === undefined) return;
   const round = before.moves.filter((move) => move.role === 'culprit').length;
   if (!callingCards.leave(channel, { text, node, round }, Date.now())) return;
+  persistCards(channel);
   for (const client of channels[channel] ?? []) dealCards(channel, client);
 }
 
 function announceCards(channel: string, role: RoleType, node: number): void {
   if (role === 'culprit') return;
-  for (const foundCard of callingCards.pickUp(channel, node, role)) {
+  const found = callingCards.pickUp(channel, node, role);
+  if (found.length === 0) return;
+  persistCards(channel);
+  for (const foundCard of found) {
     broadcast(channel, { type: 'cardFound', data: { foundCard } });
   }
 }
@@ -218,12 +233,18 @@ function sharePins(channel: string, pinnedBy?: RoleType): void {
 
 /** Once Mr. X has moved on, every guess is out of date. */
 function retirePins(channel: string, mover: RoleType): void {
-  if (mover === 'culprit' && squadPins.clear(channel)) sharePins(channel);
+  if (mover === 'culprit' && squadPins.clear(channel)) {
+    persistPins(channel);
+    sharePins(channel);
+  }
 }
 
 function pinForAI(channel: string, game: GameState, role: RoleType): void {
   const node = aiPin(game, role, squadPins.pins(channel));
-  if (node !== null && squadPins.place(channel, role, node, Date.now())) sharePins(channel, role);
+  if (node !== null && squadPins.place(channel, role, node, Date.now())) {
+    persistPins(channel);
+    sharePins(channel, role);
+  }
 }
 
 function aiTaunt(game: GameState): string | null {
@@ -813,6 +834,7 @@ server.register(async (fastify) => {
           }
           unlinkPhone(channel, hostSocket);
           const resume = companionResumes.issue({ channel, role, hostClientId, phoneClientId }, Date.now());
+          persistResumes(channel);
           joinPhone(channel, role, phoneClientId, deviceType);
           pairPhone(channel, hostSocket, resume);
           break;
@@ -911,6 +933,7 @@ server.register(async (fastify) => {
         case 'pairUnlink': {
           if (!currentChannel || !currentClientId) break;
           companionResumes.revoke(currentChannel, currentClientId);
+          persistResumes(currentChannel);
           unlinkPhone(currentChannel, socket);
           broadcastPresence(currentChannel);
           break;
@@ -951,6 +974,7 @@ server.register(async (fastify) => {
           const role = currentChannel && squadRole(currentChannel, socket);
           if (!currentChannel || !role) break;
           if (squadPins.place(currentChannel, role, parsedMessage.data.position, Date.now())) {
+            persistPins(currentChannel);
             sharePins(currentChannel, role);
           }
           break;
@@ -1040,6 +1064,8 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     }
   });
 }
+
+void tableStateStore.hydrate({ callingCards, squadPins, companionResumes });
 
 server.listen({ port, host }, (err, address) => {
   if (err) {

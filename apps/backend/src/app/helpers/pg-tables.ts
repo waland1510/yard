@@ -1,4 +1,15 @@
-import { boolean, char, integer, jsonb, pgTable, point, serial, timestamp, varchar } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  char,
+  integer,
+  jsonb,
+  pgTable,
+  point,
+  primaryKey,
+  serial,
+  timestamp,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 export const gamesTable = pgTable('games', {
   id: serial('id').primaryKey(),
@@ -55,3 +66,14 @@ export const ipInfoTable = pgTable('ip_info', {
   timezone: varchar('timezone', { length: 100 }),
   createdAt: timestamp('created_at').defaultNow(),
 });
+
+export const tableStateTable = pgTable(
+  'table_state',
+  {
+    channel: varchar('channel', { length: 255 }).notNull(),
+    kind: varchar('kind', { length: 32 }).notNull(),
+    payload: jsonb('payload').notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.channel, table.kind] })]
+);

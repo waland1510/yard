@@ -4,7 +4,7 @@ const GAME_LIFETIME_MS = 24 * 60 * 60_000;
 
 type HiddenCard = Omit<FoundCard, 'finder'>;
 
-interface Deck {
+export interface CallingCardDeck {
   left: number;
   hidden: HiddenCard[];
   touchedAt: number;
@@ -13,10 +13,28 @@ interface Deck {
 /** Keeps Mr. X's cards on the server until a detective reaches them, because every client
  *  receives everything that is broadcast. */
 export class CallingCardRegistry {
-  private readonly decks = new Map<string, Deck>();
+  private readonly decks = new Map<string, CallingCardDeck>();
 
   left(channel: string): number {
     return this.decks.get(channel)?.left ?? CARDS_PER_GAME;
+  }
+
+  snapshot(channel: string): CallingCardDeck | undefined {
+    const deck = this.decks.get(channel);
+    if (!deck) return undefined;
+    return {
+      left: deck.left,
+      touchedAt: deck.touchedAt,
+      hidden: deck.hidden.map((card) => ({ ...card })),
+    };
+  }
+
+  restore(channel: string, deck: CallingCardDeck): void {
+    this.decks.set(channel, {
+      left: deck.left,
+      touchedAt: deck.touchedAt,
+      hidden: deck.hidden.map((card) => ({ ...card })),
+    });
   }
 
   leave(channel: string, card: { text: unknown; node: number; round: number }, now: number): boolean {

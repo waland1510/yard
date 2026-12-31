@@ -36,6 +36,20 @@ describe('callingCardRegistry', () => {
     registry.leave('new', card(1), DAY_MS + 1);
     expect(registry.pickUp('old', 1, 'detective1')).toEqual([]);
   });
+
+  it('snapshotAndRestore_rebuildsHiddenCardsAndRemainingCount', () => {
+    const before = new CallingCardRegistry();
+    before.leave('game', card(67, 4), 100);
+    const saved = before.snapshot('game');
+    expect(saved).toEqual({ left: 2, touchedAt: 100, hidden: [{ text: 'Too slow', node: 67, round: 4 }] });
+
+    const after = new CallingCardRegistry();
+    if (saved) after.restore('game', saved);
+    expect(after.left('game')).toBe(2);
+    expect(after.pickUp('game', 67, 'detective2')).toEqual([
+      { text: 'Too slow', node: 67, round: 4, finder: 'detective2' },
+    ]);
+  });
 });
 
 describe('cleanTaunt', () => {
