@@ -7,7 +7,7 @@
 //   GET  /api/games/:id    — fetch full GameState by channel
 //   POST /api/geo          — record the player's visit location under their name
 
-import { type Difficulty, type GameLength, type GameState, rulesFor } from '@yard/shared-utils';
+import { type Broadcast, type Difficulty, type GameLength, type GameState, rulesFor } from '@yard/shared-utils';
 import type { ThemeName } from '../core/theme-registry';
 
 const DEFAULT_BASE = 'http://localhost:3000';
@@ -144,4 +144,39 @@ export function recordVisit(username: string): void {
 export function makeMockChannel(): string {
   const id = Math.random().toString(36).slice(2, 9);
   return `mock-${id}`;
+}
+
+const WATCH_TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export async function createBroadcast(channel: string): Promise<string | null> {
+  try {
+    const response = await fetch(`${baseUrl()}/api/games/${encodeURIComponent(channel)}/broadcast`, {
+      method: 'POST',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      referrerPolicy: 'no-referrer',
+    });
+    if (!response.ok) return null;
+    const { token } = await response.json();
+    return typeof token === 'string' && WATCH_TOKEN.test(token) ? token : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Never treat a watch token as a game code, including on connection failure. */
+export async function getBroadcast(token: string, signal: AbortSignal): Promise<Broadcast | null | undefined> {
+  if (!WATCH_TOKEN.test(token)) return null;
+  try {
+    const response = await fetch(`${baseUrl()}/api/broadcasts/${token}`, {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
+      referrerPolicy: 'no-referrer',
+      cache: 'no-store',
+      credentials: 'omit',
+      redirect: 'error',
+    });
+    if (!response.ok) return NO_SUCH_GAME.includes(response.status) ? null : undefined;
+    return await response.json();
+  } catch {
+    return undefined;
+  }
 }

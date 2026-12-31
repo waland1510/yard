@@ -6,6 +6,7 @@ import { PICTURES } from '../tour/pictures';
 import { ErrorBoundary } from './error-boundary';
 
 // A shared daily case opens on a phone in seconds: it must not wait for the 3D city.
+const BroadcastPage = lazy(async () => ({ default: (await import('../broadcast/broadcast-page')).BroadcastPage }));
 const Game = lazy(async () => ({ default: (await import('./game')).Game }));
 const DailyPage = lazy(async () => ({ default: (await import('../daily/daily-page')).DailyPage }));
 const ChallengePage = lazy(async () => ({ default: (await import('../setup/challenge-page')).ChallengePage }));
@@ -44,6 +45,7 @@ export function Root() {
               <Route path="/challenge" element={<ChallengePage />} />
               <Route path="/tour" element={<TourRoute />} />
               <Route path="/training" element={<TrainingPage />} />
+              <Route path="/watch/:token" element={<BroadcastPage />} />
               <Route path="/game/:channel" element={<Game />} />
               <Route path="*" element={<SetupRoute />} />
             </Routes>

@@ -2,11 +2,13 @@ import './settings-panel.css';
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { type GraphicsQuality, resolveQualityTier } from '../core/device-surface';
+import { sendLink } from '../core/invite';
 import type { JourneyMode } from '../core/journey-timing';
 import { isSeasonal, SEASON_LOOKS } from '../core/seasons';
 import { getTheme, isInLondon } from '../core/theme-registry';
 import { type Feel, SENSITIVITY, VIEW } from '../core/walking-feel';
 import { wording } from '../i18n/wording';
+import { createBroadcast } from '../net/rest-client';
 import { selectCallAvailable, selectCallJoined, selectOthersInCall, useCallStore } from '../stores/call-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import {
@@ -294,6 +296,44 @@ function Row({ icon, onClick, children }: { icon: IconName; onClick: () => void;
   );
 }
 
+function BroadcastLink({ channel }: { channel: string }) {
+  const words = t.atTheTable.broadcast;
+  const [url, setUrl] = useState('');
+  const [state, setState] = useState<'idle' | 'creating' | 'failed' | 'copied' | 'manual'>('idle');
+  // Let a fresh tap open the native share sheet, even if creating the link took seconds.
+  async function share() {
+    if (!url) {
+      if (state === 'creating') return;
+      setState('creating');
+      const token = await createBroadcast(channel);
+      if (token) setUrl(`${window.location.origin}/watch/${token}`);
+      setState(token ? 'idle' : 'failed');
+      return;
+    }
+    const result = await sendLink(url, words.watch);
+    setState(result === 'failed' ? 'manual' : result === 'copied' ? 'copied' : 'idle');
+  }
+  return (
+    <>
+      <Row icon={state === 'copied' ? 'check' : 'eye'} onClick={share}>
+        {state === 'copied' ? t.atTheTable.copied : url ? words.share : words.create}
+        <small aria-live="polite">
+          {state === 'creating' ? words.connecting : state === 'failed' ? words.failed : words.about}
+        </small>
+      </Row>
+      {state === 'manual' && (
+        <input aria-label={words.share} readOnly value={url} onFocus={(event) => event.target.select()} />
+      )}
+      {url && (
+        <a href={url} className="settings-row" target="_blank" rel="noreferrer">
+          <Icon name="play" size={20} />
+          {words.watch}
+        </a>
+      )}
+    </>
+  );
+}
+
 function TableSettings({ onPair, onClose }: { onPair: () => void; onClose: () => void }) {
   const words = t.atTheTable;
   const { channel, copied, invite } = useInvite();
@@ -314,6 +354,7 @@ function TableSettings({ onPair, onClose }: { onPair: () => void; onClose: () =>
           <small>{words.game(channel)}</small>
         </Row>
       )}
+      {shared && <BroadcastLink key={channel} channel={channel} />}
       {canCall && !onPhone && (
         <Row
           icon="camera"

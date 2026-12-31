@@ -18,11 +18,13 @@ it('routes_inThisFolder_areTheseAndNoOthers', async () => {
   await app.ready();
   expect([...offered].sort()).toEqual([
     'GET /api',
+    'GET /api/broadcasts/:token',
     'GET /api/games/:channel',
     'GET /api/geo',
     'GET /api/health',
     'PATCH /api/players/:id',
     'POST /api/games',
+    'POST /api/games/:channel/broadcast',
     'POST /api/geo',
   ]);
   await app.close();

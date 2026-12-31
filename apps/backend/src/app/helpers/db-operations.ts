@@ -1,6 +1,6 @@
 import type { GameState, RoleType } from '@yard/shared-utils';
-import { and, asc, eq, isNull, ne, or, sql } from 'drizzle-orm';
-import { gamesTable, movesTable, playersTable } from '../helpers/pg-tables';
+import { and, asc, eq, gt, isNull, ne, or, sql } from 'drizzle-orm';
+import { gamesTable, movesTable, playersTable, tableStateTable } from '../helpers/pg-tables';
 import { openDatabase } from './open-database';
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -133,4 +133,36 @@ export async function setSeat(
 
 export async function pingDatabase(): Promise<void> {
   await db.execute(sql`select 1`);
+}
+
+// Use an independent capability, never the player invite code. The table_state
+// primary key gives every viewer an indexed lookup and startup prunes old rows.
+const LINK_LIFETIME = 24 * 60 * 60_000;
+
+export async function issueBroadcast(game: StoredGame): Promise<string> {
+  const token = crypto.randomUUID();
+  await db.insert(tableStateTable).values({
+    kind: 'broadcast',
+    channel: token,
+    payload: { channel: game.channel, id: game.id },
+    updatedAt: new Date(),
+  });
+  return token;
+}
+
+export async function readBroadcastGame(token: string): Promise<StoredGame | null> {
+  const [row] = await db
+    .select({ payload: tableStateTable.payload })
+    .from(tableStateTable)
+    .where(
+      and(
+        eq(tableStateTable.channel, token),
+        eq(tableStateTable.kind, 'broadcast'),
+        gt(tableStateTable.updatedAt, new Date(Date.now() - LINK_LIFETIME))
+      )
+    );
+  const link = row?.payload as { channel?: string; id?: number } | undefined;
+  if (!link?.channel || !link.id) return null;
+  const game = await hasActiveGame(link.channel);
+  return game?.id === link.id ? game : null;
 }

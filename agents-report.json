@@ -7978,5 +7978,59 @@
       "timestamp": "2026-12-31T01:37:01Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.98,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "shared-utils/src/lib/broadcast.ts, apps/backend/src/app/routes/broadcasts.ts, apps/backend/src/app/helpers/db-operations.ts",
+        "action": "modified",
+        "summary": "Issue independent 24-hour watch links and return only public move history and detective positions."
+      },
+      {
+        "file": "apps/frontend/src/broadcast/, apps/frontend/src/three/broadcast-camera.ts",
+        "action": "created",
+        "summary": "Direct live and replay cameras, captions and optional on-device commentary from public moves."
+      },
+      {
+        "file": "apps/frontend/src/app/root.tsx, apps/frontend/src/hud/settings-panel.tsx, apps/frontend/src/net/rest-client.ts, apps/frontend/src/i18n/",
+        "action": "modified",
+        "summary": "Open the read-only viewer separately from a player session and share its link in five languages."
+      },
+      {
+        "file": "docs/decisions/2026-12-31-spectator-links.md",
+        "action": "created",
+        "summary": "Explain how to share a chase, what viewers can see and how the feed updates."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Only official sightings reach a viewer",
+        "method": "Fastify injection tests and an isolated PostgreSQL database behind the built server",
+        "passed": true,
+        "evidence": "Verified identical responses for different hidden journeys, quick and full reveals, secret tickets, both halves of a double and expired links."
+      },
+      {
+        "check": "Watch on desktop and mobile",
+        "method": "Headless Chrome against production bundles with simulated feeds for all five worlds and a separate local Fastify and PostgreSQL run",
+        "passed": true,
+        "evidence": "Checked the camera, captions, replay strip, automatic return to live play, expiry and Data Saver. No game requests or player sockets opened."
+      },
+      {
+        "check": "Regression checks",
+        "method": "Nx tests, type checks, builds, React Doctor and Biome",
+        "passed": true,
+        "evidence": "8,957 frontend tests and 385 backend tests passed. Both applications built. React Doctor reported no issues."
+      }
+    ],
+    "audit": {
+      "intent_ref": "Read-only spectator broadcasts with cinematic cameras, live commentary and dramatic replays",
+      "timestamp": "2026-12-31T13:30:11Z",
+      "agent_version": "1.0"
+    }
   }
 ]
