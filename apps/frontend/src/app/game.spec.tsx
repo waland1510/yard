@@ -800,15 +800,27 @@ describe('an answer on its way while the table goes on', () => {
       expect(useGameStateStore.getState()).toMatchObject({ status: 'finished', winner: 'detective1' });
     });
 
-    it('game_mrXsLastMove_isOverOnceTheServerSaysSo', async () => {
+    it('game_mrXsLastMove_isOverOnceTheDetectivesHaveAnsweredIt', async () => {
       const { hears, sent } = await makes('culprit', lastRound, /^Taxi to/);
       expect(useGameStateStore.getState()).toMatchObject({ status: 'active', currentTurn: 'detective1' });
       const turns: string[] = [];
       const stop = useGameStateStore.subscribe(({ currentTurn }) => turns.push(currentTurn));
-      act(() => hears?.onMakeMove?.({ ...sent, role: 'culprit', currentTurn: 'culprit' }));
+      act(() => hears?.onMakeMove?.({ ...sent, role: 'culprit', currentTurn: 'detective1' }));
       stop();
-      expect(useGameStateStore.getState()).toMatchObject({ status: 'finished', winner: 'culprit' });
       expect(turns).not.toContain('culprit');
+      expect(useGameStateStore.getState()).toMatchObject({ status: 'active', currentTurn: 'detective1' });
+      act(() => hears?.onMakeMove?.({ role: 'detective5', type: 'taxi', position: 27, currentTurn: 'culprit' }));
+      act(() => hears?.onEndGame?.({ winner: 'culprit' }));
+      expect(useGameStateStore.getState()).toMatchObject({ status: 'finished', winner: 'culprit' });
+    });
+
+    it('game_mrXIsFoundInTheLastRound_isAnArrest', async () => {
+      const { hears, sent } = await makes('culprit', lastRound, /^Taxi to/);
+      act(() => hears?.onMakeMove?.({ ...sent, role: 'culprit', currentTurn: 'detective1' }));
+      const arrest = { role: 'detective1', type: 'taxi', position: sent.position } as const;
+      act(() => hears?.onMakeMove?.({ ...arrest, currentTurn: 'culprit' }));
+      act(() => hears?.onEndGame?.({ winner: 'detectives' }));
+      expect(useGameStateStore.getState()).toMatchObject({ status: 'finished', winner: 'detective1' });
     });
 
     const catching = { role: 'detective1', type: 'taxi', position: 15 } as const;

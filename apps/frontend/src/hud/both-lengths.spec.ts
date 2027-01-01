@@ -4,6 +4,7 @@ import {
   GAME_GRAPH,
   type GameRules,
   type Move,
+  nextStep,
   type Player,
   QUICK_GAME,
   type RoleType,
@@ -12,7 +13,7 @@ import { buildChaseStory } from '../core/chase-story';
 import { escapeRoutes, lastSeen } from '../core/last-seen';
 import { movesUntilReveal, nodeDisplayName } from '../core/map-data';
 import { describeMove } from '../core/move-feed';
-import { culpritEscaped, culpritMoveCount } from '../core/move-validator';
+import { culpritMoveCount } from '../core/move-validator';
 import { watchNet } from '../core/net-closing';
 import { remarkAfter } from '../core/radio-banter';
 import { freshSighting, writeRevealReport } from '../core/reveal-report';
@@ -106,8 +107,13 @@ describe.each([FULL_GAME, QUICK_GAME])('what the detectives learn in a $length g
     expect(closed).toEqual(rules.reveals);
   });
 
-  it('lastRound_isASightingAndAnEscape', () => {
-    expect(roundsWhere((log) => culpritEscaped(log, rules))).toEqual([rules.rounds]);
+  it('lastRound_isASightingThatTheDetectivesAnswerBeforeHeHasEscaped', () => {
+    const seated = players.map((player) => ({ ...player, ...rules.tickets.detective }));
+    const endings = moves.map((_, i) => nextStep({ players: seated, moves: moves.slice(0, i + 1) }, rules).ending);
+    const answers = STARTS.length - 1;
+    expect(endings.slice(0, -1).every((ending) => ending === undefined)).toBe(true);
+    expect(endings.slice(-answers - 1, -1)).toHaveLength(answers);
+    expect(nextStep({ players: seated, moves }, rules, 'detective5')).toEqual({ ending: 'escaped', winner: 'culprit' });
     expect(writeRevealReport(moves, players, theme, rules)?.nextIn).toBeNull();
   });
 });

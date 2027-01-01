@@ -112,7 +112,7 @@ describe('RevealSequence', () => {
     expect(useRunnerStore.getState().revealing).toBe(false);
   });
 
-  it('revealSequence_hisLastMove_leavesItToTheEnding', () => {
+  it('revealSequence_hisLastMove_isShownBecauseTheDetectivesStillAnswerIt', () => {
     const his = state.moves.filter(({ role }) => role === 'culprit');
     act(() =>
       useGameStateStore.setState({ moves: Array.from({ length: FULL_GAME.rounds - 1 }, (_, i) => his[i % his.length]) })
@@ -120,7 +120,7 @@ describe('RevealSequence', () => {
     render(<RevealSequence />);
     surface();
     expect(useGameStateStore.getState().status).toBe('active');
-    expect(screen.queryByRole('region', { name: 'Sighting' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Sighting' })).toBeTruthy();
   });
 
   it('revealSequence_noPicture_stillReportsThenCloses', () => {

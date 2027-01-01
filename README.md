@@ -117,7 +117,7 @@ Each one is written for its own players, with its own jokes, street names and ra
 
 1. **Everyone starts on a different stop**, dealt at random. Mr. X moves first each round, then the detectives, and every ride costs a ticket.
 2. **Detectives win** by landing on his stop, or by leaving him nowhere to go.
-3. **Mr. X wins** by staying free until the last round, or if every detective is stuck.
+3. **Mr. X wins** by staying free to the end of the last round, or if every detective is stuck.
 4. **He has tricks.** A secret ticket hides how he travelled and is the only way onto the ferry. A double ticket gives him two moves in a row.
 
 | | Quick game | Full game |

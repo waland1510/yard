@@ -5,9 +5,10 @@
 import './special-moves.css';
 import { useEffect } from 'react';
 import { play as playSfx } from '../core/audio-bus';
+import { culpritMoveCount } from '../core/move-validator';
 import { getTheme } from '../core/theme-registry';
 import { wording } from '../i18n/wording';
-import { useGameStateStore } from '../stores/game-state-store';
+import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { selectTravelling, useJourneyStore } from '../stores/journey-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { usePointerLocked } from './calm';
@@ -60,13 +61,14 @@ export function SpecialMoves() {
   const secretTickets = me?.secretTickets ?? 0;
   const doubleTickets = me?.doubleTickets ?? 0;
   const isMyTurn = currentTurn === 'culprit';
+  const oneMoveLeft = useGameStateStore((s) => culpritMoveCount(s.moves) + 1 >= selectRules(s).rounds);
 
   const theme = getTheme(themeId);
 
   const secretDisabled = !isMyTurn || secretTickets <= 0;
   // Once you've already committed leg 1 of a double, the double button is locked in
   // (you can't toggle off mid-double). Visually we show it as still armed for leg 2.
-  const doubleDisabled = !isMyTurn || isDoubleMove || (doubleTickets <= 0 && !pendingDouble);
+  const doubleDisabled = !isMyTurn || isDoubleMove || oneMoveLeft || (doubleTickets <= 0 && !pendingDouble);
 
   const toggleSecret = () => {
     setPendingSecret(!pendingSecret);

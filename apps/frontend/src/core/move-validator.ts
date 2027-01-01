@@ -175,8 +175,8 @@ export function culpritMoveCount(moves: readonly Move[]): number {
   return moves.filter((m) => m.role === 'culprit').length;
 }
 
-/** Mr. X wins by surviving every round. */
-export function culpritEscaped(moves: readonly Move[], { rounds }: GameRules): boolean {
+/** Not yet an escape: the detectives still answer his last move. */
+export function madeLastMove(moves: readonly Move[], { rounds }: GameRules): boolean {
   return culpritMoveCount(moves) >= rounds;
 }
 
@@ -191,7 +191,8 @@ export function deriveWinner(
   rules: GameRules
 ): RoleType | null {
   if (hint === 'culprit' || players.some((p) => p.role === hint)) return hint as RoleType;
-  const { winner = null } = nextStep({ players, moves }, rules);
+  // Games used to end on his last move, before the detectives had answered it.
+  const { winner = madeLastMove(moves, rules) ? 'culprit' : null } = nextStep({ players, moves }, rules);
   return hint === 'detectives' && winner === 'culprit' ? null : winner;
 }
 

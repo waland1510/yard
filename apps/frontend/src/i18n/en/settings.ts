@@ -205,7 +205,7 @@ const rules = {
         title: 'Turns',
         items: [
           'Everyone starts on a different stop, dealt at random.',
-          `${x} moves first in every round, then each detective in order.`,
+          `${x} moves first in every round, then each detective in order. That goes for the last round too.`,
           `A move takes you along one line to the next stop, for one ticket of that kind: ${t.taxi} (yellow), ${t.bus} (green) or ${t.underground} (red).`,
           'Two detectives can’t share a stop. A detective who can’t afford any move sits the turn out.',
         ],

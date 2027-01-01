@@ -9,7 +9,7 @@ import { focusTick } from '../core/focus-tick';
 import { createFootsteps, type Footsteps, type Ground } from '../core/footsteps';
 import { compassFromDelta, isRevealRound, landmarkScene, nodeDisplayName } from '../core/map-data';
 import { describeMove } from '../core/move-feed';
-import { culpritEscaped, culpritMoveCount, isCapture, validateMove } from '../core/move-validator';
+import { culpritMoveCount, isCapture, madeLastMove, validateMove } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
 import { replay, useReplay } from '../core/replay-singleton';
 import { type Season, timeOfYear } from '../core/seasons';
@@ -676,7 +676,8 @@ export function Game({ onNoWebGL }: { onNoWebGL?: () => void }) {
         } else if (caught) {
           store.setFinished(role);
           notifications.push('capture', t.toasts.captured(suspect()));
-        } else if (role === 'culprit' && culpritEscaped(movesNow, rules)) {
+        } else if (role === 'culprit' && madeLastMove(movesNow, rules)) {
+          // No detective is there to answer it in a demo.
           store.setFinished('culprit');
           notifications.push('capture', t.toasts.escaped(suspect()));
         } else if (!useDouble && !(useTouch && leg)) {

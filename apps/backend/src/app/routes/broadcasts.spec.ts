@@ -87,3 +87,12 @@ it('is byte identical across different hidden journeys, identities and ticket ba
   delete game.moves[0].role;
   expect((await app.inject(url)).statusCode).toBe(503);
 });
+
+it('says that he escaped in an old game, which ended on his last move', async () => {
+  const game = table();
+  const hisLast: Move = { role: 'culprit', position: 144, type: 'taxi' };
+  game.moves = Array.from({ length: RULES.full.rounds }, () => hisLast);
+  game.status = 'finished';
+  vi.mocked(readBroadcastGame).mockResolvedValue(game);
+  expect((await app.inject(url)).json<Broadcast>()).toMatchObject({ finished: true, winner: 'culprit' });
+});

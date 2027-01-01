@@ -1042,27 +1042,55 @@ const AI_SQUAD = ['detective2', 'detective3', 'detective4', 'detective5'] as con
 it.each([
   ['quick', 12],
   ['seats', 24],
-] as const)('lastRound_ofA %s Game_endsItForEveryoneAndStopsTheAi', async (code, rounds) => {
+] as const)('lastRound_ofA %s Game_endsOnceTheDetectivesHaveAnswered', async (code, rounds) => {
   const roundOver: Move = { role: 'detective5', type: 'taxi', position: 90 };
   deal(AI_SQUAD, [...played(rounds - 2), roundOver], code);
   const mrX = await join('culprit', 'Val', rounds);
-  await join('detective1', 'Ada', rounds);
+  const ada = await join('detective1', 'Ada', rounds);
   mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 150 });
   await vi.waitFor(() => expect(game.moves).toHaveLength(2 * rounds - 2));
   await settle();
   expect(game.status).toBe('active');
 
   game.moves.push(roundOver);
-  mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 151 });
+  mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 199 });
+  await vi.waitFor(() => expect(ada.heard.at(-1)?.data).toMatchObject({ position: 199, currentTurn: 'detective1' }));
+  await settle();
+  expect(game.status).toBe('active');
+
+  ada.send('makeMove', { role: 'detective1', type: 'taxi', position: 77 });
   await vi.waitFor(() => expect(game.status).toBe('finished'));
   await settle();
-  expect(movers().at(-1)).toBe('culprit');
+  expect(movers().slice(-6)).toEqual(['culprit', 'detective1', ...AI_SQUAD]);
   expect(mrX.heard.filter(({ type }) => type === 'endGame').map(({ data }) => data.winner)).toEqual(['culprit']);
+});
+
+it('lastRound_whenADetectiveLandsOnHim_isAnArrest', async () => {
+  deal(AI_SQUAD, [...played(11), { role: 'detective5', type: 'taxi', position: 90 }], 'quick');
+  const mrX = await join('culprit', 'Val', 12);
+  const ada = await join('detective1', 'Ada', 12);
+  mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 151 });
+  await vi.waitFor(() => expect(ada.heard.at(-1)?.data.currentTurn).toBe('detective1'));
+  ada.send('makeMove', { role: 'detective1', type: 'taxi', position: 151 });
+  await vi.waitFor(() => expect(game.status).toBe('finished'));
+  await settle();
+  expect(movers().at(-1)).toBe('detective1');
+  expect(mrX.heard.filter(({ type }) => type === 'endGame').map(({ data }) => data.winner)).toEqual(['detectives']);
+});
+
+it('lastRound_withADoubleTicket_tellsTheDetectivesThatItIsTheirTurn', async () => {
+  deal(AI_SQUAD, [...played(11), { role: 'detective5', type: 'taxi', position: 90 }], 'quick');
+  const mrX = await join('culprit', 'Val', 12);
+  const ada = await join('detective1', 'Ada', 12);
+  mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 151, double: true });
+  await vi.waitFor(() => expect(ada.heard.at(-1)?.data).toMatchObject({ position: 151, currentTurn: 'detective1' }));
 });
 
 it('lastRound_whenTheAiIsMrX_endsTheGameToo', async () => {
   deal(['culprit', ...AI_SQUAD], [...played(11), { role: 'detective5', type: 'taxi', position: 90 }], 'quick');
   const ada = await join('detective1', 'Ada', 12);
+  await vi.waitFor(() => expect(movers().at(-1)).toBe('culprit'));
+  ada.send('makeMove', { role: 'detective1', type: 'taxi', position: 77 });
   await vi.waitFor(() => expect(game.status).toBe('finished'));
   await settle();
   expect(movers().filter((role) => role === 'culprit')).toHaveLength(12);
@@ -1197,18 +1225,17 @@ it('cornered_whileMrXIsAway_endsWithoutWaitingForHim', async () => {
   expect(endings(eve)).toEqual(['detective4']);
 });
 
-it('lastRound_whenHisPageAnnouncesTheEscapeToo_everyoneStillSeesTheLastMove', async () => {
+it('lastRound_whenHisPageAnnouncesAnEscapeTooSoon_theDetectivesStillAnswer', async () => {
   deal(AI_SQUAD, [...played(11), { role: 'detective5', type: 'taxi', position: 90 }], 'quick');
   const mrX = await join('culprit', 'Val', 12);
   const ada = await join('detective1', 'Ada', 12);
   mrX.send('makeMove', { role: 'culprit', type: 'taxi', position: 151 });
   mrX.send('endGame', { winner: 'culprit' });
-  await vi.waitFor(() => expect(game.status).toBe('finished'));
+  await vi.waitFor(() => expect(movers().at(-1)).toBe('culprit'));
   await settle();
-  expect(ada.heard.slice(-2).map(({ type, data }) => [type, data.position ?? data.winner])).toEqual([
-    ['makeMove', 151],
-    ['endGame', 'culprit'],
-  ]);
+  expect(game.status).toBe('active');
+  expect(ada.heard.filter(({ type }) => type === 'endGame')).toEqual([]);
+  expect(ada.heard.at(-1)?.data).toMatchObject({ position: 151, currentTurn: 'detective1' });
 });
 
 it('stranded_detective_losesTheirTurnAndTheNextOnePlays', async () => {

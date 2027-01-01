@@ -23,17 +23,17 @@ and a reconnecting page must all agree on the choice, and the live database has 
 - Only normal games may ask the Jev model, so that the level means the same everywhere.
 - "Quick play", challenges and the first case don't offer the choice and play as before.
 
-How often Mr. X escapes, in simulated games against the computer (300 to 400 for each number, so give or
-take five):
+How often Mr. X escapes, in simulated games against the computer (600 for each quick number and 300 for
+each full one, so give or take five), measured again after `2026-12-31-the-last-round.md`:
 
 | The computer plays | Quick | Full |
 |--------------------|-------|------|
-| Mr. X, easy        | 28%   | 15%  |
-| Mr. X, normal      | 42%   | 42%  |
-| Mr. X, hard        | 57%   | 63%  |
-| Detectives, easy   | 70%   | 60%  |
-| Detectives, normal | 42%   | 42%  |
-| Detectives, hard   | 21%   | 26%  |
+| Mr. X, easy        | 20%   | 14%  |
+| Mr. X, normal      | 36%   | 42%  |
+| Mr. X, hard        | 48%   | 62%  |
+| Detectives, easy   | 62%   | 63%  |
+| Detectives, normal | 36%   | 42%  |
+| Detectives, hard   | 20%   | 26%  |
 
 Measure again after changing any of them, for example:
 

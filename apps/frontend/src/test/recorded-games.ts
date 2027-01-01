@@ -36,7 +36,7 @@ export const QUICK_ESCAPE: RecordedGame = {
 0t109 1b124 2u153 3b156 4u185 5t154
 0t110 1t111 2u163 3b184 4b157 5t153
 0t99 1t110 2u111 3b180 4t156 5b124
-0t80`,
+0t80 1t98 2b100 3t165 4t140 5t111`,
 };
 
 export const QUICK_CORNERED: RecordedGame = {

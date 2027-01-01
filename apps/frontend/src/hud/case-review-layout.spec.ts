@@ -550,7 +550,7 @@ describe('markFor', () => {
       ghost: false,
     });
     expect(markFor(pointOf(QUICK_ESCAPE, 'escaped'), fileOf(QUICK_ESCAPE).review.steps)).toEqual({
-      from: 111,
+      from: 100,
       to: 80,
       role: 'detective2',
       ghost: false,

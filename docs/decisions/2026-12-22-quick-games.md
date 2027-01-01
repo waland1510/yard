@@ -19,7 +19,7 @@ column for the length, and pages opened before a release keep running after it.
   forgetting them does not compile.
 - Pages say how many rounds they expect when they fetch or join a game. The server turns away a page
   that does not name a quick game's rounds. Full games are never checked.
-- The server now ends the game itself after Mr. X's last round. Before, only a page did.
+- The server now ends the game itself after the last round. Before, only a page did.
 
 The quick rules, with the crafty Mr. X against the heuristic detectives:
 
@@ -29,8 +29,8 @@ The quick rules, with the crafty Mr. X against the heuristic detectives:
 | Mr. X is seen after | 2, 4, 7, 10, 12                | 3, 8, 13, 18, 24               |
 | Detective tickets   | 8 taxi, 5 bus, 3 tube          | 10 taxi, 8 bus, 4 tube         |
 | Mr. X's tickets     | 12 taxi, 4 bus, 2 tube, 2 secret, 1 double | 24 of each, 5 secret, 2 double |
-| Mr. X escapes       | 38-44% (four runs of 300)      | 36-42% (four runs of 200-400)  |
-| Mean rounds played  | 9.8                            | 17                             |
+| Mr. X escapes       | 36% (two runs of 300)          | 36-42% (four runs of 200-400)  |
+| Mean rounds played  | 9.7                            | 17                             |
 
 The times players are told allow 40 seconds a round for a game that goes the whole distance: 15 for the
 moves themselves, measured in the browser with five AI seats, and about 25 to think, which is a guess.

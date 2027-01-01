@@ -440,7 +440,7 @@ async function addToBoard(
       ...move,
       after: game.moves.length,
       // The first half of a double leaves the turn as it is. Told so, older pages would offer a third move.
-      ...(!double && { currentTurn: next.turn ?? 'culprit' }),
+      ...(!(double && next.turn === 'culprit') && { currentTurn: next.turn ?? 'culprit' }),
       ...(aiDecision && { aiDecision }),
     },
   });

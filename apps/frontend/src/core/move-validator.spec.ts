@@ -2,9 +2,9 @@ import { FULL_GAME, type Move, type Player } from '@yard/shared-utils';
 import { corneredGame } from '../test/cornered-game';
 import {
   blockedStops,
-  culpritEscaped,
   deriveWinner,
   legalDestinations,
+  madeLastMove,
   spendsSecretTicket,
   validateMove,
 } from './move-validator';
@@ -118,25 +118,25 @@ describe('spendsSecretTicket', () => {
   });
 });
 
-describe('culpritEscaped', () => {
+describe('madeLastMove', () => {
   const culpritMoves = (n: number): Move[] =>
     Array.from({ length: n }, (_, i) => ({ role: 'culprit', type: 'taxi', position: i + 1 }));
 
-  it('culpritEscaped_fewerThanTotalRounds_returnsFalse', () => {
-    expect(culpritEscaped(culpritMoves(FULL_GAME.rounds - 1), FULL_GAME)).toBe(false);
+  it('madeLastMove_fewerThanTotalRounds_returnsFalse', () => {
+    expect(madeLastMove(culpritMoves(FULL_GAME.rounds - 1), FULL_GAME)).toBe(false);
   });
 
-  it('culpritEscaped_totalRoundsReached_returnsTrue', () => {
-    expect(culpritEscaped(culpritMoves(FULL_GAME.rounds), FULL_GAME)).toBe(true);
+  it('madeLastMove_totalRoundsReached_returnsTrue', () => {
+    expect(madeLastMove(culpritMoves(FULL_GAME.rounds), FULL_GAME)).toBe(true);
   });
 
-  it('culpritEscaped_detectiveMovesOnly_returnsFalse', () => {
+  it('madeLastMove_detectiveMovesOnly_returnsFalse', () => {
     const moves: Move[] = Array.from({ length: 30 }, () => ({
       role: 'detective1',
       type: 'taxi',
       position: 1,
     }));
-    expect(culpritEscaped(moves, FULL_GAME)).toBe(false);
+    expect(madeLastMove(moves, FULL_GAME)).toBe(false);
   });
 });
 
@@ -151,7 +151,7 @@ describe('deriveWinner', () => {
     expect(deriveWinner('culprit', players, [], FULL_GAME)).toBe('culprit');
   });
 
-  it('deriveWinner_noHintAndCulpritEscaped_returnsCulprit', () => {
+  it('deriveWinner_ofAnOldGameThatEndedOnHisLastMove_returnsCulprit', () => {
     const players = [player('culprit', 8), player('detective1', 1)];
     const moves: Move[] = Array.from({ length: FULL_GAME.rounds }, () => ({
       role: 'culprit',

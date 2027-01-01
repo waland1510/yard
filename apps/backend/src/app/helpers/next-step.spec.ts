@@ -64,10 +64,41 @@ describe('nextStep', () => {
     expect(nextStep({ players: squad(walled), moves }, FULL_GAME)).toEqual({ turn: 'detective5' });
   });
 
-  it('nextStep_afterHisLastRound_isAnEscapeEvenWhenHeIsWalledIn', () => {
-    const moves = Array.from({ length: 12 }, () => by('culprit', DEAD_END));
-    expect(nextStep({ players: squad(walled), moves }, QUICK_GAME)).toEqual({ ending: 'escaped', winner: 'culprit' });
-    expect(nextStep({ players: squad(walled), moves }, FULL_GAME)).toEqual({ turn: 'detective1' });
+  describe('in the last round', () => {
+    const hisLast = Array.from({ length: 12 }, () => by('culprit', DEAD_END));
+    const answered = [...hisLast, by('detective4', EXITS[1])];
+    const freedom = { ending: 'escaped', winner: 'culprit' };
+
+    it('nextStep_afterHisLastMove_isTheDetectivesTurn', () => {
+      expect(nextStep({ players: squad({}), moves: hisLast }, QUICK_GAME)).toEqual({ turn: 'detective1' });
+      expect(nextStep({ players: squad({}), moves: answered }, QUICK_GAME)).toEqual({ turn: 'detective5' });
+    });
+
+    it('nextStep_whenADetectiveReachesHimInTheLastRound_isAnArrest', () => {
+      const moves = [...answered, by('detective5', DEAD_END)];
+      const players = squad({ detective5: DEAD_END });
+      expect(nextStep({ players, moves }, QUICK_GAME)).toEqual({ ending: 'caught', winner: 'detective5' });
+    });
+
+    it('nextStep_onceEveryDetectiveHasAnswered_isAnEscapeEvenWhenHeIsWalledIn', () => {
+      const moves = [...answered, by('detective5', 21)];
+      expect(nextStep({ players: squad(walled), moves }, QUICK_GAME)).toEqual(freedom);
+      expect(nextStep({ players: squad(walled), moves }, FULL_GAME)).toMatchObject({ ending: 'cornered' });
+      expect(nextStep({ players: squad({}), moves: answered }, QUICK_GAME, 'detective5')).toEqual(freedom);
+    });
+
+    it('nextStep_whenNoDetectiveCanAnswer_isAnEscape', () => {
+      const players = squad({}).map((player) =>
+        player.role === 'culprit' ? player : { ...player, ...NO_TICKETS, secretTickets: undefined }
+      );
+      expect(nextStep({ players, moves: hisLast }, QUICK_GAME)).toEqual(freedom);
+    });
+
+    it('nextStep_afterADoubleTicketOnHisLastMove_givesHimNoSecondHalf', () => {
+      const moves = [...hisLast.slice(1), by('culprit', DEAD_END, { double: true })];
+      expect(nextStep({ players: squad({}), moves }, QUICK_GAME)).toEqual({ turn: 'detective1' });
+      expect(nextStep({ players: squad({}), moves }, FULL_GAME)).toEqual({ turn: 'culprit' });
+    });
   });
 
   it('canMove_whenOnlyTheFerryIsLeft_needsASecretTicket', () => {

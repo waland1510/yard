@@ -15,7 +15,7 @@ without a move was skipped, a reloaded page waited for that detective for ever.
 - `nextStep` in `shared-utils/src/lib/next-step.ts` answers both questions for the server, the page, demo
   games and the simulator. A game ends `caught`, `cornered`, `escaped` or `stranded`.
 - Mr. X is cornered when his turn comes and no stop is free that he holds a ticket for. A secret ticket
-  opens every route, ferries included. After his last round he has escaped, walled in or not.
+  opens every route, ferries included. After the last round he has escaped, walled in or not.
 - A detective without a move is skipped. If none of the five can move, Mr. X escapes.
 - In a game on the server, only the server ends it. A page's own `endGame` message is ignored.
 - The server names the detective who closed the last way out as the winner. Pages opened before the

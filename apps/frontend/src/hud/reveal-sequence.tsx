@@ -2,7 +2,6 @@ import type { Player } from '@yard/shared-utils';
 import { useCallback, useEffect, useState } from 'react';
 import { characterPerson, personOf } from '../core/cast';
 import { landmarkNear } from '../core/chase-story';
-import { culpritEscaped } from '../core/move-validator';
 import { warmUpRadioVoice } from '../core/radio-voice';
 import { freshSighting, type RevealReport, writeRevealReport } from '../core/reveal-report';
 import { getTheme, type Theme } from '../core/theme-registry';
@@ -24,8 +23,7 @@ export function RevealSequence() {
     return useGameStateStore.subscribe((state, previous) => {
       if (state.moves === previous.moves || state.channel !== previous.channel) return;
       const rules = selectRules(state);
-      // His last move ends the game, and the end screen shows where he was.
-      if (freshSighting(previous.moves, state.moves, rules) === null || culpritEscaped(state.moves, rules)) return;
+      if (freshSighting(previous.moves, state.moves, rules) === null) return;
       const theme = getTheme(state.theme);
       const sighting = writeRevealReport(state.moves, state.players, theme, rules, state.channel);
       if (sighting) setReport({ sighting, facts: factsOf(sighting, state.players, theme), theme });

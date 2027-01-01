@@ -50,7 +50,7 @@ export const CASE_REVIEW_DEMO: RecordedGame = {
 0t147 1t145 2b144 3b77 4b122 5u153
 0t164 2t177 3b124 4b144 5u140
 0t163 3b123 4b122 5u159
-0t164`,
+0t164 3b124 4t95 5b135`,
 };
 
 const TRANSPORT: Record<string, MoveType> = { t: 'taxi', b: 'bus', u: 'underground', r: 'river' };

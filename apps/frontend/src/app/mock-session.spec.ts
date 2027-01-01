@@ -33,7 +33,7 @@ it.each(['detective3', 'culprit'] as const)('mockSession_caseReviewDemo_%s_opens
     winner: 'culprit',
   });
   expect(culpritMoveCount(moves)).toBe(24);
-  expect(moves).toHaveLength(126);
+  expect(moves).toHaveLength(129);
 });
 
 it('mockSession_caseReviewDemo_staysOpenOutsideDevelopment', () => {

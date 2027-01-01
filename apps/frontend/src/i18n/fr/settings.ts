@@ -196,7 +196,7 @@ const rules: Settings['rules'] = {
         title: 'Déroulement',
         items: [
           'Chacun commence sur un arrêt différent, tiré au sort.',
-          `À chaque tour, ${x} joue en premier, puis chaque détective dans l’ordre.`,
+          `À chaque tour, ${x} joue en premier, puis chaque détective dans l’ordre. Même au dernier tour.`,
           `Un déplacement suit une ligne jusqu’à l’arrêt voisin et coûte le ticket qui va avec : ${taxi.name} (jaune), ${bus.name} (vert) ou ${underground.name} (rouge).`,
           'Deux détectives ne peuvent pas occuper le même arrêt. Un détective sans ticket utile passe son tour.',
         ],

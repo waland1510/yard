@@ -8,7 +8,8 @@ function publicFeed(game: GameState): Broadcast {
   const rules = rulesFor(game.channel);
   const reveals = new Set(rules.reveals);
   const finished = game.status === 'finished';
-  const result = finished ? nextStep(game, rules).winner : undefined;
+  // Games used to end on his last move, before the detectives had answered it.
+  const result = finished ? (nextStep(game, rules).winner ?? 'culprit') : undefined;
   let round = 0;
   return {
     theme: game.theme ?? 'classic',

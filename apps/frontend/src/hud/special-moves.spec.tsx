@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { Move } from '@yard/shared-utils';
 import { cardDemoState } from '../core/calling-card-demo';
 import { THEME_NAMES } from '../core/theme-registry';
 import { wording } from '../i18n/wording';
-import { useGameStateStore } from '../stores/game-state-store';
+import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useJourneyStore } from '../stores/journey-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { SpecialMoves } from './special-moves';
@@ -40,6 +41,20 @@ describe('SpecialMoves keys', () => {
     fireEvent.keyDown(window, { code: 'Digit1', repeat: true });
     fireEvent.keyDown(window, { code: 'Digit2' });
     expect(armed()).toEqual({ pendingSecret: true, pendingDouble: false });
+  });
+
+  it('specialMoves_onHisLastMove_offersNoDoubleTicket', () => {
+    mouse(true);
+    const { rounds } = selectRules(game());
+    const his: Move = { role: 'culprit', type: 'taxi', position: 13 };
+    const isShutAfter = (count: number) => {
+      act(() => useGameStateStore.setState({ moves: Array.from({ length: count }, () => his) }));
+      return screen.getByRole<HTMLButtonElement>('button', { name: /×2$/ }).disabled;
+    };
+    render(<SpecialMoves />);
+    expect([isShutAfter(rounds - 2), isShutAfter(rounds - 1)]).toEqual([false, true]);
+    fireEvent.keyDown(window, { code: 'Digit2' });
+    expect(armed().pendingDouble).toBe(false);
   });
 
   it('specialMoves_keysWithTheMouseFree_doNothingAndAreNotAnnounced', () => {

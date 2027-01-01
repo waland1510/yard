@@ -59,13 +59,18 @@ export function nextStep(
   const detectives = players.filter(({ role }) => role !== 'culprit');
   const captor = detectives.find(({ position }) => position === culprit?.position);
   if (captor) return { ending: 'caught', winner: captor.role };
-  if (moves.filter(({ role }) => role === 'culprit').length >= rounds) return { ending: 'escaped', winner: 'culprit' };
 
   const last = moves.at(-1);
+  const lastRound = moves.filter(({ role }) => role === 'culprit').length >= rounds;
   const stranded = new Set(detectives.filter((player) => !canMove(player, players)).map(({ role }) => role));
-  let turn = passed ? getNextRole(passed, false) : last?.role ? getNextRole(last.role, !!last.double) : 'culprit';
+  let turn = passed
+    ? getNextRole(passed, false)
+    : last?.role
+      ? getNextRole(last.role, !!last.double && !lastRound)
+      : 'culprit';
   while (turn !== 'culprit' && stranded.has(turn)) turn = getNextRole(turn, false);
 
+  if (lastRound && turn === 'culprit') return { ending: 'escaped', winner: 'culprit' };
   const [closer] = turn === 'culprit' ? corneredBy(players, moves) : [];
   if (closer) return { ending: 'cornered', winner: closer };
   if (detectives.length > 0 && stranded.size === detectives.length) return { ending: 'stranded', winner: 'culprit' };

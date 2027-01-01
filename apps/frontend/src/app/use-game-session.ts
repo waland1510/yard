@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { characterPerson } from '../core/cast';
 import { detectDeviceProfile, deviceTypeFromProfile, type SurfaceRole } from '../core/device-surface';
 import { describeCover, describeJoin, describeMove } from '../core/move-feed';
-import { culpritEscaped, deriveWinner } from '../core/move-validator';
+import { deriveWinner } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
 import { replay } from '../core/replay-singleton';
 import { getTheme } from '../core/theme-registry';
@@ -269,10 +269,7 @@ export function useGameSession({ needsJoin, urlSession, onPairCodeFailed }: UseG
             const line = describeMove(m, after.moves, after.players, getTheme(after.theme), selectRules(after));
             notifications.push(line.kind, line.message, line.kind === 'info' ? 2800 : undefined);
           }
-          if (m.role === 'culprit' && culpritEscaped(useGameStateStore.getState().moves, selectRules(store))) {
-            store.setFinished('culprit');
-            notifications.push('capture', t.toasts.escaped(suspect()));
-          } else if (m.currentTurn) store.setCurrentTurn(m.currentTurn);
+          if (m.currentTurn) store.setCurrentTurn(m.currentTurn);
         },
         onCardHand: (cardsLeft) => useCallingCardStore.getState().deal(cardsLeft),
         onCardFound: (card) => useCallingCardStore.getState().discover(card),

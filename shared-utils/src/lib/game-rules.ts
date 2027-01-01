@@ -11,7 +11,7 @@ export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 
 export interface GameRules {
   length: GameLength;
-  /** Mr. X escapes once he has made this many moves. */
+  /** Mr. X escapes once he has made this many moves and the detectives have answered the last. */
   rounds: number;
   /** The moves after which everybody sees Mr. X, counted from 1. */
   reveals: readonly number[];

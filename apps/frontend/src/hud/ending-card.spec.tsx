@@ -1,9 +1,14 @@
 import { act, render, screen } from '@testing-library/react';
 import type { GameState, RoleType } from '@yard/shared-utils';
-import { CASE_REVIEW_DEMO_CHANNEL, caseReviewDemoState, finishedState } from '../core/case-review-demo';
+import {
+  CASE_REVIEW_DEMO,
+  CASE_REVIEW_DEMO_CHANNEL,
+  caseReviewDemoState,
+  finishedState,
+} from '../core/case-review-demo';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useRunnerStore } from '../stores/runner-store';
-import { openFilm, seeTheLastMove } from '../test/end-screen';
+import { beforeTheLastMove, openFilm, seeTheLastMove } from '../test/end-screen';
 import { installMatchMedia } from '../test/match-media';
 import { QUICK_ARREST, QUICK_CORNERED, QUICK_ESCAPE } from '../test/recorded-games';
 import { VictoryOverlay } from './victory-overlay';
@@ -83,7 +88,7 @@ describe('EndingCard', () => {
     const over = caseReviewDemoState();
     const onTheLastMove = () => {
       vi.useFakeTimers();
-      seat({ ...over, moves: over.moves.slice(0, -1), status: 'active' }, 'detective2');
+      seat(beforeTheLastMove(CASE_REVIEW_DEMO, over.channel), 'detective2');
       render(<VictoryOverlay />);
       expect(over.channel).toBe(CASE_REVIEW_DEMO_CHANNEL);
       act(() => useGameStateStore.getState().applyServerState(over));

@@ -8070,5 +8070,56 @@
       "timestamp": "2026-12-31T15:50:51Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "developer",
+    "status": "success",
+    "confidence": 0.95,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "shared-utils/src/lib/next-step.ts, apps/backend/src/main.ts, apps/backend/src/app/routes/broadcasts.ts",
+        "action": "modified",
+        "summary": "The detectives answer Mr. X's last move before he counts as escaped."
+      },
+      {
+        "file": "apps/frontend/src/app/, apps/frontend/src/core/move-validator.ts, apps/frontend/src/hud/",
+        "action": "modified",
+        "summary": "The page waits for the server to end the game, shows the last sighting, and offers no double ticket on his last move."
+      },
+      {
+        "file": "apps/frontend/src/i18n/*/settings.ts, README.md, PRD.md, docs/decisions/",
+        "action": "modified",
+        "summary": "The rules say that the last round is played out, with new escape rates and a decision record."
+      }
+    ],
+    "issues": [
+      "Case reviews of games that ended under the old rule can no longer be opened; their result stands."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Unit and component tests",
+        "method": "Vitest, frontend and backend",
+        "passed": true,
+        "evidence": "8,964 frontend and 392 backend tests pass."
+      },
+      {
+        "check": "Whole games over the network",
+        "method": "36 games against the built server with a throwaway database",
+        "passed": true,
+        "evidence": "14 reached the last round, every detective who could move did, and 2 ended in an arrest there."
+      },
+      {
+        "check": "Difficulty",
+        "method": "Simulated games, 600 per quick level and 300 per full level",
+        "passed": true,
+        "evidence": "Mr. X escapes 20%, 36% and 48% of quick games and 14%, 42% and 62% of full ones."
+      }
+    ],
+    "audit": {
+      "intent_ref": "Let the detectives make their last move before the game ends",
+      "timestamp": "2026-12-31T22:32:34Z",
+      "agent_version": "1.0"
+    }
   }
 ]

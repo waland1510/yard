@@ -194,7 +194,7 @@ const rules: Settings['rules'] = {
         title: 'Kolejność',
         items: [
           'Każdy zaczyna na innym przystanku, wylosowanym przed grą.',
-          `W każdej rundzie najpierw rusza się ${x.nom}, a potem po kolei detektywi.`,
+          `W każdej rundzie najpierw rusza się ${x.nom}, a potem po kolei detektywi. W ostatniej też.`,
           `Ruch to przejazd jedną linią do następnego przystanku, za jeden bilet tego rodzaju: ${taxi} (żółta linia), ${bus} (zielona) albo ${underground} (czerwona).`,
           'Dwóch detektywów nie może stać na jednym przystanku. Kogo nie stać na żaden ruch, ten czeka.',
         ],

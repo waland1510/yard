@@ -161,7 +161,7 @@ A long, deliberately exhaustive list. Organized by phase, not priority. Numbered
 
 ### End-game
 
-96. As any player, I want the game to end immediately when a detective lands on Mr. X (capture) or when Mr. X completes all 24 moves without capture (escape), with a victory overlay that announces the winning side, so that the conclusion is unambiguous.
+96. As any player, I want the game to end immediately when a detective lands on Mr. X (capture) or when Mr. X is still free once the detectives have answered his 24th move (escape), with a victory overlay that announces the winning side, so that the conclusion is unambiguous.
 97. As any player, I want a themed confetti animation on the victory overlay (palette tinted by theme), so that the moment feels celebratory.
 98. As any player, I want a "Play Again" button on the victory overlay that creates a fresh game and routes to its channel, so that I can rematch in one click.
 99. As any player, I want a "View Replay" button on the victory overlay, so that I can re-watch the just-finished game with full information.

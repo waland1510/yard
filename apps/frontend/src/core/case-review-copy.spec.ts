@@ -1059,7 +1059,7 @@ describe('momentsOf', () => {
         elsewhere: 121,
       },
       { step: 116, round: 21, stop: 147, lamps: 1, kind: 'tightest-net', held: false, tightest: true },
-      { step: 126, round: 24, stop: 164, lamps: 1, kind: 'escaped', detective: 'detective2', gap: 2 },
+      { step: 129, round: 24, stop: 164, lamps: 1, kind: 'escaped', detective: 'detective2', gap: 2 },
     ]);
   });
 
@@ -1093,7 +1093,7 @@ describe('momentsOf', () => {
       kind: 'cornered',
       wall: ['detective5', 'detective3', 'detective2'],
     });
-    expect(last(momentsOf(A_QUICK_ESCAPE.review))).toMatchObject({ kind: 'escaped', detective: 'detective2', gap: 2 });
+    expect(last(momentsOf(A_QUICK_ESCAPE.review))).toMatchObject({ kind: 'escaped', detective: 'detective2', gap: 1 });
     expect(last(momentsOf(A_STRANDED_SQUAD.review))).toEqual({
       kind: 'stranded',
       step: 120,
@@ -1677,7 +1677,7 @@ describe('creditsOf', () => {
     const free = [THE_DEMO, THE_GETAWAY, A_STRANDED_SQUAD, A_QUICK_ESCAPE];
 
     expect(free.map(({ review }) => creditFor(review, 'culprit'))).toEqual(
-      [13, 18, 18, 7].map((rounds) => ({ kind: 'next-door', role: 'culprit', rounds }))
+      [13, 18, 18, 8].map((rounds) => ({ kind: 'next-door', role: 'culprit', rounds }))
     );
   });
 

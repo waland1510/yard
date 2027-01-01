@@ -44,7 +44,7 @@ const rules: Settings['rules'] = {
         title: 'Ablauf',
         items: [
           'Alle starten an verschiedenen Haltestellen. Welche das sind, entscheidet das Los.',
-          `In jeder Runde zieht zuerst ${x}, dann ein Detektiv nach dem anderen.`,
+          `In jeder Runde zieht zuerst ${x}, dann ein Detektiv nach dem anderen. Auch in der letzten.`,
           `Ein Zug bringt dich auf einer Linie zur nächsten Haltestelle und kostet ein passendes Ticket: ${t.taxi} (gelb), ${t.bus} (grün) oder ${t.underground} (rot).`,
           'Zwei Detektive dürfen nie an derselben Haltestelle stehen. Wer sich keinen Zug mehr leisten kann, setzt aus.',
         ],

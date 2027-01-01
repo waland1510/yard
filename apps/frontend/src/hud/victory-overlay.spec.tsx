@@ -20,7 +20,7 @@ import { useMedalStore } from '../stores/medal-store';
 import { useRunnerStore } from '../stores/runner-store';
 import { corneredGame } from '../test/cornered-game';
 import { installDialog } from '../test/dialog';
-import { openFilm, openFrontPage, renderFrontPage, seeTheLastMove } from '../test/end-screen';
+import { beforeTheLastMove, openFilm, openFrontPage, renderFrontPage, seeTheLastMove } from '../test/end-screen';
 import { installMatchMedia } from '../test/match-media';
 import { FULL_ARREST, FULL_STRANDED, QUICK_ARREST, QUICK_CORNERED, QUICK_ESCAPE } from '../test/recorded-games';
 import { paintFrontPage } from './front-page';
@@ -447,7 +447,7 @@ describe('VictoryOverlay reconstruction', () => {
   it('victoryOverlay_whileTheChaseIsStillOn_offersNoReconstructionUntilItIsOver', async () => {
     vi.useFakeTimers();
     const over = caseReviewDemoState();
-    seat({ ...over, moves: over.moves.slice(0, -1), status: 'active' }, 'culprit');
+    seat(beforeTheLastMove(CASE_REVIEW_DEMO, over.channel), 'culprit');
     render(<VictoryOverlay />);
     expect(screen.queryByRole('button', { name: 'Reconstruct the chase' })).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -531,9 +531,8 @@ describe('VictoryOverlay reconstruction', () => {
     expect(screen.getByRole('img', { name: 'Map of the chase' })).toBeTruthy();
     act(() => {
       useGameStateStore.getState().reset();
-      useGameStateStore
-        .getState()
-        .applyServerState({ ...caseReviewDemoState(), channel: 'real2', moves: [], status: 'active' });
+      const next = finishedState({ ...CASE_REVIEW_DEMO, log: '0t116' }, 'real2');
+      useGameStateStore.getState().applyServerState({ ...next, status: 'active' });
     });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('slider')).toBeNull();
