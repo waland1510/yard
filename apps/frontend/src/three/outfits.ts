@@ -15,6 +15,7 @@ import { armour, darkRobes, prisoner, seeker } from './outfits-wizarding';
 
 export const TAILORS: Record<OutfitId, (wearer: Wearer) => Gesture> = {
   trench,
+  midnight: (wearer) => trench(wearer, true),
   tourist,
   jogger,
   sweep,

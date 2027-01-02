@@ -8167,5 +8167,60 @@
       "timestamp": "2027-01-02T01:28:59Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/core/midnight.ts, apps/frontend/src/stores/midnight-attempt.ts",
+        "action": "created",
+        "summary": "Define the eight Classic London missions, count ticket use and deadlines, and bind each attempt to its local player and game."
+      },
+      {
+        "file": "apps/frontend/src/setup/midnight-campaign.tsx, apps/frontend/src/three/midnight-scene.ts, apps/frontend/src/hud/midnight-report.tsx",
+        "action": "created",
+        "summary": "Frame the eight briefings with live London landmarks, show mission limits during play and reveal evidence at the end."
+      },
+      {
+        "file": "apps/frontend/src/core/, apps/frontend/src/hud/, apps/frontend/src/setup/, apps/frontend/src/three/, apps/frontend/src/i18n/, README.md",
+        "action": "modified",
+        "summary": "Connect the campaign to existing AI games, saved career results, two exclusive pins and the Clockmaker disguise. Include translations in all five languages."
+      }
+    ],
+    "issues": [],
+    "acceptance_checks": [
+      {
+        "check": "Gameplay and regression tests",
+        "method": "Nx frontend tests",
+        "passed": true,
+        "evidence": "All 8,991 tests passed across 417 files, including failed objectives, retries, replay protection and campaign rewards."
+      },
+      {
+        "check": "Eight chapter progression",
+        "method": "Built frontend in headless Chrome with intercepted HTTP and WebSocket traffic",
+        "passed": true,
+        "evidence": "Eight successful game snapshots from the local simulator advanced a fresh career through the full campaign. Both pins could be worn, the final disguise persisted, and the chapter selector offered replay."
+      },
+      {
+        "check": "Briefings and controls",
+        "method": "Headless Chrome at phone and desktop widths with simulated local saves",
+        "passed": true,
+        "evidence": "Checked all eight landmark scenes and all five languages, including a 320 pixel viewport and reduced motion."
+      },
+      {
+        "check": "Static checks and build",
+        "method": "Biome, Nx typecheck and build, React Doctor",
+        "passed": true,
+        "evidence": "Frontend type check and build passed. React Doctor reported no findings on the changes. The repository Biome check passed."
+      }
+    ],
+    "audit": {
+      "intent_ref": "Classic London campaign The Midnight Conspiracy",
+      "timestamp": "2027-01-02T03:43:22Z",
+      "agent_version": "1.0"
+    }
   }
 ]

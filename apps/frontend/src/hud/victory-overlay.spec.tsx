@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { type GameState, type RoleType, rulesFor } from '@yard/shared-utils';
+import { channelFor, type GameState, type RoleType, RULES, rulesFor } from '@yard/shared-utils';
 import { buildCaseReview } from '../core/case-review';
 import { writeReviewCopy } from '../core/case-review-copy';
 import {
@@ -12,11 +12,13 @@ import {
 import { SEATS } from '../core/challenge';
 import { type ChaseScore, createChaseScore } from '../core/chase-score';
 import { getawayDemoState } from '../core/getaway-demo';
+import { MIDNIGHT } from '../core/midnight';
 import { getTheme, type ThemeName } from '../core/theme-registry';
 import { useCareerStore } from '../stores/career-store';
 import { gameNote, noteGame } from '../stores/challenge-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useMedalStore } from '../stores/medal-store';
+import { rememberAttempt } from '../stores/midnight-attempt';
 import { useRunnerStore } from '../stores/runner-store';
 import { corneredGame } from '../test/cornered-game';
 import { installDialog } from '../test/dialog';
@@ -55,10 +57,65 @@ function finish(channel: string, role: RoleType, theme: ThemeName = 'classic') {
 
 describe('VictoryOverlay career', () => {
   beforeEach(() => {
+    useGameStateStore.getState().reset();
     installMatchMedia(true);
     window.localStorage.clear();
     useCareerStore.setState({ games: [], pin: null });
     useMedalStore.setState({ won: [] });
+  });
+
+  it('victoryOverlay_duringTheCampaign_checksTheObjectiveAndResumesAfterAReload', () => {
+    const start = (i: number, channel: string, game: RecordedGame) => {
+      rememberAttempt(MIDNIGHT[i], channel);
+      useGameStateStore.getState().reset();
+      useGameStateStore.getState().applyServerState({ ...finishedState(game, channel), theme: 'classic' });
+      useRunnerStore.setState({ myRole: 'detective1', myName: 'Ada' });
+      return render(<VictoryOverlay />);
+    };
+    const first = start(0, 'quick-easy-first', QUICK_ARREST);
+    expect(savedGames()).toMatchObject([{ midnight: 1 }]);
+    expect(screen.getByText(/locker 13/)).toBeTruthy();
+    openFrontPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Next chapter' }));
+    expect(navigate).toHaveBeenCalledWith('/', { state: { campaign: 2 } });
+    first.unmount();
+    const failed = start(1, 'quick-easy-tube', QUICK_ARREST);
+    expect(screen.getByText(/Ticket limit exceeded/)).toBeTruthy();
+    expect(savedGames()[1].won).toBe(true);
+    expect(savedGames()[1].midnight).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry chapter' }));
+    expect(navigate).toHaveBeenLastCalledWith('/', { state: { campaign: 2 } });
+    failed.unmount();
+    const passed = start(1, 'quick-easy-clean', QUICK_CORNERED);
+    expect(screen.getByRole('button', { name: /Wear pin · The Lamplighter/ })).toBeTruthy();
+    expect(savedGames()[2].midnight).toBe(2);
+    passed.unmount();
+    start(1, 'quick-easy-clean', QUICK_CORNERED);
+    expect(screen.getByText(/brass key/)).toBeTruthy();
+    expect(screen.queryByText(/Pin unlocked/)).toBeNull();
+    expect(savedGames()).toHaveLength(3);
+  });
+
+  it('victoryOverlay_atTowerBridge_awardsTheCoatOnlyForTheFinalArrest', () => {
+    const prior = MIDNIGHT.slice(0, -1).map((c) => ({
+      channel: channelFor(String(c.number), RULES[c.length], c.difficulty),
+      side: c.role === 'culprit' ? 'fugitive' : 'detective',
+      won: true,
+      rounds: 12,
+      points: 50,
+      theme: 'classic',
+      midnight: c.number,
+    }));
+    window.localStorage.setItem('yard-career', JSON.stringify(prior));
+    const channel = 'hard-tower';
+    rememberAttempt(MIDNIGHT[7], channel);
+    useGameStateStore.getState().applyServerState({ ...finishedState(FULL_ARREST, channel), theme: 'classic' });
+    useRunnerStore.setState({ myRole: 'detective1', myName: 'Ada' });
+    render(<VictoryOverlay />);
+    expect(savedGames().at(-1)).toMatchObject({ midnight: 8, won: true });
+    expect(screen.getByText(/Case closed/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /The Clockmaker · Wear it/ }));
+    expect(screen.getByRole('button', { name: /The Clockmaker · In use/ })).toBeTruthy();
   });
 
   it('victoryOverlay_afterAFirstWorldWin_offersThePinBeforeTheFilmAndOnlyOnce', () => {

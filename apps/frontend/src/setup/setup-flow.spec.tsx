@@ -4,6 +4,8 @@ import type { GameState, Player } from '@yard/shared-utils';
 import { SEATS } from '../core/challenge';
 import { wording } from '../i18n/wording';
 import { createGame, getGame, isServerAwake, updatePlayer } from '../net/rest-client';
+import { useCareerStore } from '../stores/career-store';
+import { currentChapter } from '../stores/midnight-attempt';
 import { useRunnerStore } from '../stores/runner-store';
 import { installDialog } from '../test/dialog';
 import { installMatchMedia } from '../test/match-media';
@@ -49,6 +51,29 @@ const start = () => act(async () => void fireEvent.click(button('Start game')));
 describe('SetupFlow new game', () => {
   afterEach(() => {
     useRunnerStore.setState({ lastUsername: '' });
+  });
+
+  it('setupFlow_openingTheCampaign_hidesSpoilersAndBindsOnlyTheLaunchedGame', async () => {
+    useCareerStore.setState({ games: [] });
+    vi.mocked(createGame).mockResolvedValueOnce({ channel: 'quick-easy-start', players: [] });
+    const { onStart } = await renderFlow();
+    fireEvent.click(button(/The Midnight Conspiracy/));
+    expect(screen.getByText('The Last Post')).toBeTruthy();
+    expect(button('Chapter 2 · Locked').disabled).toBe(true);
+    expect(screen.queryByText(/locker 13/)).toBeNull();
+    await act(async () => void fireEvent.click(button('Start mission')));
+    expect(createGame).toHaveBeenLastCalledWith({
+      theme: 'classic',
+      withAI: true,
+      length: 'quick',
+      difficulty: 'easy',
+    });
+    expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ channel: 'quick-easy-start', role: 'detective1' }));
+    expect(currentChapter('quick-easy-start', 'detective1', 'classic')?.number).toBe(1);
+    expect(currentChapter('quick-easy-start', null, 'classic')).toBeUndefined();
+    expect(currentChapter('quick-easy-start', 'detective2', 'classic')).toBeUndefined();
+    expect(currentChapter('quick-easy-start', 'detective1', 'toronto')).toBeUndefined();
+    expect(currentChapter('quick-easy-other', 'detective1', 'classic')).toBeUndefined();
   });
 
   it('setupFlow_onANewGame_isReadyToStartStraightAway', async () => {

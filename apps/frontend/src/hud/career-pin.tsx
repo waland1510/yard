@@ -7,7 +7,10 @@ import { Icon, type IconName } from './icons';
 
 const t = wording().career.honors;
 const { world } = wording().wardrobe.room;
+const campaign = wording().midnight;
 const enamel: Record<PinId, { icon: IconName; color: string; name: string; goal: string }> = {
+  key: { icon: 'torch', color: '#854e15', name: campaign.pin1, goal: campaign.pin1Goal },
+  dial: { icon: 'moon', color: '#294c6b', name: campaign.pin2, goal: campaign.pin2Goal },
   classic: { icon: 'streetLamp', color: '#126658', name: world('classic'), goal: t.first },
   'harry-potter': { icon: 'sparkle', color: '#5535a8', name: world('harry-potter'), goal: t.first },
   barbie: { icon: 'heel', color: '#bb206e', name: world('barbie'), goal: t.first },

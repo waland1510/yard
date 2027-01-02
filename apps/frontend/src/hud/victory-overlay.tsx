@@ -25,6 +25,7 @@ import { type FrontPageCopy, writeFrontPage } from '../core/front-page-copy';
 import { GETAWAY_DEMO_CHANNEL, GETAWAY_DEMO_STARTS } from '../core/getaway-demo';
 import { type KeepsakeKind, keepsakeFor } from '../core/keepsake';
 import { type Medal, medalsForGame } from '../core/medals';
+import { chaptersCleared, withinLimit } from '../core/midnight';
 import { deriveWinner } from '../core/move-validator';
 import { notifications } from '../core/notification-service';
 import { SHOWS } from '../core/radio-lines';
@@ -34,6 +35,7 @@ import { latestCareer, useCareerStore } from '../stores/career-store';
 import { gameNote, noteGame } from '../stores/challenge-store';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useMedalStore } from '../stores/medal-store';
+import { currentChapter } from '../stores/midnight-attempt';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { CareerNews } from './career-card';
 import { CareerHighlights } from './career-highlights';
@@ -44,6 +46,7 @@ import { GetawayFilm } from './getaway-film';
 import { KEEPSAKE_COPY, KeepsakeDialog } from './keepsake';
 import { LiveEnding } from './live-ending';
 import { MedalCard } from './medal-card';
+import { MidnightReport } from './midnight-report';
 import { OrderComplete, type OrderNews, useOrderNews, useOrderWatch } from './order-complete';
 import { Rematch } from './rematch';
 import { savePicture } from './save-picture';
@@ -119,11 +122,17 @@ function Endgame({ watched }: EndgameProps) {
   useEffect(() => {
     if (!channel.startsWith('mock')) useMedalStore.getState().award(medals.map(({ id }) => id));
   }, [channel, medals]);
-  const closed = useMemo(
-    () => (story && myRole ? { ...closeCase(channel, story, myRole), theme: themeId } : null),
-    [channel, story, myRole, themeId]
-  );
   const [careerBefore] = useState(latestCareer);
+  const chapter = useMemo(() => {
+    const attempt = currentChapter(channel, myRole, themeId);
+    return attempt && attempt.number <= chaptersCleared(careerBefore) + 1 ? attempt : undefined;
+  }, [channel, myRole, themeId, careerBefore]);
+  const closed = useMemo(() => {
+    if (!story || !myRole) return null;
+    const record = closeCase(channel, story, myRole);
+    const cleared = chapter && record.won && withinLimit(chapter, moves);
+    return { ...record, theme: themeId, ...(cleared && { midnight: chapter.number }) };
+  }, [channel, story, myRole, themeId, chapter, moves]);
   const outcome = useMemo(() => (closed ? appraise(careerBefore, closed) : null), [careerBefore, closed]);
   useEffect(() => {
     if (closed) useCareerStore.getState().file(closed);
@@ -197,7 +206,12 @@ function Endgame({ watched }: EndgameProps) {
 
   if (!story || !copy || showing === 'board') return null;
   const youWon = (winner === 'culprit') === (myRole === 'culprit');
-  const rematch = <Rematch channel={channel} theme={theme} role={myRole} />;
+  const rematch =
+    chapter && outcome ? (
+      <MidnightReport chapter={chapter} moves={moves} cleared={outcome.record.midnight === chapter.number} />
+    ) : (
+      <Rematch channel={channel} theme={theme} role={myRole} />
+    );
   const rounds = roundsSurvived(story.legs.length, story.captor !== null, rules);
 
   return (

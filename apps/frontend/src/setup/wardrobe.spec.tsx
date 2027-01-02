@@ -40,7 +40,8 @@ describe('Wardrobe', () => {
   it('wardrobe_forANewPlayer_offersTwoDisguisesAndTellsHowToEarnTheRest', async () => {
     await openWardrobe();
     const disguises = within(wardrobe().getByRole('region', { name: 'Disguises' }));
-    expect(disguises.getAllByRole('button')).toHaveLength(12);
+    expect(disguises.getAllByRole('button')).toHaveLength(13);
+    expect(disguises.getByRole('button', { name: /The Clockmaker.*Finish The Midnight Conspiracy/ })).toBeTruthy();
     expect(disguises.getByRole('button', { name: 'The Trench Coat' }).getAttribute('aria-pressed')).toBe('true');
     expect(disguises.getByRole('button', { name: 'Lost Tourist' })).toBeTruthy();
     expect(disguises.getByRole('button', { name: /^Beefeater\s?Become Crown Jeweller/ })).toBeTruthy();

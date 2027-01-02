@@ -9,6 +9,8 @@ export interface CaseRecord {
   channel: string;
   /** Older case files recorded no world. They still count towards both ladders. */
   theme?: ThemeName;
+  /** Number of the chapter cleared in The Midnight Conspiracy, if any. */
+  midnight?: number;
   side: CareerSide;
   won: boolean;
   rounds: number;

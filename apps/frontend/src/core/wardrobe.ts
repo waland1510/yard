@@ -1,11 +1,13 @@
 import type { MoveType, RoleType } from '@yard/shared-utils';
 import { wording } from '../i18n/wording';
 import { type CareerSide, type CaseRecord, pointsOn, standingFor } from './career';
+import { chaptersCleared, MIDNIGHT } from './midnight';
 import type { Season, SeasonalWorld } from './seasons';
 import type { ThemeName } from './theme-registry';
 
 type LondonOutfit =
   | 'trench'
+  | 'midnight'
   | 'tourist'
   | 'jogger'
   | 'sweep'
@@ -35,6 +37,7 @@ export type VehicleStyleId = 'standard' | 'black' | 'jack' | 'wartime' | 'christ
 
 type Unlock =
   | { kind: 'start' }
+  | { kind: 'midnight' }
   | { kind: 'rank'; side: CareerSide; rank: number }
   | { kind: 'medal'; id: string }
   | { kind: 'season'; season: Season };
@@ -75,6 +78,7 @@ export interface Look {
 
 export interface Progress {
   ranks: Readonly<Record<CareerSide, number>>;
+  midnight?: boolean;
   medals: ReadonlySet<string>;
   /** Seasons whose mission has been done, each with its world: `winter-classic`. */
   seasons: ReadonlySet<string>;
@@ -112,6 +116,14 @@ export const OUTFITS: readonly Outfit[] = [
     icon: '📷',
     ...outfits.tourist,
     ...START,
+  },
+  {
+    type: 'outfit',
+    id: 'midnight',
+    world: 'classic',
+    icon: '🕰️',
+    ...wording().midnight.coat,
+    unlock: { kind: 'midnight' },
   },
   {
     type: 'outfit',
@@ -466,15 +478,17 @@ export function progressFrom(
 ): Progress {
   const rankOn = (side: CareerSide) => standingFor(pointsOn(side, games)).rank;
   return {
+    midnight: chaptersCleared(games) === MIDNIGHT.length,
     ranks: { detective: rankOn('detective'), fugitive: rankOn('fugitive') },
     medals: new Set(medals),
     seasons: new Set(seasons),
   };
 }
 
-export function isEarned(item: WardrobeItem, { ranks, medals, seasons }: Progress): boolean {
+export function isEarned(item: WardrobeItem, { ranks, medals, seasons, midnight }: Progress): boolean {
   const { unlock } = item;
   if (unlock.kind === 'start') return true;
+  if (unlock.kind === 'midnight') return !!midnight;
   if (unlock.kind === 'season') return item.type === 'outfit' && seasons.has(`${unlock.season}-${item.world}`);
   return unlock.kind === 'medal' ? medals.has(unlock.id) : ranks[unlock.side] >= unlock.rank;
 }

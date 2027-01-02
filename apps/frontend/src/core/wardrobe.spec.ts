@@ -94,6 +94,7 @@ describe('wardrobe unlocks', () => {
       const { how, unlock } = item;
       if (unlock.kind === 'start') expect(how).toBe('');
       else if (unlock.kind === 'rank') expect(how).toContain(rankFor(unlock.side, unlock.rank).title);
+      else if (unlock.kind === 'midnight') expect(how).toContain('The Midnight Conspiracy');
       else if (unlock.kind === 'season') {
         if (item.type !== 'outfit' || !isSeasonal(item.world)) throw new Error(`${item.id} has no season`);
         expect(how).toContain(missionFor(unlock.season, item.world).name);

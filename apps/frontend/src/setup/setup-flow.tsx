@@ -6,6 +6,7 @@ import { type CSSProperties, useEffect, useEffectEvent, useRef, useState } from 
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { characterPerson } from '../core/cast';
 import { describeLength } from '../core/game-length';
+import { type Chapter, isMission } from '../core/midnight';
 import type { NextGame } from '../core/rematch';
 import { THEMES, type ThemeName } from '../core/theme-registry';
 import { Icon } from '../hud/icons';
@@ -15,11 +16,13 @@ import { wording } from '../i18n/wording';
 import { openGame } from '../net/open-game';
 import { getGame, recordVisit } from '../net/rest-client';
 import { pause, waitForServer } from '../net/server-wait';
+import { rememberAttempt } from '../stores/midnight-attempt';
 import { useRunnerStore } from '../stores/runner-store';
 import { useWaitingRoom, WaitingRoom } from '../tour/waiting-room';
 import { FirstCaseLink } from '../training/first-case-link';
 import { isNewcomer } from '../training/first-case-record';
 import { MedalCabinet } from './medal-cabinet';
+import { CampaignButton, MidnightCampaign, useBriefing } from './midnight-campaign';
 import { type GameChoices, NewGame } from './new-game';
 import { SealedOrders } from './sealed-orders';
 import { SeasonCard } from './season-card';
@@ -28,8 +31,8 @@ import { useTitleSound } from './use-title-sound';
 import './setup-flow.css';
 import './title.css';
 
-type Step = 'welcome' | 'setup' | 'launching';
-type LaunchChoices = GameChoices & { rookie?: boolean };
+type Step = 'welcome' | 'campaign' | 'setup' | 'launching';
+type LaunchChoices = GameChoices & { rookie?: boolean; chapter?: Chapter };
 
 const { setup: t } = wording();
 
@@ -41,7 +44,9 @@ interface SetupFlowProps {
   onStart: (session: { channel: string; role: RoleType; name: string; theme: ThemeName }) => void;
 }
 
-function initialSetup(last: NextGame | null, name: string, fromHistory: boolean) {
+function initialSetup(state: NextGame | { campaign: number } | null, name: string, fromHistory: boolean) {
+  const campaign = state && 'campaign' in state ? state.campaign : undefined;
+  const last = state && 'length' in state ? state : null;
   // Back, Forward and reload can restore choices, but only a fresh click starts a game.
   const rematch = last?.action === 'play' && !fromHistory;
   const step: Step = rematch ? 'launching' : last?.action ? 'setup' : 'welcome';
@@ -54,20 +59,10 @@ function initialSetup(last: NextGame | null, name: string, fromHistory: boolean)
     difficulty: last?.difficulty ?? 'normal',
     ...(rematch && last?.rookie && { rookie: true }),
   };
-  return { step, choices, startLength: last?.length ?? 'quick' };
+  return { step: campaign ? ('campaign' as const) : step, campaign, choices, startLength: last?.length ?? 'quick' };
 }
 
-export function SetupFlow({ onStart }: SetupFlowProps) {
-  const lastUsername = useRunnerStore((s) => s.lastUsername);
-  const last = useLocation().state as NextGame | null;
-  const navigation = useNavigationType();
-  const [entry] = useState(() => initialSetup(last, lastUsername, navigation === 'POP'));
-  const [step, setStep] = useState(entry.step);
-  const [choices, setChoices] = useState(entry.choices);
-  const { startLength } = entry;
-  const { theme, role, length } = choices;
-
-  const navigate = useNavigate();
+function useResumePath() {
   const lastGamePath = useRunnerStore((s) => s.lastGamePath);
   const setLastGamePath = useRunnerStore((s) => s.setLastGamePath);
   const [resumePath, setResumePath] = useState<string | null>(null);
@@ -91,7 +86,36 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
     return () => leaving.abort();
   }, [lastGamePath, setLastGamePath]);
 
-  const themeDef = THEMES[theme];
+  return resumePath;
+}
+
+function useSetupFocus(step: Step) {
+  const pageRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (pageRef.current) pageRef.current.scrollTop = 0;
+    const main = mainRef.current;
+    const initialFocus = main?.querySelector<HTMLElement>('[data-setup-focus]:not(:disabled)');
+    if (initialFocus) initialFocus.focus({ preventScroll: step === 'campaign' });
+    else if (document.activeElement === document.body) main?.focus({ preventScroll: true });
+  }, [step]);
+  return { pageRef, mainRef };
+}
+
+export function SetupFlow({ onStart }: SetupFlowProps) {
+  const lastUsername = useRunnerStore((s) => s.lastUsername);
+  const state = useLocation().state as NextGame | { campaign: number } | null;
+  const navigation = useNavigationType();
+  const [entry] = useState(() => initialSetup(state, lastUsername, navigation === 'POP'));
+  const [step, setStep] = useState<Step>(entry.step);
+  const briefing = useBriefing(entry.campaign);
+  const [choices, setChoices] = useState(entry.choices);
+  const { startLength } = entry;
+  const { theme, role, length } = choices;
+
+  const navigate = useNavigate();
+  const resumePath = useResumePath();
+  const themeDef = THEMES[step === 'campaign' ? 'classic' : theme];
 
   const launch = async (chosen: LaunchChoices) => {
     const { role, theme, withAI, length, difficulty } = chosen;
@@ -110,10 +134,11 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
       nicknames
     );
     if (attempt.signal.aborted) return;
-    if (!game) {
+    if (!game || (chosen.chapter && !isMission(chosen.chapter, game.channel, role, theme))) {
       setRefused(true);
       return;
     }
+    if (chosen.chapter) rememberAttempt(chosen.chapter, game.channel);
     recordVisit(name);
     room.admit(() => onStart({ channel: game.channel, role, name, theme }));
   };
@@ -129,68 +154,36 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
     return () => window.clearTimeout(timer);
   }, [entry.step]);
   const cancelLaunch = () => {
-    setChoices((current) => ({ ...current, rookie: false }));
     launching.current?.abort();
-    setStep('welcome');
+    setStep(choices.chapter ? 'campaign' : 'welcome');
+    setChoices((current) => ({ ...current, rookie: false, chapter: undefined }));
   };
 
   const playAs = (role: RoleType, theme: ThemeName = 'classic', length: GameLength = startLength) =>
     void launch({ role, name: lastUsername, theme, withAI: true, length, difficulty: 'normal' });
   const playNow = () => playAs(Math.random() < 0.5 ? 'culprit' : 'detective1');
 
-  const { audible, toggle: toggleSound, playSound } = useTitleSound(step !== 'welcome');
+  const { audible, toggle: toggleSound, playSound } = useTitleSound(step === 'setup' || step === 'launching');
 
   const accent = themeDef.palette.accent;
-  const pageRef = useRef<HTMLDivElement>(null);
-  const mainRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (pageRef.current) pageRef.current.scrollTop = 0;
-    const main = mainRef.current;
-    const initialFocus = main?.querySelector<HTMLElement>('[data-setup-focus]:not(:disabled)');
-    if (initialFocus) initialFocus.focus();
-    else if (document.activeElement === document.body) main?.focus({ preventScroll: true });
-  }, [step]);
+  const { pageRef, mainRef } = useSetupFocus(step);
 
   return (
     <div
-      className={`setup setup--${theme}`}
+      className={`setup setup--${themeDef.id}`}
       ref={pageRef}
       data-step={step}
       style={{ '--setup-accent': accent } as CSSProperties}
     >
       <div className="setup-grid" aria-hidden="true" />
-      <TitleBackdrop playing={step === 'welcome'} onSound={playSound} />
+      {step !== 'campaign' && <TitleBackdrop playing={step === 'welcome'} onSound={playSound} />}
 
-      <header className="setup-topBar">
-        <div className="setup-brand">
-          <span className="setup-brandTitle">{t.brand.name}</span>
-          <span className="setup-brandSub">{t.brand.about}</span>
-        </div>
-        <div className="setup-headerRight">
-          <div className="setup-headerButtons">
-            <button
-              type="button"
-              className="setup-rulesLink setup-soundBtn"
-              data-sound-toggle
-              aria-label={audible ? t.sound.turnOff : t.sound.turnOn}
-              title={audible ? t.sound.turnOff : t.sound.turnOn}
-              onClick={toggleSound}
-            >
-              <Icon name={audible ? 'speaker' : 'speakerOff'} />
-            </button>
-            <RulesButton
-              themeId={theme}
-              length={step === 'welcome' ? startLength : length}
-              renderTrigger={(open) => (
-                <button type="button" className="setup-rulesLink" onClick={open}>
-                  {t.howToPlay}
-                </button>
-              )}
-            />
-            <LanguagePicker />
-          </div>
-        </div>
-      </header>
+      <SetupHeader
+        theme={themeDef.id}
+        length={step === 'campaign' ? briefing.chapter.length : step === 'welcome' ? startLength : length}
+        audible={audible}
+        toggleSound={toggleSound}
+      />
 
       <main className="setup-main" ref={mainRef} tabIndex={-1} aria-label={t.page}>
         {step === 'welcome' && (
@@ -200,9 +193,27 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
             onPlayNow={playNow}
             onPlayAs={playAs}
             onNewGame={() => setStep('setup')}
+            onCampaign={() => setStep('campaign')}
             onResume={resumePath ? () => navigate(resumePath) : undefined}
             onDaily={() => navigate('/daily')}
             onTraining={() => navigate('/training')}
+          />
+        )}
+        {step === 'campaign' && (
+          <MidnightCampaign
+            {...briefing}
+            onBack={() => setStep('welcome')}
+            onPlay={(chapter) =>
+              void launch({
+                chapter,
+                role: chapter.role,
+                theme: 'classic',
+                length: chapter.length,
+                difficulty: chapter.difficulty,
+                withAI: true,
+                name: lastUsername,
+              })
+            }
           />
         )}
         {step === 'setup' && (
@@ -237,18 +248,74 @@ export function SetupFlow({ onStart }: SetupFlowProps) {
   );
 }
 
+function SetupHeader({
+  theme,
+  length,
+  audible,
+  toggleSound,
+}: {
+  theme: ThemeName;
+  length: GameLength;
+  audible: boolean;
+  toggleSound: () => void;
+}) {
+  return (
+    <header className="setup-topBar">
+      <div className="setup-brand">
+        <span className="setup-brandTitle">{t.brand.name}</span>
+        <span className="setup-brandSub">{t.brand.about}</span>
+      </div>
+      <div className="setup-headerRight">
+        <div className="setup-headerButtons">
+          <button
+            type="button"
+            className="setup-rulesLink setup-soundBtn"
+            data-sound-toggle
+            aria-label={audible ? t.sound.turnOff : t.sound.turnOn}
+            title={audible ? t.sound.turnOff : t.sound.turnOn}
+            onClick={toggleSound}
+          >
+            <Icon name={audible ? 'speaker' : 'speakerOff'} />
+          </button>
+          <RulesButton
+            themeId={theme}
+            length={length}
+            renderTrigger={(open) => (
+              <button type="button" className="setup-rulesLink" onClick={open}>
+                {t.howToPlay}
+              </button>
+            )}
+          />
+          <LanguagePicker />
+        </div>
+      </div>
+    </header>
+  );
+}
+
 interface WelcomeProps {
   name: string;
   length: GameLength;
   onPlayNow: () => void;
   onPlayAs: (role: RoleType, theme?: ThemeName, length?: GameLength) => void;
   onNewGame: () => void;
+  onCampaign: () => void;
   onResume?: () => void;
   onDaily: () => void;
   onTraining: () => void;
 }
 
-function Welcome({ name, length, onPlayNow, onPlayAs, onNewGame, onResume, onDaily, onTraining }: WelcomeProps) {
+function Welcome({
+  name,
+  length,
+  onPlayNow,
+  onPlayAs,
+  onNewGame,
+  onCampaign,
+  onResume,
+  onDaily,
+  onTraining,
+}: WelcomeProps) {
   const { title } = t;
   const [newcomer] = useState(isNewcomer);
   const resumes = onResume !== undefined;
@@ -292,6 +359,7 @@ function Welcome({ name, length, onPlayNow, onPlayAs, onNewGame, onResume, onDai
           {title.note(length, describeLength(length))}
         </p>
       )}
+      <CampaignButton onClick={onCampaign} />
       {newcomer ? (
         <FirstCaseLink onOpen={onTraining} />
       ) : (

@@ -13,6 +13,7 @@ import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { usePointerLocked } from './calm';
 import { ChaseFrame, ChaseNotice } from './chase-frame';
 import { Icon } from './icons';
+import { MissionReminder } from './midnight-report';
 import { PairStatus } from './pair-control';
 import { COLOR, PLAYER_COLOR } from './tokens';
 
@@ -142,6 +143,7 @@ export function TopPills({ introOpen = false }: { introOpen?: boolean } = {}) {
           )}
           <PairStatus />
         </div>
+        {!quiet && <MissionReminder />}
       </div>
     </>
   );

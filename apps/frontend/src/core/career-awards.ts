@@ -1,8 +1,9 @@
 import { difficultyOf } from '@yard/shared-utils';
 import { type CaseRecord, careerStats, countsTowardsCareer, pointsOn, RANK_POINTS } from './career';
+import { chaptersCleared } from './midnight';
 import { THEME_NAMES, type ThemeName } from './theme-registry';
 
-export type PinId = ThemeName | 'streak' | 'versatile' | 'hard' | 'inspector' | 'all';
+export type PinId = ThemeName | 'streak' | 'versatile' | 'hard' | 'inspector' | 'all' | 'key' | 'dial';
 
 export interface Achievement {
   id: PinId;
@@ -29,6 +30,7 @@ export function achievements(games: readonly CaseRecord[]): Achievement[] {
     sides.add(game.side);
     if (difficultyOf(game.channel) === 'hard') hard = true;
   }
+  const cleared = chaptersCleared(games);
   const worldPins = THEME_NAMES.map((theme) => achievement(theme, Number(worlds.has(theme))));
   return [
     ...worldPins,
@@ -37,6 +39,8 @@ export function achievements(games: readonly CaseRecord[]): Achievement[] {
     achievement('hard', Number(hard)),
     achievement('inspector', pointsOn('detective', games), RANK_POINTS[3]),
     achievement('all', worldPins.filter((pin) => pin.earned).length, worldPins.length),
+    achievement('key', cleared, 2),
+    achievement('dial', cleared, 5),
   ];
 }
 

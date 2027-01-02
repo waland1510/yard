@@ -7,6 +7,7 @@ import { frontPage } from './front-page';
 import { journey } from './journey';
 import { keepsake } from './keepsake';
 import { medals } from './medals';
+import { midnight } from './midnight';
 import { names } from './names';
 import { orders } from './orders';
 import { places } from './places';
@@ -31,6 +32,7 @@ export const en = {
   frontPage,
   chase,
   career,
+  midnight,
   orders,
   seasons,
   medals,

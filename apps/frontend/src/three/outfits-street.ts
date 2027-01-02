@@ -6,12 +6,12 @@ import { onFace } from './fugitive-face';
 import { KNEE } from './fugitive-limbs';
 import { addFace, addHair, type Gesture, HEAD_Y, raiseHand, SKIN, SLIM, type Wearer, wear } from './outfit-kit';
 
-export function trench(wearer: Wearer): Gesture {
+export function trench(wearer: Wearer, midnight = false): Gesture {
   const { grain, torso, hat, arms, paint, put, skin, dressLegs, dressArms } = wearer;
-  const cloth = paint(0x15151b, { roughness: 0.72, bothSides: true });
-  const felt = paint(0x1d1c22, { roughness: 0.9 });
-  const ribbon = paint(0x9d2620, { roughness: 0.7 });
-  const leather = paint(0x5a3420, { roughness: 0.55 });
+  const cloth = paint(midnight ? 0x174460 : 0x15151b, { roughness: 0.72, bothSides: true });
+  const felt = paint(midnight ? 0x0b1d34 : 0x1d1c22, { roughness: 0.9 });
+  const ribbon = paint(midnight ? 0xf4bd57 : 0x9d2620, { roughness: 0.7 });
+  const leather = paint(midnight ? 0x241927 : 0x5a3420, { roughness: 0.55 });
   const brass = paint(0xc79a4a, { roughness: 0.35, metalness: 0.8 });
   const shoe = paint(0x0b0b0d, { roughness: 0.3 });
   const coat = [
@@ -90,6 +90,28 @@ export function trench(wearer: Wearer): Gesture {
   dressArms({ sleeve: cloth, hand: leather }, { sleeve: cloth, hand: leather, grip: 1.55 });
   put(arms[1], new THREE.BoxGeometry(0.1, 0.28, 0.42), leather, { at: [0, -0.77, 0] });
   put(arms[1], new THREE.BoxGeometry(0.106, 0.025, 0.424), brass, { at: [0, -0.7, 0] });
+  if (midnight) {
+    // The railway clock is set a minute before midnight. Its gold chain runs into the pocket.
+    put(torso, new THREE.CylinderGeometry(0.049, 0.049, 0.014, 24), brass, {
+      at: [0.092, 1.32, 0.185],
+      turn: [Math.PI / 2, 0, 0],
+    });
+    put(torso, new THREE.CircleGeometry(0.039, 24), paint(0xffe9bd), { at: [0.092, 1.32, 0.193] });
+    for (const angle of [0, 0.18])
+      put(torso, new THREE.BoxGeometry(0.005, 0.034, 0.003), felt, {
+        at: [0.092 - Math.sin(angle) * 0.017, 1.337, 0.195],
+        turn: [0, 0, angle],
+      });
+    const chain = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.09, 1.28, 0.19),
+      new THREE.Vector3(0.123, 1.19, 0.172),
+      new THREE.Vector3(0.178, 1.245, 0.11),
+    ]);
+    put(torso, new THREE.TubeGeometry(chain, 12, 0.005, 5, false), brass);
+    put(hat, new THREE.SphereGeometry(0.028, 10, 8), brass, { at: [0.068, brim + 0.026, 0.124] });
+    for (const y of [1.43, 1.5])
+      put(torso, new THREE.CylinderGeometry(0.145, 0.16, 0.059, 20), ribbon, { at: [0, y, 0.028] });
+  }
   return raiseHand(wearer);
 }
 

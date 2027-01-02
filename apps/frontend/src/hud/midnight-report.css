@@ -1,0 +1,61 @@
+.midnight-reminder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #ffe1a1;
+  background: #17191ef2;
+  border: 1px solid #cda36480;
+  border-radius: 12px;
+  font: 500 13px / 1.25 var(--font-ui);
+  padding: 7px 12px;
+  pointer-events: none;
+  max-width: min(100%, calc(100vw - var(--dock-w, 0px) - 32px));
+  white-space: normal;
+  text-align: center;
+}
+.midnight-reminder[data-missed="true"] {
+  color: #ffaca2;
+  border-color: #fb847a;
+}
+.midnight-report.rematch {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  background: linear-gradient(#b7883d1a, transparent);
+  padding: 14px 8px;
+  border-top: 1px solid #d8ad61;
+  font:
+    400 16px / 1.4 Georgia,
+    serif;
+}
+.midnight-report strong {
+  color: #ffdb93;
+  font: 700 13px / 1.4 var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.midnight-report[data-cleared="false"] strong {
+  color: #ffafa3;
+}
+.midnight-report > div {
+  width: 100%;
+  text-wrap: balance;
+}
+.midnight-report .endgame-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 15px;
+  padding: 10px 14px;
+}
+@media (max-height: 480px) {
+  .midnight-report.rematch {
+    gap: 6px;
+    font-size: 14px;
+  }
+}

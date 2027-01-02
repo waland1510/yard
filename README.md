@@ -101,6 +101,7 @@ There isn't a single 3D model or sound recording in this repository. Every build
 | Come back for | What it is |
 |---|---|
 | 🔎 **Daily case** | One trail, three raids, the same puzzle for everyone |
+| 🌙 **The Midnight Conspiracy** | Eight linked Classic London missions, including two undercover escapes. Collect evidence, earn two pins and unlock the Clockmaker disguise. Progress stays in this browser. |
 | ✉️ **Sealed orders** | Three new challenges every Monday |
 | ❄️ **Four seasons** | Snow, blossom, sunshine and falling leaves in London and Toronto, each with two missions and a seal to earn |
 | 🎖️ **Medals** | 14 to win, each drawn by hand |
