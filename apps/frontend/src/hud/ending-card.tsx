@@ -22,10 +22,21 @@ interface EndingCardProps {
   onFilm?: () => void;
   onPage: () => void;
   rematch: ReactNode;
+  highlights?: ReactNode;
 }
 
 /** Says how the game ended before anything else does, and leaves the film to whoever wants it. */
-export function EndingCard({ story, players, moves, theme, won, onFilm, onPage, rematch }: EndingCardProps) {
+export function EndingCard({
+  story,
+  players,
+  moves,
+  theme,
+  won,
+  onFilm,
+  onPage,
+  rematch,
+  highlights,
+}: EndingCardProps) {
   const firstButton = useRef<HTMLButtonElement>(null);
   const storyId = useId();
   const filmId = useId();
@@ -56,6 +67,7 @@ export function EndingCard({ story, players, moves, theme, won, onFilm, onPage, 
           by: (captor && moves.filter(({ role }) => role === captor).at(-1)?.type) || null,
         })}
       </p>
+      {highlights}
       <div className="ending-buttons">
         {onFilm && (
           <div>

@@ -146,4 +146,36 @@ function reward(amount: number, theme: ThemeName): string {
   return `${theme === 'toronto' ? '$' : '£'}${figure}`;
 }
 
-export const career = { ranks, themedTitles, issuers, reward, atTheYard: (title: string) => `At the Yard: ${title}` };
+export const career = {
+  honors: {
+    overview: 'Ranks & records',
+    awards: 'Achievements',
+    allWorlds: 'All worlds',
+    shared: 'Both ranks progress across all five worlds. Records below follow your selection.',
+    legacy: 'Older games without a world appear in All worlds only.',
+    path: 'Ranks & rewards',
+    streak: 'Current win streak',
+    highScore: 'Most points in a game',
+    pinHelp: 'Earn a pin and wear it on your portrait on this device.',
+    wear: 'Wear pin',
+    remove: 'Remove pin',
+    unlocked: 'Pin unlocked',
+    record: 'Personal best',
+    first: 'Win a game in this world.',
+    versatile: 'Double agent',
+    versatileGoal: 'Win on both sides.',
+    chain: 'Hat trick',
+    chainGoal: 'Win three games in a row.',
+    hard: 'Against the odds',
+    hardGoal: 'Win on Hard.',
+    inspector: 'Inspector’s shield',
+    inspectorGoal: 'Earn 350 detective points.',
+    all: 'World traveller',
+    allGoal: 'Win in all five worlds.',
+  },
+  ranks,
+  themedTitles,
+  issuers,
+  reward,
+  atTheYard: (title: string) => `At the Yard: ${title}`,
+};

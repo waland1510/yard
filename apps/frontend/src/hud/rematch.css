@@ -141,7 +141,7 @@
   }
   .ending > .rematch {
     grid-column: 2;
-    grid-row: 1 / 6;
+    grid-row: 1 / 7;
     border: 0;
     padding: 0;
   }

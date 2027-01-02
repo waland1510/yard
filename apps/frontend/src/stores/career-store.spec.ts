@@ -1,5 +1,5 @@
 import type { CaseRecord } from '../core/career';
-import { loadCareer, useCareerStore } from './career-store';
+import { loadCareer, loadPin, useCareerStore } from './career-store';
 
 const KEY = 'yard-career';
 const game = (channel: string, points = 20): CaseRecord => ({
@@ -15,9 +15,26 @@ const { file } = useCareerStore.getState();
 describe('careerStore', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    useCareerStore.setState({ games: [] });
+    useCareerStore.setState({ games: [], pin: null, pending: [] });
   });
   afterEach(() => vi.restoreAllMocks());
+
+  it('careerStore_wear_remembersOnlyUnlockedPinsAndAllowsRemoval', () => {
+    const { wear } = useCareerStore.getState();
+    file({ ...game('a'), theme: 'toronto' });
+    wear('toronto');
+    wear('all');
+    expect(loadPin(loadCareer())).toBe('toronto');
+    expect(loadPin([])).toBeNull();
+    expect(useCareerStore.getState().pin).toBe('toronto');
+    wear(null);
+    expect(loadPin(loadCareer())).toBeNull();
+  });
+
+  it('loadCareer_withInvalidWorld_keepsThePointsAndDropsDemoCases', () => {
+    window.localStorage.setItem(KEY, JSON.stringify([{ ...game('a'), theme: 'unknown' }, game('mock-tour')]));
+    expect(loadCareer()).toEqual([game('a')]);
+  });
 
   it('careerStore_file_countsEachGameOnce', () => {
     file(game('a'));
@@ -51,7 +68,12 @@ describe('careerStore', () => {
       throw new DOMException('full', 'QuotaExceededError');
     });
     file(game('a'));
-    expect(useCareerStore.getState().games).toEqual([game('a')]);
+    file(game('b'));
+    file(game('a'));
+    expect(useCareerStore.getState().games).toEqual([game('a'), game('b')]);
+    vi.restoreAllMocks();
+    file(game('c'));
+    expect(saved()).toEqual([game('a'), game('b'), game('c')]);
   });
 
   it.each(['{', 'null', '7', '"text"', '{"games":[]}'])('loadCareer_fromDamagedData_startsAfresh (%s)', (text) => {

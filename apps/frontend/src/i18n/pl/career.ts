@@ -141,6 +141,33 @@ const DOLLARS = { one: 'dolar', few: 'dolary', many: 'dolarów', other: 'dolara'
 const CURRENCY: Partial<Record<ThemeName, typeof POUNDS>> = { 'harry-potter': GALLEONS, toronto: DOLLARS };
 
 export const career: Wording['career'] = {
+  honors: {
+    overview: 'Rangi i rekordy',
+    awards: 'Osiągnięcia',
+    allWorlds: 'Wszystkie światy',
+    shared: 'Obie rangi są wspólne dla pięciu światów. Poniższe rekordy zależą od wyboru świata.',
+    legacy: 'Starsze gry bez przypisanego świata widać tylko w opcji „Wszystkie światy”.',
+    path: 'Rangi i nagrody',
+    streak: 'Obecna seria zwycięstw',
+    highScore: 'Najwięcej punktów w grze',
+    pinHelp: 'Zdobądź odznakę i przypnij ją do swojego portretu na tym urządzeniu.',
+    wear: 'Przypnij',
+    remove: 'Odepnij',
+    unlocked: 'Zdobyta odznaka',
+    record: 'Rekord osobisty',
+    first: 'Wygraj grę w tym świecie.',
+    versatile: 'Podwójny agent',
+    versatileGoal: 'Wygraj po obu stronach.',
+    chain: 'Zwycięska trójka',
+    chainGoal: 'Wygraj trzy gry z rzędu.',
+    hard: 'Wbrew szansom',
+    hardGoal: 'Wygraj na trudnym poziomie.',
+    inspector: 'Tarcza inspektora',
+    inspectorGoal: 'Zdobądź 350 punktów jako detektyw.',
+    all: 'Obieżyświat',
+    allGoal: 'Wygraj we wszystkich pięciu światach.',
+  },
+
   ranks,
   themedTitles,
   issuers,

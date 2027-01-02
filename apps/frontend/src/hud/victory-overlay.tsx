@@ -3,6 +3,7 @@ import './confetti-cuts.css';
 import type { GameRules, Move, Player, RoleType } from '@yard/shared-utils';
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { appraise, type CaseOutcome, closeCase } from '../core/career';
+import { careerHighlights } from '../core/career-awards';
 import { buildCaseReview } from '../core/case-review';
 import { REVIEW, writeReviewCopy } from '../core/case-review-copy';
 import { CASE_REVIEW_DEMO, CASE_REVIEW_DEMO_CHANNEL } from '../core/case-review-demo';
@@ -29,12 +30,13 @@ import { notifications } from '../core/notification-service';
 import { SHOWS } from '../core/radio-lines';
 import { type ConfettiCut, characterFor, getTheme, type Theme, type ThemeName } from '../core/theme-registry';
 import { wording } from '../i18n/wording';
-import { loadCareer, useCareerStore } from '../stores/career-store';
+import { latestCareer, useCareerStore } from '../stores/career-store';
 import { gameNote, noteGame } from '../stores/challenge-store';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { useMedalStore } from '../stores/medal-store';
 import { selectActiveSurface, useRunnerStore } from '../stores/runner-store';
 import { CareerNews } from './career-card';
+import { CareerHighlights } from './career-highlights';
 import { CaseReviewDialog } from './case-review';
 import { EndingCard } from './ending-card';
 import { paintFrontPage } from './front-page';
@@ -117,12 +119,16 @@ function Endgame({ watched }: EndgameProps) {
   useEffect(() => {
     if (!channel.startsWith('mock')) useMedalStore.getState().award(medals.map(({ id }) => id));
   }, [channel, medals]);
-  const closed = useMemo(() => (story && myRole ? closeCase(channel, story, myRole) : null), [channel, story, myRole]);
-  const [careerBefore] = useState(loadCareer);
+  const closed = useMemo(
+    () => (story && myRole ? { ...closeCase(channel, story, myRole), theme: themeId } : null),
+    [channel, story, myRole, themeId]
+  );
+  const [careerBefore] = useState(latestCareer);
   const outcome = useMemo(() => (closed ? appraise(careerBefore, closed) : null), [careerBefore, closed]);
   useEffect(() => {
     if (closed) useCareerStore.getState().file(closed);
   }, [closed]);
+  const highlights = useMemo(() => outcome && careerHighlights(careerBefore, outcome.record), [careerBefore, outcome]);
   const seenBefore = careerBefore.some((game) => game.channel === channel);
   const orders = useOrderNews({ channel, story, moves, role: myRole, theme: themeId, seenBefore });
   const seasonal = useSeasonNews({ channel, story, moves, role: myRole, theme: themeId, seenBefore });
@@ -203,6 +209,7 @@ function Endgame({ watched }: EndgameProps) {
           moves={moves}
           theme={theme}
           won={myRole && youWon}
+          highlights={highlights && outcome && <CareerHighlights news={highlights} summary={outcome} />}
           onFilm={filmable ? openFilm : undefined}
           onPage={openPage}
           rematch={rematch}
@@ -225,6 +232,7 @@ function Endgame({ watched }: EndgameProps) {
             medals={medals}
             wonBefore={wonBefore}
             outcome={outcome}
+            highlights={highlights && <CareerHighlights news={highlights} />}
             orders={orders}
             seasonal={seasonal}
             role={myRole}
@@ -270,6 +278,7 @@ interface FrontPageProps {
   medals: readonly Medal[];
   wonBefore: ReadonlySet<string>;
   outcome: CaseOutcome | null;
+  highlights: ReactNode;
   orders: OrderNews | null;
   seasonal: SeasonNews | null;
   role: RoleType | null;
@@ -295,6 +304,7 @@ function FrontPage({
   medals,
   wonBefore,
   outcome,
+  highlights,
   orders,
   seasonal,
   role,
@@ -380,6 +390,7 @@ function FrontPage({
           </p>
         )}
         {outcome && role && <CareerNews outcome={outcome} seat={role} name={myName} theme={theme} />}
+        {highlights}
         {orders && <OrderComplete news={orders} />}
         {seasonal && <SeasonDone news={seasonal} quiet={orders !== null} />}
         {medals.length > 0 && (

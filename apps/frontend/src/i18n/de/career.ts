@@ -138,6 +138,33 @@ const CURRENCIES: Record<ThemeName, string> = {
 };
 
 export const career: Career = {
+  honors: {
+    overview: 'Ränge & Rekorde',
+    awards: 'Erfolge',
+    allWorlds: 'Alle Welten',
+    shared: 'Beide Ränge gelten für alle fünf Welten. Die Rekorde unten folgen deiner Auswahl.',
+    legacy: 'Ältere Spiele ohne Welt zählen nur unter „Alle Welten“.',
+    path: 'Ränge & Belohnungen',
+    streak: 'Aktuelle Siegesserie',
+    highScore: 'Meiste Punkte in einem Spiel',
+    pinHelp: 'Verdiene ein Abzeichen und trage es an deinem Porträt auf diesem Gerät.',
+    wear: 'Anstecken',
+    remove: 'Ablegen',
+    unlocked: 'Abzeichen freigeschaltet',
+    record: 'Persönlicher Rekord',
+    first: 'Gewinne ein Spiel in dieser Welt.',
+    versatile: 'Doppelagent',
+    versatileGoal: 'Gewinne auf beiden Seiten.',
+    chain: 'Hattrick',
+    chainGoal: 'Gewinne dreimal in Folge.',
+    hard: 'Gegen alle Chancen',
+    hardGoal: 'Gewinne auf der höchsten Stufe.',
+    inspector: 'Inspektorenmarke',
+    inspectorGoal: 'Sammle 350 Punkte als Ermittler.',
+    all: 'Weltenbummler',
+    allGoal: 'Gewinne in allen fünf Welten.',
+  },
+
   ranks,
   themedTitles,
   issuers: {

@@ -8121,5 +8121,51 @@
       "timestamp": "2026-12-31T22:32:34Z",
       "agent_version": "1.0"
     }
+  },
+  {
+    "agent": "Codex",
+    "status": "success",
+    "confidence": 0.97,
+    "needs_human": false,
+    "artifacts": [
+      {
+        "file": "apps/frontend/src/core/career-awards.ts, apps/frontend/src/core/career.ts, apps/frontend/src/stores/career-store.ts",
+        "action": "modified",
+        "summary": "Track the world of each new result and derive personal bests and ten achievements from the local career. Preserve earlier points and verify equipped pins."
+      },
+      {
+        "file": "apps/frontend/src/setup/career-file.tsx, apps/frontend/src/setup/medal-cabinet.tsx, apps/frontend/src/hud/, apps/frontend/src/i18n/*/career.ts",
+        "action": "modified",
+        "summary": "Show the shared rank ladders, their rewards and world records. Let players equip pins from their file or the end of a game. Decorate only their own portrait."
+      }
+    ],
+    "issues": [
+      "Historical games without a recorded world still count toward overall progress. They cannot be assigned to individual worlds."
+    ],
+    "acceptance_checks": [
+      {
+        "check": "Career, gameplay and regression tests",
+        "method": "Nx frontend tests",
+        "passed": true,
+        "evidence": "All 8,977 frontend tests passed across 416 files, including duplicate results, spectator views, unavailable storage and multi-world achievements."
+      },
+      {
+        "check": "Browser layout and persistence",
+        "method": "Production build in headless Chrome using simulated results",
+        "passed": true,
+        "evidence": "At 1280, 360 and 320 pixels all world filters and the rank list fit the dialog. The Toronto pin survived a reload and could be removed."
+      },
+      {
+        "check": "Static checks and compilation",
+        "method": "Biome, Nx typecheck and build, React Doctor",
+        "passed": true,
+        "evidence": "Repository check, frontend type check and production build passed. React Doctor reported no findings on the changes."
+      }
+    ],
+    "audit": {
+      "intent_ref": "Career progression, achievements and personal records across five worlds",
+      "timestamp": "2027-01-02T01:28:59Z",
+      "agent_version": "1.0"
+    }
   }
 ]

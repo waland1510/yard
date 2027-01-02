@@ -3,6 +3,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { Move, Player, RoleType } from '@yard/shared-utils';
 import { wording } from '../i18n/wording';
+import { useCareerStore } from '../stores/career-store';
 import { useGameStateStore } from '../stores/game-state-store';
 import { useJourneyStore } from '../stores/journey-store';
 import { useRunnerStore } from '../stores/runner-store';
@@ -32,6 +33,17 @@ describe('Dock', () => {
       currentTurn: 'detective1',
     });
     useRunnerStore.setState({ myRole: 'detective1', viewingAs: null });
+  });
+
+  it('dock_withAnEquippedPin_decoratesOnlyTheLocalSeat', () => {
+    useCareerStore.setState({ pin: 'toronto' });
+    onTestFinished(() => useCareerStore.setState({ pin: null }));
+    useGameStateStore.setState({ players: [PLAYER, { ...PLAYER, role: 'detective2' }] });
+    const { container } = render(<Dock />);
+    expect(container.querySelectorAll('.career-pin')).toHaveLength(1);
+    expect(container.querySelector('.squad-card[data-mine="true"] .career-pin')).toBeTruthy();
+    act(() => useRunnerStore.setState({ myRole: null }));
+    expect(container.querySelector('.career-pin')).toBeNull();
   });
 
   it('dock_ticketChips_nameTheTicketBehindEachIcon', () => {

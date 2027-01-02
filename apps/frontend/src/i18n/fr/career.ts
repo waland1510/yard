@@ -140,6 +140,33 @@ function reward(amount: number, theme: ThemeName): string {
 }
 
 export const career: Wording['career'] = {
+  honors: {
+    overview: 'Grades et records',
+    awards: 'Succès',
+    allWorlds: 'Tous les mondes',
+    shared: 'Les deux grades progressent dans les cinq mondes. Les records ci-dessous suivent votre sélection.',
+    legacy: 'Les anciennes parties sans monde figurent uniquement dans « Tous les mondes ».',
+    path: 'Grades et récompenses',
+    streak: 'Série de victoires en cours',
+    highScore: 'Meilleur score en une partie',
+    pinHelp: 'Gagnez un insigne et portez-le sur votre portrait sur cet appareil.',
+    wear: 'Porter',
+    remove: 'Retirer',
+    unlocked: 'Insigne débloqué',
+    record: 'Record personnel',
+    first: 'Gagnez une partie dans ce monde.',
+    versatile: 'Agent double',
+    versatileGoal: 'Gagnez dans chaque camp.',
+    chain: 'Coup du chapeau',
+    chainGoal: 'Gagnez trois parties de suite.',
+    hard: 'Contre toute attente',
+    hardGoal: 'Gagnez en mode difficile.',
+    inspector: 'Écusson d’inspecteur',
+    inspectorGoal: 'Obtenez 350 points de détective.',
+    all: 'Globe-trotter',
+    allGoal: 'Gagnez dans les cinq mondes.',
+  },
+
   ranks,
   themedTitles,
   issuers,

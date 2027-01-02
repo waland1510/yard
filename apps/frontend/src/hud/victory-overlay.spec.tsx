@@ -57,8 +57,30 @@ describe('VictoryOverlay career', () => {
   beforeEach(() => {
     installMatchMedia(true);
     window.localStorage.clear();
-    useCareerStore.setState({ games: [] });
+    useCareerStore.setState({ games: [], pin: null });
     useMedalStore.setState({ won: [] });
+  });
+
+  it('victoryOverlay_afterAFirstWorldWin_offersThePinBeforeTheFilmAndOnlyOnce', () => {
+    useGameStateStore.getState().applyServerState({ ...getawayDemoState(), channel: 'first', theme: 'toronto' });
+    useRunnerStore.setState({ myRole: 'culprit', myName: 'Val' });
+    const view = render(<VictoryOverlay />);
+    expect(savedGames()).toMatchObject([{ theme: 'toronto', side: 'fugitive', won: true }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Wear pin · Toronto' }));
+    openFrontPage();
+    expect(screen.getByRole('button', { name: 'Remove pin · Toronto' })).toBeTruthy();
+    view.unmount();
+    finish('first', 'culprit', 'toronto');
+    expect(screen.queryByText(/Pin unlocked/)).toBeNull();
+    expect(savedGames()).toHaveLength(1);
+  });
+
+  it('victoryOverlay_whenWatching_doesNotCreditTheSpectator', () => {
+    useGameStateStore.getState().applyServerState({ ...getawayDemoState(), channel: 'view', theme: 'toronto' });
+    useRunnerStore.setState({ myRole: null });
+    render(<VictoryOverlay />);
+    expect(screen.queryByText(/Pin unlocked/)).toBeNull();
+    expect(savedGames()).toEqual([]);
   });
 
   it('victoryOverlay_onAPromotionAsTheFugitive_showsThePosterAndItsReward', () => {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MEDALS, type MedalSide, medalsForDaily } from '../core/medals';
+import { WornPin } from '../hud/career-pin';
 import { MedalCard } from '../hud/medal-card';
 import { wording } from '../i18n/wording';
 import { useDailyStore } from '../stores/daily-store';
@@ -24,6 +25,7 @@ export function MedalCabinet() {
   return (
     <>
       <button type="button" className="title-link" onClick={() => setOpen(true)}>
+        <WornPin />
         {file.title}
       </button>
       {open && <Cabinet won={won} onDress={() => setDressing(true)} onClose={() => setOpen(false)} />}
@@ -44,7 +46,9 @@ function Cabinet({ won, onDress, onClose }: CabinetProps) {
   return (
     <dialog ref={ref} className="cabinet" aria-labelledby="cabinet-title" onClose={onClose}>
       <header>
-        <h2 id="cabinet-title">{file.title}</h2>
+        <h2 id="cabinet-title">
+          {file.title} <WornPin />
+        </h2>
         <button type="button" className="cabinet-close" aria-label={file.close} onClick={() => ref.current?.close()}>
           ✕
         </button>

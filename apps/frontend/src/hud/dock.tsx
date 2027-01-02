@@ -17,9 +17,11 @@ import { characterFor, getTheme, type Theme } from '../core/theme-registry';
 import { TOUR_CHANNEL } from '../core/tour-walk';
 import type { Person } from '../i18n/facts';
 import { wording } from '../i18n/wording';
+import { useCareerStore } from '../stores/career-store';
 import { selectRules, useGameStateStore } from '../stores/game-state-store';
 import { selectTravelling, useJourneyStore } from '../stores/journey-store';
 import { useRunnerStore } from '../stores/runner-store';
+import { CareerPin } from './career-pin';
 import { Icon, type TicketIconKind, ticketIcon } from './icons';
 import { canRename } from './rename-seat';
 import { RenameEditor, RenamePencil, useRenaming } from './renaming';
@@ -345,7 +347,7 @@ function Squad({
               }}
               title={isReturnTarget ? t.seats.backToYours : canImpersonate ? t.seats.viewAs(person) : undefined}
             >
-              <Avatar src={characterFor(theme, p.role).image} alt="" size={42} ring={accent} />
+              <Avatar mine={isMe} src={characterFor(theme, p.role).image} alt="" size={42} ring={accent} />
               <div className="squad-name">
                 <span title={person.name} dir="auto">
                   {person.name}
@@ -417,19 +419,22 @@ function TicketChip({ kind, count }: { kind: TicketIconKind; count: number }) {
 }
 
 function Avatar({
+  mine,
   src,
   alt,
   size,
   ring,
   glow,
 }: {
+  mine: boolean;
   src: string;
   alt: string;
   size: number;
   ring: string;
   glow?: string;
 }) {
-  return (
+  const pin = useCareerStore((s) => (mine ? s.pin : null));
+  const portrait = (
     <img
       src={src}
       alt={alt}
@@ -450,6 +455,14 @@ function Avatar({
         (e.currentTarget as HTMLImageElement).style.visibility = 'hidden';
       }}
     />
+  );
+  return pin ? (
+    <span className="pinned-portrait">
+      {portrait}
+      <CareerPin id={pin} size={19} />
+    </span>
+  ) : (
+    portrait
   );
 }
 
@@ -587,6 +600,7 @@ function Rail({
     const isCurrent = p.role === currentTurn;
     return (
       <Avatar
+        mine={isMe}
         key={p.role}
         src={characterFor(theme, p.role).image}
         alt={personOnBoard(p.role, players, theme).name}

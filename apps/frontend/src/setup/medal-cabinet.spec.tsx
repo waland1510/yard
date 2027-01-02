@@ -16,7 +16,7 @@ describe('MedalCabinet', () => {
     };
     useRunnerStore.setState({ lastUsername: 'Val' });
     useMedalStore.setState({ won: ['gotcha', 'ghost'] });
-    useCareerStore.setState({ games: [] });
+    useCareerStore.setState({ games: [], pin: null });
   });
 
   it('medalCabinet_forANewPlayer_showsBothFirstRanksAndTheSavedMedals', () => {
@@ -24,6 +24,28 @@ describe('MedalCabinet', () => {
     expect(within(screen.getByRole('region', { name: 'As a detective' })).getByText('Constable')).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'As the fugitive' })).getByText('Pickpocket')).toBeTruthy();
     expect(screen.getByRole('heading', { name: /^Medals: 2 of/ })).toBeTruthy();
+  });
+
+  it('medalCabinet_whenSelectingAWorld_filtersRecordsAndKeepsTheSharedRank', () => {
+    useCareerStore.setState({
+      games: [
+        { channel: 'a', theme: 'classic', side: 'detective', won: true, rounds: 5, points: 100 },
+        { channel: 'b', theme: 'toronto', side: 'detective', won: true, rounds: 8, points: 70 },
+      ],
+    });
+    openFile();
+    fireEvent.click(screen.getByRole('button', { name: 'Toronto' }));
+    expect(screen.queryByText('5 rounds')).toBeNull();
+    expect(screen.getByText('8 rounds')).toBeTruthy();
+    expect(screen.getByText('170 points')).toBeTruthy();
+    fireEvent.click(screen.getByText('Ranks & rewards'));
+    expect(screen.getAllByText('3,500 points')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: /Achievements/ }));
+    expect(screen.getByRole('progressbar', { name: 'World traveller' }).getAttribute('value')).toBe('2');
+    fireEvent.click(screen.getByRole('button', { name: 'Wear pin · Toronto' }));
+    expect(useCareerStore.getState().pin).toBe('toronto');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove pin · Toronto' }));
+    expect(useCareerStore.getState().pin).toBeNull();
   });
 
   it('medalCabinet_afterSomeGames_showsRanksAndStatistics', () => {

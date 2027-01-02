@@ -1,11 +1,14 @@
 import { FULL_GAME, type RoleType } from '@yard/shared-utils';
 import type { ChaseStory } from './chase-story';
 import { medalsForGame } from './medals';
+import type { ThemeName } from './theme-registry';
 
 export type CareerSide = 'detective' | 'fugitive';
 
 export interface CaseRecord {
   channel: string;
+  /** Older case files recorded no world. They still count towards both ladders. */
+  theme?: ThemeName;
   side: CareerSide;
   won: boolean;
   rounds: number;
